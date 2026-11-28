@@ -255,6 +255,7 @@ function hitPlacedBomb(s, o, damage, extra) {
   o.flash = 4;
   if (o.family === 'Guardian') return guardianStrikes(s, o, 'enemies');
   if (o.family === 'BlackBomb' && extra.element === 'fire') return placedBombBurst(s, o);
+  if (o.family === 'VDoll') { if (!o.cursed && damage > 0 && !s.timestop) { o.cursed = true; o.hp = 0; startSpecial(s, 'VDoll', { kind: 'curse', hold: 0x3C + 10 + 0x1E }, damage); } return; } // sub_80D48AE → t4 0x4E
   if (o.family === 'Boiler') { o.soaked += damage; if (--o.hitsLeft <= 0) placedBombBurst(s, o); return; }
   o.hp = Math.max(0, o.hp - damage);
   if (!o.hp) s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 });
@@ -340,6 +341,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (e.bubble > 0) { if (extra.element === 'elec') damage *= 2; e.bubble = 0; e.paralyzed = 0; } // Bubbled: popped by the hit; Elec doubles
   if (!e.cells) damage = panelHit(s, e.x, e.y, damage, extra.element).damage;
   e.hp = Math.max(e.sturdy ? 1 : 0, e.hp - damage);
+  if (s.copyDmg && e.id !== s.copyDmg.target && !extra.copied) s.copyDmg.now = Math.max(s.copyDmg.now, damage); // sub_802CE10: the frame's largest
   e.flash = 4;
   if (extra.chip && e.counterT > 0) { // counter hit: Full Synchro (sub_801A200)
     e.counterT = 0; setMood(s, 0xFF);
@@ -540,6 +542,9 @@ function useChip(s, chip) {
   else if (def.kind === 'elemsword') s.hazards.push({ kind: 'elemsword', owner: 'player', at: s.tick + 9, when: def.when, damage, element });
   else if (def.kind === 'sonic') s.hazards.push({ kind: 'widewave', owner: 'player', fx: p.x + 1, x: p.x + 1, y: p.y, speed: 8 / 40, damage, element, start: s.tick + 9, hit: [], sprite: 'swordwavefx', stop: !def.pierce }); // sub_80EF9A2 → t3 0x58
   else if (def.kind === 'vari') p.vari = { t: 0x30, prog: def.commands.map(() => 0), commands: def.commands, damage, bonus: chip.bonus || 0, code: chip.code }; // sub_80EF6FC
+  else if (def.kind === 'moonblade') s.hazards.push({ kind: 'moonblade', owner: 'player', start: s.tick + 3, hit: [], damage, element });
+  else if (def.kind === 'magcoil') s.hazards.push({ kind: 'magcoil', owner: 'player', x: p.x + 1, y: p.y, start: s.tick + 1, life: data.params?.[0] || 60, every: def.every });
+  else if (def.kind === 'copydmg') s.hazards.push({ kind: 'copyshot', owner: 'player', x: p.x + 1, y: p.y, at: s.tick + 1 });
   else if (def.kind === 'lance') for (let y = 0; y < 3; y++) s.hazards.push({ kind: 'lance', owner: 'player', x: 5, y, start: s.tick, hit: s.tick + 6, until: s.tick + 8 + 0x14, damage, element }); // sub_80D2596: the back column, rows 1–3
   else if (def.kind === 'fullcust') s.gauge = val('customGaugeTicks'); // sub_800AF34: SetCustGauge 0x4000
   else if (def.kind === 'boomer') s.hazards.push({ kind: 'boomer', owner: 'player', fx: 0, fy: 2, leg: 0, vx: def.speed[0] / 40, vy: def.speed[1] / 24, last: null, damage, element }); // from the bottom row's back corner
@@ -802,6 +807,9 @@ function stepTimestop(s, input = {}) {
       const k = t - ts.start;
       if (k >= 0x14 && (k - 0x14) % 0x12 === 0 && (k - 0x14) / 0x12 < 4) s.hazards.push({ kind: 'numball', owner: 'player', x: s.player.x + 1, y: s.player.y, fx: (s.player.x + 1) * 40, roll: 0xE + 0xA, damage: sp.damage, element: sp.element, t: 0 });
       s.hazards = s.hazards.filter(h => h.kind !== 'numball' || stepNumberBall(s, h));
+    }
+    else if (sp.def.kind === 'curse') { // t4 0x4E: marks 0x3C, then each enemy takes the doll's damage (sub_80E621C)
+      if (t === ts.start + 0x3C + 10) for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil')) hitEnemy(s, e, sp.damage, { chip: true });
     }
     else if (sp.def.kind === 'guardianstrike') { // sub_80D4E64: region 0x85 / 0x84, shake 0x3C
       if (t === ts.start) {
@@ -1360,8 +1368,10 @@ function stepHazards(s) {
       if (!solid) { s.effects.push({ kind: 'puff', x: h.tx, y: h.y, t: 0 }); return false; } // fell in a hole (t1 effect 1)
       const target = at(s, h.tx, h.y);
       if (h.place) { // a placed bomb: an object on the landing panel (MegaMan's side)
+        if (target && h.place.obj === 'VDoll') hitEnemy(s, target, h.damage, { element: h.element, chip: true }); // t3 0x7A: region 1 in the last 5 frames
         if (target) { s.effects.push({ kind: 'puff', x: h.tx, y: h.y, t: 0 }); return false; }
         const d = h.place;
+        if (d.poison) setPanel(s, h.tx, h.y, 'poison'); // object_setPanelType(4)
         s.enemies.push({ id: s.nextId++, kind: 'coil', family: d.obj, name: d.obj, owner: 'player', statusCode: d.statusCode, sprite: d.sprite, palette: 0, flip: true, x: h.tx, y: h.y, drawX: h.tx, drawY: h.y,
           hp: d.hp, maxHp: d.hp, noHp: true, anim: 'idle', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: d.life, hitsLeft: d.hits, soaked: 0, damage: h.damage, element: h.element });
         return false;
@@ -1598,6 +1608,25 @@ function stepHazards(s) {
       const done = new Set(); for (const [x, y] of cells) { const o = at(s, x, y); if (o && o.owner !== 'player' && !done.has(o.id)) { done.add(o.id); hitEnemy(s, o, h.damage, { element: h.element, chip: true, sword: true }); } }
       return false;
     }
+    if (h.kind === 'moonblade') { // t3 0x85: one panel round MegaMan a frame (byte_80D5D24)
+      const k = s.tick - h.start; if (k < 0) return true;
+      if (k < 8) { const [dx, dy] = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]][k]; const e = at(s, p.x + dx, p.y + dy); if (e && e.owner !== 'player' && !h.hit.includes(e.id)) { h.hit.push(e.id); hitEnemy(s, e, h.damage, { element: h.element, chip: true, sword: true }); } }
+      return k < 9;
+    }
+    if (h.kind === 'magcoil') { // t3 0x95: every 0xF frames, enemies 1 row off within 3 columns are drawn into its row
+      const k = s.tick - h.start; if (k < 0) return true;
+      if (k % h.every === 4) for (const [dy, pull] of [[-1, 1], [1, -1]]) for (let x = h.x; x < h.x + 3; x++) {
+        const e = at(s, x, h.y + dy); if (!e || e.owner === 'player' || e.kind === 'coil' || e.cells) continue;
+        if (!at(s, x, e.y + pull) && standable(s, x, e.y + pull)) { e.y += pull; e.drawY = e.y; }
+      }
+      return k < h.life;
+    }
+    if (h.kind === 'copyshot') { // t3 0x28: one panel a frame; marks the first enemy it meets
+      if (s.tick < h.at) return true;
+      if (h.x < 0 || h.x > 5) return false;
+      const e = at(s, h.x, h.y); if (e && e.owner !== 'player' && e.kind !== 'coil') { s.copyDmg = { target: e.id, until: s.tick + 0xB4, last: 0, now: 0 }; return false; }
+      h.x++; return true;
+    }
     if (h.kind === 'lance') { // t3 0x6F: hits on frame 6, then stays 0x14 frames
       if (s.tick === h.hit) { const e = at(s, h.x, h.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }
       return s.tick < h.until;
@@ -1733,6 +1762,11 @@ export function step(s, input = {}) {
   const gm = s.gaugeMod; if (gm && --gm.t <= 0) s.gaugeMod = null; // SloGauge / FstGauge: 0x10 / 0x40 a frame instead of 0x20
   s.gauge = Math.min(val('customGaugeTicks'), s.gauge + (gm ? gm.rate / 0x20 : 1));
   if (input.l && s.gauge >= val('customGaugeTicks') && s.player.state === 'idle') { openCustom(s); return s; }
+  if (s.copyDmg) { // CopyDmg: last frame's largest hit on another enemy, onto the marked one (sub_802CDFE / sub_802CE10)
+    const c = s.copyDmg, t = s.enemies.find(e => e.id === c.target && e.hp > 0);
+    if (!t || s.tick > c.until) s.copyDmg = null;
+    else { const d = c.now; c.now = 0; if (d > 0) hitEnemy(s, t, d, { copied: true }); }
+  }
   stepPlayer(s, input);
   const api = virusApi(s);
   for (const e of [...s.enemies]) if (e.hp > 0) { if (e.counterT > 0) e.counterT--; if (e.paralyzed > 0) { e.paralyzed--; if (e.bubble > 0) e.bubble--; continue; } s.attacker = e; (e.kind === 'navi' ? stepNavi : e.owner === 'player' ? stepPlacedBomb : e.kind === 'coil' ? stepCoil : stepVirus)(e, api); }

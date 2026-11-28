@@ -532,3 +532,33 @@ test('SonicBom stops at the first hit; SprSonic goes through', () => {
   assert.deepEqual(hurt(after('SonicBom', 40)), [[3, 0, 80], [3, 1, 80], [3, 2, 80]]);
   assert.equal(hurt(after('SprSonic', 60)).length, 9);
 });
+
+test('MoonBld hits the 8 panels round MegaMan', () => {
+  const s = after('MoonBld', 20, s => { s.enemies.push({ id: 900, family: 'Mettaur', x: 1, y: 0, hp: 5000, maxHp: 5000, state: 'idle', stateT: 0, think: 1e9, paralyzed: 1e9, anim: 'idle', animT: 0, element: 'none' }); });
+  s.player.x = 2; // the field enemies in column 3 are round x 2 only if MegaMan stands there
+  assert.deepEqual(hurt(s), [[1, 0, 130]]);
+  const t = after('MoonBld', 20, s => { s.player.x = 2; }); // after() puts MegaMan on x 1 after setup
+  assert.deepEqual(hurt(t), []);
+});
+
+test('VDoll: lands 3 ahead on poison; buster it and every enemy takes the damage it took', () => {
+  const s = after('VDoll', 80, s => { s.enemies = s.enemies.filter(e => e.x === 5); });
+  const doll = s.enemies.find(e => e.family === 'VDoll'); assert.ok(doll); assert.deepEqual([doll.x, doll.y], [4, 1]);
+  assert.equal(s.panels[1][4].type, 'poison');
+  for (let i = 0; i < 30; i++) step(s, {});
+  step(s, { a: true }); step(s, {}); while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[5, 0, 1], [5, 1, 1], [5, 2, 1]]);
+});
+
+test('MagCoil draws enemies in the rows above and below into the coil\'s row', () => {
+  const s = after('MagCoil', 30, s => { s.enemies = s.enemies.filter(e => e.x === 3 && e.y === 0); });
+  assert.deepEqual(s.enemies.map(e => [e.x, e.y]), [[3, 1]]);
+});
+
+test('CopyDmg marks the first enemy in the row; damage to the others is copied onto it', () => {
+  const s = after('CopyDmg', 20, s => { s.enemies = s.enemies.filter(e => e.y === 1 || (e.x === 5 && e.y === 0)); });
+  assert.equal(s.copyDmg.target, 100 + 3 * 3 + 1);
+  s.queue = [{ id: 2, name: 'MiniBomb', code: 'A' }]; s.player.chipLockout = 0;
+  step(s, { b: true }); for (let i = 0; i < 80; i++) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 1, 50], [4, 1, 50]]);
+});

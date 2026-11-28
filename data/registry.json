@@ -94,6 +94,14 @@
     "windrack": {
      "seq": 5,
      "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -3823,6 +3831,10 @@
     "buster": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "copymark": {
+     "seq": 11,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -5462,6 +5474,106 @@
    },
    "sequences": {
     "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "moonbladefx": {
+   "label": "MoonBld blade (t3 0x85 sub_80D5C6C): sprite 0x10/0x3C, follows MegaMan",
+   "sources": {
+    "bn6f": {
+     "offset": "383698",
+     "compression": "none",
+     "bytes": 7356,
+     "sha256": "df1d17f812df6983419bdab81e41d1213654e800fb5750b62f12e701309f1c60",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "382C10",
+     "compression": "none",
+     "bytes": 7356,
+     "sha256": "df1d17f812df6983419bdab81e41d1213654e800fb5750b62f12e701309f1c60",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "vdollfx": {
+   "label": "VDoll (t3 0x7A sub_80D46D8): sprite 0x0C/0x34, animation 1",
+   "sources": {
+    "bn6f": {
+     "offset": "3262C0",
+     "compression": "none",
+     "bytes": 1124,
+     "sha256": "541d26972b83afa338440c4c7029a599f46429f0164df808ce5ca5b5d43ab5e4",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "325838",
+     "compression": "none",
+     "bytes": 1124,
+     "sha256": "541d26972b83afa338440c4c7029a599f46429f0164df808ce5ca5b5d43ab5e4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "magcoilarm": {
+   "label": "MagCoil hand (t1 0x5 entry 0x2C, arm position 0xE), sprite 0x0C/0x61",
+   "sources": {
+    "bn6f": {
+     "offset": "34BBF0",
+     "compression": "none",
+     "bytes": 712,
+     "sha256": "8f70af966ae8b8acce20abe2af948e155d5b15bdf355f1b7570311344083c4a8",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "34B168",
+     "compression": "none",
+     "bytes": 712,
+     "sha256": "8f70af966ae8b8acce20abe2af948e155d5b15bdf355f1b7570311344083c4a8",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "magcoilfx": {
+   "label": "MagCoil coil (t3 0x95 sub_80D7E08): sprite 0x10/0x43",
+   "sources": {
+    "bn6f": {
+     "offset": "387E4C",
+     "compression": "none",
+     "bytes": 1616,
+     "sha256": "90fd8d44ba84dfe76abf3dfcdd1e8638ce965e33d4d34f2f4e71e2fb18d6b696",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3873C4",
+     "compression": "none",
+     "bytes": 1616,
+     "sha256": "90fd8d44ba84dfe76abf3dfcdd1e8638ce965e33d4d34f2f4e71e2fb18d6b696",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "pull": {
      "seq": 0,
      "confidence": "rom-verified"
     }

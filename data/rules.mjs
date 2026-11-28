@@ -323,6 +323,11 @@ export const CHIP_BEHAVIOUR = {
   LilBolr1: { kind: 'place', obj: 'Boiler', sprite: 'boilerfx', hp: 4000, life: 180, hits: 3, flight: 44, release: 9, anim: 'throw', lock: 22, confidence: 'rom-verified' },
   LilBolr2: { kind: 'place', obj: 'Boiler', sprite: 'boilerfx', hp: 4000, life: 180, hits: 3, flight: 44, release: 9, anim: 'throw', lock: 22, confidence: 'rom-verified' },
   LilBolr3: { kind: 'place', obj: 'Boiler', sprite: 'boilerfx', hp: 4000, life: 180, hits: 3, flight: 44, release: 9, anim: 'throw', lock: 22, confidence: 'rom-verified' },
+  //   VDoll (sub 8 → sub_80D49F6 → t3 0x7A, sprite 0x0C/0x34): thrown 0x3C frames to the panel 3 ahead, hitting it in the last
+  //     5; on a solid panel it stands (HP 0x32 for 0x1E0 frames) and turns the panel to poison (type 4). The first damage it
+  //     takes breaks it: time stops (t4 0x4E), every enemy is marked 0x3C frames, 10 later each takes the damage the doll
+  //     took, then 0x1E more (sub_80D48AE, sub_80E60EC, sub_80E619E).
+  VDoll: { kind: 'place', obj: 'VDoll', sprite: 'vdollfx', hp: 50, life: 0x1E0, flight: 60, release: 9, poison: true, anim: 'throw', lock: 22, confidence: 'rom-verified', note: 'only MegaMan\'s own attacks hit placed objects in the app so far' },
   BugBomb: { kind: 'place', obj: 'BugBomb', sprite: 'bugbombfx', hp: 40, life: 60, flight: 44, release: 9, anim: 'throw', lock: 22, confidence: 'rom-verified' },
   // Dragons (family 0x51, sub_80EF4D0 → t3 0xC9): on frame 2 a dragon comes down the nearest enemy column (sub_80ED040; else the
   // panel ahead) from above the field at 4 px a frame (byte_80DE3DC), swings one column back over 10 frames (0x28 / 4,
@@ -623,6 +628,20 @@ export const CHIP_BEHAVIOUR = {
   // chip's own power. Letting go of the button or running out of time gives Sword.
   VarSwrd: { kind: 'vari', commands: [[[0x81, 0x91, 0x11], 'LongSwrd'], [[0x21, 0xA1, 0x81, 0x91, 0x11], 'FtrSword'], [[0x41, 0x11, 0x81], 'WideSwrd'], [[0x81, 0x21, 0x41, 0x11, 0x81], 'LifeSrd'], [[0x21, 0x03, 0x11, 0x03], 'SonicBom']], anim: 'idle', lock: 1e9, confidence: 'rom-verified', note: 'command lists byte_80EF698…, chips from the halfwords at 0x80EF7D8 (0x49, 0x172, 0x48, 0x153, 0x173; the disassembly shows them as code)' },
   NeoVari: { kind: 'vari', commands: [[[0x81, 0x11, 0x41], 'CrosSwrd'], [[0x21, 0x11, 0x21, 0x03], 'SprSonic'], [[0x41, 0x03, 0x81, 0x03, 0x41, 0x03], 'DblDream']], anim: 'idle', lock: 1e9, confidence: 'rom-verified', note: 'lists byte_80EF83C / 84C / 860, chips byte_80EF958 (0x176, 0x177, 0x178)' },
+  // MoonBld (family 0x40, sub_80EE2CE): animation 0xC; 3 frames in, t3 0x85 (sprite 0x10/0x3C) on MegaMan sweeps the 8 panels
+  // round him, one a frame (byte_80D5D24: front, front-down, down, back-down, back, back-up, up, front-up), sword hits
+  // (0x705FF01); 0x16 frames in all.
+  MoonBld: { kind: 'moonblade', anim: 'moonblade', lock: 0x16, confidence: 'rom-verified' },
+  // MagCoil (family 0x44, sub_80EE71C / sub_80EE748): animation 0xA with the hand (t1 0x5 entry 0x2C); a coil t3 0x95
+  // (sprite 0x10/0x43) on the panel in front for params[0] = 60 frames; every 0xF frames (at 4 in) it looks at 3 panels
+  // forward from there in the rows above and below (sub_80D7EF6) and puts a 0-damage region on each enemy (0x3205FF01,
+  // codes 0xE1 above / 0xD1 below).
+  MagCoil: { kind: 'magcoil', every: 0xF, anim: 'magcoil', lock: 1 + 10 + 6, confidence: 'rom-verified', note: 'hit modifier 0xE1 / 0xD1 with bit 0x80 → sub_800E548 vertical table byte_800E58C [8] (0, +1, 1) / [7] (0, −1, 1): one row toward the coil' },
+  // CopyDmg (family 0x23, sub_80ECA50): animation 0xE; on frame 1 a shot t3 0x28 from the panel in front, one panel a frame
+  // down the row; the first enemy it meets is marked (sub_80C913C → dword_203CFB0) for 0xB4 frames, shown by sprite
+  // 0x14/0x05 animation 0xB over it. While marked, each frame it takes the largest damage any other enemy on its side took
+  // the frame before (object_calculateFinalDamage1 → sub_802CE10, sub_802CDFE).
+  CopyDmg: { kind: 'copydmg', anim: 'buster', lock: 5 + 10, confidence: 'rom-verified' },
   Recov:    { kind: 'heal', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   DrkRecov: { kind: 'heal', heal: 1000, anim: 'idle', lock: 1, confidence: 'rom-verified', note: 'byte_80EC870[8] = 0x3E8' },
   // DarkThnd: Thunder's family with params [1, 12, 16]: 12 legs (Param2).

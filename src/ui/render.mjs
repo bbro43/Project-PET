@@ -119,7 +119,8 @@ const ARMS = {
   throw: [{ key: 'throwball', seq: 'hand', until: 9 }],
   slash: [{ key: 'swordarm', seq: 'arm' }],
   drill: [{ key: 'drillarm', seq: 'arm', dx: 40, dz: 26 }],
-  windrack: [{ key: 'windrackarm', seq: 'arm' }], // t1 0x5 entry 0x2A // t1 0x5 entry 0x20, arm position 0x13
+  windrack: [{ key: 'windrackarm', seq: 'arm' }], // t1 0x5 entry 0x2A
+  magcoil: [{ key: 'magcoilarm', seq: 'arm', dx: 23, dz: 25 }], // t1 0x5 entry 0x2C // t1 0x5 entry 0x20, arm position 0x13
 };
 const CANNON_PAL = { Cannon: 0, HiCannon: 1, 'M-Cannon': 2, GigaCan1: 0, GigaCan2: 1, GigaCan3: 2, TankCan1: 0, TankCan2: 1, TankCan3: 2 }; // byte_80EBD2C
 function armParts(p) {
@@ -247,6 +248,9 @@ export function render(g, s, bank) {
   for (const h of s.hazards) if (h.kind === 'cfsoldier') { const k = s.tick - h.start; if (k < 1) continue; const [ax, ay] = anchor(h.x, h.y), f = 1 + 0x14; sprite(g, bank, 'colarmyfx', k < f ? 'stand' : k < f + 21 ? 'fire' : k < f + 31 ? 'air' : 'leave', k < f ? k : k - f, ax, ay, (g, x, y) => { g.fillStyle = '#6060c0'; g.fillRect(x - 6, y - 24, 12, 24); }, 0, false); } // ColForce soldier (t3 0xCF)
   for (const h of s.hazards) if (h.kind === 'soldier') { const k = s.tick - h.start; if (k < 0x12) continue; const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'colarmyfx', k < 0x30 ? 'stand' : k < 0x30 + 20 ? 'fire' : 'leave', k < 0x30 ? k - 0x12 : k - 0x30, ax, ay, (g, x, y) => { g.fillStyle = '#6060c0'; g.fillRect(x - 6, y - 24, 12, 24); }, 0, h.dir < 0); } // ColArmy soldier (sprite 0x10/0x1D)
   for (const h of s.hazards) if (h.kind === 'flmhook' && h.X !== undefined) { const [ax, ay] = anchor((h.X + 100) / 40, (h.Y - 4) / 24); sprite(g, bank, 'flmhookfx', 'swing' + h.n, 0x1E - h.life, ax, ay, (g, x, y) => { g.fillStyle = '#ff8030'; g.beginPath(); g.arc(x, y - 8, 8, 0, 7); g.fill(); }, 0, false); } // FlmHook (sprite 0x0C/0x45), ROM field pixels to panels
+  for (const h of s.hazards) if (h.kind === 'moonblade' && s.tick >= h.start) { const p = s.player, [ax, ay] = anchor(p.drawX ?? p.x, p.drawY ?? p.y); sprite(g, bank, 'moonbladefx', 'spin', s.tick - h.start, ax, ay, () => {}, 0, false); } // MoonBld (sprite 0x10/0x3C) on MegaMan
+  for (const h of s.hazards) if (h.kind === 'magcoil' && s.tick >= h.start) { const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'magcoilfx', 'pull', s.tick - h.start, ax - 40 + 64, ay - 16, (g, x, y) => { g.strokeStyle = '#ffe040'; g.lineWidth = 2; g.strokeRect(x - 6, y - 10, 12, 20); }, 0, false); } // MagCoil coil (sprite 0x10/0x43): −0x28 px, then arm position 0x1F (64, 16)
+  if (s.copyDmg) { const e = s.enemies.find(e => e.id === s.copyDmg.target); if (e) { const [ax, ay] = anchor(e.drawX ?? e.x, e.drawY ?? e.y); sprite(g, bank, 'hitfx', 'copymark', s.tick, ax, ay - 16, (g, x, y) => { g.strokeStyle = '#80ffff'; g.strokeRect(x - 10, y - 10, 20, 20); }, 0, false); } } // CopyDmg mark (sprite 0x14/0x05 animation 0xB)
   for (const h of s.hazards) if (h.kind === 'lance') { const k = s.tick - h.start; if (k >= 8 && k + 1 < h.until - h.start && (h.until - s.tick) & 4) continue; const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'lancefx', 'thrust', k, ax + 0x40 - 8 * Math.min(k + 1, 8), ay, (g, x, y) => { g.fillStyle = '#60c040'; g.fillRect(x - 20, y - 14, 30, 4); }, 0, true); } // Lance (sprite 0x0C/0x44): 0x40 px back, 8 px a frame, flickers at the end
   for (const h of s.hazards) if (h.kind === 'firefist') { if (s.tick < h.hit) { if ((h.hit - s.tick) & 4) { g.fillStyle = 'rgba(255,240,80,.6)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } continue; } const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'firehitfx', 'hit', s.tick - h.hit, ax, ay, (g, x, y) => { g.fillStyle = '#ff7030'; g.fillRect(x - 8, y - 20, 16, 16); }, 0, false); } // FireHit: panel flashes (timer bit 2), then the fist (sprite 0x14/0x1A)
   for (const h of s.hazards) if (h.kind === 'boomer') { const [ax, ay] = anchor(h.fx, h.fy); sprite(g, bank, 'boomerfx', 'fly', s.tick, ax, ay - 10, (g, x, y) => { g.fillStyle = '#80d040'; g.beginPath(); g.arc(x, y - 6, 7, 0, 7); g.fill(); }, 0, false); } // Boomer (sprite 0x10/0x07)
@@ -811,6 +815,7 @@ export function render(g, s, bank) {
     }
     else     if (sp?.cursor && ts.t >= ts.start && sp.cursor.fireAt === undefined && !((ts.t - ts.start) & 4)) // BurnSqr / Magnum cursor: highlighted panels (highlightPanelIfSomeCondition_8109660, Timer2 & 4)
       for (const [x, y] of cursorCells(sp.cursor, sp.def.cursor)) if (x >= 0 && x <= 5 && y >= 0 && y <= 2) { g.fillStyle = 'rgba(255,240,80,.85)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
+    if (sp?.def.kind === 'curse' && ts.t >= ts.start && ts.t < ts.start + 0x3C) for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil') { const [ax, ay] = anchor(e.x, e.y); g.strokeStyle = (ts.t >> 2) & 1 ? '#ff60c0' : '#a020a0'; g.lineWidth = 2; g.beginPath(); g.arc(ax, ay - 20, 10, 0, 7); g.moveTo(ax - 7, ay - 27); g.lineTo(ax + 7, ay - 13); g.stroke(); } // VDoll's marks: the game's graphic (0x86E55FC) is not decoded yet, so an app-drawn mark
     if (sp?.def.kind === 'meteors' && sp.order.length) for (let k = 0; k < 30; k++) { // meteors (sprite 0x0C/0x31): 0x1E up high, then 0x10 frames down from behind
       const f = ts.t - ts.start - 2 - 10 * k - 30; if (f < 0 || f >= 16) continue;
       const [x, y] = sp.order[k % sp.order.length], [ax, ay] = anchor(x, y), z = 256 - 16 * f;
