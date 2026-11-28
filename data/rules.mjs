@@ -77,6 +77,53 @@ export const BUGS = {
 // The game's hit areas (PanelOffsetListsPointerTable 0x8019B78, all 0x2F lists, read from the ROM): (dx, dy) from the panel in front of
 // the attacker. Chip actions pass the area number as the collision region's Param1 (CollisionData Region).
 // Status effects (sub_801A554): status 0xGN → off_80209EC[G − 1][N] = flag2, frames, timer field (ROM, both versions).
+export const PROGRAM_ADVANCES = [ // off_802BCB0 (sub_8029520, both versions): [PA, kind, count, chips]; codes: one chip ×count with
+  // consecutive codes (one * allowed, sub_80295C8); chips: these chips in this order (sub_802961A; the custom screen already
+  // needs one code or *). Tried from each start position in the selection, table order; the first match is used.
+  ["LifeSrd", "chips", 3, ["Sword", "WideSwrd", "LongSwrd"]],
+  ["LifeSrd", "chips", 3, ["Sword", "WideBlde", "LongBlde"]],
+  ["PoisPhar", "chips", 3, ["PoisSeed", "PoisSeed", "Anubis"]],
+  ["BodyGrd", "chips", 3, ["AntiNavi", "AntiSwrd", "AntiDmg"]],
+  ["DestPuls", "chips", 3, ["ElcPuls1", "ElcPuls2", "ElcPuls3"]],
+  ["DblHero", "chips", 3, ["WideBlde", "LongBlde", "ProtoMnSP"]],
+  ["Darkness", "chips", 3, ["VDoll", "VDoll", "Bass"]],
+  ["Darkness", "chips", 3, ["VDoll", "VDoll", "BassAnly"]],
+  ["SunMoon", "chips", 3, ["Meteors", "Atk+30", "Uninstll"]],
+  ["TwinLdrs", "chips", 3, ["ProtoMnSP", "AntiNavi", "Colonel"]],
+  ["TwinLdrs", "chips", 3, ["ColonelSP", "AntiNavi", "ProtoMan"]],
+  ["CrosOver", "chips", 3, ["Django", "Django2", "Django3"]],
+  ["MstrCros", "chips", 4, ["FireHit3", "AquaNdl3", "ElcPuls3", "RskyHny3"]],
+  ["GigaCan1", "codes", 3, ["Cannon"]],
+  ["GigaCan2", "codes", 3, ["HiCannon"]],
+  ["GigaCan3", "codes", 3, ["M-Cannon"]],
+  ["SuprSpr", "codes", 3, ["WideSht"]],
+  ["WideBrn1", "codes", 3, ["FireBrn1"]],
+  ["WideBrn2", "codes", 3, ["FireBrn2"]],
+  ["WideBrn3", "codes", 3, ["FireBrn3"]],
+  ["FlmHook1", "codes", 3, ["FireHit1"]],
+  ["FlmHook2", "codes", 3, ["FireHit2"]],
+  ["FlmHook3", "codes", 3, ["FireHit3"]],
+  ["H-Burst", "codes", 3, ["Spreadr1"]],
+  ["H-Burst", "codes", 3, ["Spreadr2"]],
+  ["H-Burst", "codes", 3, ["Spreadr3"]],
+  ["PitHocky", "codes", 3, ["AirHocky"]],
+  ["GreatYo", "codes", 3, ["YoYo"]],
+  ["TimeBom+", "codes", 3, ["TimeBom1"]],
+  ["TimeBom+", "codes", 3, ["TimeBom2"]],
+  ["TimeBom+", "codes", 3, ["TimeBom3"]],
+  ["PwrWave1", "codes", 3, ["WaveArm1"]],
+  ["PwrWave2", "codes", 3, ["WaveArm2"]],
+  ["PwrWave3", "codes", 3, ["WaveArm3"]],
+  ["CornFsta", "codes", 3, ["CornSht1"]],
+  ["CornFsta", "codes", 3, ["CornSht2"]],
+  ["CornFsta", "codes", 3, ["CornSht3"]],
+  ["ParaShl", "codes", 3, ["IronShl1"]],
+  ["ParaShl", "codes", 3, ["IronShl2"]],
+  ["ParaShl", "codes", 3, ["IronShl3"]],
+  ["StreamHd", "codes", 3, ["AuraHed1"]],
+  ["StreamHd", "codes", 3, ["AuraHed2"]],
+  ["StreamHd", "codes", 3, ["AuraHed3"]],
+];
 export const STATUS_FRAMES = { 0x10: 90, 0x11: 120, 0x12: 150, 0x13: 4, 0x20: 480, 0x21: 720, 0x22: 960, 0x23: 4, 0x30: 480, 0x31: 720, 0x32: 1200, 0x33: 4, 0x40: 2, 0x41: 60, 0x42: 120, 0x43: 4, 0x50: 150, 0x51: 150, 0x52: 150, 0x53: 4, 0x60: 150, 0x61: 150, 0x62: 150, 0x63: 4 };
 export const REGIONS = [[], [[0,0]],
    [[0,0], [1,0]],
@@ -211,6 +258,10 @@ export const CHIP_BEHAVIOUR = {
   Spreadr1: { kind: 'shot', fx: 'buster', impact: 0xF, anim: 'buster', lock: 20, confidence: 'rom-verified', note: 'attack 0x14 frames' },
   Spreadr2: { kind: 'shot', fx: 'buster', impact: 0xF, anim: 'buster', lock: 20, confidence: 'rom-verified' },
   Spreadr3: { kind: 'shot', fx: 'buster', impact: 0xF, anim: 'buster', lock: 20, confidence: 'rom-verified' },
+  // H-Burst (PA, family 0x34 sub 10 → sub_80ED810 → t3 0x9E): the Spreader's invisible shot; on a hit, params[0] = 10
+  // bursts 8 frames apart on that panel, region 0x405FF09 (list 9, a +) and 0x405FF0B (list 0xB, an X) by turns (Timer2 bit 0),
+  // r7 0x1000 (status 0x10, paralysis); explosion effect sub_801BD3C.
+  'H-Burst': { kind: 'hburst', anim: 'buster', lock: 20, confidence: 'rom-verified' },
   // WideShot / SuprSpr (family 0x30 → t3 0x3B): a wave over area 4 (its row and the rows above and below) from MegaMan's
   // panel, X velocity byte_80CB58C[param] = 3 px (WideSht, param 0) / 6 px (SuprSpr, param 3) a frame; sprite 0x10/0x37.
   WideSht: { kind: 'widewave', speed: 3, anim: 'buster', lock: 34, confidence: 'rom-verified', note: 'params from dword_80ED618; attack ends 0x0E + 0x14 frames after the throw' },
@@ -261,6 +312,9 @@ export const CHIP_BEHAVIOUR = {
   // params[3] = 2 × 8 frames (the hit area is re-armed every 8 frames, sub_80CE9DC), then comes back the same way. Each panel
   // it enters, and each re-arm, can hit.
   YoYo: { kind: 'yoyo', out: 2, hold: 2, step: 8, anim: 'buster', lock: 30, confidence: 'rom-verified', note: 'attack held 0x1E frames after the spawn (Unk_10)' },
+  // GreatYo (PA, family 0x18 sub 1, params [1, 1, 4, 5]): out up to 4 panels, but with Param2 1 it stops at its first hit
+  // (sub_80CE8F4 / sub_80CE932: ExtraVars +8) and spins there 5 × 8 frames, then comes back.
+  GreatYo: { kind: 'yoyo', out: 4, hold: 5, step: 8, stopOnHit: true, anim: 'buster', lock: 30, confidence: 'rom-verified', note: 'sub_80E8612 on the hit (Param2 1) not traced' },
   // TrainArrows (family 0x28, sub_80ECE18 → t3 0xB kind 2): an arrow on every panel of MegaMan's own area in front of him,
   // waiting 16, 12, 8 … frames (the farthest waits least), and one from MegaMan's own panel at frame 0x18. Each flies at
   // 6 px a frame (byte_80C6038 row 2: aqua, sprite 0x0C/0x2A animation 3, 8 panels) and ends on its first hit.
@@ -514,7 +568,7 @@ export const CHIP_BEHAVIOUR = {
   // EraseMan (sub 5 → t1 0x15 sub_80BB608, sprite 8/4): appears 3, waits 0x1E, then aims up to 0x168 frames: a line of
   // markers (t4 0x62, sprite 0x10/0x50, Param1 frames) from the panel ahead, turning every Param1 frames (20/16/12) through
   // byte_80BB88C by row (top: straight, down; middle: up, straight, down, straight; bottom: up, straight) with the
-  // directions of byte_80BB860; B (AIData +0x2C bit 0) or the time running out fires: animation 0x11 for 10, then 0x12 and a
+  // directions of byte_80BB860; A (AIData +0x2C bit 0: keys newly pressed during the time stop) or the time running out fires: animation 0x11 for 10, then 0x12 and a
   // beam piece t3 0xC3 (sprite 0x10/0x51) on every panel of the line for 0x3C, each hitting once with paralysis (status
   // 0x10), then vanish 3.
   // ChargeMan (sub 6 → t1 0x16 sub_80BB914, sprite 8/5): appears 3; cars t3 0xAC (sprite 0x10/0x54) on up to 5 free
@@ -524,8 +578,9 @@ export const CHIP_BEHAVIOUR = {
   // SpoutMan (sub 7 → t1 0xB sub_80B9518, sprite 8/0xB): appears 6, waits 0x1E; on columns 1–2 he winds up (animation
   // 0xF, 0x10 after 9) for 0x42 and sprays (0x15) the hose t3 0x17 for 0x5A: Param3 = the first column ahead holding an
   // enemy, else the last (sub_80B9776); the tip stops at the first occupied panel of his row or at that column
-  // (sub_80C6F08); the panels between and the tip ±1 row are hit every 0x1E (3 hits), then vanish 8. Further forward
-  // he throws a water bomb instead (t3 0x22, sub_80C86B0): not modelled, the hose is used.
+  // (sub_80C6F08); the panels between and the tip ±1 row are hit every 0x1E (3 hits), then vanish 8. Beyond column 2 he aims
+  // (0x13) 0x14 and throws (0x14) a water bomb t3 0x22 (sub_80C86B0, Param1 4): from 0x18 px ahead at 4 px a frame for 14
+  // frames; on a solid panel a splash t3 0x23 (sub_80C8806) there, cracking it, and one on the next panel if solid; 0x3C.
   // TomahawkMan (sub 8 → t1 0x7 sub_80B97C0, sprite 8/7): appears 3, waits 0x1E, winds up (animation 0xF) 0x1E, swings
   // (0x10) for 0x3C: 5 frames in, region 0x700FF11 on the panel ahead (shape 0x11: that column and the next, rows ±1),
   // effect 0x33 there (sprite 0x0C/0x15) and a 0x1E shake; vanish 3.
@@ -552,20 +607,106 @@ export const CHIP_BEHAVIOUR = {
   // 0xD; effect 0x2B (animation 0x15) on them. A shake 0x1E from 0x1E in, leaves (8) after 0xE.
   // CircusMan (sub 14 → t1 0xE sub_80BA388, sprite 8/0xE): appears (animation 0x13) 0xA, waits 0x1E, leaps (0xD) 0x13, lands
   // 3 panels ahead from Z 0x1E (0xE, 6 a frame for 5). With an enemy on that panel: 0xF for 0x2E, then 0x10 for 0x48 with
-  // region 0x1605FF01 on his panel every 0xC (6 hits) and dust (effect 0x21, not drawn), 0x11 for 7; without one he waits
+  // region 0x1605FF01 on his panel every 0xC (6 hits) and dust (effect 0x21, sprite 0x14/0x04, ±0x1F px across and ±0xF up round 0x14, sub_80BA6B6), 0x11 for 7; without one he waits
   // 0x14. Then he rises (0x12) 6 a frame for 5.
-  // JudgeMan (sub 15 → t1 0xF sub_80BA75C, sprite 8/0xF): appears 2, waits 0x1E, raises his book (animation 6) 0xF, whips
+  // JudgeMan (sub 15 → t1 0xF sub_80BA75C, sprite 8/0xF): appears 2, waits 0x1E, raises his book (animation 6; the book t4 0x5A is JudgeMan's animation 8) 0xF, whips
   // (7) the 3 panels ahead (0x19050301, hit modifier 1, status 0x11: paralysis), 0x1E. Then every panel of MegaMan's the enemy
   // holds, solid and free (sub_80BA9A4; columns 5→2, rows top down), gets a copy of him (t3 0x94, animation 0xA): after
   // index × 12 + 0x1E it walks (0xB) 0x24000 a frame toward the first enemy ahead in its row, else the first column with an
   // enemy, across first, and hits the first enemy it meets for Param1 = params[0] (20 / 30 / 40); when all are gone those
   // columns are handed back (object_setPanelAllianceTimerShort). Vanish 2.
   // ElementMan (sub 16 → t1 0x10 sub_80BAAB0, sprite 8/0x10): appears 2, waits 0xA, then shows an element (palettes
-  // dword_80BAC4C 2 / 4 / 8 / 6), the next every Param1 frames (16 / 14 / 12); B (AIData +0x2C bit 0) takes it, after Param1
-  // × 20 a random one. Casts (animation 5, 7 from 0x10 left) 0x23, then: fire, a meteor t3 0x8D on every enemy's panel 0xC
+  // dword_80BAC4C 2 / 4 / 8 / 6), the next every Param1 frames (16 / 14 / 12); after Param1
+  // × 20 a random one (A = AIData +0x2C bit 0 picks). Casts (animation 5, 7 from 0x10 left) 0x23, then: fire, a meteor t3 0x8D on every enemy's panel 0xC
   // apart, landing 0x11 later; aqua, t3 0x8E on the 3 panels ahead (rows ±1): hit at once with status 0x50, panel to ice,
   // 0x1E; elec, t3 0xB8 on the column 3 ahead, rows top down 0x10 apart: hit and break the panel; wood, every solid panel
   // turns to grass first (sub_80BAF06), then t3 0xB9 towers along his row ahead every 0xF while solid, up to 5. 0x14, vanish 2.
+  // Colonel (sub 17 → t1 0x1 sub_80B828C, sprite 8/0x12): fades in, waits 0x1E, readies (animation 6) 0x28, slashes (5,
+  // saber t1 0x5 entry 0x1F: sprite 0x10/0x5A); 8 frames in, a 0x23 shake and, unless he stands on the last column:
+  // Screen Divide (Param3 0): region 0x705FF29 (list 0x29: columns +0..+2 of the top and bottom rows and the middle of the
+  // middle column) on the first column ahead that is wholly the enemy's, middle row, effect 0x38; CrossDiv (Param3 1 =
+  // params[2]): at the first enemy in his row ahead (else 3 ahead), 0x705FF0B (an X, list 0xB) and 0x705FF01 (its centre
+  // again), effects 0x36 / 0x37. Vanish 5.
+  // HackJack / Django (subs 18 / 19): off_802CD5C holds NULL for both in the US ROMs, so the game has no Navi to call (these
+  // chips came from the Japanese Boktai link). The app runs the Navi-chip frame (time stop, name, MegaMan away and back) with
+  // no attack instead of jumping to address 0.
+  // BigHook (sub 23 → sub_80EA11C, t4 0x8C with Param1 1, Param2 10): no Navi; FlmHook's two flames t3 0xCA on fixed game
+  // columns 4 and 5 (0x14 apart), Param2 1: start angles 0x16 / 0xD2 (byte_80DE89C), 0x280 a frame (off_80DE9DC), palette 1,
+  // hit effect 10, afterimages 0xA1EF (not drawn); 0xA after the second; inside the time stop.
+  // Bass (sub 26 → t1 0x4F bassChipObject_80C3970, sprite 8/0x13): 100 frames, rising 0.5 px a frame for the last 0x50;
+  // animation 0xA to its end (6 frames), then 0xC and 24 volleys 8 frames apart of 2 shots t3 0x9 (r4 0x1001400) on the
+  // columns from game 4 on that hold enemy panels: 5/8 an enemy's panel, else any panel, neither used in the last 22 frames
+  // (bassChipObject_80C3B54); each is lit 0x14, then blasts (sprite 0x10/0x26) if solid. 12, idle 0x1E, gone (effect 0x12).
+  Bass: { kind: 'navichip', navi: 'Bass', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // BassAnly (sub 27 → t1 0x50 sub_80C3CE8, sprite 8/0x13): 0x33, animation 8 to its end, 0xD for 0x1F, then 9 for 0x79:
+  // at 15, 35, 55, 75 frames a dark shot t3 0xC1 (Param1 3, Param2 −1 / +1 / −1 / +1, sprite 0x10/0x0D) from 0x18 px ahead:
+  // 0x38000 across and 0x18000 up / down for 0x10 frames, then straight; region 1 on every new panel, so it goes through
+  // enemies; it ends off the field or over a panel that is not solid. Idle 0x14, gone (effect 0x12).
+  BassAnly: { kind: 'navichip', navi: 'BassAnly', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // DeltaRay (sub 28 → t1 0x3D sub_80C2A78, ProtoMan's sprite 8/0xB): fades in, 0x3C; the first enemy (columns ahead, rows
+  // top down) whose up-back diagonal panel is free is marked (effect 0x28) 0x1E; then three cuts, each after vanishing 3:
+  // ProtoMan appears 3 at that panel + (−1, −1), then + (2, 1), then + (−2, 1) (byte_80C2F20; the 2nd facing back) if it is
+  // free, and slashes 0x14 (sword t1 0x5 entry 3): at 0xA left region 0x705FF04 on the panel in front (rows ±1), effect 0x27.
+  // Each next cut needs A newly pressed while more than 5 frames are left (AIData +0x2C bit 0). After all 3 he returns and
+  // shows the Δ (animation 0xF, 0x3C; t4 0x31, not drawn). Vanish 5.
+  DeltaRay: { kind: 'navichip', navi: 'DeltaRay', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // DblBeast (family 0x15 sub 37 → sub_80E943E → t4 0x7F): time stop, MegaMan out 0x1E, then MegaMan's Gregar Beast form
+  // (t1 0x33, sprite 0/0xB) and Falzar Beast form (t1 0x34, sprite 0/0xC) take turns on the enemies (sub_80C1EF4 /
+  // sub_80C2518 pick a free panel round each enemy in turn, off_80C1FE0 / off_80C25E4; none → back beside MegaMan, no
+  // attack), 0x1E rest between attacks. Gregar: sword (list 4, 50, at 0x12 left), claw (list 2, 20 every 0xA), buster (5
+  // every 5 at the first occupied panel ahead), slam (list 2, 50, twice 0xF apart, shake). Falzar: wings (+2, 10 every 4,
+  // effect 0x59), sword (list 2, 50), sword (list 4, 50). Damage is these plus ExtraVars (0 with no attack boost); the chip's
+  // own damage is 0. 0x1E, MegaMan back. Attachments other than the swords are not drawn.
+  // Gregar / Falzar (family 0x15 subs 34 / 35): off_802CCB4 holds NULL for both in the US ROMs (as for HackJack / Django);
+  // the app shows the time stop and the name with no attack instead of jumping to address 0.
+  Gregar: { kind: 'navichip', navi: 'none', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Falzar: { kind: 'navichip', navi: 'none', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // BeastOut (Giga, family 0x1C sub 0 → sub_80104E0): only the smoke puff t4 0x14 4 px ahead, 0x30 up, sound 0x90; no region.
+  BeastOut: { kind: 'puff', anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  DblBeast: { kind: 'navichip', navi: 'DblBeast', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // CornFsta (PA, family 0x15 sub 29 → sub_80E7F16 → t4 0x68): time stop; a copy of MegaMan (t1 0x1E, animation 0xA, gun
+  // t1 0x5 entry 0x18) fires after 10 frames a shot t3 0xAA from the panel ahead, one panel a frame; it bursts on its first hit
+  // or the panel after; then every 8 frames, 15 more times (Timer2 to 0x10), a corn blast round that point (3×3,
+  // byte_80DACC0): on 6/16 an enemy's panel there, else a panel without an enemy not among the last three blasts
+  // (chooseCornfiestaPanelXY_80DABC4); each blast shakes 0x14. Each blast hits its panel once here: the blast object's
+  // Param2 is 0 for these (sub_80C67D8, r4 0xFF), and how the game ends that count is not traced.
+  CornFsta: { kind: 'navichip', navi: 'CornFsta', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'unverified' },
+  // DblHero (PA, family 0x15 sub 30 → t4 0x6A → dblHeroObject_t1_0x1f_80BCD14): a copy of MegaMan and ProtoMan (Param1 1,
+  // sprite 8/0xB) 10 px either side of MegaMan's panel. ProtoMan fades in, 0x1E; the copy charges 0x3C, then 10 rounds of
+  // 0xF frames: each a region per row from that row's first enemy panel to the edge (sub_80BD24C / sub_80BD278, shapes
+  // byte_80BD2CC, 0x405FF00), and effect 0x21 on random enemy panels at 0, 5 and 10 (sub_80BD2D8, both of them); ProtoMan's
+  // cuts carry no region. 0x1E, then both leave.
+  DblHero: { kind: 'navichip', navi: 'DblHero', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'charge effects 0x4E / 0x4F not drawn' },
+  // TwinLdrs (PA, Navi sub 20 → sub_80BD9A2 → t1 0x20): ProtoMan (Param1 0) and Colonel (Param1 1) fade in, 0x1E. ProtoMan
+  // warps (vanish 3) in front of each enemy he can reach, columns ahead and rows top down (sub_80BD5A8: the front panel free or
+  // MegaMan's), and cuts (sword t1 0x5 entry 0x11): 5 frames in, 0x405FF04 on the panel ahead, effect 0x27, shake 0xA; 0xA
+  // each. Then Colonel (saber entry 0x1F) cuts an X at the first enemy in his row ahead, else game column 5 (sub_80BDA08):
+  // 0x405FF12 and 0x405FF13 (lists 0x12 and 0x13; the centre twice), effects 0x36 / 0x37, shake 0x23; 0x1E, 0x14, gone.
+  TwinLdrs: { kind: 'navichip', navi: 'TwinLdrs', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'when Colonel starts (his Param3 reaching 0xC) is taken as ProtoMan finishing' },
+  // SunMoon (PA, Navi sub 25 → t1 0x24, sprite 0x0C/0x64): 0x40 above MegaMan's panel; 0x3C, then (animation 2) 6 fireballs
+  // t3 0xB5 0xF apart to the panel 3 ahead in his row, each landing 0x11 later with region 1 for 0x32 fire (crack / break by
+  // byte_80DBEE0, not drawn); 0x1E, a palette flash 0x1E, 0x1E; (animation 3) the moon t3 0xB6 on that panel: after 3, a
+  // region 0x3005FF01 for 2 every frame for 0x64; 0x1E, flash, 0x1E; then a shake 0xA and it drops onto that panel over 0x10:
+  // on a solid or occupied panel region 0xA05FF0F (3×3) with the chip's damage and a 0x1E shake; 0x3C.
+  SunMoon: { kind: 'navichip', navi: 'SunMoon', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 't3 0xB5 sprite not drawn (FireHit fist used); the moon\'s first region 0x1705FF01 with 0x2000 not modelled' },
+  // Darkness (PA, Navi sub 24 → sub_80BFCD0 → t1 0x25, byte_80BF7A8: Param1 0 a dark copy of MegaMan, palette 0x19; 1 Bass):
+  // the copy fades in (0x20), 0x1E, readies 0x1E (animation 0xA, t1 0x5 entry 0x32), then a 0x6A shake and dark pillars
+  // t3 0x61 (Param1 5, sprite 0x0C/0x1C) 8 frames apart: 1 ahead; 2 ahead rows ±1; 3 ahead rows ±1 (each hits once, the
+  // chip's damage); Bass dives in from 100 px behind and up at 10 px a frame for 10, charges 0x28 and cuts (animation 5, t1 0x5
+  // entry 3): 10 frames in, region 0x405FF11 (list 0x11: 2 columns × 3 rows) ahead, shake 0x28. That Bass starts after the
+  // pillars is taken from the copy's action order; palettes are not applied.
+  Darkness: { kind: 'navichip', navi: 'Darkness', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  BigHook: { kind: 'navichip', navi: 'BigHook', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  HackJack: { kind: 'navichip', navi: 'none', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  HackJckEX: { kind: 'navichip', navi: 'none', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  HackJckSP: { kind: 'navichip', navi: 'none', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Django: { kind: 'navichip', navi: 'none', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Django2: { kind: 'navichip', navi: 'none', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Django3: { kind: 'navichip', navi: 'none', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Colonel: { kind: 'navichip', navi: 'Colonel', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ColonelEX: { kind: 'navichip', navi: 'Colonel', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ColonelSP: { kind: 'navichip', navi: 'Colonel', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  CrossDiv: { kind: 'navichip', navi: 'Colonel', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   ElmntMan: { kind: 'navichip', navi: 'ElementMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   ElmntMnEX: { kind: 'navichip', navi: 'ElementMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   ElmntMnSP: { kind: 'navichip', navi: 'ElementMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
@@ -613,6 +754,8 @@ export const CHIP_BEHAVIOUR = {
   // every 6 frames, animation 0, HP 100, Timer 0xBB8) drops on the panel ahead from Z 0xA0 at 8 px a frame (shake 0x1E; it
   // breaks if the panel is not solid and free), then every 6 frames hits the whole enemy area (byte_80CF31C: region 0x82,
   // collision 0x52) with the chip's damage (1), and every 0x10 frames shows an effect on a random enemy panel.
+  // PoisPhar (PA, the same sub 17 with Param1 1): byte_80CF0C0[1] = animation 1, a hit every frame, HP 100, Timer 0x5A1.
+  PoisPhar: { kind: 'place', obj: 'Anubis', sprite: 'anubisfx', seq: 'pharaoh', pal: 0, hp: 100, life: 0x5A1 + 20, every: 1, ahead: true, freeze: true, hold: 120, anubis: true, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Anubis: { kind: 'place', obj: 'Anubis', sprite: 'anubisfx', seq: 'idle', pal: 0, hp: 100, life: 3000 + 20, ahead: true, freeze: true, hold: 120, anubis: true, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   // Guardian (sub 14 → t4 0x52, sub_80E679C, hold 0x1E): on the panel ahead (needs 0x10, not 0x0F880080) a statue t3 0x7D
   // (sub_80D4CA4: sprite 0x0C/0x35, HP 1, Timer 0x1770, collision 0x0E / 0x0F from frame 3). When an attack hits it, it takes

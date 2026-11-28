@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -182,13 +182,35 @@ export function shuffleHand(s) {
   return true;
 }
 
+// Program Advances (sub_8029520): from each start in the selection, the first table entry whose chips follow on there
+// becomes one chip in their place (one PA a turn).
+const codeNum = c => c === '*' ? 0x1A : c.charCodeAt(0) - 65;
+function consecutive(codes) { // sub_80295C8: ascending by one, at most one * standing for the missing code
+  let stars = 0, want = null;
+  for (let i = codes.length - 1; i >= 0; i--) {
+    let c = codeNum(codes[i]);
+    if (c === 0x1A) { stars++; c = want === null ? (i > 0 && codeNum(codes[i - 1]) !== 0x1A ? codeNum(codes[i - 1]) + 1 : 0x1A) : want; }
+    if (want !== null && c !== want) return false;
+    want = c - 1;
+  }
+  return stars <= 1 && want >= -1;
+}
+export function programAdvance(list) {
+  for (let k = 0; k + 3 <= list.length; k++) for (const [pa, kind, n, chips] of PROGRAM_ADVANCES) {
+    if (k + n > list.length) continue;
+    const run = list.slice(k, k + n);
+    const ok = kind === 'codes' ? run.every(c => c.name === chips[0]) && consecutive(run.map(c => c.code)) : run.every((c, i) => c.name === chips[i]);
+    if (ok) return [...list.slice(0, k), { ...run[0], name: pa, bonus: 0, pa: true }, ...list.slice(k + n)];
+  }
+  return list;
+}
 export function confirmCustom(s) {
   if (s.phase !== 'custom') return;
   // sub_8029224: a plus chip joins the chip before it when that chip's effect flags allow it (Atk+10 / Atk+30 / WhiCapsl:
   // flag 2; Navi+20: flag 4; Uninstll: flag 2 without flag 1), then leaves the list, so several stack on one chip.
   // Atk+ adds its power; WhiCapsl marks paralysis (chip flag 2), Uninstll marks Uninstall (chip flag 4, collision code 0xF8).
   s.queue = [];
-  for (const c of s.picked.map(i => ({ ...s.hand[i], bonus: 0 }))) {
+  for (const c of programAdvance(s.picked.map(i => ({ ...s.hand[i], bonus: 0 })))) {
     const b = chipBehaviour(c.name), prev = s.queue[s.queue.length - 1];
     if (b?.join && prev) {
       const f = CHIP_DATA[prev.name]?.flags || 0;
@@ -292,7 +314,7 @@ function stepPlacedBomb(o, api) {
   }
   if (o.anubis) { // Anubis (t3 0x55): drops 8 px a frame, then every 6 frames hits the whole enemy area (region 0x82)
     if (o.z > 0) { o.z = Math.max(0, o.z - 8); if (o.z === 0) s.effects.push({ kind: 'shake', t: 0 }); return; }
-    if (o.stateT % 6 === 0) for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil')) if (sideAt(s, e.x, e.y) === 'e') hitEnemy(s, e, o.damage, { element: o.element, chip: true, quiet: true });
+    if (o.stateT % (o.every || 6) === 0) for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil')) if (sideAt(s, e.x, e.y) === 'e') hitEnemy(s, e, o.damage, { element: o.element, chip: true, quiet: true });
   }
   if (--o.life > 0) return;
   if (o.family === 'BlackBomb' || o.family === 'Cube' || o.family === 'MusicBox' || o.family === 'WindBox' || o.family === 'AirRaid' || o.family === 'Sensor' || o.family === 'Guardian' || o.family === 'Anubis' || o.family === 'Otenko') { o.hp = 0; s.effects.push({ kind: 'puff', x: o.x, y: o.y, t: 0 }); } // left alone: it just goes away
@@ -472,7 +494,7 @@ function useChip(s, chip) {
   const p = s.player, def = chipBehaviour(chip.name), data = CHIP_DATA[chip.name] || { damage: 0, element: 'none' };
   s.events.push({ type: 'chip', name: chip.name, ready: !!def });
   if (!def) { s.effects.push({ kind: 'note', x: p.x, y: p.y, t: 0 }); return; } // effect not implemented yet
-  if (def.kind === 'plus') { // used on its own: the capsule pops (t4 0x14 via 0x8010488)
+  if (def.kind === 'plus' || def.kind === 'puff') { // used on its own: the capsule pops (t4 0x14 via 0x8010488)
     p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, 'idle');
     s.effects.push({ kind: 'capsule', x: p.x, y: p.y, t: 0, life: 16 }); return;
   }
@@ -494,6 +516,7 @@ function useChip(s, chip) {
     }
     hitEnemy(s, target, damage, { push: def.push, element, fx: def.fx, paralyze, chip: true });
   }
+  else if (def.kind === 'hburst') { const target = rowTarget(s, p.x, p.y); if (target) s.hazards.push({ kind: 'hburst', owner: 'player', x: target.x, y: target.y, left: data.params?.[0] || 10, next: s.tick + 1, damage, element }); } // t3 0x9E
   else if (def.kind === 'slash') {
     const home = [p.x, p.y];
     if (def.step) { // StepSwrd: step forward first (as far as `step` free panels), slash, then back
@@ -626,7 +649,7 @@ function useChip(s, chip) {
     for (let i = 0; i <= def.out; i++) path.push(x0 + i);
     for (let i = 0; i < def.hold; i++) path.push(x0 + def.out);
     for (let i = def.out - 1; i >= 0; i--) path.push(x0 + i);
-    s.hazards.push({ kind: 'yoyo', owner: 'player', y: p.y, path, step: def.step, t: 0, damage, element });
+    s.hazards.push({ kind: 'yoyo', owner: 'player', y: p.y, path, step: def.step, t: 0, damage, element, stopOnHit: def.stopOnHit, hold: def.hold, out: def.out });
   }
   else if (def.kind === 'thunder') s.hazards.push({ kind: 'thunder', owner: 'player', fx: p.x + 1, fy: p.y, dx: 0, dy: 0, legs: data.params?.[1] || def.legs, leg: def.leg, t: 0, start: s.tick, damage, element });
   else if (def.kind === 'burner') s.hazards.push({ kind: 'flame', owner: 'player', x: p.x + 1, y: p.y, born: s.tick, life: def.life, spread: def.spread, wide: def.wide, crack: def.crack, damage, element, hit: [] });
@@ -719,7 +742,7 @@ function startSpecial(s, name, def, damage, element) {
 // Navi chips (t4 0x10): MegaMan leaves for 0x1E frames, the Navi's script runs, 0x1E frames, undim.
 const SP_DAMAGE = [[260], [210], [220], [210], [130], [120], [280], [160], [130], [200], [290], [250], [270], [55], [190], [240], [50], [300]]; // byte_8020E54[code − 1001][0] (no saved time)
 function stepNaviChip(s, ts, sp, t, input = {}) {
-  sp.input = input;
+  sp.input = input; sp.pressA = !!input.b && sp.prevA === false; sp.prevA = !!input.b; // AIData +0x2C: keys newly pressed in the time stop (bit 0 = the game's A, the chip button)
   const k = t - ts.start, p = s.player, A = sp.actor ??= { anim: 'idle', z: 0, visible: false, x: p.x, y: p.y, t: 0 };
   A.t++;
   if (k === 0) p.away = true; // sub_80E1332(MegaMan, 1)
@@ -730,6 +753,13 @@ function stepNaviChip(s, ts, sp, t, input = {}) {
   for (const f of sp.fx || []) f.t++;
   if (sp.fx) sp.fx = sp.fx.filter(f => f.t < f.life);
   if (done && !sp.doneAt) { sp.doneAt = t; p.away = false; ts.end = t + 0x1E + GRAB.dim.value; }
+}
+function stepHook(s, h) { // t3 0xCA (FlmHook / BigHook): sub_80DE984
+  const i = (h.a >> 8) & 255, X = -0x78 + (h.col - 4) * 0x28 + ((0xA000 * Math.round(256 * Math.cos(i * Math.PI / 128))) >> 16), Y = 0x30 + ((0xA000 * Math.round(256 * Math.sin(i * Math.PI / 128))) >> 16);
+  h.X = X; h.Y = Y; h.a = (h.a + h.da) & 0xFFFF;
+  const px = Math.floor((X + 0xA0) / 0x28), py = Math.floor((Y + 0x20) / 0x18), key = px * 16 + py;
+  if (key !== h.last) { h.last = key; if (px >= 1 && px <= 6 && py >= 1 && py <= 3) for (const x of [px - 1, px]) { const e = at(s, x, py - 1); if (e && e.owner !== 'player' && !h.hit.includes(e.id)) { h.hit.push(e.id); hitEnemy(s, e, h.damage, { element: h.element, chip: true }); } } }
+  return --h.life > 0;
 }
 const foesOf = s => s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
 const NAVI_SCRIPTS = {
@@ -769,6 +799,288 @@ const NAVI_SCRIPTS = {
       return j >= end && kunais.every(k => k.gone);
     };
   },
+  Bass(s, sp, A) { // t1 0x4F bassChipObject_80C3970: rises, then 24 volleys of 2 shots (t3 0x9), 8 frames apart
+    const p = s.player; A.sprite = 'bass'; A.x = p.x; A.y = p.y; A.z = 0; sp.fx ??= [];
+    const F = 100 + 6, recent = {}, shots = [];
+    const cols = []; for (let x = Math.max(A.x + 1, 3); x <= 5; x++) if ([0, 1, 2].some(y => sideAt(s, x, y) === 'e')) cols.push(x); // columns from game 4 on with enemy panels
+    const pick = () => { // 5/8 a free-of-cooldown enemy's panel, else (or 3/8) any panel there, not used in the last 22 frames
+      const all = cols.flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => !(recent[x * 3 + y] > 0));
+      const foes = all.filter(([x, y]) => at(s, x, y) && at(s, x, y).owner !== 'player');
+      const pool = (Math.floor(rng(s) * 8) >= 3 && foes.length) ? foes : all;
+      if (!pool.length) return null; const c = pool[Math.floor(rng(s) * pool.length)]; recent[c[0] * 3 + c[1]] = 22; return c;
+    };
+    return j => {
+      for (const k in recent) recent[k]--;
+      if (j === 0) { A.visible = true; A.anim = 'idle'; }
+      if (j >= 100 - 0x50 && j < 100) A.z += 0.5; // Timer ≤ 0x50: Z + 0x8000 a frame
+      if (j === 100) A.anim = 'chipaim'; // animation 0xA to its end flag (6 frames)
+      if (j === F) A.anim = 'rapid2'; // animation 0xC
+      if (j >= F && j < F + 24 * 8 && (j - F) % 8 === 0) for (let k = 0; k < 2; k++) { const c = pick(); if (c) { const sh = { x: c[0], y: c[1], at: j + 0x14 }; shots.push(sh); } } // r4 0x1001400: lit 0x14, then a blast if solid
+      for (const sh of shots) if (j === sh.at) { if (standable(s, sh.x, sh.y)) { sp.fx.push({ key: 'bombblast', seq: 'burst', x: sh.x, y: sh.y, t: 0, life: 20 }); const e = at(s, sh.x, sh.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } }
+      sp.flash = shots.filter(sh => j < sh.at).map(sh => [sh.x, sh.y]); // object_highlightPanel
+      const end = F + 23 * 8 + 12 + 0x1E;
+      if (j === F + 23 * 8 + 12) A.anim = 'idle';
+      if (j === end) { A.visible = false; sp.fx.push({ key: 'explosionfx', seq: 'burst', x: A.x, y: A.y, t: 0, life: 20, z: A.z + 16 }); } // effect 0x12
+      return j >= end && shots.every(sh => j >= sh.at);
+    };
+  },
+  BassAnly(s, sp, A) { // t1 0x50 (sub_80C3CE8 … sub_80C3E88): four dark shots t3 0xC1 (Param1 3), up / down / up / down
+    const p = s.player; A.sprite = 'bass'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const C = 0x33 + 1 + 0x1F, shots = [];
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; }
+      if (j === 0x33) A.anim = 'chipcall'; // animation 8 to its end flag (its first frame)
+      if (j === 0x34) A.anim = 'charge'; // animation 0xD for 0x1F
+      if (j === C) A.anim = 'point'; // animation 9 for 0x79
+      [15, 35, 55, 75].forEach((d, i) => { if (j === C + d) { const sh = { key: 'bassanlyshot', seq: 'fly', x: A.x, y: A.y, fx: A.x + 24 / 40, fy: A.y, dir: i & 1 ? 1 : -1, n: 0, t: 0, life: 1e6, z: 8, hitAt: null }; shots.push(sh); sp.fx.push(sh); } }); // sub_80C3EBC
+      for (const sh of shots) if (!sh.gone) { // 0x38000 across (+ 0x18000 up or down for the first 0x10 frames), region 1 on each new panel
+        sh.n++; sh.fx += 3.5 / 40; if (sh.n <= 0x10) sh.fy += sh.dir * 1.5 / 24;
+        const x = Math.round(sh.fx), y = Math.round(sh.fy);
+        if (x > 5 || y < 0 || y > 2 || !standable(s, x, y)) { sh.gone = true; sh.life = 0; continue; } // off the field or not solid (sub_80DD5C8)
+        if (x !== sh.x || y !== sh.y || sh.n === 1) { sh.x = x; sh.y = y; const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+      }
+      const end = C + 0x79 + 0x15;
+      if (j === C + 0x79) A.anim = 'idle';
+      if (j === end) { A.visible = false; sp.fx.push({ key: 'explosionfx', seq: 'burst', x: A.x, y: A.y, t: 0, life: 20, z: 16 }); } // effect 0x12
+      return j >= end && shots.every(sh => sh.gone);
+    };
+  },
+  DeltaRay(s, sp, A) { // t1 0x3D (sub_80C2A78 … sub_80C2F40): ProtoMan cuts in a triangle around the first enemy; A in time continues
+    const p = s.player; A.sprite = 'protoman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const home = [A.x, A.y], free = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && !at(s, x, y) && !(x === p.x && y === p.y && !p.away);
+    const OFF = [[-1, -1], [2, 1], [-2, 1]]; // byte_80C2F20
+    let st = { ph: 'in', t: 0 }, fut = null, idx = 0, go = false;
+    const set = (ph, extra = {}) => { st = { ph, t: 0, ...extra }; };
+    return j => {
+      st.t++;
+      switch (st.ph) {
+        case 'in': if (st.t === 1) { A.visible = true; A.anim = 'idle'; } if (st.t === 16 + 0x3C) { // fades in, effect 3, 0x3C
+          for (let c = A.x + 1; c <= 5 && !fut; c++) for (const r of [0, 1, 2]) { const e = at(s, c, r); if (e && e.owner !== 'player' && free(c - 1, r - 1)) { fut = [c, r]; break; } } // sub_80C2C14
+          set('mark', { len: fut ? 0x1E : 0xF }); if (fut) sp.fx.push({ key: 'hitfx', seq: 'copymark', pal: 1, x: fut[0], y: fut[1], t: 0, life: 0x1E, z: 16 }); } break; // effect 0x28
+        case 'mark': if (st.t >= st.len) { if (!fut) set('out'); else { go = true; set('gone'); } } break;
+        case 'gone': if (st.t === 1) A.anim = 'vanish'; if (st.t === 3) { // animation 4 for 3
+          if (idx === 3) { set('back'); break; }
+          if (!go) { set('out'); break; }
+          const [dx, dy] = OFF[idx]; fut = [fut[0] + dx, fut[1] + dy]; A.flip = idx & 1; idx++; go = false; // sub_80C2EC4
+          if (!free(fut[0], fut[1])) set('out'); else set('appear'); } break;
+        case 'appear': if (st.t === 1) { A.x = fut[0]; A.y = fut[1]; A.anim = 'appear'; } if (st.t === 3) set('slash'); break;
+        case 'slash': // animation 5 with the sword (t1 0x5 entry 3) for 0x14; A while more than 5 are left continues
+          if (st.t === 1) { A.anim = 'swing'; A.arm = 'swordarm'; }
+          if (st.t <= 0x14 - 6 && sp.pressA) go = true;
+          if (st.t === 0x14 - 0xA) { const x = A.x + (A.flip ? -1 : 1); sp.fx.push({ key: 'swordfx', seq: 'wide', x, y: A.y, t: 0, life: 16, flip: !!A.flip }); for (const dy of [-1, 0, 1]) { const e = at(s, x, A.y + dy); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, sword: true }); } } // 0x705FF04, effect 0x27
+          if (st.t === 0x14) { A.arm = null; set('gone'); } break;
+        case 'back': if (st.t === 1) { A.x = home[0]; A.y = home[1]; A.flip = 0; A.anim = 'appear'; } if (st.t === 3) set('delta'); break;
+        case 'delta': if (st.t === 1) { A.anim = 'ready'; s.effects.push({ kind: 'flash', t: 0 }); } if (st.t === 0x3C) set('out'); break; // animation 0xF, the Δ (t4 0x31) at (x + 1, middle): not drawn
+        case 'out': if (st.t === 1) { A.anim = 'vanish'; A.arm = null; } if (st.t === 5) { A.visible = false; set('done'); } break;
+        case 'done': return true;
+      }
+      return false;
+    };
+  },
+  DblBeast(s, sp) { // t4 0x7F (sub_80E9310): Gregar Beast (t1 0x33) and Falzar Beast (t1 0x34) MegaMen attack the enemies in turn
+    const p = s.player; sp.fx ??= [];
+    const foes = () => [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => { const e = at(s, x, y); return e && e.owner !== 'player' && e.kind !== 'coil'; }); // sub_80C1ECE: 0x4000000
+    const reserved = new Set(), key = (x, y) => x * 3 + y;
+    const CAND = { // (flip, dx, dy) around an enemy: off_80C1FE0 (Gregar), off_80C25E4 (Falzar)
+      g: [[[0, -1, 0], [1, 1, 0], [0, -1, -1], [1, 1, -1], [0, -1, 1], [1, 1, 1]], [[0, -1, 0], [1, 1, 0], [0, -2, 0], [1, 2, 0]], [[0, -5, 0], [1, 5, 0], [0, -4, 0], [1, 4, 0], [0, -3, 0], [1, 3, 0], [0, -2, 0], [1, 2, 0]], [[0, -1, 0], [1, 1, 0]]],
+      f: [[[0, -2, 0], [1, 2, 0]], [[0, -1, 0], [1, 1, 0], [0, -2, 0], [1, 2, 0]], [[0, -1, 0], [1, 1, 0], [0, -1, -1], [1, 1, -1], [0, -1, 1], [1, 1, 1]]],
+    };
+    const spot = (b, k) => { // sub_80C1EF4 / sub_80C2518: from enemy Param1 on, the first candidate panel that is there and free (0x10000, not 0xF880080)
+      let mm = false;
+      for (let i = b.next; i < b.list.length; i++) for (const [fl, dx, dy] of CAND[b.who][k]) {
+        const x = b.list[i][0] + dx, y = b.list[i][1] + dy;
+        if (x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && !at(s, x, y) && !reserved.has(key(x, y)) && !(x === p.x && y === p.y)) { b.next = i + 1 >= b.list.length ? 0 : i + 1; return [x, y, fl]; }
+        if (x === p.x && y === p.y) mm = true;
+      }
+      return mm ? [p.x, p.y, 0] : null;
+    };
+    const hit = (cells, d) => { for (const [x, y] of cells) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, d, { chip: true }); } };
+    const ahead = (o, n) => o.x + (o.flip ? -n : n);
+    const mk = (who, sprite) => ({ who, key: sprite, seq: 'appear', x: p.x, y: p.y, fx: p.x + (10 / 40), t: 0, life: 1e6, flip: false, st: 'appear', k: 0, c: 0, next: 0, list: [] });
+    const G = mk('g', 'gregarbeastmm'), F = mk('f', 'falzarbeastmm'); sp.fx.push(G, F);
+    const home = o => { if (o.res) reserved.delete(o.res); o.res = null; o.x = p.x; o.y = p.y; o.fx = p.x + 10 / 40; o.flip = false; }; // sub_80C205C: 10 px ahead of MegaMan's panel
+    const place = (o, k) => { if (o.res) reserved.delete(o.res); o.res = null; const c = spot(o, k); if (!c) { home(o); return false; } o.x = c[0]; o.y = c[1]; o.fx = undefined; o.flip = !!c[2]; o.res = key(c[0], c[1]); reserved.add(o.res); return true; };
+    const ATK = { // per attack: animation, hits (frame → cells, damage), length 0x1E
+      g: [
+        { seq: 'sword', hits: o => ({ [0x1E - 0x12]: [[ahead(o, 1), o.y - 1], [ahead(o, 1), o.y], [ahead(o, 1), o.y + 1]] }), dmg: 50, fx: 'swordfx' }, // 0x04050604 list 4, 0x32
+        { seq: 'claw', hits: o => ({ 0: [[ahead(o, 1), o.y], [ahead(o, 2), o.y]], 10: [[ahead(o, 1), o.y], [ahead(o, 2), o.y]], 20: [[ahead(o, 1), o.y], [ahead(o, 2), o.y]] }), dmg: 20 }, // 0x06050A02 list 2 every 0xA, 0x14
+        { seq: 'shot', shots: true, dmg: 5 }, // sub_80C20B4 every 5: first occupied panel ahead, 0x4050501
+        { seq: 'slam', hits: o => ({ 0: [[ahead(o, 1), o.y], [ahead(o, 2), o.y]], 0xF: [[ahead(o, 1), o.y], [ahead(o, 2), o.y]] }), dmg: 50, shake: true }, // 0x04050602, 0x32, twice
+      ],
+      f: [
+        { seq: 'wing', hits: o => Object.fromEntries([0, 4, 8, 12, 16, 20, 24, 28].map(t => [t, [[ahead(o, 2), o.y]]])), dmg: 10, wind: true }, // 0x04050601 at +2 every 4, 0xA
+        { seq: 'sword', hits: o => ({ [0x1E - 0x12]: [[ahead(o, 1), o.y], [ahead(o, 2), o.y]] }), dmg: 50, fx: 'swordfx' }, // 0x04050602 at +1, 0x32
+        { seq: 'sword', hits: o => ({ [0x1E - 0x12]: [[ahead(o, 1), o.y - 1], [ahead(o, 1), o.y], [ahead(o, 1), o.y + 1]] }), dmg: 50, fx: 'swordfx' }, // 0x04050604 at +1, 0x32
+      ],
+    };
+    const stepBeast = o => {
+      o.c++;
+      const atks = ATK[o.who];
+      switch (o.st) {
+        case 'appear': if (o.c === 3) { o.seq = 'idle'; o.st = 'wait0'; o.c = 0; o.list = foes(); } break;
+        case 'wait0': if (o.c >= (o.who === 'g' ? 0x1E : 0x3C)) { o.c = 0; o.st = o.list.length ? 'atk' : 'out'; o.k = 0; } break;
+        case 'atk': {
+          const a = atks[o.k];
+          if (o.c === 1) { o.ok = place(o, o.k); o.seq = o.ok ? a.seq : 'idle'; o.t = 0; o.plan = o.ok && a.hits ? a.hits(o) : {}; if (o.ok && a.wind) sp.fx.push({ key: 'falzarwindfx', seq: 'gust', x: ahead(o, 2), y: o.y, t: 0, life: 0x1E, flip: o.flip }); if (o.ok && a.shake) s.effects.push({ kind: 'shake', t: 0, life: 0x1E + 0x1E }); }
+          const f = o.c - 1;
+          if (o.ok) {
+            if (o.plan[f]) { hit(o.plan[f], a.dmg); if (a.fx) sp.fx.push({ key: a.fx, seq: 'wide', x: ahead(o, 1), y: o.y, t: 0, life: 16, flip: o.flip }); }
+            if (a.shots && f % 5 === 0 && f < 0x1E) { for (let n = 1; n <= 5; n++) { const x = ahead(o, n); if (x < 0 || x > 5) break; const e = at(s, x, o.y); if (e && e.owner !== 'player') { hit([[x, o.y]], a.dmg); break; } } } // first occupied panel (0x05800000) ahead
+          }
+          if (o.c >= 0x1E) { o.seq = 'idle'; o.c = 0; o.st = 'rest'; }
+          break;
+        }
+        case 'rest': if (o.c >= 0x1E) { o.c = 0; o.k++; o.st = o.k < atks.length ? 'atk' : 'out'; } break;
+        case 'out': if (o.c === 1) { o.seq = 'vanish'; o.t = 0; if (o.res) reserved.delete(o.res); } if (o.c === 3) { o.life = 0; o.st = 'done'; } break;
+      }
+    };
+    return j => { for (const o of [G, F]) if (o.st !== 'done') stepBeast(o); return G.st === 'done' && F.st === 'done'; };
+  },
+  CornFsta(s, sp, A) { // family 0x15 sub 29 → t4 0x68 → t1 0x1E (MegaMan's copy, animation 0xA) → t3 0xAA (cornfiestaObject)
+    const p = s.player; A.sprite = 'megaman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const recent = [], blast = (x, y) => { recent.unshift(x * 3 + y); recent.length = Math.min(recent.length, 3); sp.fx.push({ key: 'cornblastfx', seq: 'burst', pal: 1, x, y, t: 0, life: 20 }); const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'shake', t: 0, life: 0x14 }); }; // t3 0x10 (sub_80C67D8) + effect 0x23
+    const R = [[0, 0], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]; // byte_80DACC0
+    let shot = null, at0 = null, n = 0, end = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'vulcan'; A.arm = null; } // animation 0xA with the gun (t1 0x5 entry 0x18)
+      if (j === 10) shot = { x: A.x + 1, left: 2 }; // sub_80DAB9C, one panel a frame
+      if (shot && !at0) {
+        const e = at(s, shot.x, A.y); if (e && e.owner !== 'player') at0 = [shot.x, A.y];
+        else { shot.x++; if (shot.x > 5) { shot = null; end = j; } else if (--shot.left <= 1 || (at(s, shot.x, A.y) && at(s, shot.x, A.y).owner !== 'player')) at0 = [shot.x, A.y]; }
+        if (at0) { blast(...at0); shot.next = j + 8; }
+      }
+      if (at0 && end === null && j === shot.next) { // every 8 frames up to 0x10: 6/16 an enemy in the 3×3 round it, else a free panel there not among the last three
+        shot.next = j + 8;
+        if (++n >= 0x10) end = j;
+        else {
+          const cells = R.map(([dx, dy]) => [at0[0] + dx, at0[1] + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2);
+          const foe = cells.filter(([x, y]) => at(s, x, y) && at(s, x, y).owner !== 'player'), free = cells.filter(([x, y]) => !(at(s, x, y) && at(s, x, y).owner !== 'player'));
+          let pick = null;
+          if (Math.floor(rng(s) * 16) < 6 && foe.length) pick = foe[Math.floor(rng(s) * foe.length)];
+          if (!pick) { const fresh = free.filter(([x, y]) => !recent.includes(x * 3 + y)), pool = fresh.length ? fresh : free; if (pool.length) pick = pool[Math.floor(rng(s) * pool.length)]; }
+          if (pick) blast(...pick); else end = j;
+        }
+      }
+      if (end !== null && j === end + 0x1E) { A.visible = false; return true; } // the copy waits 0x1E, then goes
+      return false;
+    };
+  },
+  DblHero(s, sp, A) { // family 0x15 sub 30 → t4 0x6A → dblHeroObject (t1 0x1F): a MegaMan copy and ProtoMan (Param1 1) side by side
+    const p = s.player; A.sprite = 'megaman'; A.x = p.x; A.y = p.y; A.fx = p.x - 10 / 40; sp.fx ??= [];
+    const P = { key: 'protoman', seq: 'appear', x: p.x, y: p.y, fx: p.x + 10 / 40, t: 0, life: 1e6, z: 10 }; sp.fx.push(P); // dword_80BCE44: (−10, −10) and (+10, +10) px
+    const R0 = 16 + 0x1E, C = R0 + 0x3C; // ProtoMan fades in, 0x1E; MegaMan charges 0x3C (effects 0x4E / 0x4F)
+    const volley = () => { for (const y of [0, 1, 2]) { let c = A.x + 1; while (c <= 5 && sideAt(s, c, y) === 'p') c++; for (let x = c; x <= 5; x++) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } } }; // sub_80BD24C: from the first enemy panel of each row to the edge (byte_80BD2CC shapes)
+    const spark = () => { const cells = [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => x > A.x && sideAt(s, x, y) === 'e'); if (cells.length) { const [x, y] = cells[Math.floor(rng(s) * cells.length)]; sp.fx.push({ key: 'hitfx', seq: 'buster', x, y, t: 0, life: 12, z: 8 }); } }; // sub_80BD2D8: effect 0x21 on a random enemy panel
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'charge-hold'; }
+      if (j === 16) P.seq = 'idle';
+      if (j >= C && j < C + 10 * 0xF) { const r = (j - C) % 0xF; if (r === 0) { A.anim = 'buster'; P.seq = 'swing'; P.t = 0; volley(); } if (r === 0 || r === 5 || r === 10) { spark(); spark(); } } // 10 rounds of 0xF: the shot, ProtoMan's cut (visual), 3 sparks each
+      if (j === C + 10 * 0xF) { A.anim = 'idle'; P.seq = 'idle'; }
+      if (j === C + 10 * 0xF + 0x1E) { P.seq = 'vanish'; P.t = 0; A.visible = false; }
+      if (j === C + 10 * 0xF + 0x1E + 4) { P.life = 0; return true; }
+      return false;
+    };
+  },
+  TwinLdrs(s, sp, A) { // t1 0x20 (sub_80BD3AC …): ProtoMan cuts every enemy he can reach, then Colonel's X
+    const p = s.player; A.sprite = 'colonel'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const P = { key: 'protoman', seq: 'idle', x: p.x, y: p.y, t: 0, life: 1e6, flip: false };
+    const hit = (x, y) => { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, sword: true }); };
+    let col = p.x + 1, row = 0, st = 'in', t0 = 0;
+    const next = () => { // sub_80BD5A8: columns ahead, rows top down: an enemy whose front panel is free (or MegaMan's)
+      for (; col <= 5; col++, row = 0) for (; row <= 2; row++) { const e = at(s, col, row); if (e && e.owner !== 'player') { const fx = col - 1; if (fx >= 0 && standable(s, fx, row) && (!at(s, fx, row) || (fx === p.x && row === p.y))) { const c = [fx, row]; row++; return c; } } }
+      return null;
+    };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; sp.fx.push(P); } // both fade in (colour shader), 0x1E
+      if (st === 'in' && j === 16 + 0x1E) { st = 'go'; t0 = j; }
+      if (st === 'go' && j === t0) { const c = next(); if (!c) { st = 'x'; t0 = j; } else { P.seq = 'vanish'; P.t = 0; P.to = c; } }
+      if (st === 'go' && j === t0 + 3) { P.x = P.to[0]; P.y = P.to[1]; P.seq = 'swing'; P.t = 0; } // animation 4 for 3, then at the panel
+      if (st === 'go' && j === t0 + 3 + 5) { for (const dy of [-1, 0, 1]) hit(P.x + 1, P.y + dy); sp.fx.push({ key: 'swordfx', seq: 'wide', x: P.x + 1, y: P.y, t: 0, life: 16 }); s.effects.push({ kind: 'shake', t: 0, life: 0xA }); } // 0x405FF04, effect 0x27
+      if (st === 'go' && j === t0 + 3 + 0xA) t0 = j + 1;
+      if (st === 'x' && j === t0) { // sub_80BD8BC / sub_80BDA08: the first enemy in his row ahead, else game column 5; regions 0x405FF12 and 0x405FF13 (an X, centre twice)
+        P.seq = 'vanish'; P.t = 0; A.anim = 'slash'; A.arm = 'colonelsaber';
+        let c = A.x + 1; while (c <= 5 && !(at(s, c, A.y) && at(s, c, A.y).owner !== 'player')) c++; if (c > 5) c = A.x === 4 ? 5 : 4;
+        for (const [dx, dy] of [[0, 0], [1, -1], [-1, 1], [0, 0], [-1, -1], [1, 1]]) hit(c + dx, A.y + dy);
+        sp.fx.push({ key: 'dividefx', seq: 'cross1', x: c, y: A.y, t: 0, life: 0x20, z: 0 }, { key: 'dividefx', seq: 'cross2', x: c, y: A.y, t: 0, life: 0x20, z: 0 }); s.effects.push({ kind: 'shake', t: 0, life: 0x23 });
+      }
+      if (st === 'x' && j === t0 + 3) P.life = 0;
+      if (st === 'x' && j === t0 + 0x1E) { A.anim = 'idle'; A.arm = null; }
+      if (st === 'x' && j === t0 + 0x1E + 0x14) { A.visible = false; return true; }
+      return false;
+    };
+  },
+  SunMoon(s, sp, A) { // t1 0x24 (t1_0x24_80BF260): sun fireballs, the moon's drain, then the whole thing drops 3 panels ahead
+    const p = s.player; A.sprite = 'sunmoonfx'; A.x = p.x; A.y = p.y; A.z = 0x40; sp.fx ??= [];
+    const tx = p.x + 3, ty = p.y, at3 = (d, o) => { const e = at(s, tx, ty); if (e && e.owner !== 'player') hitEnemy(s, e, d, { chip: true, ...o }); };
+    const S = 0x3C, M = S + 2 + 5 * 0xF + 1 + 0x1E + 0x1E + 0x1E, D = M + 0x64 + 1 + 0x1E + 0x1E + 0x1E;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; }
+      if (j === S) A.anim = 'sun'; // animation 2; 6 fireballs t3 0xB5, 0xF apart, each lands on the panel 3 ahead 0x11 later: region 1, 0x32 fire
+      for (let k = 0; k < 6; k++) { const f = S + 2 + k * 0xF; if (j === f) sp.fx.push({ key: 'firehitfx', seq: 'hit', x: tx, y: ty, t: -0x11, life: 0x11 + 20 }); if (j === f + 0x11) at3(0x32, { element: 'fire' }); }
+      if (j === S + 2 + 5 * 0xF + 1) A.anim = 'float';
+      if (j === M) A.anim = 'moon'; // animation 3; t3 0xB6 on the panel 3 ahead: after 3, 0x64 frames of region 0x3005FF01 for 2
+      if (j > M + 3 && j <= M + 3 + 0x64) at3(2, { quiet: true });
+      if (j === M + 0x64 + 1) A.anim = 'float';
+      if (j === D) s.effects.push({ kind: 'shake', t: 0, life: 0xA });
+      if (j > D + 0xA && j <= D + 0xA + 0x10) { const n = j - D - 0xA; A.fx = p.x + 3 * n / 16; A.z = 0x40 * (1 - n / 16); } // to the panel 3 ahead over 0x10, Z to 0
+      if (j === D + 0xA + 0x10) { A.visible = false; if (standable(s, tx, ty) || at(s, tx, ty)) { s.effects.push({ kind: 'shake', t: 0, life: 0x1E }); for (const [dx, dy] of REGIONS[0xF]) { const e = at(s, tx + dx, ty + dy); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } sp.fx.push({ key: 'explosionfx', seq: 'burst', x: tx, y: ty, t: 0, life: 20 }); } } // 0xA05FF0F (3×3)
+      return j >= D + 0xA + 0x10 + 0x3C;
+    };
+  },
+  Darkness(s, sp, A) { // t1 0x25 (sub_80BF710 …): a dark MegaMan copy (Param1 0) raises dark pillars, then Bass (Param1 1) cuts
+    const p = s.player; A.sprite = 'megaman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const B = { key: 'bass', seq: 'idle', x: p.x, y: p.y, fx: p.x - 100 / 40, t: 0, life: 1e6, z: 100 };
+    const hit = (x, y, o = {}) => { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, ...o }); };
+    const P0 = 0x20 + 0x1E + 0x1E, BD = P0 + 0x5A + 0x10 + 1;
+    const RINGS = [[[1, 0]], [[2, -1], [2, 0], [2, 1]], [[3, -1], [3, 0], [3, 1]]]; // byte_80BFD74 / 77 / 7E
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; } // fades in over 0x20 (alpha), 0x1E
+      if (j === 0x20 + 0x1E) A.anim = 'vulcan'; // animation 0xA with t1 0x5 entry 0x32, 0x1E
+      if (j === P0) s.effects.push({ kind: 'shake', t: 0, life: 0x6A });
+      RINGS.forEach((ring, i) => { if (j === P0 + 8 * i) for (const [dx, dy] of ring) { const x = A.x + dx, y = A.y + dy; if (x > 5 || y < 0 || y > 2) continue; sp.fx.push({ key: 'darkpillar', seq: 'rise', x, y, t: 0, life: 0x5A + (2 - i) * 8 }); hit(x, y); } }); // sub_80BFD02 → t3 0x61 Param1 5: one hit each
+      if (j === BD) { sp.fx.push(B); A.anim = 'idle'; } // Bass from 100 px back and up, 10 px a frame across and down, for 10
+      if (j > BD && j <= BD + 10) { const n = j - BD; B.fx = p.x - (100 - 10 * n) / 40; B.z = 100 - 10 * n; }
+      if (j === BD + 10 + 0x28) { B.seq = 'fist'; } // charges 0x28 (effects 0x4E / 0x4F), then animation 5 with t1 0x5 entry 3
+      if (j === BD + 10 + 0x28 + 10) { for (const [dx, dy] of REGIONS[0x11]) hit(B.x + 1 + dx, B.y + dy, { sword: true }); s.effects.push({ kind: 'shake', t: 0, life: 0x28 }); } // 0x405FF11
+      if (j === BD + 10 + 0x28 + 0x1F + 0x1E) { B.life = 0; A.visible = false; return true; }
+      return false;
+    };
+  },
+  BigHook(s, sp) { // sub_80EA11C → t4 0x8C Param1 1: flames t3 0xCA Param2 1 on game columns 4 and 5, 0x14 apart, then 0xA
+    const hooks = [];
+    return j => {
+      for (const [n, a0, da] of [[0, 0x16, -0x280], [1, 0xD2, 0x280]]) if (j === n * 0x14) { const h = { kind: 'flmhook', owner: 'player', n, col: 4 + n, a: a0 << 8, da, start: s.tick, life: 0x1E, last: null, hit: [], damage: sp.damage, element: sp.element, pal: 1 }; hooks.push(h); s.hazards.push(h); } // byte_80DE89C, off_80DE9DC 0x280
+      for (const h of hooks) if (!h.done && !stepHook(s, h)) h.done = true;
+      return j >= 0x14 * 2 + 0xA && hooks.every(h => h.done);
+    };
+  },
+  none: () => () => true, // off_802CD5C entries 18 / 19 (HackJack, Django) are NULL in the US ROMs
+  Colonel(s, sp, A) { // t1 0x1 (sub_80B828C … sub_80B8406); Param3 0 Screen Divide (sub_80B8512), 1 CrossDiv (sub_80B8564)
+    const p = s.player; A.sprite = 'colonel'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const cross = !!CHIP_DATA[sp.name]?.params?.[2], R = 16 + 0x1E;
+    const hit = (x, y) => { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, sword: true }); };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; } // fades in (colour shader 0x1F → 0, 2 a frame), then 0x1E
+      if (j === R) A.anim = 'chipready'; // animation 6 for 0x28
+      if (j === R + 0x28) { A.anim = 'slash'; A.arm = 'colonelsaber'; } // animation 5, saber t1 0x5 entry 0x1F
+      if (j === R + 0x28 + 8 && A.x !== 5) {
+        s.effects.push({ kind: 'shake', t: 0, life: 0x23 });
+        if (!cross) { // sub_80B845C: the first column ahead whose 3 panels are all the enemy's; region 0x705FF29 on its middle row
+          let c = A.x + 1; while (c < 5 && [0, 1, 2].filter(y => sideAt(s, c, y) === 'e').length < 3) c++;
+          for (const [dx, dy] of [[0, -1], [1, -1], [2, -1], [1, 0], [0, 1], [1, 1], [2, 1]]) hit(c + dx, 1 + dy); // list 0x29
+          sp.fx.push({ key: 'dividefx', seq: 'divide', x: c + 1, y: 1, t: 0, life: 0x20, z: 16 }); // effect 0x38
+        } else { // sub_80B84A4: the first enemy in his row ahead, else 3 ahead; regions 0x705FF0B (an X) and 0x705FF01 (its centre)
+          let c = A.x + 1; while (c <= 5 && !(at(s, c, A.y) && at(s, c, A.y).owner !== 'player')) c++; if (c > 5) c = A.x + 3;
+          for (const [dx, dy] of [[0, 0], [1, -1], [-1, 1], [1, 1], [-1, -1]]) hit(c + dx, A.y + dy); // list 0xB
+          hit(c, A.y);
+          sp.fx.push({ key: 'dividefx', seq: 'cross1', x: c, y: A.y, t: 0, life: 0x20, z: 12 }, { key: 'dividefx', seq: 'cross2', x: c, y: A.y, t: 0, life: 0x20, z: 12 }); // effects 0x36, 0x37
+        }
+      }
+      if (j === R + 0x28 + 0x28) { A.anim = 'vanish'; A.arm = null; }
+      if (j === R + 0x28 + 0x28 + 5) { A.visible = false; return true; }
+      return false;
+    };
+  },
   ElementMan(s, sp, A) { // t1 0x10 (sub_80BAAB0 … sub_80BADE4): picks an element (B, or at random when the time runs out), then its attack
     const p = s.player; A.sprite = 'elementman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
     const PAL = [2, 4, 8, 6], ELEM = ['fire', 'aqua', 'elec', 'wood'], every = CHIP_DATA[sp.name]?.params?.[0] ?? 16; // dword_80BAC4C
@@ -779,12 +1091,12 @@ const NAVI_SCRIPTS = {
       if (j === 0) { A.visible = true; A.anim = 'appear'; }
       if (j === 2) A.anim = 'idle';
       if (j === S) A.pal = PAL[0];
-      if (j > S && go === null) { // AIData +0x2C bit 0 picks; each Param1 frames the next element; after Param1 × 20 a random one
-        if (sp.input.a) go = j;
+      if (j > S && go === null) { // A (AIData +0x2C bit 0) picks; each Param1 frames the next element; after Param1 × 20 a random one
+        if (sp.pressA) go = j;
         else { if (--tick <= 0) { tick = every; el = (el + 1) & 3; A.pal = PAL[el]; } if (--left <= 0) { el = Math.floor(rng(s) * 4); A.pal = PAL[el]; go = j; } }
         if (go !== null) {
           A.anim = 'cast'; // animation 5 for 0x23, 7 from 0x10 left
-          if (el === 3) for (let x = 0; x <= 5; x++) for (const y of [0, 1, 2]) if (standable(s, x, y)) { setPanel(s, x, y, 'grass'); } // sub_80BAF06: every solid panel to grass (effect 8)
+          if (el === 3) for (let x = 0; x <= 5; x++) for (const y of [0, 1, 2]) if (standable(s, x, y)) { setPanel(s, x, y, 'grass'); sp.fx.push({ key: 'hitfx', seq: 'sparkle', x, y, t: 0, life: 16 }); } // sub_80BAF06: every solid panel to grass, effect 8 (sprite 0x14/0x05 animation 2)
         }
       }
       if (go !== null && j === go + 0x23 - 0x10) A.anim = 'push';
@@ -816,7 +1128,7 @@ const NAVI_SCRIPTS = {
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'appear'; }
       if (j === 2) A.anim = 'idle';
-      if (j === 2 + 0x1E) A.anim = 'windup'; // animation 6 with his book (t4, sub_80E71A0: not drawn) for 0xF
+      if (j === 2 + 0x1E) { A.anim = 'windup'; sp.fx.push({ key: 'judgeman', seq: 'chipbook', x: A.x, y: A.y, t: 0, life: 0xF + 0x1E }); } // animation 6 with his book (t4 0x5A, sub_80E71A0: JudgeMan's animation 8) until the whip ends
       if (j === WHIP) { A.anim = 'whip'; for (const dx of [1, 2, 3]) hit(A.x + dx, A.y, sp.damage, { paralyze: STATUS_FRAMES[0x11] }); } // 0x19050301, r7 0x1101
       if (j === WHIP + 0x1E) { // sub_80BA9A4: columns 4, 3, 2, 1 (game 5–2), rows top down: MegaMan's panels the enemy holds, solid and free
         mins = [];
@@ -864,7 +1176,7 @@ const NAVI_SCRIPTS = {
       if (caught) {
         const C = L + 5 + 0x2E; // animation 0xF for 0x2E, then 0x10 for 0x48: region 0x1605FF01 on his panel every 0xC
         if (j === C) A.anim = 'tentshake';
-        if (j >= C && j < C + 0x48 && (j - C) % 0xC === 0) { const e = at(s, A.x, A.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+        if (j >= C && j < C + 0x48 && (j - C) % 0xC === 0) { sp.fx ??= []; sp.fx.push({ key: 'chargehitfx', seq: 'hit', x: A.x, y: A.y, fx: A.x + (rng(s) * 2 - 1) * 0x1F / 40, t: 0, life: 16, z: 0x14 + (rng(s) * 2 - 1) * 0xF }); const e = at(s, A.x, A.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
         if (j === C + 0x48) A.anim = 'chiplift'; // animation 0x11 for 7
         if (j === C + 0x48 + 7) out = j;
       }
@@ -911,6 +1223,7 @@ const NAVI_SCRIPTS = {
       if (j === 3) A.anim = 'idle';
       if (j === 3 + 0x1E) A.anim = 'charge'; // animation 0xA for 0x14
       if (j === F) { A.anim = 'release'; for (const y of [A.y - 1, A.y, A.y + 1]) if (y >= 0 && y <= 2) { const f = { key: 'blastman', seq: 'fireball', x: -1, y, fx: -1, fy: y, t: 0, life: 1e6, z: 0 }; flames.push(f); sp.fx.push(f); } }
+      sp.flash = flames.filter(f => !f.gone && f.x >= 0 && f.x <= 5).map(f => [f.x, f.y]); // object_highlightPanel on the fire's panel
       for (const f of flames) if (!f.gone) { // byte_80C8454[4] = 6 px a frame, byte_80C8488[1] = 0x118 px; gone at its first hit
         const n = j - F + 1; f.fx = -1 + n * 6 / 40; f.x = Math.round(f.fx);
         if (n >= Math.floor(0x118 / 6)) { f.gone = true; f.life = 0; continue; }
@@ -931,7 +1244,7 @@ const NAVI_SCRIPTS = {
       if (j === 10 + 10) { junk = s.enemies.filter(o => o.kind === 'coil' && o.hp > 0).slice(0, 8); for (const o of junk) o.hp = 0; } // sub_80BC100: BattleState +0xA0, flag2 0x8000
       if (j === 10 + 0x14) A.anim = 'transform'; // animation 0xF for 0x22, 0x11 from 9 left
       if (j === 10 + 0x14 + 0x22 - 9) A.anim = 'mouth';
-      if (j === S) { arm = { key: 'dustman', seq: 'chiparm', x: A.x, y: A.y, fx: A.x + 18 / 40, fy: A.y, t: 0, life: 1e6, z: 0 }; sp.fx.push(arm); }
+      if (j === S) { sp.fx.push({ key: 'dustman', seq: 'junk', x: A.x, y: A.y, t: 0, life: 24 }); arm = { key: 'dustman', seq: 'chiparm', x: A.x, y: A.y, fx: A.x + 18 / 40, fy: A.y, t: 0, life: 1e6, z: 0 }; sp.fx.push(arm); }
       if (arm && !arm.stop) { // 6 px a frame; stops at the centre of the first occupied panel, else the last column (sub_80DB828, sub_80DB864)
         const was = arm.fx; arm.fx = Math.min(5, arm.fx + 6 / 40); arm.x = Math.round(arm.fx);
         if (Math.floor(arm.fx) > Math.floor(was) && hostile(Math.floor(arm.fx), A.y)) { arm.fx = Math.floor(arm.fx); arm.stop = j; }
@@ -1031,10 +1344,18 @@ const NAVI_SCRIPTS = {
     let col = gx + 1; while (!(foeCol(col) || col <= 1 || col >= 6)) col++; // sub_80B9776 returns the column (game columns 1–6)
     let tip = gx; for (let r = 1; r <= 5; r++) { tip = gx + r; const o = at(s, tip - 1, A.y); if ((o && o.owner !== 'player') || tip === col || tip <= 1 || tip >= 6) break; } // sub_80C6F08: stop at Param3's column
     tip -= 1; const cells = []; for (let x = A.x + 1; x < tip; x++) cells.push([x, A.y]); for (const y of [A.y - 1, A.y, A.y + 1]) if (y >= 0 && y <= 2) cells.push([tip, y]); // sub_80C6F50
-    const SPRAY = 6 + 0x1E + 0x42;
+    const SPRAY = 6 + 0x1E + 0x42, far = A.x > 2, T = 6 + 0x1E; // beyond his column 3 he throws a water bomb instead (action 8 / 0xC)
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'appear'; }
       if (j === 6) A.anim = 'idle';
+      if (far) { // sub_80B95F2 / sub_80B961A → t3 0x22 (Param1 4): 0x18 px ahead, 4 px a frame for 14 frames; on a solid panel a splash t3 0x23 there (cracking it) and on the next one if solid
+        if (j === T) A.anim = 'aim';
+        if (j === T + 0x14) A.anim = 'throw';
+        if (j === T + 0x14 + 14) { const x = A.x + 2; if (x <= 5 && standable(s, x, A.y)) { for (const xx of [x, x + 1]) { if (xx > 5 || !standable(s, xx, A.y)) continue; const e = at(s, xx, A.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'splash', x: xx, y: A.y, t: 0 }); } crackPanel(s, x, A.y); } }
+        if (j === T + 0x14 + 0x3C) A.anim = 'vanish';
+        if (j === T + 0x14 + 0x3C + 8) { A.visible = false; return true; }
+        return false;
+      }
       if (j === 6 + 0x1E) A.anim = 'windup'; // animation 0xF for 0x42 (0x10 after 9)
       if (j === 6 + 0x1E + 9) A.anim = 'hold';
       if (j === SPRAY) {
@@ -1088,7 +1409,7 @@ const NAVI_SCRIPTS = {
       if (j === 3) A.anim = 'idle';
       if (j === 3 + 0x1E) { A.anim = 'idle'; aim(); }
       if (j > 3 + 0x1E && fireAt === null) {
-        if (sp.input.a || --left <= 0) { fireAt = j; A.anim = 'mark'; } // animation 0x11, 10 frames
+        if (sp.pressA || --left <= 0) { fireAt = j; A.anim = 'mark'; } // animation 0x11, 10 frames
         else if (--tick <= 0) { tick = every; ci = (ci + 1) % CYCLE.length; aim(); }
       }
       if (fireAt !== null && j === fireAt + 10) { // sub_80BB8B0 → t3 0xC3 per panel: 0x3C, one hit each, paralysis (status 0x10)
@@ -1210,7 +1531,7 @@ function applySpecial(s, sp) {
   else if (def.kind === 'place' && (def.ahead || def.inRow)) {
     let x = p.x + 1;
     if (def.inRow) while (x <= 5 && !(standable(s, x, p.y) && sideAt(s, x, p.y) === 'e' && !at(s, x, p.y))) x++; // sub_80E3264: the first free enemy panel ahead
-    if (x <= 5 && standable(s, x, p.y) && !at(s, x, p.y)) s.enemies.push({ id: s.nextId++, kind: 'coil', family: def.obj, name: def.obj, owner: 'player', sprite: def.sprite, palette: def.pal || 0, flip: true, x, y: p.y, drawX: x, drawY: p.y, hp: def.hp, maxHp: def.hp, noHp: true, anim: def.seq, animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: def.life, damage: sp.damage, element: sp.element, music: def.music, play: def.play, rest: def.rest, wind: def.wind, raid: def.raid, sensor: def.sensor, anubis: def.anubis, otenko: def.otenko, z: def.anubis ? 160 : 0, cycle: 0 });
+    if (x <= 5 && standable(s, x, p.y) && !at(s, x, p.y)) s.enemies.push({ id: s.nextId++, kind: 'coil', family: def.obj, name: def.obj, owner: 'player', sprite: def.sprite, palette: def.pal || 0, flip: true, x, y: p.y, drawX: x, drawY: p.y, hp: def.hp, maxHp: def.hp, noHp: true, anim: def.seq, animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: def.life, damage: sp.damage, element: sp.element, music: def.music, play: def.play, rest: def.rest, wind: def.wind, raid: def.raid, sensor: def.sensor, anubis: def.anubis, every: def.every, otenko: def.otenko, z: def.anubis ? 160 : 0, cycle: 0 });
   }
   else if (def.apply) def.apply(s, sp);
 }
@@ -2094,12 +2415,9 @@ function stepHazards(s) {
       h.x += h.dir; return true;
     }
     if (h.kind === 'flmhook') { // t3 0xCA: sub_80DE984 (ROM field pixels, ROM panel numbers)
+      if (h.done) return false;
       if (s.tick < h.start) return true;
-      const i = (h.a >> 8) & 255, X = -0x78 + (h.col - 4) * 0x28 + ((0xA000 * Math.round(256 * Math.cos(i * Math.PI / 128))) >> 16), Y = 0x30 + ((0xA000 * Math.round(256 * Math.sin(i * Math.PI / 128))) >> 16);
-      h.X = X; h.Y = Y; h.a = (h.a + h.da) & 0xFFFF;
-      const px = Math.floor((X + 0xA0) / 0x28), py = Math.floor((Y + 0x20) / 0x18), key = px * 16 + py;
-      if (key !== h.last) { h.last = key; if (px >= 1 && px <= 6 && py >= 1 && py <= 3) for (const x of [px - 1, px]) { const e = at(s, x, py - 1); if (e && e.owner !== 'player' && !h.hit.includes(e.id)) { h.hit.push(e.id); hitEnemy(s, e, h.damage, { element: h.element, chip: true }); } } }
-      return --h.life > 0;
+      return stepHook(s, h);
     }
     if (h.kind === 'drill') { // t3 0x71 ×2: in front of MegaMan and the panel after; a hit every 0xC frames for Param2
       const k = s.tick - h.start - h.lead;
@@ -2212,12 +2530,19 @@ function stepHazards(s) {
       for (const [dx, dy] of REGIONS[0x10]) { const e = at(s, h.x + dx, h.y + dy); if (e) hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }
       return --h.left > 0;
     }
+    if (h.kind === 'hburst') { // t3 0x9E (sub_80D90C8): Params bursts 8 frames apart, list 9 (a +) on even counts, 0xB (an X) on odd; status 0x10
+      if (s.tick < h.next) return true;
+      for (const [dx, dy] of REGIONS[h.left & 1 ? 0xB : 9]) { const x = h.x + dx, y = h.y + dy; if (y < 0 || y > 2 || x < 0 || x > 5) continue; const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true, paralyze: STATUS_FRAMES[0x10] }); s.effects.push({ kind: 'hit', x, y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 }); }
+      h.next = s.tick + 8; return --h.left > 0;
+    }
     if (h.kind === 'yoyo') { // YoYo (t3 0x52): one entry of the path every 8 frames, a hit check on each
       if (h.t % h.step === 0) {
         const x = h.path[h.t / h.step];
         if (x === undefined || x > 5) return false;
         h.x = x; const e = at(s, x, h.y);
         if (e) hitEnemy(s, e, h.damage, { element: h.element, chip: true });
+        const i = h.t / h.step;
+        if (e && h.stopOnHit && !h.stopped && i < h.out) { h.stopped = true; const back = h.path.slice(0, i).reverse(); h.path = [...h.path.slice(0, i + 1), ...Array(h.hold).fill(x), ...back]; } // GreatYo (Param2 1): spins where it hits
       }
       h.t++; return true;
     }

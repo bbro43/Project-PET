@@ -615,7 +615,7 @@ test('SlashMan: kunai on MegaMan\'s free front panels fly down the rows, then a 
 test('EraseMan: the beam fires along the aimed line on B and paralyses; it turns every Param1 frames', () => {
   const s = after('EraseMan', 0, s => { s.enemies = s.enemies.filter(e => e.x === 4 && e.y === 1); });
   const aimed = () => (s.timestop?.special?.fx || []).some(f => f.key === 'eraseaim' && f.t < f.life && f.x === 4 && f.y === 1);
-  let first = null; while (s.timestop) { const on = aimed(); if (on && first === null) first = (s.timestop.special.fx || []).filter(f => f.key === 'eraseaim').length; step(s, on ? { a: true } : {}); }
+  let first = null; while (s.timestop) { const on = aimed(); if (on && first === null) first = (s.timestop.special.fx || []).filter(f => f.key === 'eraseaim').length; step(s, on ? { b: true } : {}); }
   assert.ok(first > 2); // the straight line came after the up-diagonal one (byte_80BB88C, middle row)
   assert.deepEqual(hurt(s), [[4, 1, 120]]);
 });
@@ -696,11 +696,92 @@ test('JudgeMan: the whip hits 3 panels ahead and paralyses; copies on stolen pan
 
 test('ElementMan: B on the first element (fire) drops a meteor on every enemy; elec (third) strikes the column 3 ahead and breaks it', () => {
   let s = after('ElmntMan', 0, s => { s.enemies = s.enemies.filter(e => e.x === 5 || (e.x === 4 && e.y === 1)); });
-  let n = 0; while (s.timestop) step(s, n++ === 50 ? { a: true } : {});
+  let n = 0; while (s.timestop) step(s, n++ === 50 ? { b: true } : {});
   assert.deepEqual(hurt(s), [[4, 1, 100], [5, 0, 100], [5, 1, 100], [5, 2, 100]]);
   s = after('ElmntMan', 0);
   const pick = () => s.timestop?.special?.actor?.pal === 8; let picked = false;
-  while (s.timestop) { const go = !picked && pick(); if (go) picked = true; step(s, go ? { a: true } : {}); }
+  while (s.timestop) { const go = !picked && pick(); if (go) picked = true; step(s, go ? { b: true } : {}); }
   assert.deepEqual(hurt(s).map(([x, y]) => [x, y]), [[4, 0], [4, 1], [4, 2]]);
   assert.equal(panelType(s, 4, 1), 'cracked'); // object_breakPanel under an enemy: cracked until it leaves
+});
+
+test('Colonel: Screen Divide on the first all-enemy column; CrossDiv: an X at the first enemy in his row, its centre hit twice', () => {
+  let s = after('Colonel', 0); while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 160], [3, 2, 160], [4, 0, 160], [4, 1, 160], [4, 2, 160], [5, 0, 160], [5, 2, 160]]);
+  s = after('CrossDiv', 0); while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 1, 500], [4, 0, 250], [4, 2, 250]]);
+});
+
+test('BigHook: two big flame hooks swing over game columns 4 and 5 inside the time stop', () => {
+  const s = after('BigHook', 0); while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 240], [3, 1, 240], [3, 2, 240], [4, 0, 480], [4, 1, 480], [4, 2, 480], [5, 0, 240], [5, 1, 240], [5, 2, 480]]);
+});
+
+test('Bass: 48 shots over the enemy columns, 60 each, enemies favoured', () => {
+  const s = after('Bass', 0); while (s.timestop) step(s, {});
+  const total = hurt(s).reduce((n, [, , d]) => n + d, 0);
+  assert.ok(total % 60 === 0 && total >= 60 * 30 && total <= 60 * 48, String(total));
+});
+
+test('BassAnly: four dark shots angle to the top and bottom rows and go through every enemy there', () => {
+  const s = after('BassAnly', 0); while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 320], [3, 2, 320], [4, 0, 320], [4, 2, 320], [5, 0, 320], [5, 2, 320]]);
+});
+
+test('DeltaRay: one cut on its own; pressing A during each cut gives all three around the first enemy', () => {
+  let s = after('DeltaRay', 0, s => { s.enemies = s.enemies.filter(e => e.x === 4 && e.y === 1); }); while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[4, 1, 260]]);
+  s = after('DeltaRay', 0, s => { s.enemies = s.enemies.filter(e => e.x === 4 && e.y === 1); });
+  let n = 0; while (s.timestop) step(s, n++ % 2 ? { b: true } : {});
+  assert.deepEqual(hurt(s), [[4, 1, 780]]);
+});
+
+test('DblBeast: the Gregar and Falzar Beast forms take turns on the enemies', () => {
+  const s = after('DblBeast', 0); while (s.timestop) step(s, {});
+  const total = hurt(s).reduce((n, [, , d]) => n + d, 0);
+  assert.ok(total >= 300, String(total));
+});
+
+test('GreatYo: stops at the first enemy and spins there 5 times', () => {
+  const s = after('GreatYo', 120);
+  assert.deepEqual(hurt(s), [[3, 1, 600]]); // the hit going in, 5 spins
+});
+
+test('H-Burst: 10 bursts on the first enemy in the row, + and X by turns', () => {
+  const s = after('H-Burst', 100);
+  const h = Object.fromEntries(hurt(s).map(([x, y, d]) => [x + ',' + y, d]));
+  assert.equal(h['3,1'], 600); assert.equal(h['4,1'], 300); assert.equal(h['4,0'], 300); assert.equal(h['4,2'], 300);
+});
+
+test('CornFsta: corn blasts round the first enemy hit', () => {
+  const s = after('CornFsta', 0); while (s.timestop) step(s, {});
+  assert.ok(hurt(s).length >= 2);
+});
+
+test('DblHero: ten rounds over the whole enemy area', () => {
+  const s = after('DblHero', 0); while (s.timestop) step(s, {});
+  assert.ok(hurt(s).every(([, , d]) => d === 600) && hurt(s).length === 9);
+});
+
+test('TwinLdrs: ProtoMan cuts the reachable enemies, then Colonel cuts an X', () => {
+  const s = after('TwinLdrs', 0); while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 400], [3, 1, 1000], [3, 2, 400], [4, 0, 200], [4, 2, 200]]);
+});
+
+test('SunMoon: fireballs and the moon on the panel 3 ahead, then a 3×3 drop', () => {
+  const s = after('SunMoon', 0); while (s.timestop) step(s, {});
+  const h = Object.fromEntries(hurt(s).map(([x, y, d]) => [x + ',' + y, d]));
+  assert.equal(h['4,1'], 700); assert.equal(h['3,0'], 200);
+});
+
+test('Darkness: dark pillars in a cone ahead, then Bass cuts two columns', () => {
+  const s = after('Darkness', 0); while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 600], [3, 1, 600], [3, 2, 600], [4, 0, 300], [4, 1, 300], [4, 2, 300]]);
+});
+
+test('SpoutMan: standing beyond column 3 he throws a water bomb two panels ahead', () => {
+  const s = after('SpoutMan', 0, s => { s.panels[1][3].side = 'p'; s.enemies = s.enemies.filter(e => e.x === 5); });
+  s.player.x = 3;
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[5, 1, 50]]);
 });

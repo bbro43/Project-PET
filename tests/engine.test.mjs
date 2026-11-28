@@ -469,12 +469,12 @@ test('CrakShot breaks the panel in front and sends it into the first enemy in th
 
 test('BusterUp raises the buster by 1; chips without an effect yet do nothing', () => {
   const s = createBattle({ seed: 4, enemies: formation('Mettaur', 2, 1) });
-  s.hand = [{ name: 'BusterUp', code: '*' }, { name: 'HackJack', code: '*' }]; pick(s, 0); pick(s, 1); confirmCustom(s);
+  s.hand = [{ name: 'BusterUp', code: '*' }, { name: 'Z Saver', code: '*' }]; pick(s, 0); pick(s, 1); confirmCustom(s);
   const e = s.enemies[0]; e.think = 1e9; s.player.y = e.y; s.player.invuln = 1e9;
   step(s, { b: true }); run(s, {}, 30);
   assert.equal(s.busterUp, 1);
   step(s, { b: true }); run(s, {}, 5);
-  assert.ok(s.events.length >= 0); assert.equal(s.player.state === 'chip' && s.player.chip?.name === 'HackJack', false);
+  assert.ok(s.events.length >= 0); assert.equal(s.player.state === 'chip' && s.player.chip?.name === 'Z Saver', false);
   const hp = e.hp; step(s, { a: true }); step(s, {}); run(s, {}, 2);
   assert.equal(hp - e.hp, 2);
 });
@@ -515,4 +515,15 @@ test('WhiCapsl after an attack chip paralyzes what it hits; alone it pops (0x801
   s2.hand = [{ name: 'WhiCapsl', code: '*' }]; pick(s2, 0); confirmCustom(s2);
   assert.equal(s2.queue[0].name, 'WhiCapsl');
   step(s2, { b: true }); assert.ok(s2.effects.some(f => f.kind === 'capsule'));
+});
+
+import { programAdvance } from '../src/battle/engine.mjs';
+test('Program Advances: Cannon A-B-C → GigaCan1, one * allowed; named PAs need their chips in order', () => {
+  const pa = l => programAdvance(l.map(([name, code]) => ({ name, code }))).map(c => c.name);
+  assert.deepEqual(pa([['Cannon', 'A'], ['Cannon', 'B'], ['Cannon', 'C']]), ['GigaCan1']);
+  assert.deepEqual(pa([['Cannon', 'A'], ['Cannon', '*'], ['Cannon', 'C']]), ['GigaCan1']);
+  assert.deepEqual(pa([['Cannon', 'A'], ['Cannon', 'C'], ['Cannon', 'B']]), ['Cannon', 'Cannon', 'Cannon']);
+  assert.deepEqual(pa([['Recov10', 'A'], ['YoYo', 'L'], ['YoYo', 'M'], ['YoYo', 'N']]), ['Recov10', 'GreatYo']);
+  assert.deepEqual(pa([['VDoll', 'V'], ['VDoll', 'V'], ['Bass', 'X']]), ['Darkness']);
+  assert.deepEqual(pa([['Bass', 'X'], ['VDoll', 'V'], ['VDoll', 'V']]), ['Bass', 'VDoll', 'VDoll']);
 });

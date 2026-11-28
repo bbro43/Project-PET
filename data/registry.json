@@ -1911,6 +1911,10 @@
     "pressshut": {
      "seq": 11,
      "confidence": "visual-candidate"
+    },
+    "chipbook": {
+     "seq": 8,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -2072,6 +2076,10 @@
     "missile": {
      "seq": 32,
      "confidence": "visual-candidate"
+    },
+    "chipready": {
+     "seq": 6,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -2148,6 +2156,14 @@
      "layers": [
       0
      ]
+    },
+    "chipaim": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "chipcall": {
+     "seq": 8,
+     "confidence": "rom-verified"
     }
    },
    "layers": [
@@ -3871,6 +3887,10 @@
     "copymark": {
      "seq": 11,
      "confidence": "rom-verified"
+    },
+    "sparkle": {
+     "seq": 2,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -5052,6 +5072,10 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "pharaoh": {
+     "seq": 1,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -5743,6 +5767,299 @@
    },
    "sequences": {
     "chop": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "colonelsaber": {
+   "label": "Colonel chip's saber (t1 0x5 entry 0x1F): sprite 0x10/0x5A",
+   "sources": {
+    "bn6f": {
+     "offset": "398048",
+     "compression": "none",
+     "bytes": 5424,
+     "sha256": "24ee03341f2e7620efcf447f8216d650753d2a8e755d755a98404f4265f3050e",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3975C0",
+     "compression": "none",
+     "bytes": 5424,
+     "sha256": "24ee03341f2e7620efcf447f8216d650753d2a8e755d755a98404f4265f3050e",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "dividefx": {
+   "label": "Screen Divide / CrossDiv slashes (effects 0x36–0x38, byte_80E0398): sprite 0x10/0x2F",
+   "sources": {
+    "bn6f": {
+     "offset": "379D44",
+     "compression": "none",
+     "bytes": 15260,
+     "sha256": "2b9470998167dc32aa17c1a028dcd1ba1583f5bb89fe1ed6d0edf41045b43e7a",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3792BC",
+     "compression": "none",
+     "bytes": 15260,
+     "sha256": "2b9470998167dc32aa17c1a028dcd1ba1583f5bb89fe1ed6d0edf41045b43e7a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "cross1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "cross2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "divide": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bassanlyshot": {
+   "label": "BassAnly dark shot (t3 0xC1 sub_80DD34C): sprite 0x10/0x0D",
+   "sources": {
+    "bn6f": {
+     "offset": "359644",
+     "compression": "none",
+     "bytes": 5976,
+     "sha256": "b2a986dee258eb7b8483fdb5c28c0eea82d245ce6db32c72cda0344e3ea94c50",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "358BBC",
+     "compression": "none",
+     "bytes": 5976,
+     "sha256": "b2a986dee258eb7b8483fdb5c28c0eea82d245ce6db32c72cda0344e3ea94c50",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "fade": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "gregarbeastmm": {
+   "label": "MegaMan Gregar Beast (form sprite 0/0xB; DblBeast t1 0x33)",
+   "sources": {
+    "bn6f": {
+     "offset": "233728",
+     "compression": "none",
+     "bytes": 32832,
+     "sha256": "079063bd2963fb256f8c72cd2b8f085412c2d1c650a2a4e48679f2f3460893f0",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "233728",
+     "compression": "none",
+     "bytes": 32832,
+     "sha256": "079063bd2963fb256f8c72cd2b8f085412c2d1c650a2a4e48679f2f3460893f0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "sword": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "slam": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "shot": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "falzarbeastmm": {
+   "label": "MegaMan Falzar Beast (form sprite 0/0xC; DblBeast t1 0x34)",
+   "sources": {
+    "bn6f": {
+     "offset": "23B768",
+     "compression": "none",
+     "bytes": 26460,
+     "sha256": "f8bcf459b0bee7ee65028c04bd7ec5a28cb9b79911d0370331062c51b57adf7f",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "23B768",
+     "compression": "none",
+     "bytes": 26460,
+     "sha256": "f8bcf459b0bee7ee65028c04bd7ec5a28cb9b79911d0370331062c51b57adf7f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "sword": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "wing": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "falzarwindfx": {
+   "label": "Falzar Beast wing gust (effect 0x59, byte_80E0398): sprite 0x0C/0x17",
+   "sources": {
+    "bn6f": {
+     "offset": "312FB4",
+     "compression": "none",
+     "bytes": 2320,
+     "sha256": "0cfd4d29e2790eabadf72641759e363f6ee412eac7db19196b96b1f88f54f714",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "31252C",
+     "compression": "none",
+     "bytes": 2320,
+     "sha256": "0cfd4d29e2790eabadf72641759e363f6ee412eac7db19196b96b1f88f54f714",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "gust": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "cornblastfx": {
+   "label": "Corn blast (effect 0x23, byte_80E0398): sprite 0x14/0x12, palette 1",
+   "sources": {
+    "bn6f": {
+     "offset": "3B2494",
+     "compression": "none",
+     "bytes": 5984,
+     "sha256": "ffac888ce2cb74b50c41193ca834fc2b5d60429c1d3f02f7929854b1f2f68b85",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3B1A0C",
+     "compression": "none",
+     "bytes": 5984,
+     "sha256": "ffac888ce2cb74b50c41193ca834fc2b5d60429c1d3f02f7929854b1f2f68b85",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "burst": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "sunmoonfx": {
+   "label": "SunMoon's sun-and-moon (t1 0x24): sprite 0x0C/0x64",
+   "sources": {
+    "bn6f": {
+     "offset": "34FC40",
+     "compression": "lz77",
+     "bytes": 2536,
+     "sha256": "0607b39d5ea04bef3c2976298c33c8d06d47d847fac4f2d977519f8c7f7be6dc",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "34F1B8",
+     "compression": "lz77",
+     "bytes": 2536,
+     "sha256": "0607b39d5ea04bef3c2976298c33c8d06d47d847fac4f2d977519f8c7f7be6dc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "float": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "sun": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "moon": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "darkpillar": {
+   "label": "Dark pillar (t3 0x61 Param1 5, Darkness): sprite 0x0C/0x1C",
+   "sources": {
+    "bn6f": {
+     "offset": "318920",
+     "compression": "none",
+     "bytes": 3280,
+     "sha256": "d34072f139c33a549b18a466ea6d457566034cae25608a8f115368c78e9da8a3",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "317E98",
+     "compression": "none",
+     "bytes": 3280,
+     "sha256": "d34072f139c33a549b18a466ea6d457566034cae25608a8f115368c78e9da8a3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rise": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "fall": {
      "seq": 1,
      "confidence": "rom-verified"
     }
