@@ -482,6 +482,15 @@ function busterWait(s, p) {
 }
 const rowTarget = (s, x, y) => s.enemies.filter(e => e.hp > 0 && !e.airborne && (e.cells ? e.cells.some(c => c[1] === y) : e.y === y) && frontX(e, y) > x).sort((a, b) => frontX(a, y) - frontX(b, y))[0];
 
+function fireShot(s, def, damage, element, paralyze) {
+  const p = s.player, target = rowTarget(s, p.x, p.y);
+  if (target && def.impact) for (const [dx, dy] of REGIONS[def.impact]) { // the impact area around the target panel
+    const e = at(s, target.x + dx, target.y + dy);
+    if (e && e !== target) hitEnemy(s, e, damage, { element, fx: def.fx, chip: true });
+    if (target.y + dy >= 0 && target.y + dy < 3) s.effects.push({ kind: 'hit', x: target.x + dx, y: target.y + dy, t: 0, fx: def.fx, damage: 0, jx: 0, jy: 0 });
+  }
+  hitEnemy(s, target, damage, { push: def.push, element, fx: def.fx, paralyze, chip: true });
+}
 function useChip(s, chip) {
   const p = s.player, def = chipBehaviour(chip.name), data = CHIP_DATA[chip.name] || { damage: 0, element: 'none' };
   s.events.push({ type: 'chip', name: chip.name, ready: !!def });
@@ -500,13 +509,8 @@ function useChip(s, chip) {
   const paralyze = chip.paralyze ? val('chipParalyzeTicks') : 0;
   p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim);
   if (def.kind === 'shot') {
-    const target = rowTarget(s, p.x, p.y);
-    if (target && def.impact) for (const [dx, dy] of REGIONS[def.impact]) { // the impact area around the target panel
-      const e = at(s, target.x + dx, target.y + dy);
-      if (e && e !== target) hitEnemy(s, e, damage, { element, fx: def.fx, chip: true });
-      if (target.y + dy >= 0 && target.y + dy < 3) s.effects.push({ kind: 'hit', x: target.x + dx, y: target.y + dy, t: 0, fx: def.fx, damage: 0, jx: 0, jy: 0 });
-    }
-    hitEnemy(s, target, damage, { push: def.push, element, fx: def.fx, paralyze, chip: true });
+    if (def.at) s.hazards.push({ kind: 'pshot', owner: 'player', at: s.tick + def.at, name: chip.name, damage, element, paralyze }); // the action fires the shot def.at frames in
+    else fireShot(s, def, damage, element, paralyze);
   }
   else if (def.kind === 'hburst') { const target = rowTarget(s, p.x, p.y); if (target) s.hazards.push({ kind: 'hburst', owner: 'player', x: target.x, y: target.y, left: data.params?.[0] || 10, next: s.tick + 1, damage, element }); } // t3 0x9E
   else if (def.kind === 'slash') {
@@ -650,7 +654,7 @@ function useChip(s, chip) {
     const x = p.x + 1 + dx, y = p.y + dy;
     if (x <= 5 && y >= 0 && y < 3 && standable(s, x, y) && !at(s, x, y)) {
       setPanel(s, x, y, 'broken'); s.effects.push({ kind: 'panelbreak', x, y, t: 0 });
-      s.hazards.push({ kind: 'crackshot', owner: 'player', fx: x, x, y, speed: def.speed, damage, element, paralyze });
+      s.hazards.push({ kind: 'crackshot', owner: 'player', fx: x, x, y, speed: def.speed, wait: def.wait || 0, damage, element, paralyze });
     }
   }
 }
@@ -1965,6 +1969,7 @@ function stepHazards(s) {
       const live = h.hit ?? h.land ?? h.arm ?? h.start;
       if (live === undefined || s.tick >= live) elemTrapSees(s, { element: h.elem ?? h.element ?? s.attacker.element });
     }
+    if (h.kind === 'pshot') { if (s.tick < h.at) return true; fireShot(s, chipBehaviour(h.name), h.damage, h.element, h.paralyze); return false; }
     if (h.kind === 'pvulcan') { // Vulcan: one shot per gap; each also hits the panel behind its target
       if (s.tick < h.at) return true;
       const t = rowTarget(s, h.from, h.y);
@@ -1972,7 +1977,8 @@ function stepHazards(s) {
       s.effects.push({ kind: 'shot', x: t ? t.x : 5, y: h.y, t: 0, z: t ? [8, 16, 24, 32][(s.tick * 5 + h.at) & 3] : 0, hit: !!t }); // effect object 0x20 at 8/16/24/32 px (dword_80EBFF0)
       return false;
     }
-    if (h.kind === 'crackshot') { // CrakShot: the lifted panel slides down the row and hits the first enemy
+    if (h.kind === 'crackshot') { // CrakShot: the lifted panel (t3 0x33) rises, then slides down the row and hits the first enemy
+      if (h.wait > 0) { h.wait--; return true; }
       h.fx += h.speed; h.x = Math.round(h.fx);
       const e = at(s, h.x, h.y);
       if (e) { hitEnemy(s, e, h.damage, { element: h.element, paralyze: h.paralyze }); s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 }); return false; }

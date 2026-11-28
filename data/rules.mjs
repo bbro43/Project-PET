@@ -184,10 +184,10 @@ const sword = (sub, extra = {}) => ({ kind: 'slash', region: SWORD_AREA[sub], ar
 // FullCust, BusterUp, plus chips, arms, SyncTrgr, FlmHook, CornFsta, ParaShl, DestPuls, StreamHd 20; TimeBom, Recov 30;
 // AirHocky 50.
 export const CHIP_BEHAVIOUR = {
-  Cannon:   { kind: 'shot', fx: 'explosion', anim: 'cannon', lock: 30, confidence: 'recalled' },
-  HiCannon: { kind: 'shot', fx: 'explosion', anim: 'cannon', lock: 30, confidence: 'recalled' },
-  'M-Cannon': { kind: 'shot', fx: 'explosion', anim: 'cannon', lock: 30, confidence: 'recalled' },
-  AirShot:  { kind: 'shot', push: true, fx: 'explosion', anim: 'airshot', lock: 16, confidence: 'recalled' },
+  Cannon:   { kind: 'shot', fx: 'explosion', anim: 'cannon', at: 16, lock: 34, confidence: 'rom-verified', note: 'family 0x14 (sub_80EBC28): first frame, then Unk_10 0 → 0x1D with the shot (sub_80C4FFE) at 0x0F, then 4 frames (sub_80EBD3C)' },
+  HiCannon: { kind: 'shot', fx: 'explosion', anim: 'cannon', at: 16, lock: 34, confidence: 'rom-verified' },
+  'M-Cannon': { kind: 'shot', fx: 'explosion', anim: 'cannon', at: 16, lock: 34, confidence: 'rom-verified' },
+  AirShot:  { kind: 'shot', push: true, fx: 'explosion', anim: 'airshot', at: 6, lock: 22, confidence: 'rom-verified', note: 'family 0x21 (sub_80EC8A0): first frame, shot at Unk_10 = 5, 0 → 0xA, then 0xA frames down (sub_80EC90E)' },
   Vulcan1:  { kind: 'vulcan', hits: 3, gap: 11, lead: 2, anim: 'vulcan', lock: 35, confidence: 'rom-verified', note: '0x80EBF6E: a shot every 11 frames, count from dword_80EBFEC (3/4/5/10); t3 0x12 hitscan, region 2 (target + the panel behind); lock = lead + (hits − 1) × 11 + 11' },
   Vulcan2:  { kind: 'vulcan', hits: 4, gap: 11, lead: 2, anim: 'vulcan', lock: 46, confidence: 'rom-verified' },
   Vulcan3:  { kind: 'vulcan', hits: 5, gap: 11, lead: 2, anim: 'vulcan', lock: 57, confidence: 'rom-verified' },
@@ -212,8 +212,8 @@ export const CHIP_BEHAVIOUR = {
   IceSeed: { kind: 'throw', range: 3, flight: 40, release: 9, seed: 'ice', anim: 'throw', lock: 22, confidence: 'rom-verified' },
   GrasSeed: { kind: 'throw', range: 3, flight: 40, release: 9, seed: 'grass', anim: 'throw', lock: 22, confidence: 'rom-verified' },
   // Panel shots (family 0x22, sub_80EC960): the area dword_80ECA08[subfamily] = 1 / 2 / 4 is lifted and shot.
-  DublShot: { kind: 'crack', region: 2, anim: 'crack', lock: 24, speed: 0.25, confidence: 'rom-verified', note: 'area 2 (front panel + the next); speed and lock as CrakShot (recalled)' },
-  TrplShot: { kind: 'crack', region: 4, anim: 'crack', lock: 24, speed: 0.25, confidence: 'rom-verified', note: 'area 4 (the front column)' },
+  DublShot: { kind: 'crack', region: 2, anim: 'crack', lock: 22, speed: 0.2, wait: 5, confidence: 'rom-verified', note: 'area 2 (front panel + the next); same action as CrakShot (dword_80ECA08 picks the list)' },
+  TrplShot: { kind: 'crack', region: 4, anim: 'crack', lock: 22, speed: 0.2, wait: 5, confidence: 'rom-verified', note: 'area 4 (the front column)' },
   // Burners (family 0x27 → t3 0x4): params [life, spread (| 0x80 wide), crack, anim]. A flame on the panel in front lasts `life`
   // frames; after 4 frames it lights the next panel ahead (spread times); wide also lights above / below that next panel
   // (sub_80C552A → sub_80C5590); with crack the panel cracks when the flame ends (sub_80C53E4).
@@ -886,7 +886,7 @@ export const CHIP_BEHAVIOUR = {
   PuzzlArm: { kind: 'chargeshot', freeze: true, hold: 0x3C, shot: { name: 'ElcPuls1', damage: 100, element: 'elec' }, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   BoomrArmSyncTrgr: { kind: 'chargeshot', freeze: true, hold: 0x3C, shot: { name: 'Boomer', damage: 100, element: 'wood' }, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the chip is BoomrArm; the ROM name string runs into the next one' },
   MiniBomb: { kind: 'throw', range: 3, flight: 40, release: 9, region: 1, anim: 'throw', lock: 22, confidence: 'rom-verified', note: 'params[0] = 0 → area 1; 40 frames in the air (t3 0x8 Timer 0x28); lock recalled' },
-  CrakShot: { kind: 'crack', region: 1, anim: 'crack', lock: 24, speed: 0.25, confidence: 'recalled', note: 'lifts the panel in front (it breaks) and sends it down the row' },
+  CrakShot: { kind: 'crack', region: 1, anim: 'crack', lock: 22, speed: 0.2, wait: 5, confidence: 'rom-verified', note: 'family 0x22 (sub_80EC97C): the panels go 2 frames in, the action ends after 0xF + 1 + 5 + 1 frames; t3 0x33 breaks the panel, rises 8 px a frame to 0x14 (3 frames), then flies 8 px a frame' },
   // Family 0x20 (sub_80EC844): heal byte_80EC870[subfamily] = 10, 30, 50, 80, 120, 150, 200, 300, DrkRecov 1000 (sub_800E2FC),
   // then the attack ends at once.
   // DrilArm (family 0x2E, sub_80ED374): 10 frames, then animation 0xA with the drill (t1 0x5 entry 0x20) and a hit box t3 0x71
@@ -1139,7 +1139,7 @@ export const AI = {
     cycle: v(180, 'rom-verified', 'table 0x8110506'),
     windup: v(60, 'rom-verified', 'table 0x811050C'),
     thunder: v(120, 'rom-verified', 'table 0x8110512'),
-    shape: v('MegaMan-ward along its row', 'unverified', 'doll thunder 0x80D5890 path not decoded'),
+    shape: v('every panel of its row ahead at once, for the whole 120 frames, hitting once', 'rom-verified', 'spawnDollThunderObject_80D5890 spawns t3 0x82, the same doll thunder as the DolThdr chips: a hit area (t3 0x8B) on every panel of the row ahead'),
     damage: v([30, 60, 80, 100, 70, 110], 'rom-verified', 'table 0x8110500'),
   },
   PulseBulb: { // AI 18, table 0x8110DC0
@@ -1245,7 +1245,7 @@ export const AI = {
     stay: v(63, 'rom-verified', '0x8115876: 0x3F'),
     after: v(180, 'rom-verified', 'table 0x81159AA'),
     moveWait: v(100, 'rom-verified', 'table 0x8115998'),
-    area: v('MegaMan\'s panel and the ones above and below it; all three crack', 'recalled', 'highlight type 4 and the three cracked panels (0x80B8748) both cover that column'),
+    area: v('MegaMan\'s panel and the ones above and below it; all three crack', 'rom-verified', 'highlight list 4 (the column: highlightPanelIfSomeCondition_8109660 indexes PanelOffsetListsPointerTable) and the three cracked panels (0x80B8748)'),
     damage: v([50, 120, 200, 220, 150, 220], 'rom-verified', 'table 0x8115980 (low half)'),
   },
   Nightmare: { // AI 29, table 0x8115DE0
@@ -1257,7 +1257,7 @@ export const AI = {
     raise: v(16, 'rom-verified', '0x8115F2E: Unk_12 = 0x10 with the scythe raised (anim 1)'),
     mark: v(30, 'rom-verified', 'table 0x8115E3C'),
     after: v([60, 48, 36, 24, 24, 24], 'rom-verified', 'table 0x8115E44'),
-    shape: v('the column in front (three rows)', 'recalled', 'highlight type 4 and hit region 0x705FF04 at the panel in front; type 4 read as a column (same code Cragger uses for its three-panel column)'),
+    shape: v('the column in front (three rows)', 'rom-verified', 'highlight list 4 and hit region 0x705FF04 (list 4) at the panel in front; list 4 = (0,0) (0,−1) (0,1)'),
     damage: v([40, 60, 100, 120, 80, 120], 'rom-verified', 'table 0x8115E14'),
   },
   Gunner: { // ForGunner 0x8113078, decision 0x8113124
@@ -1280,7 +1280,7 @@ export const NAVI_AI = {
     attackWait: v([40, 30, 25, 20, 20], 'rom-verified', 'post-attack wait tables 0x80F3BAC/BD0/BF4 (bolt, storm, coil swap)'),
     dashWait: v([60, 60, 40, 30, 30], 'rom-verified', 'post-dash wait table 0x80F3C18'),
     moveWait: v(30, 'rom-verified', 'post-move wait table 0x80F3B88'),
-    glideTicks: v(12, 'unverified', 'glide duration between panels (velocity helper 0x80F46A4 not decoded)'),
+    glideSpeed: v([0.3, 0.3, 0.6, 0.9], 'rom-verified', 'moves (attack 9, sub_80F3D44) and the storm\'s move (0xC): byte_80F3DB0 / off_80F41AC by version, px a frame; sub_80F46A4 moves along X if the column changes, else Y, taking one panel\'s time (40 or 24 px / speed: 133 frames a column for the base version)'),
     // ThunderBolt row lightning (attack 0xB, object type3 0x1E)
     boltCharge: v(30, 'rom-verified', 'aura (type4 0x31 param 5) then strike after 0x1E frames'),
     boltActive: v(72, 'rom-verified', 'lightning object lifetime 0x48 (table 0x80C8068)'),
@@ -1302,7 +1302,7 @@ export const NAVI_AI = {
     dashSpeed: v([10, 11, 12, 13, 13], 'rom-verified', 'pixels per frame, table 0x80F44D0 (16.16 fixed point)'),
     dashStrikeDelay: v(10, 'rom-verified', '0xA frames before animation 0x11 strike'),
     dashDamage: v([80, 160, 220, 220, 220], 'rom-verified', 'damage table 0x80F3C78'),
-    rowStepTicks: v(8, 'unverified', 'vertical glide per row while lining up for the dash'),
+    alignSpeed: v([4.3125, 5.3125, 6.3125, 7], 'rom-verified', 'lining up for the bolt (0xB) and the dash (0xD): off_80F3F9C / off_80F4370 by version, px a frame (24 px a row)'),
   },
   HeatMan: {
     decision: v('counter rises on 12/16 of moves; at 3 → attack 0xA (fire column), EX+ alternate a repeat; then 0xB stomp (6/16) or 0xC wall nozzle (10/16)', 'rom-verified', 'decision routines 0x80F2B6C / 0x80F2BEE'),
@@ -1340,13 +1340,13 @@ export const NAVI_AI = {
     comboShapes: v({ down: [[-1, -1], [-1, 0], [-1, 1]], side: [[-1, 0], [-2, 0]] }, 'rom-verified', 'collision regions at the panel ahead: 0x700FF04 (list 4, the column) in sub_80F4E44, 0x700FF02 (list 2, that panel and the next) in sub_80F4F14'),
     rollCrouch: v([42, 36, 30, 30, 30], 'rom-verified', 'crouch table 0x80F4A2C'),
     rollDamage: v([60, 140, 240, 240, 240], 'rom-verified', 'table 0x80F4BDC (body contact)'),
-    rollSpeed: v(6, 'unverified', 'pixels per frame'),
+    rollSpeed: v([7, 8, 9, 9, 9], 'rom-verified', 'sub_80F50E2: off_80F5154 by version, px a frame'),
     rollWait: v([30, 24, 18, 18, 18], 'rom-verified', 'table 0x80F4A50'),
     kunaiRounds: v(3, 'rom-verified', 'attack 0xC loops until counter 3'),
     kunaiRaise: v([30, 24, 18, 18, 18], 'rom-verified', 'claws-up time table 0x80F4A88'),
     kunaiPatterns: v([[[[3, 0], [5, 2]], [[4, 0], [3, 2]], [[3, 0], [3, 1]]], [[[3, 2], [4, 1]], [[3, 0], [4, 1]], [[3, 1], [3, 2]]], [[[3, 0], [5, 2]], [[3, 1], [5, 2]], [[4, 1], [4, 2]]]], 'rom-verified', 'table 0x80F56D4 by MegaMan row (mirrored for the enemy side); one of 3 at random'),
-    kunaiSpin: v(16, 'unverified', 'spin before launch'),
-    kunaiSpeed: v(5, 'unverified', 'pixels per frame'),
+    kunaiSpin: v('the claws-up time (30 / 24 / 18 / 18) plus 2 frames', 'rom-verified', 't3 0x43 (sub_80CC868): Param2 = Unk_30 = table 0x80F4A88, then 2 frames (sub_80CC892) before it flies'),
+    kunaiSpeed: v([5, 6, 6, 7], 'rom-verified', 't3 0x43 (sub_80CC8BA): byte_80CC908 by Param1 = version, px a frame'),
     kunaiDamage: v([30, 70, 120, 120, 120], 'rom-verified', 'table 0x80F4BE4'),
     kunaiWait: v([60, 40, 30, 16, 16], 'rom-verified', 'table 0x80F4A74'),
   },
@@ -1368,7 +1368,7 @@ export const NAVI_AI = {
     strikeWait: v([60, 50, 40, 30, 30], 'rom-verified', 'table 0x80F5A9C'),
     burstDamage: v([100, 170, 240, 240, 240], 'rom-verified', 'table 0x80F5B44'),
     burstSeek: v(96, 'recalled', 'attack var 0x34 = 0x60 set with the marker target; eye marker (type3 0x67) follows MegaMan until it locks'),
-    markerStep: v(12, 'unverified', 'ticks per panel the marker moves; not decoded'),
+    markerStep: v(12, 'unverified', 'eye marker t3 0x67: lit 5 frames, then slides at 5 / 6 / 7 / 8 px a frame (byte_80D1594 by Param1) along a set path — forward, down at game panel (1,1), back at (1,3) (byte_80D1774) — and stops on the first panel holding MegaMan (flag 0x08000000), where it paralyses him (region 0x405FF01, status 0x10, no damage); the app still moves it a panel every 12 frames toward him'),
     burstCharge: v(60, 'rom-verified', 'animation 0x12 for 0x3C before the burst'),
     burstShape: v('marked panel', 'unverified', 'beam object 0x68 (straight / up / down segments) fired toward the locked marker; simulated as a hit on the marked panel'),
     burstTicks: v(16, 'unverified', 'fire sprite runs 8 frames x 1-2 ticks'),
@@ -1406,7 +1406,7 @@ export const NAVI_AI = {
     attackWait: v([30, 24, 20, 16, 16], 'rom-verified', 'tables 0x80F7764 / 0x80F7788 / 0x80F77D0 (+60 with object flag 0xA000; not simulated)'),
     bombDamage: v([20, 60, 110, 110, 110], 'rom-verified', 'table 0x80F7934'),
     bombAim: v([12, 20], 'rom-verified', 'animation 0x13 for 0xC, then 0x14 after 0x14'),
-    bombFlight: v(30, 'unverified', 'type3 0x22 arcs over (0x28 - n) frames; n not decoded'),
+    bombFlight: v(14, 'rom-verified', 't3 0x22 (sub_80C85F4): 4 px a frame over (0x50 − 0x18) px = 14 frames, landing 2 panels ahead'),
     bombPanels: v([2, 3], 'rom-verified', 'chooser 0x80F81C0: 2 or 3 panels in front of MegaMan in his row'),
     hoseDamage: v([40, 120, 220, 220, 220], 'rom-verified', 'table 0x80F793C'),
     hoseCount: v([2, 3, 5, 5, 5], 'rom-verified', 'table 0x80F77A8'),
@@ -1623,7 +1623,7 @@ export const NAVI_AI = {
     changeTicks: v([19, 20, 10, 10], 'rom-verified', '0xA: animation 5 for 0x13, animation 6 + sound for 0x14, white flash 0x0A, animation 0 for 0x0A'),
     twisterSpeed: v([4, 4.5, 5, 5.5, 5.5], 'rom-verified', 'type3 0x90 speed 0x80D7248 (px per frame)'),
     twisterLegs: v([200, 48, 240], 'rom-verified', 'leg lengths 0x80D725C in px: forward 5 panels, 2 rows across, back 6 panels; directions 0x80D726C'),
-    twisterStart: v('back column, random row; turns down from the top half, up from the bottom row', 'unverified', 'start 0x810112C (column 6, random row); direction set choice not decoded'),
+    twisterStart: v('back column, random row; turns down from the top half, up from the bottom row', 'unverified', 'start 0x810112C: a random panel of game column 1 (alliance 0) or 6 (alliance 1) through filter 0x10000 / 0x0F880080, spawned with t3 sub_80D71D6 (Param 0x20); the turning set is not decoded'),
     elementIds: v({ fire: 1, aqua: 2, elec: 3, wood: 4 }, 'rom-verified', 'element enum ELEM_HEAT 1 … ELEM_WOOD 4; ExtraVars 2 → 0xB (sets element 1, fire), 4 → 0xC (2, aqua), 1 → 0xD (4, wood), 3 → 0xE (3, elec), anything else → 0xF'),
     towerDamage: v([60, 100, 140, 240, 240], 'rom-verified', 'table 0x8100708 (0xF basic attack: type3 0x90, a tornado on sprite 0x10/0x42)'),
     towerMark: v(10, 'rom-verified', 'table 0x8100534'),
@@ -1634,7 +1634,7 @@ export const NAVI_AI = {
     fireWait: v([20, 16, 14, 12, 12], 'rom-verified', 'table 0x8100440'),
     aquaDamage: v([30, 50, 70, 120, 120], 'rom-verified', 'table 0x81006F0 (0xC aqua: type3 0x8E, sparkle 0x10/0x0F; turns its panel to ice, 0x80D6E70)'),
     aquaMark: v([16, 14, 12, 10, 10], 'rom-verified', 'table 0x810047C'),
-    aquaReach: v(3, 'unverified', '0x81010A0 loops 3 spawns in front of him'),
+    aquaReach: v(3, 'unverified', 'sub_81010A0 spawns 3 ice bursts (t3 via sub_80D6EB0, Param 0x1E) on the column ahead of the panel he warps to (Unk_16 / 17, rows −1 / 0 / +1), not 3 panels in a row; the warp target (Unk_28 chooser, sub_8100A5C) is not decoded, so the app keeps its row of 3'),
     woodDamage: v([30, 50, 70, 120, 120], 'rom-verified', 'table 0x81006F8 (0xD wood: type3 0x8F, his tower animation 0x12/0x13; turns its panel to grass, 0x80D7008)'),
     woodLead: v(10, 'rom-verified', 'table 0x81004C0'),
     woodGap: v([20, 16, 12, 10, 10], 'rom-verified', 'table 0x81004C4'),
@@ -1799,7 +1799,7 @@ export const NAVI_AI = {
     warpTicks: v(3, 'rom-verified', 'vanish 3 / appear 3 in attack routines'),
     preReadyTicks: v(8, 'rom-verified', 'wait after appearing'),
     recoverTicks: v(30, 'rom-verified', 'hold after swing (0x1E)'),
-    hitTick: v(10, 'unverified', 'frame of swing when the hit lands'),
+    hitTick: v(10, 'rom-verified', 'sub_80FC26A etc.: Unk_10 = 0x1E with the swing, the region at 0x14 = 10 frames in'),
     wideDamage: v([100, 150, 150, 220, 220], 'rom-verified', 'attack 0xA, table 0x80FBFFC'),
     guardDamage: v([70, 100, 100, 150, 150], 'rom-verified', 'attack 0xB counter, table 0x80FC004'),
     longDamage: v([90, 130, 130, 200, 200], 'rom-verified', 'attack 0xC, table 0x80FC00C'),
@@ -1807,7 +1807,7 @@ export const NAVI_AI = {
     deltaDamage: v([80, 120, 120, 180, 180], 'rom-verified', 'attack 0xE, table 0x80FC01C'),
     dangerPanels: v([[1, 1], [2, 1], [3, 1]], 'rom-verified', 'table 0x80FBE40 (enemy side): MegaMan on the middle row in front builds toward attack 0xE'),
     targets: v("WideSword/LongSword: panel in front of MegaMan; both swords: ProtoMan's nearest panel in MegaMan's row; guard: random panel in MegaMan's row", 'rom-verified', 'helpers 0x80FCD70, 0x80FCDBA, 0x80FCDDE, 0x80FCD92'),
-    shapes: v('WideSword = column in front (3 rows); LongSword = 2 panels ahead; 0xD = both; 0xE = repeated step-in slashes', 'unverified', 'inferred from sword effects 0x25/0x27 and hit-shape arguments'),
-    guardTicks: v(60, 'unverified'),
+    shapes: v('0xA: the 3 panels ahead in his row; 0xC: the column ahead; 0xD: a cross centred 2 panels ahead; the guard\'s counter: the panel ahead', 'rom-verified', 'sub_80FCE40 regions 0x705FF00 | list: 6 (sub_80FC26A), 4 (sub_80FC700), 9 two ahead (sub_80FC8FE), 1 (sub_80FC51C)'),
+    guardTicks: v([60, 50, 40, 30, 30], 'rom-verified', 'sub_80FBE9C → Unk_0d from 0x1E28323C by version; the guard lasts Unk_0d frames (sub_80FC3E2)'),
   },
 };

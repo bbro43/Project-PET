@@ -87,12 +87,12 @@ import { EMOTION } from '../data/rules.mjs';
 test('emotions: a counter hit gives Full Synchro, a boosted chip doubles and uses it up, a hit ends it', () => {
   const s = ready({});
   assert.equal(emotionOf(s), 'normal');
-  const e = s.enemies[0]; e.counterT = 10; e.x = 4; e.y = s.player.y; e.hp = 5000;
+  const e = s.enemies[0]; e.counterT = 30; e.think = 1e9; e.x = 4; e.y = s.player.y; e.hp = 5000;
   s.hand = []; s.queue = [{ id: 99, name: 'Cannon', code: 'A' }];
-  step(s, { b: true }); // A = chip: queue[0] → Cannon hits during the window
+  step(s, { b: true }); for (let i = 0; i < 17; i++) step(s, {}); // the Cannon fires 16 frames in, inside the window
   assert.equal(emotionOf(s), 'synchro');
   s.player.state = 'idle'; s.queue = [{ id: 98, name: 'Cannon', code: 'A' }];
-  const before = e.hp; step(s, { b: true });
+  const before = e.hp; step(s, { b: true }); for (let i = 0; i < 17; i++) step(s, {});
   assert.equal(before - e.hp, 2 * 40); // Cannon 40 doubled
   assert.equal(emotionOf(s), 'normal');
   s.emotion.mood = 0xFF; s.player.invuln = 0; hitPlayer(s, 10);

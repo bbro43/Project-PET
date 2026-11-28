@@ -80,9 +80,9 @@ function elecman(e, api) {
         s.effects.push({ kind: 'aura', owner: e.id, t: 0, life: P.boltCharge.value });
         return go(e, 'bolt', 'summon');
       }
-      if (r < D.storm[1]) return glideTo(e, pick(freeEnemyPanels(e, api), api) || [e.x, e.y], 'stormcharge', P.glideTicks.value);
+      if (r < D.storm[1]) { const d = pick(freeEnemyPanels(e, api), api) || [e.x, e.y]; return glideTo(e, d, 'stormcharge', axisTicks(e, d, P.glideSpeed.value[Math.min(3, v)])); }
       if (r < D.dash[1]) return go(e, 'dashalign', 'idle');
-      return glideTo(e, pick(freeEnemyPanels(e, api), api) || [e.x, e.y], 'moved', P.glideTicks.value);
+      { const d = pick(freeEnemyPanels(e, api), api) || [e.x, e.y]; return glideTo(e, d, 'moved', axisTicks(e, d, P.glideSpeed.value[Math.min(3, v)])); }
     }
     case 'glide': // position interpolation happens in stepNavi; this runs when it finishes
       [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y;
@@ -140,7 +140,7 @@ function elecman(e, api) {
       if (!e.dashHome) e.dashHome = [e.x, e.y];
       const ny = e.y + Math.sign(p.y - e.y);
       if (api.at(e.x, ny)) { e.dashHome = null; return done(pv(P.attackWait, v)); }
-      return glideTo(e, [e.x, ny], 'dashalign', P.rowStepTicks.value);
+      return glideTo(e, [e.x, ny], 'dashalign', axisTicks(e, [e.x, ny], P.alignSpeed.value[Math.min(3, v)]));
     }
     case 'dashaura':
       if (e.stateT >= P.dashAura.value) {
@@ -175,6 +175,7 @@ function elecman(e, api) {
       if (e.stateT >= 3) done(pv(P.dashWait, v));
   }
 
+  function axisTicks(n, d, speed) { return Math.max(1, Math.floor((d[0] !== n.x ? 40 : 24) / speed)); } // sub_80F46A4: one panel's time along the axis that changes
   function glideTo(n, dest, after, ticks) {
     n.from = [n.x, n.y]; n.dest = dest; n.after = after; n.glideTicks = ticks;
     go(n, 'glide', 'idle');
@@ -356,7 +357,7 @@ function slashman(e, api) {
         setAnim(e, 'throw');
         const rowSet = P.kunaiPatterns.value[p.y];
         const pair = rowSet[Math.floor(api.rng() * 3)];
-        for (const [kx, ky] of pair) s.hazards.push({ kind: 'kunai', x: kx, y: ky, fx: kx, start: s.tick, spin: P.kunaiSpin.value, speed: P.kunaiSpeed.value, damage: pv(P.kunaiDamage, v), sword: true }); // t3 0x43, type 0x40
+        for (const [kx, ky] of pair) s.hazards.push({ kind: 'kunai', x: kx, y: ky, fx: kx, start: s.tick, spin: pv(P.kunaiRaise, v) + 2, speed: P.kunaiSpeed.value[Math.min(3, v)], damage: pv(P.kunaiDamage, v), sword: true }); // t3 0x43, type 0x40
       }
       if (e.stateT >= raise + 12) {
         if (++e.kunaiRound < P.kunaiRounds.value) return warpTo(pick(freeEnemyPanels(e, api), api) || [e.x, e.y], 'kunai');
@@ -1695,10 +1696,10 @@ function bass(e, api) { // AI table 0x8101940; decision 0x8101AA0; attacks 0x810
 
 }
 
-const AREAS = {
-  wide: [[-1, -1], [-1, 0], [-1, 1]],
-  long: [[-1, 0], [-2, 0]],
-  both: [[-1, -1], [-1, 0], [-1, 1], [-2, 0]],
+const AREAS = { // by attack (the damage tables follow the attack index): 0xA list 6 at the panel ahead, 0xC list 4 there, 0xD list 9 two panels ahead
+  wide: [[-1, 0], [-2, 0], [-3, 0]],
+  long: [[-1, -1], [-1, 0], [-1, 1]],
+  both: [[-2, 0], [-2, -1], [-2, 1], [-3, 0], [-1, 0]],
   sword: [[-1, 0]],
 };
 
@@ -1741,7 +1742,7 @@ function protoman(e, api) {
       return;
     case 'guard':
       if (e.guardHit) { e.guard = false; return startSlash(e, 'sword', pv(P.guardDamage, v), 'front'); }
-      if (e.stateT >= P.guardTicks.value) { e.guard = false; go(e, 'idle', 'idle'); e.think = pv(P.waitTicks, v); }
+      if (e.stateT >= pv(P.guardTicks, v)) { e.guard = false; go(e, 'idle', 'idle'); e.think = pv(P.waitTicks, v); }
   }
 
   // Decision routines: base 0x80FBA24 / 0x80FBA9A (≤ 50% HP), EX+ 0x80FBB34 / 0x80FBBCA.

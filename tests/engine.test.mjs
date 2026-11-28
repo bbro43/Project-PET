@@ -70,8 +70,8 @@ test('chips execute in queue order with correct damage', () => {
   const s = createBattle({ seed: 4 });
   s.hand = [{ name: 'Cannon', code: 'A' }, { name: 'Cannon', code: 'A' }, { name: 'Recov30', code: 'A' }];
   pick(s, 0); confirmCustom(s);
-  const met = s.enemies[0];
-  step(s, { b: true });
+  const met = s.enemies[0]; met.think = 1e9;
+  step(s, { b: true }); run(s, {}, 17); // fires 16 frames in (family 0x14)
   assert.equal(met.hp, 0, 'Cannon 40 deletes a 40 HP Mettaur');
   assert.equal(s.phase, 'win');
 });
@@ -436,8 +436,8 @@ test('Atk+10 adds 10 to the attack chip picked before it', () => {
   s.hand = [{ name: 'Cannon', code: 'A' }, { name: 'Atk+10', code: '*' }];
   pick(s, 0); pick(s, 1); confirmCustom(s);
   assert.equal(s.queue.length, 1);
-  const e = s.enemies[0], hp = e.hp; s.player.y = e.y;
-  step(s, { b: true });
+  const e = s.enemies[0], hp = e.hp; s.player.y = e.y; e.think = 1e9;
+  step(s, { b: true }); run(s, {}, 17);
   assert.equal(hp - e.hp, 50);
 });
 
@@ -507,7 +507,7 @@ test('WhiCapsl after an attack chip paralyzes what it hits; alone it pops (0x801
   s.hand = [{ name: 'Cannon', code: '*' }, { name: 'WhiCapsl', code: '*' }, { name: 'WhiCapsl', code: '*' }]; pick(s, 0); pick(s, 1); confirmCustom(s);
   assert.equal(s.queue.length, 1); assert.equal(s.queue[0].paralyze, true);
   const e = s.enemies[0]; e.think = 1e9; e.hp = 999; s.player.y = e.y; s.player.invuln = 1e9;
-  step(s, { b: true });
+  step(s, { b: true }); run(s, {}, 17);
   assert.ok(e.paralyzed > 0, 'paralyzed');
   const x = e.x, y = e.y; e.think = 0; run(s, {}, 60);
   assert.deepEqual([e.x, e.y], [x, y], 'no AI while paralyzed');
