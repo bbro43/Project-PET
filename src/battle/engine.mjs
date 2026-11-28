@@ -1807,7 +1807,10 @@ function stepPlayer(s, input) {
 
   if (p.trapped > 0) { // CircusMan's tent: mash buttons to get out sooner
     const keys = (input.a ? 'a' : '') + (input.b ? 'b' : '') + (input.dir || '');
-    if (keys && keys !== p.trapKeys) p.trapped -= p.trapMash || 0;
+    // t4 0x8B (sub_80E9F1C): count fresh D-pad presses; every 30 frames, 3 or more cut 20 frames (while more than 20 are left)
+    if (input.dir && input.dir !== p.trapDir) p.trapPresses = (p.trapPresses || 0) + 1;
+    p.trapDir = input.dir; p.trapWin = (p.trapWin || 0) + 1;
+    if (p.trapWin >= 30) { if (p.trapPresses >= 3 && p.trapped > 20) p.trapped -= 20; p.trapWin = 0; p.trapPresses = 0; }
     p.trapKeys = keys; p.trapped--; p.prevA = !!input.a;
     if (p.trapped <= 0) { p.trapped = 0; p.state = 'idle'; setAnim(p, 'idle'); }
     return;

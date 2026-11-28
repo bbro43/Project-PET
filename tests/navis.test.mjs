@@ -719,12 +719,12 @@ test('CircusMan tent traps MegaMan; mashing gets him out sooner', () => {
     for (let i = 0; i < 60 && !(s.player.trapped > 0); i++) step(s, {});
     assert.ok(s.player.trapped > 0, 'trapped');
     let t = 0;
-    while (s.player.trapped > 0 && t < 400) { step(s, mash ? { a: t % 2 === 0 } : {}); t++; }
+    while (s.player.trapped > 0 && t < 400) { step(s, mash ? (t % 2 === 0 ? { dir: 'up' } : {}) : {}); t++; }
     return { t, s };
   };
   const still = trapFor(false), mashed = trapFor(true);
   assert.ok(still.t >= NAVI_AI.CircusMan.tentHold.value[0] - 2);
-  assert.ok(mashed.t < still.t / 2);
+  assert.ok(mashed.t < still.t * 0.7); // 3+ D-pad presses a 30-frame window cut 20 frames (t4 0x8B)
   assert.ok(still.s.player.hp < 100, 'took tent damage');
 });
 

@@ -1228,7 +1228,7 @@ function circusman(e, api) {
       const lead = P.lionLead.value, gap = pv(P.lionGap, v), n = pv(P.lionCount, v);
       if (e.stateT === lead) { setAnim(e, 'present'); e.hoop = { kind: 'hoop', x: 3, y: p.y, start: s.tick, until: s.tick + lead + gap * n + 40, owner: e.id }; s.hazards.push(e.hoop); }
       const t = e.stateT - lead;
-      if (t >= 0 && t % gap === 0 && t / gap < n) s.hazards.push({ kind: 'lion', x0: 3, y: e.hoop.y, start: s.tick, step: P.lionStep.value, damage: pv(P.lionDamage, v), owner: e.id });
+      if (t >= 0 && t % gap === 0 && t / gap < n) s.hazards.push({ kind: 'lion', x0: 3, y: e.hoop.y, start: s.tick, step: 40 / P.lionSpeed.value[Math.min(3, v)], damage: pv(P.lionDamage, v), owner: e.id });
       if (t >= gap * n + 30) { s.hazards = s.hazards.filter(h => h !== e.hoop); wait(P.attackWait.value); }
       return;
     }
@@ -1248,7 +1248,7 @@ function circusman(e, api) {
         [e.x, e.y] = e.tentAt; e.z = 0; e.airborne = false;
         s.effects.push({ kind: 'shake', t: 0 });
         if (p.x === e.x && p.y === e.y && p.state !== 'vanish' && p.hp > 0 && !(p.invuln > 0)) {
-          p.trapped = pv(P.tentHold, v); p.trapMash = P.tentMash.value; p.state = 'trapped'; p.trapKeys = '';
+          p.trapped = pv(P.tentHold, v); p.trapWin = p.trapPresses = 0; p.trapDir = null; p.state = 'trapped'; p.trapKeys = '';
           return go(e, 'tent', 'tentshake');
         }
         return go(e, 'tentmiss', 'tent');
