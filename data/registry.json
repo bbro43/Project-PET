@@ -2084,6 +2084,22 @@
     "chipready": {
      "seq": 6,
      "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "grab": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "rise": {
+     "seq": 31,
+     "confidence": "rom-verified"
+    },
+    "grabfx": {
+     "seq": 26,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -2167,6 +2183,30 @@
     },
     "chipcall": {
      "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "aim": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "call": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "blade": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "brace": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "punch": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "flame": {
+     "seq": 7,
      "confidence": "rom-verified"
     }
    },
@@ -5903,6 +5943,10 @@
     "divide": {
      "seq": 3,
      "confidence": "rom-verified"
+    },
+    "cut0": {
+     "seq": 0,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -6235,6 +6279,56 @@
      "compression": "none",
      "bytes": 2840,
      "sha256": "a9c852e2e3d1b66ace2a2e12030a672abbd768df1663d2544c433c7da567a07a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "burst": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bassbladefx": {
+   "label": "Dark Arm Blade slash (effect 0x1B → sprite 0x0C/0x15, animation 0; 0x81026EE)",
+   "sources": {
+    "bn6f": {
+     "offset": "311288",
+     "compression": "none",
+     "bytes": 4704,
+     "sha256": "28e1bf0bdf2fa0d5c6ed49d9741f7c87544c070f6d3c38f98d590101b0411186",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "310800",
+     "compression": "none",
+     "bytes": 4704,
+     "sha256": "28e1bf0bdf2fa0d5c6ed49d9741f7c87544c070f6d3c38f98d590101b0411186",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "slash": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "breakerfx": {
+   "label": "Earth Breaker burst at the back column (effect 0x60 → sprite 0x10/0x0A; t3 0x3C 0x80CB7BC)",
+   "sources": {
+    "bn6f": {
+     "offset": "3566F4",
+     "compression": "none",
+     "bytes": 3092,
+     "sha256": "9099a705614877a897d385be174582b024fd24d0021961cc5d9fa91fb1e2f21d",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "355C6C",
+     "compression": "none",
+     "bytes": 3092,
+     "sha256": "9099a705614877a897d385be174582b024fd24d0021961cc5d9fa91fb1e2f21d",
      "confidence": "rom-verified"
     }
    },

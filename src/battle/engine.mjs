@@ -2045,6 +2045,7 @@ function stepHazards(s) {
       if (s.tick >= h.until) {
         if (h.land) {
           if (hurt(h.land.cells)) hitPlayer(s, h.land.damage, h.land.opts || {});
+          if (h.land.crack) for (const [x, y] of h.land.cells) crackPanel(s, x, y);
           for (const [x, y] of h.land.cells) if (h.land.fx) s.effects.push({ kind: 'bfx', key: h.land.fx, seq: 'burst', x, y, t: 0, life: 17 }); else s.effects.push({ kind: 'spark', x, y, t: 0 });
           if (h.land.fx) s.effects.push({ kind: 'shake', t: 0, life: 15 });
         }
@@ -2054,8 +2055,32 @@ function stepHazards(s) {
     }
     if (h.kind === 'bxlater') { // a boss object or effect that starts later (navis.mjs)
       if (s.tick < h.at) return true;
-      if (h.o) spawned.push({ kind: 'bx', start: s.tick, ...h.o });
+      if (h.o || h.make) spawned.push({ kind: 'bx', start: s.tick, ...(h.o || h.make()) });
       if (h.fx) s.effects.push({ kind: 'bfx', t: 0, ...h.fx });
+      return false;
+    }
+    if (h.kind === 'bwheel') { // Hell's Rolling wheel (t3 0xBB): drops 20 frames, then a column every step frames toward MegaMan, diagonally when he is exactly diagonal ahead (0x80DCA38)
+      if (!s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;
+      if (s.tick < h.land) return true;
+      if (h.next === undefined) h.next = s.tick + h.step;
+      if (s.tick >= h.next) {
+        h.next = s.tick + h.step; const dx = p.x - h.x, dy = p.y - h.y;
+        h.y += dx < 0 && Math.abs(dx) === Math.abs(dy) && dy !== 0 ? Math.sign(dy) : 0; h.x -= 1;
+        if (h.x < 0) return false;
+      }
+      if (p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);
+      return true;
+    }
+    if (h.kind === 'bshock') { // Earth Breaker (t3 0x3C): a panel a frame down the row; at the back edge the back column is hit and cracked
+      if (!h.done) {
+        h.x = Math.round(h.x);
+        if (p.x === h.x && p.y === h.y && p.state !== 'vanish') { hitPlayer(s, h.damage); s.effects.push({ kind: 'spark', x: h.x, y: h.y, t: 0 }); return false; }
+        if (h.x > 0) { h.x -= 1; return true; }
+        h.done = true; s.effects.push({ kind: 'shake', t: 0, life: 40 }); s.effects.push({ kind: 'bfx', key: 'breakerfx', seq: 'burst', x: 0, y: h.y, t: 0, life: 20 });
+        const col = [h.y - 1, h.y, h.y + 1].filter(y => y >= 0 && y <= 2);
+        if (col.some(y => p.x === 0 && p.y === y) && p.state !== 'vanish') hitPlayer(s, h.damage); // region 4
+        for (const y of col) crackPanel(s, 0, y);
+      }
       return false;
     }
     if (h.kind === 'rockrain') { // t4 0x8A: a rock on MegaMan's panel (another panel of his area if he hasn't moved) every gap frames

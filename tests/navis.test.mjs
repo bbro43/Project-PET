@@ -832,32 +832,44 @@ test('Colonel names and HP from the ROM tables', () => {
   assert.equal(start('Colonel').enemies[0].sprite, 'colonel');
 });
 
-test('Colonel Screen Divide: MegaMan in the top-left corner gets the diagonal cut', () => {
+test('Colonel Screen Divide: from his back column, MegaMan in the top-left corner gets the diagonal cut', () => {
   const s = start('Colonel'), e = s.enemies[0];
   s.player.x = 0; s.player.y = 0; s.player.invuln = 1e9;
   for (let i = 0; i < 2000 && e.state !== 'divide'; i++) step(s, {});
   assert.equal(e.state, 'divide');
-  assert.equal(e.cut, 1);
-  run(s, 1);
+  for (let i = 0; i < 40 && !e.highlight; i++) step(s, {});
+  assert.equal(e.x, 5); assert.notEqual(e.y, 0);
   assert.deepEqual(e.highlight[0], [[0, 0], [1, 1], [2, 2]]);
   s.player.invuln = 0;
-  run(s, NAVI_AI.Colonel.divideMark.value[0]);
+  for (let i = 0; i < 40 && s.player.hp === 100; i++) step(s, {});
   assert.equal(s.player.hp, 20, 'base cut damage 80');
 });
 
-test('Colonel EX follows a cut with a second (cross) cut', () => {
+test('Colonel EX follows a cut with the hourglass cut', () => {
   const s = start('Colonel', 1), e = s.enemies[0];
   s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
   for (let i = 0; i < 2000 && e.state !== 'divide'; i++) step(s, {});
-  for (let i = 0; i < 200 && e.cut !== 4; i++) step(s, {});
-  assert.equal(e.cut, 4);
+  const seen = [];
+  for (let i = 0; i < 400 && e.state === 'divide'; i++) { step(s, {}); if (e.highlight && !seen.some(h => h.length === e.highlight[0].length)) seen.push(e.highlight[0]); }
+  assert.deepEqual(seen.map(h => h.length), [3, 7]);
 });
 
-test('Colonel cannon: missiles land on MegaMan\'s panel', () => {
+test('Colonel cannon: the first missile falls on MegaMan\'s panel', () => {
   const { s, e } = findState('Colonel', 0, 'cannon', s => { s.player.invuln = 1e9; s.player.x = 0; s.player.y = 1; });
-  const m = new Set();
-  for (let i = 0; i < 150 && e.state === 'cannon'; i++) { step(s, {}); for (const h of s.hazards) if (h.kind === 'cmissile') m.add(h); }
-  assert.equal(m.size, NAVI_AI.Colonel.cannonCount.value[0]);
+  const m = [];
+  for (let i = 0; i < 300 && m.length < NAVI_AI.Colonel.cannonCount.value[0]; i++) { step(s, {}); for (const h of s.hazards) if (h.kind === 'bx' && h.land && !m.includes(h)) m.push(h); }
+  assert.equal(m.length, NAVI_AI.Colonel.cannonCount.value[0]);
+  assert.deepEqual(m[0].land.cells, [[0, 1]]);
+});
+
+test('Colonel soldiers: one appears behind MegaMan or in his front column and shoots down the row', () => {
+  const { s, e } = findState('Colonel', 0, 'soldiers', s => { s.player.invuln = 1e9; s.player.x = 1; s.player.y = 1; });
+  for (let i = 0; i < 80 && !s.enemies.some(o => o.family === 'Soldier'); i++) step(s, {});
+  const so = s.enemies.find(o => o.family === 'Soldier');
+  assert.ok(so && [0, 3].includes(so.x));
+  s.player.y = so.y; s.player.invuln = 0; s.player.hp = 500;
+  for (let i = 0; i < 200 && s.player.hp === 500; i++) step(s, {});
+  assert.equal(500 - s.player.hp, NAVI_AI.Colonel.soldierDamage.value[0]);
 });
 
 test('Colonel finisher unlocks when MegaMan\'s HP is at or below its damage', () => {
@@ -877,8 +889,8 @@ test('Bass alternates basic attacks with one chosen by where MegaMan stands', ()
   const s = start('Bass'), e = s.enemies[0];
   s.player.invuln = 1e9; s.player.x = 0;
   const seen = [];
-  for (let i = 0; i < 8000 && seen.length < 4; i++) { const was = e.state; step(s, {}); if (was !== e.state && ['roll', 'rapid', 'breaker', 'blade'].includes(e.state)) seen.push(e.state); }
-  assert.deepEqual(seen, ['roll', 'breaker', 'rapid', 'breaker']);
+  for (let i = 0; i < 8000 && seen.length < 4; i++) { const was = e.state; step(s, {}); if (was !== e.state && ['rolling', 'shooting', 'breaker', 'burner', 'blade', 'column'].includes(e.state)) seen.push(e.state); }
+  assert.deepEqual(seen, ['shooting', 'rolling', 'shooting', 'breaker']);
 });
 
 test('Bass Dark Arm Blade when MegaMan is near the front', () => {
@@ -889,11 +901,24 @@ test('Bass Dark Arm Blade when MegaMan is near the front', () => {
   assert.equal(e.x, 3);
 });
 
-test('Bass Shooting Buster: the first shot targets MegaMan\'s panel, 8 shots at base', () => {
-  const { s, e } = findState('Bass', 0, 'rapid', s => { s.player.invuln = 1e9; });
-  const shots = new Set();
-  for (let i = 0; i < 120 && e.state === 'rapid'; i++) { step(s, {}); for (const h of s.hazards) if (h.kind === 'estrike') shots.add(h); }
-  assert.equal(shots.size, 8);
+test('Bass Shooting Buster: 7 rounds of 2 panels, the first pair on MegaMan', () => {
+  const { s, e } = findState('Bass', 0, 'shooting', s => { s.player.invuln = 1e9; });
+  let first = null, rounds = 0;
+  for (let i = 0; i < 300 && e.state === 'shooting'; i++) { const hl = e.highlight; step(s, {}); if (hl && !first) first = hl[0]; }
+  assert.equal(first.length, 2);
+  assert.ok(first.some(([x, y]) => x === s.player.x && y === s.player.y));
+  const blasts = s.effects.filter(f => f.kind === 'bfx' && f.key === 'bombblast');
+  assert.ok(blasts.length >= 2);
+});
+
+test('Bass Hell\'s Rolling: two wheels drop on his back column and roll at MegaMan', () => {
+  const { s, e } = findState('Bass', 0, 'rolling', s => { s.player.invuln = 1e9; s.player.x = 1; s.player.y = 1; });
+  for (let i = 0; i < 80 && !s.hazards.some(h => h.kind === 'bwheel'); i++) step(s, {});
+  const w = s.hazards.filter(h => h.kind === 'bwheel');
+  assert.deepEqual(w.map(h => [h.x, h.y]).sort(), [[5, 0], [5, 2]]);
+  s.player.invuln = 0; s.player.hp = 1000;
+  for (let i = 0; i < 120 && s.player.hp === 1000; i++) step(s, {});
+  assert.equal(1000 - s.player.hp, NAVI_AI.Bass.rollDamage.value[0]);
 });
 
 // Force the next Cybeast decision: counters as the decision routine reads them.

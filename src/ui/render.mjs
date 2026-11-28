@@ -502,6 +502,12 @@ export function render(g, s, bank) {
   const draw = [];
   const p = s.player;
   // Cybeast attack objects (hazard 'bx') and their effects ('bfx'): ROM sprites at a panel, a px offset and a height
+  for (const h of s.hazards) if (h.kind === 'bwheel') { // Hell's Rolling wheel (Bass sequence 45)
+    const k = Math.min(1, (s.tick - h.start) / 20), [ax, ay] = anchor(h.x + (1 - k) * 2, h.y);
+    if (s.tick >= h.land && !((s.tick - h.start) & 4)) { g.fillStyle = 'rgba(255,240,80,.6)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
+    draw.push({ y: h.y + 0.05, fn: () => sprite(g, bank, 'bass', 'wheel', s.tick - h.start, ax, ay - (1 - k) * 160, (g, x, y) => { g.fillStyle = '#304'; g.beginPath(); g.arc(x, y - 10, 10, 0, 7); g.fill(); }, 0, true) });
+  }
+  for (const h of s.hazards) if (h.kind === 'bx' && h.lit && !((s.tick - h.start) & 4)) for (const [x, y] of h.lit) { g.fillStyle = 'rgba(255,240,80,.8)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } // object_highlightPanel
   for (const h of s.hazards) if (h.kind === 'bx' && h.draw && s.tick >= h.start) {
     const t = s.tick - h.start, fx = h.x + (h.vx || 0) * t, fy = h.y + (h.vy || 0) * t, z = (h.z || 0) + (h.vz || 0) * t, d = h.draw;
     const [ax, ay] = anchor(fx, fy), seq = h.fading && d.end ? d.end : d.seq;

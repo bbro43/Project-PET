@@ -51,8 +51,6 @@ const COUNTER = {
   CircusMan: [['lions', 'whip', 0x12], ['tentmark', 'tentprep', 6]],                             // 0x80FF174, 0x80FF284
   JudgeMan: [['whip', 'windup', 0xC], ['press', 'summon', 0x12], ['book', 'summon', 0x12]],      // 0x80FFDAC, 0x80FFE72, 0x80FFF24
   ElementMan: [['fire', null, 0x12], ['aqua', null, 0x12], ['wood', null, 0x12], ['elec', null, 0x12]], // 0x8100968, 0x8100B72, 0x8100CFE, 0x8100DF8
-  Colonel: [['divide', 'slash', 0xC], ['cannon', 'fire', 0x12]],
-  Bass: [['rapid', 'rapid', 8]],
 };
 function counterAt(e, anim) { const r = COUNTER[e.family]?.find(([st, an]) => st === e.state && an === anim); if (r && !(anim === null && e.prevGo === e.state)) e.counterT = r[2]; }
 const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; if (e.kind === 'navi') counterAt(e, anim); };
@@ -1457,163 +1455,188 @@ function elementman(e, api) {
 
 // ======================= Colonel =======================
 // Decision 0x8101360: 2 moves; Screen Divide when MegaMan stands on a corner or the centre; cannon / lance; finisher when MegaMan is low.
-function colonel(e, api) {
-  const P = NAVI_AI.Colonel, s = api.s, p = s.player, v = e.variant, m = e.mem;
-  const [VAN, APP] = P.warpTicks.value;
-  const wait = t => { go(e, 'idle', 'idle'); e.think = Math.max(1, t); };
+function colonel(e, api) { // AI table 0x8101328; attacks 0x81030A0 (move), 0x8103176 (0xA), 0x81032F4 (0xB), 0x8103476 (0xC), 0x810359E (0xD)
+  const P = NAVI_AI.Colonel, s = api.s, p = s.player, v = e.variant, m = e.mem, V = q => pv(q, v);
+  const ver = Math.min(v, 3);
   const free = (x, y) => x >= 3 && x <= 5 && y >= 0 && y <= 2 && (!api.at(x, y) || api.at(x, y) === e);
-  const front = () => { const x = [3, 4, 5].find(x => free(x, p.y)); return x !== undefined ? [x, p.y] : [e.x, e.y]; };
-  switch (e.state) {
-    case 'idle':
-      if (--e.think > 0) return;
-      return decide();
-    case 'vanish':
-      if (e.stateT >= VAN) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); }
-      return;
-    case 'appear':
-      if (e.stateT >= APP + 8) { const a = e.after; e.after = null; if (a) return a(); wait(pv(P.moveWait, v)); }
-      return;
-    case 'divide': { // 0xA: the cut is lit, then he slashes it
-      const [mark0, mark1] = P.divideMark.value, follow = e.cut === 4, mark = follow ? mark1 : mark0;
-      const cells = P.divideShapes.value[e.cut];
-      if (e.stateT === 1) e.highlight = [cells];
-      if (e.stateT === mark) {
-        e.highlight = null; setAnim(e, 'slash'); s.effects.push({ kind: 'shake', t: 0 });
-        api.hitPlayerCells(cells, follow ? pv(P.divideFollowDamage, v) : pv(P.divideDamage, v), { sword: true }); // type 7 (byte_8103990)
-        for (const [x, y] of cells) s.effects.push({ kind: 'spark', x, y, t: 0 });
-      }
-      if (e.stateT >= mark + 16) {
-        if (!follow && v > 0) { e.cut = 4; return go(e, 'divide', 'raise'); } // EX and up: second cut (state 8)
-        wait(P.divideWait.value[follow ? 1 : 0]);
-      }
-      return;
-    }
-    case 'cannon': { // 0xB: missiles onto MegaMan's panel
-      const gap = pv(P.cannonGap, v), n = pv(P.cannonCount, v);
-      if (e.stateT === 12) setAnim(e, 'fire');
-      const t = e.stateT - 12;
-      if (t >= 0 && t % gap === 0 && t / gap < n) s.hazards.push({ kind: 'cmissile', x: p.x, y: p.y, start: s.tick, land: s.tick + P.cannonFall.value, damage: pv(P.cannonDamage, v), owner: e.id });
-      if (t >= gap * n + P.cannonFall.value) wait(pv(P.cannonWait, v));
-      return;
-    }
-    case 'lance': { // 0xC: saber thrust over the 2 panels ahead
-      const cells = [[e.x - 1, e.y], [e.x - 2, e.y]].filter(([x]) => x >= 0);
-      if (e.stateT === 1) e.highlight = [cells];
-      if (e.stateT === 20) { e.highlight = null; setAnim(e, 'thrust'); api.hitPlayerCells(cells, pv(P.lanceDamage, v)); }
-      if (e.stateT >= 40) {
-        if (--e.lances > 0) return warp(front(), () => go(e, 'lance', 'idle'));
-        if (e.cannonAfter) { e.cannonAfter = false; return go(e, 'cannon', 'cannon'); }
-        wait(pv(P.lanceWait, v));
-      }
-      return;
-    }
-    case 'finisher': { // 0xD: sword raised, MegaMan's row and column lit, then the big cut
-      const mark = pv(P.finisherMark, v);
-      const cells = [...[0, 1, 2].map(x => [x, e.fy]), ...[0, 1, 2].filter(y => y !== e.fy).map(y => [e.fx, y])];
-      if (e.stateT === 1) e.highlight = [cells];
-      if (e.stateT === mark) {
-        e.highlight = null; setAnim(e, 'slash'); s.effects.push({ kind: 'shake', t: 0 });
-        api.hitPlayerCells(cells, pv(P.finisherDamage, v));
-        for (const [x, y] of cells) s.effects.push({ kind: 'spark', x, y, t: 0 });
-      }
-      if (e.stateT >= mark + 20) wait(pv(P.finisherWait, v));
-      return;
-    }
-  }
+  const back = () => { const c = [0, 1, 2].filter(y => y !== p.y && free(5, y)).map(y => [5, y]); return pick(c, api); }; // 0x81038A4 / 0x81038FE: back column, not MegaMan's row
+  const place = (x, y) => { e.x = x; e.y = y; e.drawX = x; e.drawY = y; };
+  const warp = to => [ // vanish (animation 4) 3, appear (3) 3, stand (0) 3
+    { n: 4, enter: () => setAnim(e, 'vanish') }, { n: 4, enter: () => { place(...to); setAnim(e, 'appear'); } }, { n: 4, enter: () => setAnim(e, 'idle') }];
+  if (e.script) { if (runScript(e)) { setAnim(e, 'idle'); e.state = 'idle'; e.think = 1; } return; }
+  if (--e.think > 0) return;
+  decide();
 
-  function decide() {
-    if (m.c4 < 2 && !m.ready) { m.c4++; return warp(pick(freeEnemyPanels(e, api), api) || [e.x, e.y], null); }
-    m.ready = true;
-    if (p.hp <= pv(P.finisherDamage, v)) { // 0x81015E4
-      if (m.c5 >= 2) { m.c5 = 0; e.fx = p.x; e.fy = p.y; return go(e, 'finisher', 'raise'); }
+  function start(state, steps) { e.state = state; e.stateT = 0; script(e, steps); }
+  function decide() { // 0x810138C (state 0) / 0x81013AA (state 4)
+    if (!m.ready) { if (m.c4 < 2) { m.c4++; return move(); } m.c4 = 0; m.ready = true; }
+    if (m.queue === 'cannon') { m.queue = null; return cannon(); } // state 0xC → 0x8101456
+    if (p.hp <= V(P.finisherDamage)) { // 0x81015E4
+      if (m.c5 >= 2) { m.c5 = 0; return finisher(); }
       m.c5++;
     }
     const spot = P.divideSpots.value.find(([x, y]) => p.x === x && p.y === y);
     if (spot) {
-      if (m.c6 >= 1) { m.c6 = 0; return lance(); }
+      if (m.c6 >= 1) { m.c6 = 0; return soldiers(); }
       m.c6 += 1 + (api.rng() < 0.5 ? 0 : 1);
-      e.cut = spot[2];
-      return go(e, 'divide', 'raise');
+      return divide(spot[2], ver >= 1);
     }
-    if (m.c7x < 3) { m.c7x++; return warp(pick(freeEnemyPanels(e, api), api) || [e.x, e.y], null); }
+    if (m.c7x < 3) { m.c7x++; return move(); }
     m.c7x = 0;
-    if (e.hp < e.maxHp / 2) { e.cannonAfter = true; return lance(); }
+    if (e.hp < e.maxHp / 2) { m.queue = 'cannon'; return soldiers(); } // the cannon follows (decision state 0xC)
     const was = m.c7; m.c7 ^= 1;
-    if (was) return go(e, 'cannon', 'cannon');
-    return lance();
+    return was ? soldiers() : cannon();
   }
-  function lance() { e.lances = pv(P.lanceCount, v); return warp(front(), () => go(e, 'lance', 'idle')); }
-  function warp(dest, after) { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); }
+  function done(wait) { return { n: wait + 1, enter: () => setAnim(e, 'idle') }; }
+  function move() { // 9 (0x8103808): a random free panel away from his own and the 4 around it
+    const near = c => Math.abs(c[0] - e.x) + Math.abs(c[1] - e.y) <= 1;
+    const all = freeEnemyPanels(e, api), far = all.filter(c => !near(c));
+    start('move', [...warp(pick(far.length ? far : all, api) || [e.x, e.y]), done(V(P.moveWait))]);
+  }
+  function divide(cut, follow) { // 0xA: from the back column, the cut lit around MegaMan's centre, then the slash
+    const to = back(); if (!to) { e.think = 1; return; }
+    const shape = P.divideShapes.value[cut], first = cut !== 4, [mark0, mark1] = P.divideMark.value, [w0, w1] = P.divideWait.value;
+    start('divide', [...warp(to),
+      { n: (first ? mark0 : mark1) + 1, enter: () => setAnim(e, 'ready'), tick: t => { e.highlight = (t >> 2) & 1 ? null : [shape]; } },
+      { n: 30 + 1, enter: () => {
+        e.highlight = null; setAnim(e, 'slash'); e.counterT = 12; shake(s);
+        api.hitPlayerCells(shape, first ? V(P.divideDamage) : V(P.divideFollowDamage), { sword: true }); // region 0x12 / 0x13 / 0x1F / 0x22 at (2,2)
+        bfx(s, { key: 'dividefx', seq: ['cross2', 'cross1', 'cut0', 'divide'][cut - 1], x: 1, y: 1, life: 30, flip: true }); // effects 0x37 / 0x36 / 0x35 / 0x38
+      } },
+      done(first ? w0 : w1)]);
+    if (first && follow) e.script.steps.push({ n: 1, enter: () => e.script.steps.push(...divideSteps()) }); // EX and up: decision state 8 → 0x8101652, pattern 4
+    function divideSteps() { const to2 = back() || [e.x, e.y]; const sh = P.divideShapes.value[4]; return [...warp(to2),
+      { n: mark1 + 1, enter: () => setAnim(e, 'ready'), tick: t => { e.highlight = (t >> 2) & 1 ? null : [sh]; } },
+      { n: 30 + 1, enter: () => { e.highlight = null; setAnim(e, 'slash'); e.counterT = 12; shake(s); api.hitPlayerCells(sh, V(P.divideFollowDamage), { sword: true }); bfx(s, { key: 'dividefx', seq: 'divide', x: 1, y: 1, life: 30, flip: true }); } },
+      done(w1)]; }
+  }
+  function cannon() { // 0xB: from the back column, missiles rise off screen, then fall on MegaMan's panel and the panels around his area's centre
+    const to = back(); if (!to) { e.think = 1; return; }
+    const n = V(P.cannonCount), steps = [...warp(to), { n: V(P.cannonGap) + 1, enter: () => setAnim(e, 'cannon') }];
+    for (let i = 0; i < n; i++) steps.push({ n: 15 + 1, enter: () => {
+      setAnim(e, 'fire'); if (i === 0) e.counterT = 0x12;
+      const fall = P.cannonFall.value[ver], x0 = e.x, y0 = e.y, idx = i;
+      bx(s, e, { x: x0, y: y0, until: s.tick + 12, draw: { key: 'colonel', seq: 'launch', flip: true } }); // t3 0x53: 11 frames on his panel (animation 0x1E)
+      s.hazards.push({ kind: 'bxlater', at: s.tick + 12, o: { owner: e.id, x: x0 - 38 / PX, y: y0, z: 0x54, vx: -6 / PX, vz: 6, until: s.tick + 12 + 21, draw: { key: 'colonel', seq: 'rise', flip: true } } }); // up and ahead, 6 px a frame for 20
+      s.hazards.push({ kind: 'bxlater', at: s.tick + 12 + 21, make: () => { // 0x80CED78: the first on MegaMan's panel, the others on the panels around his area's centre (0x80CEE1C)
+        const tgt = idx === 0 ? [p.x, p.y] : pick([[1, 0], [1, 2], [2, 1], [0, 1]], api);
+        return { owner: e.id, x: tgt[0] + 2, y: tgt[1], z: 0xC0, vx: -2 / (11 + fall), vz: -0xC0 / (11 + fall), lit: [tgt], until: s.tick + 11 + fall, land: { cells: [tgt], damage: V(P.cannonDamage), fx: 'explosionfx', crack: true }, draw: { key: 'colonel', seq: 'missile', flip: true } }; // lit 10, then falls 20/18/16/14 frames
+      } });
+    } });
+    steps.push(done(V(P.cannonWait)));
+    start('cannon', steps);
+  }
+  function soldiers() { // 0xC: from the back column, soldiers appear behind MegaMan or in Colonel's front column and fire 3 shots each
+    const to = back(); if (!to) { e.think = 1; return; }
+    start('soldiers', [...warp(to),
+      { n: 40 + 1, enter: () => setAnim(e, 'raise'), tick: t => { if (t === 20) summon(); } },
+      done(V(P.soldierWait))]);
+    function summon() { // 0x8103A20: columns 1 and 4 (game), MegaMan's row first, then the others, each group shuffled
+      const cols = [0, 3], ok = ([x, y]) => !api.s.enemies.some(o => o.hp > 0 && (o.x === x && o.y === y)) && !(p.x === x && p.y === y);
+      const shuf = a => a.map(c => [api.rng(), c]).sort((u, w) => u[0] - w[0]).map(q => q[1]);
+      const list = [...shuf(cols.map(x => [x, p.y]).filter(ok)), ...shuf(cols.flatMap(x => [0, 1, 2].filter(y => y !== p.y).map(y => [x, y])).filter(ok))];
+      for (const [x, y] of list.slice(0, V(P.soldierCount))) {
+        const dir = x === 0 ? 1 : (p.x >= x ? 1 : -1); // 0x80CF080: at column 1 they face right; at 4 they face MegaMan
+        api.addEnemy({ kind: 'coil', family: 'Soldier', name: 'Soldier', owner: e.id, sprite: 'colarmyfx', palette: 0, flip: dir < 0, x, y, drawX: x, drawY: y, hp: P.soldierHp.value[ver], maxHp: P.soldierHp.value[ver], noHp: true, dir, lead: P.soldierLead.value[ver], damage: V(P.soldierDamage), anim: 'stand', animT: 0, state: 'wait', stateT: 0, flash: 0, discharge: 0 });
+      }
+    }
+  }
+  function finisher() { // 0xD: appears 2 panels in front of MegaMan and shoots a grab at him; caught → the big finish (t4 0x43)
+    const home = [e.x, e.y], to = [p.x + 2, p.y];
+    if (!(to[0] <= 5 && !api.s.enemies.some(o => o !== e && o.hp > 0 && o.x === to[0] && o.y === to[1]))) { e.think = 1; return; }
+    let caught = null;
+    start('finisher', [...warp(to),
+      { n: 5 + 1, enter: () => setAnim(e, 'grab') },
+      { n: 7, enter: () => { caught = false; bx(s, e, { x: e.x - 1, y: e.y, z: 20, vx: -6 / PX, until: s.tick + 6, draw: { key: 'colonel', seq: 'grabfx', flip: true } }); }, // t3 0x57: 6 px a frame for one panel
+        tick: t => { const x = Math.round(e.x - 1 - t * 6 / PX); if (!caught && p.y === e.y && p.x === x && p.state !== 'vanish' && !(p.invuln > 0)) caught = true; } },
+      { n: () => (caught ? 0 : V(P.finisherMiss)) + 1, enter: () => { if (caught) { shake(s); api.hitPlayerCells([[p.x, p.y]], V(P.finisherDamage)); s.effects.push({ kind: 'spark', x: p.x, y: p.y, t: 0 }); } } }, // caught: t4 0x43 (not decoded) deals the damage; missed: wait
+      ...warp(home), done(V(P.finisherWait))]);
+  }
 }
 
 // ======================= Bass =======================
 // Decision 0x8101AA0: moves, then a basic attack (Hell's Rolling / Shooting Buster) and a positional one (Earth Breaker / Dark Arm Blade) in turn.
-function bass(e, api) {
-  const P = NAVI_AI.Bass, s = api.s, p = s.player, v = e.variant, m = e.mem;
-  const [VAN, APP] = P.warpTicks.value;
-  const wait = t => { go(e, 'idle', 'idle'); e.think = Math.max(1, t); };
-  const free = (x, y) => x >= 3 && x <= 5 && y >= 0 && y <= 2 && (!api.at(x, y) || api.at(x, y) === e);
+function bass(e, api) { // AI table 0x8101940; decision 0x8101AA0; attacks 0x81023A0 (0xA), 0x81024AA (0xB), 0x8102562 (0xC modes 0-3)
+  const P = NAVI_AI.Bass, s = api.s, p = s.player, v = e.variant, m = e.mem, V = q => pv(q, v);
   const low = () => e.hp < e.maxHp / 2;
-  const strike = (cells, delay, damage, sword = false) => { for (const [x, y] of cells) if (x >= 0 && x <= 2 && y >= 0 && y <= 2) s.hazards.push({ kind: 'estrike', x, y, start: s.tick, hit: s.tick + delay, elem: 'dark', damage, owner: e.id, sword }); };
-  switch (e.state) {
-    case 'idle':
-      if (--e.think > 0) return;
-      return decide();
-    case 'vanish':
-      if (e.stateT >= VAN) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); }
-      return;
-    case 'appear':
-      if (e.stateT >= APP + 8) { const a = e.after; e.after = null; if (a) return a(); wait(pv(P.moveWait, v)); }
-      return;
-    case 'roll': { // 0xA Hell's Rolling: two dark wheels roll down MegaMan's row
-      const lead = pv(P.rollLead, v);
-      if (e.stateT === lead || e.stateT === lead + 12) {
-        setAnim(e, 'point');
-        s.hazards.push({ kind: 'fireball', fx: e.x - 1, y: p.y, dx: -1, dy: 0, left: e.x + 1, step: P.rollStep.value, start: s.tick, damage: pv(P.rollDamage, v), owner: e.id, seq: 'wheel', sprite: 'bass' });
-      }
-      if (e.stateT >= lead + 12 + P.rollStep.value * 6) wait(pv(P.moveWait, v));
-      return;
-    }
-    case 'rapid': { // 0xB Shooting Buster: rapid shots on random panels of MegaMan's area
-      const gap = P.rapidGap.value, n = pv(P.rapidCount, v), mark = pv(P.rapidMark, v);
-      if (e.stateT % gap === 1 && Math.floor(e.stateT / gap) < n) {
-        setAnim(e, e.stateT % (2 * gap) === 1 ? 'rapid' : 'rapid2');
-        const cell = Math.floor(e.stateT / gap) === 0 ? [p.x, p.y] : [Math.floor(api.rng() * 3), Math.floor(api.rng() * 3)];
-        strike([cell], mark, pv(P.rapidDamage, v));
-      }
-      if (e.stateT >= n * gap + mark + 10) wait(pv(P.moveWait, v));
-      return;
-    }
-    case 'breaker': { // Earth Breaker: fist into MegaMan's panel and the panels around it
-      const mark = pv(P.attackMark, v) + (e.charged ? P.breakerCharge.value : 0);
-      if (e.stateT === 1) {
-        const [x, y] = [p.x, p.y];
-        e.cells = [[x, y], [x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]];
-        strike(e.cells, mark, e.charged ? pv(P.breakerChargedDamage, v) : pv(P.breakerDamage, v));
-      }
-      if (e.stateT === mark - 6) { setAnim(e, 'fist'); s.effects.push({ kind: 'shake', t: 0 }); }
-      if (e.stateT >= mark + 20) wait(pv(P.moveWait, v));
-      return;
-    }
-    case 'blade': { // Dark Arm Blade: 2 x 3 slash in front of him
-      const mark = pv(P.attackMark, v);
-      if (e.stateT === 1) strike(P.bladeShape.value.map(([dx, dy]) => [e.x + dx, e.y + dy]), mark, low() ? pv(P.bladeLowDamage, v) : pv(P.bladeDamage, v), true); // type 7 (0x81027A0)
-      if (e.stateT === mark - 4) setAnim(e, 'slash');
-      if (e.stateT >= mark + 16) wait(pv(P.moveWait, v));
-      return;
-    }
-  }
+  const free = (x, y) => x >= 3 && x <= 5 && y >= 0 && y <= 2 && (!api.at(x, y) || api.at(x, y) === e);
+  const place = (x, y) => { e.x = x; e.y = y; e.drawX = x; e.drawY = y; };
+  const warp = to => to ? [{ n: 4, enter: () => setAnim(e, 'vanish') }, { n: 4, enter: () => { place(...to); setAnim(e, 'appear'); } }] : [];
+  const done = w => ({ n: w + 1, enter: () => setAnim(e, 'idle') });
+  if (e.script) { if (runScript(e)) { setAnim(e, 'idle'); e.state = 'idle'; e.think = 1; } return; }
+  if (--e.think > 0) return;
+  decide();
 
-  function decide() {
-    const moves = v === 1 ? 1 : 3;
-    if (m.c4 < moves) { m.c4 += (v !== 1 && api.rng() < 0.5) ? 2 : 1; return warp(pick(freeEnemyPanels(e, api), api) || [e.x, e.y], null); }
-    m.c4 = 0; m.c6 ^= 1;
-    if (m.c6) { m.c5 ^= 1; return m.c5 ? go(e, 'roll', 'charge') : go(e, 'rapid', 'rapid'); }
-    if (p.x === 0) { e.charged = low(); return go(e, 'breaker', 'idle'); }
-    const x = [3, 4, 5].find(x => free(x, p.y));
-    return warp(x !== undefined ? [x, p.y] : [e.x, e.y], () => go(e, 'blade', 'idle'));
+  function start(state, steps) { e.state = state; e.stateT = 0; script(e, steps); }
+  function decide() { // 0x8101AD4 (above half HP) / 0x8101B90 (below)
+    const moves = low() ? 1 : 3;
+    if (m.c4 < moves) { m.c4 += low() || api.rng() < 0.5 ? 1 : 2; return move(); }
+    m.c4 = 0; m.c0c = (m.c0c || 0) ^ 1;
+    if (!m.c0c) {
+      if (p.x === 0) { // MegaMan in his back column (table 0x8101DBC)
+        if (m.c5 >= 1) { m.c5 = 0; m.c0f = (m.c0f || 0) ^ 1; return m.c0f ? breaker() : burner(); }
+        m.c5 += api.rng() < 0.5 ? 1 : 2;
+      }
+      if (p.x >= 1) { // middle or front column (0x8101DC3)
+        if (m.c6 >= 1) { m.c6 = 0; m.c0e = (m.c0e || 0) ^ 1; return m.c0e ? blade() : column(); }
+        m.c6 += api.rng() < 0.5 ? 1 : 2;
+      }
+    }
+    m.c0d = (m.c0d || 0) ^ 1;
+    return m.c0d ? shooting() : rolling();
   }
-  function warp(dest, after) { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); }
+  function move() { start('move', [...warp(pick(freeEnemyPanels(e, api), api) || [e.x, e.y]), done(V(P.moveWait))]); }
+  function shooting() { // 0xA Shooting Buster: 7 rounds, each 2 lit panels hit at once; the next pair is lit while he waits
+    const rounds = P.shootRounds.value, gap = V(P.shootGap), pickPair = first => {
+      const all = [0, 1, 2].flatMap(x => [0, 1, 2].map(y => [x, y]));
+      const a = first && p.x < e.x ? [p.x, p.y] : pick(all, api);
+      return [a, pick(all.filter(c => c[0] !== a[0] || c[1] !== a[1]), api)];
+    };
+    let cur;
+    const steps = [{ n: V(P.shootLead) + 1, enter: () => setAnim(e, 'aim') },
+      { n: 1, enter: () => { setAnim(e, 'rapid2'); e.counterT = 8; cur = pickPair(true); } }];
+    for (let i = 0; i < rounds; i++) steps.push({ n: gap + 1, tick: k => {
+      e.highlight = (s.tick >> 3) & 1 ? null : [cur];
+      if (k === gap) { e.highlight = null; api.hitPlayerCells(cur, V(P.shootDamage)); for (const [x, y] of cur) bfx(s, { key: 'bombblast', seq: 'burst', x, y, life: 16 }); cur = pickPair(false); } // effect 0x54
+    } });
+    steps.push(done(V(P.shootWait)));
+    start('shooting', steps);
+  }
+  function rolling() { // 0xB Hell's Rolling: from (6,2) two wheels drop at his back column, rows 1 and 3, then roll at MegaMan
+    const to = free(5, 1) ? [5, 1] : null;
+    start('rolling', [...warp(to),
+      { n: 6 + 1, enter: () => setAnim(e, 'call') },
+      { n: V(P.rollCharge) + 1, enter: () => setAnim(e, 'charge') },
+      { n: 15, enter: () => { setAnim(e, 'point'); e.counterT = 0x10; }, tick: k => { if (k === 3) for (const y of [0, 2]) s.hazards.push({ kind: 'bwheel', owner: e.id, x: 5, y, start: s.tick, land: s.tick + 20, step: V(P.rollStep), damage: V(P.rollDamage) }); } },
+      done(V(P.rollWait))]);
+  }
+  function breaker() { // 0xC mode 0 Earth Breaker: in MegaMan's row, a shock runs along it a panel a frame
+    const x = [5, 4, 3].find(x => free(x, p.y));
+    start('breaker', [...warp(x !== undefined ? [x, p.y] : null),
+      { n: V(P.breakerLead) + 1, enter: () => setAnim(e, 'brace') },
+      { n: 18, enter: () => { setAnim(e, 'punch'); e.counterT = 0x10; }, tick: k => { if (k === 5) { shake(s); s.hazards.push({ kind: 'bshock', owner: e.id, x: e.x - 1, y: e.y, start: s.tick, damage: V(P.breakerDamage) }); } } },
+      done(V(P.breakerWait))]);
+  }
+  function blade() { // 0xC mode 1 Dark Arm Blade: from his front column in the middle row, the 2 × 3 panels ahead
+    const to = free(3, 1) ? [3, 1] : null; let cells;
+    start('blade', [...warp(to),
+      { n: V(P.bladeLead) + 1, enter: () => { setAnim(e, 'idle'); cells = [1, 2].flatMap(d => [e.y - 1, e.y, e.y + 1].map(y => [e.x - d, y])).filter(inField); }, tick: k => { e.highlight = (k >> 2) & 1 ? null : [cells]; } },
+      { n: 30, enter: () => { e.highlight = null; setAnim(e, 'blade'); e.counterT = 0x10; }, tick: k => { if (k === 10) { api.hitPlayerCells(cells, V(P.bladeDamage), { sword: true }); bfx(s, { key: 'bassbladefx', seq: 'slash', x: e.x - 1, y: e.y, z: 16, life: 20, flip: true }); } } }, // region 0x11 (0x81027A0), effect 0x1B
+      done(V(P.bladeWait))]);
+  }
+  function burner() { // 0xC mode 2: from his front column in MegaMan's row, a dark flame (t3 0x4) in front for 80 frames
+    const x = [3, 4, 5].find(x => free(x, p.y));
+    start('burner', [...warp(x !== undefined ? [x, p.y] : null),
+      { n: V(P.burnerLead) + 1, enter: () => setAnim(e, 'brace') },
+      { n: P.burnerHold.value, enter: () => { setAnim(e, 'flame'); e.counterT = 0x10; bx(s, e, { x: e.x - 1, y: e.y, cells: [[e.x - 1, e.y], [e.x - 2, e.y]].filter(inField), damage: V(P.burnerDamage), until: s.tick + P.burnerHold.value, draw: { key: 'burnerfx', seq: 'flame', flip: true } }); } },
+      done(V(P.burnerWait))]);
+  }
+  function column() { // 0xC mode 3: MegaMan's panel and the ones above and below lit, then struck (t4 0x3F)
+    let tgt;
+    start('column', [{ n: V(P.columnLead) + 1, enter: () => { setAnim(e, 'call'); tgt = [p.x, p.y]; }, tick: k => { e.highlight = (k >> 2) & 1 ? null : [[tgt, [tgt[0], tgt[1] - 1], [tgt[0], tgt[1] + 1]].filter(inField)]; } },
+      { n: 15, enter: () => { e.highlight = null; setAnim(e, 'point'); e.counterT = 8; }, tick: k => { if (k === 4) { const c = [tgt, [tgt[0], tgt[1] - 1], [tgt[0], tgt[1] + 1]].filter(inField); api.hitPlayerCells(c, V(P.columnDamage)); for (const [x, y] of c) bfx(s, { key: 'bombblast', seq: 'burst', x, y, life: 16 }); } } },
+      done(V(P.columnWait))]);
+  }
 }
 
 const AREAS = {
@@ -2045,6 +2068,24 @@ function startObjects(e, api) {
   }
 }
 
+// Colonel's soldier (t3 0x54, 0x80CEF0A): stands lead + 20 frames, fires 3 shots (t3 0x12 Param1 0xC, 10 frames apart)
+// down its row, stands lead frames (animation 3), leaves (animation 2, 15 frames). It has HP and can be shot down.
+function stepSoldier(c, api) {
+  const s = api.s, p = s.player, to = (st, anim) => { c.state = st; c.stateT = 0; c.anim = anim; c.animT = 0; };
+  const owner = s.enemies.find(o => o.id === c.owner);
+  if (!owner || owner.hp <= 0) { c.hp = 0; c.hidden = true; return; }
+  if (c.state === 'wait' && c.stateT >= c.lead + 20) { to('fire', 'fire'); c.shots = 3; c.next = 1; }
+  if (c.state === 'fire' && c.stateT >= c.next) {
+    c.next = c.stateT + 10;
+    const hit = p.y === c.y && (c.dir > 0 ? p.x > c.x : p.x < c.x) && p.state !== 'vanish';
+    if (hit) api.hitPlayerCells([[p.x, p.y]], c.damage);
+    s.effects.push({ kind: 'shot', x: hit ? p.x : (c.dir > 0 ? 5 : 0), y: c.y, t: 0, z: [8, 16, 24, 32][Math.floor(api.rng() * 4)], hit }); // Z from dword_80CEFF8
+    if (--c.shots <= 0) to('after', 'air');
+  }
+  if (c.state === 'after' && c.stateT >= c.lead) to('leave', 'leave');
+  if (c.state === 'leave' && c.stateT >= 15) { c.hp = 0; c.hidden = true; }
+}
+
 function stepEagle(c, api) {
   const P = NAVI_AI.TomahawkMan, s = api.s, p = s.player, v = c.variant, [PX, PY] = P.eaglePerch.value;
   const to = (state, anim) => { c.state = state; c.stateT = 0; c.anim = anim; c.animT = 0; };
@@ -2092,6 +2133,7 @@ export function stepCoil(c, api) {
   c.animT++; c.stateT++;
   if (c.flash) c.flash--;
   if (c.family === 'Eagle') stepEagle(c, api);
+  if (c.family === 'Soldier') return stepSoldier(c, api);
   if (c.anim === 'appear' && c.animT > 9) { c.anim = 'idle'; c.animT = 0; }
   if (c.discharge > 0 && --c.discharge === 0) { c.anim = 'idle'; c.animT = 0; }
   const owner = api.s.enemies.find(e => e.id === c.owner);
