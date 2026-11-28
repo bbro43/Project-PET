@@ -282,22 +282,32 @@ test('EraseMan strike: 40-frame wind-up, then hits the panel two ahead for 60', 
   assert.equal(s.player.hp, 40);
 });
 
-test('EraseMan beam: eye marker follows MegaMan, locks, and the beam hits the marked panel', () => {
+test('EraseMan beam: middle row, eye marker sweeps its path and paralyses MegaMan, beam hits the marked panel', () => {
   const { s, e } = findState('EraseMan', 0, 'mark', s => { s.player.invuln = 1e9; });
-  s.player.invuln = 0;
+  s.player.invuln = 0; e.obj = { t: 1e9 }; s.hazards = s.hazards.filter(h => h.kind !== 'portal');
   const mk = e.marker;
-  assert.ok(s.hazards.includes(mk));
-  s.player.x = 1; s.player.y = 2; s.player.hp = s.player.maxHp = 500;
-  run(s, NAVI_AI.EraseMan.burstSeek.value + 2);
-  assert.ok(mk.locked);
-  const [lx, ly] = [mk.x, mk.y];
+  assert.equal(e.y, 1, 'EraseMan waits in the middle row');
+  assert.deepEqual([mk.x, mk.y], [5, 0], 'marker starts at the back of the top row');
+  s.player.x = 0; s.player.y = 2; s.player.hp = s.player.maxHp = 500;
+  for (let i = 0; i < 200 && !mk.locked; i++) step(s, {});
+  assert.ok(mk.locked); assert.deepEqual([mk.x, mk.y], [0, 2], 'down the far column, onto MegaMan');
+  assert.ok(s.player.paralyzed > 0, 'the marker paralyses');
+  s.player.hp = 500;
   for (let i = 0; i < 200 && !s.hazards.some(h => h.kind === 'burst'); i++) step(s, {});
-  const b = s.hazards.find(h => h.kind === 'burst');
-  assert.deepEqual([b.x, b.y], [lx, ly]);
-  assert.equal(e.y, ly, 'EraseMan lines up in the marked row');
-  assert.deepEqual([lx, ly], [1, 2], 'marker caught up with MegaMan');
+  const b = s.hazards.filter(h => h.kind === 'burst');
+  assert.equal(b.length, 1); assert.deepEqual([b[0].x, b[0].y, b[0].look], [0, 2, 'down']);
+  assert.deepEqual([e.x, e.y], [1, 1], 'EraseMan moved beside the marked panel');
   run(s, 1);
   assert.equal(s.player.hp, 400, 'base beam damage 100');
+  run(s, 5);
+  assert.equal(s.player.hp, 400, 'the beam hits once');
+});
+
+test('EraseMan beam: marker that misses MegaMan leaves the field and ends the attack', () => {
+  const { s, e } = findState('EraseMan', 0, 'mark', s => { s.player.invuln = 1e9; });
+  s.player.x = 2; s.player.y = 1;
+  for (let i = 0; i < 200 && e.state === 'mark'; i++) step(s, {});
+  assert.equal(e.state, 'idle'); assert.ok(!s.hazards.some(h => h.kind === 'burst'));
 });
 
 test('ChargeMan names and HP from the ROM tables (name abbreviated to 8 letters)', () => {
@@ -1066,24 +1076,27 @@ test('Falzar below half HP alternates Feather Storm and Drill Dive; the drill cr
   assert.equal(1000 - s.player.hp, NAVI_AI.Falzar.diveDamage.value[0]);
 });
 
-test('EraseMan dark portals: three open (one per row) after 40 frames, staggered by 20', () => {
+test('EraseMan ghosts: one per row of his area after 40 frames, staggered by 20, no two rows in a column after each other', () => {
   const s = start('EraseMan'); s.player.invuln = 1e9;
   run(s, 41);
   const ps = s.hazards.filter(h => h.kind === 'portal');
-  assert.equal(ps.length, 3);
-  assert.deepEqual(ps.map(h => h.y).sort(), [0, 1, 2]);
-  assert.deepEqual(ps.map(h => h.start - s.tick + 1).sort((a, b) => a - b), [0, 20, 40]);
-  assert.ok(ps.every(h => h.x >= 0 && h.x <= 2));
+  assert.ok(ps.length >= 2);
+  assert.ok(ps.every(h => h.x >= 3 && h.x <= 5), 'on EraseMan\'s side');
+  const bySlot = [...ps].sort((a, b) => a.start - b.start);
+  assert.deepEqual(bySlot.map(h => h.start - bySlot[0].start), [0, 20, 40].slice(0, ps.length));
+  for (let i = 1; i < bySlot.length; i++) assert.notEqual(bySlot[i].x, bySlot[i - 1].x);
 });
 
-test('EraseMan portal hits MegaMan standing on it for the portal damage', () => {
+test('EraseMan ghost dashes down its row and hits MegaMan once', () => {
   const s = start('EraseMan'); s.player.invuln = 1e9;
   run(s, 41);
-  const h = s.hazards.find(h => h.kind === 'portal' && h.start === Math.min(...s.hazards.filter(k => k.kind === 'portal').map(k => k.start)));
-  s.player.x = h.x; s.player.y = h.y; s.player.invuln = 0; s.player.hp = 500;
+  const h = [...s.hazards.filter(k => k.kind === 'portal')].sort((a, b) => a.start - b.start)[0];
+  s.player.x = 1; s.player.y = h.y; s.player.invuln = 0; s.player.hp = 500;
   s.enemies[0].think = 1e9;
-  while (s.tick < h.hit + 1) step(s, {});
+  while (s.tick < h.dash) { step(s, {}); assert.equal(s.player.hp, 500, 'still on his side'); }
+  for (let i = 0; i < 200 && s.hazards.includes(h); i++) step(s, {});
   assert.equal(500 - s.player.hp, NAVI_AI.EraseMan.portalDamage.value[0]);
+  assert.ok(!s.hazards.includes(h), 'gone after the hit');
 });
 
 test('DiveMan mines: first in MegaMan\'s row, second shortly after, then they launch as torpedoes', () => {
@@ -1133,4 +1146,18 @@ test('Counter windows open only where the attack code calls object_setCounterTim
   assert.ok(seen.length > 0);
   for (const [st, an, n] of seen) assert.ok(['throw', 'swing', 'chop'].includes(st) && an === st && [0x12, 0xC, 8].includes(n), `${st} ${an} ${n}`);
   const g = start('ChargeMan').enemies[0]; assert.ok(!(g.counterT > 0));
+});
+
+test('DiveMan mines surface in his own area: first in MegaMan\'s row, second in another row', () => {
+  const s = start('DiveMan', 0, 3); s.player.invuln = 1e9;
+  const seen = [];
+  for (let i = 0; i < 600 && seen.length < 4; i++) {
+    const y = s.player.y;
+    step(s, {});
+    for (const h of s.hazards) if (h.kind === 'mine' && !seen.includes(h)) { h.py = y; seen.push(h); }
+  }
+  assert.ok(seen.length >= 2);
+  for (const h of seen) assert.ok(h.x0 >= 3, 'on DiveMan\'s side');
+  assert.equal(seen[0].y, seen[0].py, 'first mine in MegaMan\'s row');
+  assert.notEqual(seen[1].y, seen[0].py, 'second mine in another row');
 });

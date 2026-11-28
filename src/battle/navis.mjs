@@ -411,7 +411,7 @@ function eraseman(e, api) {
       return;
     case 'appear':
       if (e.stateT >= W) {
-        if (e.after) { const a = e.after; e.after = null; return go(e, a, a === 'strike' ? 'windup' : 'fire'); }
+        if (e.after) { const a = e.after; e.after = null; return go(e, a, a === 'strike' ? 'windup' : a === 'burstfire' ? 'fire' : 'idle'); }
         const half = P.moveWait.value[api.rng() < 0.5 ? 'slow' : 'fast'];
         done(half[Math.min(v, half.length - 1)]);
       }
@@ -433,17 +433,43 @@ function eraseman(e, api) {
       }
       return;
     }
-    // ---- 0xB: eye marker hunts MegaMan, EraseMan lines up and fires the beam
-    case 'mark':
-      if (s.hazards.includes(e.marker) && !e.marker.locked) return;
-      return warp(frontPanel(e.marker.y), 'burstfire');
-    case 'burstfire':
-      if (e.stateT === P.burstCharge.value) {
-        const mk = e.marker;
-        s.hazards.push({ kind: 'burst', x: mk.x, y: mk.y, start: s.tick, until: s.tick + P.burstTicks.value, damage: pv(P.burstDamage, v) });
-        s.hazards = s.hazards.filter(h => h !== mk);
+    // ---- 0xB (sub_80F5DD2): to the middle row, eye marker sweeps the field, beam at the panel it stops on
+    case 'markwait': // states 8 / 0xC: 3 frames, then 30 more before the marker
+      if (e.stateT >= 3 + 30) {
+        e.marker = { kind: 'mark', fx: 5, fy: 0, x: 5, y: 0, vx: -P.markerSpeed.value[Math.min(v, 4)] / 40, vy: 0, turns: 0, start: s.tick, lit: P.markerLit.value, locked: false, owner: e.id };
+        s.hazards.push(e.marker); go(e, 'mark', 'mark');
       }
-      if (e.stateT >= P.burstCharge.value + P.burstTicks.value) { e.marker = null; done(P.burstWait.value); }
+      return;
+    case 'mark': // state 0x10: wait for the marker to find MegaMan; it leaving the field ends the attack
+      if (e.marker.locked) { e.lock = [e.marker.x, e.marker.y]; return go(e, 'aim', 'idle'); }
+      if (!s.hazards.includes(e.marker)) { e.marker = null; return done(1); }
+      return;
+    case 'aim': // states 0x14 / 0x20: 20 frames; off the middle row he moves beside the marked panel (sub_80F61E4)
+      if (e.stateT < 20) return;
+      e.home = null; e.pre = 0;
+      if (e.lock[1] !== 1) {
+        const d = [e.lock[0] + 1, 1], o = api.at(...d);
+        if (d[0] > 5 || (o && o !== e) || (p.x === d[0] && p.y === d[1])) { e.marker = null; return done(1); }
+        e.home = [e.x, e.y]; e.pre = 3; return warp(d, 'burstfire');
+      }
+      return go(e, 'burstfire', 'fire');
+    case 'burstfire': // state 0x24: beam object 0x68 on up to 5 panels ahead (sub_80F6310), each for 60 frames
+      if (e.stateT === e.pre) {
+        const dy = e.lock[1] - 1, look = ['up', 'straight', 'down'][dy + 1];
+        for (let r = 1; r <= 5; r++) {
+          const x = e.x - r, y = e.y + dy * r;
+          if (x < 0 || y < 0 || y > 2) break;
+          s.hazards.push({ kind: 'burst', x, y, look, start: s.tick, until: s.tick + P.burstTicks.value, damage: pv(P.burstDamage, v), owner: e.id });
+        }
+        e.marker = null;
+      }
+      if (e.stateT >= e.pre + P.burstTicks.value) {
+        if (e.home) { const h = e.home; e.home = null; return warp(h, 'burstend'); }
+        go(e, 'burstend', 'idle');
+      }
+      return;
+    case 'burstend': // state 0x30
+      if (e.stateT >= P.burstWait.value) done(1);
       return;
   }
 
@@ -455,11 +481,11 @@ function eraseman(e, api) {
     m.c5 = 0; m.target = null;
     return burst();
   }
-  function burst() {
+  function burst() { // state 0: the first free panel of the middle row from his back edge (sub_80F61B6)
     m.target = null;
-    e.marker = { kind: 'mark', x: p.x, y: p.y, start: s.tick, until: s.tick + P.burstSeek.value, step: P.markerStep.value, next: s.tick + P.markerStep.value, locked: false, owner: e.id };
-    s.hazards.push(e.marker);
-    go(e, 'mark', 'mark');
+    const x = [5, 4, 3].find(x => !api.at(x, 1) || api.at(x, 1) === e);
+    if (x == null) return done(1);
+    warp([x, 1], 'markwait');
   }
   function strikePanel() { // two panels ahead of MegaMan if that is EraseMan's side, else his row nearest the front
     const want = [p.x + 2, p.y];
@@ -624,14 +650,14 @@ function spoutman(e, api) {
       if (e.stateT === 1) e.airborne = true;
       if (e.stateT >= P.sprinklerJump.value) {
         e.z = 0; e.airborne = false; [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y;
-        e.turns = pv(P.sprinklerTurns, v) * 4; go(e, 'spin', 'spin');
+        e.turns = pv(P.sprinklerTurns, v) * 4 + 1; go(e, 'spin', 'spin'); // Timer = Param3 × 4 × turns + Param3
       }
       return;
     case 'spin': {
-      const st = P.sprinklerStep.value;
+      const st = pv(P.sprinklerStep, v);
       if (e.stateT % st === 1) {
-        const dir = Math.floor(e.stateT / st) % 4; // horizontal, rising, vertical, falling
-        const d = [[[-1, 0], [1, 0]], [[1, -1], [-1, 1]], [[0, -1], [0, 1]], [[-1, -1], [1, 1]]][dir];
+        const dir = Math.floor(e.stateT / st) % 4; // t3 0x29 (byte_80C93C4 for his side): horizontal, ↖↘, vertical, ↗↙
+        const d = [[[-1, 0], [1, 0]], [[-1, -1], [1, 1]], [[0, -1], [0, 1]], [[1, -1], [-1, 1]]][dir];
         s.effects.push({ kind: 'sprinkle', x: e.x, y: e.y, dir, t: 0 });
         api.hitPlayerCells(d.map(([dx, dy]) => [e.x + dx, e.y + dy]), pv(P.sprinklerDamage, v));
       }
@@ -2097,24 +2123,34 @@ function falzar(e, api) {
 // Helpers the spawn hooks place when the fight begins; they act on their own clocks.
 function startObjects(e, api) {
   const s = api.s, p = s.player, v = e.variant;
-  if (e.family === 'EraseMan') { // type4 0x88: three dark portals, one per row, every few seconds
+  if (e.family === 'EraseMan') { // type4 0x88: a dark ghost in each row of his area, which then dashes down its row
     const P = NAVI_AI.EraseMan;
     e.obj ??= { t: 40 };
     if (--e.obj.t > 0) return;
     e.obj.t = pv(P.portalInterval, v);
     const order = [0, 1, 2].sort(() => api.rng() - 0.5);
+    let prev = null; // sub_80E9A38: a free panel of his own area in each row, never the column picked for the row above
     order.forEach((slot, y) => {
-      const start = s.tick + slot * P.portalStagger.value;
-      s.hazards.push({ kind: 'portal', x: Math.floor(api.rng() * 3), y, start, hit: start + P.portalOpen.value, until: start + P.portalOpen.value + P.portalHit.value + 12, hitFor: P.portalHit.value, damage: pv(P.portalDamage, v), owner: e.id });
+      const free = [3, 4, 5].filter(x => x !== prev && !api.at(x, y) && !s.hazards.some(h => h.kind === 'portal' && h.x0 === x && h.y === y && !h.dashing));
+      const x = free.length ? free[Math.floor(api.rng() * free.length)] : prev != null && !api.at(prev, y) ? prev : null;
+      prev = x;
+      if (x == null) return;
+      const start = s.tick + slot * P.portalStagger.value + 1;
+      s.hazards.push({ kind: 'portal', x, x0: x, fx: x, y, start, dash: start + P.portalOpen.value, speed: pv(P.portalSpeed, v) / 40, damage: pv(P.portalDamage, v), owner: e.id });
     });
   }
-  if (e.family === 'DiveMan') { // type3 0x36: mines surface in MegaMan's area, then shoot off as torpedoes
+  if (e.family === 'DiveMan') { // type3 0x36: mines surface in his own area, then shoot off down their rows as torpedoes
     const P = NAVI_AI.DiveMan;
     e.obj ??= { t: pv(P.mineInterval, v), second: false };
     if (['torpedo', 'leap', 'slam'].includes(e.state)) return;
     if (--e.obj.t > 0) return;
-    const x = Math.floor(api.rng() * 3), y = e.obj.second ? Math.floor(api.rng() * 3) : p.y;
-    s.hazards.push({ kind: 'mine', x, y, x0: x, start: s.tick, arm: s.tick + P.mineArm.value, launch: s.tick + P.mineLaunch.value, step: pv(P.mineStep, v), damage: pv(P.mineDamage, v), owner: e.id });
+    if (!e.obj.second) { // sub_80CAC82: free panels of his own area (filter byte_80CAD04), one in MegaMan's row, one in another row
+      const free = [3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => standable(s, x, y) && !api.at(x, y));
+      const one = list => list.length ? list[Math.floor(api.rng() * list.length)] : null;
+      e.obj.pair = [one(free.filter(c => c[1] === p.y)), one(free.filter(c => c[1] !== p.y))];
+    }
+    const c = e.obj.pair[e.obj.second ? 1 : 0];
+    if (c) { const [x, y] = c; s.hazards.push({ kind: 'mine', x, y, x0: x, start: s.tick, arm: s.tick + P.mineArm.value, launch: s.tick + P.mineLaunch.value, step: pv(P.mineStep, v), damage: pv(P.mineDamage, v), owner: e.id }); }
     e.obj.second = !e.obj.second;
     e.obj.t = e.obj.second ? pv(P.mineSecond, v) : pv(P.mineInterval, v);
   }

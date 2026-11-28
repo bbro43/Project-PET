@@ -189,13 +189,13 @@ export function render(g, s, bank) {
   const mark = bank?.get('erasemark'), fire = bank?.get('erasebeam');
   for (const h of s.hazards) {
     if (h.kind === 'mark') {
-      const [ax, ay] = anchor(h.x, h.y), t = s.tick - h.start;
-      if (mark) { const f = frameAt(mark[h.locked ? 'lock' : 'seek'], t); g.drawImage(f.image, Math.round(ax - f.originX), Math.round(ay - 10 - f.originY)); }
+      const [ax, ay] = anchor(h.fx ?? h.x, h.fy ?? h.y), t = s.tick - h.start;
+      if (mark) { const f = frameAt(mark.seek, t); g.drawImage(f.image, Math.round(ax - f.originX), Math.round(ay - 10 - f.originY)); }
       else { g.strokeStyle = '#ff40c0'; g.lineWidth = 2; g.strokeRect(ax - 10, ay - 18, 20, 14); }
     }
     if (h.kind === 'burst') {
       const [ax, ay] = anchor(h.x, h.y), t = s.tick - h.start;
-      if (fire) { const f = frameAt(fire.straight, t); g.save(); g.translate(Math.round(ax), 0); g.scale(-1, 1); g.drawImage(f.image, -f.originX, Math.round(ay - 12 - f.originY)); g.restore(); }
+      if (fire) { const f = frameAt(fire[h.look] || fire.straight, t); g.save(); g.translate(Math.round(ax), 0); g.scale(-1, 1); g.drawImage(f.image, -f.originX, Math.round(ay - 12 - f.originY)); g.restore(); }
       else { g.fillStyle = t & 2 ? '#ffe060' : '#ff8020'; g.beginPath(); g.arc(ax, ay - 12, 12, 0, 7); g.fill(); }
     }
   }
@@ -429,9 +429,8 @@ export function render(g, s, bank) {
     else if (h.kind === 'bee') { const [ax, ay] = anchor(h.fx, h.fy); if (bank?.get('beefx')?.fly) { sprite(g, bank, 'beefx', 'fly', s.tick, ax, ay, null, 0, true); continue; } g.fillStyle = '#ffd030'; g.beginPath(); g.ellipse(ax, ay - 22, 5, 4, 0, 0, 7); g.fill(); g.fillStyle = '#222'; g.fillRect(ax - 1, ay - 26, 2, 8); }
     if (h.kind === 'bolt') { const [ax, ay] = anchor(h.fx, h.fy ?? h.y), own = bank?.get(h.sprite)?.[h.seq]; sprite(g, own ? bank : null, h.sprite, h.seq, s.tick, ax, ay, h.seq === 'bubble' ? (g, x, y) => { g.strokeStyle = '#bff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - 14, 7, 0, 7); g.stroke(); } : (g, x, y) => { g.fillStyle = '#cde'; g.fillRect(x - 8, y - 12, 16, 6); }, 0, true); }
     if (h.kind === 'portal' && s.tick >= h.start) {
-      const [ax, ay] = anchor(h.x, h.y), lunge = s.tick >= h.hit;
-      if (s.tick < h.hit) { g.fillStyle = 'rgba(176,96,255,.35)'; g.fillRect(ax - PANEL_W / 2 + 2, ay - 14, PANEL_W - 4, 16); }
-      sprite(g, bank, 'eraseportal', lunge ? 'lunge' : 'open', lunge ? s.tick - h.hit : s.tick - h.start, ax, ay, (g, x, y) => { g.fillStyle = '#7a3cc0'; g.beginPath(); g.ellipse(x, y - 14, 10, 14, 0, 0, 7); g.fill(); }, 0, true);
+      const [ax, ay] = anchor(h.fx ?? h.x, h.y), seq = h.dashing ? 'dash' : s.tick - h.start >= 11 ? 'lunge' : 'open';
+      sprite(g, bank, 'eraseportal', seq, h.dashing ? s.tick - h.dash : s.tick - h.start - (seq === 'lunge' ? 11 : 0), ax, ay, (g, x, y) => { g.fillStyle = '#7a3cc0'; g.beginPath(); g.ellipse(x, y - 14, 10, 14, 0, 0, 7); g.fill(); }, 0, true);
     }
     if (h.kind === 'mine') {
       const [ax, ay] = anchor(h.x, h.y), flying = s.tick >= h.launch;

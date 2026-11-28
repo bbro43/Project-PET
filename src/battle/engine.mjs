@@ -2019,13 +2019,21 @@ function stepHazards(s) {
       if (h.cells.some(([x, y]) => p.x === x && p.y === y) && p.state !== 'vanish') hitPlayer(s, h.damage);
       return s.tick < h.until;
     }
-    if (h.kind === 'mark') { // EraseMan target marker: follows MegaMan a panel at a time, then locks
+    if (h.kind === 'mark') { // EraseMan eye marker (t3 0x67): lit, then sweeps along its path until it finds MegaMan
       if (!s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;
-      if (!h.locked && s.tick >= h.next) {
-        h.next = s.tick + h.step;
-        h.x += Math.sign(p.x - h.x); if (h.x === p.x) h.y += Math.sign(p.y - h.y);
+      if (s.tick - h.start >= h.lit) {
+        h.fx += h.vx; h.fy += h.vy;
+        const turn = [[0, 0, 0, 1], [0, 2, 1, 0]][h.turns]; // byte_80D1774: down at the far corner, then back along the bottom row
+        if (turn && (h.vx ? (h.fx - turn[0]) * Math.sign(h.vx) >= 0 : (h.fy - turn[1]) * Math.sign(h.vy) >= 0) && Math.round(h.fy) === turn[1] && Math.round(h.fx) === turn[0]) {
+          const sp = Math.abs(h.vx || h.vy) * (h.vx ? 40 : 24);
+          h.fx = turn[0]; h.fy = turn[1]; h.vx = turn[2] * sp / 40; h.vy = turn[3] * sp / 24; h.turns++;
+        }
       }
-      if (!h.locked && s.tick >= h.until) h.locked = true;
+      h.x = Math.round(h.fx); h.y = Math.round(h.fy);
+      if (h.x < 0 || h.x > 5 || h.y < 0 || h.y > 2) return false;
+      if (!h.locked && p.x === h.x && p.y === h.y && p.state !== 'vanish') { // region 0x405FF01: no damage, paralysis; it keeps sliding off the field
+        h.locked = true; hitPlayer(s, 0, { paralyze: STATUS_FRAMES[0x10] });
+      }
       return true;
     }
     if (h.kind === 'cmissile') { // Colonel's cannon missile
@@ -2104,9 +2112,13 @@ function stepHazards(s) {
       if (s.tick === h.hit && h.panel) setPanel(s, h.x, h.y, h.panel);
       return s.tick < h.hit + 12;
     }
-    if (h.kind === 'portal') { // EraseMan's dark portal: opens, then a ghost lunges out for a few frames
-      if (s.tick >= h.hit && s.tick < h.hit + h.hitFor && !h.done && p.x === h.x && p.y === h.y && p.state !== 'vanish') { h.done = true; hitPlayer(s, h.damage); }
-      return s.tick < h.until && s.enemies.some(e => e.id === h.owner && e.hp > 0);
+    if (h.kind === 'portal') { // EraseMan's ghost (t3 0x65): appears on his side with its region on, then dashes down the row
+      if (!s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;
+      if (s.tick < h.start) return true;
+      if (s.tick >= h.dash) { h.dashing = true; h.fx = h.x0 - (s.tick - h.dash) * h.speed; h.x = Math.round(h.fx); }
+      if (h.x < 0) return false;
+      if (p.x === h.x && p.y === h.y && p.state !== 'vanish' && !(p.invuln > 0)) { hitPlayer(s, h.damage); return false; } // the region clears on a hit
+      return true;
     }
     if (h.kind === 'mine') { // DiveMan's mine: surfaces, then shoots off down its row as a torpedo
       if (!s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;
@@ -2277,8 +2289,8 @@ function stepHazards(s) {
       if (Math.round(h.fx) === p.x && h.y === p.y && p.state !== 'vanish') hitPlayer(s, h.damage);
       return true;
     }
-    if (h.kind === 'burst') {
-      if (p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);
+    if (h.kind === 'burst') { // beam object 0x68: the region clears once it hits
+      if (!h.hit && p.x === h.x && p.y === h.y && p.state !== 'vanish') { h.hit = true; hitPlayer(s, h.damage); }
       return s.tick < h.until;
     }
     if (h.kind === 'rowbolt' || h.kind === 'colbolt') {
