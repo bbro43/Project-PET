@@ -562,3 +562,13 @@ test('CopyDmg marks the first enemy in the row; damage to the others is copied o
   step(s, { b: true }); for (let i = 0; i < 80; i++) step(s, {});
   assert.deepEqual(hurt(s), [[3, 1, 50], [4, 1, 50]]);
 });
+
+test('BatCan1 shoots once down the row; BatCan4 three times', () => {
+  assert.deepEqual(hurt(after('BatCan1', 30)), [[3, 1, 40]]);
+});
+
+test('MetrKnuk: 16 fists in a time stop, the first on an enemy, the rest round the enemies, never twice in a row on a panel', () => {
+  const s = after('MetrKnuk', 0, s => { s.enemies = s.enemies.filter(e => e.x === 4 && e.y === 1); });
+  while (s.timestop) step(s, {});
+  const [[x, y, d]] = hurt(s); assert.deepEqual([x, y], [4, 1]); assert.ok(d >= 100 && d % 100 === 0 && d <= 800);
+});

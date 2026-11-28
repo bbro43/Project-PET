@@ -102,6 +102,10 @@
     "magcoil": {
      "seq": 10,
      "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -5574,6 +5578,31 @@
    },
    "sequences": {
     "pull": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "batcanarm": {
+   "label": "BatCan gun (t1 0x5 entry 0xF, arm position 0), sprite 0x0C/0x4F",
+   "sources": {
+    "bn6f": {
+     "offset": "336D54",
+     "compression": "none",
+     "bytes": 5148,
+     "sha256": "47fa200b394bc902d8bfb06c55a6418b57fbae7cf3732f03986b5c2daceca0dc",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3362CC",
+     "compression": "none",
+     "bytes": 5148,
+     "sha256": "47fa200b394bc902d8bfb06c55a6418b57fbae7cf3732f03986b5c2daceca0dc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
      "seq": 0,
      "confidence": "rom-verified"
     }

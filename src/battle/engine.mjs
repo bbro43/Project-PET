@@ -545,6 +545,7 @@ function useChip(s, chip) {
   else if (def.kind === 'moonblade') s.hazards.push({ kind: 'moonblade', owner: 'player', start: s.tick + 3, hit: [], damage, element });
   else if (def.kind === 'magcoil') s.hazards.push({ kind: 'magcoil', owner: 'player', x: p.x + 1, y: p.y, start: s.tick + 1, life: data.params?.[0] || 60, every: def.every });
   else if (def.kind === 'copydmg') s.hazards.push({ kind: 'copyshot', owner: 'player', x: p.x + 1, y: p.y, at: s.tick + 1 });
+  else if (def.kind === 'batcan') for (let k = 0; k < def.shots; k++) s.hazards.push({ kind: 'batshot', owner: 'player', x: p.x + 1, y: p.y, at: s.tick + 5 + 15 * k, n: 0, damage, element }); // sub_80EC11C → t3 0x1
   else if (def.kind === 'lance') for (let y = 0; y < 3; y++) s.hazards.push({ kind: 'lance', owner: 'player', x: 5, y, start: s.tick, hit: s.tick + 6, until: s.tick + 8 + 0x14, damage, element }); // sub_80D2596: the back column, rows 1–3
   else if (def.kind === 'fullcust') s.gauge = val('customGaugeTicks'); // sub_800AF34: SetCustGauge 0x4000
   else if (def.kind === 'boomer') s.hazards.push({ kind: 'boomer', owner: 'player', fx: 0, fy: 2, leg: 0, vx: def.speed[0] / 40, vy: def.speed[1] / 24, last: null, damage, element }); // from the bottom row's back corner
@@ -784,6 +785,27 @@ function stepTimestop(s, input = {}) {
     const sp = ts.special;
     if (sp.def.kind === 'panels') { if (t === ts.start + sp.def.hold) applySpecial(s, sp); }
     else if (sp.def.kind === 'snake') stepSnakes(s, ts, sp, t);
+    else if (sp.def.kind === 'metrknuk' && t >= ts.start) { // t4 0x76: a fist every 7 frames, each lands 7 later
+      const k = t - ts.start; sp.fists ??= []; sp.done ??= 0;
+      if (k % sp.def.every === 0 && sp.done < sp.def.punches) {
+        const enemyPanels = [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === 'e' && standable(s, x, y));
+        const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
+        let pool;
+        if (!sp.done) pool = foes.length ? foes.map(e => [e.x, e.y]) : enemyPanels; // sub_80E8C44
+        else {
+          const near = new Set(); for (const e of foes) for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) near.add((e.x + dx) * 3 + e.y + dy);
+          pool = enemyPanels.filter(([x, y]) => (!foes.length || near.has(x * 3 + y)) && !(sp.last && sp.last[0] === x && sp.last[1] === y));
+        }
+        const pick = pool.length ? pool[Math.floor(rng(s) * pool.length)] : null;
+        if (pick) { sp.last = pick; sp.fists.push({ x: pick[0], y: pick[1], born: t, land: t + 7 }); }
+        sp.done++;
+      }
+      for (const f of sp.fists) if (t === f.land) {
+        const e = at(s, f.x, f.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true });
+        crackPanel(s, f.x, f.y); if (standable(s, f.x, f.y)) s.effects.push({ kind: 'shake', t: 0, life: 5 });
+      }
+      sp.fists = sp.fists.filter(f => t < f.land + 7);
+    }
     else if (sp.def.kind === 'colorpoint' && t >= ts.start) { // t4 0x51: 0x13, rise to 16 at 4 a frame, 0x10, then fly at MegaMan (+0x4000 a frame)
       const P = CHIP_DATA[ts.name]?.params || [0, 10], p = s.player;
       for (const q of sp.order) {
@@ -1626,6 +1648,12 @@ function stepHazards(s) {
       if (h.x < 0 || h.x > 5) return false;
       const e = at(s, h.x, h.y); if (e && e.owner !== 'player' && e.kind !== 'coil') { s.copyDmg = { target: e.id, until: s.tick + 0xB4, last: 0, now: 0 }; return false; }
       h.x++; return true;
+    }
+    if (h.kind === 'batshot') { // t3 0x1: a panel every 2 frames, gone at the first hit
+      if (s.tick < h.at) return true;
+      if (h.x < 0 || h.x > 5) return false;
+      const e = at(s, h.x, h.y); if (e && e.owner !== 'player') { hitEnemy(s, e, h.damage, { element: h.element, chip: true, fx: 'buster' }); return false; }
+      if (++h.n % 2 === 0) h.x++; return true;
     }
     if (h.kind === 'lance') { // t3 0x6F: hits on frame 6, then stays 0x14 frames
       if (s.tick === h.hit) { const e = at(s, h.x, h.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }

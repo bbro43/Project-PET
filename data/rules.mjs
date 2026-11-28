@@ -459,6 +459,12 @@ export const CHIP_BEHAVIOUR = {
   // flies at 16 px a frame at its target (sub_80D2D40: panels ahead with 0x05800000, nearest row, then nearest column) and
   // hits that panel (0x04050501); with no target it flies straight on. Next snake 8 frames later in the same column,
   // 0x18 otherwise; when the last one is gone, 0x28 more.
+  // MetrKnuk (special sub 32, sub_80E8BC0 → t4 0x76): time stops; 0x10 punches 7 frames apart (sub_80E8B70 / sub_80E8BB0).
+  // The first lands on a random panel holding an enemy (else any enemy panel, sub_80E8C44); each next one on a random enemy
+  // panel inside the 3×3 round any enemy (byte_80E8D80; with none, any enemy panel), never the last one hit (sub_80E8BF8,
+  // sub_80E8D92). Each fist t3 0xB4 (sprite 0x0C/0x62, Param2 4) drops from 0x78 px up and 0x86 behind (Z 14 px a frame
+  // + 0xD200, X 0x118000) and lands about 7 frames later: a hit (sub_80DBEBA), the panel cracks, shake 5 on a standing panel.
+  MetrKnuk: { kind: 'metrknuk', freeze: true, hold: 0x10 * 7 + 8, punches: 0x10, every: 7, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Snake: { kind: 'snake', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   // GrabBnsh / GrabRvng (sub 15 → t4 0x22, sub_80E2D08): every panel of MegaMan's the enemy holds (sub_800D618: original
   // alliance ≠ current, original = his) gets effect 0x3B and goes back soon (object_setPanelAllianceTimerShort); then, after
@@ -642,6 +648,13 @@ export const CHIP_BEHAVIOUR = {
   // 0x14/0x05 animation 0xB over it. While marked, each frame it takes the largest damage any other enemy on its side took
   // the frame before (object_calculateFinalDamage1 → sub_802CE10, sub_802CDFE).
   CopyDmg: { kind: 'copydmg', anim: 'buster', lock: 5 + 10, confidence: 'rom-verified' },
+  // BatCan (family 0x19, sub_80EC11C): animation 9 with the gun (t1 0x5 entry 0xF); cycles of 0xF frames, byte 0x80EC118
+  // [subfamily] = 1, 1, 1, 3 of them; on frame 5 a shot t3 0x1 from the panel in front, one panel every 2 frames, the first
+  // thing it meets (Z 0x18). Its CollisionData +0x64 word (byte_80C50AC) only adds to a hit tally (+0xA0), not damage.
+  BatCan1: { kind: 'batcan', shots: 1, anim: 'batcan', lock: 15, confidence: 'rom-verified' },
+  BatCan2: { kind: 'batcan', shots: 1, anim: 'batcan', lock: 15, confidence: 'rom-verified' },
+  BatCan3: { kind: 'batcan', shots: 1, anim: 'batcan', lock: 15, confidence: 'rom-verified' },
+  BatCan4: { kind: 'batcan', shots: 3, anim: 'batcan', lock: 45, confidence: 'rom-verified' },
   Recov:    { kind: 'heal', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   DrkRecov: { kind: 'heal', heal: 1000, anim: 'idle', lock: 1, confidence: 'rom-verified', note: 'byte_80EC870[8] = 0x3E8' },
   // DarkThnd: Thunder's family with params [1, 12, 16]: 12 legs (Param2).
