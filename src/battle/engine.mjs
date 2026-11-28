@@ -720,6 +720,7 @@ function applySpecial(s, sp) {
   const p = s.player, def = sp.def;
   if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; }
   else if (def.kind === 'invis') { p.invis = def.ticks; }
+  else if (def.kind === 'darkinvs') { p.dark = { until: s.tick + def.ticks, move: true, table: def.table }; p.invuln = Math.max(p.invuln, def.ticks); p.invis = def.ticks; } // sub_802E4E4
   else if (def.kind === 'panels') for (const [x, y] of sp.cells) setPanel(s, x, y, def.type);
   else if (def.kind === 'gauge') s.gaugeMod = { rate: def.rate, t: def.ticks };
   else if (def.kind === 'hubbatch') { // sub_80E95D8
@@ -1063,6 +1064,22 @@ function stepPlayer(s, input) {
   // Charge counts every held tick (sub_8012EBC): the aura shows from chargeDelay, full at chargeTime.
   if (input.a) { p.holdT++; p.charge = Math.min(s.chargeTime, p.charge + 1); }
   if (p.state === 'appear' && p.stateT >= val('moveAppearTicks')) { p.state = 'idle'; setAnim(p, 'idle'); }
+  if (p.dark) { // DarkInvs: MegaMan acts on his own (sub_802D4C6) until the timer runs out
+    const D = p.dark;
+    if (s.tick >= D.until) { p.dark = null; p.invuln = 0; }
+    else {
+      if (p.state === 'chip' && p.stateT >= p.chip.lock) { p.state = 'idle'; p.chip = null; setAnim(p, 'idle'); }
+      if (p.state !== 'idle') return;
+      if (D.move) { // sub_802D430: a free panel of his facing an enemy, in that enemy's row
+        const spots = [];
+        for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil')) { let x = e.x - 1; while (x >= 0 && !(sideAt(s, x, e.y) === 'p' && standable(s, x, e.y) && (!at(s, x, e.y)) )) x--; if (x >= 0) spots.push([x, e.y]); }
+        if (spots.length) { [p.x, p.y] = spots[Math.floor(rng(s) * spots.length)]; p.drawX = p.x; p.drawY = p.y; }
+        D.move = false; p.state = 'appear'; p.stateT = 0; setAnim(p, 'appear'); return;
+      }
+      const row = D.table[Math.max(0, Math.min(9, Math.floor(p.maxHp / 100) - 1))], name = row[Math.floor(rng(s) * row.length)];
+      D.move = true; useChip(s, { id: -1, name, code: '*', damage: name === 'LifeSrd' ? CHIP_DATA.VarSwrd.damage : undefined }); return;
+    }
+  }
   if (p.state === 'chip' && p.vari) { // VarSwrd / NeoVari: match the held keys against the command lists (sub_8012792)
     const V = p.vari, keys = (input.b ? 1 : 0) | (input.a ? 2 : 0) | (input.right ? 0x10 : 0) | (input.left ? 0x20 : 0) | (input.up ? 0x40 : 0) | (input.down ? 0x80 : 0);
     let pick = null;

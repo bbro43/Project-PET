@@ -465,6 +465,11 @@ export const CHIP_BEHAVIOUR = {
   // sub_80E8D92). Each fist t3 0xB4 (sprite 0x0C/0x62, Param2 4) drops from 0x78 px up and 0x86 behind (Z 14 px a frame
   // + 0xD200, X 0x118000) and lands about 7 frames later: a hit (sub_80DBEBA), the panel cracks, shake 5 on a standing panel.
   MetrKnuk: { kind: 'metrknuk', freeze: true, hold: 0x10 * 7 + 8, punches: 0x10, every: 7, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // DarkInvs (special sub 38 Param1 3, sub_80E9784): AIData +0x44 flag 0x20000000 → sub_802E4E4: invulnerable (0xFFFF) and
+  // for 0x1E0 frames MegaMan acts on his own (playerAI_sub_80F0354 state 0xD → sub_802D4C6): warp to a free panel of his
+  // facing an enemy (sub_802D3CA / sub_802D430 / sub_8015CC0), then a chip from byte_802D5E4 row (MaxBaseHP / 100 − 1, 0–9;
+  // 3 chips, 6 in the last row) at that chip's power (LifeSrd at VarSwrd's), again and again; then attack 0x59 ends it.
+  DarkInvs: { kind: 'darkinvs', freeze: true, hold: 30, ticks: 0x1E0, table: [['Cannon', 'MiniBomb', 'WideSwrd'], ['Cannon', 'EnergBom', 'WideSwrd'], ['HiCannon', 'MegEnBom', 'LongSwrd'], ['TankCan1', 'FireBrn2', 'FireSwrd'], ['M-Cannon', 'TrnArrw2', 'AquaSwrd'], ['TankCan2', 'DolThdr2', 'ElecSwrd'], ['GunDelS2', 'RlngLog2', 'BambSwrd'], ['TankCan3', 'Tornado', 'MoonBld'], ['TankCan3', 'AirHocky', 'LifeSrd'], ['FireBrn3', 'TrnArrw3', 'DolThdr3', 'RlngLog3', 'SuprVulc', 'LifeSrd']], anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the wait while an enemy blocks the panel in front (sub_802D588) is not modelled' },
   Snake: { kind: 'snake', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   // GrabBnsh / GrabRvng (sub 15 → t4 0x22, sub_80E2D08): every panel of MegaMan's the enemy holds (sub_800D618: original
   // alliance ≠ current, original = his) gets effect 0x3B and goes back soon (object_setPanelAllianceTimerShort); then, after

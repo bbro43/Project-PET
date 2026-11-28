@@ -572,3 +572,12 @@ test('MetrKnuk: 16 fists in a time stop, the first on an enemy, the rest round t
   while (s.timestop) step(s, {});
   const [[x, y, d]] = hurt(s); assert.deepEqual([x, y], [4, 1]); assert.ok(d >= 100 && d % 100 === 0 && d <= 800);
 });
+
+test('DarkInvs: MegaMan cannot be hurt and attacks on his own for 480 frames', () => {
+  const s = after('DarkInvs', 0); while (s.timestop) step(s, {});
+  s.player.invuln = Math.min(s.player.invuln, 0x1E0); const hp = s.player.hp;
+  for (let i = 0; i < 400; i++) step(s, {});
+  assert.ok(hurt(s).length > 0); assert.equal(s.player.hp, hp); assert.ok(s.player.dark);
+  for (let i = 0; i < 120; i++) step(s, {});
+  assert.equal(s.player.dark, null);
+});
