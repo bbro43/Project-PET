@@ -329,9 +329,8 @@ export function render(g, s, bank) {
   const axe = bank?.get('tomahawk'), awave = bank?.get('axewave');
   for (const h of s.hazards) {
     if (h.kind === 'axe') {
-      const k = Math.min(1, (s.tick - h.start) / (h.land - h.start)), tgt = h.cells[1] || h.cells[0];
-      const [x0, y0] = anchor(h.x0, h.y0), [x1, y1] = anchor(tgt[0], tgt[1]);
-      const x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k - 20 - Math.sin(Math.PI * k) * 36;
+      if (h.fx === undefined) continue;
+      const [x, y0] = anchor(h.fx, h.fy), y = y0 - 20;
       if (axe) { const f = frameAt(axe.spin, s.tick); g.drawImage(f.image, Math.round(x - f.originX), Math.round(y - f.originY)); }
       else { g.fillStyle = '#ccd'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); }
     }
@@ -349,7 +348,8 @@ export function render(g, s, bank) {
   // TenguMan tornadoes
   const torn = bank?.get('tornado');
   for (const h of s.hazards) if ((h.kind === 'tornado' || h.kind === 'twister') && h.x !== undefined) {
-    const [ax, ay] = h.kind === 'twister' ? anchor(h.fx, h.fy) : anchor(h.x, h.y);
+    if (h.kind === 'tornado' && h.lit && s.tick - h.start < h.lit) { if (!((s.tick - h.start) & 8)) { g.fillStyle = 'rgba(255,240,80,.8)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } continue; } // lit while it falls (sub_80CCE64)
+    const [ax, ay] = h.kind === 'twister' ? anchor(h.fx, h.fy) : anchor(h.drawX ?? h.x, h.drawY ?? h.y);
     if (h.kind === 'twister' && (h.fy < -0.5 || h.fy > 2.5)) continue;
     if (torn) { const f = frameAt(torn.spin, s.tick - h.start); g.drawImage(f.image, Math.round(ax - f.originX), Math.round(ay - f.originY)); }
     else { g.strokeStyle = '#aff'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(ax, ay - 6 - i * 8, 4 + i * 3, 3, 0, 0, 7); g.stroke(); } }

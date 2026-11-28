@@ -2130,9 +2130,10 @@ function stepHazards(s) {
       s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 });
       return false;
     }
-    if (h.kind === 'blast') { // BlastMan's lingering blast on a panel
-      if (p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);
-      return s.tick < h.until;
+    if (h.kind === 'blast') { // BlastMan's blast: t3 0x1F steps a panel ahead every Param2 frames (h.step) until it leaves the field; t3 0x20's fire stays put (h.until)
+      if (h.step) { if (h.x0 === undefined) h.x0 = h.x; h.x = h.x0 - Math.floor((s.tick - h.start) / h.step); if (h.x < 0) return false; }
+      if (p.x === h.x && p.y === h.y && p.state !== 'vanish') { hitPlayer(s, h.damage); if (h.step) return false; }
+      return h.step ? true : s.tick < h.until;
     }
     if (h.kind === 'fireball') { // moves a panel every h.step frames for h.left panels
       const k = Math.floor((s.tick - h.start) / h.step);
@@ -2144,6 +2145,7 @@ function stepHazards(s) {
       if (s.tick < h.land) return true;
       if (p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);
       s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 });
+      if (h.crack) { crackPanel(s, h.x, h.y); s.effects.push({ kind: 'shake', t: 0, life: 0x14 }); } // sub_80D5994
       return false;
     }
     if (h.kind === 'scrap') {
@@ -2215,19 +2217,26 @@ function stepHazards(s) {
       if (s.tick >= h.start && p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);
       return true;
     }
-    if (h.kind === 'tornado') { // TenguMan's tornadoes drift a panel at a time
-      if (s.tick >= h.until || !s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;
-      const k = Math.floor((s.tick - h.start) / h.step);
-      h.x = Math.round(h.fx + h.dx * k); h.y = Math.round(h.fy + h.dy * k);
+    if (h.kind === 'tornado') { // TenguMan's tornado (t3 0x47): lit, lands and stays 60 frames, then drifts for Param4 frames
+      if (!s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;
+      const t = s.tick - h.start;
+      if (t < h.lit) { h.x = Math.round(h.fx); h.y = Math.round(h.fy); return true; }
+      const m = Math.max(0, t - h.lit - 60);
+      if (m >= h.move) return false;
+      const px = h.fx + h.dx * h.speed * m / 40, py = h.fy + h.dy * h.speed * m / 24; // px per frame over 40 × 24 px panels
+      h.drawX = px; h.drawY = py; h.x = Math.round(px); h.y = Math.round(py);
       if (h.x < 0 || h.x > 5 || h.y < 0 || h.y > 2) return false;
       if (p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);
       return true;
     }
-    if (h.kind === 'axe') { // TomahawkMan's thrown axe: lands on the marked column
-      if (s.tick < h.land) return true;
-      if (h.cells.some(([x, y]) => p.x === x && p.y === y) && p.state !== 'vanish') hitPlayer(s, h.damage, { sword: h.sword });
-      for (const [x, y] of h.cells) s.effects.push({ kind: 'spark', x, y, t: 0 });
-      return false;
+    if (h.kind === 'axe') { // TomahawkMan's axe (t3 0x3A, sub_80CB45C): a full loop through the circle whose diameter runs from him to the target column, on the middle row
+      const t = s.tick - h.start; if (t >= h.life) return false;
+      const th = (64 + h.speed * t) / 256 * 2 * Math.PI, cx = (h.x0 + h.tx) / 2, a = h.x0 - cx;
+      h.fx = cx + a * Math.sin(th); h.fy = 1 + Math.cos(th) * Math.abs(a) * 40 / 24;
+      const x = Math.round(h.fx), y = Math.round(h.fy), k = x + ',' + y;
+      if (k !== h.panel) { h.panel = k; h.armed = true; } // a new region on every new panel
+      if (h.armed && y >= 0 && y <= 2 && p.x === x && p.y === y && p.state !== 'vanish') { h.armed = false; hitPlayer(s, h.damage, { sword: h.sword }); }
+      return true;
     }
     if (h.kind === 'axewave') {
       if (s.tick >= h.start && p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);

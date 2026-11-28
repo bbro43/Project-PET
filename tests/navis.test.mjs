@@ -417,8 +417,8 @@ test('TomahawkMan throws the axe onto MegaMan\'s column when MegaMan is at the b
   s.player.invuln = 0;
   run(s, 2);
   assert.deepEqual(e.highlight[0].map(c => c[0]), [0, 0, 0]);
-  s.player.y = (s.player.y + 1) % 3; // anywhere in the column
-  run(s, NAVI_AI.TomahawkMan.throwMark.value + NAVI_AI.TomahawkMan.throwFlight.value);
+  s.player.y = 1; // the loop crosses the target column on the middle row (t3 0x3A)
+  run(s, NAVI_AI.TomahawkMan.throwMark.value + NAVI_AI.TomahawkMan.axeLife.value[0]);
   assert.equal(s.player.hp, 60);
 });
 
@@ -570,13 +570,14 @@ test('DustMan junk throw: MegaMan\'s panel lights up, junk lands there for 50', 
   run(s, P.junkWindup.value - e.stateT);
   assert.deepEqual(e.highlight[0][0], [s.player.x, s.player.y]);
   s.player.invuln = 0;
-  run(s, P.junkMark.value[0] + P.junkFlight.value);
+  run(s, P.junkMark.value[0] + 40);
   assert.equal(s.player.hp, 50);
 });
 
 test('DustMan vacuum pulls MegaMan to the front of his row, then hits for 100', () => {
   const { s, e } = findState('DustMan', 0, 'vacuum', s => { s.player.invuln = 1e9; });
   s.player.invuln = 0; s.player.hp = s.player.maxHp = 500; s.player.x = 0; s.player.y = e.y;
+  for (const row of s.panels) for (const c of row) c.type = 'normal'; // earlier junk cracks panels (t3 0x83)
   const P = NAVI_AI.DustMan;
   run(s, P.vacuumOpen.value + P.vacuumPull.value - e.stateT);
   assert.equal(s.player.x, 2, 'pulled to the front column');
@@ -608,14 +609,16 @@ test('BlastMan names and HP from the ROM tables', () => {
   assert.equal(start('BlastMan').enemies[0].sprite, 'blastman');
 });
 
-test('BlastMan fire punch leaves a blast on the panel in front of him', () => {
+test('BlastMan fire punch sends a blast down his row a panel every 12 frames (EX)', () => {
   const { s, e } = findState('BlastMan', 1, 'punch', s => { s.player.invuln = 1e9; });
   const P = NAVI_AI.BlastMan;
-  s.player.invuln = 0; s.player.x = e.x - 1 >= 0 && e.x - 1 <= 2 ? e.x - 1 : 2; s.player.y = e.y;
+  s.player.x = 0; s.player.y = (e.y + 1) % 3;
   run(s, P.punchWindup.value + P.punchHit.value - e.stateT + 1);
   const b = s.hazards.find(h => h.kind === 'blast');
   assert.deepEqual([b.x, b.y], [e.x - 1, e.y]);
-  if (e.x === 3) assert.equal(s.player.hp, 50, 'EX punch damage 50');
+  run(s, 12); assert.equal(b.x, e.x - 2);
+  s.player.invuln = 0; s.player.y = e.y;
+  run(s, 12 * 4); assert.equal(s.player.hp, 50, 'EX punch damage 50');
 });
 
 test('BlastMan fireball: lights 3 panels ahead at base version, then the fireball crosses them', () => {

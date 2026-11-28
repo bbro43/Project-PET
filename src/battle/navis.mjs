@@ -698,9 +698,9 @@ function tomahawkman(e, api) {
       if (e.stateT === 1) { e.mark = [0, 1, 2].map(y => [p.x, y]); e.highlight = [e.mark]; }
       if (e.stateT === P.throwMark.value) {
         e.highlight = null; setAnim(e, 'throw');
-        s.hazards.push({ kind: 'axe', x0: e.x, y0: e.y, cells: e.mark, start: s.tick, land: s.tick + P.throwFlight.value, damage: pv(P.throwDamage, v), owner: e.id, sword: true }); // t3 0x3A, type 7
+        { const k = Math.min(3, v); s.hazards.push({ kind: 'axe', x0: e.x, tx: p.x, start: s.tick, life: P.axeLife.value[k], speed: P.axeSpeed.value[k], damage: pv(P.throwDamage, v), owner: e.id, sword: true }); } // t3 0x3A, Param1 = version, Param2 = the target column
       }
-      if (e.stateT >= P.throwMark.value + P.throwFlight.value + 6) wait(pv(P.throwWait, v));
+      if (e.stateT >= P.throwMark.value + 0xF) wait(pv(P.throwWait, v)); // sub_80F8914: 0xF frames after the throw
       return;
     // ---- 0xB: wind up with the area lit, then a wide swing in front
     case 'swing': {
@@ -783,7 +783,7 @@ function tenguman(e, api) {
         setAnim(e, 'fan');
         for (const [gx, gy, kind] of P.tornadoPatterns.value[e.pattern]) {
           const [dx, dy] = P.tornadoDrift.value[kind];
-          s.hazards.push({ kind: 'tornado', fx: gx - 1, fy: gy - 1, dx, dy, start: s.tick, until: s.tick + P.tornadoLife.value, step: P.tornadoStep.value, damage: pv(P.tornadoDamage, v), owner: e.id });
+          { const k = Math.min(3, v); s.hazards.push({ kind: 'tornado', fx: gx - 1, fy: gy - 1, dx, dy, start: s.tick, lit: P.tornadoLit.value[k], move: P.tornadoLife.value, speed: P.tornadoSpeed.value[k], damage: pv(P.tornadoDamage, v), owner: e.id }); }
         }
       }
       if (e.stateT >= wind + 12) wait(pv(P.moveWait.value.normal, v));
@@ -982,12 +982,14 @@ function dustman(e, api) {
     // ---- 0xA: open up and suck MegaMan toward the front of his row, then punch the panel in front
     case 'vacuum': {
       const open = P.vacuumOpen.value, pull = P.vacuumPull.value;
-      if (e.stateT === open) setAnim(e, 'mouth');
+      if (e.stateT === open) { setAnim(e, 'mouth'); e.gust = 0; }
       if (e.stateT > open && e.stateT <= open + pull) {
         if (e.stateT === open + 8) setAnim(e, 'suck');
-        if ((e.stateT - open) % P.vacuumStep.value === 0 && p.y === e.y && p.state !== 'vanish') {
+        if ((e.stateT - open) % P.vacuumStep.value === 0) { // t4 0x41 (the VacuumFan wind): a gust every 12 frames, rows middle → top → bottom
+          e.gust = e.gust ? e.gust - 1 || 3 : 2; const y = e.gust - 1;
+          s.effects.push({ kind: 'gust', y, dir: 1, t: 0 });
           const nx = p.x + 1;
-          if (nx <= e.x - 1 && nx <= 2 && !api.at(nx, p.y)) { p.x = nx; }
+          if (p.y === y && p.state !== 'vanish' && !s.navi?.superArmor && nx <= e.x - 1 && nx <= 2 && !api.at(nx, p.y)) p.x = nx;
         }
         s.effects.push({ kind: 'suction', x: e.x, y: e.y, t: 0 });
       }
@@ -1005,9 +1007,10 @@ function dustman(e, api) {
       if (e.stateT === wind) { setAnim(e, 'mouth'); e.junkAt = [p.x, p.y]; e.highlight = [[e.junkAt]]; }
       if (e.stateT === wind + mark) {
         e.highlight = null; setAnim(e, 'throw');
-        s.hazards.push({ kind: 'junk', x0: e.x, y0: e.y, x: e.junkAt[0], y: e.junkAt[1], start: s.tick, land: s.tick + P.junkFlight.value, damage: pv(P.junkDamage, v), owner: e.id });
+        e.junkT = Math.max(1, Math.ceil(Math.abs(e.x * PX - 18 - e.junkAt[0] * PX) / P.junkFlight.value[Math.min(3, v)])) + 5; // flight, then 5 frames to the hit
+        s.hazards.push({ kind: 'junk', x0: e.x, y0: e.y, x: e.junkAt[0], y: e.junkAt[1], start: s.tick, land: s.tick + e.junkT, crack: true, damage: pv(P.junkDamage, v), owner: e.id });
       }
-      if (e.stateT >= wind + mark + P.junkFlight.value + 10) wait(pv(P.junkWait, v));
+      if (e.stateT >= wind + mark + (e.junkT || 0) + 10) wait(pv(P.junkWait, v));
       return;
     }
     // ---- 0xC: scrap shots down his row
@@ -1015,7 +1018,7 @@ function dustman(e, api) {
       const lead = P.shotLead.value, gap = P.shotGap.value, n = P.shotCount.value;
       if (e.stateT === lead) setAnim(e, 'suck');
       if (e.stateT >= lead && (e.stateT - lead) % gap === 0 && (e.stateT - lead) / gap < n) {
-        s.hazards.push({ kind: 'scrap', fx: e.x - 0.5, y: e.y, speed: P.shotSpeed.value, start: s.tick, damage: pv(P.shotDamage, v), owner: e.id });
+        s.hazards.push({ kind: 'scrap', fx: e.x - 0.5, y: e.y, speed: P.shotSpeed.value[Math.min(3, v)] / PX, start: s.tick, damage: pv(P.shotDamage, v), owner: e.id });
       }
       if (e.stateT >= lead + gap * n + 10) wait(pv(P.shotWait, v));
       return;
@@ -1065,7 +1068,7 @@ function blastman(e, api) {
     case 'punch':
       if (e.stateT === P.punchWindup.value) setAnim(e, 'punch');
       if (e.stateT === P.punchWindup.value + P.punchHit.value) {
-        s.hazards.push({ kind: 'blast', x: e.x - 1, y: e.y, start: s.tick, until: s.tick + P.blastLife.value, damage: pv(P.punchDamage, v), owner: e.id });
+        s.hazards.push({ kind: 'blast', x: e.x - 1, y: e.y, start: s.tick, step: P.blastStep.value[Math.min(3, v)], damage: pv(P.punchDamage, v), owner: e.id }); // t3 0x1F (sub_80FD6A6)
       }
       if (e.stateT >= P.punchWindup.value + P.punchHit.value + 24) wait(pv(P.punchWait, v));
       return;
@@ -1075,9 +1078,9 @@ function blastman(e, api) {
       if (e.stateT === 10) { setAnim(e, 'burn'); e.highlight = [[...Array(range)].map((_, k) => [e.x - 1 - k, e.y]).filter(([x]) => x >= 0)]; }
       if (e.stateT === mark) {
         e.highlight = null; setAnim(e, 'kick');
-        s.hazards.push({ kind: 'fireball', fx: e.x - 1, y: e.y, dx: -1, dy: 0, left: range, step: P.fireballStep.value, start: s.tick, damage: pv(P.fireballDamage, v), owner: e.id, seq: 'fireball' });
+        for (let k = 1; k <= range && e.x - k >= 0; k++) s.hazards.push({ kind: 'blast', x: e.x - k, y: e.y, start: s.tick, until: s.tick + P.fireLife.value, damage: pv(P.fireballDamage, v), owner: e.id }); // t3 0x20: every panel at once (sub_80C82D0)
       }
-      if (e.stateT >= mark + range * P.fireballStep.value + 10) wait(pv(P.fireballWait, v));
+      if (e.stateT >= mark + P.fireLife.value) wait(pv(P.fireballWait, v));
       return;
     }
     // ---- 0xC: two-second charge, then fire sweeps the whole field from one edge
