@@ -33,6 +33,7 @@ const SURFACE = { poison: '#9a48b8', holy: '#f2e2a0', grass: '#5cb24a', ice: '#c
 const TYPE_NUMBER = { none: 0, broken: 1, normal: 2, cracked: 3, poison: 4, holy: 5, grass: 6, ice: 7, volcano: 8, 'road-up': 9, 'road-down': 10, 'road-left': 11, 'road-right': 12 };
 function panels(g, s, bank) {
   for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) {
+    if (s.panels?.[y]?.[x]?.hidden) continue; // object_hidePanel (Cybeast Falzar's area)
     const c0 = s.panels?.[y]?.[x], red = (c0?.side ?? (x < 3 ? 'p' : 'e')) === 'p', px = x * PANEL_W, py = FIELD_Y + y * PANEL_H, c = s.panels?.[y]?.[x], type = c?.type || 'normal';
     if (bank?.field) {
       let n = TYPE_NUMBER[type] ?? 2;
@@ -360,9 +361,11 @@ export function render(g, s, bank) {
       sprite(g, bank, 'groundman', h.flying ? 'clonefly' : 'clone', s.tick - h.start, ax, ay, '#f90', 0, true);
     }
     if (h.kind === 'rock') {
-      const [ax, ay] = anchor(h.x, h.y), k = Math.min(1, (s.tick - h.start) / (h.land - h.start));
+      const fall = h.lit ?? h.start, [ax, ay] = anchor(h.x, h.y);
+      if (s.tick < fall) { if (!((s.tick - h.start) & 4)) { g.fillStyle = 'rgba(255,240,80,.8)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } continue; } // t3 0x80: lit Param1 frames
+      const k = Math.min(1, (s.tick - fall) / (h.land - fall));
       g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(ax, ay - 2, 6 + 6 * k, 3, 0, 0, 7); g.fill();
-      const y = ay - 8 - (1 - k) * 120;
+      const y = ay - 8 - (1 - k) * (h.lit !== undefined ? 160 : 120);
       if (rock) { const f = frameAt(rock.fall, s.tick - h.start); g.drawImage(f.image, Math.round(ax - f.originX), Math.round(y - f.originY)); }
       else { g.fillStyle = '#987'; g.beginPath(); g.arc(ax, y, 8, 0, 7); g.fill(); }
     }
@@ -498,6 +501,18 @@ export function render(g, s, bank) {
   }
   const draw = [];
   const p = s.player;
+  // Cybeast attack objects (hazard 'bx') and their effects ('bfx'): ROM sprites at a panel, a px offset and a height
+  for (const h of s.hazards) if (h.kind === 'bx' && h.draw && s.tick >= h.start) {
+    const t = s.tick - h.start, fx = h.x + (h.vx || 0) * t, fy = h.y + (h.vy || 0) * t, z = (h.z || 0) + (h.vz || 0) * t, d = h.draw;
+    const [ax, ay] = anchor(fx, fy), seq = h.fading && d.end ? d.end : d.seq;
+    draw.push({ y: fy + (d.z ? -0.4 : 0.05), fn: () => sprite(g, bank, d.key, seq, h.fading && d.end ? s.tick - h.until + (h.fade || 0) : t, ax + (d.dx || 0), ay - z - (d.z || 0), () => {}, d.pal || 0, !!d.flip) });
+  }
+  for (const f of s.effects) if (f.kind === 'bfx' && f.t < f.life) {
+    const o = f.follow !== undefined ? s.enemies.find(e => e.id === f.follow) : null;
+    if (f.follow !== undefined && (!o || o.hp <= 0 || o.hidden)) continue;
+    const [ax, ay] = anchor(o ? o.drawX ?? o.x : f.x, o ? o.drawY ?? o.y : f.y);
+    draw.push({ y: (o ? o.drawY ?? o.y : f.y) + 0.06, fn: () => { if (f.blend) { g.save(); g.globalCompositeOperation = f.blend; } sprite(g, bank, f.key, f.seq, f.t, ax + (f.dx || 0), ay - (o ? o.z || 0 : f.z || 0), () => {}, f.pal || 0, !!f.flip || !!o); if (f.blend) g.restore(); } });
+  }
   if (p.hp > 0 && !p.away && !((p.invuln > 0 || p.invis > 0) && p.state !== 'flinch' && (s.tick >> 1) & 1)) { // invisible (colour bug) flashes like invincibility
     const [ax, ay] = anchor(p.drawX ?? p.x, p.drawY ?? p.y);
     draw.push({ y: p.y, fn: () => {

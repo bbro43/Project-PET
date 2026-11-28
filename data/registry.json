@@ -773,6 +773,10 @@
     "side": {
      "seq": 1,
      "confidence": "visual-candidate"
+    },
+    "gregar": {
+     "seq": 2,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -2182,7 +2186,7 @@
      "confidence": "rom-verified"
     }
    },
-   "note": "Only the Gregar ROM carries the full battle sprite (sprite table category 8, index 0x14); the Falzar ROM's entry at that index is a small 31-sequence block, so a Falzar-only install falls back to the Gregar ROM if it is imported, else placeholder art. 86 sequences: five stacked layers of 16 animations, drawn in sequence order: 0-15 shadow, 16-31 hind feet, 32-47 torso and tail, 48-63 legs with shoulder/hip joints, 64-79 head and mane; effects 80-85. Order matches the game's composite (checked against reference art).",
+   "note": "Only the Gregar ROM carries the full battle sprite (sprite table category 8, index 0x14); the Falzar ROM's entry at that index is a small 31-sequence block, so a Falzar-only install falls back to the Gregar ROM if it is imported, else placeholder art. 86 sequences: five stacked layers of 16 animations, drawn in sequence order: 0-15 shadow, 16-31 hind feet, 32-47 torso and tail, 48-63 legs with shoulder/hip joints, 64-79 head and mane; effects 80-85.. Body animations 0x40-0x4F = sequence n-0x40 on every layer (set by the AI code, 0x8104188-0x8104E36); effect objects use sequences 81 (t3 0xAB claw), 82 (effect 0x4B mouth flash), 83/84 (t4 0x74 overlay, palette 0x10), 85 (t3 0xA8 fireball).",
    "layers": [
     0,
     16,
@@ -2193,59 +2197,98 @@
    "sequences": {
     "idle": {
      "seq": 0,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
-    "rise": {
+    "fall": {
      "seq": 1,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
     "land": {
      "seq": 2,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
     "crouch": {
      "seq": 3,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
-    "swipe": {
+    "clawready": {
      "seq": 4,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
-    "swipe2": {
+    "clawstrike": {
      "seq": 5,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
-    "bite": {
+    "thundercharge": {
      "seq": 6,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
-    "charge": {
+    "breathready": {
      "seq": 7,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
-    "charge2": {
+    "breathfire": {
      "seq": 8,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
-    "charge3": {
+    "breathend": {
      "seq": 9,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
+    },
+    "roar": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "roar2": {
+     "seq": 12,
+     "confidence": "rom-verified"
     },
     "rush": {
-     "seq": 11,
-     "confidence": "visual-candidate"
-    },
-    "rush2": {
-     "seq": 12,
-     "confidence": "visual-candidate"
-    },
-    "rush3": {
      "seq": 13,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
-    "rush4": {
+    "rushend": {
      "seq": 14,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
+    },
+    "ball": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "clawsweep": {
+     "seq": 81,
+     "layers": [
+      0
+     ],
+     "confidence": "rom-verified"
+    },
+    "mouthflash": {
+     "seq": 82,
+     "layers": [
+      0
+     ],
+     "confidence": "rom-verified"
+    },
+    "thunderglow": {
+     "seq": 83,
+     "layers": [
+      0
+     ],
+     "confidence": "rom-verified"
+    },
+    "thunderbeam": {
+     "seq": 84,
+     "layers": [
+      0
+     ],
+     "confidence": "rom-verified"
+    },
+    "fireball": {
+     "seq": 85,
+     "layers": [
+      0
+     ],
+     "confidence": "rom-verified"
     }
    }
   },
@@ -2260,7 +2303,7 @@
      "confidence": "rom-verified"
     }
    },
-   "note": "Only the Falzar ROM carries the full battle sprite (sprite table category 8, index 0x15); the Gregar ROM's entry at that index is a small 31-sequence block, so a Gregar-only install falls back to the Falzar ROM if it is imported, else placeholder art. 44 sequences: four layers of 10 animations (0-9 back wing, 10-19 body, 20-29 head, 30-39 front wing; animation ids 0x14-0x1D), shadow 40, effects 41-43. Animation 9 is the drill form. The body is drawn in the air (its talons hang ~66 px below the sprite origin) and the shadow (40) separately on the ground under his head.",
+   "note": "Only the Falzar ROM carries the full battle sprite (sprite table category 8, index 0x15); the Gregar ROM's entry at that index is a small 31-sequence block, so a Gregar-only install falls back to the Falzar ROM if it is imported, else placeholder art. 44 sequences: four layers of 10 animations (0-9 back wing, 10-19 body, 20-29 head, 30-39 front wing; animation ids 0x14-0x1D), shadow 40, effects 41-43. Animation 9 is the drill form. The body is drawn in the air (its talons hang ~66 px below the sprite origin) and the shadow (40) separately on the ground under his head. Body animations 0x14-0x1D = sequence n-0x14 (AI code 0x8105970-0x81063F4); sequences 41 (t3 0xBD), 42 (t3 0xBE) and 43 (t3 0xBF) are single-layer effect objects.",
    "layers": [
     0,
     10,
@@ -2270,35 +2313,43 @@
    "sequences": {
     "idle": {
      "seq": 0,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
-    "rise": {
+    "vanish": {
      "seq": 1,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
     "appear": {
      "seq": 2,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
     "crouch": {
      "seq": 3,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
-    "wings": {
+    "cast": {
      "seq": 4,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
-    "wings2": {
+    "flap": {
      "seq": 5,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
     "attack": {
      "seq": 6,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
+    },
+    "strike1": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "strike2": {
+     "seq": 8,
+     "confidence": "rom-verified"
     },
     "drill": {
      "seq": 9,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
     "shadow": {
      "seq": 40,
@@ -2306,6 +2357,27 @@
       0
      ],
      "confidence": "visual-candidate"
+    },
+    "pierce": {
+     "seq": 41,
+     "layers": [
+      0
+     ],
+     "confidence": "rom-verified"
+    },
+    "wall": {
+     "seq": 42,
+     "layers": [
+      0
+     ],
+     "confidence": "rom-verified"
+    },
+    "shot": {
+     "seq": 43,
+     "layers": [
+      0
+     ],
+     "confidence": "rom-verified"
     }
    }
   },
@@ -4504,7 +4576,7 @@
    }
   },
   "dollfx": {
-   "label": "DollThunder (t3 0x82 dollThunderObject_init_80D5764): sprite 0x10/0x12, animation 0, at MegaMan's arm (arm point 0x1D)",
+   "label": "DollThunder (t3 0x82 dollThunderObject_init_80D5764): sprite 0x10/0x12, animation 0, at MegaMan's arm (arm point 0x1D) Gregar's Beast Thunder (t3 0xA7, sub_80DA494) uses animation 0 for the row (80 px ahead) and 1 for the column.",
    "sources": {
     "bn6f": {
      "offset": "35CA2C",
@@ -4524,6 +4596,10 @@
    "sequences": {
     "zap": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "column": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }
@@ -5167,14 +5243,14 @@
    "sources": {
     "bn6f": {
      "offset": "38B160",
-     "compression": "none",
+     "compression": "lz77",
      "bytes": 728,
      "sha256": "8fa1ec518d3fd272338e35d23c3451c4d26119eb2bd745b794551c8c2f69bfbd",
      "confidence": "rom-verified"
     },
     "bn6g": {
      "offset": "38A6D8",
-     "compression": "none",
+     "compression": "lz77",
      "bytes": 728,
      "sha256": "8fa1ec518d3fd272338e35d23c3451c4d26119eb2bd745b794551c8c2f69bfbd",
      "confidence": "rom-verified"
@@ -5196,14 +5272,14 @@
    "sources": {
     "bn6f": {
      "offset": "38B438",
-     "compression": "none",
+     "compression": "lz77",
      "bytes": 1272,
      "sha256": "b2d0ec1d0cfabef6d240ee4fc5efdc62898de597b1eb6df1f76fe9aef57b124e",
      "confidence": "rom-verified"
     },
     "bn6g": {
      "offset": "38A9B0",
-     "compression": "none",
+     "compression": "lz77",
      "bytes": 1272,
      "sha256": "b2d0ec1d0cfabef6d240ee4fc5efdc62898de597b1eb6df1f76fe9aef57b124e",
      "confidence": "rom-verified"
@@ -6061,6 +6137,110 @@
     },
     "fall": {
      "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "gregarclaw": {
+   "label": "Gregar claw marks (t3 0x61 Param1 3, sub_80D0634): sprite 0x0C/0x1C, animation 0 while Gregar holds attack 0xA, animation 1 for the last 4 frames",
+   "sources": {
+    "bn6f": {
+     "offset": "318920",
+     "compression": "none",
+     "bytes": 3280,
+     "sha256": "d34072f139c33a549b18a466ea6d457566034cae25608a8f115368c78e9da8a3",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "317E98",
+     "compression": "none",
+     "bytes": 3280,
+     "sha256": "d34072f139c33a549b18a466ea6d457566034cae25608a8f115368c78e9da8a3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "claw": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "fade": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "falzarfeather": {
+   "label": "Falzar feather (t3 0xBC, sub_80DCC70): sprite 0x0C/0x67, animation 0; falls 12 px a frame for 16 frames",
+   "sources": {
+    "bn6f": {
+     "offset": "350628",
+     "compression": "none",
+     "bytes": 608,
+     "sha256": "d7a1d4f2fb83c16513143b048ac4ac4f53c01b97cd72c4004317bbe8884e0786",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "34FBA0",
+     "compression": "none",
+     "bytes": 608,
+     "sha256": "d7a1d4f2fb83c16513143b048ac4ac4f53c01b97cd72c4004317bbe8884e0786",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fall": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "falzargust": {
+   "label": "Falzar gust (t3 0x81 Param4 1, sub_80D55A4): sprite 0x10/0x44, 40 px ahead of its panel",
+   "sources": {
+    "bn6f": {
+     "offset": "38849C",
+     "compression": "none",
+     "bytes": 9484,
+     "sha256": "f6d4a73c9d4a00052b038d83d3442c5278ea78c60d219ae24ec71ba56d359fd7",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "387A14",
+     "compression": "none",
+     "bytes": 9484,
+     "sha256": "f6d4a73c9d4a00052b038d83d3442c5278ea78c60d219ae24ec71ba56d359fd7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "gust": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "gregarblast": {
+   "label": "Gregar fireball burst (effect 5 → sprite 0x14/0x0A, animation 0; sub_80DA68C)",
+   "sources": {
+    "bn6f": {
+     "offset": "3AC430",
+     "compression": "none",
+     "bytes": 2840,
+     "sha256": "a9c852e2e3d1b66ace2a2e12030a672abbd768df1663d2544c433c7da567a07a",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3AB9A8",
+     "compression": "none",
+     "bytes": 2840,
+     "sha256": "a9c852e2e3d1b66ace2a2e12030a672abbd768df1663d2544c433c7da567a07a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "burst": {
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }

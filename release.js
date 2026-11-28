@@ -1,3 +1,3 @@
 /* Bump app on every release; bump assets whenever shipped asset/data files change. */
-self.PROJECT_PET_RELEASE = { app: '0.97.0', assets: '97' };
+self.PROJECT_PET_RELEASE = { app: '0.98.0', assets: '98' };
 self.SIGNAL_YARD_RELEASE = self.PROJECT_PET_RELEASE; // legacy name used by 0.1.x

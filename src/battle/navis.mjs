@@ -2,7 +2,7 @@
 // AI timings, damage and decision logic from data/rules.mjs NAVI_AI (each value tagged).
 // See documentation/audit/2026-11-27-bn6-navi-ai.md for the decoded routines.
 import BN6 from '../../data/bn6-viruses.mjs';
-import { NAVI_AI } from '../../data/rules.mjs';
+import { NAVI_AI, STATUS_FRAMES } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
 
 export const PLAYABLE_NAVIS = ['HeatMan', 'ElecMan', 'SlashMan', 'EraseMan', 'ChargeMan', 'SpoutMan', 'TomahawkMan', 'TenguMan', 'GroundMan', 'DustMan', 'BlastMan', 'DiveMan', 'CircusMan', 'JudgeMan', 'ElementMan', 'Colonel', 'Bass', 'Gregar', 'Falzar', 'ProtoMan'];
@@ -21,15 +21,14 @@ export function createNavi(navi, variant, x, y, id) {
     x, y, drawX: x, drawY: y, homeX: x, homeY: y, hp: st.hp, maxHp: st.hp, element: st.element,
     state: 'idle', stateT: 0, anim: 'idle', animT: 0, think: 40, flash: 0,
     mem: { c4: 0, c5: 0, c6: 0, c7: 0, c7x: 0, toggle: 0, special: 0 }, plan: null, guard: false, guardHit: false,
-    ...(navi === 'Gregar' || navi === 'Falzar' ? cybeast(NAVI_AI[navi], variant, navi === 'Falzar' ? 4 : 5) : {}),
+    ...(navi === 'Gregar' || navi === 'Falzar' ? cybeast(NAVI_AI[navi], variant) : {}),
   };
 }
 
-// Cybeasts fill the whole enemy area: drawn from its centre, hit on any of its 9 panels.
-function cybeast(P, variant, drawX) {
-  const hp = pv(P.hp, variant), cells = [];
-  for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) cells.push([x, y]);
-  return { hp, maxHp: hp, x: 4, y: 1, drawX, drawY: 1, homeX: 4, homeY: 1, cells, big: true };
+// Cybeasts reserve the whole enemy area (0x8103DA8 / 0x81055C0) and start on its middle panel (game 5,2).
+function cybeast(P, variant) {
+  const hp = pv(P.hp, variant);
+  return { hp, maxHp: hp, x: 4, y: 1, drawX: 4, drawY: 1, homeX: 4, homeY: 1, cells: [[4, 1]], big: true };
 }
 
 const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; };
@@ -1703,181 +1702,285 @@ function protoman(e, api) {
   }
 }
 
+// ======================= Cybeasts: shared pieces =======================
+// Attacks run as scripts: a list of steps { n: frames, enter(), tick(t) }. The game's states that set a
+// timer on an "init" frame and count it down on the next ones last timer + 1 frames; the steps below say so.
+function script(e, steps) { e.script = { steps, i: 0, t: 0 }; }
+function runScript(e) {
+  const sc = e.script; if (!sc) return true;
+  const st = sc.steps[sc.i];
+  if (sc.t === 0) st.enter?.();
+  st.tick?.(sc.t);
+  sc.t++;
+  const n = typeof st.n === 'function' ? st.n() : st.n;
+  if (sc.t >= n) { sc.i++; sc.t = 0; }
+  if (sc.i >= sc.steps.length) { e.script = null; return true; }
+  return false;
+}
+const inField = ([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2;
+const PX = 40, PY = 24; // panel size in px
+// Panel offset lists (PanelOffsetListsPointerTable 0x19B78); dx is in front-direction units (toward MegaMan = -1 here).
+const LIST = {
+  0x08: [[0, 0], [1, 0], [2, 0], [3, 0], [4, 0], [5, 0]],
+  0x0F: [[0, 0], [0, -1], [0, 1], [1, 0], [-1, 0], [1, -1], [-1, 1], [1, 1], [-1, -1]],
+  0x11: [[0, 0], [0, -1], [0, 1], [1, 0], [1, -1], [1, 1]],
+  0x1A: [[0, 0], [1, -1], [1, 0], [1, 1], [2, -1], [2, 0], [2, 1]],
+  0x1D: [[0, 0], [1, 0], [-1, 0]],
+  0x23: [0, 1, 2, 3, 4, 5].flatMap(dx => [[dx, -1], [dx, 0], [dx, 1]]),
+  0x28: [[0, 0], [1, 0], [2, 0], [2, -1], [2, 1]],
+  0x2E: [[0, -2], [0, -1], [0, 1], [0, 2]],
+};
+const region = (list, x, y, front = -1) => LIST[list].map(([dx, dy]) => [x + dx * front, y + dy]).filter(inField);
+const playerPanels = s => [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => (s.panels?.[y]?.[x]?.side ?? (x < 3 ? 'p' : 'e')) === 'p');
+const shake = s => s.effects.push({ kind: 'shake', t: 0 });
+// A boss object on the field (hazard 'bx', engine stepHazards / render): drawn from a ROM sprite, hurting MegaMan on its cells.
+const bx = (s, e, o) => { const h = { kind: 'bx', owner: e.id, start: s.tick, ...o }; s.hazards.push(h); return h; };
+const bfx = (s, o) => s.effects.push({ kind: 'bfx', t: 0, ...o });
+// t4 0x8A (0x80E9C88): rocks on MegaMan's panel (another panel of his area if he hasn't moved), one every gap + 1 frames.
+const rockRain = (s, e, total, gap, lit, damage) => s.hazards.push({ kind: 'rockrain', owner: e.id, start: s.tick, until: s.tick + total, next: s.tick, gap: gap + 1, lit, damage, last: null });
+
 // ======================= Cybeast Gregar =======================
-// Decision 0x8103CD0 → 9 leap, 0xA claw swipe, 0xB claw lunge, 0xC Beast Breath, 0xD Beast Thunder, 0xE Giga Rush.
+// Decision 0x8103CD0 → 9 leap, 0xA Claw, 0xB Beast Thunder, 0xC pounce (claws, then he rolls in as a ball),
+// 0xD Beast Breath (fireballs), 0xE Giga Rush. Every attack but 0xC/0xD/0xE starts with a leap to a new panel.
 function gregar(e, api) {
-  const P = NAVI_AI.Gregar, s = api.s, p = s.player, v = e.variant, m = e.mem;
-  const wait = t => { go(e, 'idle', 'idle'); e.think = Math.max(1, t); };
-  const rows = y => [y - 1, y, y + 1].filter(r => r >= 0 && r <= 2);
-  const strike = (cells, dmg) => {
-    e.highlight = null; s.effects.push({ kind: 'shake', t: 0 });
-    api.hitPlayerCells(cells, dmg);
-    for (const [x, y] of cells) s.effects.push({ kind: 'spark', x, y, t: 0 });
-  };
-  switch (e.state) {
-    case 'idle':
-      if (--e.think > 0) return;
-      return decide();
-    case 'leap': { // 9: crouch, leap, land with a shock along MegaMan's row
-      const hold = pv(P.jumpHold, v), air = P.jumpAir.value;
-      if (e.stateT === hold) { setAnim(e, 'rise'); e.airborne = true; }
-      if (e.stateT > hold && e.stateT <= hold + air) e.z = (e.stateT - hold) * 8;
-      if (e.stateT > hold + air && e.stateT <= hold + air * 2) e.z = (hold + air * 2 - e.stateT) * 8;
-      if (e.stateT === hold + air * 2) {
-        e.z = 0; e.airborne = false; setAnim(e, 'land'); s.effects.push({ kind: 'shake', t: 0 });
-        s.hazards.push({ kind: 'shock', x0: 2, y: p.y, start: s.tick + 1, step: 4, damage: pv(P.jumpDamage, v), owner: e.id });
-      }
-      if (e.stateT >= hold + air * 2 + 12) wait(pv(P.jumpWait, v));
-      return;
-    }
-    case 'swipe': { // 0xA: front column across three rows
-      const mark = pv(P.clawMark, v);
-      if (e.stateT === 1) { e.cellsHit = rows(p.y).map(y => [2, y]); e.highlight = [e.cellsHit]; }
-      if (e.stateT === mark) { setAnim(e, 'swipe2'); strike(e.cellsHit, pv(P.swipeDamage, v)); }
-      if (e.stateT >= mark + 16) wait(pv(P.clawWait, v));
-      return;
-    }
-    case 'bite': { // 0xB: lunge over the two front columns of MegaMan's row
-      const mark = pv(P.clawMark, v);
-      if (e.stateT === 1) { e.cellsHit = [[2, p.y], [1, p.y]]; e.highlight = [e.cellsHit]; }
-      if (e.stateT === mark) strike(e.cellsHit, pv(P.biteDamage, v));
-      if (e.stateT >= mark + 16) wait(pv(P.clawWait, v));
-      return;
-    }
-    case 'breath': { // 0xC: targets in MegaMan's area lit one after another, then hit
-      const mark = P.breathMark.value, n = P.breathCount.value, gap = 16;
-      const t = e.stateT - 8;
-      if (t >= 0 && t % gap === 0 && t / gap < n) {
-        const others = [];
-        for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) if (x !== p.x || y !== p.y) others.push([x, y]);
-        const [x, y] = t === 0 ? [p.x, p.y] : pick(others, api);
-        s.hazards.push({ kind: 'estrike', x, y, hit: s.tick + mark, damage: pv(P.breathDamage, v), elem: 'beast', owner: e.id, sword: true }); // t3 0xAB, type 0x54
-      }
-      if (t >= gap * (n - 1) + mark + 12) wait(pv(P.jumpWait, v));
-      return;
-    }
-    case 'thunder': { // 0xD: lightning on MegaMan's panel, three times
-      const mark = P.thunderMark.value, n = P.thunderCount.value, gap = mark + 12;
-      if (e.stateT % gap === 1 && Math.floor(e.stateT / gap) < n) {
-        setAnim(e, ['charge', 'charge2', 'charge3'][Math.floor(e.stateT / gap) % 3]);
-        s.hazards.push({ kind: 'estrike', x: p.x, y: p.y, hit: s.tick + mark, damage: pv(P.thunderDamage, v), elem: 'elec', owner: e.id });
-      }
-      if (e.stateT >= gap * n + 8) wait(pv(P.thunderWait, v));
-      return;
-    }
-    case 'rush': { // 0xE: Giga Rush down MegaMan's row
-      const mark = pv(P.rushMark, v);
-      if (e.stateT === 1) { e.cellsHit = [[0, p.y], [1, p.y], [2, p.y]]; e.highlight = [e.cellsHit]; }
-      if (e.stateT === mark) { setAnim(e, 'rush2'); strike(e.cellsHit, pv(P.rushDamage, v)); }
-      if (e.stateT === mark + 10) setAnim(e, 'rush4');
-      if (e.stateT >= mark + 30) wait(pv(P.jumpWait, v));
-      return;
-    }
+  const P = NAVI_AI.Gregar, s = api.s, p = s.player, v = e.variant, m = e.mem, V = q => pv(q, v);
+  const place = (x, y) => { e.x = x; e.y = y; e.drawX = x; e.drawY = y; e.cells = [[x, y], [x - 1, y]].filter(inField); }; // collision region 2
+  const hide = () => { e.hidden = true; e.cells = []; e.highlight = null; };
+  const show = () => { e.hidden = false; e.cells = [[e.x, e.y], [e.x - 1, e.y]].filter(inField); };
+  if (!e.ready) { e.ready = true; place(e.x, e.y); }
+
+  function start(state, steps) { e.state = state; e.stateT = 0; script(e, steps); }
+  // Leap (0x81041B0 → 0x8104290): crouch, gone, fall from Z 150, land.
+  function leap(target, air) {
+    return [
+      { n: P.leapCrouch.value, enter: () => setAnim(e, 'crouch') },
+      { n: air + 1, enter: () => { place(...target()); hide(); } },
+      { n: P.leapFall.value + 1, enter: () => { e.hidden = false; setAnim(e, 'fall'); e.z = 150; }, tick: t => { if (t) e.z -= 20; } },
+    ];
   }
+  const land = () => { e.z = 0; setAnim(e, 'land'); show(); shake(s); };
+  const otherRow = () => { const c = [4, 5].flatMap(x => [0, 1, 2].filter(y => y !== e.y).map(y => [x, y])); return pick(c, api) || [e.x, e.y]; };
+  if (e.script) { if (runScript(e)) { setAnim(e, 'idle'); e.state = 'idle'; e.think = 1; } return; }
+  if (--e.think > 0) return;
+  decide();
 
   function decide() {
-    if (m.c4 < 2) { m.c4++; return go(e, 'leap', 'crouch'); }
+    if (m.c4 < 2) { m.c4++; return doLeap(); }
     m.c4 = 0;
     if (m.c5 < 5) {
       m.c5++;
-      if (m.c6 < 3) { m.c6++; return rnd16(api) < 8 ? go(e, 'swipe', 'swipe') : go(e, 'bite', 'bite'); }
+      if (m.c6 < 3) { m.c6++; return rnd16(api) < 8 ? doClaw() : doThunder(); }
       m.c6 = 0;
-      return go(e, 'thunder', 'charge');
+      return doBreath();
     }
     m.c5 = 0;
-    if (e.hp >= e.maxHp / 2) return go(e, 'breath', 'charge');
+    if (e.hp >= e.maxHp / 2) return doPounce();
     const was = m.c7; m.c7 = was ? 0 : 1;
-    return was ? go(e, 'rush', 'rush') : go(e, 'breath', 'charge');
+    return was ? doRush() : doPounce();
+  }
+  function doLeap() { // 9: to column 5 or 6 in another row; the landing drops rocks on MegaMan
+    start('leap', [...leap(otherRow, V(P.leapAir)),
+      { n: V(P.leapWait) + 1, enter: () => { land(); rockRain(s, e, 24, 12, 12, V(P.leapDamage)); } }]);
+  }
+  function doClaw() { // 0xA: lands in the middle, then claws 7 panels for 120 frames
+    let cells;
+    start('claw', [...leap(() => [4, 1], V(P.clawMark)),
+      { n: P.landHold.value + 1, enter: land },
+      { n: V(P.clawMark) + 1, enter: () => { setAnim(e, 'clawready'); cells = region(0x1A, e.x - 2, e.y); }, tick: t => { e.highlight = (t >> 2) & 1 ? null : [cells]; } },
+      { n: P.clawHold.value + 1, enter: () => { e.highlight = null; setAnim(e, 'clawstrike'); e.counterT = 12;
+        for (const c of cells) bx(s, e, { x: c[0], y: c[1], cells: [c], damage: V(P.clawDamage), hold: 'claw', fade: 4, until: s.tick + 0x78, draw: { key: 'gregarclaw', seq: 'claw', end: 'fade', flip: true, z: 2 } }); } },
+      { n: P.endWait.value + 1, enter: () => setAnim(e, 'idle') }]);
+  }
+  function doThunder() { // 0xB: lands in MegaMan's row, charges, then a cross of lightning that paralyses
+    let row, col;
+    start('thunder', [...leap(() => [4, p.y], V(P.thunderMark)),
+      { n: P.landHold.value + 1, enter: land },
+      { n: V(P.thunderMark) + 1, enter: () => { setAnim(e, 'thundercharge'); row = region(0x08, e.x - 2, e.y); col = region(0x2E, e.x - 2, e.y); bfx(s, { key: 'gregar', seq: 'thunderglow', follow: e.id, life: V(P.thunderMark) + 1, blend: 'lighter' }); /* t4 0x74 uses OBJ palette 0x10 (not decoded): drawn additively */ },
+        tick: t => { e.highlight = (t >> 2) & 1 ? null : [row, col]; } },
+      { n: P.thunderHold.value + 1, enter: () => {
+        e.highlight = null; setAnim(e, 'clawstrike'); e.counterT = 12;
+        bfx(s, { key: 'gregar', seq: 'thunderbeam', follow: e.id, life: P.thunderHold.value + 1, blend: 'lighter' });
+        const o = { damage: V(P.thunderDamage), opts: { paralyze: STATUS_FRAMES[0x10], element: 'elec' }, hold: 'thunder', fade: 0, until: s.tick + 0x78 };
+        bx(s, e, { ...o, x: e.x - 2, y: e.y, cells: row, draw: { key: 'dollfx', seq: 'zap', dx: -80, flip: true } });
+        bx(s, e, { ...o, x: e.x - 2, y: e.y, cells: col, draw: { key: 'dollfx', seq: 'column', flip: true } });
+      } },
+      { n: P.endWait.value + 1, enter: () => setAnim(e, 'idle') }]);
+  }
+  function doPounce() { // 0xC: gone, claws sweep the middle columns, then he rolls in as a ball onto MegaMan
+    const home = [e.x, e.y], lit = region(0x0F, 2, 1);
+    let target, row, speed = [8, 10, 10, 10][Math.min(v, 3)];
+    const claws = n => { // t3 0xAB (sequence 81): up columns 4/3 from below the field, then down columns 3/2 from above
+      for (const [x, y, dir] of n === 0 ? [[3, 3, -1], [2, 3, -1]] : [[2, -1, 1], [1, -1, 1]])
+        bx(s, e, { x, y, vy: dir * 10 / PY, until: s.tick + 9, damage: V(P.pounceClawDamage), moving: true, draw: { key: 'gregar', seq: 'clawsweep', flip: true } });
+      bfx(s, { key: 'clawfx', seq: 'gregar', x: n === 0 ? 2 : 1, y: 1, z: 16, life: 14, flip: true }); // effect 0x4C
+    };
+    let fly;
+    const flyTo = (x, z, n) => { fly = { fx: e.drawX, z0: e.z, x, z, n }; };
+    start('pounce', [
+      { n: P.leapCrouch.value, enter: () => setAnim(e, 'crouch') },
+      { n: P.pounceGone.value + 1, enter: hide },
+      { n: V(P.pounceMark) + 1, tick: t => { e.highlight = (t >> 2) & 1 ? null : [lit]; } },
+      { n: 20 + 1, enter: () => { e.highlight = null; claws(0); }, tick: t => { if (t === 10) claws(1); } },
+      { n: () => fly.n + 1, enter: () => { // the ball, from off the field in MegaMan's row
+        row = p.y; target = [p.x, p.y]; e.hidden = false; setAnim(e, 'ball'); e.y = row; e.drawY = row; e.drawX = 6; e.z = 64;
+        flyTo(target[0], 16, Math.max(1, Math.floor((6 - target[0]) * PX / speed)));
+      }, tick: t => { step(t); e.highlight = (t >> 2) & 1 ? null : [[target]]; body(); } },
+      { n: P.pounceShake.value + 1, enter: () => { e.highlight = null; shake(s); } },
+      { n: () => fly.n + 1, enter: () => flyTo(4, 32, Math.max(1, Math.floor(Math.abs(4 - e.drawX) * PX / speed))), tick: t => { step(t); body(); } },
+      { n: P.endWait.value + 1, enter: () => { place(4, row); land(); } }]);
+    function step(t) { const k = Math.min(1, (t + 1) / fly.n); e.drawX = fly.fx + (fly.x - fly.fx) * k; e.z = fly.z0 + (fly.z - fly.z0) * k; e.x = Math.round(e.drawX); e.cells = inField([e.x, e.y]) ? [[e.x, e.y]] : []; }
+    function body() { if (e.cells.length) api.hitPlayerCells(e.cells, V(P.pounceBodyDamage)); }
+  }
+  function doBreath() { // 0xD: fireballs from his mouth onto lit panels, rows 1,2,3,3,2,1…
+    const n = V(P.breathCount), rows = P.breathRows.value, steps = [{ n: P.breathReady.value + 1, enter: () => setAnim(e, 'breathready') }];
+    let col = p.x, target;
+    for (let i = 0; i < n; i++) {
+      steps.push({ n: P.breathMark.value + 1, enter: () => {
+        if (i === 0) col = p.x; else if (i % 3 === 0 && v > 0 && col !== p.x) col += Math.sign(p.x - col); // 0x8105124
+        target = [col, rows[i % 6] - 1];
+      }, tick: t => { e.highlight = (t >> 2) & 1 ? null : [[target]]; } });
+      steps.push({ n: 1, enter: () => {
+        e.highlight = null; setAnim(e, 'breathfire'); if (i === 0) e.counterT = 12;
+        bfx(s, { key: 'gregar', seq: 'mouthflash', follow: e.id, life: 16 });
+        const [tx, ty] = target, frames = tx !== e.x ? Math.max(1, Math.floor(Math.abs(tx - e.x) * PX / P.breathSpeed.value)) : Math.max(1, Math.floor(Math.abs(ty - e.y) * PY / P.breathSpeed.value));
+        bx(s, e, { x: e.x, y: e.y, z: 90, vx: (tx - e.x) / frames, vy: (ty - e.y) / frames, vz: -90 / frames, until: s.tick + frames, land: { cells: [[tx, ty]], damage: V(P.breathDamage), fx: 'gregarblast' }, draw: { key: 'gregar', seq: 'fireball', flip: true } });
+      } });
+    }
+    steps.push({ n: V(P.breathWait) + 1, enter: () => setAnim(e, 'breathend') });
+    start('breath', steps);
+  }
+  function doRush() { // 0xE: roars, then charges down his row to the far side; rocks rain on MegaMan
+    const home = [e.x, e.y]; let lit, n, x0;
+    const speed = V(P.rushSpeed);
+    start('rush', [
+      { n: P.rushRoar.value + 1, enter: () => { setAnim(e, 'roar'); shake(s); } },
+      { n: P.rushRoar.value + 1, enter: () => setAnim(e, 'roar2') },
+      { n: P.rushMark.value + 1, enter: () => { lit = region(0x08, e.x, e.y); }, tick: t => { e.highlight = (t >> 2) & 1 ? null : [lit]; } },
+      { n: () => n + 1, enter: () => { e.highlight = null; setAnim(e, 'rush'); x0 = e.drawX; n = Math.max(1, Math.floor(x0 * PX / speed)); },
+        tick: t => { e.drawX = x0 - Math.min(n, t + 1) * speed / PX; e.x = Math.round(e.drawX); e.cells = region(0x1D, e.x, e.y); api.hitPlayerCells(e.cells, V(P.rushDamage)); } },
+      { n: 30 + 1, enter: () => { setAnim(e, 'rushend'); e.drawX = 0; e.x = 0; e.cells = [[0, e.y]]; shake(s);
+        rockRain(s, e, 0xB4, [18, 18, 12, 12][Math.min(v, 3)], [12, 12, 6, 6][Math.min(v, 3)], V(P.rushDamage)); } },
+      { n: P.landHold.value + 1, enter: () => { place(...home); land(); } },
+      { n: P.rushAfter.value + 1, enter: () => setAnim(e, 'idle'), tick: t => { if (t % 10 === 0) shake(s); } }]);
   }
 }
 
 // ======================= Cybeast Falzar =======================
 // Decision 0x81054D8 → 9 move, 0xA Feather Rain, 0xB Gust, 0xC Feather Shot, 0xD Feather Storm, 0xE Drill Dive.
+// He hides all 9 enemy panels and is hit on his own panel only (collision region 1).
 function falzar(e, api) {
-  const P = NAVI_AI.Falzar, s = api.s, p = s.player, v = e.variant, m = e.mem;
-  // He hovers: body in the air, his shadow on the ground (render), with a slow bob.
-  e.hover = true; e.z = (e.state === 'dive' ? 12 : 22) + Math.round(3 * Math.sin(s.tick / 14));
-  const wait = t => { go(e, 'idle', 'idle'); e.think = Math.max(1, t); };
-  const panelsOfMegaMan = () => { const out = []; for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) out.push([x, y]); return out; };
-  const strikeAt = (x, y, mark, dmg) => s.hazards.push({ kind: 'estrike', x, y, hit: s.tick + mark, damage: dmg, elem: 'feather', owner: e.id });
-  switch (e.state) {
-    case 'idle':
-      if (--e.think > 0) return;
-      return decide();
-    case 'move': { // 9: flies to another spot over his area
-      const T = 30;
-      if (e.stateT === 1) {
-        e.from = [e.drawX, e.drawY];
-        const spots = [[3.8, 0.8], [4, 1], [3.8, 1.2], [4.2, 0.8], [4.2, 1.2], [4, 0.8], [4, 1.2]].filter(([x, y]) => Math.abs(x - e.drawX) + Math.abs(y - e.drawY) > 0.2);
-        e.dest = pick(spots, api);
-      }
-      const k = Math.min(1, e.stateT / T), ease = k * k * (3 - 2 * k);
-      e.drawX = e.from[0] + (e.dest[0] - e.from[0]) * ease; e.drawY = e.from[1] + (e.dest[1] - e.from[1]) * ease;
-      if (e.stateT >= T) wait(P.moveWait.value + 20);
-      return;
-    }
-    case 'rain': { // 0xA: feathers on lit panels, the first on MegaMan
-      const mark = pv(P.rainMark, v), gap = P.rainGap.value, n = pv(P.rainCount, v);
-      const t = e.stateT - 10;
-      if (t === 0) setAnim(e, 'wings');
-      if (t >= 0 && t % gap === 0 && t / gap < n) { const [x, y] = t === 0 ? [p.x, p.y] : pick(panelsOfMegaMan(), api); strikeAt(x, y, mark, pv(P.rainDamage, v)); }
-      if (t >= gap * (n - 1) + mark + 12) wait(pv(P.rainWait, v));
-      return;
-    }
-    case 'gust': { // 0xB: MegaMan's row lit, then a wing gust down it
-      const mark = P.gustMark.value;
-      if (e.stateT === 1) { e.cellsHit = [[0, p.y], [1, p.y], [2, p.y]]; e.highlight = [e.cellsHit]; }
-      if (e.stateT === mark) {
-        e.highlight = null; setAnim(e, 'attack'); s.effects.push({ kind: 'shake', t: 0 });
-        api.hitPlayerCells(e.cellsHit, pv(P.gustDamage, v));
-        for (const [x, y] of e.cellsHit) s.effects.push({ kind: 'spark', x, y, t: 0 });
-      }
-      if (e.stateT >= mark + 20) wait(pv(P.gustWait, v));
-      return;
-    }
-    case 'shot': { // 0xC: a whirlwind down MegaMan's row
-      const lead = P.shotLead.value;
-      if (e.stateT === lead) {
-        setAnim(e, 'attack');
-        s.hazards.push({ kind: 'shock', style: 'wind', x0: 2, y: p.y, start: s.tick + 1, step: P.shotStep.value, damage: pv(P.shotDamage, v), owner: e.id });
-      }
-      if (e.stateT >= lead + P.shotStep.value * 3 + 8) wait(pv(P.shotWait, v));
-      return;
-    }
-    case 'storm': { // 0xD: strikes that follow MegaMan
-      const mark = P.stormMark.value, gap = P.stormGap.value, n = pv(P.stormCount, v);
-      if (e.stateT === 1) setAnim(e, 'wings2');
-      const t = e.stateT - 10;
-      if (t >= 0 && t % gap === 0 && t / gap < n) strikeAt(p.x, p.y, mark, pv(P.stormDamage, v));
-      if (t >= gap * (n - 1) + mark + 12) wait(pv(P.stormWait, v));
-      return;
-    }
-    case 'dive': { // 0xE: drill form through MegaMan's row
-      const mark = pv(P.diveMark, v);
-      if (e.stateT === 1) { e.cellsHit = [[0, p.y], [1, p.y], [2, p.y]]; e.highlight = [e.cellsHit]; e.from = [e.drawX, e.drawY]; }
-      if (e.stateT <= mark) { const k = e.stateT / mark; e.drawX = e.from[0]; e.drawY = e.from[1] + (p.y - e.from[1]) * k; }
-      if (e.stateT > mark && e.stateT <= mark + 20) e.drawX = e.from[0] - (e.stateT - mark) * 0.3;
-      if (e.stateT === mark + 6) {
-        e.highlight = null; s.effects.push({ kind: 'shake', t: 0 });
-        api.hitPlayerCells(e.cellsHit, pv(P.diveDamage, v));
-        for (const [x, y] of e.cellsHit) s.effects.push({ kind: 'spark', x, y, t: 0 });
-      }
-      if (e.stateT === mark + 30) { e.drawX = 4; e.drawY = 1; setAnim(e, 'appear'); }
-      if (e.stateT >= mark + 44) wait(pv(P.diveWait, v));
-      return;
-    }
+  const P = NAVI_AI.Falzar, s = api.s, p = s.player, v = e.variant, m = e.mem, V = q => pv(q, v);
+  const place = (x, y) => { e.x = x; e.y = y; e.drawX = x; e.drawY = y; e.cells = [[x, y]]; };
+  if (!e.ready) {
+    e.ready = true; e.hover = true; place(e.x, e.y);
+    for (let y = 0; y < 3; y++) for (let x = 3; x < 6; x++) if (s.panels?.[y]?.[x]) s.panels[y][x].hidden = true; // object_hidePanel
   }
+  e.z = e.lift || 0; // the game's Z: 0 at rest (his sprite hangs 61 px below its origin), 64 in Rain / Storm
+
+  function start(state, steps) { e.state = state; e.stateT = 0; script(e, steps); }
+  const W = P.warp.value + 1;
+  const warp = (to, lift = 0) => [ // vanish 0x15, appear 0x16 (4 frames each)
+    { n: W, enter: () => { setAnim(e, 'vanish'); e.cells = []; } },
+    { n: W, enter: () => { place(...to()); e.lift = lift; setAnim(e, 'appear'); } }];
+  const back = home => ({ n: W, enter: () => { place(...home); e.lift = 0; setAnim(e, 'appear'); } });
+  const done = wait => ({ n: wait + 1, enter: () => setAnim(e, 'idle') });
+  if (e.script) { if (runScript(e)) { setAnim(e, 'idle'); e.state = 'idle'; e.think = 1; } return; }
+  if (--e.think > 0) return;
+  decide();
 
   function decide() {
-    if (m.c4 < 2) { m.c4++; return go(e, 'move', 'idle'); }
+    if (m.c4 < 2) { m.c4++; return doMove(); }
     m.c4 = 0;
-    if (m.c5 < 2) { m.c5++; return rnd16(api) < 6 ? go(e, 'shot', 'crouch') : go(e, 'gust', 'crouch'); }
+    if (m.c5 < 2) { m.c5++; return rnd16(api) < 6 ? doShot() : doGust(); }
     m.c5 = 0;
-    if (m.c6 < 2) { m.c6++; return go(e, 'rain', 'crouch'); }
+    if (m.c6 < 2) { m.c6++; return doRain(); }
     m.c6 = 0;
-    if (e.hp >= e.maxHp / 2) return go(e, 'storm', 'crouch');
+    if (e.hp >= e.maxHp / 2) return doStorm();
     const was = m.c7; m.c7 = was ? 0 : 1;
-    return was ? go(e, 'dive', 'drill') : go(e, 'storm', 'crouch');
+    return was ? doDive() : doStorm();
+  }
+  function doMove() { // 9: a random panel of his columns outside his row
+    const spots = () => pick([3, 4, 5].flatMap(x => [0, 1, 2].filter(y => y !== e.y).map(y => [x, y])), api) || [e.x, e.y];
+    start('move', [{ n: P.moveCrouch.value + 1, enter: () => setAnim(e, 'crouch') }, ...warp(spots), done(1)]);
+  }
+  function doRain() { // 0xA: from the middle at Z 64, feathers fall one after another on lit panels
+    const home = [e.x, e.y], n = V(P.rainCount); let target = null;
+    const steps = [{ n: P.moveCrouch.value + 1, enter: () => setAnim(e, 'crouch') }, ...warp(() => [4, 1], 64),
+      { n: P.charge.value + 1, enter: () => setAnim(e, 'flap') }];
+    for (let i = 0; i < n; i++) steps.push({ n: P.rainMark.value + 1, enter: () => {
+      if (i === 0) setAnim(e, 'cast');
+      const here = [p.x, p.y], same = target && target[0] === here[0] && target[1] === here[1];
+      target = same ? pick(playerPanels(s).filter(([x, y]) => x !== here[0] || y !== here[1]), api) || here : here; // 0x81064F4
+    }, tick: t => {
+      e.highlight = (t >> 2) & 1 ? null : [[target]];
+      if (t === P.rainMark.value) { e.highlight = null; const f = P.rainFall.value; bx(s, e, { x: target[0] + f * 12 / PX, y: target[1], z: 192, vx: -12 / PX, vz: -12, until: s.tick + f, land: { cells: [target], damage: V(P.rainDamage) }, draw: { key: 'falzarfeather', seq: 'fall', flip: true } }); } // t3 0xBC
+    } });
+    steps.push(back(home), done(V(P.rainWait)));
+    start('rain', steps);
+  }
+  function doGust() { // 0xB: to the front of MegaMan's row, a gust down it
+    let lit;
+    const spot = () => { for (let x = 3; x <= 5; x++) if (!api.s.enemies.some(o => o !== e && o.hp > 0 && o.x === x && o.y === p.y)) return [x, p.y]; return [e.x, e.y]; }; // 0x8106460
+    start('gust', [{ n: P.charge.value + 1, enter: () => setAnim(e, 'flap') }, ...warp(spot),
+      { n: P.gustMark.value + 1, enter: () => { lit = region(0x28, e.x - 1, e.y); }, tick: t => { e.highlight = (t >> 2) & 1 ? null : [lit]; } },
+      { n: P.gustHold.value + 1, enter: () => {
+        e.highlight = null; setAnim(e, 'attack'); e.counterT = 6;
+        const x = e.x - 1, y = e.y, d = V(P.gustDamage);
+        bx(s, e, { x, y, cells: [], hold: 'gust', fade: 4, until: s.tick + P.gustHold.value, draw: { key: 'falzargust', seq: 'gust', dx: -40, flip: true } });
+        bx(s, e, { x, y, cells: [[x, y]].filter(inField), damage: d, until: s.tick + 0x2D });           // byte_80D56D0
+        bx(s, e, { x, y, cells: [[x - 1, y]].filter(inField), damage: d, until: s.tick + 0xF });
+        bx(s, e, { x, y, cells: [[x - 2, y - 1], [x - 2, y], [x - 2, y + 1]].filter(inField), damage: d, until: s.tick + 0xF }); // region 4
+      }, tick: t => { if (t % 10 === 0) shake(s); } },
+      done(V(P.gustWait))]);
+  }
+  function doShot() { // 0xC: from the middle, a feather wall in front, 8 shots down MegaMan's row
+    const gap = P.shotGap.value, n = P.shotCount.value, steps = [{ n: P.charge.value + 1, enter: () => setAnim(e, 'flap') }, ...warp(() => [4, 1])];
+    steps.push({ n: gap + 1, enter: () => { setAnim(e, 'attack'); for (const y of [0, 1, 2]) bx(s, e, { x: e.x - 1, y, cells: [], until: s.tick + gap * n, draw: { key: 'falzar', seq: 'wall', flip: true } }); } });
+    for (let i = 0; i < n; i++) steps.push({ n: i < n - 1 ? gap : 1, enter: () => {
+      const y = p.y, sp = P.shotSpeed.value / PX;
+      bx(s, e, { x: e.x - 1, y, vx: -sp, until: s.tick + Math.ceil((e.x + 1) / sp), moving: true, once: true, damage: V(P.shotDamage), draw: { key: 'falzar', seq: 'shot', flip: true } }); // t3 0xBF
+    } });
+    steps.push(done(V(P.shotWait)));
+    start('shot', steps);
+  }
+  function doStorm() { // 0xD: from (4,2) at Z 64, quick strikes on MegaMan's two back columns
+    const home = [e.x, e.y], n = V(P.stormCount); let lit;
+    const steps = [{ n: P.stormReady.value + 1, enter: () => setAnim(e, 'flap') }, ...warp(() => [3, 1], 64),
+      { n: P.stormMark.value + 1, enter: () => { lit = region(0x11, 1, 1); }, tick: t => { e.highlight = (t >> 2) & 1 ? null : [lit]; } }];
+    let last = null;
+    for (let i = 0; i < n; i++) steps.push({ n: P.stormGap.value + 1, enter: () => {
+      e.highlight = null; setAnim(e, i & 1 ? 'strike1' : 'strike2'); shake(s);
+      const back2 = [[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2]];
+      const t = i === 0 && p.x <= 1 ? [p.x, p.y] : pick(back2.filter(c => !last || c[0] !== last[0] || c[1] !== last[1]), api); // 0x81065A8
+      last = t;
+      const f = P.stormFall.value;
+      bx(s, e, { x: t[0] + f * 8 / PX, y: t[1], z: 48 + P.stormGap.value * 8, vx: -8 / PX, vz: -8, until: s.tick + P.stormGap.value + 1 + f, land: { cells: [t], damage: V(P.stormDamage) }, draw: { key: 'falzar', seq: 'pierce', flip: true } }); // t3 0xBD
+    } });
+    steps.push(back(home), done(V(P.stormWait)));
+    start('storm', steps);
+  }
+  function doDive() { // 0xE: two drill passes across the field, each over two rows
+    const home = [e.x, e.y]; let y0, lit, x0, n;
+    const pass = k => [
+      { n: V(P.diveMark) + 1, enter: () => {
+        if (k === 0) { const r = p.y + 1; y0 = r <= 1 ? 2 : r >= 3 ? 3 : 2 + (api.rng() < 0.5 ? 0 : 1); } else y0 = y0 === 2 ? 3 : 2; // tables 0x8106764 / 0x8106770 (game rows)
+        place(k === 0 ? 6 : -1, y0 - 1); e.cells = []; e.hidden = true; lit = region(0x23, 0, y0 - 1, 1);
+      }, tick: t => { e.highlight = (t >> 2) & 1 ? null : [lit]; } },
+      { n: () => n + 1, enter: () => {
+        e.highlight = null; e.hidden = false; e.drill = true; setAnim(e, 'drill'); e.faceBack = k === 1;
+        x0 = e.drawX; n = Math.floor(7 * PX / P.diveSpeed.value);
+      }, tick: t => {
+        e.drawX = x0 + (k === 0 ? -1 : 1) * Math.min(n, t + 1) * P.diveSpeed.value / PX; e.x = Math.round(e.drawX);
+        e.cells = inField([e.x, e.y]) ? [[e.x, e.y]] : [];
+        api.hitPlayerCells([[e.x, e.y], [e.x, e.y - 1]].filter(inField), V(P.diveDamage)); // region 0x18
+      } }];
+    start('dive', [{ n: P.charge.value + 1, enter: () => setAnim(e, 'flap') },
+      { n: W, enter: () => { setAnim(e, 'vanish'); e.cells = []; } },
+      { n: P.diveGone.value + 1, enter: () => { e.hidden = true; } },
+      ...pass(0), ...pass(1),
+      { n: P.diveGone.value + 1, enter: () => { e.hidden = true; e.drill = false; e.faceBack = false; e.cells = []; } },
+      { n: W, enter: () => { e.hidden = false; place(...home); setAnim(e, 'appear'); } },
+      done(V(P.diveWait))]);
   }
 }
 

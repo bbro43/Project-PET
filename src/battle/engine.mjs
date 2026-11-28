@@ -2033,6 +2033,39 @@ function stepHazards(s) {
       s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 });
       return false;
     }
+    if (h.kind === 'bx') { // a Cybeast attack object (navis.mjs bx): fixed or moving cells, ends with its owner's action or its timer
+      const o = s.enemies.find(e => e.id === h.owner);
+      if (!o || o.hp <= 0) return false;
+      if (h.hold && o.state !== h.hold && !h.fading) { h.fading = true; h.until = Math.min(h.until, s.tick + (h.fade || 0)); }
+      const t = s.tick - h.start, hurt = c => !h.hitDone && p.state !== 'vanish' && c.some(([x, y]) => p.x === x && p.y === y);
+      if (h.damage) {
+        const cells = h.moving ? [[Math.round(h.x + (h.vx || 0) * t), Math.round(h.y + (h.vy || 0) * t)]] : h.cells || [];
+        if (hurt(cells)) { hitPlayer(s, h.damage, h.opts || {}); if (h.once) h.hitDone = true; }
+      }
+      if (s.tick >= h.until) {
+        if (h.land) {
+          if (hurt(h.land.cells)) hitPlayer(s, h.land.damage, h.land.opts || {});
+          for (const [x, y] of h.land.cells) if (h.land.fx) s.effects.push({ kind: 'bfx', key: h.land.fx, seq: 'burst', x, y, t: 0, life: 17 }); else s.effects.push({ kind: 'spark', x, y, t: 0 });
+          if (h.land.fx) s.effects.push({ kind: 'shake', t: 0, life: 15 });
+        }
+        return false;
+      }
+      return true;
+    }
+    if (h.kind === 'rockrain') { // t4 0x8A: a rock on MegaMan's panel (another panel of his area if he hasn't moved) every gap frames
+      if (s.tick >= h.until || !s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;
+      if (s.tick >= h.next) {
+        h.next = s.tick + h.gap;
+        let c = [p.x, p.y];
+        if (h.last && h.last[0] === c[0] && h.last[1] === c[1]) {
+          const free = [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === 'p' && (x !== c[0] || y !== c[1]));
+          if (free.length) c = free[Math.floor(rng(s) * free.length)];
+        }
+        h.last = c;
+        spawned.push({ kind: 'rock', x: c[0], y: c[1], start: s.tick, lit: s.tick + h.lit, land: s.tick + h.lit + 25, damage: h.damage, owner: h.owner }); // t3 0x80
+      }
+      return true;
+    }
     if (h.kind === 'estrike') { // ElementMan: a lit panel, then an elemental strike on it
       if (s.tick === h.hit && p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage, { element: h.elem, sword: h.sword });
       if (s.tick === h.hit && h.panel) setPanel(s, h.x, h.y, h.panel);

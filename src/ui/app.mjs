@@ -186,7 +186,7 @@ function inputForTick() {
 }
 
 // Development hook: open the app with #debug to inspect or adjust the running battle from the console.
-if (location.hash === '#debug') self.__pet = { state: () => state };
+if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry };
 
 function frame(now) {
   acc = Math.min(acc + now - last, 250); last = now;

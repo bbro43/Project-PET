@@ -893,48 +893,88 @@ test('Bass Shooting Buster: the first shot targets MegaMan\'s panel, 8 shots at 
   assert.equal(shots.size, 8);
 });
 
-test('Gregar: HP from the spawn hook, fills the enemy area and is hit from any row', () => {
+// Force the next Cybeast decision: counters as the decision routine reads them.
+const force = (e, mem) => { Object.assign(e.mem, mem); e.script = null; e.state = 'idle'; e.think = 1; };
+const until = (s, f, n = 3000) => { for (let i = 0; i < n && !f(); i++) step(s, {}); };
+
+test('Gregar: HP from the spawn hook; hit on his panel and the one in front only', () => {
   assert.deepEqual(naviVariants('Gregar').slice(0, 4).map(v => [v.name, v.hp]), [['Gregar', 2500], ['GregarEX', 3000], ['GregarSP', 4000], ['GregarRV', 5000]]);
   const s = start('Gregar'), e = s.enemies[0];
   assert.equal(e.sprite, 'gregar');
-  assert.equal(e.cells.length, 9);
-  for (const y of [0, 2]) { s.player.y = y; const hp = e.hp; step(s, { a: true }); run(s, 12); assert.ok(e.hp < hp, 'buster from row ' + y); }
+  e.think = 1e9; step(s, {});
+  assert.deepEqual(e.cells, [[4, 1], [3, 1]]); // collision region 2
+  s.player.y = 0; let hp = e.hp; step(s, { a: true }); run(s, 40); assert.equal(e.hp, hp, 'buster from the top row misses');
+  s.player.y = 1; hp = e.hp; step(s, { a: true }); run(s, 12); assert.ok(e.hp < hp, 'buster from the middle row hits');
 });
 
-test('Gregar leaps twice, then claw attacks', () => {
+test('Gregar leaps twice (to column 5 or 6, another row), then Claw or Beast Thunder', () => {
   const s = start('Gregar'), e = s.enemies[0]; s.player.invuln = 1e9;
-  const seen = [];
-  for (let i = 0; i < 3000 && seen.length < 3; i++) { const was = e.state; step(s, {}); if (e.state !== was && e.state !== 'idle') seen.push(e.state); }
+  const seen = [], spots = [];
+  for (let i = 0; i < 4000 && seen.length < 3; i++) { const was = e.state, y = e.y; step(s, {}); if (e.state !== was && e.state !== 'idle') { seen.push(e.state); spots.push(y); } if (was === 'leap' && e.state === 'idle') spots.push([e.x, e.y]); }
   assert.deepEqual(seen.slice(0, 2), ['leap', 'leap']);
-  assert.ok(['swipe', 'bite'].includes(seen[2]));
+  assert.ok(['claw', 'thunder'].includes(seen[2]));
+  for (const sp of spots.filter(Array.isArray)) assert.ok([4, 5].includes(sp[0]));
 });
 
-test('Gregar landing sends a shock down MegaMan\'s row', () => {
+test('Gregar\'s landing drops a rock on MegaMan (lit 12 frames, falls 25)', () => {
   const s = start('Gregar'), e = s.enemies[0];
-  s.player.x = 0; s.player.y = 1;
-  for (let i = 0; i < 400 && !s.hazards.some(h => h.kind === 'shock'); i++) step(s, {});
-  assert.equal(e.state, 'leap');
-  const before = s.player.hp;
-  run(s, 20);
-  assert.equal(before - s.player.hp, NAVI_AI.Gregar.jumpDamage.value[0]);
+  s.player.x = 1; s.player.y = 1;
+  until(s, () => s.hazards.some(h => h.kind === 'rock'));
+  const r = s.hazards.find(h => h.kind === 'rock');
+  assert.deepEqual([r.x, r.y], [1, 1]);
+  assert.equal(r.land - r.start, 12 + 25);
+  const hp = s.player.hp; run(s, 37);
+  assert.equal(hp - s.player.hp, NAVI_AI.Gregar.leapDamage.value[0]);
 });
 
-test('Gregar below half HP alternates Beast Breath and Giga Rush', () => {
+test('Gregar Claw: from the middle, 7 panels including MegaMan\'s back corners', () => {
   const s = start('Gregar'), e = s.enemies[0]; s.player.invuln = 1e9;
-  e.hp = 1000; e.mem.c5 = 5; e.mem.c4 = 2; e.think = 1;
-  step(s, {}); assert.equal(e.state, 'breath');
-  e.mem.c5 = 5; e.mem.c4 = 2; e.state = 'idle'; e.think = 1;
-  step(s, {}); assert.equal(e.state, 'rush');
-  s.player.invuln = 0; s.player.hp = 1000;
-  run(s, NAVI_AI.Gregar.rushMark.value[0] + 2);
-  assert.equal(1000 - s.player.hp, NAVI_AI.Gregar.rushDamage.value[0]);
+  for (let k = 0; k < 50 && e.state !== 'claw'; k++) { force(e, { c4: 2, c5: 0, c6: 0 }); step(s, {}); } // RNG & 15 < 8 → 0xA
+  assert.equal(e.state, 'claw');
+  until(s, () => s.hazards.some(h => h.kind === 'bx'));
+  assert.deepEqual([e.x, e.y], [4, 1]);
+  const cells = s.hazards.filter(h => h.kind === 'bx').flatMap(h => h.cells).map(c => c.join()).sort();
+  assert.deepEqual(cells, ['0,0', '0,1', '0,2', '1,0', '1,1', '1,2', '2,1']);
+  s.player.invuln = 0; s.player.x = 0; s.player.y = 0; const hp = s.player.hp; step(s, {});
+  assert.equal(hp - s.player.hp, NAVI_AI.Gregar.clawDamage.value[0]);
 });
 
-test('Falzar: HP from the spawn hook, fills the enemy area', () => {
+test('Gregar Beast Thunder: a cross from 2 panels ahead that paralyses', () => {
+  const s = start('Gregar'), e = s.enemies[0]; s.player.invuln = 1e9; s.player.x = 0; s.player.y = 2;
+  for (let k = 0; k < 50 && e.state !== 'thunder'; k++) { force(e, { c4: 2, c5: 0, c6: 0 }); step(s, {}); } // RNG & 15 ≥ 8 → 0xB
+  assert.equal(e.state, 'thunder');
+  until(s, () => s.hazards.some(h => h.kind === 'bx'));
+  assert.deepEqual([e.x, e.y], [4, 2]); // landed in MegaMan's row
+  s.player.invuln = 0; const hp = s.player.hp; step(s, {});
+  assert.equal(hp - s.player.hp, NAVI_AI.Gregar.thunderDamage.value[0]);
+  assert.ok(s.player.paralyzed > 0);
+});
+
+test('Gregar Beast Breath: fireballs on MegaMan\'s column, rows 1, 2, 3…', () => {
+  const s = start('Gregar'), e = s.enemies[0]; s.player.invuln = 1e9; s.player.x = 1; s.player.y = 0;
+  force(e, { c4: 2, c5: 0, c6: 3 });
+  step(s, {}); assert.equal(e.state, 'breath');
+  const shots = [];
+  for (let i = 0; i < 200 && shots.length < 3; i++) { step(s, {}); for (const h of s.hazards) if (h.kind === 'bx' && h.land && !shots.includes(h)) shots.push(h); }
+  assert.deepEqual(shots.map(h => h.land.cells[0]), [[1, 0], [1, 1], [1, 2]]);
+});
+
+test('Gregar below half HP alternates the pounce and Giga Rush; the rush hits his row', () => {
+  const s = start('Gregar'), e = s.enemies[0]; s.player.invuln = 1e9;
+  e.hp = 1000; force(e, { c4: 2, c5: 5 }); step(s, {}); assert.equal(e.state, 'pounce');
+  force(e, { c4: 2, c5: 5 }); step(s, {}); assert.equal(e.state, 'rush');
+  s.player.x = 1; s.player.y = e.y; s.player.invuln = 0; s.player.hp = 2000;
+  until(s, () => e.anim === 'rush'); run(s, 20);
+  assert.equal(2000 - s.player.hp, NAVI_AI.Gregar.rushDamage.value[0]);
+});
+
+test('Falzar: HP from the spawn hook, hides his area, hit on his own panel only', () => {
   assert.deepEqual(naviVariants('Falzar').slice(0, 4).map(v => [v.name, v.hp]), [['Falzar', 2000], ['FalzarEX', 2800], ['FalzarSP', 3200], ['FalzarRV', 4000]]);
   const s = start('Falzar'), e = s.enemies[0];
   assert.equal(e.sprite, 'falzar');
-  assert.equal(e.cells.length, 9);
+  e.think = 1e9; step(s, {});
+  assert.deepEqual(e.cells, [[4, 1]]);
+  assert.ok([3, 4, 5].every(x => [0, 1, 2].every(y => s.panels[y][x].hidden)));
 });
 
 test('Falzar moves twice, then Feather Shot or Gust; every third round Feather Rain', () => {
@@ -949,20 +989,22 @@ test('Falzar moves twice, then Feather Shot or Gust; every third round Feather R
 });
 
 test('Falzar Feather Rain: the first feather lands on MegaMan for rain damage', () => {
-  const { s } = findState('Falzar', 0, 'rain', s => { s.player.invuln = 1e9; });
+  const s = start('Falzar'), e = s.enemies[0]; s.player.invuln = 1e9; s.player.x = 1; s.player.y = 1;
+  force(e, { c4: 2, c5: 2, c6: 0 }); step(s, {}); assert.equal(e.state, 'rain');
+  until(s, () => s.hazards.some(h => h.kind === 'bx' && h.land));
+  const f = s.hazards.find(h => h.kind === 'bx' && h.land);
+  assert.deepEqual(f.land.cells, [[1, 1]]);
   s.player.invuln = 0; s.player.hp = 1000;
-  run(s, 10 + NAVI_AI.Falzar.rainMark.value[0] + 1);
+  run(s, f.until - s.tick + 1);
   assert.equal(1000 - s.player.hp, NAVI_AI.Falzar.rainDamage.value[0]);
 });
 
-test('Falzar below half HP alternates Feather Storm and Drill Dive', () => {
+test('Falzar below half HP alternates Feather Storm and Drill Dive; the drill crosses MegaMan\'s row', () => {
   const s = start('Falzar'), e = s.enemies[0]; s.player.invuln = 1e9;
-  e.hp = 900; Object.assign(e.mem, { c4: 2, c5: 2, c6: 2 }); e.think = 1;
-  step(s, {}); assert.equal(e.state, 'storm');
-  Object.assign(e.mem, { c4: 2, c5: 2, c6: 2 }); e.state = 'idle'; e.think = 1;
-  step(s, {}); assert.equal(e.state, 'dive');
-  s.player.invuln = 0; s.player.hp = 1000;
-  run(s, NAVI_AI.Falzar.diveMark.value[0] + 8);
+  e.hp = 900; force(e, { c4: 2, c5: 2, c6: 2 }); step(s, {}); assert.equal(e.state, 'storm');
+  force(e, { c4: 2, c5: 2, c6: 2 }); step(s, {}); assert.equal(e.state, 'dive');
+  s.player.x = 1; s.player.y = 1; s.player.invuln = 0; s.player.hp = 1000;
+  until(s, () => e.anim === 'drill'); run(s, 30);
   assert.equal(1000 - s.player.hp, NAVI_AI.Falzar.diveDamage.value[0]);
 });
 
