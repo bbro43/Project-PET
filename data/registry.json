@@ -5607,6 +5607,64 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "rollchip": {
+   "label": "Roll (Navi chip, t1 0x2C sub_80C07DC): sprite 0x0C/0x50, palette 1 for Roll3",
+   "sources": {
+    "bn6f": {
+     "offset": "338170",
+     "compression": "lz77",
+     "bytes": 3496,
+     "sha256": "c9835ed28ee125fbc1ecf195de5612703f993bc546c776b32d7741e0686b2f80",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3376E8",
+     "compression": "lz77",
+     "bytes": 3496,
+     "sha256": "c9835ed28ee125fbc1ecf195de5612703f993bc546c776b32d7741e0686b2f80",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "jump": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "attack": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "elecchipbolt": {
+   "label": "ElecMan chip's bolt (t3 0x64 sub_80D0DAC): sprite 0x14/0x14",
+   "sources": {
+    "bn6f": {
+     "offset": "3B440C",
+     "compression": "none",
+     "bytes": 1752,
+     "sha256": "5694e499500561d8412281ffa0e52ec87fbb2d04e1af09ced0ffd120e91b0738",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3B3984",
+     "compression": "none",
+     "bytes": 1752,
+     "sha256": "5694e499500561d8412281ffa0e52ec87fbb2d04e1af09ced0ffd120e91b0738",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "strike": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

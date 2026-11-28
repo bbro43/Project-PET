@@ -470,6 +470,38 @@ export const CHIP_BEHAVIOUR = {
   // facing an enemy (sub_802D3CA / sub_802D430 / sub_8015CC0), then a chip from byte_802D5E4 row (MaxBaseHP / 100 − 1, 0–9;
   // 3 chips, 6 in the last row) at that chip's power (LifeSrd at VarSwrd's), again and again; then attack 0x59 ends it.
   DarkInvs: { kind: 'darkinvs', freeze: true, hold: 30, ticks: 0x1E0, table: [['Cannon', 'MiniBomb', 'WideSwrd'], ['Cannon', 'EnergBom', 'WideSwrd'], ['HiCannon', 'MegEnBom', 'LongSwrd'], ['TankCan1', 'FireBrn2', 'FireSwrd'], ['M-Cannon', 'TrnArrw2', 'AquaSwrd'], ['TankCan2', 'DolThdr2', 'ElecSwrd'], ['GunDelS2', 'RlngLog2', 'BambSwrd'], ['TankCan3', 'Tornado', 'MoonBld'], ['TankCan3', 'AirHocky', 'LifeSrd'], ['FireBrn3', 'TrnArrw3', 'DolThdr3', 'RlngLog3', 'SuprVulc', 'LifeSrd']], anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the wait while an enemy blocks the panel in front (sub_802D588) is not modelled' },
+  // Navi chips (family 0x1B, sub_80EC350 → sub_80E192C → t4 0x10): time stops (dim, name), MegaMan leaves for 0x1E frames
+  // (sub_80E1854), the Navi object off_802CD5C[subfamily] runs, 0x1E frames more (sub_80E18DA), then undim. SP chips' damage
+  // codes 1001–1018 read byte_8020E54[code − 1001] by the saved deletion time of that SP Navi (sub_8010AE4: BCD time ≤ 10,
+  // 12 … 28 s, else the last); the app keeps no such records, and with none the ROM's own arithmetic gives the first value.
+  // Roll (sub 0 → t1 0x2C, sprite 0x0C/0x50): flickers in on MegaMan's panel (16 frames), 15 more; picks the nearest free
+  // panel facing an enemy ahead (sub_80C0C9A: nearest column, then row); jumps off (animation 2, 5 frames, then up 15 px a
+  // frame to 160), drops onto it, 5 frames, animation 3 for 9, then hits the panel in front 3 times 10 frames apart
+  // (0x4050001); 10 frames, jumps off; 10 frames, MegaMan back, he heals 3 × the damage (sub_80E199A), 0x5A frames. With
+  // no target she only jumps off and heals.
+  Roll: { kind: 'navichip', navi: 'Roll', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Roll2: { kind: 'navichip', navi: 'Roll', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Roll3: { kind: 'navichip', navi: 'Roll', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // ProtoMan (sub 1 → t1 0x3C, sprite 8/0xB): flickers in, 0x1E frames; then column by column from the one ahead, top row
+  // first, every enemy whose front panel stands and is free (or is MegaMan's): vanish 3, appear there 3, swing (animation 5)
+  // 0x14 frames with a WideSword cut 10 frames in (0x705FF04: the enemy's column, rows ±1); the scan goes on from there.
+  // Then animation 4 for 5 frames and gone (sub_80C2804 … sub_80C29FC).
+  ProtoMan: { kind: 'navichip', navi: 'ProtoMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ProtoMnEX: { kind: 'navichip', navi: 'ProtoMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ProtoMnSP: { kind: 'navichip', navi: 'ProtoMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // HeatMan (sub 2 → t1 0x7, sprite 8/1): appears (animation 3, 5 frames) on MegaMan's panel; if it stands: 0x1E frames,
+  // aim (0xF) 10, fire (0x15): floor flames t3 0x26 (sub_80B9240 → sub_80C8DE0, burn 0x1E) on the standing panels of a cone
+  // ahead: 1 panel, then rows ±1 two ahead, then rows ±2 three ahead; animation 0x10 after 8; 0x3C in all; vanish 4.
+  HeatMan: { kind: 'navichip', navi: 'HeatMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  HeatManEX: { kind: 'navichip', navi: 'HeatMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  HeatManSP: { kind: 'navichip', navi: 'HeatMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // ElecMan (sub 3 → t1 0x8, sprite 8/2): appears 3 frames, 0x1E, charge (0x12) 0xD; animation 0x13 and a bolt t3 0x64 on
+  // every panel holding an enemy in the 5×5 round him (panel list 0x26, sub_80B9458(0)); 0x3C later one on every panel
+  // holding a neutral obstacle (flag 0x800000, (1)); 0x78 in all, vanish 3. A bolt flashes its panel 0x14 frames, then
+  // strikes (region 1); on an obstacle it also shocks the 8 panels round it with status 0x12 (sub_80D0F32, 0xA050301).
+  ElecMan: { kind: 'navichip', navi: 'ElecMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the app\'s cubes are its only neutral obstacles' },
+  ElecManEX: { kind: 'navichip', navi: 'ElecMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ElecManSP: { kind: 'navichip', navi: 'ElecMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Snake: { kind: 'snake', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   // GrabBnsh / GrabRvng (sub 15 → t4 0x22, sub_80E2D08): every panel of MegaMan's the enemy holds (sub_800D618: original
   // alliance ≠ current, original = his) gets effect 0x3B and goes back soon (object_setPanelAllianceTimerShort); then, after

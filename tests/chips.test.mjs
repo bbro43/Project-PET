@@ -581,3 +581,27 @@ test('DarkInvs: MegaMan cannot be hurt and attacks on his own for 480 frames', (
   for (let i = 0; i < 120; i++) step(s, {});
   assert.equal(s.player.dark, null);
 });
+
+test('Roll: drops in front of the nearest enemy, hits it 3 times, then MegaMan heals 3 × the damage', () => {
+  const s = after('Roll', 0, s => { s.enemies = s.enemies.filter(e => e.x === 4 && e.y === 1); s.player.hp = 30; });
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[4, 1, 60]]); assert.equal(s.player.hp, 90); assert.ok(!s.player.away);
+});
+
+test('ProtoMan: a WideSword cut in front of every enemy he can reach; SP uses the SP damage table', () => {
+  const s = after('ProtoMan', 0, s => { s.enemies = s.enemies.filter(e => (e.x === 4 && e.y === 1) || (e.x === 5 && e.y === 2)); });
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[4, 1, 150], [5, 2, 150]]);
+  const t = after('ProtoMnSP', 0, s => { s.enemies = s.enemies.filter(e => e.x === 3 && e.y === 1); }); while (t.timestop) step(t, {});
+  assert.deepEqual(hurt(t), [[3, 1, 290]]);
+});
+
+test('HeatMan: a cone of floor flames ahead (1, 3, 5 panels)', () => {
+  const s = after('HeatMan', 0); while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 100], [3, 1, 100], [3, 2, 100], [4, 0, 100], [4, 1, 100], [4, 2, 100]]);
+});
+
+test('ElecMan: bolts on the enemies within 2 columns and rows of MegaMan', () => {
+  const s = after('ElecMan', 0); while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 120], [3, 1, 120], [3, 2, 120]]);
+});

@@ -476,7 +476,7 @@ function useChip(s, chip) {
     p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, 'idle');
     s.effects.push({ kind: 'capsule', x: p.x, y: p.y, t: 0, life: 16 }); return;
   }
-  let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage)) + (chip.bonus || 0); // 1021: NumbrBl, sub_8010BF0 = HP mod 100
+  let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
   const mood = emotionOf(s);
   if ((data.flags & 2) && damage > 0 && (mood === 'synchro' || mood === 'angry')) { // Full Synchro / Angry: double damage, then it's used up (sub_8012A38)
     damage *= 2; s.events.push({ type: 'emotionBoost', emotion: mood });
@@ -716,6 +716,111 @@ function startSpecial(s, name, def, damage, element) {
   }
   s.timestop = { name, t: 0, start, special: { def, damage, element, cells, order, cursor }, end: start + hold + GRAB.dim.value, beams: [], cells: [] };
 }
+// Navi chips (t4 0x10): MegaMan leaves for 0x1E frames, the Navi's script runs, 0x1E frames, undim.
+const SP_DAMAGE = [[260], [210], [220], [210], [130], [120], [280], [160], [130], [200], [290], [250], [270], [55], [190], [240], [50], [300]]; // byte_8020E54[code − 1001][0] (no saved time)
+function stepNaviChip(s, ts, sp, t) {
+  const k = t - ts.start, p = s.player, A = sp.actor ??= { anim: 'idle', z: 0, visible: false, x: p.x, y: p.y, t: 0 };
+  A.t++;
+  if (k === 0) p.away = true; // sub_80E1332(MegaMan, 1)
+  if (k < 0x1E) return;
+  const j = k - 0x1E, sc = sp.script ??= NAVI_SCRIPTS[sp.def.navi](s, sp, A);
+  const done = sc(j);
+  for (const f of sp.fx || []) f.t++;
+  if (sp.fx) sp.fx = sp.fx.filter(f => f.t < f.life);
+  if (done && !sp.doneAt) { sp.doneAt = t; p.away = false; ts.end = t + 0x1E + GRAB.dim.value; }
+}
+const foesOf = s => s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
+const NAVI_SCRIPTS = {
+  ElecMan(s, sp, A) { // t1 0x8 (sub_80B9340 … sub_80B9408), bolts t3 0x64
+    const p = s.player; A.sprite = 'elecman'; A.x = p.x; A.y = p.y;
+    const B = 3 + 30 + 13, end = B + 0x78 + 3, bolts = [];
+    const near = (x, y) => Math.abs(x - A.x) <= 2 && Math.abs(y - A.y) <= 2; // panel list 0x26
+    const strike = b => {
+      const e = at(s, b.x, b.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true });
+      if (b.obstacle) for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) { const o = at(s, b.x + dx, b.y + dy); if (o && o.owner !== 'player') hitEnemy(s, o, sp.damage, { element: sp.element, chip: true, paralyze: STATUS_FRAMES[0x12] }); }
+      sp.fx.push({ key: 'elecchipbolt', seq: 'strike', x: b.x, y: b.y, t: 0, life: 30 });
+    };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; sp.fx ??= []; }
+      if (j === 3) A.anim = 'idle';
+      if (j === 33) A.anim = 'charge';
+      if (j === B) { A.anim = 'charged'; for (const e of foesOf(s)) if (near(e.x, e.y)) bolts.push({ x: e.x, y: e.y, at: B + 20 }); }
+      if (j === B + 0x3C) for (const o of s.enemies) if (o.hp > 0 && o.kind === 'coil' && o.family === 'Cube' && near(o.x, o.y)) bolts.push({ x: o.x, y: o.y, at: B + 0x3C + 20, obstacle: true });
+      sp.flash = bolts.filter(b => j < b.at).map(b => [b.x, b.y]);
+      for (const b of bolts) if (j === b.at) strike(b);
+      if (j === B + 0x78) A.anim = 'vanish';
+      if (j === end) A.visible = false;
+      return j >= end;
+    };
+  },
+  HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
+    const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
+    const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (!ok) { if (j === 5) A.anim = 'vanish'; if (j === end) A.visible = false; return j >= end; }
+      if (j === 5) A.anim = 'idle';
+      if (j === 5 + 30) A.anim = 'aim';
+      if (j === F) { // sub_80B9240: the cone of floor flames
+        A.anim = 'fire'; sp.fx ??= []; sp.cells = [];
+        const cells = [[1, 0], ...[-1, 0, 1].map(d => [2, d]), ...[-2, -1, 0, 1, 2].map(d => [3, d])].map(([dx, dy]) => [A.x + dx, A.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y));
+        for (const [x, y] of cells) sp.fx.push({ key: 'firepillar', x, y, t: 0, life: 5 + 0x1E + 2, phases: [5, 0x1E, 2] });
+        sp.heatCells = cells;
+      }
+      if (j === F + 5) for (const [x, y] of sp.heatCells) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+      if (j === F + 8) A.anim = 'arm';
+      if (j === F + 60) A.anim = 'vanish';
+      if (j === end) A.visible = false;
+      return j >= end;
+    };
+  },
+  ProtoMan(s, sp, A) { // t1 0x3C (sub_80C2798 … sub_80C29FC)
+    const p = s.player; A.sprite = 'protoman'; A.x = p.x; A.y = p.y;
+    const steps = []; let at0 = 46; // flicker 16 + 0x1E
+    const front = (x, y) => standable(s, x - 1, y) && (!at(s, x - 1, y) || (x - 1 === p.x && y === p.y));
+    for (let x = A.x + 1; x <= 5; x++) for (let y = 0; y < 3; y++) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.kind !== 'coil' && front(x, y)) { steps.push({ x, y, t: at0 }); at0 += 26; } }
+    const end = at0 + 5;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; A.flicker = 16; }
+      if (A.flicker > 0) A.flicker--;
+      for (const st of steps) {
+        if (j === st.t) A.anim = 'vanish';
+        if (j === st.t + 3) { A.x = st.x - 1; A.y = st.y; }
+        if (j === st.t + 6) { A.anim = 'swing'; A.arm = 'swordarm'; }
+        if (j === st.t + 16) for (const dy of [-1, 0, 1]) { const e = at(s, st.x, st.y + dy); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, sword: true }); }
+        if (j === st.t + 26) A.arm = null;
+      }
+      if (j === at0) A.anim = 'vanish';
+      if (j === end) A.visible = false;
+      return j >= end;
+    };
+  },
+  Roll(s, sp, A) { // t1 0x2C (sub_80C0870 … sub_80C0C48)
+    const p = s.player; A.sprite = 'rollchip'; A.pal = s.timestop.name === 'Roll3' ? 1 : 0;
+    let target = null; // sub_80C0C9A: free panels facing an enemy ahead, nearest column then row
+    for (const e of foesOf(s)) { const x = e.x - 1, y = e.y; if (e.x <= p.x) continue; if (x < 0 || (at(s, x, y) && !(x === p.x && y === p.y))) continue; const d = [Math.abs(x - p.x), Math.abs(y - p.y)]; if (!target || d[0] < target.d[0] || (d[0] === target.d[0] && d[1] < target.d[1])) target = { x, y, d }; }
+    const T = target ? { up: 31 + 5, land: 31 + 5 + 11 + 11, hit: 31 + 5 + 22 + 5 + 9, leave: 31 + 5 + 22 + 5 + 9 + 30 + 10 } : { leave: 31 };
+    const heal = T.leave + 5 + 11 + 10, end = heal + 0x5A;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; A.x = p.x; A.y = p.y; A.flicker = 16; }
+      if (A.flicker > 0) A.flicker--;
+      if (target) {
+        if (j === 31) A.anim = 'jump';
+        if (j > T.up && j <= T.up + 11) A.z = Math.min(160, (j - T.up) * 15);
+        if (j === T.up + 11) { A.x = target.x; A.y = target.y; }
+        if (j > T.up + 11 && j <= T.land) A.z = Math.max(0, 165 - (j - T.up - 11) * 15);
+        if (j === T.land + 5) A.anim = 'attack';
+        for (const h of [T.hit, T.hit + 10, T.hit + 20]) if (j === h) { const e = at(s, A.x + 1, A.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+        if (j === T.hit + 30) A.anim = 'idle';
+      }
+      if (j === T.leave) A.anim = 'jump';
+      if (j > T.leave + 5 && j <= T.leave + 16) A.z = (j - T.leave - 5) * 15;
+      if (j === T.leave + 16) A.visible = false;
+      if (j === heal) { s.player.away = false; const h = 3 * sp.damage; p.hp = Math.min(p.maxHp, p.hp + h); s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); } // sub_80CE224
+      return j >= end;
+    };
+  },
+};
 function applySpecial(s, sp) {
   const p = s.player, def = sp.def;
   if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; }
@@ -786,6 +891,7 @@ function stepTimestop(s, input = {}) {
     const sp = ts.special;
     if (sp.def.kind === 'panels') { if (t === ts.start + sp.def.hold) applySpecial(s, sp); }
     else if (sp.def.kind === 'snake') stepSnakes(s, ts, sp, t);
+    else if (sp.def.kind === 'navichip') stepNaviChip(s, ts, sp, t);
     else if (sp.def.kind === 'metrknuk' && t >= ts.start) { // t4 0x76: a fist every 7 frames, each lands 7 later
       const k = t - ts.start; sp.fists ??= []; sp.done ??= 0;
       if (k % sp.def.every === 0 && sp.done < sp.def.punches) {

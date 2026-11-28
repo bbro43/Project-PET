@@ -498,7 +498,7 @@ export function render(g, s, bank) {
   }
   const draw = [];
   const p = s.player;
-  if (p.hp > 0 && !((p.invuln > 0 || p.invis > 0) && p.state !== 'flinch' && (s.tick >> 1) & 1)) { // invisible (colour bug) flashes like invincibility
+  if (p.hp > 0 && !p.away && !((p.invuln > 0 || p.invis > 0) && p.state !== 'flinch' && (s.tick >> 1) & 1)) { // invisible (colour bug) flashes like invincibility
     const [ax, ay] = anchor(p.drawX ?? p.x, p.drawY ?? p.y);
     draw.push({ y: p.y, fn: () => {
       // Vulcan: raise (animation 0xA), then animation 0xD again for every shot (0x80EBF6E)
@@ -817,6 +817,9 @@ export function render(g, s, bank) {
     else     if (sp?.cursor && ts.t >= ts.start && sp.cursor.fireAt === undefined && !((ts.t - ts.start) & 4)) // BurnSqr / Magnum cursor: highlighted panels (highlightPanelIfSomeCondition_8109660, Timer2 & 4)
       for (const [x, y] of cursorCells(sp.cursor, sp.def.cursor)) if (x >= 0 && x <= 5 && y >= 0 && y <= 2) { g.fillStyle = 'rgba(255,240,80,.85)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
     if (sp?.def.kind === 'metrknuk') for (const f of sp.fists || []) { const k = ts.t - f.born, [ax, ay] = anchor(f.x, f.y); let dx = 0, dz = 0; if (k < 7) { let z = 0x78, vz = 14; for (let i = 0; i < k; i++) { vz += 0xD200 / 0x10000; z -= vz; } dz = Math.max(0, z); dx = 0x86 - 17.5 * k; } sprite(g, bank, 'justconefx', 'fall', k, ax - Math.max(0, dx), ay - 16 - dz, (g, x, y) => { g.fillStyle = '#a08060'; g.fillRect(x - 10, y - 20, 20, 20); }, 0, false); } // MetrKnuk fists (t3 0xB4, sprite 0x0C/0x62)
+    if (sp?.def.kind === 'navichip' && (ts.t >> 3) & 1) for (const [x, y] of sp.flash || []) { g.fillStyle = 'rgba(255,255,160,.6)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } // object_highlightPanel, every other 8 frames
+    if (sp?.def.kind === 'navichip') for (const f of sp.fx || []) { const [ax, ay] = anchor(f.x, f.y); const [r, b] = f.phases || [0, 1e9], seq = f.phases ? (f.t < r ? 'rise' : f.t < r + b ? 'burn' : 'fall') : f.seq, ft = f.phases ? (f.t < r ? f.t : f.t < r + b ? f.t - r : f.t - r - b) : f.t; sprite(g, bank, f.key, seq, ft, ax, ay - (f.z || 0), (g, x, y) => { g.fillStyle = '#ff8020'; g.fillRect(x - 6, y - 20, 12, 20); }, f.pal || 0, !!f.flip); } // effects a Navi chip spawns (run inside the freeze)
+    if (sp?.def.kind === 'navichip' && sp.actor?.visible && !(sp.actor.flicker > 0 && sp.actor.flicker & 1)) { const A = sp.actor, [ax, ay] = anchor(A.x, A.y); sprite(g, bank, A.sprite, A.anim, A.t, ax, ay - A.z, (g, x, y) => { g.fillStyle = '#f0a0c0'; g.fillRect(x - 8, y - 30, 16, 30); }, A.pal || 0, false); if (A.arm) sprite(g, bank, A.arm, 'arm', A.t, ax, ay - A.z, () => {}, 0, false); } // Navi chip actor (and what it holds: t1 0x5)
     if (sp?.def.kind === 'curse' && ts.t >= ts.start && ts.t < ts.start + 0x3C) for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil') { const [ax, ay] = anchor(e.x, e.y); g.strokeStyle = (ts.t >> 2) & 1 ? '#ff60c0' : '#a020a0'; g.lineWidth = 2; g.beginPath(); g.arc(ax, ay - 20, 10, 0, 7); g.moveTo(ax - 7, ay - 27); g.lineTo(ax + 7, ay - 13); g.stroke(); } // VDoll's marks: the game's graphic (0x86E55FC) is not decoded yet, so an app-drawn mark
     if (sp?.def.kind === 'meteors' && sp.order.length) for (let k = 0; k < 30; k++) { // meteors (sprite 0x0C/0x31): 0x1E up high, then 0x10 frames down from behind
       const f = ts.t - ts.start - 2 - 10 * k - 30; if (f < 0 || f >= 16) continue;
