@@ -502,6 +502,52 @@ export const CHIP_BEHAVIOUR = {
   ElecMan: { kind: 'navichip', navi: 'ElecMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the app\'s cubes are its only neutral obstacles' },
   ElecManEX: { kind: 'navichip', navi: 'ElecMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   ElecManSP: { kind: 'navichip', navi: 'ElecMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // SlashMan (sub 4 → t1 0xD, sprite 8/3): appears 3, 10; from MegaMan's front column back toward himself, each column with
+  // free panels of MegaMan's gets a kunai t3 0x62 (Param1 1, sprite 0x10/0x39) on each of them, 0xF frames apart
+  // (sub_80BA1D6, sub_80BA238), animation 0x14 meanwhile; a kunai hovers 0x28, is armed 0xF (region 1 on its panel; pressing
+  // B then makes it home: sub_80D0A80), then flies 12 px a frame forward, or toward the first enemy found in rows 0, −1, +1,
+  // −2, +2 ahead (sub_80D09BE), gone at its first hit. 0x3C frames later SlashMan warps (0x10) before the first enemy ahead
+  // whose front panel is free (sub_80BA294) and cuts (animation 0x10, 0x700FF04: that column, rows ±1) for 0x1E; vanish 3.
+  SlashMan: { kind: 'navichip', navi: 'SlashMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  SlashMnEX: { kind: 'navichip', navi: 'SlashMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  SlashMnSP: { kind: 'navichip', navi: 'SlashMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // EraseMan (sub 5 → t1 0x15 sub_80BB608, sprite 8/4): appears 3, waits 0x1E, then aims up to 0x168 frames: a line of
+  // markers (t4 0x62, sprite 0x10/0x50, Param1 frames) from the panel ahead, turning every Param1 frames (20/16/12) through
+  // byte_80BB88C by row (top: straight, down; middle: up, straight, down, straight; bottom: up, straight) with the
+  // directions of byte_80BB860; B (AIData +0x2C bit 0) or the time running out fires: animation 0x11 for 10, then 0x12 and a
+  // beam piece t3 0xC3 (sprite 0x10/0x51) on every panel of the line for 0x3C, each hitting once with paralysis (status
+  // 0x10), then vanish 3.
+  // ChargeMan (sub 6 → t1 0x16 sub_80BB914, sprite 8/5): appears 3; cars t3 0xAC (sprite 0x10/0x54) on up to 5 free
+  // solid panels behind him (sub_80BBB38); 0x3C later (animation 0xF from 0x1E left) he and the cars run forward at
+  // 4 px a frame for |7 − x| × 10 frames, each hitting every panel it enters (0x6050A01, sub_80BBB18 / sub_80DB078); a
+  // panel that is not solid stops him (vanish 3) or breaks a car (effect 0x12).
+  // SpoutMan (sub 7 → t1 0xB sub_80B9518, sprite 8/0xB): appears 6, waits 0x1E; on columns 1–2 he winds up (animation
+  // 0xF, 0x10 after 9) for 0x42 and sprays (0x15) the hose t3 0x17 for 0x5A: Param3 = the first column ahead holding an
+  // enemy, else the last (sub_80B9776); the tip stops at the first occupied panel of his row or at that column
+  // (sub_80C6F08); the panels between and the tip ±1 row are hit every 0x1E (3 hits), then vanish 8. Further forward
+  // he throws a water bomb instead (t3 0x22, sub_80C86B0): not modelled, the hose is used.
+  // TomahawkMan (sub 8 → t1 0x7 sub_80B97C0, sprite 8/7): appears 3, waits 0x1E, winds up (animation 0xF) 0x1E, swings
+  // (0x10) for 0x3C: 5 frames in, region 0x700FF11 on the panel ahead (shape 0x11: that column and the next, rows ±1),
+  // effect 0x33 there (sprite 0x0C/0x15) and a 0x1E shake; vanish 3.
+  // TenguMan (sub 9 → t1 0x9 sub_80B9C14, sprite 8/8): appears 3, waits 0x1E, vanishes (animation 4, 0x17); then dashes
+  // from game panel (0, 3) at 5 px a frame gaining 0xA000 a frame for 0x28 (animation 0x13), and from (2, 0) diagonally down
+  // at 12 px across and 0x73333 down for 16 (animation 0x14); each panel he enters gets region 4 (his column, rows ±1),
+  // so the first dash sweeps the bottom two rows and the second the diagonal.
+  TenguMan: { kind: 'navichip', navi: 'TenguMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  TenguMnEX: { kind: 'navichip', navi: 'TenguMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  TenguMnSP: { kind: 'navichip', navi: 'TenguMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  TmhkMan: { kind: 'navichip', navi: 'TomahawkMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  TmhkManEX: { kind: 'navichip', navi: 'TomahawkMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  TmhkManSP: { kind: 'navichip', navi: 'TomahawkMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  SpoutMan: { kind: 'navichip', navi: 'SpoutMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  SpoutMnEX: { kind: 'navichip', navi: 'SpoutMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  SpoutMnSP: { kind: 'navichip', navi: 'SpoutMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ChrgeMan: { kind: 'navichip', navi: 'ChargeMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ChrgeMnEX: { kind: 'navichip', navi: 'ChargeMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ChrgeMnSP: { kind: 'navichip', navi: 'ChargeMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  EraseMan: { kind: 'navichip', navi: 'EraseMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  EraseMnEX: { kind: 'navichip', navi: 'EraseMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  EraseMnSP: { kind: 'navichip', navi: 'EraseMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Snake: { kind: 'snake', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   // GrabBnsh / GrabRvng (sub 15 → t4 0x22, sub_80E2D08): every panel of MegaMan's the enemy holds (sub_800D618: original
   // alliance ≠ current, original = his) gets effect 0x3B and goes back soon (object_setPanelAllianceTimerShort); then, after

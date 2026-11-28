@@ -1348,6 +1348,14 @@
     "nose": {
      "seq": 22,
      "confidence": "visual-candidate"
+    },
+    "chipsweep": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "chipdive": {
+     "seq": 20,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -5661,6 +5669,56 @@
    },
    "sequences": {
     "strike": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "eraseaim": {
+   "label": "EraseMan chip's aim marker (t4 0x62 sub_80E78BC): sprite 0x10/0x50",
+   "sources": {
+    "bn6f": {
+     "offset": "390F44",
+     "compression": "none",
+     "bytes": 128,
+     "sha256": "c3f4c6d0853593850c18dca3da8b49bd4c01e518ac43628d06a923bcd53d35a8",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3904BC",
+     "compression": "none",
+     "bytes": 128,
+     "sha256": "c3f4c6d0853593850c18dca3da8b49bd4c01e518ac43628d06a923bcd53d35a8",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "mark": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "tmhkchopfx": {
+   "label": "TomahawkMan chip's chop (effect 0x33, table 0x80E0398: sprite 0x0C/0x15)",
+   "sources": {
+    "bn6f": {
+     "offset": "311288",
+     "compression": "none",
+     "bytes": 4704,
+     "sha256": "28e1bf0bdf2fa0d5c6ed49d9741f7c87544c070f6d3c38f98d590101b0411186",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "310800",
+     "compression": "none",
+     "bytes": 4704,
+     "sha256": "28e1bf0bdf2fa0d5c6ed49d9741f7c87544c070f6d3c38f98d590101b0411186",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "chop": {
      "seq": 0,
      "confidence": "rom-verified"
     }

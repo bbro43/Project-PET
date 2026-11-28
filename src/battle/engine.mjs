@@ -714,23 +714,178 @@ function startSpecial(s, name, def, damage, element) {
     cursor = def.cursor === 'square' ? { x: 4, y: 0, phase: 0, front: 0 } : def.cursor === 'circgun' ? { x: 5, y: 0, vx: -1, vy: 1, phase: 0, wait: 2, shots: [], left: null, life: 0x168 } : { x: fx, y: 1, phase: 0, front: fx };
     hold = 1e6; // ends when it fires
   }
-  s.timestop = { name, t: 0, start, special: { def, damage, element, cells, order, cursor }, end: start + hold + GRAB.dim.value, beams: [], cells: [] };
+  s.timestop = { name, t: 0, start, special: { name, def, damage, element, cells, order, cursor }, end: start + hold + GRAB.dim.value, beams: [], cells: [] };
 }
 // Navi chips (t4 0x10): MegaMan leaves for 0x1E frames, the Navi's script runs, 0x1E frames, undim.
 const SP_DAMAGE = [[260], [210], [220], [210], [130], [120], [280], [160], [130], [200], [290], [250], [270], [55], [190], [240], [50], [300]]; // byte_8020E54[code − 1001][0] (no saved time)
-function stepNaviChip(s, ts, sp, t) {
+function stepNaviChip(s, ts, sp, t, input = {}) {
+  sp.input = input;
   const k = t - ts.start, p = s.player, A = sp.actor ??= { anim: 'idle', z: 0, visible: false, x: p.x, y: p.y, t: 0 };
   A.t++;
   if (k === 0) p.away = true; // sub_80E1332(MegaMan, 1)
   if (k < 0x1E) return;
   const j = k - 0x1E, sc = sp.script ??= NAVI_SCRIPTS[sp.def.navi](s, sp, A);
   const done = sc(j);
+  if (A.anim !== A.shown) { A.shown = A.anim; A.t = 0; } // each animation plays from its first frame
   for (const f of sp.fx || []) f.t++;
   if (sp.fx) sp.fx = sp.fx.filter(f => f.t < f.life);
   if (done && !sp.doneAt) { sp.doneAt = t; p.away = false; ts.end = t + 0x1E + GRAB.dim.value; }
 }
 const foesOf = s => s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
 const NAVI_SCRIPTS = {
+  SlashMan(s, sp, A) { // t1 0xD (sub_80B9FD8 … sub_80BA186), kunai t3 0x62
+    const p = s.player; A.sprite = 'slashman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const freeMine = (x, y) => sideAt(s, x, y) === 'p' && standable(s, x, y) && !at(s, x, y) && !(x === p.x && y === p.y);
+    let col = 5; while (col >= 0 && col !== A.x && ![0, 1, 2].some(y => freeMine(col, y))) col--; // sub_80BA1D6
+    const cols = []; if (col > A.x) for (let c = col; c > A.x; c--) cols.push(c);
+    const K0 = 13 + 10, kunaiEnd = K0 + 15 * Math.max(0, cols.length - 1), W = cols.length ? kunaiEnd + 0x3C : 13 + 0x3C;
+    let target = null, end = W + 3;
+    const kunais = [], kunaiDmg = CHIP_DATA[sp.name]?.params?.[0] ?? 10; // kunai damage = SlashMan's Param1 (sub_80BA238)
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 3) A.anim = 'idle';
+      if (j === 13 && cols.length) A.anim = 'up'; // animation 0x14
+      cols.forEach((c, i) => { if (j === K0 + 15 * i) for (const y of [0, 1, 2]) if (freeMine(c, y)) { const k = { key: 'kunai', seq: 'spin', x: c, y, fx: c, fy: y, t: 0, life: 1e6, z: 20, born: j, vx: 0, vy: 0 }; kunais.push(k); sp.fx.push(k); } });
+      for (const k of kunais) { // hover 0x28, armed 0xF (B → home), then fly 12 px a frame
+        const a = j - k.born;
+        if (a >= 0x28 && a < 0x28 + 0xF && sp.input.a) k.home = true;
+        if (a === 0x28 + 0xF) { k.seq = 'fly'; k.vx = 12 / 40; if (k.home) for (const dy of [0, -1, 1, -2, 2]) { const e = foesOf(s).filter(e => e.y === k.y + dy && e.x > k.x).sort((a, b) => a.x - b.x)[0]; if (e) { k.vy = dy * (12 / 40) / (e.x - k.x); break; } } }
+        if (a >= 0x28 && !k.gone) {
+          if (a > 0x28 + 0xF) { k.fx += k.vx; k.fy += k.vy; k.x = Math.round(k.fx); k.y = Math.round(k.fy); }
+          if (k.x > 5 || k.y < 0 || k.y > 2) { k.gone = true; k.life = 0; continue; }
+          const e = at(s, k.x, k.y); if (e && e.owner !== 'player') { hitEnemy(s, e, kunaiDmg, { element: sp.element, chip: true }); k.gone = true; k.life = 0; }
+        }
+      }
+      if (j === W) { // sub_80BA294: before the first enemy ahead, if that panel is free
+        for (let x = A.x + 1; x <= 5 && !target; x++) { const e = foesOf(s).filter(e => e.x === x).sort((a, b) => a.y - b.y)[0]; if (e) { if (standable(s, x - 1, e.y) && (!at(s, x - 1, e.y) || (x - 1 === A.x && e.y === A.y))) target = { x: x - 1, y: e.y }; break; } }
+        if (target) { end = W + 16 + 0x1E + 3; A.anim = 'vanish'; }
+      }
+      if (target) {
+        if (j === W + 3) { A.x = target.x; A.y = target.y; A.anim = 'appear'; }
+        if (j === W + 16) { A.anim = 'down'; sp.fx.push({ key: 'clawfx', seq: 'down', x: A.x + 1, y: A.y, t: 0, life: 0x1E }); for (const dy of [-1, 0, 1]) { const e = at(s, A.x + 1, A.y + dy); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, sword: true }); } }
+      }
+      if (j === end - 3) A.anim = 'vanish';
+      if (j === end) A.visible = false;
+      return j >= end && kunais.every(k => k.gone);
+    };
+  },
+  TenguMan(s, sp, A) { // t1 0x9 (sub_80B9C14): two dashes, region 4 (his column, rows ±1) on every panel he enters
+    const p = s.player; A.sprite = 'tenguman'; A.x = p.x; A.y = p.y;
+    const D1 = 3 + 0x1E + 0x17, D2 = D1 + 0x28;
+    let last = null;
+    const cut = (x, y) => { const c = Math.round(x); if (c === last) return; last = c; for (const dy of [-1, 0, 1]) { const e = at(s, c, Math.round(y) + dy); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 3) A.anim = 'idle';
+      if (j === 3 + 0x1E) A.anim = 'vanish'; // animation 4 for 0x17, gone after 3
+      if (j === 3 + 0x1E + 3) A.visible = false;
+      if (j >= D1 && j < D2) { // from game panel (0, 3) at 5 px a frame, +0xA000 a frame, for 0x28
+        const n = j - D1 + 1; if (n === 1) { A.visible = true; A.anim = 'chipsweep'; A.z = 16; last = -1; }
+        A.fx = -1 + (5 * n + 0.625 * n * (n - 1) / 2) / 40; A.fy = 2; if (A.fx <= 6) cut(A.fx, A.fy);
+      }
+      if (j >= D2 && j < D2 + 16) { // from game panel (2, 0) at 12 px and 0x73333 down a frame, for 0x28 × 5 / 12
+        const n = j - D2 + 1; if (n === 1) { A.anim = 'chipdive'; last = 1; }
+        A.fx = 1 + 0.3 * n; A.fy = -1 + 0.3 * n; cut(A.fx, A.fy);
+      }
+      if (j === D2 + 16) { A.visible = false; return true; }
+      return false;
+    };
+  },
+  TomahawkMan(s, sp, A) { // t1 0x7 (sub_80B97C0): a 2×3 chop on the 2 columns ahead (0x700FF11, list 0x11)
+    const p = s.player; A.sprite = 'tomahawkman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const SWING = 3 + 0x1E + 0x1E;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 3) A.anim = 'idle';
+      if (j === 3 + 0x1E) A.anim = 'windup'; // animation 0xF for 0x1E
+      if (j === SWING) A.anim = 'swing'; // animation 0x10 for 0x3C
+      if (j === SWING + 5) {
+        sp.fx.push({ key: 'tmhkchopfx', seq: 'chop', x: A.x + 1, y: A.y, t: 0, life: 24, z: 16 }); s.effects.push({ kind: 'shake', t: 0, life: 0x1E });
+        for (const [dx, dy] of [[1, 0], [1, -1], [1, 1], [2, 0], [2, -1], [2, 1]]) { const e = at(s, A.x + dx, A.y + dy); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, sword: true }); }
+      }
+      if (j === SWING + 0x3C + 1) A.anim = 'vanish';
+      if (j === SWING + 0x3C + 4) { A.visible = false; return true; }
+      return false;
+    };
+  },
+  SpoutMan(s, sp, A) { // t1 0xB (sub_80B9518): hose t3 0x17 for 0x5A, regions every 0x1E (sub_80C6E90)
+    const p = s.player; A.sprite = 'spoutman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const gx = A.x + 1, foeCol = c => foesOf(s).some(e => e.x === c - 1) || [0, 1, 2].some(y => { const o = at(s, c - 1, y); return o && o.owner !== 'player'; });
+    let col = gx + 1; while (!(foeCol(col) || col <= 1 || col >= 6)) col++; // sub_80B9776 returns the column (game columns 1–6)
+    let tip = gx; for (let r = 1; r <= 5; r++) { tip = gx + r; const o = at(s, tip - 1, A.y); if ((o && o.owner !== 'player') || tip === col || tip <= 1 || tip >= 6) break; } // sub_80C6F08: stop at Param3's column
+    tip -= 1; const cells = []; for (let x = A.x + 1; x < tip; x++) cells.push([x, A.y]); for (const y of [A.y - 1, A.y, A.y + 1]) if (y >= 0 && y <= 2) cells.push([tip, y]); // sub_80C6F50
+    const SPRAY = 6 + 0x1E + 0x42;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 6) A.anim = 'idle';
+      if (j === 6 + 0x1E) A.anim = 'windup'; // animation 0xF for 0x42 (0x10 after 9)
+      if (j === 6 + 0x1E + 9) A.anim = 'hold';
+      if (j === SPRAY) {
+        A.anim = 'spray';
+        sp.fx.push({ key: 'hosestream', seq: 'nozzle', x: A.x, y: A.y, t: 0, life: 0x5A, z: 2 });
+        for (let x = A.x + 1; x < tip; x++) sp.fx.push({ key: 'hosestream', seq: 'stream', x, y: A.y, t: 0, life: 0x5A, z: 2 });
+        sp.fx.push({ key: 'hosestream', seq: 'tip', x: tip, y: A.y, t: 0, life: 0x5A, z: 2 });
+      }
+      if (j >= SPRAY && j < SPRAY + 0x5A && (j - SPRAY) % 0x1E === 0) for (const [x, y] of cells) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+      if (j === SPRAY + 0x5A) A.anim = 'vanish'; // animation 4 for 8
+      if (j === SPRAY + 0x5A + 8) { A.visible = false; return true; }
+      return false;
+    };
+  },
+  ChargeMan(s, sp, A) { // t1 0x16 (sub_80BB914): cars t3 0xAC behind him (sub_80BBB38), then all run forward 4 px a frame
+    const p = s.player; A.sprite = 'chargeman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const trains = [{ who: A, x: A.x }];
+    for (let i = 0; i < 5; i++) { const x = A.x - 1 - i; if (x < 0 || !standable(s, x, A.y) || at(s, x, A.y)) break; const c = { key: 'traincar', seq: 'coal', x, y: A.y, fx: x, fy: A.y, t: 0, life: 1e6, z: i + 1 }; sp.fx.push(c); trains.push({ who: c, x }); }
+    const GO = 3 + 0x3C, SPEED = 4 / 40;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 3) A.anim = 'idle';
+      if (j === 3 + 0x1E) A.anim = 'run'; // animation 0xF with 0x1E of the 0x3C left
+      if (j >= GO) for (const tr of trains) {
+        if (tr.done) continue;
+        const f = j - GO + 1, fx = tr.x + SPEED * f, nx = Math.round(fx), o = tr.who;
+        if (o === A) A.fx = fx; else o.fx = fx;
+        if (f > (7 - tr.x) * 10) { tr.done = true; if (o === A) A.visible = false; else o.life = 0; continue; } // sub_80BBAEC / sub_80DB04C: |7 − x| × 0x28 / 4
+        if (nx !== (tr.px ?? tr.x)) {
+          tr.px = nx;
+          if (nx <= 5) {
+            if (!standable(s, nx, A.y)) { tr.done = true; if (o === A) { A.x = nx; A.anim = 'vanish'; tr.vanish = j; } else o.life = 0; continue; } // a hole: he vanishes, a car breaks (effect 0x12)
+            if (o === A) A.x = nx; else o.x = nx;
+            const e = at(s, nx, A.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); // 0x6050A01 on each new panel
+          }
+        }
+      }
+      const me = trains[0]; if (me.vanish != null && j === me.vanish + 3) A.visible = false;
+      return trains.every(t => t.done) && (me.vanish == null || j >= me.vanish + 3);
+    };
+  },
+  EraseMan(s, sp, A) { // t1 0x15 (sub_80BB608): aim up to 0x168, turning every Param1 frames (byte_80BB88C by row), B fires
+    const p = s.player; A.sprite = 'eraseman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const CYCLE = [[1, 2], [0, 1, 2, 1], [0, 1]][A.y], DIRS = [-1, 0, 1]; // byte_80BB860: (1,−1) (1,0) (1,1)
+    const every = CHIP_DATA[sp.name]?.params?.[0] ?? 20;
+    let ci = 0, left = 0x168, tick = every, fireAt = null, marks = [];
+    const line = d => { const out = []; for (let r = 1; r <= 5; r++) { const x = A.x + r, y = A.y + DIRS[d] * r; if (x > 5 || y < 0 || y > 2) break; out.push([x, y]); } return out; };
+    const aim = () => { marks = line(CYCLE[ci]).map(([x, y]) => ({ key: 'eraseaim', seq: 'mark', x, y, t: 0, life: every })); sp.fx.push(...marks); }; // sub_80BB81C → t4 0x62, Param1 frames
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 3) A.anim = 'idle';
+      if (j === 3 + 0x1E) { A.anim = 'idle'; aim(); }
+      if (j > 3 + 0x1E && fireAt === null) {
+        if (sp.input.a || --left <= 0) { fireAt = j; A.anim = 'mark'; } // animation 0x11, 10 frames
+        else if (--tick <= 0) { tick = every; ci = (ci + 1) % CYCLE.length; aim(); }
+      }
+      if (fireAt !== null && j === fireAt + 10) { // sub_80BB8B0 → t3 0xC3 per panel: 0x3C, one hit each, paralysis (status 0x10)
+        A.anim = 'fire'; const d = CYCLE[ci]; // animation 0x12
+        for (const [x, y] of line(d)) {
+          sp.fx.push({ key: 'erasebeam', seq: ['up', 'straight', 'down'][d], x, y, t: 0, life: 0x3C, z: [0x23, 0x28, 0x2D][d] });
+          const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, paralyze: true });
+        }
+      }
+      if (fireAt !== null && j === fireAt + 10 + 0x3C) A.anim = 'vanish';
+      if (fireAt !== null && j === fireAt + 10 + 0x3C + 3) { A.visible = false; return true; }
+      return false;
+    };
+  },
   ElecMan(s, sp, A) { // t1 0x8 (sub_80B9340 … sub_80B9408), bolts t3 0x64
     const p = s.player; A.sprite = 'elecman'; A.x = p.x; A.y = p.y;
     const B = 3 + 30 + 13, end = B + 0x78 + 3, bolts = [];
@@ -891,7 +1046,7 @@ function stepTimestop(s, input = {}) {
     const sp = ts.special;
     if (sp.def.kind === 'panels') { if (t === ts.start + sp.def.hold) applySpecial(s, sp); }
     else if (sp.def.kind === 'snake') stepSnakes(s, ts, sp, t);
-    else if (sp.def.kind === 'navichip') stepNaviChip(s, ts, sp, t);
+    else if (sp.def.kind === 'navichip') stepNaviChip(s, ts, sp, t, input);
     else if (sp.def.kind === 'metrknuk' && t >= ts.start) { // t4 0x76: a fist every 7 frames, each lands 7 later
       const k = t - ts.start; sp.fists ??= []; sp.done ??= 0;
       if (k % sp.def.every === 0 && sp.done < sp.def.punches) {

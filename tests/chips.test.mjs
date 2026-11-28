@@ -605,3 +605,47 @@ test('ElecMan: bolts on the enemies within 2 columns and rows of MegaMan', () =>
   const s = after('ElecMan', 0); while (s.timestop) step(s, {});
   assert.deepEqual(hurt(s), [[3, 0, 120], [3, 1, 120], [3, 2, 120]]);
 });
+
+test('SlashMan: kunai on MegaMan\'s free front panels fly down the rows, then a WideSword cut before the first enemy', () => {
+  const s = after('SlashMan', 0, s => { s.enemies = s.enemies.filter(e => e.x === 4 && e.y === 1); });
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[4, 1, 90]]); // a 10-damage kunai down row 1, then the 80 cut
+});
+
+test('EraseMan: the beam fires along the aimed line on B and paralyses; it turns every Param1 frames', () => {
+  const s = after('EraseMan', 0, s => { s.enemies = s.enemies.filter(e => e.x === 4 && e.y === 1); });
+  const aimed = () => (s.timestop?.special?.fx || []).some(f => f.key === 'eraseaim' && f.t < f.life && f.x === 4 && f.y === 1);
+  let first = null; while (s.timestop) { const on = aimed(); if (on && first === null) first = (s.timestop.special.fx || []).filter(f => f.key === 'eraseaim').length; step(s, on ? { a: true } : {}); }
+  assert.ok(first > 2); // the straight line came after the up-diagonal one (byte_80BB88C, middle row)
+  assert.deepEqual(hurt(s), [[4, 1, 120]]);
+});
+
+test('ChargeMan: he and a car from the panel behind run down the row, each hitting the enemy', () => {
+  const s = after('ChrgeMan', 0, s => { s.enemies = s.enemies.filter(e => e.x === 4 && e.y === 1); });
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[4, 1, 120]]); // ChargeMan, then the one car from column 0
+});
+
+test('SpoutMan: the hose reaches the first enemy and hits it and the panels above and below 3 times', () => {
+  const s = after('SpoutMan', 0, s => { s.enemies = s.enemies.filter(e => e.x === 3); });
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 150], [3, 1, 150], [3, 2, 150]]);
+});
+
+test('TomahawkMan: one chop over the two columns ahead, all three rows', () => {
+  const s = after('TmhkMan', 0);
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 140], [3, 1, 140], [3, 2, 140]]); // columns 2 and 3 from x = 1; only column 3 holds enemies
+});
+
+test('TenguMan: a dash through the bottom two rows, then a diagonal one', () => {
+  const s = after('TenguMan', 0);
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 70], [3, 1, 140], [3, 2, 140], [4, 1, 140], [4, 2, 140], [5, 1, 70], [5, 2, 140]]);
+});
+
+test('SpoutMan: with the nearest enemies two columns away, the tip reaches their column', () => {
+  const s = after('SpoutMan', 0, s => { s.enemies = s.enemies.filter(e => e.x === 4 && e.y !== 1); });
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[4, 0, 150], [4, 2, 150]]);
+});
