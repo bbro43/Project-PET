@@ -2052,6 +2052,12 @@ function stepHazards(s) {
       }
       return true;
     }
+    if (h.kind === 'bxlater') { // a boss object or effect that starts later (navis.mjs)
+      if (s.tick < h.at) return true;
+      if (h.o) spawned.push({ kind: 'bx', start: s.tick, ...h.o });
+      if (h.fx) s.effects.push({ kind: 'bfx', t: 0, ...h.fx });
+      return false;
+    }
     if (h.kind === 'rockrain') { // t4 0x8A: a rock on MegaMan's panel (another panel of his area if he hasn't moved) every gap frames
       if (s.tick >= h.until || !s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;
       if (s.tick >= h.next) {

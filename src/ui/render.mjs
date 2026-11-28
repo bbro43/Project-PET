@@ -304,7 +304,7 @@ export function render(g, s, bank) {
       const pieces = [[h.x0, 'nozzle']]; for (let x = h.x0 - 1; x > h.tip; x--) pieces.push([x, 'stream']); pieces.push([h.tip, 'tip']);
       for (const [cx, part] of pieces) {
         const [ax, ay] = anchor(cx, h.y);
-        if (hose?.[part]) { const f = frameAt(hose[part], t); g.drawImage(f.image, Math.round(ax - f.originX), Math.round(ay - 2 - f.originY)); }
+        if (hose?.[part]) sprite(g, bank, 'hosestream', part, t, ax, ay - 2, () => {}, 0, true); // the pieces take SpoutMan's direction flip (enemy side: mirrored)
         else if (part !== 'nozzle') { g.fillStyle = 'rgba(120,200,255,.85)'; g.fillRect(ax - PANEL_W / 2, ay - 22, PANEL_W, 10); }
       }
     }

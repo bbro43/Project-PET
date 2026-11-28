@@ -553,7 +553,7 @@ test('GroundMan drill tank drives down the row, then rocks fall with the first o
   const rocks = s.hazards.filter(h => h.kind === 'rock');
   assert.equal(rocks.length, NAVI_AI.GroundMan.rockCount.value[0]);
   assert.ok(rocks.some(r => r.x === s.player.x && r.y === s.player.y));
-  run(s, NAVI_AI.GroundMan.rockFall.value);
+  run(s, NAVI_AI.GroundMan.rockLit.value[0] + NAVI_AI.GroundMan.rockFall.value);
   assert.equal(s.player.hp, 440, 'base rock damage 60');
 });
 
@@ -673,13 +673,15 @@ test('DiveMan torpedoes: two, each landing on the panel MegaMan stood on', () =>
   assert.equal(torps, 2);
 });
 
-test('DiveMan big wave rolls down all three rows of MegaMan\'s area', () => {
+test('DiveMan big wave: a wave on MegaMan\'s front panel in each row, then the two behind it', () => {
   const { s, e } = findState('DiveMan', 0, 'slam', s => { s.player.invuln = 1e9; });
   run(s, NAVI_AI.DiveMan.waveHit.value - e.stateT + 1);
-  const w = s.hazards.filter(h => h.kind === 'wave' && h.big);
-  assert.deepEqual(w.map(h => h.y).sort(), [0, 1, 2]);
-  s.player.invuln = 0; s.player.hp = s.player.maxHp = 500;
-  for (let i = 0; i < 40 && s.player.hp === 500; i++) step(s, {});
+  const w = s.hazards.filter(h => h.kind === 'bx');
+  assert.deepEqual(w.map(h => h.cells).sort(), [[[2, 0]], [[2, 1]], [[2, 2]]]);
+  s.hazards = s.hazards.filter(h => h.kind !== 'mine'); if (e.obj) e.obj.t = 1e9;
+  s.player.invuln = 0; s.player.hp = s.player.maxHp = 500; s.player.x = 0; s.player.y = 1;
+  run(s, 0x12); assert.equal(s.player.hp, 500, 'the back panels are safe for 0x13 frames');
+  for (let i = 0; i < 10 && s.player.hp === 500; i++) step(s, {});
   assert.equal(s.player.hp, 470, 'base wave damage 30');
 });
 
@@ -792,7 +794,7 @@ test('ElementMan basic tornado: forward 5 panels, across 2 rows, back 6; hits Me
   assert.ok(ys.has(h.y0 + 2 * h.dy) || h.y0 === 1, 'second leg crosses two rows');
 });
 
-test('ElementMan element change cycles none → aqua → wood → elec → fire with matching palettes', () => {
+test('ElementMan element change cycles none → wood → fire → elec → aqua with matching palettes', () => {
   const s = start('ElementMan'), e = s.enemies[0]; s.player.invuln = 1e9;
   const seen = [];
   for (let i = 0; i < 4; i++) {
@@ -802,7 +804,7 @@ test('ElementMan element change cycles none → aqua → wood → elec → fire 
     for (let k = 0; k < 80 && e.state === 'change'; k++) step(s, {});
     seen.push([e.element, e.palette]);
   }
-  assert.deepEqual(seen, [['aqua', 6], ['wood', 2], ['elec', 8], ['fire', 4]]);
+  assert.deepEqual(seen, [['wood', 6], ['fire', 2], ['elec', 8], ['aqua', 4]]);
 });
 
 test('ElementMan wood: five towers on MegaMan\'s panel leave it grass', () => {
@@ -815,7 +817,8 @@ test('ElementMan wood: five towers on MegaMan\'s panel leave it grass', () => {
 });
 
 test('ElementMan aqua: sparkles three panels ahead turn them to ice', () => {
-  const { s, e } = findState('ElementMan', 0, 'aqua', s => { s.player.invuln = 1e9; });
+  const s = start('ElementMan'), e = s.enemies[0]; s.player.invuln = 1e9; run(s, 60);
+  e.element = 'aqua'; e.state = 'aqua'; e.stateT = 0; e.think = 1e9;
   const cells = [];
   for (let i = 0; i < 200 && e.state === 'aqua'; i++) { step(s, {}); for (const h of s.hazards) if (h.kind === 'estrike' && !cells.some(c => c[0] === h.x && c[1] === h.y)) cells.push([h.x, h.y]); }
   for (let i = 0; i < 20; i++) step(s, {});
@@ -1066,4 +1069,13 @@ test('HeatMan fire column: three flames burn 12, hide 18, then move one panel ba
   run(s, 30); assert.deepEqual([...new Set(xs())], [x0 - 1]);
   run(s, 30 * x0); assert.deepEqual(xs(), []);
   assert.equal(P.columnFire.value, 8);
+});
+
+test('Counter windows open only where the attack code calls object_setCounterTime', () => {
+  const s = start('TomahawkMan'), e = s.enemies[0]; s.player.invuln = 1e9;
+  let seen = [];
+  for (let i = 0; i < 4000 && seen.length < 3; i++) { const was = e.counterT; step(s, {}); if (e.counterT > (was || 0) - 1 && e.counterT > 0 && !(was > 0)) seen.push([e.state, e.anim, e.counterT]); }
+  assert.ok(seen.length > 0);
+  for (const [st, an, n] of seen) assert.ok(['throw', 'swing', 'chop'].includes(st) && an === st && [0x12, 0xC, 8].includes(n), `${st} ${an} ${n}`);
+  const g = start('ChargeMan').enemies[0]; assert.ok(!(g.counterT > 0));
 });

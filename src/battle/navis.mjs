@@ -31,10 +31,32 @@ function cybeast(P, variant) {
   return { hp, maxHp: hp, x: 4, y: 1, drawX: 4, drawY: 1, homeX: 4, homeY: 1, cells: [[4, 1]], big: true };
 }
 
-const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; };
-// Counter window (object_setDefaultCounterTime, 16 frames): opened when an attack state starts (the app's reading).
-const NOT_ATTACK = new Set(['idle', 'vanish', 'appear', 'wait', 'after', 'hop', 'run', 'slide', 'return', 'recover', 'step', 'swim', 'fly', 'under', 'surface', 'rise', 'dive', 'move', 'warp', 'dashalign']);
-const go = (e, state, anim) => { e.state = state; e.stateT = 0; if (anim) setAnim(e, anim); if (!NOT_ATTACK.has(state) && state !== e.prevGo) e.counterT = 16; e.prevGo = state; };
+// Counter windows (object_setCounterTime n): opened only where each Navi's attack code calls it, for n frames.
+// [app state, animation that starts with the call (null = on entering the state), frames]; found by scanning the
+// AI ranges 0x80F2B14-0x8103C74 for the call and the animation set just before it.
+const COUNTER = {
+  HeatMan: [['column', 'fire', 0x12], ['stomp', 'box', 0x12], ['nozzle', 'fire', 0x1E]],          // 0x80F30B2, 0x80F3230, 0x80F357C
+  ElecMan: [['coilswap', 'charge', 0xC], ['bolt', 'summon', 6], ['storm', 'charge', 0xC], ['dashstrike', 'dash', 6]], // 0x80F3E48, 0x80F4008, 0x80F422C, 0x80F441C
+  SlashMan: [['combo', 'down', 0xC], ['roll', 'spin', 0xC], ['kunai', 'throw', 6]],           // 0x80F4E44, 0x80F50E2, 0x80F5390
+  EraseMan: [['strike', null, 0x28]],                                                            // 0x80F5D3E (animation 0x13, wind-up)
+  ChargeMan: [['run', 'run', 0xC]],                                                              // 0x80F6C96 (0xB runs; 0xA and 0xC have none)
+  SpoutMan: [['bomb', 'aim', 0xC], ['hose', 'spray', 0x12], ['spin', null, 0x18]],              // 0x80F7BDE, 0x80F7DBA, 0x80F7F7C
+  TomahawkMan: [['throw', 'throw', 0x12], ['swing', 'swing', 0xC], ['chop', 'chop', 8]],         // 0x80F8914, 0x80F8A9C, 0x80F8C7A
+  TenguMan: [['nose', 'nose', 6], ['fan', 'fanup', 0xC], ['arms', 'armsup', 6]],                 // 0x80F94D8, 0x80F961A, 0x80F96EC
+  GroundMan: [['popped', 'drillup', 0xC], ['fly', 'missilefly', 0x12], ['tank', 'tank', 0xC]],   // 0x80FA284, 0x80FA4FE, 0x80FA7C2
+  DustMan: [['vacuum', 'mouth', 0x18], ['junk', 'throw', 0x12]],                                 // 0x80FB30E, 0x80FB540
+  ProtoMan: [['swing', 'swing', 0xC]],                                                           // 0x80FC26A / 0x80FC51C / 0x80FC700 / 0x80FC8FE (0xE: 6, 0x80FCB64)
+  BlastMan: [['punch', 'punch', 0x12], ['fireball', 'kick', 0x18], ['storm', 'charge', 0x12]],    // 0x80FD6A6, 0x80FD852, 0x80FD9CE
+  DiveMan: [['torpedo', 'launch', 0x12], ['slam', 'slam', 0x12]],                                // 0x80FE2A8, 0x80FE3EC
+  CircusMan: [['lions', 'whip', 0x12], ['tentmark', 'tentprep', 6]],                             // 0x80FF174, 0x80FF284
+  JudgeMan: [['whip', 'windup', 0xC], ['press', 'summon', 0x12], ['book', 'summon', 0x12]],      // 0x80FFDAC, 0x80FFE72, 0x80FFF24
+  ElementMan: [['fire', null, 0x12], ['aqua', null, 0x12], ['wood', null, 0x12], ['elec', null, 0x12]], // 0x8100968, 0x8100B72, 0x8100CFE, 0x8100DF8
+  Colonel: [['divide', 'slash', 0xC], ['cannon', 'fire', 0x12]],
+  Bass: [['rapid', 'rapid', 8]],
+};
+function counterAt(e, anim) { const r = COUNTER[e.family]?.find(([st, an]) => st === e.state && an === anim); if (r && !(anim === null && e.prevGo === e.state)) e.counterT = r[2]; }
+const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; if (e.kind === 'navi') counterAt(e, anim); };
+const go = (e, state, anim) => { e.state = state; e.stateT = 0; if (e.kind === 'navi') counterAt(e, null); if (anim) setAnim(e, anim); e.prevGo = state; };
 const rnd16 = api => Math.floor(api.rng() * 16);
 const pick = (list, api) => list.length ? list[Math.floor(api.rng() * list.length)] : null;
 
@@ -905,8 +927,8 @@ function groundman(e, api) {
           if ((dx || dy) && x >= 0 && x <= 2 && y >= 0 && y <= 2) around.push([x, y]);
         }
         while (cells.length < pv(P.rockCount, v) && around.length) cells.push(around.splice(Math.floor(api.rng() * around.length), 1)[0]);
-        for (const [x, y] of cells) s.hazards.push({ kind: 'rock', x, y, start: s.tick, land: s.tick + P.rockFall.value, damage: pv(P.rockDamage, v), owner: e.id });
-        if (--e.rounds <= 0) e.rocksDone = s.tick + P.rockFall.value;
+        for (const [x, y] of cells) s.hazards.push({ kind: 'rock', x, y, start: s.tick, lit: s.tick + pv(P.rockLit, v), land: s.tick + pv(P.rockLit, v) + P.rockFall.value, damage: pv(P.rockDamage, v), owner: e.id });
+        if (--e.rounds <= 0) e.rocksDone = s.tick + pv(P.rockLit, v) + P.rockFall.value;
       }
       if (e.rocksDone && s.tick >= e.rocksDone) { e.rocksDone = null; e.hidden = false; return goHome(pv(P.tankWait, v)); }
       return;
@@ -1066,14 +1088,14 @@ function blastman(e, api) {
       if (e.stateT === charge) setAnim(e, 'raise');
       if (e.stateT === charge + 9) {
         setAnim(e, 'release'); s.effects.push({ kind: 'shake', t: 0 });
-        const k = e.pattern, step = P.stormStep.value, dmg = pv(P.stormDamage, v);
-        const add = (fx, y, dx, dy, seq) => s.hazards.push({ kind: 'fireball', fx, y, dx, dy, left: dx ? 8 : 4, step, start: s.tick, damage: dmg, owner: e.id, seq });
+        const k = e.pattern, sp = pv(P.stormSpeed, v), dmg = pv(P.stormDamage, v); // t3 0x21 Param1 = version → px a frame
+        const add = (fx, y, dx, dy, seq) => s.hazards.push({ kind: 'fireball', fx, y, dx, dy, left: dx ? 8 : 4, step: (dx ? 40 : 24) / sp, start: s.tick, damage: dmg, owner: e.id, seq });
         if (k === 0) for (let y = 0; y < 3; y++) add(6, y, -1, 0, 'fireball');
         if (k === 1) for (let y = 0; y < 3; y++) add(-1, y, 1, 0, 'fireball');
         if (k === 2) for (let x = 0; x < 6; x++) add(x, 3, 0, -1, 'fireup');
         if (k === 3) for (let x = 0; x < 6; x++) add(x, -1, 0, 1, 'fireup');
       }
-      if (e.stateT >= charge + 9 + 9 * P.stormStep.value) wait(pv(P.stormWait, v));
+      if (e.stateT >= charge + 9 + Math.ceil(8 * 40 / pv(P.stormSpeed, v))) wait(pv(P.stormWait, v));
       return;
     }
   }
@@ -1139,9 +1161,16 @@ function diveman(e, api) {
     case 'slam':
       if (e.stateT === P.waveHit.value) {
         s.effects.push({ kind: 'shake', t: 0 });
-        for (let y = 0; y < 3; y++) s.hazards.push({ kind: 'wave', x: 2, y, dir: -1, step: P.waveStep.value, next: s.tick + P.waveStep.value, damage: pv(P.waveDamage, v), owner: e.id, family: 'DiveMan', big: true, start: s.tick });
+        for (let y = 0; y < 3; y++) { // 0x80FE6C8: a t3 0x39 wave on MegaMan's closest panel in each row; it doesn't travel
+          const xs = playerPanels(s).filter(c => c[1] === y).map(c => c[0]); if (!xs.length) continue;
+          const x = Math.max(...xs), d = pv(P.waveDamage, v);
+          bx(s, e, { x, y, cells: [[x, y]], damage: d, until: s.tick + 0x20, draw: { key: 'diveman', seq: 'wave', flip: true } }); // own panel, 0x20 frames
+          const next = [[x - 1, y], [x - 2, y]].filter(inField);
+          s.hazards.push({ kind: 'bxlater', at: s.tick + 0x13, o: { owner: e.id, x, y, cells: next, damage: d, until: s.tick + 0x20 } }); // the next two at Timer 0xD, for 0xD frames
+          for (const [k, c] of [[0x19, next[0]], [0x20, next[1]]]) if (c) s.hazards.push({ kind: 'bxlater', at: s.tick + k, fx: { key: 'diveman', seq: 'splash', x: c[0], y, life: 16, flip: true } }); // effect 0x2B at Timer 7 and 0
+        }
       }
-      if (e.stateT >= P.waveHit.value + 3 * P.waveStep.value + 6) wait(P.waveWait.value);
+      if (e.stateT >= P.waveHit.value + 0x20 + 6) wait(P.waveWait.value);
       return;
   }
 
