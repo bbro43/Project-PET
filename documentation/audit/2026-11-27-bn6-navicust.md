@@ -129,3 +129,6 @@ App readings: the band is clipped to the board (the window registers' exact rect
 | Chatbox | chatbox_runScript_803FD9C | tiles byte_86BFBA0 → 0x600DC80, palette byte_86BFE20 → BG palette 15 (Gregar 0x86BDAEC / 0x86BDD6C), style 4 open map byte_86C0400 (Gregar 0x86BE34C, spritePtrArr8045CEC); mugshot 0x37 = mugshotMegaMan (mugshotSpritePtrs 0x8032598; 0x84F1B3C / Gregar 0x84ED738) |
 | STATUS fonts (0.67.1) | sub_8127578 / sub_8127580 → renderTextGfx 0x8045F8C | BUSTER lines dword_86B7AE0 (Gregar 0x86B5A2C), FOLDER / PROGRM dword_86A5D60 (0x86A3CAC): 8×16 per code, BG palette 7; chatbox sub_3006F8C: byte_86ACD60 (0x86AACAC), 0x60 bytes a glyph (12 rows × 16 px), advance byte_8043CA4 (Gregar 0x8043C74); ink = chatbox palette entry 2 (colour offsets dword_3006B84 not modelled) |
 
+
+## 0.105.0 — the "second palette slot"
+OAM entries are 5 bytes: tile, x, y, size | hflip 0x40 | vflip 0x80, shape | palette offset << 4. The palette block of a frame holds consecutive 16-colour palettes; a piece draws with palette (sprite palette + offset). sprite 0x0C/0x1B: Reflect pieces +1, Shield +8 (12 palettes); 0x0C/0x20 bubble +1…+10; MegaMan (warp sequences 3 / 4) +1 = his pale palette. 58 registry sprites use non-zero offsets. Verified by decoding (Reflect / Shield / bubble complete, MegaMan's warp pale) — rom-verified.

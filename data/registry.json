@@ -4256,7 +4256,7 @@
    }
   },
   "guardfx": {
-   "label": "Shield / Reflect guard (t3 0x2B, byte_80C9664: Shield entry 2 → animations 4/5, Reflect entry 1 → 2/3): sprite 0x0C/0x1B, palette 0; palette entries 9–15 are 0x03E0 fillers in the sprite's own palette (the game's source for them is not traced), drawn transparent",
+   "label": "Shield / Reflect guard (t3 0x2B, byte_80C9664: Shield entry 2 → animations 4/5, Reflect entry 1 → 2/3): sprite 0x0C/0x1B, palette 0; Reflect's OAM pieces add palette offset 1 and Shield's 8 (5th OAM byte, high nibble) into the block's 12 consecutive palettes",
    "sources": {
     "bn6f": {
      "offset": "317340",
@@ -4294,7 +4294,7 @@
    "clearFrom": 9
   },
   "bubblefx": {
-   "label": "Bubble status (t4 0x3C, sub_80E4A6E): sprite 0x0C/0x20, animation 2, palette 0; palette entries 5–15 are 0x03E0 fillers in the sprite's own palette (the game's source for them is not traced), drawn transparent",
+   "label": "Bubble status (t4 0x3C, sub_80E4A6E): sprite 0x0C/0x20, animation 2, palette 0; its OAM pieces add palette offsets 1–10 into the block's consecutive palettes (the shimmer)",
    "sources": {
     "bn6f": {
      "offset": "31CAF8",
@@ -5308,15 +5308,15 @@
     "bn6f": {
      "offset": "38B160",
      "compression": "lz77",
-     "bytes": 728,
-     "sha256": "8fa1ec518d3fd272338e35d23c3451c4d26119eb2bd745b794551c8c2f69bfbd",
+     "bytes": 1828,
+     "sha256": "a1fb970782d31e6c6021957c81f3a02b8b73e919daceeee62f53bc777927cbe8",
      "confidence": "rom-verified"
     },
     "bn6g": {
      "offset": "38A6D8",
      "compression": "lz77",
-     "bytes": 728,
-     "sha256": "8fa1ec518d3fd272338e35d23c3451c4d26119eb2bd745b794551c8c2f69bfbd",
+     "bytes": 1828,
+     "sha256": "a1fb970782d31e6c6021957c81f3a02b8b73e919daceeee62f53bc777927cbe8",
      "confidence": "rom-verified"
     }
    },
@@ -5337,15 +5337,15 @@
     "bn6f": {
      "offset": "38B438",
      "compression": "lz77",
-     "bytes": 1272,
-     "sha256": "b2d0ec1d0cfabef6d240ee4fc5efdc62898de597b1eb6df1f76fe9aef57b124e",
+     "bytes": 4380,
+     "sha256": "85e59102ba1cea6a4c595a25400e75bd7ec88be94e430feeca6b9cc72791c21d",
      "confidence": "rom-verified"
     },
     "bn6g": {
      "offset": "38A9B0",
      "compression": "lz77",
-     "bytes": 1272,
-     "sha256": "b2d0ec1d0cfabef6d240ee4fc5efdc62898de597b1eb6df1f76fe9aef57b124e",
+     "bytes": 4380,
+     "sha256": "85e59102ba1cea6a4c595a25400e75bd7ec88be94e430feeca6b9cc72791c21d",
      "confidence": "rom-verified"
     }
    },
@@ -5366,15 +5366,15 @@
     "bn6f": {
      "offset": "263484",
      "compression": "lz77",
-     "bytes": 4960,
-     "sha256": "781bb9b974336e836df5ecb97e02e2cd839514cabb44dfc5f5ad85ba672ff7e9",
+     "bytes": 12004,
+     "sha256": "d499ff2958e040ce8baa0f409454baa27a2a67a4966cc721bb0112dd16fc0837",
      "confidence": "rom-verified"
     },
     "bn6g": {
      "offset": "263484",
      "compression": "lz77",
-     "bytes": 4960,
-     "sha256": "781bb9b974336e836df5ecb97e02e2cd839514cabb44dfc5f5ad85ba672ff7e9",
+     "bytes": 12004,
+     "sha256": "d499ff2958e040ce8baa0f409454baa27a2a67a4966cc721bb0112dd16fc0837",
      "confidence": "rom-verified"
     }
    },
@@ -5810,15 +5810,15 @@
     "bn6f": {
      "offset": "338170",
      "compression": "lz77",
-     "bytes": 3496,
-     "sha256": "c9835ed28ee125fbc1ecf195de5612703f993bc546c776b32d7741e0686b2f80",
+     "bytes": 7864,
+     "sha256": "79c781e0a01fb8ebc066bbfad10d547ae657ac18d712b199deef1f907b9b8893",
      "confidence": "rom-verified"
     },
     "bn6g": {
      "offset": "3376E8",
      "compression": "lz77",
-     "bytes": 3496,
-     "sha256": "c9835ed28ee125fbc1ecf195de5612703f993bc546c776b32d7741e0686b2f80",
+     "bytes": 7864,
+     "sha256": "79c781e0a01fb8ebc066bbfad10d547ae657ac18d712b199deef1f907b9b8893",
      "confidence": "rom-verified"
     }
    },
@@ -6149,15 +6149,15 @@
     "bn6f": {
      "offset": "34FC40",
      "compression": "lz77",
-     "bytes": 2536,
-     "sha256": "0607b39d5ea04bef3c2976298c33c8d06d47d847fac4f2d977519f8c7f7be6dc",
+     "bytes": 5548,
+     "sha256": "52f437220a8aff24e1cec84c4a1bdbf2d0a319b8f3134bffe41afe941ebe1a7a",
      "confidence": "rom-verified"
     },
     "bn6g": {
      "offset": "34F1B8",
      "compression": "lz77",
-     "bytes": 2536,
-     "sha256": "0607b39d5ea04bef3c2976298c33c8d06d47d847fac4f2d977519f8c7f7be6dc",
+     "bytes": 5548,
+     "sha256": "52f437220a8aff24e1cec84c4a1bdbf2d0a319b8f3134bffe41afe941ebe1a7a",
      "confidence": "rom-verified"
     }
    },

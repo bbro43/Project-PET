@@ -61,11 +61,20 @@ export function subanimFirstList(data, rec) {
 export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList(data, rec), clearFrom = 16 } = {}) {
   const tileBytes = u32(data, rec.tiles);
   const tiles = rec.tiles + 4;
-  const colors = [];
-  for (let i = 0; i < 16; i++) {
-    const c = u16(data, rec.palettes + 4 + 2 * (16 * palette + i));
-    colors.push([(c & 31) * 255 / 31 | 0, (c >> 5 & 31) * 255 / 31 | 0, (c >> 10 & 31) * 255 / 31 | 0]);
-  }
+  // Each OAM piece adds its own palette offset (high nibble of its 5th byte) to the sprite's palette: the block holds
+  // consecutive 16-colour palettes and, e.g., Reflect's pieces use the next one, Shield's the 9th.
+  const pals = new Map();
+  const colorsFor = k => {
+    if (!pals.has(k)) {
+      const colors = [];
+      for (let i = 0; i < 16; i++) {
+        const c = u16(data, rec.palettes + 4 + 2 * (16 * k + i));
+        colors.push([(c & 31) * 255 / 31 | 0, (c >> 5 & 31) * 255 / 31 | 0, (c >> 10 & 31) * 255 / 31 | 0]);
+      }
+      pals.set(k, colors);
+    }
+    return pals.get(k);
+  };
   const ents = oamEntries(data, rec.oam, oamList);
   if (!ents.length) return { width: 1, height: 1, originX: 0, originY: 0, rgba: new Uint8ClampedArray(4), ticks: rec.ticks, flags: rec.flags };
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -77,7 +86,7 @@ export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList
   const rgba = new Uint8ClampedArray(width * height * 4);
   for (const e of ents) {
     const [w, h] = SIZES[e.shape & 3][e.size & 3];
-    const hf = e.size & 0x40, vf = e.size & 0x80;
+    const hf = e.size & 0x40, vf = e.size & 0x80, colors = colorsFor(palette + (e.shape >> 4)), clear = e.shape >> 4 ? 16 : clearFrom;
     let n = 0;
     for (let ty = 0; ty < h / 8; ty++) for (let tx = 0; tx < w / 8; tx++, n++) {
       const t = tiles + (e.tile + n) * 32;
@@ -85,7 +94,7 @@ export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList
       for (let py = 0; py < 8; py++) for (let px = 0; px < 8; px++) {
         const byte = data[t + py * 4 + (px >> 1)];
         const v = px & 1 ? byte >> 4 : byte & 15;
-        if (!v || v >= clearFrom) continue;
+        if (!v || v >= clear) continue;
         let X = tx * 8 + px, Y = ty * 8 + py;
         if (hf) X = w - 1 - X;
         if (vf) Y = h - 1 - Y;
