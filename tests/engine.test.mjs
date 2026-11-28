@@ -527,3 +527,15 @@ test('Program Advances: Cannon A-B-C → GigaCan1, one * allowed; named PAs need
   assert.deepEqual(pa([['VDoll', 'V'], ['VDoll', 'V'], ['Bass', 'X']]), ['Darkness']);
   assert.deepEqual(pa([['Bass', 'X'], ['VDoll', 'V'], ['VDoll', 'V']]), ['Bass', 'VDoll', 'VDoll']);
 });
+
+test('virus counter windows follow each family\'s own setCounterTime call', () => {
+  const firstWindow = (name, n = 3000) => {
+    const s = createBattle({ seed: 3, enemies: formation(name, 0, 1) }); confirmCustom(s); s.player.invuln = 1e9;
+    const e = s.enemies[0];
+    for (let i = 0; i < n; i++) { const was = e.counterT || 0; step(s, {}); if ((e.counterT || 0) > was) return [e.state, e.counterT, e.stateT]; }
+    return null;
+  };
+  const m = firstWindow('Mettaur');
+  assert.equal(m[0], 'attack'); assert.ok(m[1] >= 29 && m[1] <= 30); // opened 14 frames into the swing, 30 frames long (0x8109DEC)
+  assert.equal(firstWindow('Catack'), null); // never calls object_setCounterTime
+});

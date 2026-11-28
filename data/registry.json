@@ -2208,6 +2208,26 @@
     "flame": {
      "seq": 7,
      "confidence": "rom-verified"
+    },
+    "dark0": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "dark1": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "dark2": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "dark3": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "dark4": {
+     "seq": 19,
+     "confidence": "rom-verified"
     }
    },
    "layers": [
@@ -6329,6 +6349,85 @@
      "compression": "none",
      "bytes": 3092,
      "sha256": "9099a705614877a897d385be174582b024fd24d0021961cc5d9fa91fb1e2f21d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "burst": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bassfistfx": {
+   "label": "Bass's falling dark fist (t4 0x3F, 0x80E4DD0): sprite 0x10/0x30, animation 4 while falling, 3 on impact",
+   "sources": {
+    "bn6f": {
+     "offset": "37D8E0",
+     "compression": "none",
+     "bytes": 4716,
+     "sha256": "dd04685db6152cce0dc0c27ce30ee0acd022767583a633be3c6da976e863c90b",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "37CE58",
+     "compression": "none",
+     "bytes": 4716,
+     "sha256": "dd04685db6152cce0dc0c27ce30ee0acd022767583a633be3c6da976e863c90b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fall": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "overloadfx": {
+   "label": "Darkness Overload beam (t3 0xBA, 0x80DC61C): sprite 0x10/0x44 via sub_8011504(0x1044), 40 px ahead",
+   "sources": {
+    "bn6f": {
+     "offset": "38849C",
+     "compression": "none",
+     "bytes": 9484,
+     "sha256": "f6d4a73c9d4a00052b038d83d3442c5278ea78c60d219ae24ec71ba56d359fd7",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "387A14",
+     "compression": "none",
+     "bytes": 9484,
+     "sha256": "f6d4a73c9d4a00052b038d83d3442c5278ea78c60d219ae24ec71ba56d359fd7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "beam": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "smallblastfx": {
+   "label": "Effect 0 (sprite 0x14/0x00, animation 0): Earth Breaker's follow-up bursts on the back column (t3 0x3C state 4, 0x80CB898)",
+   "sources": {
+    "bn6f": {
+     "offset": "399578",
+     "compression": "none",
+     "bytes": 5440,
+     "sha256": "6ec6022eae22a412f73df66a646a8edf967f79bd10a363224ca3a40ca9235be5",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "398AF0",
+     "compression": "none",
+     "bytes": 5440,
+     "sha256": "6ec6022eae22a412f73df66a646a8edf967f79bd10a363224ca3a40ca9235be5",
      "confidence": "rom-verified"
     }
    },

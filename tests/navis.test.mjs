@@ -1,3 +1,4 @@
+import { panelType } from '../src/battle/panels.mjs';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createBattle, step, confirmCustom, naviBattle, naviVariants } from '../src/battle/engine.mjs';
@@ -898,6 +899,7 @@ test('Bass Dark Arm Blade when MegaMan is near the front', () => {
   s.player.invuln = 1e9; s.player.x = 2;
   for (let i = 0; i < 8000 && e.state !== 'blade'; i++) step(s, {});
   assert.equal(e.state, 'blade');
+  for (let i = 0; i < 60 && !e.highlight; i++) step(s, {});
   assert.equal(e.x, 3);
 });
 
@@ -909,6 +911,31 @@ test('Bass Shooting Buster: 7 rounds of 2 panels, the first pair on MegaMan', ()
   assert.ok(first.some(([x, y]) => x === s.player.x && y === s.player.y));
   const blasts = s.effects.filter(f => f.kind === 'bfx' && f.key === 'bombblast');
   assert.ok(blasts.length >= 2);
+});
+
+test('Bass column fist cracks MegaMan\'s panel and the ones above and below', () => {
+  const { s, e } = findState('Bass', 0, 'column', s => { s.player.invuln = 1e9; s.player.x = 1; s.player.y = 1; });
+  const [x] = [s.player.x];
+  for (let i = 0; i < 120 && e.state === 'column'; i++) step(s, {});
+  const cracked = [0, 1, 2].filter(y => ['cracked', 'broken'].includes(panelType(s, x, y)));
+  assert.equal(cracked.length, 3);
+});
+
+test('Bass strong version uses Darkness Overload', () => {
+  const { s, e } = findState('Bass', 1, 'overload', s => { s.player.invuln = 1e9; });
+  assert.equal(e.state, 'overload');
+  for (let i = 0; i < 80 && !(e.highlight); i++) step(s, {});
+  assert.ok(e.highlight[0].length >= 5);
+});
+
+test('Colonel finish stops time, then hits once', () => {
+  const s = start('Colonel'), e = s.enemies[0];
+  for (let i = 0; i < 20000 && !s.efreeze; i++) { s.player.hp = 50; s.player.invuln = e.state === 'finisher' ? 0 : 1e9; step(s, {}); }
+  assert.ok(s.efreeze);
+  const tick = s.tick, hp = s.player.hp;
+  run(s, 39); assert.equal(s.tick, tick); assert.equal(s.player.hp, hp);
+  run(s, 1); assert.ok(s.player.hp < hp); assert.equal(e.anim, 'thrust'); assert.equal(e.x, 0);
+  run(s, 60); assert.equal(s.efreeze, null);
 });
 
 test('Bass Hell\'s Rolling: two wheels drop on his back column and roll at MegaMan', () => {

@@ -2046,7 +2046,7 @@ function stepHazards(s) {
         if (h.land) {
           if (hurt(h.land.cells)) hitPlayer(s, h.land.damage, h.land.opts || {});
           if (h.land.crack) for (const [x, y] of h.land.cells) crackPanel(s, x, y);
-          for (const [x, y] of h.land.cells) if (h.land.fx) s.effects.push({ kind: 'bfx', key: h.land.fx, seq: 'burst', x, y, t: 0, life: 17 }); else s.effects.push({ kind: 'spark', x, y, t: 0 });
+          for (const [x, y] of h.land.fxCells || h.land.cells) if (h.land.fx) s.effects.push({ kind: 'bfx', key: h.land.fx, seq: h.land.seq || 'burst', x, y, t: 0, life: 17, flip: !!h.draw?.flip }); else s.effects.push({ kind: 'spark', x, y, t: 0 });
           if (h.land.fx) s.effects.push({ kind: 'shake', t: 0, life: 15 });
         }
         return false;
@@ -2080,6 +2080,7 @@ function stepHazards(s) {
         const col = [h.y - 1, h.y, h.y + 1].filter(y => y >= 0 && y <= 2);
         if (col.some(y => p.x === 0 && p.y === y) && p.state !== 'vanish') hitPlayer(s, h.damage); // region 4
         for (const y of col) crackPanel(s, 0, y);
+        col.map(y => [rng(s), y]).sort((a, b) => a[0] - b[0]).forEach(([, y], i) => spawned.push({ kind: 'bxlater', at: s.tick + 0xE + 4 * i, fx: { key: 'smallblastfx', seq: 'burst', x: 0, y, life: 16 } })); // state 4: effect 0 on the column, shuffled, every 4 frames
       }
       return false;
     }
@@ -2669,6 +2670,12 @@ export function step(s, input = {}) {
   }
   if (s.banner) { if (++s.banner.t >= BANNER.start) s.banner = null; return s; } // battle frozen under the banner
   if (s.timestop) { stepTimestop(s, input); return s; } // time freeze: nothing else moves, the gauge waits
+  if (s.efreeze) { // an enemy's time stop (Colonel's finish, t4 0x43): only its own script runs
+    const f = s.efreeze; f.t++; f.tick?.(f.t);
+    s.effects = s.effects.filter(x => ++x.t < Math.max(24, x.life || 0));
+    if (f.t >= f.len) s.efreeze = null;
+    return s;
+  }
   s.tick++;
   stepArea(s);
   const gm = s.gaugeMod; if (gm && --gm.t <= 0) s.gaugeMod = null; // SloGauge / FstGauge: 0x10 / 0x40 a frame instead of 0x20

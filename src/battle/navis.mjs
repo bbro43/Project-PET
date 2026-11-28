@@ -1549,8 +1549,15 @@ function colonel(e, api) { // AI table 0x8101328; attacks 0x81030A0 (move), 0x81
       { n: 5 + 1, enter: () => setAnim(e, 'grab') },
       { n: 7, enter: () => { caught = false; bx(s, e, { x: e.x - 1, y: e.y, z: 20, vx: -6 / PX, until: s.tick + 6, draw: { key: 'colonel', seq: 'grabfx', flip: true } }); }, // t3 0x57: 6 px a frame for one panel
         tick: t => { const x = Math.round(e.x - 1 - t * 6 / PX); if (!caught && p.y === e.y && p.x === x && p.state !== 'vanish' && !(p.invuln > 0)) caught = true; } },
-      { n: () => (caught ? 0 : V(P.finisherMiss)) + 1, enter: () => { if (caught) { shake(s); api.hitPlayerCells([[p.x, p.y]], V(P.finisherDamage)); s.effects.push({ kind: 'spark', x: p.x, y: p.y, t: 0 }); } } }, // caught: t4 0x43 (not decoded) deals the damage; missed: wait
+      { n: () => (caught ? 1 : V(P.finisherMiss) + 1), enter: () => { if (caught) finish(); } }, // missed: wait byte_8101568 row 1
       ...warp(home), done(V(P.finisherWait))]);
+    function finish() { // t4 0x43 (0x80E5600): time stops; after 40 frames MegaMan's panel is hit; Colonel is shown behind him (0x8103B20) thrusting (animation 0xB) for 60 frames
+      const row = [p.y, p.y + 1, p.y - 1].find(y => y >= 0 && y <= 2 && !(p.x === 0 && p.y === y)) ?? e.y;
+      s.efreeze = { t: 0, len: 100, tick: t => {
+        if (t === 40) { api.hitPlayerCells([[p.x, p.y]], V(P.finisherDamage)); s.effects.push({ kind: 'spark', x: p.x, y: p.y, t: 0 }); place(0, row); setAnim(e, 'thrust'); }
+        e.animT++;
+      } };
+    }
   }
 }
 
@@ -1568,36 +1575,66 @@ function bass(e, api) { // AI table 0x8101940; decision 0x8101AA0; attacks 0x810
   decide();
 
   function start(state, steps) { e.state = state; e.stateT = 0; script(e, steps); }
-  function decide() { // 0x8101AD4 (above half HP) / 0x8101B90 (below)
-    const moves = low() ? 1 : 3;
-    if (m.c4 < moves) { m.c4 += low() || api.rng() < 0.5 ? 1 : 2; return move(); }
+  function decide() { // 0x8101AA0: table by Param1 (1 = the strong version) and HP
+    const strong = v === 1;
+    if (strong) return low() ? decideStrongLow() : decideStrong();
+    return low() ? decideLow() : decideBase();
+  }
+  function inCol1() { return p.x === 0; } function inCol23() { return p.x === 1 || p.x === 2; } function inCol3() { return p.x === 2; }
+  function basic() { m.c0d = (m.c0d || 0) ^ 1; return m.c0d ? shooting() : rolling(); }
+  function decideBase() { // 0x8101AD4
+    if (m.c4 < 3) { m.c4 += api.rng() < 0.5 ? 1 : 2; return move(); }
     m.c4 = 0; m.c0c = (m.c0c || 0) ^ 1;
-    if (!m.c0c) {
-      if (p.x === 0) { // MegaMan in his back column (table 0x8101DBC)
-        if (m.c5 >= 1) { m.c5 = 0; m.c0f = (m.c0f || 0) ^ 1; return m.c0f ? breaker() : burner(); }
-        m.c5 += api.rng() < 0.5 ? 1 : 2;
-      }
-      if (p.x >= 1) { // middle or front column (0x8101DC3)
-        if (m.c6 >= 1) { m.c6 = 0; m.c0e = (m.c0e || 0) ^ 1; return m.c0e ? blade() : column(); }
-        m.c6 += api.rng() < 0.5 ? 1 : 2;
-      }
+    if (m.c0c) return basic();
+    if (inCol1()) { if (m.c5 >= 1) { m.c5 = 0; m.c0f = (m.c0f || 0) ^ 1; return m.c0f ? breaker() : burner(); } m.c5 += api.rng() < 0.5 ? 1 : 2; }
+    if (inCol23()) { if (m.c6 >= 1) { m.c6 = 0; m.c0e = (m.c0e || 0) ^ 1; return m.c0e ? blade() : column(); } m.c6 += api.rng() < 0.5 ? 1 : 2; }
+    return basic();
+  }
+  function decideLow() { // 0x8101B90
+    if (m.c4 >= 1) { m.c4 = 0; return move(); }
+    let check = true;
+    if (rnd16(api) >= 4) {
+      m.c4++; m.c0c = (m.c0c || 0) ^ 1;
+      if (m.c0c) return basic();
+      if (inCol1()) { if (m.c5 >= 1) { m.c5 = 0; m.c0f = (m.c0f || 0) ^ 1; return m.c0f ? breaker() : burner(); } if (rnd16(api) >= 4) m.c5++; }
     }
-    m.c0d = (m.c0d || 0) ^ 1;
-    return m.c0d ? shooting() : rolling();
+    if (check && inCol23()) { if (m.c6 >= 1) { m.c6 = 0; m.c0e = (m.c0e || 0) ^ 1; return m.c0e ? blade() : column(); } m.c6++; }
+    return basic();
+  }
+  function decideStrong() { // 0x8101C3A
+    if (m.c4 < 3) { m.c4 += api.rng() < 0.5 ? 1 : 2; return move(); }
+    m.c4 = 0;
+    if (m.c5 >= 3) { m.c5 = 0; return overload(); }
+    m.c5 += api.rng() < 0.5 ? 1 : 2;
+    if (m.c6 >= 2) { m.c6 = 0; if (inCol1()) return breaker(); if (inCol3()) return blade(); } else m.c6++;
+    return basic();
+  }
+  function decideStrongLow() { // 0x8101CC0: every second time MegaMan stands in the cone ahead of his overload spot (0x8101DD7), the overload
+    const x = [3, 4, 5].find(x => free(x, 1));
+    if (x !== undefined && [[1, 0], [2, -1], [2, 0], [2, 1], [3, -1], [3, 0], [3, 1]].some(([dx, dy]) => p.x === x - dx && p.y === 1 + dy)) {
+      m.c0c = (m.c0c || 0) ^ 4; if (!m.c0c) return overload();
+    }
+    if (m.c5 < 4) { m.c5 += api.rng() < 0.5 ? 1 : 2; return move(); }
+    m.c4 = 0;
+    if (m.c6 >= 2) { m.c6 = 0; if (inCol1()) return breaker(); if (inCol3()) return blade(); } else m.c6++;
+    return basic();
   }
   function move() { start('move', [...warp(pick(freeEnemyPanels(e, api), api) || [e.x, e.y]), done(V(P.moveWait))]); }
-  function shooting() { // 0xA Shooting Buster: 7 rounds, each 2 lit panels hit at once; the next pair is lit while he waits
-    const rounds = P.shootRounds.value, gap = V(P.shootGap), pickPair = first => {
-      const all = [0, 1, 2].flatMap(x => [0, 1, 2].map(y => [x, y]));
-      const a = first && p.x < e.x ? [p.x, p.y] : pick(all, api);
-      return [a, pick(all.filter(c => c[0] !== a[0] || c[1] !== a[1]), api)];
+  function shooting() { // 0xA Shooting Buster: 7 rounds of 2 panels; each pair: MegaMan's panel first when he is in front and not in the last pair, then random panels of his area outside the last pair (0x8102CF8)
+    const rounds = P.shootRounds.value, gap = V(P.shootGap);
+    const pickPair = prev => {
+      const out = (c, l) => !l.some(q => q[0] === c[0] && q[1] === c[1]);
+      const area = playerPanels(s).filter(c => out(c, prev)), mm = [p.x, p.y];
+      const first = p.x < e.x && out(mm, prev) ? [mm] : [];
+      const rest = area.filter(c => out(c, first)).map(c => [api.rng(), c]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+      return [...first, ...rest].slice(0, 2);
     };
     let cur;
     const steps = [{ n: V(P.shootLead) + 1, enter: () => setAnim(e, 'aim') },
-      { n: 1, enter: () => { setAnim(e, 'rapid2'); e.counterT = 8; cur = pickPair(true); } }];
+      { n: 1, enter: () => { setAnim(e, 'rapid2'); e.counterT = 8; cur = pickPair([]); } }];
     for (let i = 0; i < rounds; i++) steps.push({ n: gap + 1, tick: k => {
       e.highlight = (s.tick >> 3) & 1 ? null : [cur];
-      if (k === gap) { e.highlight = null; api.hitPlayerCells(cur, V(P.shootDamage)); for (const [x, y] of cur) bfx(s, { key: 'bombblast', seq: 'burst', x, y, life: 16 }); cur = pickPair(false); } // effect 0x54
+      if (k === gap) { e.highlight = null; api.hitPlayerCells(cur, V(P.shootDamage)); for (const [x, y] of cur) bfx(s, { key: 'bombblast', seq: 'burst', x, y, life: 16 }); cur = pickPair(cur); } // effect 0x54
     } });
     steps.push(done(V(P.shootWait)));
     start('shooting', steps);
@@ -1624,19 +1661,35 @@ function bass(e, api) { // AI table 0x8101940; decision 0x8101AA0; attacks 0x810
       { n: 30, enter: () => { e.highlight = null; setAnim(e, 'blade'); e.counterT = 0x10; }, tick: k => { if (k === 10) { api.hitPlayerCells(cells, V(P.bladeDamage), { sword: true }); bfx(s, { key: 'bassbladefx', seq: 'slash', x: e.x - 1, y: e.y, z: 16, life: 20, flip: true }); } } }, // region 0x11 (0x81027A0), effect 0x1B
       done(V(P.bladeWait))]);
   }
-  function burner() { // 0xC mode 2: from his front column in MegaMan's row, a dark flame (t3 0x4) in front for 80 frames
+  function burner() { // 0xC mode 2: from his front column in MegaMan's row, a dark flame (t3 0x4, Param1 0x50, Param2 4) that spreads a panel ahead every 4 frames, up to 5 panels
     const x = [3, 4, 5].find(x => free(x, p.y));
     start('burner', [...warp(x !== undefined ? [x, p.y] : null),
       { n: V(P.burnerLead) + 1, enter: () => setAnim(e, 'brace') },
-      { n: P.burnerHold.value, enter: () => { setAnim(e, 'flame'); e.counterT = 0x10; bx(s, e, { x: e.x - 1, y: e.y, cells: [[e.x - 1, e.y], [e.x - 2, e.y]].filter(inField), damage: V(P.burnerDamage), until: s.tick + P.burnerHold.value, draw: { key: 'burnerfx', seq: 'flame', flip: true } }); } },
+      { n: P.burnerHold.value, enter: () => { setAnim(e, 'flame'); e.counterT = 0x10;
+        for (let k = 0; k < 5; k++) { const c = [e.x - 1 - k, e.y]; if (!inField(c)) break; const o = { owner: e.id, x: c[0], y: c[1], cells: [c], damage: V(P.burnerDamage), until: s.tick + P.burnerHold.value, draw: { key: 'burnerfx', seq: 'flame', flip: true } };
+          if (k === 0) bx(s, e, o); else s.hazards.push({ kind: 'bxlater', at: s.tick + 4 * k, o }); } } }, // 0x80C552A: Timer 4, Param2 counts down
       done(V(P.burnerWait))]);
   }
-  function column() { // 0xC mode 3: MegaMan's panel and the ones above and below lit, then struck (t4 0x3F)
+  function column() { // 0xC mode 3: MegaMan's panel and the ones above and below lit, then a dark fist (t4 0x3F) falls there: the 3 panels are hit and cracked
     let tgt;
-    start('column', [{ n: V(P.columnLead) + 1, enter: () => { setAnim(e, 'call'); tgt = [p.x, p.y]; }, tick: k => { e.highlight = (k >> 2) & 1 ? null : [[tgt, [tgt[0], tgt[1] - 1], [tgt[0], tgt[1] + 1]].filter(inField)]; } },
-      { n: 15, enter: () => { e.highlight = null; setAnim(e, 'point'); e.counterT = 8; }, tick: k => { if (k === 4) { const c = [tgt, [tgt[0], tgt[1] - 1], [tgt[0], tgt[1] + 1]].filter(inField); api.hitPlayerCells(c, V(P.columnDamage)); for (const [x, y] of c) bfx(s, { key: 'bombblast', seq: 'burst', x, y, life: 16 }); } } },
+    const cells = () => [tgt, [tgt[0], tgt[1] - 1], [tgt[0], tgt[1] + 1]].filter(inField);
+    start('column', [{ n: V(P.columnLead) + 1, enter: () => { setAnim(e, 'call'); tgt = [p.x, p.y]; }, tick: k => { e.highlight = (k >> 2) & 1 ? null : [cells()]; } },
+      { n: 15, enter: () => { e.highlight = null; setAnim(e, 'point'); e.counterT = 8; }, tick: k => {
+        if (k === 4) bx(s, e, { x: tgt[0] + 95 / PX, y: tgt[1], z: 40, vx: -95 / PX / 4, vz: -10, until: s.tick + 4, land: { cells: cells(), fxCells: [tgt], damage: V(P.columnDamage), crack: true, fx: 'bassfistfx', seq: 'land' }, draw: { key: 'bassfistfx', seq: 'fall', flip: true } }); // falls in 2 + 2 frames (dword_80E509C…), sub_80E5050
+      } },
       done(V(P.columnWait))]);
   }
+  function overload() { // 0xD Darkness Overload (0x81020F0, no Cross form): from his frontmost panel in the middle row, a dark beam over the row ahead and the panels around its far end
+    const to = [3, 4, 5].find(x => free(x, 1)); let lit;
+    start('overload', [...warp(to !== undefined ? [to, 1] : null),
+      { n: 1 + 1, enter: () => setAnim(e, 'idle') },
+      { n: 7, enter: () => setAnim(e, 'dark0') },
+      { n: 12, enter: () => { setAnim(e, 'dark1'); s.effects.push({ kind: 'shake', t: 0, life: 60 }); } },
+      { n: V(P.overloadMark) + 5, enter: () => { setAnim(e, 'dark2'); lit = region(0x28, e.x - 1, e.y); }, tick: k => { e.highlight = k >= 5 && !((k >> 2) & 1) ? [lit] : null; } },
+      { n: P.overloadHold.value + 16, enter: () => { e.highlight = null; setAnim(e, 'dark3'); e.counterT = 8; bx(s, e, { x: e.x - 1, y: e.y, cells: lit, damage: V(P.overloadDamage), hold: 'overload', fade: 0, until: s.tick + P.overloadHold.value + 1, draw: { key: 'overloadfx', seq: 'beam', dx: -40, flip: true } }); } }, // t3 0xBA region 0x28, 40 px ahead
+      { n: V(P.overloadWait) + 1, enter: () => setAnim(e, 'dark4') }]);
+  }
+
 }
 
 const AREAS = {
