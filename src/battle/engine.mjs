@@ -769,6 +769,223 @@ const NAVI_SCRIPTS = {
       return j >= end && kunais.every(k => k.gone);
     };
   },
+  ElementMan(s, sp, A) { // t1 0x10 (sub_80BAAB0 … sub_80BADE4): picks an element (B, or at random when the time runs out), then its attack
+    const p = s.player; A.sprite = 'elementman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const PAL = [2, 4, 8, 6], ELEM = ['fire', 'aqua', 'elec', 'wood'], every = CHIP_DATA[sp.name]?.params?.[0] ?? 16; // dword_80BAC4C
+    const S = 2 + 0xA;
+    let el = 0, tick = every, left = every * 20, go = null, atk = null, end = null;
+    const hit = (x, y, o = {}) => { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: ELEM[el], chip: true, ...o }); };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 2) A.anim = 'idle';
+      if (j === S) A.pal = PAL[0];
+      if (j > S && go === null) { // AIData +0x2C bit 0 picks; each Param1 frames the next element; after Param1 × 20 a random one
+        if (sp.input.a) go = j;
+        else { if (--tick <= 0) { tick = every; el = (el + 1) & 3; A.pal = PAL[el]; } if (--left <= 0) { el = Math.floor(rng(s) * 4); A.pal = PAL[el]; go = j; } }
+        if (go !== null) {
+          A.anim = 'cast'; // animation 5 for 0x23, 7 from 0x10 left
+          if (el === 3) for (let x = 0; x <= 5; x++) for (const y of [0, 1, 2]) if (standable(s, x, y)) { setPanel(s, x, y, 'grass'); } // sub_80BAF06: every solid panel to grass (effect 8)
+        }
+      }
+      if (go !== null && j === go + 0x23 - 0x10) A.anim = 'push';
+      if (go !== null && j === go + 0x23) { // off_80BACAC
+        atk = { t0: j, n: 0 };
+        if (el === 0) atk.cells = [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => foesOf(s).some(e => e.x === x && e.y === y)); // sub_80BAE3C
+        if (el === 1) { for (const dy of [-1, 0, 1]) { const x = A.x + 1, y = A.y + dy; if (y < 0 || y > 2) continue; sp.fx.push({ key: 'elsparkle', seq: 'burst', x, y, t: 0, life: 0x1E }); hit(x, y, { bubble: true }); if (standable(s, x, y)) setPanel(s, x, y, 'ice'); } atk.end = j + 0x1E; } // t3 0x8E: region 1 at once, status 0x50, panel 7
+        if (el === 0 && !atk.cells.length) atk.end = j;
+      }
+      if (atk && atk.end === undefined) {
+        const a = j - atk.t0;
+        if (el === 0 && a % 0xC === 0 && atk.n < atk.cells.length) { const [x, y] = atk.cells[atk.n++]; const m = { key: 'elmeteor', seq: 'fall', x, y, t: 0, life: 0x11 + 1, z: 0x11 * 4, born: j }; sp.fx.push(m); (atk.met ??= []).push(m); if (atk.n === atk.cells.length) atk.end = j; } // t3 0x8D every 0xC
+        if (el === 2 && a % 0x10 === 0 && atk.n < 3) { const y = atk.n++, x = A.x + 3; sp.fx.push({ key: 'elecchipbolt', seq: 'strike', x, y, t: 0, life: 0x10 }); hit(x, y); if (x <= 5 && standable(s, x, y)) breakPanel(s, x, y); if (atk.n === 3) atk.end = j; } // t3 0xB8: hit and break, 0x10 apart
+        if (el === 3 && a % 0xF === 0) { const x = A.x + 1 + atk.n; if (atk.n >= 5 || x > 5 || !standable(s, x, A.y)) atk.end = j; else { atk.n++; sp.fx.push({ key: 'elementman', seq: 'tower', x, y: A.y, t: 0, life: 0x1E }); hit(x, A.y); } } // t3 0xB9 while solid, up to 5
+      }
+      for (const m of atk?.met || []) { const a = j - m.born; m.z = Math.max(0, (0x11 - a) * 4); if (a === 0x11) hit(m.x, m.y); } // lands after 0x11
+      if (atk?.end !== undefined && end === null && j >= atk.end) end = j + 0x14; // 0x14, animation 8 from 5 left
+      if (end !== null && j === end - 5) A.anim = 'idle';
+      if (end !== null && j === end) A.anim = 'vanish';
+      if (end !== null && j === end + 2) A.visible = false;
+      return end !== null && j >= end + 2 && (atk.met || []).every(m => j - m.born >= 0x11);
+    };
+  },
+  JudgeMan(s, sp, A) { // t1 0xF (sub_80BA75C … sub_80BA8F6): whip 3 panels ahead; then a copy (t3 0x94) on each stolen panel of MegaMan's
+    const p = s.player; A.sprite = 'judgeman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const WHIP = 2 + 0x1E + 0xF, dmg = CHIP_DATA[sp.name]?.params?.[0] ?? 20; // copies hit for JudgeMan's Param1 (sub_80BAA0C)
+    let mins = null, done = null;
+    const hit = (x, y, d, o) => { const e = at(s, x, y); if (e && e.owner !== 'player') { hitEnemy(s, e, d, { element: sp.element, chip: true, ...o }); return true; } return false; };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 2) A.anim = 'idle';
+      if (j === 2 + 0x1E) A.anim = 'windup'; // animation 6 with his book (t4, sub_80E71A0: not drawn) for 0xF
+      if (j === WHIP) { A.anim = 'whip'; for (const dx of [1, 2, 3]) hit(A.x + dx, A.y, sp.damage, { paralyze: STATUS_FRAMES[0x11] }); } // 0x19050301, r7 0x1101
+      if (j === WHIP + 0x1E) { // sub_80BA9A4: columns 4, 3, 2, 1 (game 5–2), rows top down: MegaMan's panels the enemy holds, solid and free
+        mins = [];
+        for (const x of [4, 3, 2, 1]) for (const y of [0, 1, 2]) if (x <= 2 && sideAt(s, x, y) === 'e' && standable(s, x, y) && !at(s, x, y)) mins.push({ key: 'judgeman', seq: 'press', x, y, fx: x, fy: y, t: 0, life: 1e6, i: mins.length });
+        if (mins.length) { A.anim = 'summon'; sp.fx.push(...mins); } else done = j; // animation 5 for 0x1E, copies at 0xF
+      }
+      if (mins?.length) for (const m of mins) {
+        if (m.gone) continue;
+        const a = j - (WHIP + 0x1E + 0xF);
+        if (a < 0) { m.life = a === -0xF ? 1e6 : m.life; continue; }
+        if (a === m.i * 12 + 0x1E) { // sub_80D7CCC: the first enemy ahead in its row, else the first column with an enemy, else off the field
+          m.seq = 'pressshut'; m.t = 0;
+          const row = foesOf(s).filter(e => e.y === m.y && e.x > m.x).sort((a, b) => a.x - b.x)[0];
+          let tgt = row ? [row.x, m.y] : null;
+          for (let x = 0; x <= 5 && !tgt; x++) { const e = foesOf(s).filter(e => e.x === x).sort((a, b) => a.y - b.y)[0]; if (e) tgt = [e.x, e.y]; }
+          m.tgt = tgt || [6, m.y];
+        }
+        if (m.tgt) { // 0x24000 a frame, across first, then up or down
+          if (Math.abs(m.fx - m.tgt[0]) > 1e-6) m.fx += Math.sign(m.tgt[0] - m.fx) * Math.min(2.25 / 40, Math.abs(m.tgt[0] - m.fx));
+          else if (Math.abs(m.fy - m.tgt[1]) > 1e-6) m.fy += Math.sign(m.tgt[1] - m.fy) * Math.min(2.25 / 24, Math.abs(m.tgt[1] - m.fy));
+          m.x = Math.round(m.fx); m.y = Math.round(m.fy);
+          const arrived = Math.abs(m.fx - m.tgt[0]) < 1e-6 && Math.abs(m.fy - m.tgt[1]) < 1e-6;
+          if (m.x > 5 || !standable(s, m.x, m.y) || hit(m.x, m.y, dmg) || arrived) { m.gone = true; m.life = 0; }
+        }
+      }
+      if (mins?.length && done === null && mins.every(m => m.gone)) { // sub_80BAA4C: each column's alliance timer to 1
+        done = j; A.anim = 'idle';
+        for (let x = 0; x <= 2; x++) if ([0, 1, 2].some(y => sideAt(s, x, y) === 'e')) for (const y of [0, 1, 2]) { const c = s.panels[y][x]; if (c.side === 'e') { c.side = 'p'; c.stolenT = 0; s.events.push({ type: 'areaReturn', x, y }); } } // timer 1: back on the next frame
+      }
+      if (done !== null && j === done) A.anim = 'vanish';
+      if (done !== null && j === done + 2) { A.visible = false; return true; }
+      return false;
+    };
+  },
+  CircusMan(s, sp, A) { // t1 0xE (sub_80BA388 … sub_80BA62E): drops his tent 3 panels ahead; on an enemy it squeezes 6 times
+    const p = s.player; A.sprite = 'circusman'; A.x = p.x; A.y = p.y;
+    const L = 10 + 0x1E + 0x13; let caught = null, out = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'chipenter'; } // animation 0x13 for 0xA
+      if (j === 10) A.anim = 'idle';
+      if (j === 10 + 0x1E) A.anim = 'leap'; // animation 0xD for 0x13
+      if (j === L) { A.x += 3; A.z = 0x1E; A.anim = 'tent'; } // 3 panels ahead, Z 0x1E falling 6 a frame for 5
+      if (j > L && j <= L + 5) A.z = Math.max(0, A.z - 6);
+      if (j === L + 5) { const e = A.x <= 5 && at(s, A.x, A.y); caught = !!(e && e.owner !== 'player'); if (caught) A.anim = 'tentdrop'; else out = j + 0x14; } // flag 0x4000000 on the panel
+      if (caught) {
+        const C = L + 5 + 0x2E; // animation 0xF for 0x2E, then 0x10 for 0x48: region 0x1605FF01 on his panel every 0xC
+        if (j === C) A.anim = 'tentshake';
+        if (j >= C && j < C + 0x48 && (j - C) % 0xC === 0) { const e = at(s, A.x, A.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+        if (j === C + 0x48) A.anim = 'chiplift'; // animation 0x11 for 7
+        if (j === C + 0x48 + 7) out = j;
+      }
+      if (out !== null && j === out) A.anim = 'chipexit'; // animation 0x12, rising 6 a frame for 5
+      if (out !== null && j > out && j <= out + 5) A.z = (A.z || 0) + 6;
+      if (out !== null && j === out + 5) { A.visible = false; return true; }
+      return false;
+    };
+  },
+  DiveMan(s, sp, A) { // t1 0xB (sub_80B99E4 … sub_80B9B58), sub_80B9B94 → t3 0x39 Param1 4 on each row's front panel of MegaMan's
+    const p = s.player; A.sprite = 'diveman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const W = 0x13 + 0x1E + 0x1E, waves = [];
+    const hit = (x, y) => { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; } // animation 7 for 0x13
+      if (j === 0x13) A.anim = 'idle';
+      if (j === 0x13 + 0x1E) { A.anim = 'leap'; s.effects.push({ kind: 'shake', t: 0, life: 0x1E }); } // animation 4 for 0x1E
+      if (j === W) {
+        A.anim = 'slam'; // animation 5 for 0x3C
+        for (const y of [0, 1, 2]) { // object_getClosestPanelMatchingRowFiltered: MegaMan's front panel in the row; needs 0x10, not 0x3800000
+          let x = 5; while (x >= 0 && sideAt(s, x, y) !== 'p') x--;
+          if (x < 0 || !standable(s, x, y) || at(s, x, y)) continue;
+          const w = { key: 'diveman', seq: 'wave', x, y, t: 0, life: 0x20, z: 0, born: j }; waves.push(w); sp.fx.push(w); hit(x, y); // 0xA050201 on its panel for 0x20
+        }
+      }
+      for (const w of waves) { // 0x13 in: its next two panels for 0xD; effect 0x2B on them at 0x19 and 0x20
+        const a = j - w.born;
+        if (a === 0x13) { hit(w.x + 1, w.y); hit(w.x + 2, w.y); }
+        if (a === 0x19 && w.x + 2 <= 5) sp.fx.push({ key: 'diveman', seq: 'chipsplash', x: w.x + 2, y: w.y, t: 0, life: 24 });
+        if (a === 0x20 && w.x + 1 <= 5) sp.fx.push({ key: 'diveman', seq: 'chipsplash', x: w.x + 1, y: w.y, t: 0, life: 24 });
+      }
+      if (j === W + 0x1E) s.effects.push({ kind: 'shake', t: 0, life: 0x1E });
+      if (j === W + 0x28) A.anim = 'idle';
+      if (j === W + 0x3C) A.anim = 'dive'; // animation 8 for 0xE
+      if (j === W + 0x3C + 0xE) { A.visible = false; return true; }
+      return false;
+    };
+  },
+  BlastMan(s, sp, A) { // t1 0x6 (sub_80B8EC4 … sub_80B8FEA), sub_80B903A → t3 0x21 Param1 4, Param2 1 per row
+    const p = s.player; A.sprite = 'blastman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const F = 3 + 0x1E + 0x14, flames = [];
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 3) A.anim = 'idle';
+      if (j === 3 + 0x1E) A.anim = 'charge'; // animation 0xA for 0x14
+      if (j === F) { A.anim = 'release'; for (const y of [A.y - 1, A.y, A.y + 1]) if (y >= 0 && y <= 2) { const f = { key: 'blastman', seq: 'fireball', x: -1, y, fx: -1, fy: y, t: 0, life: 1e6, z: 0 }; flames.push(f); sp.fx.push(f); } }
+      for (const f of flames) if (!f.gone) { // byte_80C8454[4] = 6 px a frame, byte_80C8488[1] = 0x118 px; gone at its first hit
+        const n = j - F + 1; f.fx = -1 + n * 6 / 40; f.x = Math.round(f.fx);
+        if (n >= Math.floor(0x118 / 6)) { f.gone = true; f.life = 0; continue; }
+        if (f.x >= 0 && f.x <= 5) { const e = at(s, f.x, f.y); if (e && e.owner !== 'player') { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); f.gone = true; f.life = 0; } }
+      }
+      if (j === F + 0x3C + 1) A.anim = 'vanish';
+      if (j === F + 0x3C + 4) A.visible = false;
+      return j >= F + 0x3C + 4 && flames.every(f => f.gone);
+    };
+  },
+  DustMan(s, sp, A) { // t1 0x18 (sub_80BBF30 … sub_80BC0B0): vacuums the field objects, a rocket arm (t3 0xB0), then shoots them (t3 0xB3)
+    const p = s.player; A.sprite = 'dustman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const S = 10 + 0x14 + 0x22, hostile = (x, y) => { const o = at(s, x, y); return o && o.owner !== 'player'; };
+    let junk = [], arm = null; const shots = [];
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 10) A.anim = 'idle';
+      if (j === 10 + 10) { junk = s.enemies.filter(o => o.kind === 'coil' && o.hp > 0).slice(0, 8); for (const o of junk) o.hp = 0; } // sub_80BC100: BattleState +0xA0, flag2 0x8000
+      if (j === 10 + 0x14) A.anim = 'transform'; // animation 0xF for 0x22, 0x11 from 9 left
+      if (j === 10 + 0x14 + 0x22 - 9) A.anim = 'mouth';
+      if (j === S) { arm = { key: 'dustman', seq: 'chiparm', x: A.x, y: A.y, fx: A.x + 18 / 40, fy: A.y, t: 0, life: 1e6, z: 0 }; sp.fx.push(arm); }
+      if (arm && !arm.stop) { // 6 px a frame; stops at the centre of the first occupied panel, else the last column (sub_80DB828, sub_80DB864)
+        const was = arm.fx; arm.fx = Math.min(5, arm.fx + 6 / 40); arm.x = Math.round(arm.fx);
+        if (Math.floor(arm.fx) > Math.floor(was) && hostile(Math.floor(arm.fx), A.y)) { arm.fx = Math.floor(arm.fx); arm.stop = j; }
+        else if (arm.fx >= 5) arm.stop = j;
+        if (arm.stop) { arm.x = Math.round(arm.fx); arm.seq = 'chipslam'; arm.t = 0; }
+      }
+      if (arm?.stop && j === arm.stop + 5) { // 0x15050A01, crack and shake on a solid panel
+        const e = at(s, arm.x, A.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true });
+        if (standable(s, arm.x, A.y)) { crackPanel(s, arm.x, A.y); s.effects.push({ kind: 'shake', t: 0, life: 0x14 }); }
+      }
+      if (arm?.stop && j === arm.stop + 0x1E) arm.life = 0;
+      junk.forEach((o, i) => { if (j === S + 0x14 * (i + 1)) { const k = { key: o.sprite, seq: o.anim || 'idle', pal: o.palette || 0, x: A.x, y: A.y, fx: A.x + 18 / 40, fy: A.y, t: 0, life: 1e6, z: 16 }; shots.push(k); sp.fx.push(k); } });
+      for (const k of shots) if (!k.gone) { // t3 0xB3: 6 px a frame, gone at its first hit
+        k.fx += 6 / 40; k.x = Math.round(k.fx);
+        if (k.x > 5) { k.gone = true; k.life = 0; continue; }
+        const e = at(s, k.x, A.y); if (e && e.owner !== 'player') { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); k.gone = true; k.life = 0; }
+      }
+      const end = S + 0x14 * (junk.length + 1);
+      if (j === end) A.anim = 'vanish';
+      if (j === end + 4) A.visible = false;
+      return j >= end + 4 && (!arm || (arm.stop && j >= arm.stop + 0x1E)) && shots.every(k => k.gone);
+    };
+  },
+  GroundMan(s, sp, A) { // t1 0x17 (sub_80BBBBC … sub_80BBDAC): drill down the row; if nothing stops him, rocks (t3 0x80)
+    const p = s.player; A.sprite = 'groundman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const DASH = 9 + 0x28, RUN = (5 - A.x) * 5; // sub_80BBE0E: |6 − x| × 0x28 / 8
+    let stop = null, rocksFrom = null, prev = null; const rocks = [];
+    const blocked = (x, y) => !standable(s, x, y) || (at(s, x, y) && at(s, x, y).owner !== 'player'); // byte_80BBD50: 0x10, not 0x05800000
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 9) A.anim = 'idle';
+      if (j > 9 && j < DASH) { const n = j - 9; if (n >= 0x28 - 0x19 && n <= 0x28 - 0xA) A.fx = A.x - (n - (0x28 - 0x19) + 1) * 0.5 / 40; if (n === 0x28 - 0x19) A.anim = 'tank'; } // backs up 0.5 px a frame
+      if (j >= DASH && stop === null && rocksFrom === null) {
+        const n = j - DASH + 1; if (n === 1) { A.anim = 'tankrun'; A.x0 = A.fx ?? A.x; }
+        A.fx = A.x0 + n * 8 / 40; const c = Math.round(A.fx);
+        if (c !== A.x) { A.x = c; const e = at(s, c, A.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } // 0x15050A01 on each new panel
+        if (c > 5 || blocked(c, A.y)) { stop = j; A.anim = 'vanish'; }
+        else if (n >= RUN) { rocksFrom = j; A.anim = 'idle'; s.effects.push({ kind: 'shake', t: 0, life: 0x96 }); }
+      }
+      if (rocksFrom !== null && j - rocksFrom < 0x96 && (j - rocksFrom) % 0x19 === 0) { // sub_80BBE58: an enemy's panel, else any enemy panel, not the last one
+        const all = [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === 'e' && !(prev && prev[0] === x && prev[1] === y));
+        const foes = all.filter(([x, y]) => foesOf(s).some(e => e.x === x && e.y === y)), pool = foes.length ? foes : all;
+        if (pool.length) { const [x, y] = pool[Math.floor(rng(s) * pool.length)]; prev = [x, y]; const r = { key: 'rock', seq: 'fall', x, y, t: 0, life: 10 + 0x19 + 10, z: 0xA0, born: j }; rocks.push(r); sp.fx.push(r); }
+      }
+      for (const r of rocks) { // highlight 0xA, fall 0x19 from Z 0xA0 at 0x65000, then region 1 and a crack
+        const a = j - r.born; if (a >= 10 && a < 10 + 0x19) r.z = Math.max(0, 0xA0 - (a - 9) * 0x65000 / 0x10000);
+        if (a === 10 + 0x19) { r.z = 0; r.seq = 'break'; r.t = 0; const e = at(s, r.x, r.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); if (standable(s, r.x, r.y)) crackPanel(s, r.x, r.y); }
+      }
+      if (rocksFrom !== null && j === rocksFrom + 0x96) A.anim = 'vanish';
+      const end = stop !== null ? stop + 4 : rocksFrom !== null ? rocksFrom + 0x96 + 4 : null;
+      if (end !== null && j === end) A.visible = false;
+      return end !== null && j >= end && rocks.every(r => j - r.born > 10 + 0x19);
+    };
+  },
   TenguMan(s, sp, A) { // t1 0x9 (sub_80B9C14): two dashes, region 4 (his column, rows ±1) on every panel he enters
     const p = s.player; A.sprite = 'tenguman'; A.x = p.x; A.y = p.y;
     const D1 = 3 + 0x1E + 0x17, D2 = D1 + 0x28;
@@ -878,7 +1095,7 @@ const NAVI_SCRIPTS = {
         A.anim = 'fire'; const d = CYCLE[ci]; // animation 0x12
         for (const [x, y] of line(d)) {
           sp.fx.push({ key: 'erasebeam', seq: ['up', 'straight', 'down'][d], x, y, t: 0, life: 0x3C, z: [0x23, 0x28, 0x2D][d] });
-          const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, paralyze: true });
+          const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, paralyze: STATUS_FRAMES[0x10] });
         }
       }
       if (fireAt !== null && j === fireAt + 10 + 0x3C) A.anim = 'vanish';

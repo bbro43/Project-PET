@@ -533,6 +533,60 @@ export const CHIP_BEHAVIOUR = {
   // from game panel (0, 3) at 5 px a frame gaining 0xA000 a frame for 0x28 (animation 0x13), and from (2, 0) diagonally down
   // at 12 px across and 0x73333 down for 16 (animation 0x14); each panel he enters gets region 4 (his column, rows ±1),
   // so the first dash sweeps the bottom two rows and the second the diagonal.
+  // GroundMan (sub 10 → t1 0x17 sub_80BBBBC, sprite 8/9): appears 9; backs up 0.5 px a frame (animation 0x11 from 0x19
+  // left of 0x28), then drills forward at 8 px a frame (0x12) for |6 − x| × 5 frames, hitting each panel he enters
+  // (0x15050A01); a hole or an occupied panel makes him vanish there. If he reaches the end, the screen shakes 0x96 and every
+  // 0x19 a rock (t3 0x80, Param1 0xA) targets an enemy's panel, else any enemy panel, never the last one: highlighted 0xA,
+  // falls 0x19 from Z 0xA0, hits and cracks its panel. Vanish 4.
+  // DustMan (sub 11 → t1 0x18 sub_80BBF30, sprite 8/0xA): appears 10; 0xA into a 0x14 wait he takes up to 8 field objects
+  // (BattleState +0xA0, not types 0xD3 / 0xDA / 0xE9 / 0xEA; flag2 0x8000); animation 0xF for 0x22 (0x11 from 9 left);
+  // then his arm (t3 0xB0, animation 0x19) flies 6 px a frame from 0x12 px ahead to the centre of the first occupied panel
+  // in his row, else the last column, and slams (0x1A): 5 frames in, region 0x15050A01, crack and shake; and every 0x14
+  // one taken object flies down his row (t3 0xB3, 6 px a frame, Z 0x10) and hits the first thing it meets. Vanish 4.
+  // BlastMan (sub 12 → t1 0x6 sub_80B8EC4, sprite 8/0xC): appears 3, waits 0x1E, charges (animation 0xA) 0x14, then
+  // (0xB) a fire t3 0x21 (Param1 4, Param2 1: animation 0x11) from game column 0 on his row and the rows above and below
+  // (sub_80B903A) runs right at 6 px a frame for 0x118 px, lighting its panel and stopping at its first hit; 0x3C, vanish 3.
+  // DiveMan (sub 13 → t1 0xB sub_80B99E4, sprite 8/0xD): surfaces (animation 7) 0x13, waits 0x1E, leaps (4) 0x1E with a
+  // shake, slams (5) for 0x3C: on each row, MegaMan's front panel (object_getClosestPanelMatchingRowFiltered), if solid and
+  // free, gets a wave t3 0x39 (animation 0x14): region 0xA050201 on its panel for 0x20 and, 0x13 in, on the next two for
+  // 0xD; effect 0x2B (animation 0x15) on them. A shake 0x1E from 0x1E in, leaves (8) after 0xE.
+  // CircusMan (sub 14 → t1 0xE sub_80BA388, sprite 8/0xE): appears (animation 0x13) 0xA, waits 0x1E, leaps (0xD) 0x13, lands
+  // 3 panels ahead from Z 0x1E (0xE, 6 a frame for 5). With an enemy on that panel: 0xF for 0x2E, then 0x10 for 0x48 with
+  // region 0x1605FF01 on his panel every 0xC (6 hits) and dust (effect 0x21, not drawn), 0x11 for 7; without one he waits
+  // 0x14. Then he rises (0x12) 6 a frame for 5.
+  // JudgeMan (sub 15 → t1 0xF sub_80BA75C, sprite 8/0xF): appears 2, waits 0x1E, raises his book (animation 6) 0xF, whips
+  // (7) the 3 panels ahead (0x19050301, hit modifier 1, status 0x11: paralysis), 0x1E. Then every panel of MegaMan's the enemy
+  // holds, solid and free (sub_80BA9A4; columns 5→2, rows top down), gets a copy of him (t3 0x94, animation 0xA): after
+  // index × 12 + 0x1E it walks (0xB) 0x24000 a frame toward the first enemy ahead in its row, else the first column with an
+  // enemy, across first, and hits the first enemy it meets for Param1 = params[0] (20 / 30 / 40); when all are gone those
+  // columns are handed back (object_setPanelAllianceTimerShort). Vanish 2.
+  // ElementMan (sub 16 → t1 0x10 sub_80BAAB0, sprite 8/0x10): appears 2, waits 0xA, then shows an element (palettes
+  // dword_80BAC4C 2 / 4 / 8 / 6), the next every Param1 frames (16 / 14 / 12); B (AIData +0x2C bit 0) takes it, after Param1
+  // × 20 a random one. Casts (animation 5, 7 from 0x10 left) 0x23, then: fire, a meteor t3 0x8D on every enemy's panel 0xC
+  // apart, landing 0x11 later; aqua, t3 0x8E on the 3 panels ahead (rows ±1): hit at once with status 0x50, panel to ice,
+  // 0x1E; elec, t3 0xB8 on the column 3 ahead, rows top down 0x10 apart: hit and break the panel; wood, every solid panel
+  // turns to grass first (sub_80BAF06), then t3 0xB9 towers along his row ahead every 0xF while solid, up to 5. 0x14, vanish 2.
+  ElmntMan: { kind: 'navichip', navi: 'ElementMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ElmntMnEX: { kind: 'navichip', navi: 'ElementMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ElmntMnSP: { kind: 'navichip', navi: 'ElementMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  JudgeMan: { kind: 'navichip', navi: 'JudgeMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  JudgeMnEX: { kind: 'navichip', navi: 'JudgeMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  JudgeMnSP: { kind: 'navichip', navi: 'JudgeMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  CrcusMan: { kind: 'navichip', navi: 'CircusMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  CrcusMnEX: { kind: 'navichip', navi: 'CircusMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  CrcusMnSP: { kind: 'navichip', navi: 'CircusMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  DiveMan: { kind: 'navichip', navi: 'DiveMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  DiveManEX: { kind: 'navichip', navi: 'DiveMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  DiveManSP: { kind: 'navichip', navi: 'DiveMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  BlastMan: { kind: 'navichip', navi: 'BlastMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  BlastMnEX: { kind: 'navichip', navi: 'BlastMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  BlastMnSP: { kind: 'navichip', navi: 'BlastMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  DustMan: { kind: 'navichip', navi: 'DustMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  DustManEX: { kind: 'navichip', navi: 'DustMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  DustManSP: { kind: 'navichip', navi: 'DustMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GrndMan: { kind: 'navichip', navi: 'GroundMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GrndManEX: { kind: 'navichip', navi: 'GroundMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GrndManSP: { kind: 'navichip', navi: 'GroundMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   TenguMan: { kind: 'navichip', navi: 'TenguMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   TenguMnEX: { kind: 'navichip', navi: 'TenguMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   TenguMnSP: { kind: 'navichip', navi: 'TenguMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },

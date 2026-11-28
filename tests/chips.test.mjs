@@ -649,3 +649,58 @@ test('SpoutMan: with the nearest enemies two columns away, the tip reaches their
   while (s.timestop) step(s, {});
   assert.deepEqual(hurt(s), [[4, 0, 150], [4, 2, 150]]);
 });
+
+test('GroundMan: drills into the first enemy in his row and vanishes; with the row clear, 6 rocks fall on enemies', () => {
+  assert.deepEqual((s => { while (s.timestop) step(s, {}); return hurt(s); })(after('GrndMan', 0)), [[3, 1, 60]]);
+  const s = after('GrndMan', 0, s => { s.enemies = s.enemies.filter(e => e.y !== 1); });
+  while (s.timestop) step(s, {});
+  const h = hurt(s); assert.equal(h.reduce((n, [, , d]) => n + d, 0), 6 * 60);
+});
+
+test('DustMan: the arm slams the first enemy in his row; field objects are taken and shot down the row', () => {
+  assert.deepEqual((s => { while (s.timestop) step(s, {}); return hurt(s); })(after('DustMan', 0)), [[3, 1, 110]]);
+  const s = after('DustMan', 0, s => {
+    s.enemies = s.enemies.filter(e => e.x === 5 && e.y === 1);
+    s.enemies.push({ id: 900, kind: 'coil', family: 'Cube', name: 'RockCube', owner: 'player', sprite: 'rockcube', x: 2, y: 0, hp: 200, maxHp: 200, anim: 'idle', animT: 0, state: 'idle', stateT: 0, life: 1e9, noHp: true });
+  });
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[5, 1, 220]]); // the arm, then the RockCube
+  assert.ok(!s.enemies.some(e => e.id === 900 && e.hp > 0));
+});
+
+test('BlastMan: a fire runs along each of the three rows and stops at the first enemy', () => {
+  const s = after('BlastMan', 0);
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 120], [3, 1, 120], [3, 2, 120]]);
+});
+
+test('DiveMan: a wave on each row from MegaMan\'s front panel covers the next two panels', () => {
+  const s = after('DiveMan', 0);
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 0, 130], [3, 1, 130], [3, 2, 130], [4, 0, 130], [4, 1, 130], [4, 2, 130]]);
+});
+
+test('CircusMan: the tent drops 3 panels ahead and squeezes the enemy there 6 times; an empty panel is a miss', () => {
+  assert.deepEqual((s => { while (s.timestop) step(s, {}); return hurt(s); })(after('CrcusMan', 0)), [[4, 1, 120]]);
+  assert.deepEqual((s => { while (s.timestop) step(s, {}); return hurt(s); })(after('CrcusMan', 0, s => { s.enemies = s.enemies.filter(e => e.x !== 4); })), []);
+});
+
+test('JudgeMan: the whip hits 3 panels ahead and paralyses; copies on stolen panels walk into enemies and the panels come back', () => {
+  const s = after('JudgeMan', 0, s => { s.enemies = s.enemies.filter(e => e.y === 1 || (e.x === 5 && e.y === 0)); s.panels[0][2].side = 'e'; s.panels[0][2].stolenT = 900; });
+  while (s.timestop) step(s, {});
+  assert.deepEqual(hurt(s), [[3, 1, 100], [4, 1, 100], [5, 0, 20]]);
+  assert.ok(s.enemies.find(e => e.x === 3 && e.y === 1).paralyzed > 0);
+  for (let i = 0; i < 3; i++) step(s, {});
+  assert.equal(s.panels[0][2].side, 'p');
+});
+
+test('ElementMan: B on the first element (fire) drops a meteor on every enemy; elec (third) strikes the column 3 ahead and breaks it', () => {
+  let s = after('ElmntMan', 0, s => { s.enemies = s.enemies.filter(e => e.x === 5 || (e.x === 4 && e.y === 1)); });
+  let n = 0; while (s.timestop) step(s, n++ === 50 ? { a: true } : {});
+  assert.deepEqual(hurt(s), [[4, 1, 100], [5, 0, 100], [5, 1, 100], [5, 2, 100]]);
+  s = after('ElmntMan', 0);
+  const pick = () => s.timestop?.special?.actor?.pal === 8; let picked = false;
+  while (s.timestop) { const go = !picked && pick(); if (go) picked = true; step(s, go ? { a: true } : {}); }
+  assert.deepEqual(hurt(s).map(([x, y]) => [x, y]), [[4, 0], [4, 1], [4, 2]]);
+  assert.equal(panelType(s, 4, 1), 'cracked'); // object_breakPanel under an enemy: cracked until it leaves
+});

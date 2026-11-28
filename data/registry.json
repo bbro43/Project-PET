@@ -1546,6 +1546,14 @@
     "junk": {
      "seq": 24,
      "confidence": "visual-candidate"
+    },
+    "chiparm": {
+     "seq": 25,
+     "confidence": "rom-verified"
+    },
+    "chipslam": {
+     "seq": 26,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -1727,6 +1735,10 @@
     "mine": {
      "seq": 23,
      "confidence": "visual-candidate"
+    },
+    "chipsplash": {
+     "seq": 21,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -1825,6 +1837,18 @@
     "lion": {
      "seq": 63,
      "confidence": "visual-candidate"
+    },
+    "chipenter": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "chiplift": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "chipexit": {
+     "seq": 18,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -5700,7 +5724,7 @@
    }
   },
   "tmhkchopfx": {
-   "label": "TomahawkMan chip's chop (effect 0x33, table 0x80E0398: sprite 0x0C/0x15)",
+   "label": "TomahawkMan chip's chop (effect 0x33, table 0x80E0398: sprite 0x0C/0x15, animation 1)",
    "sources": {
     "bn6f": {
      "offset": "311288",
@@ -5719,7 +5743,7 @@
    },
    "sequences": {
     "chop": {
-     "seq": 0,
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }
