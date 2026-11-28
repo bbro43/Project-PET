@@ -305,12 +305,17 @@ const BEHAVIOUR = {
         if (e.y !== p.y) { const ny = e.y + Math.sign(p.y - e.y); if (!api.at(e.x, ny)) e.y = ny; e.think = 20; return; }
         if (!api.turnFree(e)) { e.think = 30; return; }
         api.takeTurn(e); e.guard = false; return go(e, 'open', 'open');
-      case 'open':
-        if (e.stateT >= pv(P.openTicks, v)) {
+      case 'open': // sub_8110A8E: Unk_36 frames open, then the pulse
+        if (e.stateT >= pv(P.preTicks, v)) {
           setAnim(e, 'pulse'); e.counterT = 16; /* counter window: 0x8110A8E */ 
-          s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -1 / P.pulseStep.value, damage: pv(P.damage, v), sprite: 'pulsebulb', seq: 'ring', owner: e.id });
-          go(e, 'close', null);
+          const cells = [[e.x - 1, e.y], [e.x - 2, e.y - 1], [e.x - 2, e.y], [e.x - 2, e.y + 1]].filter(([x, y]) => x >= 0 && y >= 0 && y <= 2); // region 0x15 at the panel ahead
+          const st = P.pulseStatus.value[v], opts = st.paralyze ? { paralyze: st.paralyze } : {};
+          s.hazards.push({ kind: 'bx', owner: e.id, start: s.tick, cells, damage: pv(P.damage, v), opts, until: s.tick + pv(P.openTicks, v), lit: cells, draw: { key: 'pulsefx', seq: 'ring', dx: -40, flip: true }, x: e.x - 1, y: e.y }); // t3 0x8C, Param3 = Unk_0e
+          go(e, 'pulsing', null);
         }
+        return;
+      case 'pulsing':
+        if (e.stateT >= pv(P.openTicks, v)) go(e, 'close', null);
         return;
       case 'close':
         if (e.stateT >= pv(P.closeTicks, v)) { e.guard = true; api.endTurn(e); e.think = 60; go(e, 'idle', 'idle'); }
@@ -327,10 +332,12 @@ const BEHAVIOUR = {
         e.moves = (e.moves || 0) + 1;
         if (e.moves <= 3 || !api.turnFree(e)) {
           const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y)) free.push([x, y]);
-          if (free.length) [e.x, e.y] = free[Math.floor(api.rng() * free.length)];
-          e.think = pv(P.moveTicks, v) + 20; return;
+          const line = [p.x + 3, p.y]; // the 4th move (sub_8111674) lines up 3 columns from MegaMan
+          if (e.moves === 4 && line[0] <= 5 && !api.at(...line)) [e.x, e.y] = line;
+          else if (free.length) [e.x, e.y] = free[Math.floor(api.rng() * free.length)];
+          if (e.moves < 4 || !api.turnFree(e)) { if (e.moves > 4) e.moves = 3; e.think = pv(P.moveTicks, v) + 20; return; }
         }
-        e.moves = 0; api.takeTurn(e); e.target = [p.x, p.y]; e.highlight = [[e.target]]; return go(e, 'aim', 'aim');
+        e.moves = 0; api.takeTurn(e); e.target = [e.x - 3, e.y]; e.highlight = [[e.target]]; return go(e, 'aim', 'aim'); // sub_811170C: 3 panels ahead in its row
       case 'aim':
         if (e.stateT >= P.mark.value) { e.highlight = null; setAnim(e, 'throw'); e.counterT = 24; /* counter window: 0x811123C */  go(e, 'throw', null); }
         return;
@@ -353,11 +360,13 @@ const BEHAVIOUR = {
       case 'fire': {
         const n = pv(P.count, v), t = e.stateT - P.windup.value;
         if (t === -18 || (e.stateT === 0 && P.windup.value < 18)) e.counterT = 20; /* counter window: 0x8111B88, 18 frames before the shot */
-        if (t >= 0 && t % P.gap.value === 0 && t / P.gap.value < n) {
-          if (t === 0) setAnim(e, 'shoot');
-          s.hazards.push({ kind: 'lob', x: e.x, tx: p.x, y: p.y, start: s.tick, land: s.tick + P.flight.value, damage: pv(P.damage, v), owner: e.id });
+        if (t === 0) { // sub_8111BDE: all the bombs at once — MegaMan's panel, a random panel of his back column, one of his middle column (each skipped when he stands in that column)
+          setAnim(e, 'shoot');
+          const pick = x => { const ys = [0, 1, 2].filter(y => y !== p.y || x !== p.x); return [x, ys[Math.floor(api.rng() * ys.length)]]; };
+          const targets = [[p.x, p.y], p.x !== 0 ? pick(0) : null, p.x !== 1 ? pick(1) : null].filter(Boolean).slice(0, n);
+          for (const [x, y] of targets) s.hazards.push({ kind: 'lob', x0: e.x, y0: e.y, tx: x, y, start: s.tick, land: s.tick + P.flight.value, lit: true, damage: pv(P.damage, v), owner: e.id });
         }
-        if (t >= P.gap.value * n + pv(P.after, v)) { e.think = 30; go(e, 'idle', 'idle'); }
+        if (t >= pv(P.after, v)) { e.think = 30; go(e, 'idle', 'idle'); }
         return;
       }
     }
@@ -382,11 +391,11 @@ const BEHAVIOUR = {
       case 'aim':
         if (e.stateT >= pv(P.mark, v)) {
           e.highlight = null; setAnim(e, 'attack'); e.counterT = 30; /* counter window: 0x8112104 */ 
-          s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -1 / P.waveStep.value, damage: pv(P.damage, v), sprite: 'shrubby', seq: 'thorn', owner: e.id });
           go(e, 'after', null);
         }
         return;
       case 'after':
+        if (e.stateT === 0x19) s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -P.waveSpeed.value / 40, damage: pv(P.damage, v), sprite: 'thornfx', seq: 'thorn', owner: e.id }); // sub_811219C: the thorn (t3 0x66) 0x19 frames in
         if (e.stateT >= pv(P.after, v) + 20) { api.endTurn(e); e.think = 60; go(e, 'idle', 'idle'); }
         return;
     }
@@ -409,7 +418,7 @@ const BEHAVIOUR = {
         const T = pv(P.open, v), t = e.stateT - T;
         if (t === 0) setAnim(e, 'release');
         if (t >= 0 && t % P.beeGap.value === 0 && t / P.beeGap.value < P.bees.value)
-          s.hazards.push({ kind: 'bee', fx: e.x - 1, fy: e.y, x: e.x - 1, y: e.y, step: P.beeStep.value, next: s.tick + P.beeStep.value, until: s.tick + 240, damage: pv(P.damage, v), owner: e.id });
+          s.hazards.push({ kind: 'bee', fx: e.x - 1, fy: e.y, x: e.x - 1, y: e.y, step: P.beeStep.value, next: s.tick + P.beeStep.value, until: s.tick + 6000, damage: pv(P.damage, v), owner: e.id });
         if (t >= P.beeGap.value * P.bees.value + P.after.value) { setAnim(e, 'close'); api.endTurn(e); e.think = 60; go(e, 'idle', null); }
         return;
       }
@@ -436,7 +445,7 @@ const BEHAVIOUR = {
         if (e.stateT === pv(P.boil, v)) setAnim(e, 'hiss');
         if (e.stateT === pv(P.boil, v) + P.hold.value) { setAnim(e, 'burst'); e.highlight = [[]]; }
         if (e.stateT === pv(P.boil, v) + P.hold.value + P.burst.value - 8) {
-          const cells = []; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) cells.push([e.x + dx, e.y + dy]);
+          const cells = []; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (dx || dy) cells.push([e.x + dx, e.y + dy]); // region list 0x10 (0x405FF10)
           api.hitPlayerCells(cells, pv(P.damage, v));
           for (const [x, y] of cells) if (x >= 0 && x <= 5 && y >= 0 && y <= 2) s.effects.push({ kind: 'spark', x, y, t: 0 });
         }
@@ -450,13 +459,19 @@ const BEHAVIOUR = {
 
   // 0x810F010: drift every 20 frames, every 4th time spit a bubble.
   Puffy(e, api) {
-    const P = AI.Puffy, s = api.s, v = e.variant;
-    if (e.state === 'spit') { if (e.stateT >= 20) go(e, 'idle', 'idle'); return; }
+    const P = AI.Puffy, s = api.s, p = s.player, v = e.variant;
+    if (e.state === 'spit') { // 0xA (0x810EDB8 / 0x810EE04): one bubble every 15 frames, each lobbed onto MegaMan's panel (t3 0x6, lands after 49 frames)
+      if (e.stateT % 15 === 0 && e.left > 0) {
+        e.left--;
+        s.hazards.push({ kind: 'lob', x0: e.x - 1, y0: e.y, tx: p.x, y: p.y, start: s.tick, land: s.tick + 49, lit: true, damage: pv(P.damage, v), sprite: 'puffybubble', seq: 'fly', pal: v * 4, owner: e.id });
+      }
+      if (e.left <= 0 && e.stateT >= 20) go(e, 'idle', 'idle');
+      return;
+    }
     if (--e.think > 0) return;
     e.think = P.moveWait.value; e.count = (e.count || 0) + 1;
     if (e.count >= 4) {
-      e.count = 0;
-      s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -1 / P.bubbleStep.value, damage: pv(P.damage, v), sprite: 'puffy', seq: 'bubble', owner: e.id });
+      e.count = 0; e.left = P.bubbles.value[0]; // the first size: 1 bubble (byte_810F192)
       go(e, 'spit', 'shoot'); e.counterT = 30; /* counter window: 0x810EDB8 */ return;
     }
     const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y)) free.push([x, y]);
@@ -474,7 +489,7 @@ const BEHAVIOUR = {
       case 'release':
         if ((e.stateT - 16) % P.gap.value === 0 && e.stateT >= 16 && e.left > 0) {
           e.left--; setAnim(e, 'shoot');
-          s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -pv(P.speed, v) / 40, damage: pv(P.damage, v), sprite: 'starfish', seq: 'bubble', owner: e.id });
+          s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -pv(P.speed, v) / 40, turn: pv(P.speed, v), bubble: true, damage: pv(P.damage, v), sprite: 'starbubble', seq: 'bubble', owner: e.id });
         }
         if (e.left === 0 && e.stateT >= 16 + P.gap.value * P.count.value) { e.think = P.after.value; go(e, 'idle', 'idle'); }
         return;
@@ -568,7 +583,7 @@ const BEHAVIOUR = {
       case 'aim':
         if (e.stateT === 20) {
           setAnim(e, 'fire');
-          s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -1 / P.shellStep.value, damage: pv(P.damage, v), sprite: 'catack', seq: 'shell', owner: e.id });
+          s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -1 / P.shellStep.value, damage: pv(P.damage, v), sprite: 'catack', seq: 'shell', owner: e.id, edge: { shift: 1 } }); // t3 0x3C, Param3 1 (0x810C4B4)
         }
         if (e.stateT === 40) setAnim(e, 'recover');
         if (e.stateT >= 60) { api.endTurn(e); e.think = P.waitAfter.value; go(e, 'idle', 'idle'); }
@@ -618,7 +633,7 @@ const BEHAVIOUR = {
     switch (e.state) {
       case 'idle':
         if (--e.think > 0) return;
-        if (p.y === e.y && (e.x === 3 || api.at(e.x - 1, e.y))) return go(e, 'open', 'open');
+        if (p.y === e.y && p.x < e.x && p.x >= e.x - 3) { e.highlight = null; return go(e, 'open', 'open'); } // 0x810DA00: MegaMan in list 6 (3 panels) from the panel ahead
         if (p.y === e.y) { e.from = [e.x, e.y]; e.dest = [e.x - 1, e.y]; e.span = 40; return go(e, 'slide', null); } // close in along the row
         { const ny = e.y + Math.sign(p.y - e.y); if (!api.at(e.x, ny)) { e.from = [e.x, e.y]; e.dest = [e.x, ny]; e.span = 24; return go(e, 'slide', null); } }
         e.think = 30; return;
@@ -628,10 +643,12 @@ const BEHAVIOUR = {
         if (k >= 1) { if (!api.at(...e.dest)) [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; e.think = 1; go(e, 'idle', null); }
         return;
       }
-      case 'open':
-        if (e.stateT >= P.windup.value) { e.flame = [[e.x - 1, e.y]]; go(e, 'breathe', 'breathe'); }
+      case 'open': // 0x26 frames with the 3 panels ahead flashing (list 6), then the flame
+        e.highlight = (e.stateT & 4) ? null : [[1, 2, 3].map(d => [e.x - d, e.y]).filter(([x]) => x >= 0)];
+        if (e.stateT >= P.windup.value) { e.highlight = null; e.flame = [[e.x - 1, e.y]]; go(e, 'breathe', 'breathe'); }
         return;
-      case 'breathe':
+      case 'breathe': // t3 0x4 (sub_80C5578), Param2 = count − 1: one more panel every 4 frames
+        if (e.stateT % 4 === 0 && e.flame.length < P.flameLength.value && e.x - 1 - e.flame.length >= 0) e.flame.push([e.x - 1 - e.flame.length, e.y]);
         api.hitPlayerCells(e.flame, pv(P.damage, v));
         if (e.stateT >= pv(P.flameTicks, v)) { e.flame = null; setAnim(e, 'close'); e.think = pv(P.after, v); go(e, 'idle', null); }
         return;
@@ -719,28 +736,49 @@ const BEHAVIOUR = {
   Swordy(e, api) {
     const P = AI.Swordy, s = api.s, p = s.player, v = e.variant, kind = v % 3;
     const shapeCells = (type, x, y) => type === 'wide' ? [[x - 1, y - 1], [x - 1, y], [x - 1, y + 1]] : [[x - 1, y], [x - 2, y]];
-    const inReach = () => p.y === e.y && (p.x === e.x - 1 || p.x === e.x - 2) ? (p.x === e.x - 1 ? 'wide' : 'long') : (p.x === e.x - 1 && Math.abs(p.y - e.y) === 1 ? 'wide' : null);
+    // 0x810B598: from the panel in front, bit 1 = MegaMan in the column there (list 4), bit 2 = in that panel or the one past it (list 2)
+    const reach = x => (p.x === x - 1 && Math.abs(p.y - e.y) <= 1 ? 1 : 0) | (p.y === e.y && (p.x === x - 1 || p.x === x - 2) ? 2 : 0);
+    const pickType = r => r === 1 ? 'wide' : r === 2 ? 'long' : (api.rng() < 0.5 ? 'wide' : 'long'); // sub_810B6F0
     const slash = type => { e.type = type; e.highlight = [shapeCells(type, e.x, e.y).filter(([x, y]) => y >= 0 && y <= 2 && x >= 0)]; go(e, 'windup', type === 'wide' ? 'ready' : 'ready2'); };
+    const free = (x, y) => x >= 3 && x <= 5 && y >= 0 && y <= 2 && !api.at(x, y);
+    const walk = (x, y) => { e.from = [e.x, e.y]; e.dest = [x, y]; e.walkT = Math.floor((x !== e.x ? 0x280000 : 0x180000) / P.walkSpeed.value[v]); go(e, 'walk', null); }; // sub_81098C4: 40 / 24 px at Unk_30
+    const bounce = () => { e.dir = e.dir || 1; if (!free(e.x, e.y + e.dir)) e.dir = -e.dir; if (free(e.x, e.y + e.dir)) return walk(e.x, e.y + e.dir); e.think = 1; }; // sub_810B62E
     switch (e.state) {
       case 'idle': {
         if (--e.think > 0) return;
-        if (kind === 0) { // Swordy / SP: slash if MegaMan is in reach, else step toward his row
-          const t = inReach(); if (t) return slash(t);
-          const ny = e.y + Math.sign(p.y - e.y), nx = e.x - 1;
-          if (ny !== e.y && !api.at(e.x, ny)) e.y = ny; else if (nx >= 3 && !api.at(nx, e.y)) e.x = nx;
-          e.think = P.moveWait.value; return;
+        if (kind === 0) { // Swordy / SP (0x810B3E4): slash when MegaMan is in reach, else walk forward, else up and down
+          const r = reach(e.x); if (r) return slash(pickType(r));
+          if (free(e.x - 1, e.y)) return walk(e.x - 1, e.y); // sub_810B60C
+          return bounce();
         }
-        if (kind === 1) { // Swordy2 / Rare: slide along its row toward MegaMan, then slash
-          if (p.y !== e.y) { e.think = 10; return; }
-          if (e.x - 1 > p.x + 0 && e.x - 1 >= 3 && !api.at(e.x - 1, e.y) && e.x - 1 > p.x) { e.x--; e.think = 12; return; }
-          return slash(p.x === e.x - 1 ? 'wide' : 'long');
+        if (kind === 1) { // Swordy2 / Rare (0x810B436): the frontmost free panel of its row; if MegaMan is in reach from there, slide there and slash
+          let x = e.x; while (free(x - 1, e.y)) x--;
+          const r = reach(x);
+          if (r) { e.type = pickType(r); e.home = [e.x, e.y]; e.slideTo = x; return go(e, 'slide', 'idle'); }
+          return bounce();
         }
-        e.turns = (e.turns || 0) + 1; // Swordy3 / Rare2: warp in front of MegaMan every 4th turn
-        if (e.turns >= 4 && p.x + 1 <= 5 && !api.at(p.x + 1, p.y)) { e.turns = 0; e.home = [e.x, e.y]; e.x = p.x + 1; e.y = p.y; return slash(api.rng() < 0.5 ? 'wide' : 'long'); }
-        const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y)) free.push([x, y]);
-        if (free.length) [e.x, e.y] = free[Math.floor(api.rng() * free.length)];
-        e.think = 80; return;
+        e.turns = (e.turns || 0) + 1; // Swordy3 / Rare2 (0x810B49C): every 4th turn warps in front of MegaMan and slashes
+        if (e.turns >= 4 && p.x + 1 <= 5 && !api.at(p.x + 1, p.y)) { e.turns = 0; e.home = [e.x, e.y]; e.x = p.x + 1; e.y = p.y; return slash(pickType(0)); }
+        const spots = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (x !== e.x && free(x, y)) spots.push([x, y]); // sub_810B65E
+        if (!spots.length) { e.think = 0x50; return; } // attack 9: wait 80
+        e.warpTo = spots[Math.floor(api.rng() * spots.length)]; return go(e, 'warp', 'idle');
       }
+      case 'walk': { // attack 0xA (sub_8109804): glides at Unk_30 px a frame
+        const k = Math.min(1, e.stateT / e.walkT);
+        e.drawX = e.from[0] + (e.dest[0] - e.from[0]) * k; e.drawY = e.from[1] + (e.dest[1] - e.from[1]) * k;
+        if (e.stateT === Math.floor(e.walkT / 2)) [e.x, e.y] = e.dest;
+        if (k >= 1) { [e.x, e.y] = e.dest; e.drawX = e.drawY = null; e.think = 1; go(e, 'idle', null); }
+        return;
+      }
+      case 'slide': // attack 0xC: 6 frames a panel to the spot, the slash, then back the same way (0x810B0B8)
+        if (e.x <= e.slideTo) return slash(e.type);
+        if (e.stateT % 6 === 5) { if (free(e.x - 1, e.y)) e.x--; else return slash(e.type); }
+        return;
+      case 'warp': // attack 0xD (genericAI_movementRelated_8109952): vanish 3, move, appear 3, then wait 60
+        if (e.stateT === 3) [e.x, e.y] = e.warpTo;
+        e.hidden = e.stateT < 6 && e.stateT >= 2;
+        if (e.stateT >= 6) { e.hidden = false; e.think = 0x3C; go(e, 'idle', 'idle'); }
+        return;
       case 'windup':
         if (e.stateT >= pv(P.windup, v)) {
           e.highlight = null; setAnim(e, 'slash'); e.counterT = 30; /* counter window: 0x810AF50 */ 

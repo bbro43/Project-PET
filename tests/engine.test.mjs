@@ -234,7 +234,7 @@ for (const fam of ['Piranha', 'Heady', 'Swordy', 'KillerEye', 'Quaker']) {
       for (let i = 0; i < 1800 && !hit; i++) {
         s.player.hp = 1000; s.player.invuln = 0;
         // stand where most attacks reach: in the virus's row, at the front of MegaMan's area
-        const e = s.enemies[0]; if (e && i % 60 === 0) { s.player.y = e.y; s.player.x = 2; }
+        const e = s.enemies[0]; if (e && i % 60 === 0 && e.x > 2) { s.player.y = e.y; s.player.x = 2; }
         step(s, {}); hit = s.events.some(ev => ev.type === 'playerHit');
       }
       assert.ok(hit, `${fam} version ${v}`);
@@ -257,7 +257,7 @@ for (const fam of ['Catack', 'OldStove', 'HauntedCandle']) {
       let hit = false;
       for (let i = 0; i < 1800 && !hit; i++) {
         s.player.hp = 1000; s.player.invuln = 0;
-        const e = s.enemies[0]; if (e && i % 60 === 0) { s.player.y = e.y; s.player.x = 2; }
+        const e = s.enemies[0]; if (e && i % 60 === 0 && e.x > 2) { s.player.y = e.y; s.player.x = 2; }
         step(s, {}); hit = s.events.some(ev => ev.type === 'playerHit');
       }
       assert.ok(hit, `${fam} version ${v}`);
@@ -292,7 +292,7 @@ for (const [fam, versions] of [['Kettle', [1, 2, 3, 4, 5]], ['Puffy', [0, 1, 2, 
       let hit = false;
       for (let i = 0; i < 1800 && !hit; i++) {
         s.player.hp = 1000; s.player.invuln = 0;
-        const e = s.enemies[0]; if (e && i % 60 === 0) { s.player.y = e.y; s.player.x = 2; }
+        const e = s.enemies[0]; if (e && i % 60 === 0 && e.x > 2) { s.player.y = e.y; s.player.x = 2; }
         step(s, {}); hit = s.events.some(ev => ev.type === 'playerHit');
       }
       assert.ok(hit, `${fam} version ${v}`);
@@ -317,7 +317,7 @@ for (const [fam, versions] of [['PulseBulb', [0, 1, 2, 3, 4, 5]], ['BigHat', [0,
       let hit = false;
       for (let i = 0; i < 1800 && !hit; i++) {
         s.player.hp = 1000; s.player.invuln = 0;
-        const e = s.enemies[0]; if (e && i % 60 === 0) { s.player.y = e.y; s.player.x = 2; }
+        const e = s.enemies[0]; if (e && i % 60 === 0 && e.x > 2) { s.player.y = e.y; s.player.x = 2; }
         step(s, {}); hit = s.events.some(ev => ev.type === 'playerHit');
       }
       assert.ok(hit, `${fam} version ${v}`);
@@ -338,7 +338,7 @@ for (const fam of ['FighterPlane', 'DarkMech', 'SnakeArm', 'Armadillo', 'Cragger
       let hit = false;
       for (let i = 0; i < 1800 && !hit; i++) {
         s.player.hp = 1000; s.player.invuln = 0;
-        const e = s.enemies[0]; if (e && i % 60 === 0) { s.player.y = e.y; s.player.x = 2; }
+        const e = s.enemies[0]; if (e && i % 60 === 0 && e.x > 2) { s.player.y = e.y; s.player.x = 2; }
         step(s, {}); hit = s.events.some(ev => ev.type === 'playerHit');
       }
       assert.ok(hit, `${fam} version ${v}`);
@@ -422,7 +422,7 @@ test('sprites come from imported ROMs in order Gregar, Falzar, Colonel, ProtoMan
     { megaman: 'bn6f', falzar: 'bn6f', bn5only: 'bn5tp', bn4only: 'bn4bm' });
 });
 
-import { DEFAULT_FOLDER, CHIP_DATA, addCustom } from '../src/battle/engine.mjs';
+import { DEFAULT_FOLDER, CHIP_DATA } from '../src/battle/engine.mjs';
 
 test('default folder is the game\'s starting folder, chips carry ROM damage', () => {
   assert.equal(DEFAULT_FOLDER.length, 30);
@@ -441,13 +441,13 @@ test('Atk+10 adds 10 to the attack chip picked before it', () => {
   assert.equal(hp - e.hp, 50);
 });
 
-test('Add: no chips this turn, 10 in hand next turn', () => {
+test('the custom screen draws the Custom level, capped at 8 (BN6 has no ADD)', () => {
   const s = createBattle({ seed: 9 });
-  addCustom(s);
-  assert.equal(s.phase, 'battle'); assert.equal(s.queue.length, 0);
+  assert.equal(s.hand.length, 5);
+  s.navi = { ...(s.navi || {}), custom: 9 }; s.hand = []; confirmCustom(s);
   s.player.invuln = 1e9; s.enemies[0].think = 1e9;
   run(s, {}, val('customGaugeTicks')); step(s, { l: true });
-  assert.equal(s.phase, 'custom'); assert.equal(s.hand.length, 10);
+  assert.equal(s.phase, 'custom'); assert.equal(s.hand.length, 8);
 });
 
 test('Vulcan1: three shots, each also hitting the panel behind its target', () => {
@@ -538,4 +538,12 @@ test('virus counter windows follow each family\'s own setCounterTime call', () =
   const m = firstWindow('Mettaur');
   assert.equal(m[0], 'attack'); assert.ok(m[1] >= 29 && m[1] <= 30); // opened 14 frames into the swing, 30 frames long (0x8109DEC)
   assert.equal(firstWindow('Catack'), null); // never calls object_setCounterTime
+});
+
+test('Swordy walks forward at the ROM speed, then slashes MegaMan in reach', () => {
+  const s = createBattle({ seed: 2, enemies: formation('Swordy', 0, 1) }); confirmCustom(s); s.player.invuln = 1e9;
+  const e = s.enemies[0]; e.x = 5; e.y = 1; s.player.x = 1; s.player.y = 0;
+  let t0 = null, t1 = null;
+  for (let i = 0; i < 600 && t1 === null; i++) { step(s, {}); if (e.state === 'walk' && t0 === null) t0 = i; if (t0 !== null && e.state !== 'walk' && t1 === null) t1 = i; }
+  assert.equal(t1 - t0, 128); // 0x280000 / 0x5000
 });

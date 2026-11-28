@@ -1,4 +1,4 @@
-import { createBattle, step, pick, unpick, confirmCustom, addCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
+import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import { identify, extractRoms, sha1Hex } from '../rom/gba.mjs';
 import { saveRom, loadRom, listRoms } from '../rom/store.mjs';
@@ -229,7 +229,7 @@ function showInfo(c) {
 }
 // With a ROM: the game's own custom window, drawn over the left half of the battle screen like the game
 // (frame, chip picture, code letter, element, damage, 10 slots, selected column, OK).
-// Control: D-pad moves the cursor, A picks (or confirms on OK), B takes the last chip back, R = Add.
+// Control: D-pad moves the cursor, A picks (or confirms on OK), B takes the last chip back, L = ChpShufl.
 // Tapping works too: tap a chip to look at it, tap it again to pick it; tap OK.
 const CLASS = { standard: 0, mega: 1, giga: 2 };
 const CODE_INDEX = c => c === '*' ? 26 : c.charCodeAt(0) - 65;
@@ -277,12 +277,11 @@ function drawCustom(g) {
   }
   g.restore();
 }
-// D-pad / A / B / R on the custom screen
+// D-pad / A / B / L on the custom screen
 function customInput(k) {
   const n = Math.min(state.hand.length, bank.custom.layout.slots.count), per = bank.custom.layout.slots.perRow;
   if (k === 'a') { if (focus === 'ok') { focus = 0; confirmCustom(state); } else pick(state, focus); }
   else if (k === 'b') unpick(state);
-  else if (k === 'r') { focus = 0; addCustom(state); }
   else if (k === 'l') { if (shuffleHand(state)) focus = 0; } // ChpShufl: shuffle the chips once
   else if (focus === 'ok') { if (k === 'left') focus = Math.max(0, Math.min(n - 1, per - 1)); }
   else {
@@ -328,7 +327,6 @@ function showCustom() {
 }
 $('#undo').addEventListener('click', () => { unpick(state); showCustom(); });
 $('#ok').addEventListener('click', () => { focus = 0; confirmCustom(state); showCustom(); });
-$('#add').addEventListener('click', () => { focus = 0; addCustom(state); showCustom(); });
 
 // ---------- controls ----------
 function press(k) { held.add(k); pressed.add(k); document.querySelectorAll(`[data-k="${k}"]`).forEach(b => b.classList.add('held')); }

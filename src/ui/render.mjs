@@ -144,7 +144,7 @@ export function render(g, s, bank) {
 
   // Virus overlays: Piranha's sonar mark, KillerEye's scan line and beam.
   for (const e of s.enemies) if (e.hp > 0) {
-    if (e.flame) for (const [x, y] of e.flame) { const [ax, ay] = anchor(x, y), k = (s.tick >> 2) & 1; g.fillStyle = k ? '#ff7a20' : '#ffc040'; g.beginPath(); g.moveTo(ax - 14, ay); g.lineTo(ax, ay - 30 - 4 * k); g.lineTo(ax + 14, ay); g.fill(); }
+    if (e.flame) for (const [x, y] of e.flame) { const [ax, ay] = anchor(x, y); sprite(g, bank?.get('burnerfx')?.flame ? bank : null, 'burnerfx', 'flame', s.tick, ax, ay, (g, ax, ay) => { const k = (s.tick >> 2) & 1; g.fillStyle = k ? '#ff7a20' : '#ffc040'; g.beginPath(); g.moveTo(ax - 14, ay); g.lineTo(ax, ay - 30 - 4 * k); g.lineTo(ax + 14, ay); g.fill(); }, 0, true); } // t3 0x4
     if (e.mark) { const [ax, ay] = anchor(e.mark.fx, e.y); sprite(g, bank, 'piranha', 'mark', s.tick, ax, ay, (g, x, y) => { g.strokeStyle = '#fff'; g.strokeRect(x - 6, y - 12, 12, 8); }, 0, true); }
     if (e.scan) for (const [x, y] of e.scan) { g.fillStyle = 'rgba(255,80,80,.25)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
     if (e.beam && e.beam.length) {
@@ -292,9 +292,11 @@ export function render(g, s, bank) {
   for (const h of s.hazards) {
     if (h.kind === 'lob') {
       const k = Math.min(1, (s.tick - h.start) / (h.land - h.start));
-      const [x0, y0] = anchor(h.x0, h.y), [x1] = anchor(h.tx, h.y);
-      const x = x0 + (x1 - x0) * k, y = y0 - 20 - Math.sin(Math.PI * k) * 40;
-      if (bub) { const f = frameAt(bub.fly, s.tick); g.drawImage(f.image, Math.round(x - f.originX), Math.round(y - f.originY)); }
+      const [x0, y0] = anchor(h.x0, h.y0 ?? h.y), [x1, y1] = anchor(h.tx, h.y);
+      const x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k - 20 - Math.sin(Math.PI * k) * 40;
+      if (h.lit && ((h.land - s.tick) & 8)) { const [hx, hy] = anchor(h.tx, h.y); g.fillStyle = 'rgba(255,240,120,.45)'; g.fillRect(hx - PANEL_W / 2, hy - 18, PANEL_W, PANEL_H); }
+      if (h.sprite && bank?.get(h.sprite)?.[h.seq]) sprite(g, bank, h.sprite, h.seq, s.tick, x, y + 20, null, h.pal || 0, true);
+      else if (bub) { const f = frameAt(bub.fly, s.tick); g.drawImage(f.image, Math.round(x - f.originX), Math.round(y - f.originY)); }
       else { g.fillStyle = '#9cf'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }
     }
     if (h.kind === 'stream') {
@@ -424,8 +426,8 @@ export function render(g, s, bank) {
     }
     if (h.kind === 'hoop') { const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'circusman', 'hoop', s.tick - h.start, ax, ay, '#f84', 0, true); }
     if (h.kind === 'bee' && h.look === 'fist') { const [ax, ay] = anchor(h.fx, h.fy); sprite(g, bank, 'snakearm', 'fist', s.tick, ax, ay, (g, x, y) => { g.fillStyle = '#e0b040'; g.beginPath(); g.arc(x, y - 12, 7, 0, 7); g.fill(); }, 0, true); }
-    else if (h.kind === 'bee') { const [ax, ay] = anchor(h.fx, h.fy); g.fillStyle = '#ffd030'; g.beginPath(); g.ellipse(ax, ay - 22, 5, 4, 0, 0, 7); g.fill(); g.fillStyle = '#222'; g.fillRect(ax - 1, ay - 26, 2, 8); }
-    if (h.kind === 'bolt') { const [ax, ay] = anchor(h.fx, h.y), own = bank?.get(h.sprite)?.[h.seq]; sprite(g, own ? bank : null, h.sprite, h.seq, s.tick, ax, ay, h.seq === 'bubble' ? (g, x, y) => { g.strokeStyle = '#bff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - 14, 7, 0, 7); g.stroke(); } : (g, x, y) => { g.fillStyle = '#cde'; g.fillRect(x - 8, y - 12, 16, 6); }, 0, true); }
+    else if (h.kind === 'bee') { const [ax, ay] = anchor(h.fx, h.fy); if (bank?.get('beefx')?.fly) { sprite(g, bank, 'beefx', 'fly', s.tick, ax, ay, null, 0, true); continue; } g.fillStyle = '#ffd030'; g.beginPath(); g.ellipse(ax, ay - 22, 5, 4, 0, 0, 7); g.fill(); g.fillStyle = '#222'; g.fillRect(ax - 1, ay - 26, 2, 8); }
+    if (h.kind === 'bolt') { const [ax, ay] = anchor(h.fx, h.fy ?? h.y), own = bank?.get(h.sprite)?.[h.seq]; sprite(g, own ? bank : null, h.sprite, h.seq, s.tick, ax, ay, h.seq === 'bubble' ? (g, x, y) => { g.strokeStyle = '#bff'; g.lineWidth = 2; g.beginPath(); g.arc(x, y - 14, 7, 0, 7); g.stroke(); } : (g, x, y) => { g.fillStyle = '#cde'; g.fillRect(x - 8, y - 12, 16, 6); }, 0, true); }
     if (h.kind === 'portal' && s.tick >= h.start) {
       const [ax, ay] = anchor(h.x, h.y), lunge = s.tick >= h.hit;
       if (s.tick < h.hit) { g.fillStyle = 'rgba(176,96,255,.35)'; g.fillRect(ax - PANEL_W / 2 + 2, ay - 14, PANEL_W - 4, 16); }

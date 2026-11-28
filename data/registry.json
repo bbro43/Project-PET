@@ -4374,7 +4374,7 @@
    }
   },
   "pulsefx": {
-   "label": "ElecPulse (t3 0x8C, sub_80D6A44): sprite 0x10/0x40, animation 0, palette dword_80D6B24[level] = 1, 2, 0, 3",
+   "label": "PulseBulb's pulse (t3 0x8C, sub_80D6A44): sprite 0x10/0x40, animation 0",
    "sources": {
     "bn6f": {
      "offset": "385648",
@@ -4393,6 +4393,10 @@
    },
    "sequences": {
     "pulse": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "ring": {
      "seq": 0,
      "confidence": "rom-verified"
     }
@@ -6434,6 +6438,110 @@
    "sequences": {
     "burst": {
      "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "beefx": {
+   "label": "HoneyBomber's bee (t3 0x6C, sub_80D1C5A): sprite 0x10/0x31 via sub_8011504(0x1001031)",
+   "sources": {
+    "bn6f": {
+     "offset": "37EB4C",
+     "compression": "none",
+     "bytes": 1940,
+     "sha256": "2963c7dc05cdd74f3a867c94bafb428ff241c5fb8f2f6e5e8b01b50711c3c420",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "37E0C4",
+     "compression": "none",
+     "bytes": 1940,
+     "sha256": "2963c7dc05cdd74f3a867c94bafb428ff241c5fb8f2f6e5e8b01b50711c3c420",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "puffybubble": {
+   "label": "Puffy's lobbed bubble (t3 0x6, sub_80C57F4): sprite 0x10/0x17, palette Param1 × 4; animation 0 in flight, 5 on landing",
+   "sources": {
+    "bn6f": {
+     "offset": "3607D0",
+     "compression": "none",
+     "bytes": 2604,
+     "sha256": "9ba172cca307860bfc45b1a121a46bca648a3ac6a4a83c681790c7d2384c7d8b",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "35FD48",
+     "compression": "none",
+     "bytes": 2604,
+     "sha256": "9ba172cca307860bfc45b1a121a46bca648a3ac6a4a83c681790c7d2384c7d8b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "pop": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "starbubble": {
+   "label": "StarFish's bubble (t3 0x3D, sub_80CB964): sprite 0x10/0x25 via sub_8011504(0x1021025), animation 2",
+   "sources": {
+    "bn6f": {
+     "offset": "371C50",
+     "compression": "none",
+     "bytes": 1984,
+     "sha256": "931216eea9767495a45bca50f8138d6a33743630b0f949987494cef6be384008",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3711C8",
+     "compression": "none",
+     "bytes": 1984,
+     "sha256": "931216eea9767495a45bca50f8138d6a33743630b0f949987494cef6be384008",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "bubble": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "thornfx": {
+   "label": "Shrubby's thorn (t3 0x66, sub_80D124E): sprite 0x10/0x34 via sub_8011504(0x1034), animation 1 (Param1 0)",
+   "sources": {
+    "bn6f": {
+     "offset": "37FD98",
+     "compression": "none",
+     "bytes": 2108,
+     "sha256": "f43a0ab644e4279284aa5ab9edea02fba871846db83f2f0fe7248bd06752ea8a",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "37F310",
+     "compression": "none",
+     "bytes": 2108,
+     "sha256": "f43a0ab644e4279284aa5ab9edea02fba871846db83f2f0fe7248bd06752ea8a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "thorn": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }

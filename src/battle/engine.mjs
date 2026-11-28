@@ -59,7 +59,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     },
     enemies: [], hazards: [], effects: [], nextId: 1, turns: {},
     folder: folder.map(([name, code], i) => ({ id: i, chip: CHIP_DATA[name]?.id ?? 0, name, code })),
-    draw: [], hand: [], picked: [], queue: [], handBonus: 0, busterUp: 0,
+    draw: [], hand: [], picked: [], queue: [], busterUp: 0,
     navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, custom: navi.custom ?? 5, bLeft: navi.bLeft || null, body: navi.body || null,
       ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal'].map(f => [f, !!navi.flags?.has(f)])) },
   };
@@ -150,11 +150,12 @@ function customBugLoss(s) {
 function refillHand(s) {
   // Custom level (Navi stat 0xA, 5 at start); NumbrOpn: 10 chips (sub_802A40C → sub_802A5A0)
   s.customTurn = (s.customTurn || 0) + 1;
-  let size = s.navi?.numberOpen ? 10 : Math.min(val('maxHand'), (s.navi?.custom ?? val('handSize')) + s.handBonus);
+  const raw = s.navi?.custom ?? val('handSize'); // BN6 has no ADD: the draw is the Custom level alone
+  let size = Math.min(val('maxHand'), raw), spare = Math.max(0, raw - val('maxHand')); // sub_802A40C: capped at 8, the overflow kept
+  if (s.navi?.numberOpen) { size = 10; spare = 0; } // NumbrOpn (stat 0x61)
   const loss = customBugLoss(s);
-  if (loss) size = Math.max(2, size - loss);
+  if (loss) { spare -= loss; if (spare < 0) size = Math.max(2, size + spare); } // the custom bug eats the overflow first
   while (s.hand.length < size && s.draw.length) s.hand.push(s.draw.shift());
-  s.handBonus = 0;
 }
 
 // ---------- custom screen ----------
@@ -220,15 +221,6 @@ export function confirmCustom(s) {
   }
   s.hand = s.hand.filter((_, i) => !s.picked.includes(i));
   s.picked = [];
-  s.phase = 'battle'; s.phaseT = 0; s.gauge = 0;
-  if (s.intro && !s.begun) { s.begun = true; s.banner = { kind: 'start', t: 0 }; } // "BATTLE START!" before the first turn
-}
-// ADD: no chips this turn; the next custom screen draws 5 more.
-export function addCustom(s) {
-  if (s.phase !== 'custom') return;
-  s.picked = []; s.queue = [];
-  if (s.intro && !s.begun) { s.begun = true; s.banner = { kind: 'start', t: 0 }; }
-  s.handBonus = val('addBonus');
   s.phase = 'battle'; s.phaseT = 0; s.gauge = 0;
   if (s.intro && !s.begun) { s.begun = true; s.banner = { kind: 'start', t: 0 }; } // "BATTLE START!" before the first turn
 }
@@ -2181,9 +2173,20 @@ function stepHazards(s) {
     }
     if (h.kind === 'bolt') { // a projectile flying along a row (virus torpedoes, Heady's head)
       if (!s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;
+      if (h.turn && h.vy === undefined && h.x <= 0) { // StarFish bubble (t3 0x3D, sub_80CBAFA): at MegaMan's back column it turns toward his row (down from the top row)
+        h.fx = 0; h.fy = h.y; h.vy = h.y === 0 ? 1 : Math.sign(p.y - h.y); if (h.vy) h.dx = 0;
+      }
+      if (h.vy) { h.fy += h.vy * h.turn / 24; h.y = Math.round(h.fy); if (h.y < 0 || h.y > 2) return false; }
       h.fx += h.dx; h.x = Math.round(h.fx);
       if (h.until && s.tick >= h.until) return false;
       if (h.x === p.x && h.y === p.y && p.state !== 'vanish' && !h.hit) { h.hit = true; hitPlayer(s, h.damage, { bubble: !!h.bubble }); if (!h.keep) return false; }
+      if (h.edge && h.x < 0) { // t3 0x3C at the back edge (sub_80CB7BC): region 4 on the back column at damage >> Param3, shake 0x28
+        const col = [h.y - 1, h.y, h.y + 1].filter(y => y >= 0 && y <= 2);
+        s.effects.push({ kind: 'shake', t: 0, life: 40 }); s.effects.push({ kind: 'blast', x: 0, y: h.y, t: 0 });
+        if (!h.hit && col.some(y => p.x === 0 && p.y === y) && p.state !== 'vanish') hitPlayer(s, h.damage >> (h.edge.shift || 0));
+        if (h.edge.crack) for (const y of col) crackPanel(s, 0, y);
+        return false;
+      }
       return h.fx > -1.5;
     }
     if (h.kind === 'elecball') { // DarkMech (object type3 0xC0): along the row to MegaMan's column, then up or down it
@@ -2232,7 +2235,7 @@ function stepHazards(s) {
     }
     if (h.kind === 'lob') { // SpoutMan water bomb: lands on the panel MegaMan stood on
       if (s.tick < h.land) return true;
-      if (p.x === h.tx && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);
+      if (p.x === h.tx && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage, { bubble: !!h.bubble });
       s.effects.push({ kind: 'splash', x: h.tx, y: h.y, t: 0 });
       return false;
     }
