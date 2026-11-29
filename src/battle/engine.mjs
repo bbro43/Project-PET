@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -515,6 +515,12 @@ function fireShot(s, def, damage, element, paralyze) {
   }
   hitEnemy(s, target, damage, { push: def.push, element, fx: def.fx, paralyze, chip: true });
 }
+function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
+  const d = CHIP_DATA[chip.name]; if (!d || !s.form || !CHIP_CHARGE.value[s.form.a]) return false;
+  const ok = (d.flags & 2) && !(d.flags & 1);
+  if (s.form.a === 0x11) return !!ok && (d.icon === 'sword' || (d.id >= 0x4C && d.id <= 0x4F)); // SlashCross / SlashBeast
+  return false;
+}
 function useChip(s, chip) {
   const p = s.player, def = chipBehaviour(chip.name), data = CHIP_DATA[chip.name] || { damage: 0, element: 'none' };
   s.events.push({ type: 'chip', name: chip.name, ready: !!def });
@@ -532,6 +538,12 @@ function useChip(s, chip) {
   const el = chip.element ?? data.element, element = el === 'none' ? undefined : el;
   s.chipSecondary = chip.secondary !== undefined ? chip.secondary : SECONDARY.chipIcon.value[data.icon] ?? null; // the chip's secondary element (off_80129E0 by icon); its hits carry it
   const paralyze = chip.paralyze ? val('chipParalyzeTicks') : 0;
+  if (chip.charged && s.form?.a === 0x11 && data.family !== 0x53 && data.family !== 0x54) { // sub_8011CB4: the charged sword chip becomes the sword wave (family 0x41)
+    const [region, panels] = SWORD_WAVE.value[data.family === 0x40 ? 0x11 : data.subfamily] || SWORD_WAVE.value[0];
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 22 }; setAnim(p, 'slash');
+    s.hazards.push({ kind: 'formwave', owner: 'player', at: s.tick + 4, fx: p.x + 1, y: p.y, region, speed: 8 / 40, life: panels * 5, damage, element });
+    s.events.push({ type: 'chargedChip', name: chip.name }); return;
+  }
   p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim);
   if (def.kind === 'shot') {
     if (def.at) s.hazards.push({ kind: 'pshot', owner: 'player', at: s.tick + def.at, name: chip.name, damage, element, paralyze }); // the action fires the shot def.at frames in
@@ -1947,7 +1959,7 @@ function stepPlayer(s, input) {
     return;
   }
   if ((p.state === 'buster' && p.stateT >= (p.busterWait ?? val('busterCooldown'))) || (p.state === 'chip' && p.stateT >= p.chip.lock)) {
-    if (p.state === 'chip' && !p.chip.charge) p.chipLockout = CHIP_DATA[p.chip.name]?.lockout || 0; // sub_801171C: ChipData LockoutFrames → AIData ChipLockoutTimer when the chip's attack ends
+    if (p.state === 'chip' && (p.chip.lockoutAfter || !p.chip.charge)) p.chipLockout = p.chip.lockoutAfter ?? (CHIP_DATA[p.chip.name]?.lockout || 0); // sub_801171C: ChipData LockoutFrames → AIData ChipLockoutTimer when the chip's attack ends
     p.state = 'idle'; p.chip = null; setAnim(p, 'idle');
     if (p.home) { [p.x, p.y] = p.home; p.home = null; } // StepSwrd: back to where he stood
   }
@@ -1970,7 +1982,16 @@ function stepPlayer(s, input) {
       return;
     }
   }
-  if (input.b && s.queue.length && !(p.chipLockout > 0)) { useChip(s, s.queue.shift()); return; } // sub_800A772: no chip while ChipLockoutTimer runs
+  if (p.chipHold != null) { // holding the chip button on a chargeable chip (sub_801336C / sub_8013236)
+    if (input.bHeld) { p.chipHold++; return; }
+    const chip = s.queue.shift(), full = p.chipHold >= CHIP_CHARGE.value[s.form.a]; p.chipHold = null;
+    if (chip) useChip(s, full ? { ...chip, charged: true } : chip);
+    return;
+  }
+  if (input.b && s.queue.length && !(p.chipLockout > 0)) { // sub_800A772: no chip while ChipLockoutTimer runs
+    if (input.bHeld && chipChargeable(s, s.queue[0])) { p.chipHold = 0; return; }
+    useChip(s, s.queue.shift()); return;
+  }
   if (pressedA) {
     p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
     const roll = busterBugRoll(s); // buster bug: a normal shot may misfire (family 0x33) or come out charged (0x16)
@@ -1983,7 +2004,13 @@ function stepPlayer(s, input) {
   // B+Left (BLeftAbility, power attacks 0x3B / 0x8B / 0x3D): with B held, Left uses the program instead of moving
   const leftNow = input.dir === 'left' && p.prevDir !== 'left';
   p.prevDir = input.dir;
-  if (s.navi.bLeft && input.a && leftNow && !(p.bLeftCool > 0)) {
+  if (s.form && input.a && leftNow && s.form.bLeft === 0x10 && !(p.chipLockout > 0)) { // TenguCross / TenguBeast (power attack 0x10 → family 0x1C sub 0x14, sub_80CD4AC)
+    for (const y of [0, 1, 2]) s.hazards.push({ kind: 'windgust', owner: 'player', fx: 5, y, dir: -1, hit: [] }); // gusts from the enemy back column toward MegaMan, mode 1 (Fan)
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#TenguWind', lock: 8, charge: true, lockoutAfter: 0x28 }; // 8 frames, then the 0x28 chip lockout (Unk_05)
+    p.holdT = 0; p.charge = 0; setAnim(p, 'idle'); s.events.push({ type: 'bLeft', ability: 'TenguCross' });
+    return;
+  }
+  if (!s.form && s.navi.bLeft && input.a && leftNow && !(p.bLeftCool > 0)) { // a form replaces the B+Left program (sub_800FEEC: the form's byte 4)
     const A = B_LEFT[s.navi.bLeft];
     p.state = A.state; p.stateT = 0; p.abilityTicks = A.ticks; p.guardReflect = !!A.reflect; p.reflected = false; p.reflectDamage = null; p.bLeftCool = A.ticks + A.cool;
     p.holdT = 0; p.charge = 0; setAnim(p, 'idle');

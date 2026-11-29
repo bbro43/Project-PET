@@ -182,7 +182,7 @@ function inputForTick() {
   const order = ['up', 'down', 'left', 'right'];
   const dir = order.find(k => pressed.has(k)) || order.find(k => held.has(k)) || null;
   // As in the game: B fires the buster (hold to charge), A uses the chip. (The engine calls the buster input `a`.)
-  const input = { dir, a: held.has('b') || pressed.has('b'), b: pressed.has('a'), l: pressed.has('l') || pressed.has('r') };
+  const input = { dir, a: held.has('b') || pressed.has('b'), b: pressed.has('a'), bHeld: held.has('a') || pressed.has('a'), l: pressed.has('l') || pressed.has('r') };
   pressed.clear();
   return input;
 }

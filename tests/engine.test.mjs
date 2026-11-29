@@ -654,3 +654,29 @@ for (const [form, dmg] of [['ChargeCross', 30 + 20], ['DustCross', 50 + 10], ['G
     assert.deepEqual([s.player.x, s.player.y], [1, e.y], 'back home');
   });
 }
+
+test('TenguCross B+Left: gusts down every row from the enemy back column pull enemies forward; chips locked 0x28 after', () => {
+  const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'TenguCross', bLeft: 'Shield' } }); confirmCustom(s);
+  const e = s.enemies[0]; e.think = 1e9; e.x = 5; s.player.invuln = 1e9;
+  for (let i = 0; i < 30; i++) step(s, { a: true });
+  step(s, { a: true, dir: 'left' });
+  assert.equal(s.player.state, 'chip', 'the form replaces Shield');
+  for (let i = 0; i < 20; i++) step(s, {});
+  assert.equal(e.x, 3, 'pulled to the front of its area');
+  assert.ok(s.player.chipLockout > 0);
+});
+
+test('SlashCross: holding the chip button 60 frames turns a sword chip into a sword wave down the row', () => {
+  const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'SlashCross' } }); confirmCustom(s);
+  const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; e.x = 5; s.player.y = e.y; s.player.x = 1; s.player.invuln = 1e9;
+  s.queue = [{ name: 'Sword', code: '*' }];
+  step(s, { b: true, bHeld: true });
+  for (let i = 0; i < 61; i++) step(s, { bHeld: true });
+  step(s, {});
+  assert.ok(s.hazards.some(h => h.kind === 'formwave'));
+  for (let i = 0; i < 60; i++) step(s, {});
+  assert.equal(1000 - e.hp, 80, 'Sword damage, 4 panels away');
+  const t = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'SlashCross' } }); confirmCustom(t);
+  t.queue = [{ name: 'Sword', code: '*' }]; step(t, { b: true, bHeld: true }); step(t, {});
+  assert.equal(t.player.state, 'chip', 'a quick press uses the chip as usual');
+});
