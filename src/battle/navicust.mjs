@@ -20,8 +20,26 @@ export const CROSSES = [
   ['HeatCross', 'HeatCros', 4, 1], ['ElecCross', 'ElecCros', 2, 2], ['SlashCross', 'SlshCros', 1, 3], ['EraseCross', 'ErasCros', 3, 4],
   ['ChargeCross', 'ChrgCros', 6, 5], ['SpoutCross', 'SpotCros', 5, 6], ['TomahawkCross', 'TmhkCros', 6, 7], ['TenguCross', 'TngCross', 4, 8],
   ['GroundCross', 'GrndCros', 2, 9], ['DustCross', 'DustCros', 1, 10],
-].map(([name, short, color, tf]) => ({ id: `cross:${name}`, name, short, transformation: tf, cross: true, plus: false, group: 0, bug: 0,
-  variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Fight as', name.replace('Cross', ''), 'Cross'] }));
+].map(([name, short, color, tf]) => ({ id: `cross:${name}`, name, short, transformation: tf, cross: true, form: 'cross', plus: false, group: 0, bug: 0,
+  side: tf <= 5 ? 'Gregar' : 'Falzar', variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Fight as', name.replace('Cross', ''), 'Cross'] }));
+// Beast Out parts (app-made, owner decision, 28 Nov 2026): Gregar and Falzar, 1×1 programs. With a Cross of the same
+// side (Heat / Elec / Slash / Erase / Charge with Gregar, Spout / Tomahawk / Tengu / Ground / Dust with Falzar) they make
+// that Beast Cross (TF 0xD–0x16 in the game's order).
+export const BEASTS = [['GregarBeast', 'GregBst', 4, 11, 'Gregar'], ['FalzarBeast', 'FalzBst', 5, 12, 'Falzar']]
+  .map(([name, short, color, tf, side]) => ({ id: `beast:${name}`, name, short, transformation: tf, cross: true, form: 'beast', side, plus: false, group: 0, bug: 0,
+    variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Beast Out', side, ''] }));
+// The form the programs on the command line make (owner rules, 28 Nov 2026): at most one Cross or Soul and at most one
+// Beast; a Beast with a Cross of its own side makes the Beast Cross; a Soul with a Beast, a Cross with the other side's
+// Beast, two Beasts, or two Crosses / Souls cannot be executed.
+export function formOf(list) {
+  const crosses = list.filter(P => P.form === 'cross' || P.form === 'soul'), beasts = list.filter(P => P.form === 'beast');
+  if (!crosses.length && !beasts.length) return { form: null };
+  if (crosses.length > 1 || beasts.length > 1) return { form: null, error: crosses.length > 1 ? 'two' : 'beasts', parts: [...crosses, ...beasts].map(P => P.name) };
+  const [c] = crosses, [b] = beasts;
+  if (c && b && (c.form === 'soul' || c.side !== b.side)) return { form: null, error: c.form === 'soul' ? 'soul' : 'side', parts: [c.name, b.name] };
+  if (c && b) return { form: c.name.replace('Cross', 'Beast'), cross: c.name, beast: b.name };
+  return { form: (c || b).name, cross: c?.name ?? null, beast: b?.name ?? null };
+}
 
 // RegUP parts (app-made, owner decision): the game's RegUP1/2/3 are key items found in the overworld; here they are
 // 1×1 white Plus Parts. Regular memory = 4 + RegUP1 + 2·RegUP2 + 3·RegUP3, at most 99 (sub_803CFB0, rom-verified).
@@ -29,7 +47,7 @@ export const REGUPS = [1, 2, 3].map(n => ({ id: `regup:${n}`, name: `RegUP${n}`,
   variants: [{ variant: 0, color: 1 }], shape: ONE, compressed: ONE, info: ['Regular', 'memory', `+${n}MB`] }));
 export const REG_MAX = 99;
 
-const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c])]);
+const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c])]);
 export const programOf = id => byId.get(id);
 
 // The shape of an installed part: 7×7, compressed if its code was entered, turned 90° clockwise `rot` times
@@ -128,14 +146,15 @@ export function stats(parts, layout = LAYOUTS[2]) {
     'HP+300': () => (s.hpPlus += 300), 'HP+400': () => (s.hpPlus += 400), 'HP+500': () => (s.hpPlus += 500),
   };
   // programs on the line, right to left; of two in one nonzero group only the first applies (byte_2006DD8)
-  const groups = new Set();
+  const groups = new Set(), forms = [];
   for (const i of r.programs) {
     const P = byId.get(parts[i].id);
-    if (P.cross) { if (!s.cross) s.cross = P.name; continue; }
+    if (P.cross) { forms.push(P); continue; }
     if (P.group) { if (groups.has(P.group)) continue; groups.add(P.group); }
     fx[P.name]?.();
   }
   for (const i of r.plus) fx[byId.get(parts[i].id).name]?.();
+  const f = formOf(forms); s.cross = f.form; s.formError = f.error ? f : null;
   if (s.bugStop) s.bugs = Array(16).fill(0); // BugStop: bug effects are skipped (sub_813CBCC → sub_813C490)
   return s;
 }

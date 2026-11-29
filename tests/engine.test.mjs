@@ -643,3 +643,14 @@ for (const [form, dmg] of [['SlashCross', 60 + 20], ['EraseCross', 40 + 20], ['T
     assert.equal(1000 - e.hp, dmg + 1, form);
   });
 }
+
+for (const [form, dmg] of [['ChargeCross', 30 + 20], ['DustCross', 50 + 10], ['GroundCross', 3 * (10 + 10)]]) {
+  test(`${form} charge shot from the ROM`, () => {
+    const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: form } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; s.player.y = e.y; s.player.x = 1; e.x = 4; s.player.invuln = 1e9;
+    for (let i = 0; i < s.chargeTime + 2; i++) step(s, { a: true });
+    for (let i = 0; i < 120; i++) step(s, {});
+    assert.equal(1000 - e.hp, dmg + 1, form);
+    assert.deepEqual([s.player.x, s.player.y], [1, e.y], 'back home');
+  });
+}

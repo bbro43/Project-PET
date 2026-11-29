@@ -127,3 +127,16 @@ test('compression codes from the ROM (byte_813B522): 10 buttons for every progra
   }
   assert.equal(PROGRAMS.find(p => p.name === 'SuprArmr').code, 'ABLLAALRBA');
 });
+
+test('Cross / Beast parts (owner rules): one Cross, one Beast; same side makes the Beast Cross; anything else cannot be executed', async () => {
+  const { formOf, CROSSES, BEASTS } = await import('../src/battle/navicust.mjs');
+  const C = n => CROSSES.find(c => c.name === n), B = n => BEASTS.find(c => c.name === n);
+  assert.deepEqual(formOf([C('HeatCross'), B('GregarBeast')]).form, 'HeatBeast');
+  assert.deepEqual(formOf([C('DustCross'), B('FalzarBeast')]).form, 'DustBeast');
+  assert.equal(formOf([B('GregarBeast')]).form, 'GregarBeast');
+  assert.equal(formOf([C('HeatCross')]).form, 'HeatCross');
+  assert.equal(formOf([C('HeatCross'), B('FalzarBeast')]).error, 'side');
+  assert.equal(formOf([B('GregarBeast'), B('FalzarBeast')]).error, 'beasts');
+  assert.equal(formOf([C('HeatCross'), C('ElecCross')]).error, 'two');
+  assert.equal(formOf([{ form: 'soul', name: 'ProtoSoul' }, B('GregarBeast')]).error, 'soul');
+});

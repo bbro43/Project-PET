@@ -158,3 +158,7 @@ OAM entries are 5 bytes: tile, x, y, size | hflip 0x40 | vflip 0x80, shape | pal
 | ChargeCross shot (next) | family 0x56 sub_80EFA74 / sub_80EFB0C | animation 0x14 for 9 frames; X speed 0xC0000 for 0x780000 ÷ speed + 1 = 11 frames, Y +1, invulnerable 0xFFFF, body hit t3 0xAF (sub_80DB666); on a hit the speed halves; stops on a hole or the edge; back to his panel, 8 frames |
 | DustCross shot (next) | family 0x57 sub_80EFC38 | animation 0xE; at frame 1 t3 0xB0 (sub_80DB800) on the panel ahead; 5 frames, then 0x1E |
 | GroundCross shot (next) | family 0x4D sub_80EF004 … | animation 0x16, 0x1E frames; leap (battle_beastJumpLockOn_8026554) to the nearest enemy in his row (else the closest panel of their area); drill sub_80D2B8E for params[1] + 10 frames; back |
+| ChargeCross shot (done 0.112.0) | family 0x56 | see above; t3 0xAF Param2 1 re-arms on each new panel |
+| DustCross shot (done 0.112.0) | t3 0xB0 (sub_80DB6D4 … sub_80DB890) | DustMan sprite 8/0xA animation 0x19; X speed 0x60000 to the first panel holding an enemy (byte_80DB888 flags) or game column 6; then animation 0x1A, Timer 0x1E, region 0x15050A01 for 3 at 0x19, crack + shake (2, 0x14) |
+| GroundCross shot (done 0.112.0) | family 0x4D, t3 0x71 (sub_80D2AB4 / sub_80D2B2C) | leap 0x1E; 0xA frames; drill: Timer 0xC re-arms, Timer2 = Param2 0x18 (hits at 0, 12, 24; a second object with Param1 1, collision type 0x4A, rides along); 0xA; back 3 |
+| Beast Out parts | app-made (owner, 28 Nov 2026) | GregarBeast (TF 0xB), FalzarBeast (TF 0xC); Beast Cross TF = Cross TF + 0xC |

@@ -14,7 +14,7 @@ export const CHIP_DATA = {};
 for (const c of CHIPDATA.chips) if (c.name && !CHIP_DATA[c.name]) CHIP_DATA[c.name] = c;
 export const DEFAULT_FOLDER = CHIPDATA.folders[0].map(([id, code]) => [CHIPDATA.chips[id].name, code]);
 const RECOV_HEAL = [10, 30, 50, 80, 120, 150, 200, 300, 1000]; // byte_80EC870 by subfamily
-export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || (name?.[0] === '#' ? FORMS.value[name.slice(1)]?.shot.def : null) || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
+export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || (name?.[0] === '#' ? FORMS.value[name.slice(1)]?.shot?.def : null) || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
 export { PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants };
 
 // Single CPU Navi battle (Navi starts on the middle panel of the enemy area).
@@ -76,7 +76,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   }
   if (s.navi.firstBarrier) s.player.barrier = val('firstBarrierHp'); // FstBarr: "Start with Barrier" (loc_80138D2 → sub_80E0D98)
   s.chargeTime = CHARGE_TIMES[s.navi.charge];
-  if (s.form?.shot.def) { // the form's charge shot (sub_800FEEC → B power attack) and its charge time (powerAttackChargeTimes_8020404)
+  if (s.form?.shot?.def) { // the form's charge shot (sub_800FEEC → B power attack) and its charge time (powerAttackChargeTimes_8020404)
     s.chargeTime = s.form.shot.times[s.navi.charge];
     s.formShot = true;
   }
@@ -582,6 +582,14 @@ function useChip(s, chip) {
   }
   else if (def.kind === 'colforce') s.hazards.push({ kind: 'colforce', owner: 'player', col: 5, next: s.tick, damage, element }); // t4 0x80: app column 5 = ROM 6
   else if (def.kind === 'drill') s.hazards.push({ kind: 'drill', owner: 'player', start: s.tick, lead: def.lead, every: def.every, span: data.params?.[1] || 24, damage, element }); // sub_80ED374
+  else if (def.kind === 'formdash') { s.hazards.push({ kind: 'formdash', owner: 'player', at: s.tick + def.at, frames: def.frames, x0: p.x, y: p.y, speed: def.speed / 40, last: null, damage, element }); p.invuln = Math.max(p.invuln || 0, def.lock); } // ChargeCross (family 0x56)
+  else if (def.kind === 'formcrush') s.hazards.push({ kind: 'formcrush', owner: 'player', fx: p.x + 1, y: p.y, speed: def.speed / 40, stop: null, damage, element }); // DustCross: t3 0xB0
+  else if (def.kind === 'formdrill') { // GroundCross (family 0x4D): leap in front of the nearest enemy in the row, drill 3 times 12 frames apart, back
+    const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.y === p.y && e.x > p.x && !e.airborne).sort((a, b) => a.x - b.x);
+    const tx = foes.length ? foes[0].x - 1 : [3, 4, 5].find(x => sideAt(s, x, p.y) === 'e') - 1;
+    s.hazards.push({ kind: 'formdrill', owner: 'player', land: s.tick + def.leap, drill: s.tick + def.leap + def.settle, hits: def.hits, gap: def.gap, tx: Math.max(p.x, tx), y: p.y, home: [p.x, p.y], back: s.tick + def.lock - 3, damage, element });
+    p.invuln = Math.max(p.invuln || 0, def.leap);
+  }
   else if (def.kind === 'formwave') s.hazards.push({ kind: 'formwave', owner: 'player', at: s.tick + def.at, fx: p.x + 1, y: p.y, region: def.region, speed: def.speed / 40, life: def.life, damage, element }); // SlashCross: t3 0x96
   else if (def.kind === 'formbeam') s.hazards.push({ kind: 'formbeam', owner: 'player', at: s.tick + def.at, until: s.tick + def.life, cells: Array.from({ length: def.reach }, (_, k) => p.x + 1 + k).filter(x => x <= 5), y: p.y, hit: [], damage, element }); // EraseCross: t3 0x9D → t3 0x8B
   else if (def.kind === 'formarea') s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at, x: p.x + 1, y: p.y, region: def.region, sword: def.sword, damage, element: def.element || element });
@@ -2595,6 +2603,36 @@ function stepHazards(s) {
       if (k >= 0 && k <= h.span && k % h.every === 0) for (const dx of [1, 2]) { const e = at(s, p.x + dx, p.y); if (e && e.owner !== 'player') { hitEnemy(s, e, h.damage, { element: h.element, chip: true }); s.effects.push({ kind: 'shake', t: 0, life: 0xC }); } }
       if (k === h.span + 10 && p.state === 'chip') p.drillAway = s.tick;
       return k < h.span + 20;
+    }
+    if (h.kind === 'formdash') { // 12 px a frame for 11 frames; the body region (t3 0xAF, Param2 1) hits once per new panel
+      if (s.tick < h.at) return true;
+      const k = s.tick - h.at, fx = h.x0 + (k + 1) * h.speed, x = Math.round(fx);
+      if (k >= h.frames || x > 5 || !standable(s, x, h.y)) { p.drawX = null; return false; } // edge or hole: back to his panel
+      p.drawX = fx;
+      const e = at(s, x, h.y);
+      if (e && e.owner !== 'player' && e.hp > 0 && h.last !== x) { h.last = x; hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }
+      return true;
+    }
+    if (h.kind === 'formcrush') { // slides 6 px a frame to the first panel holding an enemy (or the back column), smashes it 5 frames later, cracks it
+      if (h.stop === null) {
+        const x = Math.round(h.fx), e = at(s, x, h.y);
+        if ((e && e.owner !== 'player') || h.fx >= 5) h.stop = s.tick; else h.fx = Math.min(5, h.fx + h.speed);
+        return true;
+      }
+      if (s.tick === h.stop + 5) {
+        const x = Math.round(h.fx), e = at(s, x, h.y);
+        if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); // region 0x15050A01 for 3 frames
+        if (standable(s, x, h.y)) crackPanel(s, x, h.y); s.effects.push({ kind: 'shake', t: 0, life: 20 });
+      }
+      return s.tick < h.stop + 30;
+    }
+    if (h.kind === 'formdrill') {
+      if (s.tick < h.land) { p.drawX = p.x + (h.tx - p.x) * (s.tick - (h.land - 30)) / 30; return true; }
+      if (s.tick === h.land) { p.home = h.home; p.x = h.tx; p.drawX = null; }
+      if (s.tick >= h.drill && (s.tick - h.drill) % h.gap === 0 && (s.tick - h.drill) / h.gap < h.hits) { // t3 0x71: the panel ahead, re-armed every 0xC frames for Param2 = 24
+        const e = at(s, p.x + 1, p.y); if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, h.damage, { element: h.element, chip: true }); s.effects.push({ kind: 'shake', t: 0, life: 12 }); }
+      }
+      return s.tick < h.back;
     }
     if (h.kind === 'formwave') { // t3 0x96 record 0x10: its region rides forward at 8 px a frame and is gone at the next panel centre; one hit
       if (s.tick < h.at) return true;
