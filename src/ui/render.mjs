@@ -176,6 +176,7 @@ export function render(g, s, bank) {
   bg.addColorStop(0, '#062048'); bg.addColorStop(1, '#0f4a7a');
   g.fillStyle = bg; g.fillRect(0, 0, 240, 160);
   panels(g, s, bank);
+  const dim = s.effects.find(f => f.kind === 'dim' && f.t < f.life); if (dim) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 0, 240, 160); } // BN4 JunkSoul: the screen dims (object_dimScreen; level not traced)
 
   // Virus overlays: Piranha's sonar mark, KillerEye's scan line and beam.
   for (const e of s.enemies) if (e.hp > 0) {

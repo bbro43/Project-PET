@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { createBattle, step, pick, confirmCustom, canPick, survivalWave, formation, elementMultiplier } from '../src/battle/engine.mjs';
 import BN6 from '../data/bn6-viruses.mjs';
 import { val } from '../data/rules.mjs';
+import { panelType } from '../src/battle/panels.mjs';
 
 const run = (s, input, n) => { for (let i = 0; i < n; i++) step(s, input); return s; };
 const start = opts => { const s = createBattle(opts); confirmCustom(s); return s; };
@@ -933,4 +934,27 @@ test('BN4 panels: metal never cracks, sand holds walkers, stops slides and doubl
   for (let i = 0; i < 600; i++) step(s, {}); assert.deepEqual([e.x, e.y], at0);
   s = mk(); s.player.x = 0; s.player.y = 1; s.panels[1][1].type = 'ice'; s.panels[1][2].type = 'sand';
   step(s, { dir: 'right' }); for (let i = 0; i < 60; i++) step(s, {}); assert.equal(s.player.x, 2); // slid off the ice onto the sand and stopped there
+});
+
+test('BN4 Soul charge shots: fixed damage, elements, Metal cracks, Wind pushes, Junk needs a field object', () => {
+  const run = (cross, place, frames = 120) => {
+    const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; s.player.x = 1; s.player.y = 1; place(e, s); s.player.invuln = 1e9;
+    s.player.charge = 999; s.player.holdT = 999; s.player.prevA = true; step(s, { a: false });
+    for (let i = 0; i < frames; i++) step(s, {});
+    return [1000 - e.hp, s, e];
+  };
+  assert.equal(run('RollSoul', e => { e.x = 5; e.y = 1; })[0], 30);
+  assert.equal(run('GutsSoul', e => { e.x = 2; e.y = 1; })[0], 60);
+  assert.equal(run('GutsSoul', e => { e.x = 3; e.y = 1; })[0], 0);        // the panel ahead only
+  const [w, , we] = run('WindSoul', e => { e.x = 2; e.y = 0; }); assert.equal(w, 50); assert.equal(we.x, 3); // column of three, pushed back
+  assert.equal(run('FireSoul', e => { e.x = 2; e.y = 1; })[0], 50);
+  assert.equal(run('ThunderSoul', e => { e.x = 5; e.y = 1; })[0], 20);
+  const [m, ms] = run('MetalSoul', e => { e.x = 2; e.y = 1; }); assert.equal(m, 150); assert.ok(['cracked', 'broken'].includes(panelType(ms, 2, 1)), panelType(ms, 2, 1));
+  assert.equal(run('AquaSoul', e => { e.x = 4; e.y = 1; })[0], 20);
+  assert.equal(run('WoodSoul', e => { e.x = 3; e.y = 1; })[0], 20);
+  assert.equal(run('WoodSoul', e => { e.x = 2; e.y = 1; })[0], 0);        // two panels ahead
+  assert.equal(run('JunkSoul', e => { e.x = 4; e.y = 1; })[0], 0);        // no field object: nothing
+  const [j, js] = run('JunkSoul', (e, s) => { e.x = 4; e.y = 1; s.enemies.push({ id: 99, kind: 'coil', family: 'Cube', hp: 200, maxHp: 200, x: 2, y: 2, drawX: 2, drawY: 2, owner: 'player', life: 6000, noHp: true, state: 'idle', stateT: 0, animT: 0, flash: 0, discharge: 0 }); });
+  assert.equal(j, 100); assert.ok(!js.enemies.some(o => o.kind === 'coil'));
 });

@@ -1092,7 +1092,39 @@ const SOUL_SHOTS = {
   KnightSoul: { b: 0x11, family: 0x40, base: 30, step: 10, def: { kind: 'soulball', at: 4, path: KNIGHT_PATH, anim: 's10', anims: [[15 + 16, 's11']], lock: 15 + 16 + 16 } },
   ToadSoul: { b: 0x2D, family: 0x50, base: 20, step: 10, def: { kind: 'soulnotes', at: 1, every: 6, life: 10, anim: 's10', lock: 16 + 6 } },
   NapalmSoul: { b: 0x19, family: 0x44, base: 5, step: 5, element: 'fire', def: { kind: 'soulshots', at: 2, shots: 3, gap: 11, region: 2, anim: 's10', anims: [[2, 's11'], [2 + 33, 's10']], lock: 2 + 33 + 11 } },
+  // BN4 (Red Sun; Blue Moon the same code). Stat 0x24 = the active Soul; 0x800BD48 loads table 0x80184F0 (4 bytes by Soul,
+  // byte 3 = the charge-shot power attack) into AIData +0xC…+0xF. Power-attack init table 0x800CA7C sets AttackVars and returns
+  // the family; the attack jumptable is 0x80EAEFC (indexed by AIData+9 at 0x8013C2A). Damage is fixed (no buster-level step);
+  // charge time from 0x80180B8 (5 halfwords by power attack, read with Charge level stat 7 at 0x800BD3E): the same at every
+  // level for the Souls. Animations are the Soul sprite's own (byte [r5+0x10]).
+  //   RollSoul 0x22 → 0x1B (0x80EC594): animation 0xA; at 2 a shot t3 0xB (row projectile) for 30; 4 frames + the wait.
+  //   GutsSoul 0x24 → 0x12 (0x80EBF88): animation 0xA with arm 5; at 7 (0x17 → 0x10) a region (0x80CD7E2, Param 0x4050601) on
+  //     the panel ahead, 60; 0x18 + 6 frames.
+  //   WindSoul 9 → chip 0x35 (family 0x32, 0x80ED350): animation 5; at 9 (0x15 → 0xC) region Param 0x1205FF04 (the column of
+  //     three ahead, hit modifier 0x12) for 50; 0x16 + 6 frames.
+  //   FireSoul 0xC → 0x19 (0x80EC468): animation 0xD; a flame t3 9 (Param 0x1E03: 0x1E frames) on the panel ahead, 50 fire;
+  //     0x1E + 6 frames.
+  //   ThunderSoul 0x58 → 0x47 (0x80EDC78): animation 0xD; at 5 a ball t3 0x6D from the panel ahead down the row, 20 elec;
+  //     0xB + 11 frames.
+  //   MetalSoul 0x13 → 0x14 (0x80EC0C4): animation 0xA; at 10 a region (r7 0x23) on the panel ahead, 150; the panel cracks
+  //     (0x8009ED8) and the screen shakes 0x1E frames; 0x12 + 0x1F frames.
+  //   AquaSoul 0x23 → 0x1E (0x80EC780, Unk_03 2): animation 0xE; at 11 (byte_80EC818[2]) a shot t3 0x12 record 0xD down the
+  //     row, 20 aqua; 20 more frames.
+  //   WoodSoul 0x57 → 0x28 (0x80ECF64): animation 0xD; at 10 (0x2A → 0x20) t3 0x31 on the panel 2 ahead, 20 wood; 0x2B + 0x15 frames.
+  //   JunkSoul 0x61 → chip 0x17D (family 0xC → t4 0x72, 0x80EA05C): the screen dims and the chip is named; it fires only if a
+  //     field object stands (0x80EA0DC), then t1 0x58 (0x80CC6FE) sends the objects at the enemies, 100 each.
+  RollSoul: { b: 0x22, family: 0x1B, base: 30, step: 0, times: [60, 60, 60, 60, 60], def: { kind: 'shot', at: 2, anim: 's0a', lock: 4 + 12 } },
+  GutsSoul: { b: 0x24, family: 0x12, base: 60, step: 0, times: [100, 100, 100, 100, 100], def: { kind: 'formarea', at: 7, region: 1, anim: 's0a', lock: 0x18 + 6 } },
+  WindSoul: { b: 9, family: 0x32, base: 50, step: 0, times: [60, 60, 60, 60, 60], def: { kind: 'formarea', at: 9, region: 4, push: true, anim: 's05', lock: 0x16 + 6 } },
+  FireSoul: { b: 0xC, family: 0x19, base: 50, step: 0, element: 'fire', times: [40, 40, 40, 40, 40], def: { kind: 'formarea', at: 1, region: 1, anim: 's0d', lock: 0x1E + 6 } },
+  ThunderSoul: { b: 0x58, family: 0x47, base: 20, step: 0, element: 'elec', times: [90, 90, 90, 90, 90], def: { kind: 'shot', at: 5, anim: 's0d', lock: 0xB + 11 } },
+  MetalSoul: { b: 0x13, family: 0x14, base: 150, step: 0, times: [80, 80, 80, 80, 80], def: { kind: 'formarea', at: 10, region: 1, crack: true, shake: 0x1E, anim: 's0a', lock: 0x12 + 0x1F } },
+  AquaSoul: { b: 0x23, family: 0x1E, base: 20, step: 0, element: 'aqua', times: [30, 30, 30, 30, 30], def: { kind: 'soulshots', at: 11, shots: 1, gap: 0, region: 2, anim: 's0e', lock: 11 + 21 } },
+  WoodSoul: { b: 0x57, family: 0x28, base: 20, step: 0, element: 'wood', times: [100, 100, 100, 100, 100], def: { kind: 'formarea', at: 10, dx: 2, region: 1, anim: 's0d', lock: 0x2B + 0x15 } },
+  JunkSoul: { b: 0x61, family: 0xC, base: 100, step: 0, times: [80, 80, 80, 80, 80], def: { kind: 'poltergeist', at: 0x3C, anim: 'throw', lock: 0x3C + 20 } },
 };
+export const BN4_SOUL_SHOTS = v(['RollSoul', 'GutsSoul', 'WindSoul', 'FireSoul', 'ThunderSoul', 'MetalSoul', 'AquaSoul', 'WoodSoul', 'JunkSoul'], 'rom-verified',
+  'damage, element, family, charge times and first-hit frames as above (BN4 Red Sun); end waits for Roll (0x800B6DC) and Junk\'s dim length, Guts\' and Wind\'s hit modifiers (no push for Guts), Aqua\'s shot region (record 0xD byte 0 = 2) and Wood\'s object life are read as noted but not traced: recalled');
 export const SOUL_CHARGE_TIMES = v({ 3: [80, 75, 70, 65, 60], 0x17: [70, 65, 60, 55, 50], 0x1A: [160, 150, 140, 130, 120], 0x14: [70, 65, 60, 55, 50],
   8: [110, 105, 100, 95, 90], 9: [80, 65, 60, 55, 50], 0x19: [70, 65, 60, 55, 50], 0x15: [90, 85, 80, 75, 70], 0xE: [70, 65, 60, 55, 50],
   7: [130, 125, 120, 115, 110], 0x11: [100, 95, 90, 85, 60], 0x2D: [140, 135, 130, 125, 120] }, 'rom-verified', '0x801CA6C by B power attack, Charge levels 1–5');
@@ -1144,7 +1176,12 @@ export const SOUL_PASSIVE = v({
   TomahawkSoul: { noStatus: true },
   KnightSoul: { frontInvuln: 0x32 },
   NapalmSoul: { lava: 10, bomb: { release: 10, flight: 0x2D, region: 0x10, lock: 0x15 + 11 } },
-}, 'rom-verified', 'BN5 Team ProtoMan, the functions named above');
+  // BN4 per-Soul setup (0x800DA48, by stat 0x23): RollSoul FlotShoe (object flag 0x20); WindSoul flags 0x30 (FlotShoe +
+  // AirShoe); MetalSoul 0x20000 + 0x20 (FlotShoe; 0x20000 not traced); GutsSoul 0x60000 (not traced). Each also sets Navi stats.
+  RollSoul: { floatShoes: true },
+  WindSoul: { floatShoes: true, airShoes: true },
+  MetalSoul: { floatShoes: true },
+}, 'rom-verified', 'BN5 Team ProtoMan, the functions named above; BN4 Red Sun 0x800DA48');
 export const SOUL_ROW_ORDER = [[0, 1, 2], [1, 0, 2], [2, 0, 1]]; // byte_80125C8 [1,2,3 / 2,1,3 / 3,1,2], game rows 1–3
 // BN5 B+Left by Soul (ability table byte 4 → power-attack init 0x800F370):
 // ProtoSoul id 4 → family 0x1F with Unk_03 = 4 — BN6's Reflect (sub_8012586 also sets Unk_03 = 4): a 0x14-tick guard
@@ -1168,7 +1205,7 @@ export const SOUL_BLEFT = v({
 // A Soul as a form: its element, and the charge shots simulated so far.
 for (const S of SOULS.value) {
   const sh = SOUL_SHOTS[S.name];
-  const shot = sh ? { family: sh.family, def: typeof sh.def === 'string' ? CHIP_BEHAVIOUR[sh.def] : sh.def, base: sh.base, step: sh.step, element: sh.element, secondary: sh.secondary, times: SOUL_CHARGE_TIMES.value[sh.b], bn5: true } : null;
+  const shot = sh ? { family: sh.family, def: typeof sh.def === 'string' ? CHIP_BEHAVIOUR[sh.def] : sh.def, base: sh.base, step: sh.step, element: sh.element, secondary: sh.secondary, times: sh.times || SOUL_CHARGE_TIMES.value[sh.b], bn5: S.game === 'bn5' } : null;
   FORMS.value[S.name] = { tf: null, soul: S, name: S.name, element: S.element, weak: null, bonus: 0, b: sh?.b ?? null, shot, a: null, bLeft: null, bButton: null };
 }
 

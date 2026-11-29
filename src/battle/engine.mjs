@@ -801,7 +801,11 @@ function useChip(s, chip) {
     s.hazards.push({ kind: 'soulnotes', owner: 'player', next: s.tick + def.at, x: p.x + 1, y: p.y, ty, every: def.every, life: def.life, damage, element, paralyze: STATUS_FRAMES[0x10] });
   }
   else if (def.kind === 'soulshots') for (let k = 0; k < def.shots; k++) s.hazards.push({ kind: 'soulshot', owner: 'player', at: s.tick + def.at + k * def.gap, fx: p.x + 1, y: p.y, region: def.region, damage, element }); // NapalmSoul (t3 0x12)
-  else if (def.kind === 'formarea') s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at, x: p.x + 1, y: p.y, region: def.region, sword: def.sword, damage, element: def.element || element, fx: def.fx });
+  else if (def.kind === 'formarea') s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at, x: p.x + (def.dx || 1), y: p.y, region: def.region, sword: def.sword, push: def.push, crack: def.crack, shake: def.shake, damage, element: def.element || element, fx: def.fx });
+  else if (def.kind === 'poltergeist') { // BN4 JunkSoul (chip 0x17D, t4 0x72 → t1 0x58): only with a field object standing (0x80EA0DC)
+    s.effects.push({ kind: 'dim', t: 0, life: def.at });
+    s.hazards.push({ kind: 'poltergeist', owner: 'player', at: s.tick + def.at, damage, element });
+  }
   else if (def.kind === 'windrack') s.hazards.push({ kind: 'windrack', owner: 'player', at: s.tick + def.hit, damage, element });
   else if (def.kind === 'elemsword') s.hazards.push({ kind: 'elemsword', owner: 'player', at: s.tick + 9, when: def.when, damage, element });
   else if (def.kind === 'sonic') s.hazards.push({ kind: 'widewave', owner: 'player', fx: p.x + 1, x: p.x + 1, y: p.y, speed: 8 / 40, damage, element, start: s.tick + 9, hit: [], sprite: 'swordwavefx', stop: !def.pierce }); // sub_80EF9A2 → t3 0x58
@@ -3065,7 +3069,19 @@ function stepHazards(s) {
       if (s.tick < h.at) return true;
       if (h.fx) s.effects.push({ kind: 'bfx', t: 0, x: h.x, y: h.y, ...h.fx });
       const foes = REGIONS[h.region].map(([dx, dy]) => at(s, h.x + dx, h.y + dy)).filter(e => e && e.owner !== 'player' && e.hp > 0);
-      for (const e of new Set(foes)) hitEnemy(s, e, h.damage, { element: h.element, chip: true, sword: h.sword, secondary: h.secondary });
+      for (const e of new Set(foes)) hitEnemy(s, e, h.damage, { element: h.element, chip: true, sword: h.sword, secondary: h.secondary, push: h.push });
+      if (h.crack && h.x <= 5) { crackPanel(s, h.x, h.y); s.effects.push({ kind: 'shake', t: 0, life: h.shake || 0x1E }); }
+      return false;
+    }
+    if (h.kind === 'poltergeist') { // each field object flies at the nearest enemy (not simulated frame by frame)
+      if (s.tick < h.at) return true;
+      const objs = s.enemies.filter(e => e.kind === 'coil' && e.hp > 0);
+      for (const o of objs) {
+        const foes = s.enemies.filter(e => e.kind !== 'coil' && e.hp > 0 && e.owner !== 'player').sort((a, b) => (Math.abs(a.x - o.x) + Math.abs(a.y - o.y)) - (Math.abs(b.x - o.x) + Math.abs(b.y - o.y)));
+        if (!foes.length) break;
+        hitEnemy(s, foes[0], h.damage, { element: h.element, chip: true }); o.hp = 0;
+      }
+      if (objs.length) s.enemies = s.enemies.filter(e => !objs.includes(e));
       return false;
     }
     if (h.kind === 'windrack') { // sub_80EE1AC at counter 0xC
