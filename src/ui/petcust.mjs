@@ -33,22 +33,27 @@ function hsl(h, s, l) {
 const isHex = v => /^#?[0-9a-f]{6}$/i.test(v.trim());
 const normHex = v => '#' + v.trim().replace('#', '').toLowerCase();
 
-// A scheme from the Navi's own colours: the model's saturated pixels grouped by hue (30° buckets, weighted by count);
-// the biggest group gives the buttons, panel and page, the next distinct one the frame, boxes and title.
+// A scheme from the Navi's own colours: every visible pixel of the model (not its black shadow or outline) grouped by
+// hue in 30° buckets, weighted by how many pixels — so a big area of dark teal armour beats a few bright red feathers.
+// Greys (saturation under 0.2) don't vote. The biggest group gives the buttons, panel and page; the next one at least
+// 75° away with at least a fifth as many pixels gives the frame, boxes and title (else a silver frame).
 export function suggestTheme(canvas) {
-  const d = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data, buckets = Array.from({ length: 12 }, () => ({ n: 0, h: 0, s: 0 }));
+  const d = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data, buckets = Array.from({ length: 12 }, () => ({ n: 0, h: 0, s: 0, l: 0 }));
   for (let i = 0; i < d.length; i += 4) {
     if (d[i + 3] < 128) continue;
     const [h, s, l] = rgb2hsl([d[i], d[i + 1], d[i + 2]]);
-    if (s < 0.35 || l < 0.18 || l > 0.85) continue;
-    const B = buckets[Math.floor(h / 30) % 12]; B.n++; B.h += h; B.s += s;
+    if (l < 0.1 || l > 0.93 || s < 0.2) continue;
+    const B = buckets[Math.floor(h / 30) % 12]; B.n++; B.h += h; B.s += s; B.l += l;
   }
-  const top = buckets.map(B => B.n ? { n: B.n, h: B.h / B.n, s: B.s / B.n } : null).filter(Boolean).sort((a, b) => b.n - a.n);
+  const top = buckets.map(B => B.n ? { n: B.n, h: B.h / B.n, s: B.s / B.n, l: B.l / B.n } : null).filter(Boolean).sort((a, b) => b.n - a.n);
   if (!top.length) return null;
-  const A = top[0], Bc = top.find(t => Math.abs(((t.h - A.h + 540) % 360) - 180) < 140) || { h: (A.h + 40) % 360, s: A.s };
+  const gap = (a, b) => Math.abs(((a - b + 540) % 360) - 180); // the angle between two hues
+  const A = top[0], Bc = top.find(t => gap(t.h, A.h) >= 75 && t.n >= 0.2 * A.n); // a real second colour, not a few stray pixels
+  const cl = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   return {
-    '--cy': hsl(A.h, Math.min(0.85, A.s), 0.5), '--bg': hsl(A.h, 0.55, 0.13), '--page': hsl(A.h, 0.45, 0.78),
-    '--rim': hsl(Bc.h, Math.min(0.9, Math.max(0.6, Bc.s)), 0.52), '--box': hsl(Bc.h, 0.6, 0.38), '--yel': hsl(Bc.h, 0.9, 0.82),
+    '--cy': hsl(A.h, cl(A.s, 0.45, 0.8), cl(A.l + 0.12, 0.42, 0.55)), '--bg': hsl(A.h, 0.5, 0.12), '--page': hsl(A.h, 0.35, 0.8),
+    ...(Bc ? { '--rim': hsl(Bc.h, cl(Bc.s, 0.55, 0.9), cl(Bc.l + 0.1, 0.45, 0.58)), '--box': hsl(Bc.h, cl(Bc.s, 0.45, 0.7), 0.36), '--yel': hsl(Bc.h, 0.85, 0.8) }
+      : { '--rim': '#b8c0cc', '--box': hsl(A.h, 0.45, 0.32), '--yel': '#f0f4f8' }), // one main colour: a silver frame
   };
 }
 
@@ -66,9 +71,9 @@ export function applyTheme(root, theme) {
 }
 
 // ---------- the mark ----------
-function defaultMark(n) { // an original emblem (not a game asset): a blue disc, a light ring and a red core
+function defaultMark(n) { // the generic mark (owner's choice, for now): a gold ring with a dark outline round a black disc
   const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), r = n / 2;
-  for (const [k, col] of [[1, '#0a2a68'], [0.84, '#2a6cf0'], [0.6, '#e8f4ff'], [0.44, '#f83030'], [0.2, '#ffd0c0']]) { g.fillStyle = col; g.beginPath(); g.arc(r, r, r * k, 0, 7); g.fill(); }
+  for (const [k, col] of [[1, '#1a1400'], [0.96, '#ffcc00'], [0.76, '#1a1400'], [0.73, '#000000']]) { g.fillStyle = col; g.beginPath(); g.arc(r, r, r * k, 0, 7); g.fill(); }
   if (n <= 32) { const d = g.getImageData(0, 0, n, n); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] < 128 ? 0 : 255; g.putImageData(d, 0, 0); } // crisp pixels at small sizes
   return c;
 }
@@ -82,7 +87,7 @@ function fit(img, n, smooth) { // the picture centred in an n×n square
 }
 function blit(g, src) { g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, g.canvas.width, g.canvas.height); }
 
-export function setupPetCust({ $, root, onSay = () => {} }) {
+export function setupPetCust({ $, root, onSay = () => {}, onTheme = () => {} }) {
   const cust = loadPetCust();
   applyTheme(root, cust.theme);
   let markCanvas = defaultMark(16), size = cust.markSize || 64, work = defaultMark(64), pen = PALETTE[6], suggestion = null, suggestName = '';
@@ -116,7 +121,7 @@ export function setupPetCust({ $, root, onSay = () => {} }) {
   // ---------- colours ----------
   const pickers = {}, texts = {};
   const syncPickers = () => { const t = { ...PRESETS.Classic, ...cust.theme }; for (const [v] of VARS) { pickers[v].value = t[v]; texts[v].value = t[v]; } };
-  const setTheme = (t, say) => { cust.theme = { ...t }; save(cust); applyTheme(root, cust.theme); syncPickers(); if (say) onSay(say); };
+  const setTheme = (t, say) => { cust.theme = { ...t }; save(cust); applyTheme(root, cust.theme); syncPickers(); onTheme(); if (say) onSay(say); };
   function presetButton(name, t) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
     b.style.background = t['--bg']; b.style.borderColor = t['--rim']; b.style.color = t['--yel'];
@@ -130,7 +135,7 @@ export function setupPetCust({ $, root, onSay = () => {} }) {
   $('#theme-colors').replaceChildren(...VARS.map(([v, label]) => {
     const l = document.createElement('label'), i = document.createElement('input'), t = document.createElement('input');
     i.type = 'color'; t.type = 'text'; t.maxLength = 7; t.spellcheck = false; t.autocomplete = 'off'; t.placeholder = '#rrggbb'; t.setAttribute('aria-label', label + ' hex code');
-    const set = val => { cust.theme = { ...PRESETS.Classic, ...cust.theme, [v]: val }; save(cust); applyTheme(root, cust.theme); };
+    const set = val => { cust.theme = { ...PRESETS.Classic, ...cust.theme, [v]: val }; save(cust); applyTheme(root, cust.theme); onTheme(); };
     i.addEventListener('input', () => { t.value = i.value; set(i.value); });
     t.addEventListener('input', () => { if (isHex(t.value)) { const h = normHex(t.value); i.value = h; set(h); t.classList.remove('bad'); } else t.classList.toggle('bad', t.value.replace('#', '').length >= 6); });
     t.addEventListener('blur', () => { t.value = i.value; t.classList.remove('bad'); });

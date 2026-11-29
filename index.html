@@ -77,7 +77,8 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .pet-item:hover .pet-label, .pet-item:focus-visible .pet-label, .pet-item.on .pet-label { background: var(--cy-hi); }
 .pet-item[aria-disabled=true] { opacity: .55; }
 .pet-start { margin-top: .4rem; min-height: 56px; background: var(--bg2); border: 4px solid var(--yel); border-radius: 12px; box-shadow: inset 0 0 0 2px #7a5a00; font: 900 clamp(1.2rem, 5.5vw, 1.8rem)/1 system-ui, sans-serif; letter-spacing: .12em; color: var(--yel); }
-.pet-start span { letter-spacing: -.1em; margin-right: .4rem; }
+.pet-start .gf { height: 2em; } .pet-exit .gf { height: 1.6em; }
+.pet-start, .pet-exit { display: flex; align-items: center; justify-content: center; gap: .5rem; } .pet-arrow { letter-spacing: -.1em; }
 .pet-side { display: flex; flex-direction: column; gap: .55rem; min-width: 0; }
 .pet-hp { background: #0a2032; border: 3px solid #e8f4ff; border-radius: 8px; text-align: center; font: 800 clamp(1.1rem, 5vw, 1.6rem)/1.6 ui-monospace, monospace; color: #e8f4ff; letter-spacing: .08em; }
 .pet-model { background: #0b2c40; border: 3px solid #e8f4ff; border-radius: 8px; display: grid; place-items: center; aspect-ratio: 4 / 3; }
@@ -168,7 +169,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
       <button class="pet-item" id="com-btn" type="button" data-say="com" aria-disabled="true"><span class="pet-label" data-gf="bold">COM</span></button>
       <button class="pet-item" id="petcust-btn" type="button" data-say="petcust"><span class="pet-label" data-gf="bold">PET Customizer</span></button>
       <button class="pet-item" id="settings-btn" type="button" data-say="settings"><span class="pet-label" data-gf="bold">Settings</span></button>
-      <button id="start" class="pet-start" type="button"><span>&#187;</span> START</button>
+      <button id="start" class="pet-start" type="button"><span class="pet-arrow" aria-hidden="true">&#187;</span><span data-gf="bold" data-tint>START</span></button>
     </nav>
 
     <div class="pet-right">
@@ -265,7 +266,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
         <p class="muted" id="version"></p>
       </div>
     </section>
-      <button id="exit-btn" class="pet-exit" type="button" hidden>&#9656; EXIT</button>
+      <button id="exit-btn" class="pet-exit" type="button" hidden><span class="pet-arrow" aria-hidden="true">&#9656;</span><span data-gf="bold" data-tint>EXIT</span></button>
     </div>
   </div>
 </main>

@@ -10,7 +10,7 @@ import { createNaviCustUI, loadNaviCust, naviStats } from './navicust.mjs';
 import { createStatusUI } from './status.mjs';
 import { guideHTML } from './guide.mjs';
 import { setupPetCust } from './petcust.mjs';
-import { applyGameFont, renderGameText } from './gamefont.mjs';
+import { applyGameFont, renderGameText, retintGameText } from './gamefont.mjs';
 import { RULES } from '../../data/rules.mjs';
 const FRAME_MS = 1000 / RULES.tickRate.value; // one battle step per GBA frame (59.7275 a second)
 
@@ -77,7 +77,7 @@ $('#mode-btn').addEventListener('click', () => showSide('mode'));
 $('#settings-btn').addEventListener('click', () => showSide('settings'));
 $('#guide-btn').addEventListener('click', () => showSide('guide'));
 $('#petcust-btn').addEventListener('click', () => showSide('petcust'));
-const petcust = setupPetCust({ $, root: $('#menu'), onSay: t => { $('#mark-note').textContent = t; } });
+const petcust = setupPetCust({ $, root: $('#menu'), onSay: t => { $('#mark-note').textContent = t; }, onTheme: retintGameText });
 function showGuide() { const st = naviStats(navi); $('#guide-body').innerHTML = guideHTML(st.formError ? null : st.cross, st); }
 $('#exit-btn').addEventListener('click', () => showSide('home'));
 $('#com-btn').addEventListener('click', () => { if (side !== 'home') showSide('home'); say(SAY.com); });
