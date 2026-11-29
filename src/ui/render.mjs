@@ -258,6 +258,10 @@ export function render(g, s, bank) {
     if (h.kind === 'bzone' && s.tick >= h.from) for (const [x, y] of h.panels) { if (x < 0 || x > 5 || y < 0 || y > 2) continue; const [ax, ay] = anchor(x, y); g.globalAlpha = 0.55 + 0.25 * Math.sin(s.tick / 3); g.fillStyle = col; g.beginPath(); g.ellipse(ax, ay - 14, 13, 18, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
     if ((h.kind === 'bproj' || h.kind === 'blog') && s.tick >= h.at) { const [ax, ay] = anchor(h.fx, h.fy ?? h.y); g.fillStyle = col; if (h.kind === 'blog') g.fillRect(ax - 12, ay - 22, 24, 18); else { g.beginPath(); g.arc(ax, ay - 16, 10, 0, 7); g.fill(); } }
   }
+  for (const h of s.hazards) if (h.kind === 'soulshuriken' && h.fx != null) { // ShadowSoul's shuriken (t3 0x58, sprite 0x0C/0x14 not mapped yet): app-drawn
+    const [ax, ay] = anchor(h.fx, h.y); g.save(); g.translate(ax, ay - 16); g.rotate(s.tick * 0.6); g.fillStyle = '#c0c8d8';
+    g.beginPath(); for (let k = 0; k < 8; k++) { const r = k & 1 ? 2 : 7, a = k * Math.PI / 4; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.restore();
+  }
   for (const h of s.hazards) if (h.kind === 'log' && s.tick >= h.start) { // RollingLog (sprite 0x10/0x34), between its two rows
     const k = Math.min(1, (s.tick - h.start) / Math.max(1, h.land - h.start)), [ax, ay] = anchor(h.fx, h.rows[1]);
     sprite(g, bank, 'logfx', 'roll', s.tick - h.start, ax, ay - 40 * (1 - k) * (1 - k) * 2, (g, x, y) => { g.fillStyle = '#8a5a2a'; g.fillRect(x - 10, y - 40, 20, 40); }, 0, false);
@@ -581,12 +585,13 @@ export function render(g, s, bank) {
       const gap = p.anim === 'vulcan' && p.chip ? chipBehaviour(p.chip.name)?.gap : 0;
       const [an, at] = gap && p.animT >= 2 ? ['vulcanfire', (p.animT - 2) % gap] : [p.anim, p.animT];
       const look = formLook(s, bank), seqN = bank?.seqOf?.(look.key, an), front = !look.att || !look.layers || look.layers[seqN] !== 0;
-      if (look.wing !== undefined) sprite(g, bank, 'falzarwing', an, at, ax, ay, () => {}, look.wing);
-      if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {});
-      sprite(g, bank, look.key, an, at, ax, ay, placeholderNavi, look.pal);
-      if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {});
+      const fl = !!p.facingBack, fd = fl ? -1 : 1; // ShadowSoul's charged sword: slashing back from behind the target
+      if (look.wing !== undefined) sprite(g, bank, 'falzarwing', an, at, ax, ay, () => {}, look.wing, fl);
+      if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, 0, fl);
+      sprite(g, bank, look.key, an, at, ax, ay, placeholderNavi, look.pal, fl);
+      if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, 0, fl);
       const parts = !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : []; // BN4 Soul sprites hold their own weapons
-      for (const a of parts) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx, ay - a.dz, () => {}, a.pal || 0);
+      for (const a of parts) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx * fd, ay - a.dz, () => {}, a.pal || 0, fl);
       const mood = emotionOf(s); // Angry: red tint (colour shader 0xF, sub_80143E4); Full Synchro: flashing (sub_8016CA4); app-drawn tints
       if (mood === 'angry' || (mood === 'synchro' && (s.tick >> 2) & 1)) {
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = mood === 'angry' ? 0.35 : 0.45;

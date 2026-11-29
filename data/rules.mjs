@@ -1086,6 +1086,36 @@ const SOUL_SHOTS = {
 export const SOUL_CHARGE_TIMES = v({ 3: [80, 75, 70, 65, 60], 0x17: [70, 65, 60, 55, 50], 0x1A: [160, 150, 140, 130, 120], 0x14: [70, 65, 60, 55, 50],
   8: [110, 105, 100, 95, 90], 9: [80, 65, 60, 55, 50], 0x19: [70, 65, 60, 55, 50], 0x15: [90, 85, 80, 75, 70], 0xE: [70, 65, 60, 55, 50],
   7: [130, 125, 120, 115, 110], 0x11: [100, 95, 90, 85, 60], 0x2D: [140, 135, 130, 125, 120] }, 'rom-verified', '0x801CA6C by B power attack, Charge levels 1–5');
+// BN5 charged chips (hold the chip button). Eligibility sub_801090A: chip id < 0x190, chip flags 1 and 0x20 clear, and the
+// chip's icon is the Soul's (the ability table 0x801CA1C byte 1 = the A power attack; its charge time from 0x801CA6C, the
+// same at every Charge level). On release 0x8010860 sets AIData+0x44 flag 8 → 0x800FF48 stores it in AttackVars Unk_04
+// and 0x80103D0 doubles the damage (sound 0x87) for TF 0xB, 5, 0xC, 1 and 4 — ShadowSoul (8) is not in that list.
+// The sword family (0x13) reads Unk_04 too: ProtoSoul steps to the panel 2 ahead first (0x80125D4: standing ground,
+// no object, mask 0xF800000); ShadowSoul (0x8012538) looks down the columns ahead, in each one trying the rows in the
+// order of table 0x80125C8 (his own first), and warps to the free panel behind the first enemy, turns, slashes, returns.
+export const SOUL_CHIP = v({
+  ProtoSoul: { a: 5, icon: 'sword', frames: 30, double: true, sword: 'step' },
+  ShadowSoul: { a: 0x18, icon: 'sword', frames: 30, double: false, sword: 'behind' },
+  MagnetSoul: { a: 0x16, icon: 'elec', frames: 80, double: true },
+  KnightSoul: { a: 0x12, icon: 'break', frames: 80, double: true },
+  NapalmSoul: { a: 0x27, icon: 'fire', frames: 120, double: true },
+  ToadSoul: { a: 0x1B, icon: 'aqua', frames: 20, double: true },
+}, 'rom-verified', 'sub_801090A, 0x801CA6C, 0x80103D0, 0x80125D4, 0x8012538 (BN5 Team ProtoMan; Team Colonel the same). Whether the charged double stacks with Full Synchro is not traced: here it does not (as in BN6)');
+export const SOUL_ROW_ORDER = [[0, 1, 2], [1, 0, 2], [2, 0, 1]]; // byte_80125C8 [1,2,3 / 2,1,3 / 3,1,2], game rows 1–3
+// BN5 B+Left by Soul (ability table byte 4 → power-attack init 0x800F370):
+// ProtoSoul id 4 → family 0x1F with Unk_03 = 4 — BN6's Reflect (sub_8012586 also sets Unk_03 = 4): a 0x14-tick guard
+//   (Unk_0c 0x114), a 50-damage reflect (sub_80C6CE4), lockout Unk_05 0x28.
+// MagnetSoul id 0x25 → family 0x1A entry 0xA (0x80124D0): an effect t1 (0x141B), then from MegaMan's panel to the end of
+//   the row every panel holding an enemy (panel flag 0x4000000) gets a t3 0x3F region: 0 damage, r7 0x4200 → status
+//   0x42 = immobilized (flag 0x4000) for 120 frames (status table 0x801CEC4 group 4). The attack ends at once; lockout 0x78.
+// ShadowSoul id 0x45 → family 0x3D: armed (AIData+0x48 flag 0x800) for Unk_10 = 0x1E ticks; a hit then (flag 0x400 in
+//   AIData+0x44) → 0x800E340 → family 0x2D: three throws 0x16 frames apart (Unk_12 = 3, animation 5), each a shuriken
+//   t3 0x58 from the panel in front 9 frames in, flying down the row at 8 px a frame (0x80000), 50 damage (Unk_08).
+export const SOUL_BLEFT = v({
+  ProtoSoul: { state: 'guard', ticks: 20, cool: 40, reflect: true },
+  MagnetSoul: { state: 'magnethold', status: 0x42, lock: 1, cool: 0x78 },
+  ShadowSoul: { state: 'antidmg', ticks: 30, cool: 0x32, counter: 'shuriken', throws: 3, every: 0x16, at: 9, speed: 8, damage: 50, end: 6 },
+}, 'rom-verified', '0x800F370, families 0x1F / 0x1A / 0x3D / 0x2D, t3 0x3F / 0x58 (BN5). The lockout values are read as the wait before the next use (unverified); that a hit in ShadowSoul\'s window does no damage is read from BN6\'s AntiDmg (unverified)');
 // A Soul as a form: its element, and the charge shots simulated so far.
 for (const S of SOULS.value) {
   const sh = SOUL_SHOTS[S.name];

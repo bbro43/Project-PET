@@ -517,7 +517,7 @@ test('WhiCapsl after an attack chip paralyzes what it hits; alone it pops (0x801
   step(s2, { b: true }); assert.ok(s2.effects.some(f => f.kind === 'capsule'));
 });
 
-import { programAdvance } from '../src/battle/engine.mjs';
+import { programAdvance, hitPlayer } from '../src/battle/engine.mjs';
 test('Program Advances: Cannon A-B-C → GigaCan1, one * allowed; named PAs need their chips in order', () => {
   const pa = l => programAdvance(l.map(([name, code]) => ({ name, code }))).map(c => c.name);
   assert.deepEqual(pa([['Cannon', 'A'], ['Cannon', 'B'], ['Cannon', 'C']]), ['GigaCan1']);
@@ -824,4 +824,39 @@ test('BN5 Soul charge shots, part 2: Magnet, Meddy, Number, Knight, Toad', () =>
   assert.ok(run('ToadSoul', e => { e.x = 4; e.y = 2; }) === 30);
   const n = run('NumberSoul', e => { e.x = 4; e.y = 0; }); assert.ok(n % 10 === 0 && n >= 10 && n <= 60);
   assert.equal(run('MagnetSoul', (e, s) => { s.player.x = 2; e.x = 5; e.y = 1; }), 40);  // pulled to the front column, shocked
+});
+
+test('BN5 charged chips: eligibility by icon, double damage, ProtoSoul steps 2, ShadowSoul slashes from behind', () => {
+  const setup = (cross, ex, ey) => {
+    const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; e.x = ex; e.y = ey; e.drawX = ex; e.drawY = ey; s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+    return [s, e];
+  };
+  const charged = (s, name, frames) => { s.queue = [{ name, code: '*' }]; step(s, { b: true, bHeld: true }); for (let i = 0; i < frames; i++) step(s, { bHeld: true }); step(s, {}); };
+  let [s, e] = setup('KnightSoul', 2, 1); charged(s, 'Sword', 80); for (let i = 0; i < 30; i++) step(s, {});
+  assert.equal(1000 - e.hp, 80); // Sword is not a break chip: used plainly
+  [s, e] = setup('ProtoSoul', 3, 1); charged(s, 'Sword', 30);
+  assert.equal(s.player.x, 1); assert.equal(e.hp, 1000); // the panel 2 ahead is taken: he slashes where he stands
+  for (let i = 0; i < 30; i++) step(s, {});
+  [s, e] = setup('ProtoSoul', 4, 1); charged(s, 'Sword', 30);
+  assert.equal(s.player.x, 3); assert.equal(1000 - e.hp, 160); // stepped to 3, slashed 4 for 2 × 80
+  for (let i = 0; i < 30; i++) step(s, {}); assert.equal(s.player.x, 1);
+  [s, e] = setup('ShadowSoul', 4, 0); charged(s, 'Sword', 30);
+  assert.deepEqual([s.player.x, s.player.y, s.player.facingBack], [5, 0, true]); assert.equal(1000 - e.hp, 80); // not doubled
+  for (let i = 0; i < 30; i++) step(s, {}); assert.deepEqual([s.player.x, s.player.y, s.player.facingBack], [1, 1, false]);
+});
+
+test('BN5 Soul B+Left: ProtoSoul reflects, MagnetSoul holds the row still, ShadowSoul counters with shurikens', () => {
+  const setup = cross => {
+    const s = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { cross } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 400; e.element = 'none'; s.player.y = e.y;
+    for (let i = 0; i < 40; i++) step(s, { a: true }); step(s, { a: true, dir: 'left' }); return [s, e];
+  };
+  let [s, e] = setup('ProtoSoul'); assert.equal(s.player.state, 'guard');
+  let hp0 = e.hp; s.attacker = e; hitPlayer(s, 30); s.attacker = null; assert.equal(hp0 - e.hp, 50); assert.equal(s.player.hp, s.player.maxHp);
+  [s, e] = setup('MagnetSoul'); assert.ok(e.immobile >= 119); const x0 = e.x; for (let i = 0; i < 60; i++) step(s, {}); assert.equal(e.x, x0);
+  [s, e] = setup('ShadowSoul'); assert.equal(s.player.state, 'antidmg');
+  hp0 = e.hp; s.attacker = e; hitPlayer(s, 30); s.attacker = null; assert.equal(s.player.hp, s.player.maxHp);
+  for (let i = 0; i < 90; i++) step(s, {});
+  assert.equal(hp0 - e.hp, 150);
 });
