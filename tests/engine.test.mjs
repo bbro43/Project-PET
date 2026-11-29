@@ -748,3 +748,25 @@ test('Gregar Beast: a no-icon chip held 20 frames becomes two claw swipes (50 + 
   assert.equal(1000 - e.hp, 2 * 60);
   assert.equal(s.queue.length, 0);
 });
+
+const beastHit = (cross, setup = () => {}, frames = 140) => {
+  const s = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { cross } }); confirmCustom(s);
+  const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 2000; e.element = 'none'; s.player.x = 2; s.player.y = 1; e.x = 3; e.y = 1; s.player.invuln = 1e9;
+  setup(s, e); s.queue = [{ name: 'Cannon', code: '*' }];
+  step(s, { b: true, bHeld: true }); for (let i = 0; i < 70; i++) step(s, { bHeld: true });
+  for (let i = 0; i < frames; i++) step(s, {});
+  return { s, dealt: 2000 - e.hp };
+};
+test('Beast Cross A attacks: a charged no-icon chip becomes the Beast attack (damage base + step × buster level)', () => {
+  // buster level 1 here: HeatBeast bonus 1 → n = 2
+  assert.equal(beastHit('HeatBeast').dealt, 50 + 30 * 2);
+  assert.equal(beastHit('ElecBeast').dealt, 40 + 30);
+  assert.equal(beastHit('SpoutBeast').dealt, 5 * (10 + 10));          // the spiral re-arms every 12 frames for 60
+  assert.equal(beastHit('TenguBeast', (s, e) => { e.x = 5; }).dealt, 3 * (30 + 20)); // the column 3 ahead: three regions
+  assert.equal(beastHit('EraseBeast', (s, e) => { e.x = 5; e.y = 2; }).dealt, 70 + 30);
+  assert.equal(beastHit('GroundBeast', (s, e) => { e.x = 5; }).dealt, 2 * (90 + 20)); // two bodies, once each
+  assert.equal(beastHit('SlashBeast', (s, e) => { e.x = 5; }).dealt, 50 + 30);
+  assert.equal(beastHit('TomahawkBeast', (s, e) => { e.x = 5; }).dealt, 2 * (50 + 20)); // both logs cross the far column
+  assert.equal(beastHit('ChargeBeast', (s, e) => { e.x = 5; }).dealt, 70 + 30);
+  assert.ok(beastHit('DustBeast').dealt >= 80 + 20); // an occupied panel comes first among the throws
+});

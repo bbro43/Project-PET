@@ -1048,6 +1048,51 @@ export const BEAST_BUSTER = v({ gregar: { every: 6 }, falzar: { every: 9, record
 // 0x3D, 0x46, 0x1A, 0x4C, 0x4E, 0x4F, 0x50) are not simulated yet.
 export const BEAST_CLAW = v({ charge: 20, base: 50, step: 10, swipes: [{ at: 3, region: 2, frames: 1 }, { at: 3 + 12 + 3, region: 4, frames: 3 }], lock: 3 + 12 + 3 + 12 }, 'rom-verified', 'greatfire table entry 0x1E (sub_8011E1C), family 0x52; charge time powerAttackChargeTimes_8020404[5] = 20');
 
+// The Beast Crosses' own Beast A attacks (BeastA byte of byte_8020354 by form → off_80117D4 init → family). Damage base + step ×
+// min(5, buster level). Times are frames from the attack's start. Read from the attack handlers and their objects:
+//   HeatBeast 7 → 0x35 (sub_80ED8E0): anim 0x12 until its 0x80 frame (1 tick), then t3 0x61 (Param1 0) on panel list
+//     byte_80199B6 from the panel ahead — that panel and the 3×2 block behind it — for 0x5A frames, each hitting once (the region is
+//     cleared on a hit). Fire. The attack ends 91 frames later.
+//   ElecBeast 9 → 0x3C (sub_80EDF78): the same, t3 0x61 Param1 1 — status 0x12 (paralysis 150) and each panel cracks. Elec.
+//   SpoutBeast 8 → 0x3A (sub_80EDE98): 8 frames, then t3 0x76 on the panel ahead, 0x3C frames, its region re-armed every 0x0C
+//     frames (Param 0xC3C). Aqua. Ends 61 frames later.
+//   TenguBeast 0xA → 0x3D (sub_80EE060): t3 0x81 (Param 0x2D3D00) on the panel ahead at the 0x80 frame; at its timer 45 / 30 / 15
+//     it lays collision regions (byte_80D56D0 / E8 / 700): that panel for 45 frames, the next for 15 then 30, the column after for
+//     15, 15, 15 — each hits once. Wind. Ends 46 frames later.
+//   EraseBeast 0x15 → 0x46 (sub_80EE860 / sub_80EE89C): anim 0x12 (1 tick), anim 0x13 (6), then t3 0xA1 drops on the nearest
+//     column ahead holding an enemy (sub_80ED040) — its row, else row −1, +1, −2, +2 with an enemy (byte_80EE904), else 3 ahead in
+//     its own row — landing 4 frames later (region 1, 0xB050001). Cursor. Ends 21 frames after the drop.
+//   GroundBeast 0x17 → 0x1A (sub_80EC210): 6 frames, then he drills forward, 1 px a frame faster each frame for 11 frames then
+//     12 px a frame, off the field; two t3 0xAF bodies (his panel and 0x3A px ahead) hit once per new panel. 9 frames after, back
+//     on his panel. Invulnerable throughout. Break.
+//   SlashBeast 0x1A → 0x4C (sub_80EEE88): 3 frames, then he jumps to the panel before his target (battle_beastJumpLockOn_8026554:
+//     target in his row → byte_8026753 (−1, 0), (−1, −1), (−1, +1) from it; otherwise his own row at its column (byte_80267A6),
+//     base column stepped back by byte_8026735; a free standing panel either side); 11 frames, a slash (region 1, 0x705FF01, 3
+//     frames) on the panel ahead, 20 frames, back, 3 frames. Sword. The target is the Beast's lock-on (AIData +0x40); the app
+//     takes the nearest enemy — the lock-on's own choice is not traced yet.
+//   TomahawkBeast 0x1B → 0x4E (sub_80EF208): two logs (t3 0x32 Param1 4, 8 px a frame) from his back column at 2 and 12 frames
+//     after the 0x80 frame — rows 1 and 3, along their row to the far column, across 4.8 px a frame to the other edge row, back
+//     along it; each hits once per new panel and turns enemy-area panels it rolls over to grass. Wood. Ends 96 frames later.
+//   ChargeBeast 0x1C → 0x4F (sub_80EF29C): 31 frames, then t3 0xC4 from his panel, 12 px a frame along the row, hitting once per
+//     new panel. Fire. Ends 51 frames later. (A zero-damage region 0x3205FF83 at his panel at 0 and 15 frames is not modelled.)
+//   DustBeast 0x1D → 0x50 (sub_80EF348): he leaps (17 frames, out of reach), then throws junk (t3 0xC5, 10 frames in the air) at 6
+//     of the panels of the 3×3 around the panel 2 ahead (object_getPanelRegion 0xF): panels holding an enemy first, the rest
+//     shuffled, then the first 6 shuffled (ShuffleByteList_PrimaryRNG, sub_80EF3F4); throws 5 frames in and then every 11. A
+//     landing on a standing panel cracks it and hits it. Break. Ends 31 frames after the last throw.
+export const BEAST_A = v({
+  HeatBeast: { kind: 'flames', base: 50, step: 30, element: 'fire', at: 2, life: 90, lock: 2 + 91 },
+  ElecBeast: { kind: 'flames', base: 40, step: 30, element: 'elec', at: 2, life: 90, lock: 2 + 91, status: 0x12, crack: true },
+  SpoutBeast: { kind: 'spiral', base: 10, step: 10, element: 'aqua', at: 9, life: 60, rehit: 12, lock: 9 + 61 },
+  TenguBeast: { kind: 'tornado', base: 30, step: 20, element: 'wind', at: 2, lock: 2 + 46,
+    zones: [[0, 1, 0, 45], [1, 1, 0, 15], [1, 1, 15, 45], [2, 4, 0, 15], [2, 4, 15, 30], [2, 4, 30, 45]] },
+  EraseBeast: { kind: 'drop', base: 70, step: 30, element: 'cursor', at: 8, fall: 4, lock: 8 + 21, rows: [0, -1, 1, -2, 2] },
+  GroundBeast: { kind: 'drill', base: 90, step: 20, element: 'break', at: 6, accel: 11, top: 12, ahead: 0x3A, back: 9 },
+  SlashBeast: { kind: 'jumpslash', base: 50, step: 30, element: 'sword', jump: 3, slash: 14, hold: 3, ret: 34, lock: 37 },
+  TomahawkBeast: { kind: 'logs', base: 50, step: 20, element: 'wood', at: [3, 13], speed: 8, cross: 4.8, lock: 1 + 96 },
+  ChargeBeast: { kind: 'rush', base: 70, step: 30, element: 'fire', at: 31, speed: 12, lock: 31 + 51 },
+  DustBeast: { kind: 'junkrain', base: 80, step: 20, element: 'break', first: 22, every: 11, count: 6, flight: 10, lock: 22 + 55 + 31 },
+}, 'rom-verified', 'families 0x35, 0x3C, 0x3A, 0x3D, 0x46, 0x1A, 0x4C, 0x4E, 0x4F, 0x50 and their objects; the SlashBeast target choice is the nearest enemy (unverified)');
+
 // Damage multiplier (sub_3007218 in IWRAM, ROM copy at 0x1D7932): 1 + primary weakness + secondary weakness + frozen-and-break
 // + elec on a bubble — the parts add, so a double weakness is ×3. Primary table byte_3007444 [defender][attacker]
 // (none, fire, aqua, elec, wood): fire takes +1 from aqua, aqua from elec, elec from wood, wood from fire.

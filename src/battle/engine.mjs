@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, GROUND_ROCKS, BEAST_BUSTER, BEAST_CLAW, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, GROUND_ROCKS, BEAST_BUSTER, BEAST_CLAW, BEAST_A, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -521,6 +521,29 @@ function beastClaw(s) { // family 0x52
   for (const w of C.swipes) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + w.at, x: p.x + 1, y: p.y, region: w.region, damage: C.base + C.step * n });
   s.events.push({ type: 'beastClaw' });
 }
+const beastElement = d => ['fire', 'aqua', 'elec', 'wood'].includes(d.element) ? { element: d.element, secondary: 'none' } : { element: null, secondary: d.element, wind: d.element === 'wind', sword: d.element === 'sword' };
+function beastAttack(s) { // the Beast Crosses' Beast A (BEAST_A)
+  const p = s.player, d = BEAST_A.value[s.form.name], n = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0)));
+  const damage = d.base + d.step * n, el = beastElement(d), T = s.tick, H = o => s.hazards.push({ owner: 'player', damage, ...el, ...o });
+  p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + s.form.name, lock: d.lock ?? 60, charge: true }; setAnim(p, 'slash');
+  if (d.kind === 'flames') { // t3 0x61 on byte_80199B6 from the panel ahead
+    const panels = [[0, 0], [1, -1], [1, 0], [1, 1], [2, -1], [2, 0], [2, 1]].map(([dx, dy]) => [p.x + 1 + dx, p.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2);
+    H({ kind: 'bzone', from: T + d.at, until: T + d.at + d.life, panels, paralyze: d.status ? STATUS_FRAMES[d.status] : undefined, crack: d.crack, fx: 'flame' });
+  } else if (d.kind === 'spiral') H({ kind: 'bzone', from: T + d.at, until: T + d.at + d.life, panels: [[p.x + 1, p.y]], rehit: d.rehit, fx: 'spiral' });
+  else if (d.kind === 'tornado') for (const [dx, region, a, b] of d.zones)
+    H({ kind: 'bzone', from: T + d.at + a, until: T + d.at + b, panels: REGIONS[region].map(([rx, ry]) => [p.x + 1 + dx + rx, p.y + ry]), fx: 'tornado' });
+  else if (d.kind === 'drop') { // sub_80ED040: the nearest column ahead holding an enemy, then a row of it with an enemy
+    let x = null, y = p.y;
+    for (let c = p.x + 1; c <= 5 && x === null; c++) if (s.enemies.some(e => e.hp > 0 && e.owner !== 'player' && e.x === c)) x = c;
+    if (x === null) x = p.x + 3; else for (const dy of d.rows) { const e = at(s, x, p.y + dy); if (e && e.owner !== 'player') { y = p.y + dy; break; } }
+    H({ kind: 'formarea', at: T + d.at + d.fall, x, y, region: 1 }); s.effects.push({ kind: 'erasedrop', x, y, t: 0, life: d.at + d.fall });
+  } else if (d.kind === 'drill') { p.chip.lock = 1e9; p.invuln = Math.max(p.invuln || 0, 600); H({ kind: 'bdrill', at: T + d.at, x0: p.x, y: p.y, k: 0, px: 0, v: 1, last: [null, null], accel: d.accel, top: d.top, ahead: d.ahead, back: d.back, end: null }); }
+  else if (d.kind === 'jumpslash') H({ kind: 'bjump', t0: T, x0: p.x, y0: p.y, def: d, done: false });
+  else if (d.kind === 'logs') d.at.forEach((a, i) => H({ kind: 'blog', at: T + a, fx: 0, fy: i ? 2 : 0, dy: i ? -1 : 1, phase: 0, speed: d.speed / 40, cross: d.cross / 24, last: null }));
+  else if (d.kind === 'rush') H({ kind: 'bproj', at: T + d.at, fx: p.x, y: p.y, speed: d.speed / 40, last: null });
+  else if (d.kind === 'junkrain') { p.chip.lock = d.lock; p.invuln = Math.max(p.invuln || 0, d.lock); H({ kind: 'bjunk', at: T, x0: p.x + 2, y0: p.y, list: null, def: d }); }
+  s.events.push({ type: 'beastAttack', form: s.form.name });
+}
 function groundRocks(s) { // sub_8012CB2
   const R = GROUND_ROCKS.value, foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
   if (!foes.length) return;
@@ -534,7 +557,7 @@ function groundRocks(s) { // sub_8012CB2
 }
 function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
   const d = CHIP_DATA[chip.name]; if (!d || !s.form) return false;
-  if ((s.form.tf === 11 || s.form.tf === 12) && d.icon === 'none') return true; // Gregar / Falzar Beast: any no-icon chip (no flag check)
+  if (s.form.tf >= 11 && s.form.tf <= 22 && d.icon === 'none') return true; // a Beast: any no-icon chip (icon 0xA, no flag check)
   if (!CHIP_CHARGE.value[s.form.a]) return false;
   const ok = (d.flags & 2) && !(d.flags & 1);
   if (s.form.a === 0x11) return !!ok && (d.icon === 'sword' || (d.id >= 0x4C && d.id <= 0x4F)); // SlashCross / SlashBeast
@@ -2011,9 +2034,9 @@ function stepPlayer(s, input) {
   }
   if (p.chipHold != null) { // holding the chip button on a chargeable chip (sub_801336C / sub_8013236)
     if (input.bHeld) { p.chipHold++; return; }
-    const beast = (s.form.tf === 11 || s.form.tf === 12) && CHIP_DATA[s.queue[0]?.name]?.icon === 'none';
-    const chip = s.queue.shift(), full = p.chipHold >= (beast ? BEAST_CLAW.value.charge : CHIP_CHARGE.value[s.form.a]); p.chipHold = null;
-    if (chip && full && beast) { beastClaw(s); return; } // the chip is spent; the Beast's claw instead
+    const beast = s.form.tf >= 11 && s.form.tf <= 22 && CHIP_DATA[s.queue[0]?.name]?.icon === 'none';
+    const chip = s.queue.shift(), full = p.chipHold >= (CHIP_CHARGE.value[s.form.a] ?? BEAST_CLAW.value.charge); p.chipHold = null; // powerAttackChargeTimes by APwrAtk (5 → 20)
+    if (chip && full && beast) { if (BEAST_A.value[s.form.name]) beastAttack(s); else beastClaw(s); return; } // the chip is spent; the Beast's attack instead
     if (chip && full && s.form.a === 0x18) groundRocks(s);
     if (chip) useChip(s, full ? { ...chip, charged: true } : chip);
     return;
@@ -2744,10 +2767,80 @@ function stepHazards(s) {
       for (const x of h.cells) { if (h.hit.includes(x)) continue; const e = at(s, x, h.y); if (e && e.owner !== 'player' && e.hp > 0) { h.hit.push(x); hitEnemy(s, e, h.damage, { element: h.element, chip: true }); } }
       return s.tick < h.until;
     }
+    if (h.kind === 'bzone') { // a Beast A area: each panel's region hits once, re-armed every `rehit` frames when given
+      if (s.tick < h.from) return true;
+      if (!h.armed) { h.armed = h.panels.map(() => true); if (h.crack) for (const [x, y] of h.panels) crackPanel(s, x, y); }
+      if (h.rehit && (s.tick - h.from) % h.rehit === 0) h.armed = h.armed.map(() => true);
+      h.panels.forEach(([x, y], i) => {
+        const e = at(s, x, y);
+        if (h.armed[i] && e && e.owner !== 'player' && e.hp > 0) { h.armed[i] = false; hitEnemy(s, e, h.damage, { element: h.element, secondary: h.secondary, wind: h.wind, sword: h.sword, paralyze: h.paralyze, chip: true }); }
+      });
+      return s.tick + 1 < h.until;
+    }
+    if (h.kind === 'bproj' || h.kind === 'blog') { // ChargeBeast's rush (t3 0xC4) and TomahawkBeast's logs (t3 0x32 Param1 4): once per new panel
+      if (s.tick < h.at) return true;
+      if (h.kind === 'bproj') h.fx += h.speed;
+      else if (h.phase === 0) { h.fx += h.speed; if (h.fx >= 5) { h.fx = 5; h.phase = 1; } }
+      else if (h.phase === 1) { h.fy += h.dy * h.cross; if (h.dy > 0 ? h.fy >= 2 : h.fy <= 0) { h.fy = h.dy > 0 ? 2 : 0; h.phase = 2; } }
+      else h.fx -= h.speed;
+      const x = Math.round(h.fx), y = Math.round(h.fy ?? h.y), key = x * 8 + y;
+      if (x < 0 || x > 5) return false;
+      if (h.last !== key) {
+        h.last = key; const e = at(s, x, y);
+        if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, h.damage, { element: h.element, secondary: h.secondary, chip: true });
+        if (h.kind === 'blog' && sideAt(s, x, y) === 'e' && standable(s, x, y)) setPanel(s, x, y, 'grass'); // sub_80CA510: panel type 6
+      }
+      return true;
+    }
+    if (h.kind === 'bdrill') { // GroundBeast (family 0x1A): two t3 0xAF bodies, his panel and 0x3A px ahead
+      if (s.tick < h.at) return true;
+      if (h.end !== null) { if (s.tick >= h.end) { p.drawX = null; p.invuln = 0; if (p.chip) p.chip.lock = p.stateT; return false; } return true; }
+      h.px += h.v; if (h.k < h.accel) { h.v++; h.k++; }
+      const fx = h.x0 + h.px / 40; p.drawX = fx;
+      [fx, fx + h.ahead / 40].forEach((bx, i) => {
+        const x = Math.round(bx); if (x > 5 || h.last[i] === x) return; h.last[i] = x;
+        const e = at(s, x, h.y); if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, h.damage, { element: null, secondary: h.secondary, chip: true });
+      });
+      if (Math.round(fx) > 5) { h.end = s.tick + h.back; p.drawX = 7; }
+      return true;
+    }
+    if (h.kind === 'bjump') { // SlashBeast (family 0x4C): jump before the target, slash, back
+      const k = s.tick - h.t0, d = h.def;
+      if (k === d.jump) {
+        const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player').sort((a, b) => Math.abs(a.x - p.x) + Math.abs(a.y - p.y) - Math.abs(b.x - p.x) - Math.abs(b.y - p.y));
+        const free = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && !at(s, x, y) && !s.enemies.some(o => o.hp > 0 && covers(o, x, y));
+        const t = foes[0]; let spot = null;
+        if (t) for (const b of [0, -1, -2, -3, -4]) { // byte_8026735
+          const list = t.y === p.y ? [[-1, 0], [-1, -1], [-1, 1]] : t.x === 5 ? [[-2, 0]] : [[0, 0], [-2, 0]]; // byte_8026753 / byte_80267A6
+          const y0 = t.y === p.y ? t.y : p.y;
+          for (const [dx, dy] of list) { const x = t.x + b + dx, y = y0 + dy; if (x <= t.x && free(x, y)) { spot = [x, y]; break; } }
+          if (spot) break;
+        }
+        if (spot) [p.x, p.y] = spot;
+      }
+      if (k === d.slash) spawned.push({ kind: 'formarea', owner: 'player', at: s.tick, x: p.x + 1, y: p.y, region: 1, damage: h.damage, element: null, sword: true, secondary: 'sword' });
+      if (k === d.ret) { p.x = h.x0; p.y = h.y0; return false; }
+      return true;
+    }
+    if (h.kind === 'bjunk') { // DustBeast (family 0x50, sub_80EF3F4)
+      const d = h.def, k = s.tick - h.at;
+      if (h.list === null && k >= d.first - 5) {
+        const all = REGIONS[0xF].map(([dx, dy]) => [h.x0 + dx, h.y0 + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2);
+        let list = all;
+        if (all.length !== 6) { const foe = all.filter(([x, y]) => at(s, x, y)), rest = shuffle(s, all.filter(([x, y]) => !at(s, x, y))); list = [...foe, ...rest]; }
+        h.list = [...shuffle(s, list.slice(0, 6)), ...list.slice(6)];
+      }
+      for (let i = 0; i < d.count; i++) if (k === d.first + i * d.every + d.flight) {
+        const c = h.list?.[d.count - 1 - i]; if (!c) continue; const [x, y] = c;
+        const e = at(s, x, y);
+        if (standable(s, x, y) || e) { crackPanel(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: null, secondary: h.secondary, chip: true }); s.effects.push({ kind: 'shake', t: 0, life: 0xF }); }
+      }
+      return k < d.lock;
+    }
     if (h.kind === 'formarea') { // a one-frame collision region (object_spawnCollisionRegion)
       if (s.tick < h.at) return true;
       const foes = REGIONS[h.region].map(([dx, dy]) => at(s, h.x + dx, h.y + dy)).filter(e => e && e.owner !== 'player' && e.hp > 0);
-      for (const e of new Set(foes)) hitEnemy(s, e, h.damage, { element: h.element, chip: true, sword: h.sword });
+      for (const e of new Set(foes)) hitEnemy(s, e, h.damage, { element: h.element, chip: true, sword: h.sword, secondary: h.secondary });
       return false;
     }
     if (h.kind === 'windrack') { // sub_80EE1AC at counter 0xC

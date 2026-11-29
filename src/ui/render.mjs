@@ -217,6 +217,11 @@ export function render(g, s, bank) {
     const [ax, ay] = anchor(h.fx, h.fy);
     sprite(g, bank, 'beesfx', 'swarm', h.t, ax, ay, (g, x, y) => { g.fillStyle = '#f0c020'; for (let i = 0; i < 5; i++) g.fillRect(x - 10 + (i * 7) % 20, y - 6 + (i * 5) % 12, 4, 3); }, h.pal, false);
   }
+  for (const h of s.hazards) { // Beast A attacks (no sprites yet: shapes in the attack's colour)
+    const col = { fire: '#ff7020', elec: '#ffe040', aqua: '#40a0ff', wood: '#60c040', wind: '#c0f0ff', cursor: '#c060ff', break: '#b08040', sword: '#ffffff' }[h.element || h.secondary] || '#fff';
+    if (h.kind === 'bzone' && s.tick >= h.from) for (const [x, y] of h.panels) { if (x < 0 || x > 5 || y < 0 || y > 2) continue; const [ax, ay] = anchor(x, y); g.globalAlpha = 0.55 + 0.25 * Math.sin(s.tick / 3); g.fillStyle = col; g.beginPath(); g.ellipse(ax, ay - 14, 13, 18, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
+    if ((h.kind === 'bproj' || h.kind === 'blog') && s.tick >= h.at) { const [ax, ay] = anchor(h.fx, h.fy ?? h.y); g.fillStyle = col; if (h.kind === 'blog') g.fillRect(ax - 12, ay - 22, 24, 18); else { g.beginPath(); g.arc(ax, ay - 16, 10, 0, 7); g.fill(); } }
+  }
   for (const h of s.hazards) if (h.kind === 'log' && s.tick >= h.start) { // RollingLog (sprite 0x10/0x34), between its two rows
     const k = Math.min(1, (s.tick - h.start) / Math.max(1, h.land - h.start)), [ax, ay] = anchor(h.fx, h.rows[1]);
     sprite(g, bank, 'logfx', 'roll', s.tick - h.start, ax, ay - 40 * (1 - k) * (1 - k) * 2, (g, x, y) => { g.fillStyle = '#8a5a2a'; g.fillRect(x - 10, y - 40, 20, 40); }, 0, false);
