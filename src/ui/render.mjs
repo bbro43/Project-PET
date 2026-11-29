@@ -80,9 +80,12 @@ function panels(g, s, bank) {
 const CROSS_PAL = [0, 2, 7, 9, 13, 19, 5, 17, 11, 15, 21], CROSS_ATT = [null, 4, 8, 0xA, 0xC, 0x11, 5, 0xE, 9, 0xD, 0x12];
 const BEAST_SPRITE = { 11: 11, 12: 12, 13: 1, 14: 2, 15: 3, 16: 4, 17: 5, 18: 6, 19: 7, 20: 8, 21: 9, 22: 10 }, WING_PAL = { 12: 0, 18: 2, 19: 4, 20: 6, 21: 8, 22: 0xA };
 function formLook(s, bank) { return lookOf(s.form, bank); }
+// BN4 Soul overlays (0x800B7E8: table 0x8018068 by Soul → t1 0x57, a sprite drawn over MegaMan playing his animation):
+// FireSoul's head flame (0x10/0x00). NumberSoul's (0x10/0x01) belongs to BN4's NumberSoul, which BN5's replaces here.
+const SOUL_OVERLAY = { FireSoul: 'bn4fireflame' };
 // A Double Soul / Soul Unison is its own sprite from its game's ROM (category 0, index TF; data/rules.mjs SOULS).
 function lookOf(form, bank) {
-  if (form?.soul) { const key = 'soul' + form.name.toLowerCase(); return bank?.has(key) ? { key, pal: 0, soul: true } : { key: 'megaman', pal: 0 }; }
+  if (form?.soul) { const key = 'soul' + form.name.toLowerCase(); return bank?.has(key) ? { key, pal: 0, soul: true, att: SOUL_OVERLAY[form.name] && bank.has(SOUL_OVERLAY[form.name]) ? SOUL_OVERLAY[form.name] : undefined } : { key: 'megaman', pal: 0 }; }
   const tf = form?.tf ?? 0;
   if (tf >= 1 && tf <= 10) return { key: 'megaman', pal: CROSS_PAL[tf], att: 'crossatt' + CROSS_ATT[tf], layers: bank?.crossLayers?.[CROSS_ATT[tf]] };
   if (BEAST_SPRITE[tf] && bank?.has('beastform' + BEAST_SPRITE[tf])) return { key: 'beastform' + BEAST_SPRITE[tf], pal: 0, wing: WING_PAL[tf] };
@@ -145,7 +148,8 @@ const ARMS = {
 };
 // Cross charge shots that hold something (by the charge shot and MegaMan's animation): HeatCross's burner (t1 0x5 entry 0x16,
 // Param2 1, sub_80ECD44), GroundCross's drill (entry 0x20, sub_80EF0E2).
-const FORM_ARMS = { '#HeatCross': { s0a: [{ key: 'burnerarm', seq: 'arm', pos: 0x14 }] }, '#GroundCross': { s0a: [{ key: 'drillarm', seq: 'arm', pos: 0x13 }] } };
+const FORM_ARMS = { '#HeatCross': { s0a: [{ key: 'burnerarm', seq: 'arm', pos: 0x14 }] }, '#GroundCross': { s0a: [{ key: 'drillarm', seq: 'arm', pos: 0x13 }] },
+  '#SpoutCross': { s0b: [{ key: 'spoutarmfx', seq: 'arm', pos: 0x19 }] } }; // SpoutCross's water gun: t1 0x5 entry 0x2F (byte_80ECC54[2])
 const CANNON_PAL = { Cannon: 0, HiCannon: 1, 'M-Cannon': 2, GigaCan1: 0, GigaCan2: 1, GigaCan3: 2, TankCan1: 0, TankCan2: 1, TankCan3: 2 }; // byte_80EBD2C
 // The buster arm in a form (sub_80EB572): animation = the form's TF, palette + 5…9 for Heat / Elec / Slash / Erase / Charge Beast.
 // The Falzar-side Beasts fire feathers (family 0x1E), so no buster flash for them.
@@ -164,6 +168,16 @@ function armParts(p, tf = 0) {
 // A BN5 Soul's arms (0x80EBABE / 0x80EC038): the buster arm's animation is the Soul (BN5 sprite 0x0C/0x03), Proto / Colonel /
 // Shadow hold their own blades (0x0C/0x00 animations 0xD / 0xE / 0xF); other chips keep MegaMan's arms.
 const SOUL_BLADE = { ProtoSoul: 'proto', ColonelSoul: 'colonel', ShadowSoul: 'shadow' };
+// A BN4 Soul's attachments (t3 0x2, record table 0x80CD524 [sprite category, index, palette, z]): the buster's flash
+// (record 0x10, animation = the form, family 8) and each charge shot's arm; other chips keep MegaMan's (BN6) arms.
+const BN4_SHOT_ARM = { '#FireSoul': { key: 'bn4firearm', seq: 'fire' }, '#AquaSoul': { key: 'bn4aquaarm', seq: 'aqua' }, '#WoodSoul': { key: 'bn4woodarm', seq: 'wood' },
+  '#WindSoul': { key: 'bn4windarm', seq: 'wind' }, '#GutsSoul': { key: 'bn4gutsarm', seq: 'fist' }, '#ThunderSoul': { key: 'bn4thunderarm', seq: 'arm' } };
+function bn4Arms(p, soul) {
+  if (p.state === 'buster') return p.animT >= 1 ? [{ key: 'bn4flash', seq: 'f' + soul.tf, dx: 0, dz: 0, t: p.animT - 1 }] : [];
+  const A = p.state === 'chip' && BN4_SHOT_ARM[p.chip?.name];
+  if (A) return [{ ...A, dx: 0, dz: 0, t: p.animT }];
+  return armParts(p, 0).filter(a => a.key !== 'busterarm' && a.key !== 'busterflash');
+}
 function soulArms(p, soul) {
   return armParts(p, 0).map(a => a.key === 'busterarm' ? { ...a, key: 'bn5busterarm', seq: 'f' + soul.tf, pal: 0 }
     : a.key === 'swordarm' ? { ...a, key: 'bn5swordarm', seq: SOUL_BLADE[soul.name] || 'arm' } : a);
@@ -313,6 +327,14 @@ export function render(g, s, bank) {
     const [ax, ay] = anchor(h.fx, h.y), t = s.tick - h.start;
     if (h.sprite) { sprite(g, bank, h.sprite, 'wave', t, ax, ay - 16, (g, x, y) => { g.strokeStyle = '#e0f0ff'; g.lineWidth = 3; g.beginPath(); g.arc(x - 10, y, 30, -1, 1); g.stroke(); }, 0, false); continue; }
     sprite(g, bank, 'widefx', t < 9 ? 'form' : 'wave', t < 9 ? t : t - 9, ax, ay - 16, (g, x, y) => { g.fillStyle = 'rgba(120,190,255,.8)'; g.beginPath(); g.ellipse(x, y, 8, 40, 0, 0, 7); g.fill(); }, 0, false);
+  }
+  for (const h of s.hazards) if (h.kind === 'formwave' && s.tick >= h.at) { // SlashCross's sword wave (t3 0x96 record 0x10: sprite 0x10/0x3B)
+    const [ax, ay] = anchor(h.fx + (s.tick - h.at) * h.speed, h.y);
+    sprite(g, bank, 'slashwavefx', 'wave', s.tick - h.at, ax, ay, () => {}, 0, false);
+  }
+  for (const h of s.hazards) if (h.kind === 'formcrush') { // DustCross's crusher (t3 0xB0: sprite 0x08/0x0A, sliding 0x19, smashing 0x1A)
+    const [ax, ay] = anchor(h.fx, h.y), smash = h.stop !== null;
+    sprite(g, bank, 'dustcrushfx', smash ? 'smash' : 'slide', smash ? s.tick - h.stop : s.tick, ax, ay, () => {}, 0, false);
   }
   for (const h of s.hazards) if (h.kind === 'pulse') { // ElecPulse (sprite 0x10/0x40)
     const [ax, ay] = anchor(h.x, h.y);
@@ -573,11 +595,11 @@ export function render(g, s, bank) {
     const [ax, ay] = anchor(fx, fy), seq = h.fading && d.end ? d.end : d.seq;
     draw.push({ y: fy + (d.z ? -0.4 : 0.05), fn: () => sprite(g, bank, d.key, seq, h.fading && d.end ? s.tick - h.until + (h.fade || 0) : t, ax + (d.dx || 0), ay - z - (d.z || 0), () => {}, d.pal || 0, !!d.flip) });
   }
-  for (const f of s.effects) if (f.kind === 'bfx' && f.t < f.life) {
+  for (const f of s.effects) if (f.kind === 'bfx' && f.t < f.life && f.t >= 0) {
     const o = f.follow !== undefined ? s.enemies.find(e => e.id === f.follow) : null;
     if (f.follow !== undefined && (!o || o.hp <= 0 || o.hidden)) continue;
     const [ax, ay] = anchor(o ? o.drawX ?? o.x : f.x, o ? o.drawY ?? o.y : f.y);
-    draw.push({ y: (o ? o.drawY ?? o.y : f.y) + 0.06, fn: () => { if (f.blend) { g.save(); g.globalCompositeOperation = f.blend; } sprite(g, bank, f.key, f.seq, f.t, ax + (f.dx || 0), ay - (o ? o.z || 0 : f.z || 0), () => {}, f.pal || 0, !!f.flip || !!o); if (f.blend) g.restore(); } });
+    draw.push({ y: (o ? o.drawY ?? o.y : f.y) + 0.06, fn: () => { if (f.blend) { g.save(); g.globalCompositeOperation = f.blend; } sprite(g, bank, f.key, f.seq, f.t, ax + (f.dx || 0) + (f.vx || 0) * f.t + (f.orbit ? f.orbit.r * Math.cos(f.orbit.a0 + f.orbit.da * f.t) : 0), ay - (o ? o.z || 0 : f.z || 0) + (f.orbit ? 0.5 * f.orbit.r * Math.sin(f.orbit.a0 + f.orbit.da * f.t) : 0), () => {}, f.pal || 0, !!f.flip || !!o); if (f.blend) g.restore(); } });
   }
   if (p.hp > 0 && !p.away && !((p.invuln > 0 || p.invis > 0) && p.state !== 'flinch' && (s.tick >> 1) & 1)) { // invisible (colour bug) flashes like invincibility
     const [ax, ay] = anchor(p.drawX ?? p.x, p.drawY ?? p.y);
@@ -591,7 +613,7 @@ export function render(g, s, bank) {
       if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, 0, fl);
       sprite(g, bank, look.key, an, at, ax, ay, placeholderNavi, look.pal, fl);
       if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, 0, fl);
-      const parts = !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : []; // BN4 Soul sprites hold their own weapons
+      const parts = !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
       for (const a of parts) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx * fd, ay - a.dz, () => {}, a.pal || 0, fl);
       const mood = emotionOf(s); // Angry: red tint (colour shader 0xF, sub_80143E4); Full Synchro: flashing (sub_8016CA4); app-drawn tints
       if (mood === 'angry' || (mood === 'synchro' && (s.tick >> 2) & 1)) {
@@ -773,6 +795,12 @@ export function render(g, s, bank) {
       const [ax, ay] = anchor(q.x, q.y);
       sprite(g, bank, 'dragonchip', k ? 'body' : q.dir, h.t, ax, ay - 12, (g, x, y) => { g.fillStyle = k ? '#c04020' : '#e06030'; g.beginPath(); g.arc(x, y, k ? 7 : 10, 0, 7); g.fill(); }, h.pal, true); // flipped to face the enemy side (object_getFlip)
     }
+  }
+  for (const h of s.hazards) if (h.kind === 'soulcapsule' && h.start != null && s.tick >= h.start) { // MeddySoul's capsule (t3 0xC, BN5 sprite 0x10/0x13): thrown 3 panels, then sits
+    const t = s.tick - h.start, fl = h.land - h.start, [sx, sy] = anchor(h.x0, h.y), [tx, ty] = anchor(Math.min(5.5, h.x), h.y);
+    const k = Math.min(1, t / fl), x = sx + (tx - sx) * k, z = t < fl ? 16 + 24 * 4 * k * (1 - k) : 0; // arc height app-drawn (the capsule's Z curve not traced)
+    g.fillStyle = 'rgba(0,0,0,.4)'; g.beginPath(); g.ellipse(Math.round(x), Math.round(ty) - 2, 6, 2, 0, 0, 7); g.fill();
+    sprite(g, bank, 'bn5capsule', t < fl ? 'spin' : 'sit', t, x, ty - z, (g, x, y) => { g.fillStyle = '#f04060'; g.fillRect(x - 3, y - 8, 6, 8); }, 0, true);
   }
   for (const h of s.hazards) if (h.kind === 'souldice' && h.start != null && s.tick >= h.start) { // NumberSoul's die (t3 5, BN5 sprite 0x0C/0x0A)
     const t = s.tick - h.start, fl = h.land - h.start, [sx, sy] = anchor(h.x0, h.y), [tx, ty] = anchor(Math.min(5.5, h.x), h.y);

@@ -1014,7 +1014,7 @@ export const FORMS = v(Object.fromEntries([
   F(4, 'EraseCross', null, 'wind', 0, 0x14, { family: 0x45, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formbeam', at: 3, reach: 5, life: 0x46, anim: 's0f', lock: 0x46 + 1 }, base: 40, step: 20, times: [110, 100, 90, 85, 80] }, null, null, null),
   F(5, 'ChargeCross', 'fire', null, 0, 0x27, { family: 0x56, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formdash', at: 10, frames: 11, speed: 12, anim: 's14', anims: [[9, 's15']], lock: 10 + 11 + 9 }, element: 'fire', base: 30, step: 20, times: [90, 80, 70, 65, 60] }, 0x29, null, null),
   F(6, 'SpoutCross', 'aqua', null, 0, 0x0C, { family: 0x25, sub: 2, params: [13, 0, 0, 0], def: { kind: 'shot', fx: 'buster', impact: 2, anim: 's0b', lock: 20 }, element: 'aqua', base: 20, step: 10, times: [60, 50, 40, 30, 20] }, 0x1F, null, null),
-  F(7, 'TomahawkCross', 'wood', null, 0, 0x16, { family: 0x4A, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formarea', at: 25, region: 0x11, sword: true, element: 'wood', anim: 's12', anims: [[15, 's13']], lock: 25 + 12 + 6 }, base: 40, step: 20, times: [120, 110, 100, 95, 90] }, 0x20, null, null),
+  F(7, 'TomahawkCross', 'wood', null, 0, 0x16, { family: 0x4A, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formarea', at: 25, region: 0x11, sword: true, element: 'wood', anim: 's12', anims: [[15, 's13']], lock: 25 + 12 + 6, fx: { key: 'tmhkchopfx', seq: 'chop', life: 15, z: 16 } }, base: 40, step: 20, times: [120, 110, 100, 95, 90] }, 0x20, null, null),
   F(8, 'TenguCross', null, 'sword', 0, 0x0F, { family: 0x3F, sub: 1, params: [0, 0, 0, 0], def: { kind: 'windrack', hit: 9, anim: 'windrack', lock: 0x16 + 6 }, secondary: 'wind', base: 40, step: 20, times: [100, 90, 80, 75, 70] }, null, 0x10, null),
   F(9, 'GroundCross', null, 'cursor', 0, 0x19, { family: 0x4D, sub: 0, params: [0, 0x18, 0, 0], def: { kind: 'formdrill', leap: 30, settle: 11, hits: 3, gap: 12, anim: 's16', anims: [[33, 'idle'], [41, 's0a']], lock: 30 + 11 + 0x18 + 10 + 11 + 4 }, secondary: 'break', base: 10, step: 10, times: [100, 90, 80, 75, 70] }, 0x18, null, null),
   F(10, 'DustCross', null, 'cursor', 0, 0x28, { family: 0x57, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formcrush', speed: 6, anim: 's0e', lock: 5 + 0x1F }, secondary: 'break', base: 50, step: 10, times: [80, 70, 60, 55, 50] }, null, 0x2A, 0x2B),
@@ -1084,7 +1084,7 @@ const SOUL_SHOTS = {
   ShadowSoul: { b: 0x17, family: 0x13, base: 50, step: 10, secondary: 'sword', def: 'LongSwrd' },
   TomahawkSoul: { b: 0x1A, family: 0x45, base: 70, step: 10, element: 'wood', def: { kind: 'formarea', at: 0x15 - 0xC, region: 0x11, sword: true, element: 'wood', anim: 's10', lock: 0x16 + 6, fx: { key: 'bn5tomahawkfx', seq: 'swing', life: 15, z: 16 } } }, // the swing: effect 0x45 on the panel ahead, 16 px up
   ColonelSoul: { b: 0x14, family: 0x43, base: 40, step: 10, secondary: 'sword', def: { kind: 'soultarget', target: 'row', at: 0x15 - 9, region: 0x1F, anim: 'slash', lock: 0x16 + 6 } },
-  SearchSoul: { b: 8, family: 0x3B, base: 10, step: 2, def: { kind: 'soultarget', target: 'nearest', at: 5, region: 1, hits: 5, gap: 6, anim: 's11', lock: 5 + 30 + 6 } },
+  SearchSoul: { b: 8, family: 0x3B, base: 10, step: 2, def: { kind: 'soultarget', target: 'nearest', at: 5, region: 1, hits: 5, gap: 6, anim: 's11', lock: 5 + 30 + 6, hitFx: 'buster' } },
   GyroSoul: { b: 9, family: 0x3C, base: 15, step: 5, def: { kind: 'soultornado', at: 6, gap: 8, steps: [[0, 1, 2], [1, 2], [2]], anim: 's10', lock: 0x1F + 6 } },
   MagnetSoul: { b: 0x15, family: 0x42, base: 30, step: 10, element: 'elec', def: { kind: 'soulmagnet', at: 6, life: 0x1E, anim: 's10', lock: 6 + 31 + 11 } },
   MeddySoul: { b: 0xE, family: 0x3E, base: 30, step: 10, def: { kind: 'soulcapsule', at: 9, flight: 0x28 + 1, sit: 21, anim: 'throw', lock: 0x16 + 6 } },
@@ -1113,14 +1113,14 @@ const SOUL_SHOTS = {
   //   WoodSoul 0x57 → 0x28 (0x80ECF64): animation 0xD; at 10 (0x2A → 0x20) t3 0x31 on the panel 2 ahead, 20 wood; 0x2B + 0x15 frames.
   //   JunkSoul 0x61 → chip 0x17D (family 0xC → t4 0x72, 0x80EA05C): the screen dims and the chip is named; it fires only if a
   //     field object stands (0x80EA0DC), then t1 0x58 (0x80CC6FE) sends the objects at the enemies, 100 each.
-  RollSoul: { b: 0x22, family: 0x1B, base: 30, step: 0, times: [60, 60, 60, 60, 60], def: { kind: 'shot', at: 2, anim: 's0a', lock: 4 + 12 } },
+  RollSoul: { b: 0x22, family: 0x1B, base: 30, step: 0, times: [60, 60, 60, 60, 60], def: { kind: 'shot', at: 2, anim: 's0a', lock: 4 + 12, proj: { key: 'bn4arrow', seq: 'fly', speed: 10 } } },
   GutsSoul: { b: 0x24, family: 0x12, base: 60, step: 0, times: [100, 100, 100, 100, 100], def: { kind: 'formarea', at: 7, region: 1, anim: 's0a', lock: 0x18 + 6 } },
   WindSoul: { b: 9, family: 0x32, base: 50, step: 0, times: [60, 60, 60, 60, 60], def: { kind: 'formarea', at: 9, region: 4, push: true, anim: 's05', lock: 0x16 + 6 } },
-  FireSoul: { b: 0xC, family: 0x19, base: 50, step: 0, element: 'fire', times: [40, 40, 40, 40, 40], def: { kind: 'formarea', at: 1, region: 1, anim: 's0d', lock: 0x1E + 6 } },
-  ThunderSoul: { b: 0x58, family: 0x47, base: 20, step: 0, element: 'elec', times: [90, 90, 90, 90, 90], def: { kind: 'shot', at: 5, anim: 's0d', lock: 0xB + 11 } },
+  FireSoul: { b: 0xC, family: 0x19, base: 50, step: 0, element: 'fire', times: [40, 40, 40, 40, 40], def: { kind: 'formarea', at: 1, region: 1, anim: 's0d', lock: 0x1E + 6, fx: { key: 'bn4flame', seq: 'flame', life: 0x1E, z: 16 } } },
+  ThunderSoul: { b: 0x58, family: 0x47, base: 20, step: 0, element: 'elec', times: [90, 90, 90, 90, 90], def: { kind: 'shot', at: 5, anim: 's0d', lock: 0xB + 11, proj: { key: 'bn4tball', seq: 'ball', speed: 10, from: 1, z: 26 } } },
   MetalSoul: { b: 0x13, family: 0x14, base: 150, step: 0, times: [80, 80, 80, 80, 80], def: { kind: 'formarea', at: 10, region: 1, crack: true, shake: 0x1E, anim: 's0a', lock: 0x12 + 0x1F } },
   AquaSoul: { b: 0x23, family: 0x1E, base: 20, step: 0, element: 'aqua', times: [30, 30, 30, 30, 30], def: { kind: 'soulshots', at: 11, shots: 1, gap: 0, region: 2, anim: 's0e', lock: 11 + 21 } },
-  WoodSoul: { b: 0x57, family: 0x28, base: 20, step: 0, element: 'wood', times: [100, 100, 100, 100, 100], def: { kind: 'formarea', at: 10, dx: 2, region: 1, anim: 's0d', lock: 0x2B + 0x15 } },
+  WoodSoul: { b: 0x57, family: 0x28, base: 20, step: 0, element: 'wood', times: [100, 100, 100, 100, 100], def: { kind: 'formarea', at: 10, dx: 2, region: 1, anim: 's0d', lock: 0x2B + 0x15, fx: { key: 'bn4twister', seq: 'spin', life: 0x20, pal: 1 } } },
   JunkSoul: { b: 0x61, family: 0xC, base: 100, step: 0, times: [80, 80, 80, 80, 80], def: { kind: 'poltergeist', at: 0x3C, anim: 'throw', lock: 0x3C + 20 } },
 };
 export const BN4_SOUL_SHOTS = v(['RollSoul', 'GutsSoul', 'WindSoul', 'FireSoul', 'ThunderSoul', 'MetalSoul', 'AquaSoul', 'WoodSoul', 'JunkSoul'], 'rom-verified',

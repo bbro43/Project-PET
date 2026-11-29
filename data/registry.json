@@ -12538,9 +12538,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "buster": {
-     "seq": 14,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "BN4 family 8 (buster / charge shot) sets animation 0x12"
     },
     "charge-hold": {
      "seq": 10,
@@ -12549,23 +12549,23 @@
     },
     "throw": {
      "seq": 6,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "confidence": "unverified",
+     "note": "BN4 family 9 sets animation 6; that it is the throw is not checked"
     },
     "cannon": {
-     "seq": 8,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xB (chips 1–3) sets animation 9"
     },
     "airshot": {
-     "seq": 9,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 12,
+     "confidence": "unverified",
+     "note": "BN4 family 0x23 (chip 4) sets animation 0xC; which chip it is not checked"
     },
     "vulcan": {
-     "seq": 10,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 13,
+     "confidence": "unverified",
+     "note": "BN4 family 0x22 (chips 0xC–0xE) sets 0xD, then 0x11 a shot"
     },
     "crack": {
      "seq": 12,
@@ -12573,9 +12573,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "vulcanfire": {
-     "seq": 13,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 17,
+     "confidence": "unverified",
+     "note": "as vulcan"
     },
     "drill": {
      "seq": 10,
@@ -12696,6 +12696,11 @@
      "seq": 18,
      "confidence": "rom-verified",
      "note": "animation number set by the Soul attack handlers"
+    },
+    "slash": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xA (sword chips; ProtoSoul's chip 0x31 is one) sets animation 4"
     }
    }
   },
@@ -12738,9 +12743,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "buster": {
-     "seq": 14,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "BN4 family 8 (buster / charge shot) sets animation 0x12"
     },
     "charge-hold": {
      "seq": 10,
@@ -12749,23 +12754,23 @@
     },
     "throw": {
      "seq": 6,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "confidence": "unverified",
+     "note": "BN4 family 9 sets animation 6; that it is the throw is not checked"
     },
     "cannon": {
-     "seq": 8,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xB (chips 1–3) sets animation 9"
     },
     "airshot": {
-     "seq": 9,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 12,
+     "confidence": "unverified",
+     "note": "BN4 family 0x23 (chip 4) sets animation 0xC; which chip it is not checked"
     },
     "vulcan": {
-     "seq": 10,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 13,
+     "confidence": "unverified",
+     "note": "BN4 family 0x22 (chips 0xC–0xE) sets 0xD, then 0x11 a shot"
     },
     "crack": {
      "seq": 12,
@@ -12773,9 +12778,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "vulcanfire": {
-     "seq": 13,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 17,
+     "confidence": "unverified",
+     "note": "as vulcan"
     },
     "drill": {
      "seq": 10,
@@ -12896,6 +12901,11 @@
      "seq": 18,
      "confidence": "rom-verified",
      "note": "animation number set by the Soul attack handlers"
+    },
+    "slash": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xA (sword chips; ProtoSoul's chip 0x31 is one) sets animation 4"
     }
    }
   },
@@ -12938,9 +12948,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "buster": {
-     "seq": 14,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "BN4 family 8 (buster / charge shot) sets animation 0x12"
     },
     "charge-hold": {
      "seq": 10,
@@ -12949,23 +12959,23 @@
     },
     "throw": {
      "seq": 6,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "confidence": "unverified",
+     "note": "BN4 family 9 sets animation 6; that it is the throw is not checked"
     },
     "cannon": {
-     "seq": 8,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xB (chips 1–3) sets animation 9"
     },
     "airshot": {
-     "seq": 9,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 12,
+     "confidence": "unverified",
+     "note": "BN4 family 0x23 (chip 4) sets animation 0xC; which chip it is not checked"
     },
     "vulcan": {
-     "seq": 10,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 13,
+     "confidence": "unverified",
+     "note": "BN4 family 0x22 (chips 0xC–0xE) sets 0xD, then 0x11 a shot"
     },
     "crack": {
      "seq": 12,
@@ -12973,9 +12983,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "vulcanfire": {
-     "seq": 13,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 17,
+     "confidence": "unverified",
+     "note": "as vulcan"
     },
     "drill": {
      "seq": 10,
@@ -13096,6 +13106,11 @@
      "seq": 18,
      "confidence": "rom-verified",
      "note": "animation number set by the Soul attack handlers"
+    },
+    "slash": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xA (sword chips; ProtoSoul's chip 0x31 is one) sets animation 4"
     }
    }
   },
@@ -13138,9 +13153,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "buster": {
-     "seq": 14,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "BN4 family 8 (buster / charge shot) sets animation 0x12"
     },
     "charge-hold": {
      "seq": 10,
@@ -13149,23 +13164,23 @@
     },
     "throw": {
      "seq": 6,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "confidence": "unverified",
+     "note": "BN4 family 9 sets animation 6; that it is the throw is not checked"
     },
     "cannon": {
-     "seq": 8,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xB (chips 1–3) sets animation 9"
     },
     "airshot": {
-     "seq": 9,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 12,
+     "confidence": "unverified",
+     "note": "BN4 family 0x23 (chip 4) sets animation 0xC; which chip it is not checked"
     },
     "vulcan": {
-     "seq": 10,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 13,
+     "confidence": "unverified",
+     "note": "BN4 family 0x22 (chips 0xC–0xE) sets 0xD, then 0x11 a shot"
     },
     "crack": {
      "seq": 12,
@@ -13173,9 +13188,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "vulcanfire": {
-     "seq": 13,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 17,
+     "confidence": "unverified",
+     "note": "as vulcan"
     },
     "drill": {
      "seq": 10,
@@ -13296,6 +13311,11 @@
      "seq": 18,
      "confidence": "rom-verified",
      "note": "animation number set by the Soul attack handlers"
+    },
+    "slash": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xA (sword chips; ProtoSoul's chip 0x31 is one) sets animation 4"
     }
    }
   },
@@ -13338,9 +13358,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "buster": {
-     "seq": 14,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "BN4 family 8 (buster / charge shot) sets animation 0x12"
     },
     "charge-hold": {
      "seq": 10,
@@ -13349,23 +13369,23 @@
     },
     "throw": {
      "seq": 6,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "confidence": "unverified",
+     "note": "BN4 family 9 sets animation 6; that it is the throw is not checked"
     },
     "cannon": {
-     "seq": 8,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xB (chips 1–3) sets animation 9"
     },
     "airshot": {
-     "seq": 9,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 12,
+     "confidence": "unverified",
+     "note": "BN4 family 0x23 (chip 4) sets animation 0xC; which chip it is not checked"
     },
     "vulcan": {
-     "seq": 10,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 13,
+     "confidence": "unverified",
+     "note": "BN4 family 0x22 (chips 0xC–0xE) sets 0xD, then 0x11 a shot"
     },
     "crack": {
      "seq": 12,
@@ -13373,9 +13393,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "vulcanfire": {
-     "seq": 13,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 17,
+     "confidence": "unverified",
+     "note": "as vulcan"
     },
     "drill": {
      "seq": 10,
@@ -13496,6 +13516,11 @@
      "seq": 18,
      "confidence": "rom-verified",
      "note": "animation number set by the Soul attack handlers"
+    },
+    "slash": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xA (sword chips; ProtoSoul's chip 0x31 is one) sets animation 4"
     }
    }
   },
@@ -13538,9 +13563,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "buster": {
-     "seq": 14,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "BN4 family 8 (buster / charge shot) sets animation 0x12"
     },
     "charge-hold": {
      "seq": 10,
@@ -13549,23 +13574,23 @@
     },
     "throw": {
      "seq": 6,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "confidence": "unverified",
+     "note": "BN4 family 9 sets animation 6; that it is the throw is not checked"
     },
     "cannon": {
-     "seq": 8,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xB (chips 1–3) sets animation 9"
     },
     "airshot": {
-     "seq": 9,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 12,
+     "confidence": "unverified",
+     "note": "BN4 family 0x23 (chip 4) sets animation 0xC; which chip it is not checked"
     },
     "vulcan": {
-     "seq": 10,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 13,
+     "confidence": "unverified",
+     "note": "BN4 family 0x22 (chips 0xC–0xE) sets 0xD, then 0x11 a shot"
     },
     "crack": {
      "seq": 12,
@@ -13573,9 +13598,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "vulcanfire": {
-     "seq": 13,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 17,
+     "confidence": "unverified",
+     "note": "as vulcan"
     },
     "drill": {
      "seq": 10,
@@ -13696,6 +13721,11 @@
      "seq": 18,
      "confidence": "rom-verified",
      "note": "animation number set by the Soul attack handlers"
+    },
+    "slash": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xA (sword chips; ProtoSoul's chip 0x31 is one) sets animation 4"
     }
    }
   },
@@ -13738,9 +13768,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "buster": {
-     "seq": 14,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "BN4 family 8 (buster / charge shot) sets animation 0x12"
     },
     "charge-hold": {
      "seq": 10,
@@ -13749,23 +13779,23 @@
     },
     "throw": {
      "seq": 6,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "confidence": "unverified",
+     "note": "BN4 family 9 sets animation 6; that it is the throw is not checked"
     },
     "cannon": {
-     "seq": 8,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xB (chips 1–3) sets animation 9"
     },
     "airshot": {
-     "seq": 9,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 12,
+     "confidence": "unverified",
+     "note": "BN4 family 0x23 (chip 4) sets animation 0xC; which chip it is not checked"
     },
     "vulcan": {
-     "seq": 10,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 13,
+     "confidence": "unverified",
+     "note": "BN4 family 0x22 (chips 0xC–0xE) sets 0xD, then 0x11 a shot"
     },
     "crack": {
      "seq": 12,
@@ -13773,9 +13803,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "vulcanfire": {
-     "seq": 13,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 17,
+     "confidence": "unverified",
+     "note": "as vulcan"
     },
     "drill": {
      "seq": 10,
@@ -13896,6 +13926,11 @@
      "seq": 18,
      "confidence": "rom-verified",
      "note": "animation number set by the Soul attack handlers"
+    },
+    "slash": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xA (sword chips; ProtoSoul's chip 0x31 is one) sets animation 4"
     }
    }
   },
@@ -13938,9 +13973,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "buster": {
-     "seq": 14,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "BN4 family 8 (buster / charge shot) sets animation 0x12"
     },
     "charge-hold": {
      "seq": 10,
@@ -13949,23 +13984,23 @@
     },
     "throw": {
      "seq": 6,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "confidence": "unverified",
+     "note": "BN4 family 9 sets animation 6; that it is the throw is not checked"
     },
     "cannon": {
-     "seq": 8,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xB (chips 1–3) sets animation 9"
     },
     "airshot": {
-     "seq": 9,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 12,
+     "confidence": "unverified",
+     "note": "BN4 family 0x23 (chip 4) sets animation 0xC; which chip it is not checked"
     },
     "vulcan": {
-     "seq": 10,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 13,
+     "confidence": "unverified",
+     "note": "BN4 family 0x22 (chips 0xC–0xE) sets 0xD, then 0x11 a shot"
     },
     "crack": {
      "seq": 12,
@@ -13973,9 +14008,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "vulcanfire": {
-     "seq": 13,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 17,
+     "confidence": "unverified",
+     "note": "as vulcan"
     },
     "drill": {
      "seq": 10,
@@ -14096,6 +14131,11 @@
      "seq": 18,
      "confidence": "rom-verified",
      "note": "animation number set by the Soul attack handlers"
+    },
+    "slash": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xA (sword chips; ProtoSoul's chip 0x31 is one) sets animation 4"
     }
    }
   },
@@ -14138,9 +14178,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "buster": {
-     "seq": 14,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "BN4 family 8 (buster / charge shot) sets animation 0x12"
     },
     "charge-hold": {
      "seq": 10,
@@ -14149,23 +14189,23 @@
     },
     "throw": {
      "seq": 6,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "confidence": "unverified",
+     "note": "BN4 family 9 sets animation 6; that it is the throw is not checked"
     },
     "cannon": {
-     "seq": 8,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xB (chips 1–3) sets animation 9"
     },
     "airshot": {
-     "seq": 9,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 12,
+     "confidence": "unverified",
+     "note": "BN4 family 0x23 (chip 4) sets animation 0xC; which chip it is not checked"
     },
     "vulcan": {
-     "seq": 10,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 13,
+     "confidence": "unverified",
+     "note": "BN4 family 0x22 (chips 0xC–0xE) sets 0xD, then 0x11 a shot"
     },
     "crack": {
      "seq": 12,
@@ -14173,9 +14213,9 @@
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
     "vulcanfire": {
-     "seq": 13,
-     "confidence": "visual-candidate",
-     "note": "same sequence layout as BN6 MegaMan by sight"
+     "seq": 17,
+     "confidence": "unverified",
+     "note": "as vulcan"
     },
     "drill": {
      "seq": 10,
@@ -14296,6 +14336,11 @@
      "seq": 18,
      "confidence": "rom-verified",
      "note": "animation number set by the Soul attack handlers"
+    },
+    "slash": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "BN4 family 0xA (sword chips; ProtoSoul's chip 0x31 is one) sets animation 4"
     }
    }
   },
@@ -14478,6 +14523,739 @@
    },
    "sequences": {
     "swing": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4flash": {
+   "label": "BN4 buster flash (t3 0x2 record 0x10 → sprite 0x0C/0x06), animation = the Soul's visual form (stat 0x23)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3545EC",
+     "compression": "none",
+     "bytes": 4080,
+     "sha256": "2dc70384593b500726ab4e070f0b03f0396ad0629cff1f6d05d88a80b61a1c68",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3545EC",
+     "compression": "none",
+     "bytes": 4080,
+     "sha256": "2dc70384593b500726ab4e070f0b03f0396ad0629cff1f6d05d88a80b61a1c68",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "f0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "f1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "f2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "f3": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "f4": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "f5": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "f6": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "f7": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "f8": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "f9": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "f10": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "f11": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "f12": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "f13": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4firearm": {
+   "label": "BN4 FireSoul nozzle (t3 0x2 record 0x2C → 0x0C/0x45), animation = form × 3 (family 0x19)",
+   "sources": {
+    "bn4rs": {
+     "offset": "391A6C",
+     "compression": "none",
+     "bytes": 5344,
+     "sha256": "7a97d86b5fa11fee97377bc98b910565858d41ea3d6b67c4689e54274a1a82b6",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "391A6C",
+     "compression": "none",
+     "bytes": 5344,
+     "sha256": "7a97d86b5fa11fee97377bc98b910565858d41ea3d6b67c4689e54274a1a82b6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fire": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4aquaarm": {
+   "label": "BN4 AquaSoul arm (record 0xE → 0x0C/0x1C), animation = form × 2 (family 0x1E)",
+   "sources": {
+    "bn4rs": {
+     "offset": "36ECB0",
+     "compression": "none",
+     "bytes": 9940,
+     "sha256": "1aa6fdd4b1419c69f1218f60a2fc4ddbd067cfdabcda3990d4bfb19f74dd1c7f",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "36ECB0",
+     "compression": "none",
+     "bytes": 9940,
+     "sha256": "1aa6fdd4b1419c69f1218f60a2fc4ddbd067cfdabcda3990d4bfb19f74dd1c7f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "aqua": {
+     "seq": 22,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4woodarm": {
+   "label": "BN4 WoodSoul arm (record 0xF → 0x0C/0x16), animation = form × 2 (family 0x28)",
+   "sources": {
+    "bn4rs": {
+     "offset": "364C4C",
+     "compression": "none",
+     "bytes": 6832,
+     "sha256": "8fa5eaaeeb50a379571cc09c93a627c9fb7926c36743a05461f1df4ebbff8d4d",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "364C4C",
+     "compression": "none",
+     "bytes": 6832,
+     "sha256": "8fa5eaaeeb50a379571cc09c93a627c9fb7926c36743a05461f1df4ebbff8d4d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "wood": {
+     "seq": 24,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4windarm": {
+   "label": "BN4 WindSoul fan (record 0x17 → 0x0C/0x27), animation = form (family 0x32)",
+   "sources": {
+    "bn4rs": {
+     "offset": "37994C",
+     "compression": "none",
+     "bytes": 5076,
+     "sha256": "ad45276531932f6c8378a7ced83a751a70be9be8100517d3292f66251b3da214",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "37994C",
+     "compression": "none",
+     "bytes": 5076,
+     "sha256": "ad45276531932f6c8378a7ced83a751a70be9be8100517d3292f66251b3da214",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "wind": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4gutsarm": {
+   "label": "BN4 GutsSoul fist (record 5 → 0x0C/0x04), animation 0 (family 0x12)",
+   "sources": {
+    "bn4rs": {
+     "offset": "353274",
+     "compression": "none",
+     "bytes": 3596,
+     "sha256": "2a6ea99dd76591cd5a5d82cb82b9905e72d626a0ac8595db8529f03825f7f012",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "353274",
+     "compression": "none",
+     "bytes": 3596,
+     "sha256": "2a6ea99dd76591cd5a5d82cb82b9905e72d626a0ac8595db8529f03825f7f012",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fist": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4thunderarm": {
+   "label": "BN4 ThunderSoul launcher (record 0x1D → 0x0C/0x36; 2 animations, the form's index 6 is past them: animation 0 used, unverified)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3839C4",
+     "compression": "none",
+     "bytes": 564,
+     "sha256": "e4448420c49c6c6b6ed2b21b09f003accebdb6e2ede2eb066599e2570cb4c34f",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3839C4",
+     "compression": "none",
+     "bytes": 564,
+     "sha256": "e4448420c49c6c6b6ed2b21b09f003accebdb6e2ede2eb066599e2570cb4c34f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4arrow": {
+   "label": "BN4 RollSoul arrow (t3 0xB record 0 → 0x0C/0x10), 10 px a frame",
+   "sources": {
+    "bn4rs": {
+     "offset": "35E5C0",
+     "compression": "none",
+     "bytes": 352,
+     "sha256": "92016e84cde2eef11b0b11ce8d5f29501400750adfe3011f45429f3ab5951f2d",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "35E5C0",
+     "compression": "none",
+     "bytes": 352,
+     "sha256": "92016e84cde2eef11b0b11ce8d5f29501400750adfe3011f45429f3ab5951f2d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4flame": {
+   "label": "BN4 FireSoul flame (t3 9 → 0x0C/0x0E)",
+   "sources": {
+    "bn4rs": {
+     "offset": "35D230",
+     "compression": "none",
+     "bytes": 2108,
+     "sha256": "40ec6f37d9c043126214cd8a41cd33063a6ed963637d1f286a61ee28ff25fd9f",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "35D230",
+     "compression": "none",
+     "bytes": 2108,
+     "sha256": "40ec6f37d9c043126214cd8a41cd33063a6ed963637d1f286a61ee28ff25fd9f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "flame": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4tball": {
+   "label": "BN4 ThunderSoul ball (t3 0x6D → 0x0C/0x37)",
+   "sources": {
+    "bn4rs": {
+     "offset": "383BF8",
+     "compression": "none",
+     "bytes": 3112,
+     "sha256": "86b6be8f687c0f57977d28a688c4ed79297d5f668aa3d4adb031fcc4ecd16423",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "383BF8",
+     "compression": "none",
+     "bytes": 3112,
+     "sha256": "86b6be8f687c0f57977d28a688c4ed79297d5f668aa3d4adb031fcc4ecd16423",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4twister": {
+   "label": "BN4 WoodSoul twister (t3 0x31 → 0x0C/0x17, palette 1)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3666FC",
+     "compression": "none",
+     "bytes": 2256,
+     "sha256": "c1de1fc6960cec627517aba2774a7a52b154e39209cbb81d76d221fad9ffff00",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3666FC",
+     "compression": "none",
+     "bytes": 2256,
+     "sha256": "c1de1fc6960cec627517aba2774a7a52b154e39209cbb81d76d221fad9ffff00",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4fireflame": {
+   "label": "BN4 FireSoul head flame overlay (t1 0x57 from 0x800B7E8, table 0x8018068 → 0x10/0x00), animated as MegaMan's own animation",
+   "sources": {
+    "bn4rs": {
+     "offset": "39C958",
+     "compression": "none",
+     "bytes": 9292,
+     "sha256": "550c2cca7a4712f9d2f25f26616d80b8f161bbc2e663988844023e694855ed2c",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "39C958",
+     "compression": "none",
+     "bytes": 9292,
+     "sha256": "550c2cca7a4712f9d2f25f26616d80b8f161bbc2e663988844023e694855ed2c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "unverified"
+    },
+    "cannon": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "airshot": {
+     "seq": 12,
+     "confidence": "unverified"
+    },
+    "vulcan": {
+     "seq": 13,
+     "confidence": "unverified"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate"
+    },
+    "vulcanfire": {
+     "seq": 17,
+     "confidence": "unverified"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "slash": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5tornado": {
+   "label": "BN5 GyroSoul tornado (t3 0x1E → 0x10/0x0C)",
+   "sources": {
+    "bn5tp": {
+     "offset": "3446BC",
+     "compression": "none",
+     "bytes": 6904,
+     "sha256": "e249bdc8214c6bbfde50114e34142b212611e7d9710aad8da6f3c285fa1a1674",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "3446BC",
+     "compression": "none",
+     "bytes": 6904,
+     "sha256": "e249bdc8214c6bbfde50114e34142b212611e7d9710aad8da6f3c285fa1a1674",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5capsule": {
+   "label": "BN5 MeddySoul capsule (t3 0xC → 0x10/0x13, animation 2 in the air)",
+   "sources": {
+    "bn5tp": {
+     "offset": "348030",
+     "compression": "none",
+     "bytes": 1704,
+     "sha256": "2bfea91de6b817946e58a1539c446b9026bdb01ef78b290dc641e0f5e6168b8c",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "348030",
+     "compression": "none",
+     "bytes": 1704,
+     "sha256": "2bfea91de6b817946e58a1539c446b9026bdb01ef78b290dc641e0f5e6168b8c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "sit": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5knightball": {
+   "label": "BN5 KnightSoul ball (t3 0x17 → 0x10/0x47, animation 0x14)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36D108",
+     "compression": "none",
+     "bytes": 6144,
+     "sha256": "7483c30f536f9353d621848390958ba3831990e8fe832514de87b44ea6aad529",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36D108",
+     "compression": "none",
+     "bytes": 6144,
+     "sha256": "7483c30f536f9353d621848390958ba3831990e8fe832514de87b44ea6aad529",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5note": {
+   "label": "BN5 ToadSoul note (t3 0x81, sub_8011504 0x1044 → 0x10/0x44; palette not traced)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36C4DC",
+     "compression": "none",
+     "bytes": 576,
+     "sha256": "1ce37e4f94fc8f79d09bc5132bf82023b82523f2bf69f5d6861686a7ded9db7d",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36C4DC",
+     "compression": "none",
+     "bytes": 576,
+     "sha256": "1ce37e4f94fc8f79d09bc5132bf82023b82523f2bf69f5d6861686a7ded9db7d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "note": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "spoutarmfx": {
+   "label": "SpoutCross water gun (t1 0x5 entry 0x2F via byte_80ECC54[2], arm position 0x19), sprite 0x0C/0x10",
+   "sources": {
+    "bn6f": {
+     "offset": "30902C",
+     "compression": "none",
+     "bytes": 4828,
+     "sha256": "d0b21d2a0214defb1da4cedbeb6b7a0ff09bc8525a61eaffee80c88cf4107b5d",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3085A4",
+     "compression": "none",
+     "bytes": 4828,
+     "sha256": "d0b21d2a0214defb1da4cedbeb6b7a0ff09bc8525a61eaffee80c88cf4107b5d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "slashwavefx": {
+   "label": "SlashCross sword wave (t3 0x96 record 0x10, byte_80D7F4C → sprite 0x10/0x3B), 8 px a frame",
+   "sources": {
+    "bn6f": {
+     "offset": "382928",
+     "compression": "none",
+     "bytes": 3440,
+     "sha256": "daa515aa7b9e3754bd2bfc3482c243ef61b64ce4354e4fceacc05618e114892c",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "381EA0",
+     "compression": "none",
+     "bytes": 3440,
+     "sha256": "daa515aa7b9e3754bd2bfc3482c243ef61b64ce4354e4fceacc05618e114892c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "wave": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "erasebeamfx": {
+   "label": "EraseCross beam (t3 0x9D → sprite 0x10/0x4C), 0x46 frames, 60 px ahead (dword_80D8EA4)",
+   "sources": {
+    "bn6f": {
+     "offset": "38E194",
+     "compression": "none",
+     "bytes": 1464,
+     "sha256": "34d78e946238ab9f00b16ffba384b2c621857f93f1de3ef1e731f4d269e36a49",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "38D70C",
+     "compression": "none",
+     "bytes": 1464,
+     "sha256": "34d78e946238ab9f00b16ffba384b2c621857f93f1de3ef1e731f4d269e36a49",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "beam": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "dustcrushfx": {
+   "label": "DustCross crusher (t3 0xB0 → sprite 0x08/0x0A), animation 0x19 sliding, 0x1A smashing",
+   "sources": {
+    "bn6f": {
+     "offset": "2BA7BC",
+     "compression": "none",
+     "bytes": 52628,
+     "sha256": "3c204e38f46df60fd0da9e0fa5d1ea5b120e51ae0b8a77cb8bc77ff8737b1ff0",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "2BA7BC",
+     "compression": "none",
+     "bytes": 52628,
+     "sha256": "3c204e38f46df60fd0da9e0fa5d1ea5b120e51ae0b8a77cb8bc77ff8737b1ff0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "slide": {
+     "seq": 25,
+     "confidence": "rom-verified"
+    },
+    "smash": {
+     "seq": 26,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "chargedashfx": {
+   "label": "ChargeCross dash ends (effects 0x12 / 0x13, byte_80E0398 → sprite 0x14/0x0D)",
+   "sources": {
+    "bn6f": {
+     "offset": "3AE2B4",
+     "compression": "none",
+     "bytes": 5028,
+     "sha256": "bf6b687c468d1ac9a94b8f763a50c0c537a84c2c6cec5f69ad450093cdc86bb7",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3AD82C",
+     "compression": "none",
+     "bytes": 5028,
+     "sha256": "bf6b687c468d1ac9a94b8f763a50c0c537a84c2c6cec5f69ad450093cdc86bb7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "out": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "in": {
      "seq": 1,
      "confidence": "rom-verified"
     }
