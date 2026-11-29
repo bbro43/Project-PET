@@ -547,3 +547,57 @@ test('Swordy walks forward at the ROM speed, then slashes MegaMan in reach', () 
   for (let i = 0; i < 600 && t1 === null; i++) { step(s, {}); if (e.state === 'walk' && t0 === null) t0 = i; if (t0 !== null && e.state !== 'walk' && t1 === null) t1 = i; }
   assert.equal(t1 - t0, 128); // 0x280000 / 0x5000
 });
+
+test('Nightmare moves to a corner diagonal to MegaMan, faces him, and its swing covers his column', () => {
+  const s = start({ seed: 5, enemies: formation('Nightmare', 0, 1) }); const e = s.enemies[0];
+  s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+  let checked = 0;
+  for (let i = 0; i < 1500 && checked < 3; i++) {
+    const was = [e.x, e.y]; step(s, {});
+    if ((e.x !== was[0] || e.y !== was[1]) && e.state === 'idle') {
+      assert.equal(Math.abs(e.x - s.player.x), 1); assert.equal(Math.abs(e.y - s.player.y), 1, 'a diagonal');
+      assert.equal(!!e.faceBack, e.x < s.player.x); checked++;
+    }
+    if (e.state === 'mark' && e.cells) assert.ok(e.cells.every(([x]) => x === s.player.x));
+  }
+  assert.equal(checked, 3);
+});
+
+test('Dragon drops into the column behind MegaMan, U-turns into his column, and hits once', () => {
+  const s = start({ seed: 7, enemies: formation('Dragon', 0, 1) }); const e = s.enemies[0];
+  s.player.x = 1; s.player.y = 0; s.player.invuln = 1e9;
+  const cols = [];
+  for (let i = 0; i < 2000 && !(cols.length && e.state === 'idle'); i++) { step(s, {}); if (e.state === 'fly' && !cols.includes(e.col)) cols.push(e.col); }
+  assert.deepEqual(cols, [2, 1]);
+});
+
+test('Puffy grows a size each time it takes damage, up to the third: more bubbles, shorter waits', () => {
+  const s = start({ seed: 3, enemies: formation('Puffy', 0, 1) }); const e = s.enemies[0];
+  s.player.invuln = 1e9; e.hp = e.maxHp = 1000;
+  run(s, {}, 5);
+  for (const want of [1, 2, 2]) {
+    e.hp -= 1; e.hurt = true; // as hitEnemy marks a hit
+    for (let i = 0; i < 40 && e.state !== 'idle' || i < 15; i++) step(s, {});
+    assert.equal(e.size, want);
+  }
+  assert.equal(e.anim.startsWith('idle') || e.anim.startsWith('shoot'), true);
+});
+
+test('HauntedCandle: wind puts it out (no attacks), fire relights it and never damages it', async () => {
+  const { hitEnemyForTest } = await import('../src/battle/engine.mjs');
+  const s = start({ seed: 4, enemies: formation('HauntedCandle', 0, 1) }); const e = s.enemies[0];
+  s.player.invuln = 1e9; run(s, {}, 2);
+  e.windHit = true; step(s, {});
+  assert.ok(e.unlit); assert.equal(e.anim, 'out');
+  for (let i = 0; i < 400; i++) { step(s, {}); assert.notEqual(e.state, 'aim', 'no attacks while out'); }
+  const hp = e.hp; hitEnemyForTest(s, e, 50, { element: 'fire' }); step(s, {});
+  assert.equal(e.hp, hp, 'fire does no damage'); assert.ok(!e.unlit, 'relit');
+});
+
+test('BusterUp stops at Attack 9 (buster 10), as sub_8010820 caps it', () => {
+  const s = createBattle({ seed: 4, enemies: formation('Mettaur', 2, 1) });
+  s.navi.attack = 8; s.hand = [{ name: 'BusterUp', code: '*' }, { name: 'BusterUp', code: '*' }]; pick(s, 0); pick(s, 1); confirmCustom(s);
+  s.enemies[0].think = 1e9; s.player.invuln = 1e9;
+  for (let i = 0; i < 3; i++) { step(s, { b: true }); run(s, {}, 30); }
+  assert.equal(s.navi.attack + s.busterUp, 9);
+});

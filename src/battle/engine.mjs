@@ -7,6 +7,7 @@ import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
 import { createPanels, stepPanels, panelHit, standable, sideAt, crackPanel, breakPanel, setPanel, panelType, FIELDS } from './panels.mjs';
 export { FIELDS };
+export { hitEnemy as hitEnemyForTest }; // tests only
 
 // ROM chip data by name; the default folder is the game's starting folder (FolderTable entry 0).
 export const CHIP_DATA = {};
@@ -352,9 +353,12 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (e.owner === 'player') return hitPlacedBomb(s, e, damage, extra);
   if (e.guard) { e.guardHit = true; s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; }
   damage *= elementMultiplier(extra.element, e.element);
+  if (extra.wind) e.windHit = true; // wind collision types (byte_8019C7C flags 0x200 / 0x800: Wind / Fan gust 0x1E, Tornado 0x12)
+  if (e.family === 'HauntedCandle' && extra.element === 'fire') { e.fireHit = true; damage = 0; } // sub_8108FFE: fire damage removed (sub_800EAC4), relight flag 0x67
   if (e.bubble > 0) { if (extra.element === 'elec') damage *= 2; e.bubble = 0; e.paralyzed = 0; } // Bubbled: popped by the hit; Elec doubles
   if (!e.cells) damage = panelHit(s, e.x, e.y, damage, extra.element).damage;
   e.hp = Math.max(e.sturdy ? 1 : 0, e.hp - damage);
+  if (damage > 0) e.hurt = true; // damage taken this frame (collision data +0x82…0x8A; Puffy grows from it, sub_810F090)
   if (s.copyDmg && e.id !== s.copyDmg.target && !extra.copied) s.copyDmg.now = Math.max(s.copyDmg.now, damage); // sub_802CE10: the frame's largest
   e.flash = 4;
   if (extra.chip && e.counterT > 0) { // counter hit: Full Synchro (sub_801A200)
@@ -649,7 +653,10 @@ function useChip(s, chip) {
   }
   else if (def.kind === 'thunder') s.hazards.push({ kind: 'thunder', owner: 'player', fx: p.x + 1, fy: p.y, dx: 0, dy: 0, legs: data.params?.[1] || def.legs, leg: def.leg, t: 0, start: s.tick, damage, element });
   else if (def.kind === 'burner') s.hazards.push({ kind: 'flame', owner: 'player', x: p.x + 1, y: p.y, born: s.tick, life: def.life, spread: def.spread, wide: def.wide, crack: def.crack, damage, element, hit: [] });
-  else if (def.kind === 'busterup') { s.busterUp++; s.events.push({ type: 'busterUp', level: 1 + s.busterUp }); }
+  else if (def.kind === 'busterup') { // sub_8010820: Navi stat 1 (Attack) + params[0], 9 at most; effect 0x31 at the arm, sound 0x119
+    const atk = s.navi.attack + s.busterUp, up = Math.min(9, atk + (def.amount ?? 1));
+    s.busterUp += up - atk; s.events.push({ type: 'busterUp', level: 1 + s.navi.attack + s.busterUp });
+  }
   else if (def.kind === 'crack') for (const [dx, dy] of REGIONS[def.region || 1]) { // the panels of the area are lifted and sent down their rows
     const x = p.x + 1 + dx, y = p.y + dy;
     if (x <= 5 && y >= 0 && y < 3 && standable(s, x, y) && !at(s, x, y)) {
@@ -934,10 +941,19 @@ const NAVI_SCRIPTS = {
   },
   CornFsta(s, sp, A) { // family 0x15 sub 29 → t4 0x68 → t1 0x1E (MegaMan's copy, animation 0xA) → t3 0xAA (cornfiestaObject)
     const p = s.player; A.sprite = 'megaman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
-    const recent = [], blast = (x, y) => { recent.unshift(x * 3 + y); recent.length = Math.min(recent.length, 3); sp.fx.push({ key: 'cornblastfx', seq: 'burst', pal: 1, x, y, t: 0, life: 20 }); const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'shake', t: 0, life: 0x14 }); }; // t3 0x10 (sub_80C67D8) + effect 0x23
+    const later = [], hitAt = (x, y) => { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); };
+    const recent = [], blast = (x, y) => { // t3 0x10 (sub_80C65A0): Param2 = 2 rounds of 13 frames, the region re-armed each round; the first turns a standing panel to grass (type 6)
+      recent.unshift(x * 3 + y); recent.length = Math.min(recent.length, 3);
+      if (standable(s, x, y)) setPanel(s, x, y, 'grass');
+      sp.fx.push({ key: 'cornblastfx', seq: 'burst', pal: 1, x, y, t: 0, life: 20 }); hitAt(x, y); later.push([jNow + 13, x, y]);
+      s.effects.push({ kind: 'shake', t: 0, life: 0x14 });
+    };
+    let jNow = 0;
     const R = [[0, 0], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]; // byte_80DACC0
     let shot = null, at0 = null, n = 0, end = null;
     return j => {
+      jNow = j;
+      for (let i = later.length - 1; i >= 0; i--) if (later[i][0] === j) { hitAt(later[i][1], later[i][2]); later.splice(i, 1); }
       if (j === 0) { A.visible = true; A.anim = 'vulcan'; A.arm = null; } // animation 0xA with the gun (t1 0x5 entry 0x18)
       if (j === 10) shot = { x: A.x + 1, left: 2 }; // sub_80DAB9C, one panel a frame
       if (shot && !at0) {
@@ -1772,13 +1788,25 @@ function stepCursor(s, ts, t, input) {
     ts.end = ts.start + c.fireAt + 0x3C + GRAB.dim.value;
   }
 }
-// Stolen panels go back after the return timer, once nobody stands on them (hand-back order partly decoded).
+// Stolen panels go back by column (sub_800C746): each area is walked from its front column to its back edge (lists from
+// sub_800C67C); a column counts once its 0x708-frame timer has run out and every changed panel in it is free (no object,
+// flag mask 0x0F880080); a column that is changed but not ready or not free restarts the run, and the columns left in
+// the run at the end go back together, blinking for 0x5A frames (sub_800C81E).
 function stepArea(s) {
-  for (let y = 0; y < 3; y++) for (let x = 3; x <= 5; x++) {
-    const c = s.panels[y][x];
-    if (c.side !== 'p' || !c.stolenT) continue;
-    if (c.stolenT > 1) { c.stolenT--; continue; }
-    if (!(s.player.x === x && s.player.y === y)) { c.side = 'e'; c.stolenT = 0; s.events.push({ type: 'areaReturn', x, y }); }
+  for (const row of s.panels) for (const c of row) if (c.blinkT > 0) c.blinkT--;
+  for (const [start, step, side] of [[3, 1, 'e'], [2, -1, 'p']]) {
+    let run = [];
+    for (let k = 0, x = start; k < 3; k++, x += step) {
+      const changed = [0, 1, 2].filter(y => s.panels[y][x].side !== side);
+      if (!changed.length) continue;
+      for (const y of changed) { const c = s.panels[y][x]; if (c.stolenT > 1) c.stolenT--; }
+      const ready = changed.every(y => s.panels[y][x].stolenT === 1);
+      const free = changed.every(y => !(s.player.x === x && s.player.y === y) && !at(s, x, y));
+      if (ready && free) run.push([x, changed]); else run = [];
+    }
+    for (const [x, rows] of run) for (const y of rows) {
+      const c = s.panels[y][x]; c.side = side; c.stolenT = 0; c.blinkT = 0x5A; s.events.push({ type: 'areaReturn', x, y });
+    }
   }
 }
 
@@ -2112,6 +2140,21 @@ function stepHazards(s) {
       if (s.tick === h.hit && h.panel) setPanel(s, h.x, h.y, h.panel);
       return s.tick < h.hit + 12;
     }
+    if (h.kind === 'pressbook') { // JudgeMan's book (t3 0x6D): waits, then walks forward, stepping into MegaMan's row while he is ahead
+      if (!s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;
+      if (s.tick < h.go) return true;
+      const turn = () => { // sub_80D2222, at each panel centre
+        if (h.vx && p.x <= h.x && p.y !== h.y) { h.vx = 0; h.vy = Math.sign(p.y - h.y) * h.speed / 24; h.next = h.y + Math.sign(h.vy); }
+        else { h.vy = 0; h.vx = -h.speed / 40; h.next = h.x - 1; }
+      };
+      if (s.tick === h.go) turn();
+      h.fx += h.vx; h.fy += h.vy;
+      if (h.vx ? h.fx <= h.next : (h.fy - h.next) * Math.sign(h.vy) >= 0) { if (h.vx) h.fx = h.next; else h.fy = h.next; h.x = Math.round(h.fx); h.y = Math.round(h.fy); turn(); }
+      h.x = Math.round(h.fx); h.y = Math.round(h.fy);
+      if (h.x < 0 || h.y < 0 || h.y > 2 || !standable(s, h.x, h.y)) return false; // off a standing panel (flag 0x10): gone
+      if (p.x === h.x && p.y === h.y && p.state !== 'vanish') { hitPlayer(s, h.damage); return false; }
+      return true;
+    }
     if (h.kind === 'portal') { // EraseMan's ghost (t3 0x65): appears on his side with its region on, then dashes down the row
       if (!s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;
       if (s.tick < h.start) return true;
@@ -2235,7 +2278,7 @@ function stepHazards(s) {
       else if (d < l0 + l1 + l2) { h.fx = h.x0 - l0 / 40 + (d - l0 - l1) / 40; h.fy = h.y0 + h.dy * l1 / 24; }
       else return false;
       h.x = Math.round(h.fx); h.y = Math.round(h.fy);
-      if (s.tick >= h.start && p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);
+      if (s.tick >= h.start && p.x === h.x && p.y === h.y && p.state !== 'vanish') { hitPlayer(s, h.damage); return false; } // gone once it hits
       return true;
     }
     if (h.kind === 'tornado') { // TenguMan's tornado (t3 0x47): lit, lands and stays 60 frames, then drifts for Param4 frames
@@ -2391,7 +2434,7 @@ function stepHazards(s) {
     if (h.kind === 'chiptwister') { // Tornado (t3 0x31): hits its panel every `every` frames
       const age = s.tick - h.start;
       if (age >= h.life) return false; // frames 0, 4, … 28: 8 hits
-      if (age % h.every === 0) hitEnemy(s, at(s, h.x, h.y), h.damage, { element: h.element, chip: true });
+      if (age % h.every === 0) hitEnemy(s, at(s, h.x, h.y), h.damage, { element: h.element, chip: true, wind: true });
       return true;
     }
     if (h.kind === 'sunbeam') { // GunDelSol: a hit area every frame while the sun shines
@@ -2592,7 +2635,7 @@ function stepHazards(s) {
       if (x < 0 || x > 5 || (!h.anySide && sideAt(s, x, h.y) !== 'e')) return false; // Param1 0x80 (WindRack): no side check
       const e = at(s, x, h.y);
       if (e && e.owner !== 'player' && e.kind !== 'coil' && !e.cells && !h.hit.includes(e.id)) {
-        h.hit.push(e.id);
+        h.hit.push(e.id); e.windHit = true; // collision type 0x1E carries flag 0x200
         while ((h.anySide || sideAt(s, e.x + h.dir, e.y) === 'e') && standable(s, e.x + h.dir, e.y) && !at(s, e.x + h.dir, e.y) && e.x + h.dir >= 0 && e.x + h.dir <= 5) e.x += h.dir;
         e.drawX = e.x;
       }

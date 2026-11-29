@@ -34,7 +34,7 @@ const TYPE_NUMBER = { none: 0, broken: 1, normal: 2, cracked: 3, poison: 4, holy
 function panels(g, s, bank) {
   for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) {
     if (s.panels?.[y]?.[x]?.hidden) continue; // object_hidePanel (Cybeast Falzar's area)
-    const c0 = s.panels?.[y]?.[x], red = (c0?.side ?? (x < 3 ? 'p' : 'e')) === 'p', px = x * PANEL_W, py = FIELD_Y + y * PANEL_H, c = s.panels?.[y]?.[x], type = c?.type || 'normal';
+    const c0 = s.panels?.[y]?.[x], red = ((c0?.side ?? (x < 3 ? 'p' : 'e')) === 'p') !== !!(c0?.blinkT & 4), /* a returned panel blinks (Unk_07 ^ timer bit 2) */ px = x * PANEL_W, py = FIELD_Y + y * PANEL_H, c = s.panels?.[y]?.[x], type = c?.type || 'normal';
     if (bank?.field) {
       let n = TYPE_NUMBER[type] ?? 2;
       if (type === 'broken' && 600 - c.t <= 60 && ((600 - c.t) >> 2) & 1) n = 2; // blinks back in (0x800C3F2)
@@ -134,7 +134,6 @@ function armParts(p) {
 
 export function render(g, s, bank) {
   g.imageSmoothingEnabled = false;
-  if (s.player.blind > 0) s = { ...s, hazards: s.hazards.filter(h => h.owner === 'player') }; // Blind: enemies' obstacles and shots are hidden too
   const shake = s.effects.find(f => f.kind === 'shake' && f.t < (f.life || 20));
   g.setTransform(1, 0, 0, 1, 0, shake ? ((shake.t >> 1) & 1 ? 2 : -2) : 0);
   const bg = g.createLinearGradient(0, 0, 0, FIELD_Y);
@@ -453,7 +452,10 @@ export function render(g, s, bank) {
   // JudgeMan: whip lash and the book press
   for (const f of s.effects) {
     if (f.kind === 'lash' && f.t < 12) { const [ax, ay] = anchor(f.x - 2, f.y); sprite(g, bank, 'judgeman', 'lash', f.t, ax, ay - 14, '#ff0', 0, true); }
-    if (f.kind === 'press' && f.t < 14) for (const y of [0, 2]) { const [ax, ay] = anchor(f.x, y); sprite(g, bank, 'judgeman', f.t < 6 ? 'press' : 'pressshut', f.t, ax, ay + (y === 0 ? 1 : -1) * f.t * 2, '#88f', 0, true); }
+  }
+  for (const h of s.hazards) if (h.kind === 'pressbook') { // t3 0x6D: JudgeMan's sprite, animation 0xA waiting, 0xB walking
+    const [ax, ay] = anchor(h.fx, h.fy), walking = s.tick >= h.go;
+    sprite(g, bank, 'judgeman', walking ? 'pressshut' : 'press', walking ? s.tick - h.go : s.tick - h.start, ax, ay, '#88f', 0, true);
   }
 
   // ElementMan strikes: lit panel, then an element-coloured burst (tower sprite for the basic one)
@@ -561,7 +563,7 @@ export function render(g, s, bank) {
       draw.push({ y: e.drawY ?? e.y, fn: () => t < 0 ? (fn(dissolveCtx()), blitDissolve(g, ax, ay, 1, 1)) : (fn(dissolveCtx()), blitDissolve(g, ax, ay, (t >> 1) + 1, Math.max(0, 16 - (t >> 1)) / 16)) });
       continue;
     }
-    if (e.hp <= 0 || e.hidden || p.blind > 0) continue; // blind (colour bug): enemies are hidden
+    if (e.hp <= 0 || e.hidden || (p.blind > 0 && e.kind !== 'coil')) continue; // blind: the enemy actors are hidden (blindVisualHandledHere_8016934 from the virus / Navi AI hooks); their shots and field objects stay
     const [ax, ay0] = anchor(e.drawX ?? e.x, e.drawY ?? e.y);
     const ay = ay0 - (e.z || 0);
     const fallback = e.big ? placeholderBeast : e.kind === 'navi' ? placeholderEnemyNavi : e.kind === 'coil' ? placeholderCoil : placeholderVirus;

@@ -1910,11 +1910,11 @@
     },
     "press": {
      "seq": 10,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
     "pressshut": {
      "seq": 11,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified"
     },
     "chipbook": {
      "seq": 8,
@@ -3095,6 +3095,14 @@
     "shoot2": {
      "seq": 9,
      "confidence": "visual-candidate"
+    },
+    "grow1": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "grow2": {
+     "seq": 7,
+     "confidence": "rom-verified"
     }
    }
   },

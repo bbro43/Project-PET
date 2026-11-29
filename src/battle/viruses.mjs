@@ -269,14 +269,25 @@ const BEHAVIOUR = {
         if (--e.think > 0) return;
         e.moves = (e.moves || 0) + 1;
         if (e.moves <= pv(P.moves, v) || !api.turnFree(e)) {
-          const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y) || api.at(x, y) === e) free.push([x, y]);
-          const last = e.moves === pv(P.moves, v), py = s.player.y;
-          const pick = (last && free.find(([x, y]) => x === 3 && y === py)) || free.filter(([, y]) => y === py)[Math.floor(api.rng() * 3)] || free[Math.floor(api.rng() * free.length)];
-          if (pick) [e.x, e.y] = pick;
+          // picker 0x8115FCE: a free panel diagonal to MegaMan other than its corner, else beside him, else any of the six
+          // (lists byte_8116100… by var 0x68, filter off_8116190: free on either side); then it faces him (sub_81161B0)
+          const p = s.player, ok = ([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && (!api.at(x, y) || api.at(x, y) === e) && !(x === p.x && y === p.y);
+          const at = ([dx, dy]) => [p.x - dx, p.y + dy]; // list offsets × his enemy direction (−1)
+          const lists = [[[1, -1], [-1, 1], [1, 1]], [[-1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [1, 1]], [[-1, -1], [1, -1], [-1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]], [[-1, -1], [1, -1], [-1, 1], [1, 1]]];
+          const side = [[[-1, 0], [1, 0]], [[-1, 0], [1, 0]], [[-1, 0], [1, 0]], [[-1, 0], [1, 0]], [[-1, 0]], [[1, 0]]];
+          const all = [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 0], [1, 0]];
+          const k = e.corner ?? 0, one = l => { const c = l.map(at).filter(ok); return c.length ? c[Math.floor(api.rng() * c.length)] : null; };
+          const pick = one(lists[k]) || one(side[k]) || one(all);
+          if (pick) {
+            [e.x, e.y] = pick;
+            const dx = p.x - e.x, dy = e.y - p.y; // (his X − MegaMan's) × enemy direction, and the row difference (sub_8116210)
+            e.corner = dy === 0 ? (dx < 1 ? 4 : 5) : dx < 1 ? (dy < 1 ? 0 : 2) : (dy < 1 ? 1 : 3);
+            e.faceBack = p.x > e.x;
+          }
           e.think = pv(P.moveWait, v); return;
         }
         e.moves = 0; api.takeTurn(e);
-        e.cells = [-1, 0, 1].map(dy => [e.x - 1, e.y + dy]).filter(([, y]) => y >= 0 && y <= 2);
+        e.cells = [-1, 0, 1].map(dy => [e.x + (e.faceBack ? 1 : -1), e.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2); // list 4 at the panel it faces
         return go(e, 'mark', 'raise');
       case 'rise':
         if (e.stateT >= 35) { e.think = 20; go(e, 'idle', 'idle'); }
@@ -285,7 +296,7 @@ const BEHAVIOUR = {
         if (e.stateT === P.raise.value) e.highlight = [e.cells];
         if (e.stateT >= P.raise.value + P.mark.value) {
           e.highlight = null; setAnim(e, 'slash'); e.counterT = 16; /* counter window: 0x8115CF8 */  api.hitPlayerCells(e.cells, pv(P.damage, v), { sword: true }); // type 7 (0x8115D9C)
-          s.effects.push({ kind: 'slash', area: 'wide', x: e.x, y: e.y, t: 0 });
+          s.effects.push({ kind: 'slash', area: 'wide', x: e.x, y: e.y, flip: !!e.faceBack, t: 0 });
           go(e, 'after', null);
         }
         return;
@@ -332,8 +343,9 @@ const BEHAVIOUR = {
         e.moves = (e.moves || 0) + 1;
         if (e.moves <= 3 || !api.turnFree(e)) {
           const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y)) free.push([x, y]);
-          const line = [p.x + 3, p.y]; // the 4th move (sub_8111674) lines up 3 columns from MegaMan
-          if (e.moves === 4 && line[0] <= 5 && !api.at(...line)) [e.x, e.y] = line;
+          // the 4th move (sub_8111674): list 0xF around game panel (6,2) — his back two columns — never MegaMan's row
+          const back = free.filter(([x, y]) => x >= 4 && y !== p.y);
+          if (e.moves === 4) { if (back.length) [e.x, e.y] = back[Math.floor(api.rng() * back.length)]; }
           else if (free.length) [e.x, e.y] = free[Math.floor(api.rng() * free.length)];
           if (e.moves < 4 || !api.turnFree(e)) { if (e.moves > 4) e.moves = 3; e.think = pv(P.moveTicks, v) + 20; return; }
         }
@@ -460,19 +472,27 @@ const BEHAVIOUR = {
   // 0x810F010: drift every 20 frames, every 4th time spit a bubble.
   Puffy(e, api) {
     const P = AI.Puffy, s = api.s, p = s.player, v = e.variant;
+    e.size ??= 0;
+    if (e.hurt) { e.hurt = false; if (e.size < 2) e.grow = true; } // sub_810F090: any damage taken sets the grow flag below the largest size
+    const sz = k => (e.size ? `${k}${e.size}` : k);
+    if (e.state === 'grow') { // 0xB (sub_810EE64): animation 3 / 7, then the new size's idle
+      if (e.stateT >= P.growTicks.value[e.size]) go(e, 'idle', sz('idle'));
+      return;
+    }
+    if (e.state !== 'spit' && e.grow) { e.grow = false; e.size++; e.think = P.moveWait.value[e.size]; return go(e, 'grow', e.size === 1 ? 'grow1' : 'grow2'); } // decision 0x810F0D8 checks it first
     if (e.state === 'spit') { // 0xA (0x810EDB8 / 0x810EE04): one bubble every 15 frames, each lobbed onto MegaMan's panel (t3 0x6, lands after 49 frames)
       if (e.stateT % 15 === 0 && e.left > 0) {
         e.left--;
         s.hazards.push({ kind: 'lob', x0: e.x - 1, y0: e.y, tx: p.x, y: p.y, start: s.tick, land: s.tick + 49, lit: true, damage: pv(P.damage, v), sprite: 'puffybubble', seq: 'fly', pal: v * 4, owner: e.id });
       }
-      if (e.left <= 0 && e.stateT >= 20) go(e, 'idle', 'idle');
+      if (e.left <= 0 && e.stateT >= 20) go(e, 'idle', sz('idle'));
       return;
     }
     if (--e.think > 0) return;
-    e.think = P.moveWait.value; e.count = (e.count || 0) + 1;
+    e.think = P.moveWait.value[e.size]; e.count = (e.count || 0) + 1;
     if (e.count >= 4) {
-      e.count = 0; e.left = P.bubbles.value[0]; // the first size: 1 bubble (byte_810F192)
-      go(e, 'spit', 'shoot'); e.counterT = 30; /* counter window: 0x810EDB8 */ return;
+      e.count = 0; e.left = P.bubbles.value[e.size]; // byte_810F192 by size
+      go(e, 'spit', sz('shoot')); e.counterT = 30; /* counter window: 0x810EDB8 */ return;
     }
     const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y)) free.push([x, y]);
     if (free.length) [e.x, e.y] = free[Math.floor(api.rng() * free.length)];
@@ -514,25 +534,43 @@ const BEHAVIOUR = {
       case 'rise':
         if (e.stateT >= P.rise.value) { e.hidden = true; e.airborne = true; go(e, 'under', null); }
         return;
-      case 'under':
+      case 'under': // 0xA state 4: hidden, then the head drops in above the column behind MegaMan's (sub_810F9F6)
         if (e.stateT >= pv(P.under, v)) {
-          e.col = p.x; e.dir = api.rng() < 0.5 ? 1 : -1; e.fy = e.dir > 0 ? -0.5 : 2.5;
-          e.hidden = false; e.hitDone = false; e.drawX = e.col; go(e, 'fly', 'rise'); e.counterT = 16; /* counter window: 0x810F6C4, each time it surfaces */ 
+          if (p.hp <= 0) return finish();
+          e.col = Math.min(5, p.x + 1); e.fx = e.col; e.fy = -1; e.dir = 1; e.turns = pv(P.passes, v); e.hitDone = false;
+          e.hidden = false; e.drawX = e.col; e.drawY = e.fy; go(e, 'fly', 'rise'); e.counterT = 16; /* counter window: 0x810F6C4 */
         }
         return;
-      case 'fly': {
+      case 'fly': { // state 8: straight down / up the column at 4 px a frame
         e.fy += e.dir * P.speed.value / 24; e.drawY = e.fy;
-        const y = Math.round(e.fy);
-        e.highlight = y >= 0 && y <= 2 ? [[[e.col, y]]] : null;
-        if (!e.hitDone && y === p.y && e.col === p.x && p.state !== 'vanish') { e.hitDone = true; api.hitPlayerAt(e.col, y, pv(P.damage, v)); }
-        if (e.fy < -1 || e.fy > 3) {
-          e.highlight = null;
-          if (--e.passes > 0) { e.hidden = true; return go(e, 'under', null); }
-          const [hx, hy] = e.home; if (!api.at(hx, hy)) { e.x = hx; e.y = hy; }
-          e.drawX = e.x; e.drawY = e.y; e.airborne = false; api.endTurn(e); e.think = pv(P.after, v); go(e, 'idle', 'idle');
+        if (Math.round(e.fy) === (e.dir > 0 ? 2 : -1)) { // reached the bottom row / the top edge
+          if (e.turns > 0 && e.col !== 0) { e.turnFrom = e.col; return go(e, 'uturn', 'rise'); }
+          e.tail = (e.dir > 0 ? 0x40 : 0x10) / P.speed.value; return go(e, 'out', 'rise'); // sub_810FCA2
         }
+        hitCell();
         return;
       }
+      case 'uturn': { // state 0xC: 40 px toward MegaMan's side in 10 frames on a 12 px half-circle, then back the other way
+        const n = 40 / P.speed.value, k = Math.min(e.stateT, n);
+        e.fx = e.turnFrom - k / n; e.drawX = e.fx; e.drawY = e.fy + e.dir * Math.sin(Math.PI * k / n) * 12 / 24;
+        if (e.stateT >= n) { e.col = e.turnFrom - 1; e.fx = e.col; e.drawX = e.col; e.drawY = e.fy; e.dir = -e.dir; e.turns--; return go(e, 'fly', 'rise'); }
+        hitCell();
+        return;
+      }
+      case 'out': // state 0x10: carries on off the field, then home
+        e.fy += e.dir * P.speed.value / 24; e.drawY = e.fy;
+        if (e.stateT >= e.tail) finish();
+        return;
+    }
+    function hitCell() {
+      const x = Math.round(e.fx), y = Math.round(e.fy);
+      e.highlight = y >= 0 && y <= 2 && x >= 0 ? [[[x, y]]] : null;
+      if (!e.hitDone && y === p.y && x === p.x && p.state !== 'vanish') { e.hitDone = true; api.hitPlayerAt(x, y, pv(P.damage, v)); } // region cleared after a hit
+    }
+    function finish() {
+      e.highlight = null; e.hidden = false;
+      const [hx, hy] = e.home; if (!api.at(hx, hy)) { e.x = hx; e.y = hy; }
+      e.drawX = e.x; e.drawY = e.y; e.airborne = false; api.endTurn(e); e.think = pv(P.after, v); go(e, 'idle', 'idle');
     }
   },
 
@@ -658,6 +696,11 @@ const BEHAVIOUR = {
   // 0x810E120: one candle at a time marks MegaMan's panel, then a flame strikes it.
   HauntedCandle(e, api) {
     const P = AI.HauntedCandle, s = api.s, p = s.player, v = e.variant;
+    // sub_810E2A6 / sub_810E2EC: a wind hit puts the flame out; a fire hit while out relights it, 120 frames before it attacks
+    if (e.windHit) { e.windHit = false; if (!e.unlit) { e.unlit = true; e.highlight = null; if (e.state !== 'idle') api.endTurn(e); go(e, 'idle', 'out'); e.think = 1; } }
+    if (e.fireHit) { e.fireHit = false; if (e.unlit) { e.unlit = false; go(e, 'idle', 'lit'); e.think = P.relight.value[v]; } }
+    if (e.unlit) return;
+    if (e.anim === 'lit' && e.animT > 20) setAnim(e, 'idle');
     switch (e.state) {
       case 'idle':
         if (--e.think > 0) return;

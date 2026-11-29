@@ -762,10 +762,18 @@ test('JudgeMan whip: 3 panels ahead lit, then the whip hits for 30', () => {
   assert.equal(s.player.hp, 70);
 });
 
-test('JudgeMan book press hits MegaMan\'s front column', () => {
+test('JudgeMan book press: two books from his front column walk out and step into MegaMan\'s row', () => {
   const { s, e } = findState('JudgeMan', 0, 'press', s => { s.player.invuln = 1e9; });
-  s.player.invuln = 0; s.player.x = 2; s.player.y = 0;
-  run(s, NAVI_AI.JudgeMan.pressMark.value[0] + 1);
+  s.player.x = 1; s.player.y = 1; s.player.hp = 100;
+  for (let i = 0; i < 100 && !s.hazards.some(h => h.kind === 'pressbook'); i++) step(s, {});
+  const books = s.hazards.filter(h => h.kind === 'pressbook');
+  assert.deepEqual(books.map(h => [h.x, h.y]), [[3, 0], [3, 2]]);
+  run(s, 31);
+  assert.ok(books.every(h => h.x === 3), 'waiting 30 frames first');
+  run(s, 41);
+  assert.deepEqual(books.map(h => h.x), [2, 2], 'one panel in 40 frames at 1 px a frame');
+  s.player.invuln = 0;
+  for (let i = 0; i < 200 && s.player.hp === 100; i++) step(s, {});
   assert.equal(s.player.hp, 70);
 });
 
@@ -801,11 +809,11 @@ test('ElementMan basic tornado: forward 5 panels, across 2 rows, back 6; hits Me
   step(s, {});
   const h = s.hazards.find(h => h.kind === 'twister');
   assert.ok(h && h.x0 === 5);
+  assert.equal(h.dy, h.y0 === 0 ? 1 : -1, 'down from the top row, up otherwise');
   s.player.x = 0; s.player.y = h.y0; s.player.invuln = 0; s.player.hp = 500;
-  const ys = new Set();
-  for (let i = 0; i < 400 && s.hazards.includes(h); i++) { step(s, {}); ys.add(h.y); }
+  for (let i = 0; i < 400 && s.hazards.includes(h); i++) step(s, {});
   assert.equal(500 - s.player.hp, NAVI_AI.ElementMan.towerDamage.value[0]);
-  assert.ok(ys.has(h.y0 + 2 * h.dy) || h.y0 === 1, 'second leg crosses two rows');
+  assert.ok(!s.hazards.includes(h), 'gone once it hits');
 });
 
 test('ElementMan element change cycles none → wood → fire → elec → aqua with matching palettes', () => {
@@ -830,13 +838,21 @@ test('ElementMan wood: five towers on MegaMan\'s panel leave it grass', () => {
   assert.equal(s.panels[py][px].type, 'grass');
 });
 
-test('ElementMan aqua: sparkles three panels ahead turn them to ice', () => {
+test('ElementMan aqua: warps in front of MegaMan, ice bursts on the column ahead, then back home', () => {
   const s = start('ElementMan'), e = s.enemies[0]; s.player.invuln = 1e9; run(s, 60);
-  e.element = 'aqua'; e.state = 'aqua'; e.stateT = 0; e.think = 1e9;
-  const cells = [];
-  for (let i = 0; i < 200 && e.state === 'aqua'; i++) { step(s, {}); for (const h of s.hazards) if (h.kind === 'estrike' && !cells.some(c => c[0] === h.x && c[1] === h.y)) cells.push([h.x, h.y]); }
+  s.player.x = 1; s.player.y = 1;
+  e.element = 'aqua'; e.state = 'idle'; e.think = 1; Object.assign(e.mem, { c4: 99, c5: 0, c6: 1 });
+  const home = [e.x, e.y], cells = [];
+  let beside = false;
+  for (let i = 0; i < 400 && !(e.state === 'idle' && cells.length); i++) {
+    step(s, {});
+    if (e.state === 'aqua' && e.x === 2 && e.y === 1) beside = true;
+    for (const h of s.hazards) if (h.kind === 'estrike' && !cells.some(c => c[0] === h.x && c[1] === h.y)) cells.push([h.x, h.y]);
+  }
+  assert.ok(beside, 'in front of MegaMan');
+  assert.deepEqual(cells.sort(), [[1, 0], [1, 1], [1, 2]]);
+  assert.deepEqual([e.x, e.y], home, 'back on his own panel');
   for (let i = 0; i < 20; i++) step(s, {});
-  assert.ok(cells.length >= 1);
   for (const [x, y] of cells) assert.equal(s.panels[y][x].type, 'ice');
 });
 
@@ -1160,4 +1176,19 @@ test('DiveMan mines surface in his own area: first in MegaMan\'s row, second in 
   for (const h of seen) assert.ok(h.x0 >= 3, 'on DiveMan\'s side');
   assert.equal(seen[0].y, seen[0].py, 'first mine in MegaMan\'s row');
   assert.notEqual(seen[1].y, seen[0].py, 'second mine in another row');
+});
+
+test('ChargeMan big charge: cars hitched once, whistle, then five rushes from his back column in MegaMan\'s row', () => {
+  const s = start('ChargeMan'), e = s.enemies[0]; s.player.invuln = 1e9;
+  for (let i = 0; i < 6000 && e.state !== 'whistle'; i++) step(s, {});
+  assert.equal(e.state, 'whistle'); assert.equal(e.cars.length, 3); assert.equal(e.x, 4, 'forward one panel first');
+  let rushes = 0, whistles = 1, last = e.state, starts = [];
+  for (let i = 0; i < 3000 && e.state !== 'bigend'; i++) {
+    const was = e.anim; step(s, {});
+    if (e.anim === 'rush' && was !== 'rush') { rushes++; starts.push([e.x, e.y]); s.player.y = (s.player.y + 1) % 3; }
+    if (e.state === 'whistle' && last !== 'whistle') whistles++;
+    last = e.state;
+  }
+  assert.equal(rushes, 5); assert.equal(whistles, 1);
+  assert.ok(starts.slice(1).every(([x]) => x === 5), 'later rushes start from his back column');
 });

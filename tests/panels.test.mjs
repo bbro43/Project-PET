@@ -110,8 +110,8 @@ test('AreaGrab freezes time, takes the enemy front column (10 damage to whoever 
   s.player.x = 2; s.player.y = 1; move(s, 'right');
   assert.equal(s.player.x, 3, 'MegaMan can step onto the taken panel');
   run(s, {}, GRAB.returnTicks.value);
-  assert.equal(s.panels[0][3].side, 'e', 'it goes back after the timer');
-  assert.equal(s.panels[1][3].side, 'p', 'not while MegaMan stands on it');
+  assert.deepEqual([s.panels[0][3].side, s.panels[1][3].side], ['p', 'p'], 'the column waits while MegaMan stands on one of its panels');
   move(s, 'left'); run(s, {}, 2);
-  assert.equal(s.panels[1][3].side, 'e');
+  assert.deepEqual([s.panels[0][3].side, s.panels[1][3].side], ['e', 'e'], 'then the whole column goes back');
+  assert.ok(s.panels[0][3].blinkT > 0, 'and blinks');
 });

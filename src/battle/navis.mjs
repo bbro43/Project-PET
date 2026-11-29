@@ -50,7 +50,7 @@ const COUNTER = {
   DiveMan: [['torpedo', 'launch', 0x12], ['slam', 'slam', 0x12]],                                // 0x80FE2A8, 0x80FE3EC
   CircusMan: [['lions', 'whip', 0x12], ['tentmark', 'tentprep', 6]],                             // 0x80FF174, 0x80FF284
   JudgeMan: [['whip', 'windup', 0xC], ['press', 'summon', 0x12], ['book', 'summon', 0x12]],      // 0x80FFDAC, 0x80FFE72, 0x80FFF24
-  ElementMan: [['fire', null, 0x12], ['aqua', null, 0x12], ['wood', null, 0x12], ['elec', null, 0x12]], // 0x8100968, 0x8100B72, 0x8100CFE, 0x8100DF8
+  ElementMan: [['fire', null, 0x12], ['aqua', 'push', 0x12], ['wood', null, 0x12], ['elec', null, 0x12]], // 0x8100968, 0x8100B72, 0x8100CFE, 0x8100DF8
 };
 function counterAt(e, anim) { const r = COUNTER[e.family]?.find(([st, an]) => st === e.state && an === anim); if (r && !(anim === null && e.prevGo === e.state)) e.counterT = r[2]; }
 const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; if (e.kind === 'navi') counterAt(e, anim); };
@@ -524,13 +524,17 @@ function chargeman(e, api) {
       const r = e.run, step = r.speed / 40 * Math.sign(r.to - e.fx);
       e.fx = Math.abs(r.to - e.fx) <= Math.abs(step) ? r.to : e.fx + step;
       place(e.fx, e.y, true);
-      for (const c of e.cars) c.fx = e.fx + c.off;
+      for (const c of e.cars) { c.fx = e.fx + c.off; if (c.type !== 'coal') c.y = e.y; } // the big charge's cars stay hitched behind him
       if (e.x >= 0 && e.x <= 5) api.hitPlayerCells([[e.x, e.y]], r.damage);
       if (e.fx === r.to) { e.run = null; return r.then(); }
       return;
     }
-    case 'whistle':
-      if (e.stateT >= P.bigWhistle.value) { e.run = { to: P.bigTargets.value.back, speed: P.bigSpeeds.value.back, damage: pv(P.bigDamage, v), then: rush }; go(e, 'run', 'run'); }
+    case 'whistle': // state 0x10: the 4 panels ahead blink (list 7) while he whistles
+      e.highlight = e.stateT & 4 ? null : [[0, 1, 2, 3].map(k => [e.x - k, e.y]).filter(([x]) => x >= 0)];
+      if (e.stateT >= P.bigWhistle.value) { e.highlight = null; rush(); }
+      return;
+    case 'bigend': // state 0x18: 30 frames, cars gone, attack over
+      if (e.stateT >= 30) { clearCars(); home(); }
       return;
   }
 
@@ -564,17 +568,25 @@ function chargeman(e, api) {
     let n = Math.floor(api.rng() * 8); if (n === e.pattern) n = (n + 1) & 7;
     e.pattern = n; train();
   }
-  // ---- 0xA: pulls three cars, runs out, whistles, backs up, then rushes
-  function big() {
-    warp([6, row()], () => {
-      clearCars();
-      ['skull', 'crate', 'red'].slice(0, P.bigCars.value).forEach((t, i) => addCar(e.y, i + 1, t, pv(P.bigDamage, v)));
-      e.run = { to: P.bigTargets.value.out, speed: P.bigSpeeds.value.out[vi], damage: pv(P.bigDamage, v), then: () => go(e, 'whistle', 'whistle') };
-      go(e, 'ready', 'run');
+  // ---- 0xA (sub_80F68C4): to his back column in MegaMan's row, three cars hitched, edges forward one panel, whistles, rushes;
+  // then four more rushes, each from a fresh warp to the back column in MegaMan's row
+  function big() { e.rushes = 0; bigWarp(); }
+  function bigWarp() { // chooser sub_80F6FEC: game column 6 in MegaMan's row, else a free row beside it
+    const free = y => y >= 0 && y <= 2 && standable(s, 5, y) && (!api.at(5, y) || api.at(5, y) === e);
+    const ys = free(row()) ? [row()] : [row() - 1, row() + 1].filter(free);
+    if (!ys.length) { clearCars(); return home(); }
+    warp([5, ys[Math.floor(api.rng() * ys.length)]], () => {
+      if (e.rushes === 0) { // state 8 → 0xC: cars (sub_80F73CA), forward to game column 5 at 2 px, then the whistle
+        clearCars();
+        ['skull', 'crate', 'red'].slice(0, P.bigCars.value).forEach((t, i) => addCar(e.y, i + 1, t, pv(P.bigDamage, v)));
+        e.run = { to: P.bigTargets.value.back, speed: P.bigSpeeds.value.back, damage: pv(P.bigDamage, v), then: () => go(e, 'whistle', 'whistle') };
+        return go(e, 'run', 'run');
+      }
+      rush(); // state 8 → 0x14 straight away
     });
   }
   function rush() {
-    e.run = { to: P.bigTargets.value.rush, speed: P.bigSpeeds.value.rush[vi], damage: pv(P.bigDamage, v), then: () => { clearCars(); home(); } };
+    e.run = { to: P.bigTargets.value.rush, speed: P.bigSpeeds.value.rush[vi], damage: pv(P.bigDamage, v), then: () => (++e.rushes < P.bigRushes.value ? bigWarp() : go(e, 'bigend', 'idle')) };
     go(e, 'run', 'rush');
   }
   function startRun() { go(e, 'run', e.anim === 'rush' ? 'rush' : 'run'); }
@@ -1347,17 +1359,22 @@ function judgeman(e, api) {
       if (e.stateT >= hit + 40) wait(pv(P.moveWait, v));
       return;
     }
-    // ---- 0xB: MegaMan's front column lit, then books slam shut on it
+    // ---- 0xB (sub_80FFE72 / sub_80FFEC0): the top and bottom panels of his front column blink, then two books walk out
     case 'press': {
-      const mark = pv(P.pressMark, v);
-      if (e.stateT === 1) { e.pressCells = [0, 1, 2].map(y => [2, y]); e.highlight = [e.pressCells]; if (bookUp()) e.book.anim = 'open'; }
-      if (e.stateT === mark) {
+      const mark = pv(P.pressMark, v), t0 = 5; // state 0: 5 frames
+      if (e.stateT === t0) {
+        e.pressX = frontColumn(); // sub_81000E0: the column after MegaMan's front one
+        if (e.pressX == null) return wait(1);
+        e.pressCells = [[e.pressX, 0], [e.pressX, 2]]; if (bookUp()) e.book.anim = 'open';
+      }
+      if (e.stateT > t0 && e.stateT <= t0 + mark) e.highlight = (e.stateT - t0) & 4 ? null : [e.pressCells]; // lit 4 frames of every 8
+      if (e.stateT === t0 + mark + 1) {
         e.highlight = null;
-        api.hitPlayerCells(e.pressCells, pv(P.pressDamage, v));
-        s.effects.push({ kind: 'press', x: 2, t: 0 }, { kind: 'shake', t: 0 });
+        for (const [x, y] of e.pressCells) if (standable(s, x, y) && !api.at(x, y) && !(p.x === x && p.y === y))
+          s.hazards.push({ kind: 'pressbook', x, y, fx: x, fy: y, vx: 0, vy: 0, start: s.tick, go: s.tick + 31, speed: pv(P.bookSpeed, v), hp: pv(P.bookHp, v), damage: pv(P.pressDamage, v), owner: e.id });
         if (bookUp()) e.book.anim = 'idle';
       }
-      if (e.stateT >= mark + 30) wait(pv(P.pressWait, v));
+      if (e.stateT >= t0 + mark + 1 + 30) wait(pv(P.pressWait, v));
       return;
     }
     // ---- 0xC: raise his arms and summon the law book in front of himself, in MegaMan's row
@@ -1374,6 +1391,10 @@ function judgeman(e, api) {
       return;
   }
 
+  function frontColumn() { // sub_800D58C: from his side, the first column holding a panel not his, then one back
+    for (let x = 5; x >= 0; x--) if ([0, 1, 2].some(y => s.panels[y][x].side !== 'e')) return x + 1 <= 5 ? x + 1 : null;
+    return null;
+  }
   function decide() {
     if (m.c4 < 2) { m.c4++; return warp(pick(freeEnemyPanels(e, api), api) || [e.x, e.y], null); }
     m.c4 = 0;
@@ -1432,8 +1453,10 @@ function elementman(e, api) {
     }
     case 'tower': // 0xF: a tornado from his back column sweeps out and back (type3 0x90)
       if (e.stateT === 1) {
-        const row = Math.floor(api.rng() * 3);
-        s.hazards.push({ kind: 'twister', x: 5, y: row, fx: 5, fy: row, x0: 5, y0: row, dy: row === 2 ? -1 : 1, start: s.tick + P.towerMark.value, speed: pv(P.twisterSpeed, v), legs: P.twisterLegs.value, damage: pv(P.towerDamage, v), owner: e.id });
+        const rows = [0, 1, 2].filter(y => !api.at(5, y)); // 0x810112C: a free panel of his back column (0x10000 / 0x0F880080)
+        if (!rows.length) return wait(P.towerWait.value[0]);
+        const row = rows[Math.floor(api.rng() * rows.length)];
+        s.hazards.push({ kind: 'twister', x: 5, y: row, fx: 5, fy: row, x0: 5, y0: row, dy: row === 0 ? 1 : -1, /* t3 0x90: down from the top row, up from the others */ start: s.tick + P.towerMark.value, speed: pv(P.twisterSpeed, v), legs: P.twisterLegs.value, damage: pv(P.towerDamage, v), owner: e.id });
       }
       if (e.stateT >= P.towerMark.value + 10) wait(P.towerWait.value[0]);
       return;
@@ -1443,10 +1466,13 @@ function elementman(e, api) {
       if (e.stateT >= n * gap + 12) wait(pv(P.fireWait, v));
       return;
     }
-    case 'aqua': { // 0xC: three panels ahead lit, ice sparkles burst and freeze the panels
-      const mark = pv(P.aquaMark, v);
-      if (e.stateT === 1) for (let k = 1; k <= P.aquaReach.value; k++) if (e.x - k >= 0) strike(e.x - k, e.y, mark, pv(P.aquaDamage, v), 'aqua');
-      if (e.stateT >= mark + 20) wait(pv(P.elementWait, v));
+    case 'aqua': { // 0xC (sub_8100A2C): beside MegaMan, the column ahead blinks, three ice bursts, then back home
+      const mark = pv(P.aquaMark, v), cast = 0x13, cells = [-1, 0, 1].map(d => [e.x - 1, e.y + d]).filter(([x, y]) => x >= 0 && y >= 0 && y <= 2);
+      if (e.stateT === cast) setAnim(e, 'castloop');
+      if (e.stateT > cast && e.stateT <= cast + mark) e.highlight = (e.stateT - cast) & 4 ? null : [cells]; // list 4, lit 4 frames of every 8
+      if (e.stateT === cast + mark + 1) { e.highlight = null; setAnim(e, 'push'); for (const [x, y] of cells) strike(x, y, 1, pv(P.aquaDamage, v), 'aqua'); }
+      if (e.stateT === cast + mark + 1 + 30) setAnim(e, 'idle');
+      if (e.stateT >= cast + mark + 1 + 30 + pv(P.elementWait, v)) { const h = e.home; e.home = null; return warp(h, () => wait(1)); }
       return;
     }
     case 'wood': { // 0xD: five wood towers on MegaMan's panel, leaving grass
@@ -1470,7 +1496,14 @@ function elementman(e, api) {
       if (prev) {
         const k = ELEMENTS.includes(e.element) ? e.element : null;
         if (!k) return go(e, 'tower', 'cast');
-        if (k === 'elec' || k === 'aqua') { const x = [3, 4, 5].find(x => free(x, p.y)); return warp(x !== undefined ? [x, p.y] : [e.x, e.y], () => go(e, k, 'push')); }
+        if (k === 'aqua') { // chooser sub_8100F8A: the panel in front of MegaMan, else one diagonal to it (0x10 / 0x0F880080)
+          const ok = ([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && (!api.at(x, y) || api.at(x, y) === e) && !(p.x === x && p.y === y);
+          const front = [p.x + 1, p.y], diag = [[p.x + 1, p.y - 1], [p.x + 1, p.y + 1]].filter(ok);
+          const d = ok(front) ? front : diag.length ? diag[Math.floor(api.rng() * diag.length)] : null;
+          if (!d) return wait(1);
+          e.home = [e.x, e.y]; return warp(d, () => go(e, 'aqua', 'cast'));
+        }
+        if (k === 'elec') { const x = [3, 4, 5].find(x => free(x, p.y)); return warp(x !== undefined ? [x, p.y] : [e.x, e.y], () => go(e, k, 'push')); }
         return go(e, k, 'castloop');
       }
       const prev7 = m.c7; m.c7 ^= 1;

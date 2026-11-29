@@ -66,7 +66,7 @@ export const BUGS = {
   hpDrainFrames: v([0, 40, 35, 30, 25, 20, 15, 10], 'rom-verified', 'type 9 → stat 0x18 += level, stat 0x16 = 3; byte_80102A4[stat 0x18]: 1 HP lost every N frames, never below 1 (sub_8010230); each hit raises stat 0x18 by 1 up to 7 (sub_8013F96)'),
   startStatus: v(['invisible', 'invulnerable', 'blind', 'confused'], 'rom-verified', 'types B (5 colours) / C (6+): stat 0x1A = 9 / 10 → one of four at random (sub_8013E58): sub_8010474 flashing invisibility, object_setInvulnerableTime, BlindTimer + flag2 0x20, CollisionData 0x1E (the confusion timer: its countdown clears OBJECT_FLAGS_CONFUSED 0x8000, sub_800E730)'),
   startStatusFrames: v([300, 600], 'rom-verified', '0x12C for type B, 0x258 for type C (off_80141BC / off_80141C0)'),
-  startStatusEffect: v('invisible: attacks pass through, MegaMan flashes; blind: enemies and the obstacles they own are hidden; confused: the D-pad is reversed (up ↔ down, left ↔ right)', 'recalled', 'confusion rom-verified: playerObject_checkDirectionButtons_800FA54 swaps directions through byte_800FAA4 while flag 0x8000 is set; blind: flag 0x2000 + BlindTimer and a t4 0x6 effect on the blinded object (0x800E920 → sub_80E09EE), what it hides is not traced'),
+  startStatusEffect: v('invisible: attacks pass through, MegaMan flashes; blind: the enemy viruses and Navis are not drawn (their shots, obstacles and field objects still are); confused: the D-pad is reversed (up ↔ down, left ↔ right)', 'rom-verified', 'confusion: playerObject_checkDirectionButtons_800FA54 swaps directions through byte_800FAA4 while flag 0x8000 is set; blind: flag 0x2000 on MegaMan → blindVisualHandledHere_8016934 (called from the generic Navi AI ai_eventuallyRunsAIAttack_801AF44 and virus hook battle_801B1C4, plus Dragon and SnakeArm) clears the visible flag of every object of the other alliance; sub_800EB6C does the same for 13 effect objects (charge glow, some t1 copies, t4 0x6 / 0x7 / 0xC / 0x3E); invisible flags 0x202 make it flicker on timer bit 2'),
   noEffect: v('type 2 (emotion), 5 and 6 (encounters), 8 (VS-only helpers): no battle effect in the app', 'rom-verified', '5 → 0x28 and 6 → 0x26 (asm29 encounters), 8 → stat 0xD = 0xFF (Rush/Beat/Tango, sub_8010660); type A (stat 0x62) is used by no program'),
 };
 
@@ -667,9 +667,10 @@ export const CHIP_BEHAVIOUR = {
   // t1 0x5 entry 0x18) fires after 10 frames a shot t3 0xAA from the panel ahead, one panel a frame; it bursts on its first hit
   // or the panel after; then every 8 frames, 15 more times (Timer2 to 0x10), a corn blast round that point (3×3,
   // byte_80DACC0): on 6/16 an enemy's panel there, else a panel without an enemy not among the last three blasts
-  // (chooseCornfiestaPanelXY_80DABC4); each blast shakes 0x14. Each blast hits its panel once here: the blast object's
-  // Param2 is 0 for these (sub_80C67D8, r4 0xFF), and how the game ends that count is not traced.
-  CornFsta: { kind: 'navichip', navi: 'CornFsta', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'unverified' },
+  // (chooseCornfiestaPanelXY_80DABC4); each blast shakes 0x14. Each blast (t3 0x10, sub_80C65A0) sets its own Param2 = 2:
+  // two rounds of 13 frames (Timer 0x0C past 0), the region re-armed each round and cleared on a hit, so up to 2 hits;
+  // the first round turns a standing panel to grass (panel type 6). r4 0xFF = no chain blasts (sub_80C673A skipped).
+  CornFsta: { kind: 'navichip', navi: 'CornFsta', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   // DblHero (PA, family 0x15 sub 30 → t4 0x6A → dblHeroObject_t1_0x1f_80BCD14): a copy of MegaMan and ProtoMan (Param1 1,
   // sprite 8/0xB) 10 px either side of MegaMan's panel. ProtoMan fades in, 0x1E; the copy charges 0x3C, then 10 rounds of
   // 0xF frames: each a region per row from that row's first enemy panel to the edge (sub_80BD24C / sub_80BD278, shapes
@@ -938,7 +939,7 @@ export const CHIP_BEHAVIOUR = {
   DrkRecov: { kind: 'heal', heal: 1000, anim: 'idle', lock: 1, confidence: 'rom-verified', note: 'byte_80EC870[8] = 0x3E8' },
   // DarkThnd: Thunder's family with params [1, 12, 16]: 12 legs (Param2).
   DarkThnd: { kind: 'thunder', leg: 60, anim: 'buster', lock: 20, confidence: 'rom-verified' },
-  BusterUp: { kind: 'busterup', anim: 'idle', lock: 1, confidence: 'recalled', note: 'the 20-frame chip lockout (ChipData +0x14) follows; the action itself is not decoded' },
+  BusterUp: { kind: 'busterup', amount: 1, anim: 'idle', lock: 1, confidence: 'rom-verified', note: 'family 0x1C sub 10 (sub_80EC39C → sub_8010820): Navi stat 1 (Attack) + params[0] (1), capped at 9, effect 0x31 + sound; the action ends the same frame, then the 20-frame chip lockout (ChipData +0x14)' },
   AreaGrab: { kind: 'grab', column: true, anim: 'idle', lock: 1, confidence: 'rom-verified', note: 't4 0x3 0x80E0754: time freeze, a beam (t3 0xF 0x80C6414) on each panel of the first column ahead that is not all MegaMan\'s (0x800D58C)' },
   PanlGrab: { kind: 'grab', column: false, anim: 'idle', lock: 1, confidence: 'rom-verified', note: 'same chip action with param 0: one beam on the edge panel of MegaMan\'s row (object_getEdgePanelMatchingRow)' },
   // Plus chips (family 0x1C sub 3, sub_8010488): joined to the chip before them in the custom screen (sub_8029224, chip IDs
@@ -958,7 +959,7 @@ export const GRAB = {
   stealable: v('a panel is taken only if nothing stands on it (reserved flag 0x80) and it joins MegaMan\'s area (0x800D668); whoever stands there takes the beam damage', 'rom-verified', '0x80C64A0, byte_80C6514'),
   hold: v(60, 'rom-verified', '0x80E07B0: 0x3C frames after the beams before time resumes'),
   returnTicks: v(1800, 'rom-verified', 'object_setPanelAllianceTimerLong: 0x708 frames per column (counted down in 0x800C746)'),
-  returnRule: v('the column goes back when its timer runs out and nobody stands on it', 'unverified', 'the hand-back order in 0x800C746 is not fully decoded'),
+  returnRule: v('by column: each area is walked from its front column to its back edge; a column joins the run once its timer is out and all its changed panels are free, a changed column that is not restarts the run, and the run left at the end goes back at once; returned panels blink for 90 frames', 'rom-verified', 'sub_800C746 (per column: sub_800C6F0 counts changed / changed-and-free panels, flag mask 0x0F880080; timer +6 counts down to the ready flag +1), walk lists from sub_800C67C (start at the far end of each alliance block, step back toward its edge), sub_800C81E sets the alliance back and Unk_10 = 0x5A'),
   dim: v(16, 'rom-verified', 'object_dimScreen: SetScreenFade(0x3C, 4) → sub_800647C adds 4 a frame up to 0x40 (FadeParams 0x8006130); undim 0x38 counts back down the same way'),
   name: v(59, 'rom-verified', 'object_drawChipName waits for sub_801E754: message 0x4C (pt_801EF84, type 3) slides in 5 frames, holds 0x30, slides out 5, then clears (sub_801CE28)'),
 };
@@ -1095,7 +1096,8 @@ export const AI = {
     mark: v([36, 36, 30, 30, 30, 24], 'rom-verified', 'table 0x810E16C'),
     after: v(120, 'rom-verified', 'table 0x810E174'),
     damage: v([50, 80, 130, 150, 100, 150], 'rom-verified', 'table 0x810E154'),
-    unlit: v('a hit carrying collision type flag 0x200 or 0x800 puts it out (animation 2, no attacks); while out, a hit with byte 0x67 set relights it and its timer restarts from table 0x810E3D8', 'unverified', 'sub_810E2A6 / sub_810E2EC / sub_810E262: the triggers are decoded, but which chips carry those flags (read as aqua / fire) is not; not simulated'),
+    unlit: v('a wind hit (Wind / Fan gusts, Tornado) puts the flame out and it stops attacking; a fire hit while out relights it; fire never damages it', 'rom-verified', 'sub_810E2A6: FlagsFromCollision & 0xA00 — the attacker\'s collision type flags (byte_8019C7C): 0x200 on type 0x1E (Wind / Fan gust t3 0x49), 0x800 on 0x12 (Tornado t3 0x31); other types carrying them (2, 0x20, 0x24, 0x4B, 0x4D, 0x56) not traced to chips. sub_8108FFE (name IDs 0x43–0x48): fire damage counter +0x84 removed (sub_800EAC4) and flag 0x67 set; animation 2 while out (sub_810E262)'),
+    relight: v([120, 120, 120, 120, 120, 120], 'rom-verified', 'table 0x810E3D8 into +0x7C after a relight'),
   },
   Kettle: { // AI 13, table 0x810E7B0
     decision: v('the base Kettle never attacks. Stronger versions hop around (wait 60 → 30), and every 3rd turn, if no other Kettle is busy, appear next to MegaMan, boil and burst steam over the panels around them', 'rom-verified', 'decision 0x810EA4E (version 0 stays idle), attack 0xC 0x810E57C, target 0x810EBB8'),
@@ -1108,10 +1110,11 @@ export const AI = {
   },
   Puffy: { // AI 14, table 0x810F010
     decision: v('drifts to a new panel every 20 frames; every 4th time it spits a bubble from the panel ahead', 'rom-verified', 'decision 0x810F0D8, attack 0xA 0x810ED70 (bubble 0x80C59F6)'),
-    moveWait: v(20, 'rom-verified', 'table 0x810F1A4'),
+    moveWait: v([20, 10, 1], 'rom-verified', 'table 0x810F1A4 by size'),
     bubbleFlight: v('each spine (t3 0x6, sprite 0x10/0x17 in the version\'s palette) is lobbed onto MegaMan\'s panel (a random panel if Puffy is blind or confused) and lands 49 frames later; the target flashes every 8 frames, the landing hits that panel (no status: t3 0x6 sets none); bubbles go 15 frames apart', 'rom-verified', 'sub_80C58E0 (Timer 0x30, math_getThrowSpeeds), sub_810EE04 (Unk_10 0xE), target sub_810EEDE'),
     bubbles: v([1, 2, 3], 'rom-verified', 'byte_810F192 by size (ExtraVars 0 / 1 / 2); the move wait shrinks with it: 20 / 10 / 1 (byte_810F1A4)'),
-    growth: v('it grows a size each time a flag at ExtraVars+4 is set (attack 0xB, 0x810EE64); what sets that flag is not decoded, so the app keeps the first size', 'unverified', 'sub_810F0D8'),
+    growth: v('it grows one size (up to the third) every time it takes damage: more bubbles and a shorter move wait', 'rom-verified', 'sub_810F090: the damage counters at collision data +0x82…+0x8A summed; non-zero and size (ExtraVars) below 2 → ExtraVars+4 = 1; decision sub_810F0D8 checks it first: size + 1, attack 0xB (sub_810EE64: animation 3 for size 1, 7 for size 2, until the frame end flag, then animation size × 4)'),
+    growTicks: v([0, 11, 7], 'rom-verified', 'Puffy sprite animation 3 (8+1+1+1 frames) and 7 (4+1+1+1) before the frame with the end flag 0x80, by new size'),
     damage: v([10, 30, 80, 100, 50, 100], 'rom-verified', 'table 0x810F18C'),
   },
   StarFish: { // AI 15, table 0x810F39C
@@ -1129,9 +1132,9 @@ export const AI = {
     rise: v(40, 'rom-verified', '0xA state 0: 0x28 frames'),
     under: v([60, 60, 60, 60, 30, 30], 'rom-verified', 'table 0x810FD28'),
     speed: v(4, 'rom-verified', 'table 0x810FD38 (px per frame; rows are 24 px)'),
-    passes: v([1, 1, 1, 1, 2, 2], 'rom-verified', 'table 0x810FD50'),
+    passes: v([1, 1, 1, 1, 2, 2], 'rom-verified', 'table 0x810FD50 → var 0x67: U-turns into the next column toward MegaMan (none from his back column)'),
     after: v([60, 60, 60, 60, 30, 30], 'rom-verified', 'table 0x810FD30'),
-    column: v('MegaMan\'s column, from the top or bottom edge', 'unverified', 'chooser 0x810F9F6: the head appears at the top edge of MegaMan\'s column + 1 (his X minus Dragon\'s front direction), Z −0x24, with 4 body segments (sub_810FAA0 → sub_80C1400); how the segments and the path cover his column is not decoded, so the app keeps his column'),
+    column: v('drops in above the column behind MegaMan\'s and flies down it; at the bottom row it U-turns one column toward MegaMan and flies up (Rare versions: once more, down the next); hits once', 'rom-verified', 'chooser sub_810F9F6: (MegaMan X − front direction, game row 0); setup 0x810FE7C: X/Y speed byte_810FD38 = 4 px, var 0x75 = 0x28 ÷ 4 = 10 frames per U-turn, 0x76 = 0x80 ÷ 10 sine steps (12 px, sub_810FA64), 0x67 turns; state 8 turns at game row (0x74 ^ 1) × 3 unless 0x67 = 0 or at game column 1; state 0x10 runs 0x40 / 0x10 px more (byte_810FCC4); hit clears the region (sub_810F5D0); while blind or confused it uses sub_810FA2C instead, not modelled'),
     damage: v([80, 80, 50, 50, 100, 200], 'rom-verified', 'table 0x810FD1A'),
   },
   ScareCrow: { // AI 17, table 0x81104D4
@@ -1158,7 +1161,7 @@ export const AI = {
     throwTicks: v(11, 'rom-verified', '0xA state 4: 0x0B frames'),
     after: v(24, 'rom-verified', 'Unk_18 = 0x18'),
     target: v('the panel 3 columns ahead in its own row; once its hat has been knocked off (or while blind / confused), a random panel of MegaMan\'s area', 'rom-verified', 'sub_811170C (X + 3 × front); sub_8111726 (sub_8015C94 with byte_8111740); flag 0x69 set by sub_8111846'),
-    lineUp: v('its 4th move lines up 3 columns from MegaMan in his row', 'unverified', 'sub_8111674 → sub_8111750: picks a panel relative to MegaMan; read as his row, 3 columns away'),
+    lineUp: v('its 4th move goes to a random free panel of its back two columns outside MegaMan\'s row', 'rom-verified', 'sub_8111438: move counter 0x67 = 4 → sub_8111674: list 0xF (centre, ±1 row, ±1 column) around game panel (6,2) for alliance 1 (1,2 for alliance 0), filter byte_8111740, skipping MegaMan\'s row (sub_8111764 compares [MegaMan +0x13]); none → no move'),
     damage: v([30, 50, 80, 100, 50, 120], 'rom-verified', 'table 0x8111374'),
   },
   BombCorn: { // AI 20, table 0x8111DC0
@@ -1253,7 +1256,7 @@ export const AI = {
     hiddenTicks: v(60, 'rom-verified', '0x3C frames'),
     moves: v([5, 4, 4, 3, 3, 3], 'rom-verified', 'table 0x8115E34'),
     moveWait: v([60, 48, 36, 24, 24, 24], 'rom-verified', 'table 0x8115E2C'),
-    move: v('moves toward MegaMan: his row, and the front column on the move before a swing', 'unverified', 'picker 0x8115FCE: first valid panel among offsets from MegaMan — the diagonals (byte_8116100…40, one corner left out by a counter at +0x68), then beside him (byte_8116150…70), then all six (byte_8116180); which panels count as valid (params off_81162E4…EC) is not decoded, so the app keeps its own pick'),
+    move: v('each move: a free panel diagonal to MegaMan other than the corner it is in, else beside him, else any of those six, on either side of the field; it then faces him, and the swing hits the column it faces', 'rom-verified', 'picker 0x8115FCE: sub_8116044 (byte_8116100…40 by var 0x68), sub_811606A (byte_8116150…70), sub_8116090 (byte_8116180), panelFlagCheck_8015D80 (offsets × enemy direction, random of the valid), filter off_8116190 = 0 required / 0x0F880080 excluded for both alliances; var 0x68 from sub_8116210, facing from sub_81161B0; while blind or confused (flag 0xA000) it picks a random panel of its own area instead (sub_81160B0), not modelled'),
     raise: v(16, 'rom-verified', '0x8115F2E: Unk_12 = 0x10 with the scythe raised (anim 1)'),
     mark: v(30, 'rom-verified', 'table 0x8115E3C'),
     after: v([60, 48, 36, 24, 24, 24], 'rom-verified', 'table 0x8115E44'),
@@ -1390,12 +1393,13 @@ export const NAVI_AI = {
       [[3, 2], [1, 1], [1, 3]], [[3, 1], [1, 2], [3, 3]], [[3, 3], [1, 1], [2, 2]], [[1, 2], [2, 3], [3, 1]],
       [[3, 2], [1, 1], [2, 3]], [[1, 3], [3, 1], [2, 2]], [[1, 3], [2, 1], [3, 2]], [[3, 2], [1, 1], [2, 3]],
     ], 'rom-verified', '[ChargeMan, car, car] as (lead, game row): ChargeMan table 0x80F70D0, cars 0x80F7478; larger lead = starts further ahead'),
-    bigSpeeds: v({ out: [2.3125, 3, 3.3125, 4, 4], back: 2, rush: [8, 9, 10, 11, 11] }, 'rom-verified', 'px/frame, tables 0x80F685C, 0x80F6A38, 0x80F6B70'),
-    bigTargets: v({ out: -1, back: 4, rush: -1 }, 'rom-verified', 'game columns 0 / 5 / 0 (tables 0x80F6870, 0x80F6A4C, 0x80F6B84)'),
+    bigSpeeds: v({ out: [2.3125, 3, 3.3125, 4, 4], back: 2, rush: [8, 9, 10, 11, 11] }, 'rom-verified', 'px/frame, tables 0x80F685C (attack 9, which his decision never picks), 0x80F6A38 (0xA state 0xC), 0x80F6B70 (state 0x14)'),
+    bigTargets: v({ out: -1, back: 4, rush: -1 }, 'rom-verified', 'game columns 0 / 5 / 0 (tables 0x80F6870, 0x80F6A4C, 0x80F6B84 by alliance)'),
+    bigRushes: v(5, 'rom-verified', '0xA var 0x0D counts rushes; under 5 → state 4 (warp) again'),
     bigWhistle: v(60, 'rom-verified', 'attack var 0x18 = 0x3C (0x80F65A0)'),
     bigDamage: v([100, 150, 300, 300, 300], 'rom-verified', 'table 0x80F669C'),
     bigCars: v(3, 'rom-verified', 'loop in 0x80F73CA spawns three type3 0x87 cars behind him; their damage is not decoded, his is used'),
-    bigOrder: v('run out, whistle, back up, rush', 'unverified', 'phase order read from 0xA; the five-step loop (var 0x0D) inside it is not decoded'),
+    bigOrder: v('warp to his back column in MegaMan\'s row; first time: hitch 3 cars, forward one panel, whistle, rush; then 4 more warp-and-rush with no whistle; 30 frames; cars removed', 'rom-verified', 'sub_80F68C4 states 0–0x1C: chooser sub_80F6FEC (game column 6, MegaMan\'s row, else row ±1); state 8 spawns the cars only while var 0x0D = 0 (→ 0xC), else → 0x14; 0x10 whistle with list 7 lit 4 of every 8 frames; 0x14 rush, 0x0D + 1, < 5 → 4; 0x18 30 frames, sub_80F73FA; 0x1C (panel not passable) aborts'),
     flinchThreshold: v(40, 'rom-verified', '0x80F651C: hits under 40 take the no-flinch path; not simulated'),
   },
   SpoutMan: { // AI index 6, table 0x80F763C (BN6's AquaMan)
@@ -1608,7 +1612,9 @@ export const NAVI_AI = {
     pressDamage: v([30, 50, 80, 100, 100], 'rom-verified', 'table 0x80FFB5C'),
     pressMark: v([36, 30, 24, 18, 18], 'rom-verified', 'table 0x80FFAD4: MegaMan\'s front column lit (0x81000F6)'),
     pressWait: v([36, 30, 24, 18, 18], 'rom-verified', 'table 0x80FFAC0'),
-    pressShape: v('MegaMan\'s front column', 'unverified', 'books t3 0x6D: spawned at the top and bottom of the column (sub_81000E0 = MegaMan\'s front column), wait 0x1E frames, then slide toward each other at 1 / 1.5 / 2 / 2.5 px a frame (byte_80D20D8 by version); they have HP (off_80D228C); how they deal damage (sub_80D2222) is not decoded, so the app still hits the whole column at once'),
+    pressShape: v('two books from the top and bottom panels of the column after MegaMan\'s front one; each walks toward him, stepping a row toward him whenever he is ahead and in another row', 'rom-verified', 'sub_80FFE72: list 5 lit 4 frames of every 8 for pressMark (sub_81000F6); sub_8100106 spawns t3 0x6D at rows 1 and 3 (filter 0x10 / 0x0F880080); book: animation 0xA, 0x1E frames past 0, then animation 0xB; at each panel centre sub_80D2222 turns it toward MegaMan\'s row while he is not behind it, then forward again; gone off a standing panel or on a hit; 30 frames after the spawn JudgeMan returns to idle'),
+    bookSpeed: v([1, 1.5, 2, 2.5, 2.5], 'rom-verified', 'byte_80D20D8 by Param1 (version), px a frame'),
+    bookHp: v([8, 12, 16, 20, 20], 'rom-verified', 'byte_80D202C; MegaMan\'s shots breaking it are not modelled'),
     bookHp: v([8, 12, 16, 24, 24], 'rom-verified', 'table 0x80D25CC (type3 0x70 HP by version)'),
     bookMark: v([24, 20, 18, 16, 16], 'rom-verified', 'table 0x80FFAE8; placed at the front of his area in MegaMan\'s row (0x8100144)'),
   },
@@ -1622,7 +1628,7 @@ export const NAVI_AI = {
     changeTicks: v([19, 20, 10, 10], 'rom-verified', '0xA: animation 5 for 0x13, animation 6 + sound for 0x14, white flash 0x0A, animation 0 for 0x0A'),
     twisterSpeed: v([4, 4.5, 5, 5.5, 5.5], 'rom-verified', 'type3 0x90 speed 0x80D7248 (px per frame)'),
     twisterLegs: v([200, 48, 240], 'rom-verified', 'leg lengths 0x80D725C in px: forward 5 panels, 2 rows across, back 6 panels; directions 0x80D726C'),
-    twisterStart: v('back column, random row; turns down from the top half, up from the bottom row', 'unverified', 'start 0x810112C: a random panel of game column 1 (alliance 0) or 6 (alliance 1) through filter 0x10000 / 0x0F880080, spawned with t3 sub_80D71D6 (Param 0x20); the turning set is not decoded'),
+    twisterStart: v('a free panel of his back column; turns down from the top row, up from the middle and bottom rows (from the middle it leaves the field)', 'rom-verified', 'start 0x810112C: random panel of game column 1 / 6 through filter 0x10000 / 0x0F880080; t3 0x90 (sub_80D708C): ExtraVars = 0 on game row 1, else 3, indexing byte_80D726C (forward, down, back / forward, up, back); waits 0x0A past 0, then each leg for length ÷ speed frames from its panel; gone on a hit'),
     elementIds: v({ fire: 1, aqua: 2, elec: 3, wood: 4 }, 'rom-verified', 'element enum ELEM_HEAT 1 … ELEM_WOOD 4; ExtraVars 2 → 0xB (sets element 1, fire), 4 → 0xC (2, aqua), 1 → 0xD (4, wood), 3 → 0xE (3, elec), anything else → 0xF'),
     towerDamage: v([60, 100, 140, 240, 240], 'rom-verified', 'table 0x8100708 (0xF basic attack: type3 0x90, a tornado on sprite 0x10/0x42)'),
     towerMark: v(10, 'rom-verified', 'table 0x8100534'),
@@ -1633,7 +1639,7 @@ export const NAVI_AI = {
     fireWait: v([20, 16, 14, 12, 12], 'rom-verified', 'table 0x8100440'),
     aquaDamage: v([30, 50, 70, 120, 120], 'rom-verified', 'table 0x81006F0 (0xC aqua: type3 0x8E, sparkle 0x10/0x0F; turns its panel to ice, 0x80D6E70)'),
     aquaMark: v([16, 14, 12, 10, 10], 'rom-verified', 'table 0x810047C'),
-    aquaReach: v(3, 'unverified', 'sub_81010A0 spawns 3 ice bursts (t3 via sub_80D6EB0, Param 0x1E) on the column ahead of the panel he warps to (Unk_16 / 17, rows −1 / 0 / +1), not 3 panels in a row; the warp target (Unk_28 chooser, sub_8100A5C) is not decoded, so the app keeps its row of 3'),
+    aquaReach: v('the 3 panels of the column ahead of him, after he warps in front of MegaMan', 'rom-verified', 'sub_8100A2C: chooser sub_8100F8A = MegaMan\'s panel + 1 toward ElementMan, else a random one of the two diagonals (filter 0x10 / 0x0F880080), none → attack ends; warp 2 / 2, animation 5 for 0x13, list 4 lit 4 of every 8 frames for aquaMark, animation 7 + 3 bursts (sub_81010A0: column ahead, rows −1 / 0 / +1), 0x1E frames, elementWait, warp back to his panel'),
     woodDamage: v([30, 50, 70, 120, 120], 'rom-verified', 'table 0x81006F8 (0xD wood: type3 0x8F, his tower animation 0x12/0x13; turns its panel to grass, 0x80D7008)'),
     woodLead: v(10, 'rom-verified', 'table 0x81004C0'),
     woodGap: v([20, 16, 12, 10, 10], 'rom-verified', 'table 0x81004C4'),
