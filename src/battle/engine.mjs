@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -61,6 +61,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     enemies: [], hazards: [], effects: [], nextId: 1, turns: {},
     folder: folder.map(([name, code], i) => ({ id: i, chip: CHIP_DATA[name]?.id ?? 0, name, code })),
     draw: [], hand: [], picked: [], queue: [], busterUp: 0,
+    form: FORMS.value[navi.cross] || null, // the Cross part on the command line: element, weakness, buster bonus (sub_801086C, sub_801265A)
     navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, custom: navi.custom ?? 5, bLeft: navi.bLeft || null, body: navi.body || null,
       ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal'].map(f => [f, !!navi.flags?.has(f)])) },
   };
@@ -418,6 +419,12 @@ export function hitPlayer(s, damage, opts = {}) {
     s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); s.events.push({ type: 'barrier' }); return;
   }
   if (p.bubble > 0) { if (element === 'elec') damage *= 2; p.bubble = 0; s.events.push({ type: 'bubblePop' }); } // Bubbled: popped by the hit; Elec doubles
+  if (s.form) { // the form's element and secondary weakness (sub_801086C) in the multiplier (sub_3007218)
+    let m = 1;
+    if (element && WEAKNESS[element] === s.form.element) m++;
+    if (s.form.weak === 'sword' && opts.sword) m++; // flag 0x2000 collision types count as sword
+    damage *= m;
+  }
   const ph = s.navi?.floatShoes ? { damage, freeze: 0 } : panelHit(s, p.x, p.y, damage, element); // FlotShoe: no panel effects
   damage = ph.damage;
   if (ph.freeze && !opts.paralyze) opts = { ...opts, paralyze: ph.freeze, frozen: true }; // aqua on ice: frozen solid (0x3007460)
@@ -1949,7 +1956,7 @@ function stepPlayer(s, input) {
     const roll = busterBugRoll(s); // buster bug: a normal shot may misfire (family 0x33) or come out charged (0x16)
     if (roll === 1) { p.busterWait = busterWait(s, p); s.events.push({ type: 'misfire' }); return; }
     if (roll === 2) { hitEnemy(s, rowTarget(s, p.x, p.y), 10 * (1 + s.navi.attack + s.busterUp), { fx: 'charge' }); p.busterWait = busterWait(s, p); s.events.push({ type: 'chargeShot' }); return; }
-    hitEnemy(s, rowTarget(s, p.x, p.y), 1 + s.navi.attack + s.busterUp, { fx: 'buster' }); // Attack + 1 (sub_801265A)
+    hitEnemy(s, rowTarget(s, p.x, p.y), Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0)), { fx: 'buster' }); // Attack + 1 + the form's bonus, at most 10 (sub_801265A)
     p.busterWait = busterWait(s, p);
     return;
   }

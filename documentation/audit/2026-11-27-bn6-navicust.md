@@ -132,3 +132,16 @@ App readings: the band is clipped to the board (the window registers' exact rect
 
 ## 0.105.0 — the "second palette slot"
 OAM entries are 5 bytes: tile, x, y, size | hflip 0x40 | vflip 0x80, shape | palette offset << 4. The palette block of a frame holds consecutive 16-colour palettes; a piece draws with palette (sprite palette + offset). sprite 0x0C/0x1B: Reflect pieces +1, Shield +8 (12 palettes); 0x0C/0x20 bubble +1…+10; MegaMan (warp sequences 3 / 4) +1 = his pale palette. 58 registry sprites use non-zero offsets. Verified by decoding (Reflect / Shield / bubble complete, MegaMan's warp pale) — rom-verified.
+
+
+## 0.109.0 — MegaMan's forms
+| Table | Source | Contents |
+|---|---|---|
+| Element | byte_80108B8 (sub_801086C) | by TF: 1 fire, 2 elec, 5 fire, 6 aqua, 7 wood (Beast Crosses the same) |
+| Secondary weakness | byte_80108D1 | 3 break 0x10, 4 wind 0x20, 8 sword 0x80, 9 / 10 cursor 0x40 (Beast Crosses the same) |
+| Buster bonus | byte_80126A4 (sub_801265A) | +1 for 1 and 0xD |
+| Abilities | off_800FFE0 × 6 (sub_800FEEC) | A power attack, B button, B power attack, B+Left, Beast A: e.g. HeatCross B 6; ElecCross A 0xD, B 0xB; DustCross B button 0x2B, B 0x28, B+Left 0x2A; Beasts A 5 (Slash 0x11, Ground 0x18), B button 4 (Gregar side) / 3 (Falzar side) |
+| Charge shot inits | off_80117D4 | 6 Heat: fam 0x27 sub 1 params 0x23C, 30 + 20n, fire; 0xB Elec: 0x3E params 0x10F00, 40 + 20n, elec; 0xC Spout: 0x25 sub 2 params 0xD, 20 + 10n, aqua; 0xF Tengu: 0x3F sub 1, 40 + 20n, wind; 0x12 Slash: 0x41 sub 0x10, 60 + 20n, sword; 0x14 Erase: 0x45, 40 + 20n; 0x16 Tomahawk: 0x4A, 40 + 20n; 0x19 Ground: 0x4D params 0x1800, 10 + 10n, break; 0x27 Charge: 0x56, 30 + 20n, fire; 0x28 Dust: 0x57, 50 + 10n, break (n = min(5, sub_801265A)) |
+| Charge times | powerAttackChargeTimes_8020404 | per B power attack × Charge 0–4 (e.g. 6: 70 60 50 45 40; 0xC: 60 50 40 30 20) |
+| Hold-to-charge | sub_8013236 | by form and chip icon / flags (Elec: icon none with flag 2; Slash: sword icon or chips 0x4C–0x4F; Tomahawk: wood; Spout: aqua; …) — to be decoded in full |
+| Sprite | sub_800FC9E, byte_800FCBC | category 0: Crosses index 0 (MegaMan, plus attachments sub_8011268 / sub_80C44A8), Beasts 1–0xC |

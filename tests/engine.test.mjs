@@ -609,3 +609,14 @@ test('damage multiplier adds its parts (sub_3007218): elec on a bubbled aqua ene
   hitEnemyForTest(s, e, 10, { element: 'elec' });
   assert.equal(1000 - e.hp, 30);
 });
+
+test('Cross forms from the ROM: HeatCross is fire (aqua hits double) with buster +1; TenguCross takes double from sword hits', async () => {
+  const { hitPlayer } = await import('../src/battle/engine.mjs');
+  const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'HeatCross' } });
+  assert.equal(s.form.element, 'fire'); assert.equal(s.form.bonus, 1);
+  s.player.hp = 500; hitPlayer(s, 10, { element: 'aqua' }); assert.equal(s.player.hp, 480);
+  const t = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'TenguCross' } });
+  t.player.hp = 500; hitPlayer(t, 10, { sword: true }); assert.equal(t.player.hp, 480);
+  const n = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1) });
+  n.player.hp = 500; hitPlayer(n, 10, { element: 'aqua' }); assert.equal(n.player.hp, 490);
+});
