@@ -2078,6 +2078,9 @@ function stepPlayer(s, input) {
   }
   const pressedA = input.a && !p.prevA, releasedA = !input.a && p.prevA;
   p.prevA = !!input.a;
+  // Letting go of the buster while moving, sliding, flinching or acting drops the charge (sub_8012EBC clears
+  // PwrAtkState / PwrAtkCurChargeTime the first frame the button isn't held); only idle MegaMan fires it.
+  if (releasedA && p.state !== 'idle' && p.state !== 'appear') { p.holdT = 0; p.charge = 0; }
 
   if (p.trapped > 0) { // CircusMan's tent: mash buttons to get out sooner
     const keys = (input.a ? 'a' : '') + (input.b ? 'b' : '') + (input.dir || '');

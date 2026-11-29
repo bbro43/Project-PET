@@ -912,3 +912,14 @@ test('BN5 panels: sea holds 0x14 frames (not ToadSoul), magnet pushes on (not Ma
   s = mk(null, 'normal'); s.panels[1][1].type = 'sea'; s.queue = [{ name: 'AquaNdl1', code: '*' }];
   const d = CHIP_DATA.AquaNdl1; if (d && d.icon === 'aqua') { step(s, { b: true }); assert.equal(s.panels[1][1].type, 'normal'); }
 });
+
+test('Releasing the buster mid-move drops the charge (no stuck charge aura)', () => {
+  const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1) }); confirmCustom(s);
+  s.player.invuln = 1e9; for (const e of s.enemies) e.think = 1e9;
+  for (let i = 0; i < 120; i++) step(s, { a: true });
+  assert.ok(s.player.charge > 0);
+  step(s, { a: true, dir: 'up' }); assert.equal(s.player.state, 'vanish');
+  step(s, {}); // let go while moving
+  for (let i = 0; i < 20; i++) step(s, {});
+  assert.equal(s.player.charge, 0); assert.equal(s.player.holdT, 0); assert.equal(s.player.state, 'idle');
+});
