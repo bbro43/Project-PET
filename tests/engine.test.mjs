@@ -633,3 +633,13 @@ for (const [form, kind, dmg] of [['HeatCross', 'flame', 30 + 20 * 2], ['ElecCros
     assert.equal(1000 - e.hp, dmg + (form === 'HeatCross' ? 2 : 1), form + ' (plus the buster shot from the first press)');
   });
 }
+
+for (const [form, dmg] of [['SlashCross', 60 + 20], ['EraseCross', 40 + 20], ['TomahawkCross', 40 + 20]]) {
+  test(`${form} charge shot from the ROM`, () => {
+    const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: form } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; s.player.y = e.y; s.player.x = 2; e.x = 3; s.player.invuln = 1e9;
+    for (let i = 0; i < s.chargeTime + 2; i++) step(s, { a: true });
+    for (let i = 0; i < 100; i++) step(s, {});
+    assert.equal(1000 - e.hp, dmg + 1, form);
+  });
+}

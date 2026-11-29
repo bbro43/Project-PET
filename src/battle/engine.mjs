@@ -582,6 +582,9 @@ function useChip(s, chip) {
   }
   else if (def.kind === 'colforce') s.hazards.push({ kind: 'colforce', owner: 'player', col: 5, next: s.tick, damage, element }); // t4 0x80: app column 5 = ROM 6
   else if (def.kind === 'drill') s.hazards.push({ kind: 'drill', owner: 'player', start: s.tick, lead: def.lead, every: def.every, span: data.params?.[1] || 24, damage, element }); // sub_80ED374
+  else if (def.kind === 'formwave') s.hazards.push({ kind: 'formwave', owner: 'player', at: s.tick + def.at, fx: p.x + 1, y: p.y, region: def.region, speed: def.speed / 40, life: def.life, damage, element }); // SlashCross: t3 0x96
+  else if (def.kind === 'formbeam') s.hazards.push({ kind: 'formbeam', owner: 'player', at: s.tick + def.at, until: s.tick + def.life, cells: Array.from({ length: def.reach }, (_, k) => p.x + 1 + k).filter(x => x <= 5), y: p.y, hit: [], damage, element }); // EraseCross: t3 0x9D → t3 0x8B
+  else if (def.kind === 'formarea') s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at, x: p.x + 1, y: p.y, region: def.region, sword: def.sword, damage, element: def.element || element });
   else if (def.kind === 'windrack') s.hazards.push({ kind: 'windrack', owner: 'player', at: s.tick + def.hit, damage, element });
   else if (def.kind === 'elemsword') s.hazards.push({ kind: 'elemsword', owner: 'player', at: s.tick + 9, when: def.when, damage, element });
   else if (def.kind === 'sonic') s.hazards.push({ kind: 'widewave', owner: 'player', fx: p.x + 1, x: p.x + 1, y: p.y, speed: 8 / 40, damage, element, start: s.tick + 9, hit: [], sprite: 'swordwavefx', stop: !def.pierce }); // sub_80EF9A2 → t3 0x58
@@ -2592,6 +2595,25 @@ function stepHazards(s) {
       if (k >= 0 && k <= h.span && k % h.every === 0) for (const dx of [1, 2]) { const e = at(s, p.x + dx, p.y); if (e && e.owner !== 'player') { hitEnemy(s, e, h.damage, { element: h.element, chip: true }); s.effects.push({ kind: 'shake', t: 0, life: 0xC }); } }
       if (k === h.span + 10 && p.state === 'chip') p.drillAway = s.tick;
       return k < h.span + 20;
+    }
+    if (h.kind === 'formwave') { // t3 0x96 record 0x10: its region rides forward at 8 px a frame and is gone at the next panel centre; one hit
+      if (s.tick < h.at) return true;
+      const k = s.tick - h.at, x = Math.round(h.fx + k * h.speed);
+      if (k > h.life || x > 5) return false;
+      const foes = REGIONS[h.region].map(([dx, dy]) => at(s, x + dx, h.y + dy)).filter(e => e && e.owner !== 'player' && e.hp > 0);
+      if (foes.length) { for (const e of new Set(foes)) hitEnemy(s, e, h.damage, { element: h.element, chip: true }); return false; } // the region clears on a hit
+      return true;
+    }
+    if (h.kind === 'formbeam') { // t3 0x8B on each panel ahead: each hits once while the beam lasts
+      if (s.tick < h.at) return true;
+      for (const x of h.cells) { if (h.hit.includes(x)) continue; const e = at(s, x, h.y); if (e && e.owner !== 'player' && e.hp > 0) { h.hit.push(x); hitEnemy(s, e, h.damage, { element: h.element, chip: true }); } }
+      return s.tick < h.until;
+    }
+    if (h.kind === 'formarea') { // a one-frame collision region (object_spawnCollisionRegion)
+      if (s.tick < h.at) return true;
+      const foes = REGIONS[h.region].map(([dx, dy]) => at(s, h.x + dx, h.y + dy)).filter(e => e && e.owner !== 'player' && e.hp > 0);
+      for (const e of new Set(foes)) hitEnemy(s, e, h.damage, { element: h.element, chip: true, sword: h.sword });
+      return false;
     }
     if (h.kind === 'windrack') { // sub_80EE1AC at counter 0xC
       if (s.tick < h.at) return true;

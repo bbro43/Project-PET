@@ -152,3 +152,9 @@ OAM entries are 5 bytes: tile, x, y, size | hflip 0x40 | vflip 0x80, shape | pal
 | TenguCross shot | family 0x3F (sub_80EE1AC) | sub 1 only picks arm entry 0x33; region 0x1205FF04 at counter 0xC |
 | SlashCross shot (next) | family 0x41 (sub_80EE34A / sub_80EE406), t3 0x96 record 0x10 of byte_80D7F4C | region 4, sprite 0x10/0x3B, X speed 8 px, Param4 1 (gone at the next panel centre), spawned 4 frames in (0x15 → 0x11) |
 | EraseCross shot (next) | family 0x45 (sub_80EE7EC), t3 0x9D eraseBeamObject | sprite 0x10/0x4C; after its first animation, sub_80D69E2 regions on up to 5 panels ahead; Timer 0x46; attack 0x46 frames |
+| SlashCross shot (done 0.111.0) | as above | region 4 wave, 1 hit, lock 0x15 + 1 |
+| EraseCross shot (done 0.111.0) | t3 0x9D → t3 0x8B (byte_80D6914 record 1: type 0xB, hit modifier 3) | regions from 3 frames (sprite 0x10/0x4C animation 0 = 3 + 3) to 0x46; each cleared after its hit |
+| TomahawkCross shot (done 0.111.0) | family 0x4A sub_80EEC90 / sub_80EECCC | animation 0x12 for 15 frames, 0x13; at 0x15 → 0xC (9 frames) object_spawnCollisionRegion(element 4, 0x705FF11, 1 frame) + effect 0x33; 5 frames after |
+| ChargeCross shot (next) | family 0x56 sub_80EFA74 / sub_80EFB0C | animation 0x14 for 9 frames; X speed 0xC0000 for 0x780000 ÷ speed + 1 = 11 frames, Y +1, invulnerable 0xFFFF, body hit t3 0xAF (sub_80DB666); on a hit the speed halves; stops on a hole or the edge; back to his panel, 8 frames |
+| DustCross shot (next) | family 0x57 sub_80EFC38 | animation 0xE; at frame 1 t3 0xB0 (sub_80DB800) on the panel ahead; 5 frames, then 0x1E |
+| GroundCross shot (next) | family 0x4D sub_80EF004 … | animation 0x16, 0x1E frames; leap (battle_beastJumpLockOn_8026554) to the nearest enemy in his row (else the closest panel of their area); drill sub_80D2B8E for params[1] + 10 frames; back |
