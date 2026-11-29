@@ -1022,7 +1022,12 @@ export const SWORD_WAVE = v([[1, 8], [4, 8], [2, 8], [4, 8], [2, 8], [0x11, 8], 
 // one becomes the sword wave (sub_8011CB4: family 0x41 with the chip's sub, 0x11 for family 0x40; VarSwrd / NeoVari keep
 // their own attack with the charged flag). The other forms' charged chips (ElecCross icon none, SpoutCross aqua, TomahawkCross
 // wood, GroundCross break, ChargeCross fire, Beasts icon none) are read but not simulated yet.
-export const CHIP_CHARGE = v({ 0x11: 60 }, 'rom-verified', 'A power attack 0x11 charge time 60 at every Charge level');
+export const CHIP_CHARGE = v({ 0x11: 60, 0x18: 60 }, 'rom-verified', 'A power attacks 0x11 / 0x18: charge time 60 at every Charge level');
+// GroundCross / GroundBeast charged break chip (A power attack 0x18 → sub_8012CB2): rocks t3 0x1D on the panels of the first three
+// enemies (viruses, then Navis; with fewer, the last one is repeated, then repeats are moved to a random unreserved panel of their
+// area, sub_8012D70 / sub_8012DB8); each falls from Z 0x68 accelerating 0x2000 a frame, hits from frame 35 (Z < 0x1E) until it
+// lands at frame 42, once; damage 30 + 20 × min(5, buster level), break; then the chip is used as usual.
+export const GROUND_ROCKS = v({ count: 3, on: 35, land: 42, base: 30, step: 20 }, 'rom-verified', 'sub_8012CB2, t3 0x1D (sub_80C7D98 / sub_80C7E6C)');
 
 // Damage multiplier (sub_3007218 in IWRAM, ROM copy at 0x1D7932): 1 + primary weakness + secondary weakness + frozen-and-break
 // + elec on a bubble — the parts add, so a double weakness is ×3. Primary table byte_3007444 [defender][attacker]

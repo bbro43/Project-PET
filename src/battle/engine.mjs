@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, GROUND_ROCKS, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -515,10 +515,22 @@ function fireShot(s, def, damage, element, paralyze) {
   }
   hitEnemy(s, target, damage, { push: def.push, element, fx: def.fx, paralyze, chip: true });
 }
+function groundRocks(s) { // sub_8012CB2
+  const R = GROUND_ROCKS.value, foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
+  if (!foes.length) return;
+  const spots = foes.slice(0, 3).map(e => [e.x, e.y]); while (spots.length < 3) spots.push(spots[spots.length - 1]);
+  for (const [i, j] of [[0, 1], [0, 2], [1, 2]]) if (spots[i][0] === spots[j][0] && spots[i][1] === spots[j][1]) { // sub_8012D8C: a random unreserved panel of their area instead
+    const free = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (sideAt(s, x, y) === 'e' && !at(s, x, y) && !(x === spots[i][0] && y === spots[i][1])) free.push([x, y]);
+    if (free.length) spots[j] = free[Math.floor(rng(s) * free.length)];
+  }
+  const n = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0)));
+  for (const [x, y] of spots) s.hazards.push({ kind: 'xrock', owner: 'player', x, y, start: s.tick, damage: R.base + R.step * n });
+}
 function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
   const d = CHIP_DATA[chip.name]; if (!d || !s.form || !CHIP_CHARGE.value[s.form.a]) return false;
   const ok = (d.flags & 2) && !(d.flags & 1);
   if (s.form.a === 0x11) return !!ok && (d.icon === 'sword' || (d.id >= 0x4C && d.id <= 0x4F)); // SlashCross / SlashBeast
+  if (s.form.a === 0x18) return !!ok && d.icon === 'break'; // GroundCross / GroundBeast
   return false;
 }
 function useChip(s, chip) {
@@ -1985,12 +1997,18 @@ function stepPlayer(s, input) {
   if (p.chipHold != null) { // holding the chip button on a chargeable chip (sub_801336C / sub_8013236)
     if (input.bHeld) { p.chipHold++; return; }
     const chip = s.queue.shift(), full = p.chipHold >= CHIP_CHARGE.value[s.form.a]; p.chipHold = null;
+    if (chip && full && s.form.a === 0x18) groundRocks(s);
     if (chip) useChip(s, full ? { ...chip, charged: true } : chip);
     return;
   }
   if (input.b && s.queue.length && !(p.chipLockout > 0)) { // sub_800A772: no chip while ChipLockoutTimer runs
     if (input.bHeld && chipChargeable(s, s.queue[0])) { p.chipHold = 0; return; }
     useChip(s, s.queue.shift()); return;
+  }
+  if (pressedA && s.form?.bButton === 0x2B && p.junk > 0) { // DustCross B button (sub_8011F8C): the last junk taken in, thrown down the row
+    p.junk--; p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster'); p.busterWait = 5;
+    s.hazards.push({ kind: 'junkshot', owner: 'player', fx: p.x + 1, y: p.y, speed: 10 / 40, damage: 200 }); // family 0x11 sub 2 → t3 0xB record 6
+    return;
   }
   if (pressedA) {
     p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
@@ -2008,6 +2026,12 @@ function stepPlayer(s, input) {
     for (const y of [0, 1, 2]) s.hazards.push({ kind: 'windgust', owner: 'player', fx: 5, y, dir: -1, hit: [] }); // gusts from the enemy back column toward MegaMan, mode 1 (Fan)
     p.state = 'chip'; p.stateT = 0; p.chip = { name: '#TenguWind', lock: 8, charge: true, lockoutAfter: 0x28 }; // 8 frames, then the 0x28 chip lockout (Unk_05)
     p.holdT = 0; p.charge = 0; setAnim(p, 'idle'); s.events.push({ type: 'bLeft', ability: 'TenguCross' });
+    return;
+  }
+  if (s.form && input.a && leftNow && s.form.bLeft === 0x2A && !(p.chipLockout > 0)) { // DustCross / DustBeast vacuum (power attack 0x2A → family 0x58)
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#DustVacuum', lock: 10 + 12, charge: true, lockoutAfter: 0x28 }; setAnim(p, 'idle');
+    s.hazards.push({ kind: 'vacuum', owner: 'player', at: s.tick + 10 });
+    p.holdT = 0; p.charge = 0; s.events.push({ type: 'bLeft', ability: 'DustCross' });
     return;
   }
   if (!s.form && s.navi.bLeft && input.a && leftNow && !(p.bLeftCool > 0)) { // a form replaces the B+Left program (sub_800FEEC: the form's byte 4)
@@ -2660,6 +2684,26 @@ function stepHazards(s) {
         const e = at(s, p.x + 1, p.y); if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, h.damage, { element: h.element, chip: true }); s.effects.push({ kind: 'shake', t: 0, life: 12 }); }
       }
       return s.tick < h.back;
+    }
+    if (h.kind === 'vacuum') { // family 0x58 (sub_80EFD74): every field object in BattleState +0xA0 (not NameID 0xDA) is taken in, 8 at most
+      if (s.tick < h.at) return true;
+      const room = 8 - (p.junk || 0), junk = s.enemies.filter(o => o.kind === 'coil' && o.hp > 0 && o.family !== 'ColArmy').slice(0, room);
+      for (const o of junk) o.hp = 0;
+      p.junk = (p.junk || 0) + junk.length; s.events.push({ type: 'vacuum', taken: junk.length });
+      return false;
+    }
+    if (h.kind === 'junkshot') { // t3 0xB record 6: 10 px a frame, collision type 6, break; hits the first enemy in the row
+      h.fx += h.speed; const x = Math.round(h.fx);
+      if (x > 5) return false;
+      const e = at(s, x, h.y);
+      if (e && e.owner !== 'player' && e.hp > 0 && e.kind !== 'coil') { hitEnemy(s, e, h.damage, { chip: true, secondary: 'break' }); return false; }
+      return true;
+    }
+    if (h.kind === 'xrock') { // t3 0x1D: falls from Z 0x68, hits on its panel from frame 35 until it lands at 42, once
+      const k = s.tick - h.start, R = GROUND_ROCKS.value;
+      if (k >= R.on && !h.done) { const e = at(s, h.x, h.y); if (e && e.owner !== 'player' && e.hp > 0) { h.done = true; hitEnemy(s, e, h.damage, { chip: true, secondary: 'break' }); } }
+      if (k >= R.land) { s.effects.push({ kind: 'puff', x: h.x, y: h.y, t: 0 }); return false; }
+      return true;
     }
     if (h.kind === 'formwave') { // t3 0x96 record 0x10: its region rides forward at 8 px a frame and is gone at the next panel centre; one hit
       if (s.tick < h.at) return true;

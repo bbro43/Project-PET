@@ -680,3 +680,32 @@ test('SlashCross: holding the chip button 60 frames turns a sword chip into a sw
   t.queue = [{ name: 'Sword', code: '*' }]; step(t, { b: true, bHeld: true }); step(t, {});
   assert.equal(t.player.state, 'chip', 'a quick press uses the chip as usual');
 });
+
+test('GroundCross: a charged break chip drops three rocks on the enemies (30 + 20n each), then the chip is used', () => {
+  const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'GroundCross' } }); confirmCustom(s);
+  const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; s.player.invuln = 1e9;
+  s.queue = [{ name: 'IronShl1', code: '*' }];
+  step(s, { b: true, bHeld: true });
+  for (let i = 0; i < 61; i++) step(s, { bHeld: true });
+  step(s, {});
+  const rocks = s.hazards.filter(h => h.kind === 'xrock');
+  assert.equal(rocks.length, 3);
+  assert.deepEqual([rocks[0].x, rocks[0].y], [e.x, e.y]);
+  assert.ok(!(rocks[1].x === e.x && rocks[1].y === e.y), 'repeats moved to another panel');
+  const hp = e.hp; for (let i = 0; i < 45; i++) step(s, {});
+  assert.ok(hp - e.hp >= 50, 'the rock on its panel hit');
+});
+
+test('DustCross: B+Left takes in field objects, the buster then throws them for 200 each', () => {
+  const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'DustCross' } }); confirmCustom(s);
+  const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; s.player.y = e.y; s.player.invuln = 1e9;
+  s.player.y = (e.y + 1) % 3; s.queue = [{ name: 'RockCube', code: '*' }]; step(s, { b: true }); for (let i = 0; i < 400 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+  assert.ok(s.enemies.some(o => o.kind === 'coil' && o.hp > 0), 'a cube on the field');
+  s.player.y = e.y; if (s.phase === 'custom') confirmCustom(s); s.custom = 0;
+  for (let i = 0; i < 30; i++) step(s, { a: true });
+  step(s, { a: true, dir: 'left' });
+  for (let i = 0; i < 40; i++) step(s, {});
+  assert.equal(s.player.junk, 1);
+  step(s, { a: true }); for (let i = 0; i < 30; i++) step(s, {});
+  assert.equal(1000 - e.hp, 200 + 1, 'the junk (and the buster from the first press of the B+Left hold)');
+});

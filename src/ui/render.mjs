@@ -361,6 +361,12 @@ export function render(g, s, bank) {
       const [ax, ay] = anchor(h.fx, h.y);
       sprite(g, bank, 'groundman', h.flying ? 'clonefly' : 'clone', s.tick - h.start, ax, ay, '#f90', 0, true);
     }
+    if (h.kind === 'xrock') { // GroundCross rock (t3 0x1D, sprite 0x10/0x05): falls from Z 0x68, 0x2000 a frame faster each frame
+      const k = s.tick - h.start, z = Math.max(0, 0x68 - 0.125 * k * (k + 1) / 2), [ax, ay] = anchor(h.x, h.y);
+      g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(ax, ay - 2, 10, 3, 0, 0, 7); g.fill();
+      if (rock) { const f = frameAt(rock.fall, k); g.drawImage(f.image, Math.round(ax - f.originX), Math.round(ay - 8 - z - f.originY)); }
+      else { g.fillStyle = '#987'; g.beginPath(); g.arc(ax, ay - 8 - z, 8, 0, 7); g.fill(); }
+    }
     if (h.kind === 'rock') {
       const fall = h.lit ?? h.start, [ax, ay] = anchor(h.x, h.y);
       if (s.tick < fall) { if (!((s.tick - h.start) & 4)) { g.fillStyle = 'rgba(255,240,80,.8)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } continue; } // t3 0x80: lit Param1 frames
