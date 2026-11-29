@@ -10,3 +10,4 @@ Continue Project PET from the existing bbro43/Project-PET repository. Read every
 - Status and coverage: documentation/STATUS.md.
 - Reference: the public dism-exe/bn6f disassembly matches our Falzar ROM (SHA-1 0676ecd4…) and is the best source for table locations and AI code. Use it to locate data, then read values from the ROM. Don't copy its data files into this repo.
 - data/bn6-viruses.mjs is generated: `python3 tools/extract_bn6_viruses.py <BN6 ROM> > data/bn6-viruses.mjs`.
+- Content priority (owner rule, 28 Nov 2026): for Double Souls, boss Navis, chips, viruses and the like, pull from the newest game first (BN6, then BN5, then BN4) and add only items a newer game doesn't already have. A BN6 chip is not pulled again from BN5 or BN4.

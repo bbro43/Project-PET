@@ -91,8 +91,8 @@ async function loadBank() {
 // The main screen shows MegaMan in the form his Navi Customizer makes, and its name.
 function showForm() {
   const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null;
-  preview($('#navi-preview').getContext('2d'), bank, $('#navi').value, f?.tf ?? 0);
-  $('#navi-form').textContent = st.formError ? 'Form: ERROR (this program cannot be executed)' : `Form: ${f ? f.name.replace(/(Cross|Beast)$/, ' $1') : 'Normal'}`;
+  preview($('#navi-preview').getContext('2d'), bank, $('#navi').value, f);
+  $('#navi-form').textContent = st.formError ? 'Form: ERROR (this program cannot be executed)' : `Form: ${f ? f.name.replace(/(Cross|Beast|Soul)$/, ' $1') : 'Normal'}`;
 }
 
 $('#sprite-source').addEventListener('change', () => { prefs.source = $('#sprite-source').value; savePrefs(); loadBank(); });

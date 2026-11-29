@@ -3,7 +3,7 @@
 // INFORMATION: the game's descriptions. List: Up/Down pick, A take, Left to the board. Compression code: hold Right and press the
 // program's 10 buttons (A/B/L/R, byte_813B522, sub_8136804 → sub_813C334); entering it again uncompresses. Holding a part: D-pad move, L/R turn, A place, B put back.
 // Board: A on a part → Move / Remove; Right (at the edge) or B back to the list. Start: RUN (checks, saves).
-import { PROGRAMS, CROSSES, BEASTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
+import { SOULS, PROGRAMS, CROSSES, BEASTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
 const STORE = 'pet.navicust.v1';
 export function loadNaviCust() {
@@ -19,6 +19,7 @@ export const LEFT_OUT = new Set(['Rush', 'Beat', 'Tango', 'Collect', 'Millions',
 const ALL = [
   ...PROGRAMS.filter(p => !LEFT_OUT.has(p.name)).flatMap(p => p.variants.map(v => ({ id: p.id, variant: v.variant, color: v.color, name: p.name, plus: p.plus }))),
   ...CROSSES.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true })),
+  ...SOULS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true })),
   ...BEASTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, plus: true })),
   ...REGUPS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true })),
 ];

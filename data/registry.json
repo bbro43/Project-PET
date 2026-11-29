@@ -10213,6 +10213,2211 @@
      "note": "sub_80ECD44: r4 = 0x116"
     }
    }
+  },
+  "soulprotosoul": {
+   "label": "MegaMan ProtoSoul (BN5 sprite 0/0x1, TF 1)",
+   "sources": {
+    "bn5tp": {
+     "offset": "1CF974",
+     "compression": "none",
+     "bytes": 26492,
+     "sha256": "7c720efb02bb1b6371a8dd69a0e68b5eac1a5943707e2c701f534ce92cbdad21",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "1CF974",
+     "compression": "none",
+     "bytes": 26492,
+     "sha256": "7c720efb02bb1b6371a8dd69a0e68b5eac1a5943707e2c701f534ce92cbdad21",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulgyrosoul": {
+   "label": "MegaMan GyroSoul (BN5 sprite 0/0x2, TF 2)",
+   "sources": {
+    "bn5tp": {
+     "offset": "1D60F0",
+     "compression": "none",
+     "bytes": 27772,
+     "sha256": "fd582cd7e0f3a57f70542f2fd4371337bb4271cfdde3fea4aaeeef2642c35b75",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "1D60F0",
+     "compression": "none",
+     "bytes": 27772,
+     "sha256": "fd582cd7e0f3a57f70542f2fd4371337bb4271cfdde3fea4aaeeef2642c35b75",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulsearchsoul": {
+   "label": "MegaMan SearchSoul (BN5 sprite 0/0x3, TF 3)",
+   "sources": {
+    "bn5tp": {
+     "offset": "1DCD6C",
+     "compression": "none",
+     "bytes": 30948,
+     "sha256": "92482a66ac73296e36ef7761977f4614d395aa7b85b024e1a2d4e907f5cc61bc",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "1DCD6C",
+     "compression": "none",
+     "bytes": 30948,
+     "sha256": "92482a66ac73296e36ef7761977f4614d395aa7b85b024e1a2d4e907f5cc61bc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulnapalmsoul": {
+   "label": "MegaMan NapalmSoul (BN5 sprite 0/0x4, TF 4)",
+   "sources": {
+    "bn5tp": {
+     "offset": "1E4650",
+     "compression": "none",
+     "bytes": 36324,
+     "sha256": "91f8098ae79cfae00d5190d708ce739d687aa4b4775fea8fb1b19c7574f26c96",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "1E4650",
+     "compression": "none",
+     "bytes": 36324,
+     "sha256": "91f8098ae79cfae00d5190d708ce739d687aa4b4775fea8fb1b19c7574f26c96",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulmagnetsoul": {
+   "label": "MegaMan MagnetSoul (BN5 sprite 0/0x5, TF 5)",
+   "sources": {
+    "bn5tp": {
+     "offset": "1ED434",
+     "compression": "none",
+     "bytes": 28424,
+     "sha256": "7378acd3fefae2500b0c3cc4723d743fa31ce54775b0dfa20ed56184b192f32d",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "1ED434",
+     "compression": "none",
+     "bytes": 28424,
+     "sha256": "7378acd3fefae2500b0c3cc4723d743fa31ce54775b0dfa20ed56184b192f32d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulmeddysoul": {
+   "label": "MegaMan MeddySoul (BN5 sprite 0/0x6, TF 6)",
+   "sources": {
+    "bn5tp": {
+     "offset": "1F433C",
+     "compression": "none",
+     "bytes": 25160,
+     "sha256": "93e8c6e73252def93dc7a0f32381ad72fa96cae29e87f0069cbda800da7ce225",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "1F433C",
+     "compression": "none",
+     "bytes": 25160,
+     "sha256": "93e8c6e73252def93dc7a0f32381ad72fa96cae29e87f0069cbda800da7ce225",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulcolonelsoul": {
+   "label": "MegaMan ColonelSoul (BN5 sprite 0/0x7, TF 7)",
+   "sources": {
+    "bn5tp": {
+     "offset": "1FA584",
+     "compression": "none",
+     "bytes": 25720,
+     "sha256": "352bfef393a6fdae28be233970ac0dc6ab3c84c42cb611090cd89ea0752436b8",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "1FA584",
+     "compression": "none",
+     "bytes": 25720,
+     "sha256": "352bfef393a6fdae28be233970ac0dc6ab3c84c42cb611090cd89ea0752436b8",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulshadowsoul": {
+   "label": "MegaMan ShadowSoul (BN5 sprite 0/0x8, TF 8)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2009FC",
+     "compression": "none",
+     "bytes": 26024,
+     "sha256": "24aa32b0f32dcdf972e06ec4d3afa7b689a40f1a96c7cb2119440584af4c08ac",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2009FC",
+     "compression": "none",
+     "bytes": 26024,
+     "sha256": "24aa32b0f32dcdf972e06ec4d3afa7b689a40f1a96c7cb2119440584af4c08ac",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulnumbersoul": {
+   "label": "MegaMan NumberSoul (BN5 sprite 0/0x9, TF 9)",
+   "sources": {
+    "bn5tp": {
+     "offset": "206FA4",
+     "compression": "none",
+     "bytes": 24440,
+     "sha256": "63dd47aad1d42d011fe93ab0ba58e725f472ea08078fa49059d3ba8f03007d88",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "206FA4",
+     "compression": "none",
+     "bytes": 24440,
+     "sha256": "63dd47aad1d42d011fe93ab0ba58e725f472ea08078fa49059d3ba8f03007d88",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soultomahawksoul": {
+   "label": "MegaMan TomahawkSoul (BN5 sprite 0/0xA, TF 10)",
+   "sources": {
+    "bn5tp": {
+     "offset": "20CF1C",
+     "compression": "none",
+     "bytes": 33872,
+     "sha256": "6a6f26c1be7d85471c37c1ca296bcd39bcd4fb2e3bc0ae83993119b2fd109e08",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "20CF1C",
+     "compression": "none",
+     "bytes": 33872,
+     "sha256": "6a6f26c1be7d85471c37c1ca296bcd39bcd4fb2e3bc0ae83993119b2fd109e08",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulknightsoul": {
+   "label": "MegaMan KnightSoul (BN5 sprite 0/0xB, TF 11)",
+   "sources": {
+    "bn5tp": {
+     "offset": "21536C",
+     "compression": "none",
+     "bytes": 29500,
+     "sha256": "3a4a0039f9823cb491d6f5e86977ff176d0f2591b899c2e16c0097b244d0334e",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "21536C",
+     "compression": "none",
+     "bytes": 29500,
+     "sha256": "3a4a0039f9823cb491d6f5e86977ff176d0f2591b899c2e16c0097b244d0334e",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soultoadsoul": {
+   "label": "MegaMan ToadSoul (BN5 sprite 0/0xC, TF 12)",
+   "sources": {
+    "bn5tp": {
+     "offset": "21C6A8",
+     "compression": "none",
+     "bytes": 24832,
+     "sha256": "5d58e249b8809f347484bc15f4987e0facdc7e16f3bab41b791a992617865fdb",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "21C6A8",
+     "compression": "none",
+     "bytes": 24832,
+     "sha256": "5d58e249b8809f347484bc15f4987e0facdc7e16f3bab41b791a992617865fdb",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulrollsoul": {
+   "label": "MegaMan RollSoul (BN4 sprite 0/0x1, TF 1)",
+   "sources": {
+    "bn4rs": {
+     "offset": "21CB68",
+     "compression": "none",
+     "bytes": 42328,
+     "sha256": "fa66d3e27bad5cd237907576e417b6b84ca86fc83b0975c94842179406cc272e",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "21CB68",
+     "compression": "none",
+     "bytes": 42328,
+     "sha256": "fa66d3e27bad5cd237907576e417b6b84ca86fc83b0975c94842179406cc272e",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulgutssoul": {
+   "label": "MegaMan GutsSoul (BN4 sprite 0/0x2, TF 2)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2270C0",
+     "compression": "none",
+     "bytes": 38652,
+     "sha256": "05667677b713a4e7c987e4f773f309b644074fdb7fe7fe411d6394f98e4a9fe0",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2270C0",
+     "compression": "none",
+     "bytes": 38652,
+     "sha256": "05667677b713a4e7c987e4f773f309b644074fdb7fe7fe411d6394f98e4a9fe0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulwindsoul": {
+   "label": "MegaMan WindSoul (BN4 sprite 0/0x3, TF 3)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2307BC",
+     "compression": "none",
+     "bytes": 33116,
+     "sha256": "0f3006dcd50136b35447cc87c0913e06608e82c906d1807eb696e78457dea733",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2307BC",
+     "compression": "none",
+     "bytes": 33116,
+     "sha256": "0f3006dcd50136b35447cc87c0913e06608e82c906d1807eb696e78457dea733",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulfiresoul": {
+   "label": "MegaMan FireSoul (BN4 sprite 0/0x5, TF 5)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2422A4",
+     "compression": "none",
+     "bytes": 35908,
+     "sha256": "007dbdc23996b7f4a30f3c7ac7446217471741961204313010f5387ccf23fa30",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2422A4",
+     "compression": "none",
+     "bytes": 35908,
+     "sha256": "007dbdc23996b7f4a30f3c7ac7446217471741961204313010f5387ccf23fa30",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulthundersoul": {
+   "label": "MegaMan ThunderSoul (BN4 sprite 0/0x6, TF 6)",
+   "sources": {
+    "bn4rs": {
+     "offset": "24AEE8",
+     "compression": "none",
+     "bytes": 35848,
+     "sha256": "878995fd9d29f534274f9c93311b07d78b02422da15e36faf0f4ae0975faf0c9",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "24AEE8",
+     "compression": "none",
+     "bytes": 35848,
+     "sha256": "878995fd9d29f534274f9c93311b07d78b02422da15e36faf0f4ae0975faf0c9",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulmetalsoul": {
+   "label": "MegaMan MetalSoul (BN4 sprite 0/0x9, TF 9)",
+   "sources": {
+    "bn4rs": {
+     "offset": "264D1C",
+     "compression": "none",
+     "bytes": 39572,
+     "sha256": "a374a5495c38fba4211fbc91884b6b4548e821a183be6adb6d71c3ab84e362ea",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "264D1C",
+     "compression": "none",
+     "bytes": 39572,
+     "sha256": "a374a5495c38fba4211fbc91884b6b4548e821a183be6adb6d71c3ab84e362ea",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "souljunksoul": {
+   "label": "MegaMan JunkSoul (BN4 sprite 0/0xA, TF 10)",
+   "sources": {
+    "bn4rs": {
+     "offset": "26E7B0",
+     "compression": "none",
+     "bytes": 35216,
+     "sha256": "6b5322208b016a48825937c0af4dffdd3d40980afcbbb7539c4f1d299b9ff189",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "26E7B0",
+     "compression": "none",
+     "bytes": 35216,
+     "sha256": "6b5322208b016a48825937c0af4dffdd3d40980afcbbb7539c4f1d299b9ff189",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulaquasoul": {
+   "label": "MegaMan AquaSoul (BN4 sprite 0/0xB, TF 11)",
+   "sources": {
+    "bn4rs": {
+     "offset": "277140",
+     "compression": "none",
+     "bytes": 34352,
+     "sha256": "37997fa167a5325b132505493e46a9068f488ab00d761bc9dcd271b513128dcd",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "277140",
+     "compression": "none",
+     "bytes": 34352,
+     "sha256": "37997fa167a5325b132505493e46a9068f488ab00d761bc9dcd271b513128dcd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
+  },
+  "soulwoodsoul": {
+   "label": "MegaMan WoodSoul (BN4 sprite 0/0xC, TF 12)",
+   "sources": {
+    "bn4rs": {
+     "offset": "27F770",
+     "compression": "none",
+     "bytes": 34084,
+     "sha256": "8ce1e2146a76405a3b2e271697bca7e64481454c4563711b2872ba6b7e960956",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "27F770",
+     "compression": "none",
+     "bytes": 34084,
+     "sha256": "8ce1e2146a76405a3b2e271697bca7e64481454c4563711b2872ba6b7e960956",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "visual-candidate",
+     "note": "same sequence layout as BN6 MegaMan by sight"
+    }
+   }
   }
  },
  "tables": {

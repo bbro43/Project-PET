@@ -150,3 +150,16 @@ test('A Beast Out part on its own makes plain Gregar / Falzar Beast', async () =
   assert.equal(hb.cross, 'HeatBeast');
 
 });
+
+test('Soul parts: the newest game first, no duplicates; a Soul on the command line is the form', async () => {
+  const { SOULS: PARTS, BEASTS } = await import('../src/battle/navicust.mjs');
+  const { SOULS, FORMS } = await import('../data/rules.mjs');
+  const names = SOULS.value.map(s => s.name);
+  assert.equal(names.length, 21); assert.equal(new Set(names).size, 21);
+  assert.equal(SOULS.value.filter(s => s.game === 'bn4').some(s => ['ProtoSoul', 'SearchSoul', 'NumberSoul'].includes(s.name)), false);
+  assert.deepEqual(PARTS.map(p => p.name), names);
+  const s = stats([{ id: 'soul:NapalmSoul', variant: 0, x: 3, y: 3, rot: 0 }]);
+  assert.equal(s.cross, 'NapalmSoul'); assert.equal(FORMS.value.NapalmSoul.element, 'fire');
+  const bad = stats([{ id: 'soul:NapalmSoul', variant: 0, x: 3, y: 3, rot: 0 }, { id: 'beast:GregarBeast', variant: 0, x: 3, y: 1, rot: 0 }]);
+  assert.equal(bad.formError?.error, 'soul');
+});

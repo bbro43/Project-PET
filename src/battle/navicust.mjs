@@ -22,6 +22,18 @@ export const CROSSES = [
   ['GroundCross', 'GrndCros', 2, 9], ['DustCross', 'DustCros', 1, 10],
 ].map(([name, short, color, tf]) => ({ id: `cross:${name}`, name, short, transformation: tf, cross: true, form: 'cross', plus: false, group: 0, bug: 0,
   side: tf <= 5 ? 'Gregar' : 'Falzar', variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Fight as', name.replace('Cross', ''), 'Cross'] }));
+// Soul parts (app-made, owner decisions 27–28 Nov 2026): one 1×1 program per Double Soul (BN5) / Soul Unison (BN4) not
+// already covered by a newer game (data/rules.mjs SOULS), on the command line like a Cross; one Cross or Soul at most, and
+// a Soul cannot go with a Beast. Colours are the app's own.
+export const SOULS = [
+  ['ProtoSoul', 'ProtSoul', 4], ['GyroSoul', 'GyroSoul', 2], ['SearchSoul', 'SrchSoul', 6], ['NapalmSoul', 'NplmSoul', 4],
+  ['MagnetSoul', 'MagnSoul', 5], ['MeddySoul', 'MedySoul', 3], ['ColonelSoul', 'ColSoul', 1], ['ShadowSoul', 'ShdwSoul', 1],
+  ['NumberSoul', 'NumSoul', 6], ['TomahawkSoul', 'TmhkSoul', 6], ['KnightSoul', 'KngtSoul', 5], ['ToadSoul', 'ToadSoul', 5],
+  ['RollSoul', 'RollSoul', 3], ['GutsSoul', 'GutsSoul', 2], ['WindSoul', 'WindSoul', 6], ['FireSoul', 'FireSoul', 4],
+  ['ThunderSoul', 'ThunSoul', 2], ['MetalSoul', 'MetlSoul', 1], ['JunkSoul', 'JunkSoul', 2], ['AquaSoul', 'AquaSoul', 5],
+  ['WoodSoul', 'WoodSoul', 6],
+].map(([name, short, color]) => ({ id: `soul:${name}`, name, short, cross: true, form: 'soul', plus: false, group: 0, bug: 0,
+  variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Fight as', name.replace('Soul', ''), 'Soul'] }));
 // Beast Out parts (app-made, owner decision, 28 Nov 2026): Gregar and Falzar, 1×1 Plus Parts (owner decision, 28 Nov 2026:
 // placed off the command line like other Plus Parts; on it they still work but add a bug, like any Plus Part). With a Cross of the same
 // side (Heat / Elec / Slash / Erase / Charge with Gregar, Spout / Tomahawk / Tengu / Ground / Dust with Falzar) they make
@@ -48,7 +60,7 @@ export const REGUPS = [1, 2, 3].map(n => ({ id: `regup:${n}`, name: `RegUP${n}`,
   variants: [{ variant: 0, color: 1 }], shape: ONE, compressed: ONE, info: ['Regular', 'memory', `+${n}MB`] }));
 export const REG_MAX = 99;
 
-const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c])]);
+const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c])]);
 export const programOf = id => byId.get(id);
 
 // The shape of an installed part: 7×7, compressed if its code was entered, turned 90° clockwise `rot` times

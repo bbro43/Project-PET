@@ -49,7 +49,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     num(hpMax, 50); g.drawImage(S.hpDigits[10], 50, 16); num(hpMax, 90);
     const form = s.cross && !s.formError ? FORMS.value[s.cross] : null; // MegaMan in the form his Navi Customizer makes (app addition)
     g.save(); g.beginPath(); g.rect(12, 35, 88, 57); g.clip(); // inside MegaMan's box (the Falzar wings reach past it)
-    const drawn = drawForm(g, bank, form?.tf ?? 0, 56, 84, performance.now() / 16.7 | 0); g.restore();
+    const drawn = drawForm(g, bank, form, 56, 84, performance.now() / 16.7 | 0); g.restore();
     if (!drawn) {
       const idle = bank.get?.('megaman')?.idle;
       if (idle) { const f = frameAt(idle, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY); }
@@ -78,7 +78,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     if (face) { const f = face[0]; g.drawImage(f.image, 26 - f.originX, 130 - f.originY); }
     text(g, LINES.say, 52, 108, 'chat');
     if (s.formError) text(g, 'Form: ERROR', 52, 124, 'chat'); // app addition: the form the Navi Customizer makes
-    else if (s.cross) text(g, `Form: ${s.cross.replace(/(Cross|Beast)$/, ' $1')}`, 52, 124, 'chat');
+    else if (s.cross) text(g, `Form: ${s.cross.replace(/(Cross|Beast|Soul)$/, ' $1')}`, 52, 124, 'chat');
     g.restore();
   }
   return { input, tap, draw };

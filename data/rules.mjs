@@ -1018,6 +1018,26 @@ export const FORMS = v(Object.fromEntries([
   F(21, 'GroundBeast', null, 'cursor', 0, 0xFF, null, 0x18, null, 0x03), F(22, 'DustBeast', null, 'cursor', 0, 0xFF, null, 0x05, 0x2A, 0x2C),
 ].map(f => [f.name, f])), 'rom-verified', 'tables listed above; charge shots with a `def` are simulated (0.110.0): HeatCross = the burner (sub_80ECD44: sub 1 only picks arm entry 0x1E; t3 0x4 params life 60, spread 2, no crack; then 6 frames), ElecCross = the doll thunder (t3 0x82 ignores param 2), SpoutCross = the shot t3 0x12 with record 13 of byte_80C68D4 (region 2: the target panel and the one behind, hit modifier 3; Z 0 for sub 2), TenguCross = the wind rack (sub 1 only picks arm entry 0x33); 0.111.0: SlashCross = t3 0x96 record 0x10 (region 4, 8 px a frame, gone at the next panel centre, one hit; spawned 4 frames in, sub_80EE406), EraseCross = t3 0x9D (after its 3-frame opening, t3 0x8B regions on up to 5 panels ahead, each hitting once, for the rest of 0x46 frames), TomahawkCross = family 0x4A (animation 0x12 for 0x0E past 0, then 0x13; at counter 0xC of 0x15 a one-frame region 0x705FF11 — type 7, list 0x11 2×3 — in wood on the panel ahead); 0.112.0: ChargeCross = family 0x56 (9 frames, then 12 px a frame for 0x78 px, invulnerable, body hit t3 0xAF once per new panel, back on a hole or the edge), DustCross = t3 0xB0 (slides 6 px a frame to the first panel with an enemy or game column 6, then region 0x15050A01 for 3 frames 5 frames later, cracks it, shake 20), GroundCross = family 0x4D (30-frame leap to the panel in front of the nearest enemy in the row, else the front of their area; drill t3 0x71 on the panel ahead, re-armed every 0xC frames for Param2 = 0x18, so 3 hits; back). The A power attacks, A power attacks, B+Left moves and DustCross\'s B button are recorded but not simulated yet; those forms keep the normal charge shot and charge time');
 
+// Double Souls (owner rule, 28 Nov 2026: newest game first, only items the newer games don't already have). BN5's twelve
+// (TF 1–12, both versions carry all of them) come first; BN4's ProtoSoul, SearchSoul and NumberSoul are left out as
+// duplicates, leaving its nine others. `tf` is each game's own transformation number (separate from BN6's TF_ numbers);
+// `element` from the TF-indexed element tables (BN5 byte table 0x800E634 read by 0x800E60E; BN4 0x800C964), and the
+// sprite is category 0, index TF of each game's sprite list (BN5 0x800DA3A maps TF → index one to one). BN4's names in
+// order from its text list (0x748FC0: RollSoul … WoodSoul); BN5's TF 6 / 9 / the rest from its team lists ("Medy", "Num") and
+// the element table (TF 4 fire, 5 elec, 10 wood, 12 aqua).
+export const SOULS = v([
+  ['ProtoSoul', 'bn5', 1, null], ['GyroSoul', 'bn5', 2, null], ['SearchSoul', 'bn5', 3, null], ['NapalmSoul', 'bn5', 4, 'fire'],
+  ['MagnetSoul', 'bn5', 5, 'elec'], ['MeddySoul', 'bn5', 6, null], ['ColonelSoul', 'bn5', 7, null], ['ShadowSoul', 'bn5', 8, null],
+  ['NumberSoul', 'bn5', 9, null], ['TomahawkSoul', 'bn5', 10, 'wood'], ['KnightSoul', 'bn5', 11, null], ['ToadSoul', 'bn5', 12, 'aqua'],
+  ['RollSoul', 'bn4', 1, null], ['GutsSoul', 'bn4', 2, null], ['WindSoul', 'bn4', 3, null], ['FireSoul', 'bn4', 5, 'fire'],
+  ['ThunderSoul', 'bn4', 6, 'elec'], ['MetalSoul', 'bn4', 9, null], ['JunkSoul', 'bn4', 10, null], ['AquaSoul', 'bn4', 11, 'aqua'],
+  ['WoodSoul', 'bn4', 12, 'wood'],
+].map(([name, game, tf, element]) => ({ name, game, tf, element })), 'rom-verified', 'names, TF numbers, elements and sprites as above; BN5 TF 1–3, 7, 8, 11 named by their sprites (Proto, Gyro, Search, Colonel, Shadow, Knight)');
+
+// A Soul as a form: its element only so far (charge shot, abilities and look of its moves come in later checkpoints).
+for (const S of SOULS.value) FORMS.value[S.name] = { tf: null, soul: S, name: S.name, element: S.element, weak: null, bonus: 0, b: null, shot: null, a: null, bLeft: null, bButton: null };
+
+
 // Sword wave object t3 0x96 records byte_80D7F4C by sword sub: [region list, panels it travels (Param4)], 8 px a frame.
 export const SWORD_WAVE = v([[1, 8], [4, 8], [2, 8], [4, 8], [2, 8], [0x11, 8], [0x11, 8], [0x11, 8], [2, 8], [6, 8], [0xB, 8], [0x11, 8], [4, 8], [4, 8], [4, 8], [4, 8], [4, 1], [0x10, 8], [0x11, 8]], 'rom-verified', 'bytes 3 and 9 of each 16-byte record; X speed 0x80000');
 // Holding the chip button in a form (sub_8013236; charge time powerAttackChargeTimes_8020404 by the form's A power attack):

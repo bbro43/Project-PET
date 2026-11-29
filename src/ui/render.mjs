@@ -75,8 +75,11 @@ function panels(g, s, bank) {
 // a Beast is its own sprite (byte_800FCBC); the Falzar Beasts add wings (t1 0x57, sprite 0x0C/0x0A, palette by form, behind).
 const CROSS_PAL = [0, 2, 7, 9, 13, 19, 5, 17, 11, 15, 21], CROSS_ATT = [null, 4, 8, 0xA, 0xC, 0x11, 5, 0xE, 9, 0xD, 0x12];
 const BEAST_SPRITE = { 11: 11, 12: 12, 13: 1, 14: 2, 15: 3, 16: 4, 17: 5, 18: 6, 19: 7, 20: 8, 21: 9, 22: 10 }, WING_PAL = { 12: 0, 18: 2, 19: 4, 20: 6, 21: 8, 22: 0xA };
-function formLook(s, bank) { return lookOf(s.form?.tf ?? 0, bank); }
-function lookOf(tf, bank) {
+function formLook(s, bank) { return lookOf(s.form, bank); }
+// A Double Soul / Soul Unison is its own sprite from its game's ROM (category 0, index TF; data/rules.mjs SOULS).
+function lookOf(form, bank) {
+  if (form?.soul) { const key = 'soul' + form.name.toLowerCase(); return bank?.has(key) ? { key, pal: 0, soul: true } : { key: 'megaman', pal: 0 }; }
+  const tf = form?.tf ?? 0;
   if (tf >= 1 && tf <= 10) return { key: 'megaman', pal: CROSS_PAL[tf], att: 'crossatt' + CROSS_ATT[tf], layers: bank?.crossLayers?.[CROSS_ATT[tf]] };
   if (BEAST_SPRITE[tf] && bank?.has('beastform' + BEAST_SPRITE[tf])) return { key: 'beastform' + BEAST_SPRITE[tf], pal: 0, wing: WING_PAL[tf] };
   return { key: 'megaman', pal: 0 };
@@ -575,7 +578,7 @@ export function render(g, s, bank) {
       if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {});
       sprite(g, bank, look.key, an, at, ax, ay, placeholderNavi, look.pal);
       if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {});
-      for (const a of armParts(p, s.form?.tf ?? 0)) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx, ay - a.dz, () => {}, a.pal || 0);
+      if (!look.soul) for (const a of armParts(p, s.form?.tf ?? 0)) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx, ay - a.dz, () => {}, a.pal || 0);
       const mood = emotionOf(s); // Angry: red tint (colour shader 0xF, sub_80143E4); Full Synchro: flashing (sub_8016CA4); app-drawn tints
       if (mood === 'angry' || (mood === 'synchro' && (s.tick >> 2) & 1)) {
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = mood === 'angry' ? 0.35 : 0.45;
@@ -969,9 +972,9 @@ function drawBanner(g, bank, msg, t, dur) {
   for (const ch of msg) { const gi = GLYPH(ch); if (gi >= 0) g.drawImage(G(gi), x, cy - 8); x += 8; }
 }
 
-// MegaMan in a form (TF number; 0 = none), idle, at (x, y): wings and attachments as in battle. False without sprites.
-export function drawForm(g, bank, tf, x, y, t = 0) {
-  const look = lookOf(tf, bank);
+// MegaMan in a form (a FORMS entry; null = none), idle, at (x, y): wings and attachments as in battle. False without sprites.
+export function drawForm(g, bank, form, x, y, t = 0) {
+  const look = lookOf(form, bank);
   if (!bank?.get(look.key)?.idle) return false;
   const front = !look.att || !look.layers || look.layers[0] !== 0;
   if (look.wing !== undefined) sprite(g, bank, 'falzarwing', 'idle', t, x, y, () => {}, look.wing);
@@ -981,11 +984,11 @@ export function drawForm(g, bank, tf, x, y, t = 0) {
   return true;
 }
 // Draws a static preview of one sprite into a small canvas for the menu (MegaMan in his current form, `tf`).
-export function preview(g, bank, key, tf = 0) {
+export function preview(g, bank, key, form = null) {
   g.clearRect(0, 0, g.canvas.width, g.canvas.height);
   g.imageSmoothingEnabled = false;
   const cx = g.canvas.width / 2, by = g.canvas.height - 10;
-  if (key === 'megaman' && drawForm(g, bank, tf, cx, by)) return;
+  if (key === 'megaman' && drawForm(g, bank, form, cx, by)) return;
   const f = bank?.get(key)?.idle?.[0];
   if (f) g.drawImage(f.image, Math.round(cx - f.originX), Math.round(by - f.originY));
   else placeholderNavi(g, cx, by);
