@@ -8,6 +8,8 @@
 // Text: the game's fonts from the ROM (bold for BUSTER, thin for FOLDER / PROGRM, the chatbox font for the line).
 import { frameAt } from '../rom/bank.mjs';
 import { programOf } from '../battle/navicust.mjs';
+import { drawForm } from './render.mjs';
+import { FORMS } from '../../data/rules.mjs';
 
 const LINES = { attack: 'Attack LV', speed: 'Speed  LV', charge: 'Charge LV', reg: 'Reg.Mem ', mega: 'MegaChip ', giga: 'GigaChip ', shot: 'Pwr ChargeS', none: 'None', say: 'Here is my status.' };
 
@@ -45,8 +47,13 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     g.save(); g.translate(10 + 8 * 11, 16); g.scale(-1, 1); g.drawImage(S.hpBox.left, 0, 0); g.restore();
     const num = (n, right) => String(n).split('').reverse().forEach((d, i) => g.drawImage(S.hpDigits[+d], right - 8 * (i + 1), 16));
     num(hpMax, 50); g.drawImage(S.hpDigits[10], 50, 16); num(hpMax, 90);
-    const mm = bank.get?.('megaman'), idle = mm?.idle;
-    if (idle) { const f = frameAt(idle, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY); }
+    const form = s.cross && !s.formError ? FORMS.value[s.cross] : null; // MegaMan in the form his Navi Customizer makes (app addition)
+    g.save(); g.beginPath(); g.rect(12, 35, 88, 57); g.clip(); // inside MegaMan's box (the Falzar wings reach past it)
+    const drawn = drawForm(g, bank, form?.tf ?? 0, 56, 84, performance.now() / 16.7 | 0); g.restore();
+    if (!drawn) {
+      const idle = bank.get?.('megaman')?.idle;
+      if (idle) { const f = frameAt(idle, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY); }
+    }
     [`${LINES.attack} ${s.attack + 1}`, `${LINES.speed} ${s.speed + 1}`, `${LINES.charge} ${s.charge + 1}`, LINES.shot].forEach((l, i) => text(g, l, 136, 24 + 16 * i));
     // Folder page
     const P = 256;
@@ -70,6 +77,8 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     const face = bank.get?.('mugshotmegaman')?.face;
     if (face) { const f = face[0]; g.drawImage(f.image, 26 - f.originX, 130 - f.originY); }
     text(g, LINES.say, 52, 108, 'chat');
+    if (s.formError) text(g, 'Form: ERROR', 52, 124, 'chat'); // app addition: the form the Navi Customizer makes
+    else if (s.cross) text(g, `Form: ${s.cross.replace(/(Cross|Beast)$/, ' $1')}`, 52, 124, 'chat');
     g.restore();
   }
   return { input, tap, draw };

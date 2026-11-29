@@ -75,8 +75,8 @@ function panels(g, s, bank) {
 // a Beast is its own sprite (byte_800FCBC); the Falzar Beasts add wings (t1 0x57, sprite 0x0C/0x0A, palette by form, behind).
 const CROSS_PAL = [0, 2, 7, 9, 13, 19, 5, 17, 11, 15, 21], CROSS_ATT = [null, 4, 8, 0xA, 0xC, 0x11, 5, 0xE, 9, 0xD, 0x12];
 const BEAST_SPRITE = { 11: 11, 12: 12, 13: 1, 14: 2, 15: 3, 16: 4, 17: 5, 18: 6, 19: 7, 20: 8, 21: 9, 22: 10 }, WING_PAL = { 12: 0, 18: 2, 19: 4, 20: 6, 21: 8, 22: 0xA };
-function formLook(s, bank) {
-  const tf = s.form?.tf ?? 0;
+function formLook(s, bank) { return lookOf(s.form?.tf ?? 0, bank); }
+function lookOf(tf, bank) {
   if (tf >= 1 && tf <= 10) return { key: 'megaman', pal: CROSS_PAL[tf], att: 'crossatt' + CROSS_ATT[tf], layers: bank?.crossLayers?.[CROSS_ATT[tf]] };
   if (BEAST_SPRITE[tf] && bank?.has('beastform' + BEAST_SPRITE[tf])) return { key: 'beastform' + BEAST_SPRITE[tf], pal: 0, wing: WING_PAL[tf] };
   return { key: 'megaman', pal: 0 };
@@ -953,11 +953,24 @@ function drawBanner(g, bank, msg, t, dur) {
   for (const ch of msg) { const gi = GLYPH(ch); if (gi >= 0) g.drawImage(G(gi), x, cy - 8); x += 8; }
 }
 
-// Draws a static preview of one sprite into a small canvas for the menu.
-export function preview(g, bank, key) {
+// MegaMan in a form (TF number; 0 = none), idle, at (x, y): wings and attachments as in battle. False without sprites.
+export function drawForm(g, bank, tf, x, y, t = 0) {
+  const look = lookOf(tf, bank);
+  if (!bank?.get(look.key)?.idle) return false;
+  const front = !look.att || !look.layers || look.layers[0] !== 0;
+  if (look.wing !== undefined) sprite(g, bank, 'falzarwing', 'idle', t, x, y, () => {}, look.wing);
+  if (look.att && !front) sprite(g, bank, look.att, 'idle', t, x, y, () => {});
+  sprite(g, bank, look.key, 'idle', t, x, y, () => {}, look.pal);
+  if (look.att && front) sprite(g, bank, look.att, 'idle', t, x, y, () => {});
+  return true;
+}
+// Draws a static preview of one sprite into a small canvas for the menu (MegaMan in his current form, `tf`).
+export function preview(g, bank, key, tf = 0) {
   g.clearRect(0, 0, g.canvas.width, g.canvas.height);
   g.imageSmoothingEnabled = false;
+  const cx = g.canvas.width / 2, by = g.canvas.height - 10;
+  if (key === 'megaman' && drawForm(g, bank, tf, cx, by)) return;
   const f = bank?.get(key)?.idle?.[0];
-  if (f) g.drawImage(f.image, Math.round(32 - f.originX), Math.round(56 - f.originY));
-  else placeholderNavi(g, 32, 56);
+  if (f) g.drawImage(f.image, Math.round(cx - f.originX), Math.round(by - f.originY));
+  else placeholderNavi(g, cx, by);
 }

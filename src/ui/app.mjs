@@ -4,6 +4,7 @@ import { identify, extractRoms, sha1Hex } from '../rom/gba.mjs';
 import { saveRom, loadRom, listRoms } from '../rom/store.mjs';
 import { buildBank, pickSources, SOURCE_ORDER } from '../rom/bank.mjs';
 import { render, preview } from './render.mjs';
+import { FORMS } from '../../data/rules.mjs';
 import { createFolderUI, loadFolders, equippedFolder, equippedRegular, equippedTag } from './folder.mjs';
 import { createNaviCustUI, loadNaviCust, naviStats } from './navicust.mjs';
 import { createStatusUI } from './status.mjs';
@@ -85,7 +86,13 @@ async function loadBank() {
       $('#navi-note').textContent = 'Could not decode sprites from the imported ROMs.';
     }
   }
-  preview($('#navi-preview').getContext('2d'), bank, $('#navi').value);
+  showForm();
+}
+// The main screen shows MegaMan in the form his Navi Customizer makes, and its name.
+function showForm() {
+  const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null;
+  preview($('#navi-preview').getContext('2d'), bank, $('#navi').value, f?.tf ?? 0);
+  $('#navi-form').textContent = st.formError ? 'Form: ERROR (this program cannot be executed)' : `Form: ${f ? f.name.replace(/(Cross|Beast)$/, ' $1') : 'Normal'}`;
 }
 
 $('#sprite-source').addEventListener('change', () => { prefs.source = $('#sprite-source').value; savePrefs(); loadBank(); });
@@ -174,6 +181,7 @@ function quit() {
   folderOpen = false; menuButtons(false);
   cancelAnimationFrame(raf); state = null;
   $('#battle').hidden = true; $('#menu').hidden = false; $('#custom').hidden = true;
+  showForm(); // the Navi Customizer may have changed the form
 }
 $('#start').addEventListener('click', start);
 $('#quit').addEventListener('click', quit);

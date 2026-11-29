@@ -140,3 +140,10 @@ test('Cross / Beast parts (owner rules): one Cross, one Beast; same side makes t
   assert.equal(formOf([C('HeatCross'), C('ElecCross')]).error, 'two');
   assert.equal(formOf([{ form: 'soul', name: 'ProtoSoul' }, B('GregarBeast')]).error, 'soul');
 });
+
+test('A Beast Out part on its own makes plain Gregar / Falzar Beast', async () => {
+  const { formOf, BEASTS, stats } = await import('../src/battle/navicust.mjs');
+  for (const B of BEASTS) assert.deepEqual(formOf([B]), { form: B.name, cross: null, beast: B.name });
+  const s = stats([{ id: 'beast:FalzarBeast', variant: 0, x: 3, y: 3, rot: 0 }]);
+  assert.equal(s.cross, 'FalzarBeast'); assert.equal(s.formError, null);
+});
