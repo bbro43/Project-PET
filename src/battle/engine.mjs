@@ -788,7 +788,7 @@ function useChip(s, chip) {
     }
     if (tx !== null) for (let k = 0; k < (def.hits || 1); k++) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at + k * (def.gap || 0), x: tx, y: ty, region: def.region, damage, element, secondary: chip.secondary || undefined, sword: def.region === 0x1F, hitFx: def.hitFx });
   }
-  else if (def.kind === 'soultornado' && !s.effects.push({ kind: 'bfx', key: 'bn5tornado', seq: 'spin', x: p.x + 1, y: p.y, z: 4, dx: 0, vx: 40 / def.gap, t: -def.at, life: def.gap * def.steps.length, flip: true })) {} // the tornado (t3 0x1E, BN5 sprite 0x10/0x0C) sweeping the three panels
+  else if (def.kind === 'soultornado' && !s.effects.push({ kind: 'bfx', key: 'bn5tornado', seq: 'spin', x: p.x + 1, y: p.y, z: -15, dx: 38, t: -def.at, life: def.gap * def.steps.length })) {} // the tornado (t3 0x1E 0x80C81xx, BN5 sprite 0x10/0x0C): on the panel ahead, 38 px further on and 15 down
   else if (def.kind === 'soultornado') def.steps.forEach((cols, k) => { for (const dx of cols) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at + k * def.gap, x: p.x + 1 + dx, y: p.y, region: 1, damage, element }); }) // GyroSoul (t3 0x1E)
   else if (def.kind === 'soulmagnet') { // MagnetSoul (0x42): pull the row in, then a paralysing field on the panel ahead
     s.hazards.push({ kind: 'soulfield', owner: 'player', at: s.tick + def.at, until: s.tick + def.at + def.life, damage, element, hit: [], paralyze: STATUS_FRAMES[0x10] });
@@ -2332,7 +2332,7 @@ function stepHazards(s) {
       const B = chipBehaviour(h.name);
       if (B?.proj) { // a drawn projectile flying to the first enemy in the row (or off the field)
         const T = rowTarget(s, p.x, p.y), x0 = p.x + (B.proj.from || 0), dist = Math.max(8, ((T ? T.x : 6) - x0) * 40);
-        s.effects.push({ kind: 'bfx', key: B.proj.key, seq: B.proj.seq, x: x0, y: p.y, z: B.proj.z ?? 16, dx: 0, vx: B.proj.speed, t: 0, life: Math.ceil(dist / B.proj.speed) });
+        s.effects.push({ kind: 'bfx', key: B.proj.key, seq: B.proj.seq, x: x0, y: p.y, z: B.proj.z ?? 16, dx: B.proj.dx || 0, vx: B.proj.speed, t: 0, life: Math.ceil((dist - (B.proj.dx || 0)) / B.proj.speed) });
       }
       fireShot(s, B, h.damage, h.element, h.paralyze); return false;
     }

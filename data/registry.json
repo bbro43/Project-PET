@@ -14529,7 +14529,7 @@
    }
   },
   "bn4flash": {
-   "label": "BN4 buster flash (t3 0x2 record 0x10 → sprite 0x0C/0x06), animation = the Soul's visual form (stat 0x23)",
+   "label": "BN4 buster flash (t3 0x2 record 0x10 → sprite 0x0C/0x06), animation stat 0x23 (0 in a Soul; the body is sprite 0/Soul only when stat 0x23 is 0, 0x800B90A)",
    "sources": {
     "bn4rs": {
      "offset": "3545EC",
@@ -14606,7 +14606,7 @@
    }
   },
   "bn4firearm": {
-   "label": "BN4 FireSoul nozzle (t3 0x2 record 0x2C → 0x0C/0x45), animation = form × 3 (family 0x19)",
+   "label": "BN4 FireSoul nozzle (t3 0x2 record 0x2C → 0x0C/0x45), animation stat 0x23 × 3 = 0 in a Soul (family 0x19)",
    "sources": {
     "bn4rs": {
      "offset": "391A6C",
@@ -14625,13 +14625,13 @@
    },
    "sequences": {
     "fire": {
-     "seq": 15,
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }
   },
   "bn4aquaarm": {
-   "label": "BN4 AquaSoul arm (record 0xE → 0x0C/0x1C), animation = form × 2 (family 0x1E)",
+   "label": "BN4 AquaSoul arm (record 0xE → 0x0C/0x1C), animation stat 0x23 × 2 = 0 in a Soul (family 0x1E)",
    "sources": {
     "bn4rs": {
      "offset": "36ECB0",
@@ -14650,13 +14650,13 @@
    },
    "sequences": {
     "aqua": {
-     "seq": 22,
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }
   },
   "bn4woodarm": {
-   "label": "BN4 WoodSoul arm (record 0xF → 0x0C/0x16), animation = form × 2 (family 0x28)",
+   "label": "BN4 WoodSoul arm (record 0xF → 0x0C/0x16), animation stat 0x23 × 2 = 0 in a Soul (family 0x28)",
    "sources": {
     "bn4rs": {
      "offset": "364C4C",
@@ -14675,13 +14675,13 @@
    },
    "sequences": {
     "wood": {
-     "seq": 24,
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }
   },
   "bn4windarm": {
-   "label": "BN4 WindSoul fan (record 0x17 → 0x0C/0x27), animation = form (family 0x32)",
+   "label": "BN4 WindSoul fan (record 0x17 → 0x0C/0x27), animation stat 0x23 = 0 in a Soul (family 0x32)",
    "sources": {
     "bn4rs": {
      "offset": "37994C",
@@ -14700,7 +14700,7 @@
    },
    "sequences": {
     "wind": {
-     "seq": 3,
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }
@@ -14731,7 +14731,7 @@
    }
   },
   "bn4thunderarm": {
-   "label": "BN4 ThunderSoul launcher (record 0x1D → 0x0C/0x36; 2 animations, the form's index 6 is past them: animation 0 used, unverified)",
+   "label": "BN4 ThunderSoul launcher (record 0x1D → 0x0C/0x36), animation stat 0x23 = 0 in a Soul",
    "sources": {
     "bn4rs": {
      "offset": "3839C4",

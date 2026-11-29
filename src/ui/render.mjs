@@ -168,12 +168,13 @@ function armParts(p, tf = 0) {
 // A BN5 Soul's arms (0x80EBABE / 0x80EC038): the buster arm's animation is the Soul (BN5 sprite 0x0C/0x03), Proto / Colonel /
 // Shadow hold their own blades (0x0C/0x00 animations 0xD / 0xE / 0xF); other chips keep MegaMan's arms.
 const SOUL_BLADE = { ProtoSoul: 'proto', ColonelSoul: 'colonel', ShadowSoul: 'shadow' };
-// A BN4 Soul's attachments (t3 0x2, record table 0x80CD524 [sprite category, index, palette, z]): the buster's flash
-// (record 0x10, animation = the form, family 8) and each charge shot's arm; other chips keep MegaMan's (BN6) arms.
+// A BN4 Soul's attachments (t3 0x2, record table 0x80CD524 [sprite category, index, palette, z]; placed at MegaMan's own
+// x / y / z, 0x80CD666): the buster's flash (record 0x10, family 8). Their animation is stat 0x23 (× 1–3), the Navi-form
+// index, which is 0 in a Soul (a Soul's body is sprite 0/Soul only while stat 0x23 is 0, 0x800B90A) and each charge shot's arm; other chips keep MegaMan's (BN6) arms.
 const BN4_SHOT_ARM = { '#FireSoul': { key: 'bn4firearm', seq: 'fire' }, '#AquaSoul': { key: 'bn4aquaarm', seq: 'aqua' }, '#WoodSoul': { key: 'bn4woodarm', seq: 'wood' },
   '#WindSoul': { key: 'bn4windarm', seq: 'wind' }, '#GutsSoul': { key: 'bn4gutsarm', seq: 'fist' }, '#ThunderSoul': { key: 'bn4thunderarm', seq: 'arm' } };
 function bn4Arms(p, soul) {
-  if (p.state === 'buster') return p.animT >= 1 ? [{ key: 'bn4flash', seq: 'f' + soul.tf, dx: 0, dz: 0, t: p.animT - 1 }] : [];
+  if (p.state === 'buster') return p.animT >= 1 ? [{ key: 'bn4flash', seq: 'f0', dx: 0, dz: 0, t: p.animT - 1 }] : []; // stat 0x23 is 0 in a Soul
   const A = p.state === 'chip' && BN4_SHOT_ARM[p.chip?.name];
   if (A) return [{ ...A, dx: 0, dz: 0, t: p.animT }];
   return armParts(p, 0).filter(a => a.key !== 'busterarm' && a.key !== 'busterflash');
@@ -330,7 +331,7 @@ export function render(g, s, bank) {
   }
   for (const h of s.hazards) if (h.kind === 'formwave' && s.tick >= h.at) { // SlashCross's sword wave (t3 0x96 record 0x10: sprite 0x10/0x3B)
     const [ax, ay] = anchor(h.fx + (s.tick - h.at) * h.speed, h.y);
-    sprite(g, bank, 'slashwavefx', 'wave', s.tick - h.at, ax, ay, () => {}, 0, false);
+    sprite(g, bank, 'slashwavefx', 'wave', s.tick - h.at, ax, ay - 16, () => {}, 0, false); // 16 up, as the other t3 0x96 waves are drawn
   }
   for (const h of s.hazards) if (h.kind === 'formcrush') { // DustCross's crusher (t3 0xB0: sprite 0x08/0x0A, sliding 0x19, smashing 0x1A)
     const [ax, ay] = anchor(h.fx, h.y), smash = h.stop !== null;
