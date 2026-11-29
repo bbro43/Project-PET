@@ -4,7 +4,7 @@
 // Panel geometry and sprite anchors are approximations pending an on-screen trace.
 import { frameAt } from '../rom/bank.mjs';
 import { val } from '../../data/rules.mjs';
-import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells } from '../battle/engine.mjs';
+import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget } from '../battle/engine.mjs';
 import { EMOTION } from '../../data/rules.mjs';
 
 // Deleted enemies: drawn into a scratch canvas, then pixelated (mosaic) and faded like the game.
@@ -217,6 +217,10 @@ export function render(g, s, bank) {
     const [ax, ay] = anchor(h.fx, h.fy);
     sprite(g, bank, 'beesfx', 'swarm', h.t, ax, ay, (g, x, y) => { g.fillStyle = '#f0c020'; for (let i = 0; i < 5; i++) g.fillRect(x - 10 + (i * 7) % 20, y - 6 + (i * 5) % 12, 4, 3); }, h.pal, false);
   }
+  if (s.form && s.form.tf >= 0xB && s.form.tf <= 0x18) { const e = beastTarget(s); if (e) { // the Beast lock-on cursor (t4 0xF)
+    const [ax, ay] = anchor(e.x, e.y), r = 14 + (s.tick >> 2 & 1) * 2; g.strokeStyle = '#ff4060'; g.lineWidth = 2;
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { g.beginPath(); g.moveTo(ax + sx * r, ay - 16 + sy * (r - 6)); g.lineTo(ax + sx * r, ay - 16 + sy * r); g.lineTo(ax + sx * (r - 6), ay - 16 + sy * r); g.stroke(); }
+    g.lineWidth = 1; } }
   for (const h of s.hazards) { // Beast A attacks (no sprites yet: shapes in the attack's colour)
     const col = { fire: '#ff7020', elec: '#ffe040', aqua: '#40a0ff', wood: '#60c040', wind: '#c0f0ff', cursor: '#c060ff', break: '#b08040', sword: '#ffffff' }[h.element || h.secondary] || '#fff';
     if (h.kind === 'bzone' && s.tick >= h.from) for (const [x, y] of h.panels) { if (x < 0 || x > 5 || y < 0 || y > 2) continue; const [ax, ay] = anchor(x, y); g.globalAlpha = 0.55 + 0.25 * Math.sin(s.tick / 3); g.fillStyle = col; g.beginPath(); g.ellipse(ax, ay - 14, 13, 18, 0, 0, 7); g.fill(); g.globalAlpha = 1; }

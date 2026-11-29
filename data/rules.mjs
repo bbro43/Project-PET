@@ -1048,6 +1048,29 @@ export const BEAST_BUSTER = v({ gregar: { every: 6 }, falzar: { every: 9, record
 // 0x3D, 0x46, 0x1A, 0x4C, 0x4E, 0x4F, 0x50) are not simulated yet.
 export const BEAST_CLAW = v({ charge: 20, base: 50, step: 10, swipes: [{ at: 3, region: 2, frames: 1 }, { at: 3 + 12 + 3, region: 4, frames: 3 }], lock: 3 + 12 + 3 + 12 }, 'rom-verified', 'greatfire table entry 0x1E (sub_8011E1C), family 0x52; charge time powerAttackChargeTimes_8020404[5] = 20');
 
+// Beast lock-on. The cursor (t4 0xF, sub_80E1670) picks each frame among the opposing objects (NameID 0–0x1C3): first those in the
+// columns ahead, then those behind, then his own column (sub_80E16CC); among them his own row first, then the nearest column, then
+// the nearest row, the upper on a tie (sub_80E1730 / sub_80E175C / sub_80E17AC). In a Beast form (TF 0xB–0x18) a chip whose
+// ChipData byte 0xF is set runs inside sub_80EAD9C: 1 frame, 3 frames, a jump to the panel battle_beastJumpLockOn_8026554 gives
+// for its mode (ChipData byte 0x17; the Beast claw, family 0x52, takes mode 0xC), the chip from there, then back to his panel.
+// Pressing the chip button once 12 frames have passed runs the next chip from where he stands after another 3 frames (sub_80EAF36).
+// A mode lists panels relative to the target (dx toward him), tried in order, the first free standing panel either side
+// (sub_800E680, no object flags 0x07800000) at or behind the target's column; failing all, the base column steps back 1–4
+// (byte_8026735). `mid`: then the middle row of that column if free (sub_80265FE). Mode 1 is his column at the target's row
+// (byte_802673C / byte_802673A, rows byte_8026730); mode 0xA (byte_802679B) also needs the row clear to the target (sub_8026510);
+// modes 0xA and 0xE do not step the base; mode 0xB keeps his own row (byte_80267A6; the back column uses its second entry).
+export const BEAST_LOCK = v({ jump: 4, chain: 3, window: 12, steps: [-1, -2, -3, -4], modes: {
+  1: { kind: 'row' }, 2: { list: [[-1, 0], [-1, -1], [-1, 1]] }, 3: { list: [[-1, -1], [-1, 1], [-1, 0]], mid: true },
+  4: { list: [[-2, 0], [-1, 0], [-2, -1], [-1, -1], [-2, 1], [-1, 1]] },
+  5: { list: [[-3, 0], [-2, 0], [-1, 0], [-3, -1], [-2, -1], [-1, -1], [-3, 1], [-2, 1], [-1, 1]] },
+  6: { list: [[-1, 0], [-1, -1], [-1, 1], [-2, 0], [-2, -1], [-2, 1]], mid: true }, 7: { list: [[-2, 0]] }, 8: { list: [[-3, 0]] },
+  9: { list: [[-2, 0], [-2, -1], [-2, 1]], mid: true }, 0xA: { list: [[-5, 0], [-4, 0], [-3, 0], [-2, 0], [-1, 0]], noStep: true, clear: true },
+  0xB: { kind: 'ownRow' }, 0xC: { list: [[-1, 0]] }, 0xD: { list: [[-1, 0], [-2, -1], [-2, 1], [1, -1], [1, 1]] },
+  0xE: { list: [[-5, 0], [-4, 0], [-3, 0], [-2, 0], [-1, 0]], noStep: true, mid: true },
+  0xF: { list: [[-3, 0], [-4, 0], [-3, -1], [-3, 1], [-4, -1], [-4, 1], [-2, 0], [-2, -1], [-2, 1]] }, 0x10: { list: [[-3, 0]], mid: true },
+  0x11: { list: [[-2, 0], [-2, -1], [-2, 1], [-1, 0]] }, 0x12: { list: [[-1, 0], [-1, -1], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 1], [1, 0]] },
+} }, 'rom-verified', 'jt_8026584 and its lists at 0x8026730–0x80267DD; ChipData byte 0x17 as beastLock in data/bn6-chips.mjs');
+
 // The Beast Crosses' own Beast A attacks (BeastA byte of byte_8020354 by form → off_80117D4 init → family). Damage base + step ×
 // min(5, buster level). Times are frames from the attack's start. Read from the attack handlers and their objects:
 //   HeatBeast 7 → 0x35 (sub_80ED8E0): anim 0x12 until its 0x80 frame (1 tick), then t3 0x61 (Param1 0) on panel list
@@ -1068,8 +1091,8 @@ export const BEAST_CLAW = v({ charge: 20, base: 50, step: 10, swipes: [{ at: 3, 
 //   SlashBeast 0x1A → 0x4C (sub_80EEE88): 3 frames, then he jumps to the panel before his target (battle_beastJumpLockOn_8026554:
 //     target in his row → byte_8026753 (−1, 0), (−1, −1), (−1, +1) from it; otherwise his own row at its column (byte_80267A6),
 //     base column stepped back by byte_8026735; a free standing panel either side); 11 frames, a slash (region 1, 0x705FF01, 3
-//     frames) on the panel ahead, 20 frames, back, 3 frames. Sword. The target is the Beast's lock-on (AIData +0x40); the app
-//     takes the nearest enemy — the lock-on's own choice is not traced yet.
+//     frames) on the panel ahead, 20 frames, back, 3 frames. Sword. The target is the Beast's lock-on cursor (AIData +0x40,
+//     BEAST_LOCK).
 //   TomahawkBeast 0x1B → 0x4E (sub_80EF208): two logs (t3 0x32 Param1 4, 8 px a frame) from his back column at 2 and 12 frames
 //     after the 0x80 frame — rows 1 and 3, along their row to the far column, across 4.8 px a frame to the other edge row, back
 //     along it; each hits once per new panel and turns enemy-area panels it rolls over to grass. Wood. Ends 96 frames later.
@@ -1091,7 +1114,7 @@ export const BEAST_A = v({
   TomahawkBeast: { kind: 'logs', base: 50, step: 20, element: 'wood', at: [3, 13], speed: 8, cross: 4.8, lock: 1 + 96 },
   ChargeBeast: { kind: 'rush', base: 70, step: 30, element: 'fire', at: 31, speed: 12, lock: 31 + 51 },
   DustBeast: { kind: 'junkrain', base: 80, step: 20, element: 'break', first: 22, every: 11, count: 6, flight: 10, lock: 22 + 55 + 31 },
-}, 'rom-verified', 'families 0x35, 0x3C, 0x3A, 0x3D, 0x46, 0x1A, 0x4C, 0x4E, 0x4F, 0x50 and their objects; the SlashBeast target choice is the nearest enemy (unverified)');
+}, 'rom-verified', 'families 0x35, 0x3C, 0x3A, 0x3D, 0x46, 0x1A, 0x4C, 0x4E, 0x4F, 0x50 and their objects');
 
 // Damage multiplier (sub_3007218 in IWRAM, ROM copy at 0x1D7932): 1 + primary weakness + secondary weakness + frozen-and-break
 // + elec on a bubble — the parts add, so a double weakness is ×3. Primary table byte_3007444 [defender][attacker]

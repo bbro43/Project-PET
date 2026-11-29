@@ -770,3 +770,17 @@ test('Beast Cross A attacks: a charged no-icon chip becomes the Beast attack (da
   assert.equal(beastHit('ChargeBeast', (s, e) => { e.x = 5; }).dealt, 70 + 30);
   assert.ok(beastHit('DustBeast').dealt >= 80 + 20); // an occupied panel comes first among the throws
 });
+
+test('Beast lock-on: the cursor picks his row first, then the nearest column; a Sword jumps before the target and comes back', async () => {
+  const { beastTarget, lockOnSpot } = await import('../src/battle/engine.mjs');
+  const s = createBattle({ seed: 2, enemies: [...formation('Mettaur', 0, 1), ...formation('Mettaur', 0, 1)], navi: { cross: 'GregarBeast' } }); confirmCustom(s);
+  const [a, b] = s.enemies; a.think = b.think = 1e9; a.hp = a.maxHp = b.hp = b.maxHp = 1000;
+  s.player.x = 1; s.player.y = 1; a.x = 3; a.y = 0; b.x = 5; b.y = 1;
+  assert.equal(beastTarget(s), b);                 // his own row beats a nearer column
+  b.y = 2; assert.equal(beastTarget(s), a);        // then the nearest column
+  assert.deepEqual(lockOnSpot(s, 2, a), [2, 0]);   // Sword: the panel before it (byte_8026753)
+  s.player.invuln = 1e9; s.queue = [{ name: 'Sword', code: '*' }];
+  step(s, { b: true });
+  let jumped = false; for (let i = 0; i < 40; i++) { step(s, {}); if (s.player.x === 2 && s.player.y === 0) jumped = true; }
+  assert.ok(jumped); assert.equal(1000 - a.hp, 80); assert.deepEqual([s.player.x, s.player.y], [1, 1]);
+});

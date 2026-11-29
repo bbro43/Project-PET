@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, GROUND_ROCKS, BEAST_BUSTER, BEAST_CLAW, BEAST_A, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, GROUND_ROCKS, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -517,11 +517,58 @@ function fireShot(s, def, damage, element, paralyze) {
 }
 function beastClaw(s) { // family 0x52
   const p = s.player, C = BEAST_CLAW.value, n = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0)));
-  p.state = 'chip'; p.stateT = 0; p.chip = { name: '#BeastClaw', lock: C.lock, charge: true }; setAnim(p, 'slash');
-  for (const w of C.swipes) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + w.at, x: p.x + 1, y: p.y, region: w.region, damage: C.base + C.step * n });
+  lockJump(s, 0xC); // family 0x52 runs inside the lock-on sequence (sub_800FBE0, sub_80EAF1A)
+  p.state = 'chip'; p.stateT = 0; p.chip = { name: '#BeastClaw', lock: C.lock + BEAST_LOCK.value.jump, charge: true }; setAnim(p, 'slash');
+  for (const w of C.swipes) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + w.at, x: p.x + 1, y: p.y, region: w.region, damage: C.base + C.step * n, at: s.tick + BEAST_LOCK.value.jump + w.at });
   s.events.push({ type: 'beastClaw' });
 }
 const beastElement = d => ['fire', 'aqua', 'elec', 'wood'].includes(d.element) ? { element: d.element, secondary: 'none' } : { element: null, secondary: d.element, wind: d.element === 'wind', sword: d.element === 'sword' };
+const isBeast = s => s.form && s.form.tf >= 0xB && s.form.tf <= 0x18;
+export function beastTarget(s) { // the lock-on cursor's pick (sub_80E1670), app coordinates
+  const p = s.player, foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player');
+  for (const [lo, hi] of [[p.x + 1, 5], [0, p.x - 1], [p.x, p.x]]) {
+    let best = null;
+    for (const e of foes) {
+      if (e.x < lo || e.x > hi) continue;
+      if (!best) { best = e; continue; }
+      if (best.y === p.y && e.y !== p.y) continue;
+      if (best.y !== p.y && e.y === p.y) { best = e; continue; }
+      const dn = Math.abs(e.x - p.x), db = Math.abs(best.x - p.x);
+      if (dn < db) best = e;
+      else if (dn === db && e.x === best.x) { const rn = Math.abs(e.y - p.y), rb = Math.abs(best.y - p.y); if (rn < rb || (rn === rb && p.y >= e.y)) best = e; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+function lockFree(s, x, y) { // sub_800E680: a standing panel with no opposing object on it (mask 0x07800000; his own 0x08000000 is not in it), either side
+  return x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && !s.enemies.some(e => e.hp > 0 && covers(e, x, y));
+}
+export function lockOnSpot(s, mode, t) { // battle_beastJumpLockOn_8026554 → app [x, y], or null to stay
+  const p = s.player, M = BEAST_LOCK.value.modes[mode];
+  if (!M || !t) return null;
+  if (M.kind === 'row') { // his column at the target's row, then nearer columns (byte_802673C / 0x802673A), then rows ±1, ±2
+    const cols = t.y === p.y ? [1, 0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5] : [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5];
+    for (const [ry, list] of [[t.y, cols], ...[-1, 1, -2, 2].map(d => [t.y + d, [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5]])])
+      for (const dx of list) { const x = p.x + dx; if (x <= t.x && lockFree(s, x, ry)) return [x, ry]; }
+    return null;
+  }
+  let list = M.list, y0 = t.y;
+  if (M.kind === 'ownRow') { list = t.x === 5 ? [[-2, 0]] : [[0, 0], [-2, 0]]; y0 = p.y; }
+  const clear = (x, y) => { for (let c = x + 1; c < t.x; c++) if (s.enemies.some(e => e.hp > 0 && covers(e, c, y))) return false; return true; };
+  for (const b of [0, ...(M.noStep ? [] : BEAST_LOCK.value.steps)]) {
+    for (const [dx, dy] of list) {
+      const x = t.x + b + dx, y = y0 + dy;
+      if (x <= t.x && lockFree(s, x, y) && (!M.clear || clear(x, y))) return M.mid && lockFree(s, x, 1) ? [x, 1] : [x, y];
+    }
+  }
+  return null;
+}
+function lockJump(s, mode) { // sub_80EAE28: the jump; he returns to his own panel when the sequence ends
+  const p = s.player, spot = lockOnSpot(s, mode, beastTarget(s));
+  if (!p.home) p.home = [p.x, p.y];
+  if (spot) { [p.x, p.y] = spot; s.effects.push({ kind: 'lockjump', x: p.x, y: p.y, t: 0 }); }
+}
 function beastAttack(s) { // the Beast Crosses' Beast A (BEAST_A)
   const p = s.player, d = BEAST_A.value[s.form.name], n = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0)));
   const damage = d.base + d.step * n, el = beastElement(d), T = s.tick, H = o => s.hazards.push({ owner: 'player', damage, ...el, ...o });
@@ -569,6 +616,10 @@ function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
 }
 function useChip(s, chip) {
   const p = s.player, def = chipBehaviour(chip.name), data = CHIP_DATA[chip.name] || { damage: 0, element: 'none' };
+  if (isBeast(s) && !chip.lockedOn && !chip.charge && data.beastLock != null && def) { // sub_80EAD9C: the lock-on sequence
+    p.state = 'lockjump'; p.stateT = p.lockSeq ? BEAST_LOCK.value.jump - BEAST_LOCK.value.chain : 0; p.lockChip = chip; setAnim(p, 'idle');
+    p.lockSeq = p.lockSeq || { t: 0, chain: false }; p.lockSeq.window = BEAST_LOCK.value.window; return;
+  }
   s.events.push({ type: 'chip', name: chip.name, ready: !!def });
   if (!def) { s.effects.push({ kind: 'note', x: p.x, y: p.y, t: 0 }); return; } // effect not implemented yet
   if (def.kind === 'plus' || def.kind === 'puff') { // used on its own: the capsule pops (t4 0x14 via 0x8010488)
@@ -2008,10 +2059,21 @@ function stepPlayer(s, input) {
     if (pick) { p.vari = null; p.state = 'idle'; p.chip = null; if (pick !== 'Sword') s.events.push({ type: 'variCommand', name: pick }); useChip(s, { id: -1, name: pick, code: V.code, damage: V.damage - V.bonus, bonus: V.bonus }); }
     return;
   }
+  if (p.lockSeq) { // sub_80EAD9C: after 12 frames a chip-button press runs the next chip from here
+    if (p.lockSeq.window > 0) p.lockSeq.window--; else if (input.b && p.state === 'chip') p.lockSeq.chain = true;
+  }
+  if (p.state === 'lockjump') {
+    if (p.stateT >= BEAST_LOCK.value.jump) { const chip = p.lockChip; p.lockChip = null; lockJump(s, CHIP_DATA[chip.name].beastLock); useChip(s, { ...chip, lockedOn: true }); }
+    return;
+  }
+  if (p.state === 'chip' && p.lockSeq && p.stateT >= p.chip.lock && p.lockSeq.chain && s.queue.length && !(p.chipLockout > 0)) {
+    p.lockSeq.chain = false; p.chip = null; useChip(s, s.queue.shift()); return; // sub_800FC7C: the next chip, the jump again
+  }
   if ((p.state === 'buster' && p.stateT >= (p.busterWait ?? val('busterCooldown'))) || (p.state === 'chip' && p.stateT >= p.chip.lock)) {
     if (p.state === 'chip' && (p.chip.lockoutAfter || !p.chip.charge)) p.chipLockout = p.chip.lockoutAfter ?? (CHIP_DATA[p.chip.name]?.lockout || 0); // sub_801171C: ChipData LockoutFrames → AIData ChipLockoutTimer when the chip's attack ends
     p.state = 'idle'; p.chip = null; setAnim(p, 'idle');
-    if (p.home) { [p.x, p.y] = p.home; p.home = null; } // StepSwrd: back to where he stood
+    if (p.home) { [p.x, p.y] = p.home; p.home = null; } // StepSwrd / the Beast lock-on: back to where he stood
+    p.lockSeq = null;
   }
   if (p.state !== 'idle') { if (releasedA) { p.holdT = 0; p.charge = 0; } return; }
 
@@ -2807,15 +2869,7 @@ function stepHazards(s) {
     if (h.kind === 'bjump') { // SlashBeast (family 0x4C): jump before the target, slash, back
       const k = s.tick - h.t0, d = h.def;
       if (k === d.jump) {
-        const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player').sort((a, b) => Math.abs(a.x - p.x) + Math.abs(a.y - p.y) - Math.abs(b.x - p.x) - Math.abs(b.y - p.y));
-        const free = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && !at(s, x, y) && !s.enemies.some(o => o.hp > 0 && covers(o, x, y));
-        const t = foes[0]; let spot = null;
-        if (t) for (const b of [0, -1, -2, -3, -4]) { // byte_8026735
-          const list = t.y === p.y ? [[-1, 0], [-1, -1], [-1, 1]] : t.x === 5 ? [[-2, 0]] : [[0, 0], [-2, 0]]; // byte_8026753 / byte_80267A6
-          const y0 = t.y === p.y ? t.y : p.y;
-          for (const [dx, dy] of list) { const x = t.x + b + dx, y = y0 + dy; if (x <= t.x && free(x, y)) { spot = [x, y]; break; } }
-          if (spot) break;
-        }
+        const t = beastTarget(s), spot = lockOnSpot(s, t && t.y === p.y ? 2 : 0xB, t); // sub_80EEFBC
         if (spot) [p.x, p.y] = spot;
       }
       if (k === d.slash) spawned.push({ kind: 'formarea', owner: 'player', at: s.tick, x: p.x + 1, y: p.y, region: 1, damage: h.damage, element: null, sword: true, secondary: 'sword' });
