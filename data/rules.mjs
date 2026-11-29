@@ -1053,6 +1053,7 @@ export const BEAST_CLAW = v({ charge: 20, base: 50, step: 10, swipes: [{ at: 3, 
 // the nearest row, the upper on a tie (sub_80E1730 / sub_80E175C / sub_80E17AC). In a Beast form (TF 0xB–0x18) a chip whose
 // ChipData byte 0xF is set runs inside sub_80EAD9C: 1 frame, 3 frames, a jump to the panel battle_beastJumpLockOn_8026554 gives
 // for its mode (ChipData byte 0x17; the Beast claw, family 0x52, takes mode 0xC), the chip from there, then back to his panel.
+// While he is Blind or Confused (object flags 0xA000) the mode is 0 — no jump — except in TF 0x17 / 0x18 (sub_80EAE28).
 // Pressing the chip button once 12 frames have passed runs the next chip from where he stands after another 3 frames (sub_80EAF36).
 // A mode lists panels relative to the target (dx toward him), tried in order, the first free standing panel either side
 // (sub_800E680, no object flags 0x07800000) at or behind the target's column; failing all, the base column steps back 1–4
@@ -1102,18 +1103,19 @@ export const BEAST_LOCK = v({ jump: 4, chain: 3, window: 12, steps: [-1, -2, -3,
 //     of the panels of the 3×3 around the panel 2 ahead (object_getPanelRegion 0xF): panels holding an enemy first, the rest
 //     shuffled, then the first 6 shuffled (ShuffleByteList_PrimaryRNG, sub_80EF3F4); throws 5 frames in and then every 11. A
 //     landing on a standing panel cracks it and hits it. Break. Ends 31 frames after the last throw.
+// anims: MegaMan's animation by frame of the attack (b12 = animation 0x12 of the form sprite), from the same handlers.
 export const BEAST_A = v({
-  HeatBeast: { kind: 'flames', base: 50, step: 30, element: 'fire', at: 2, life: 90, lock: 2 + 91 },
-  ElecBeast: { kind: 'flames', base: 40, step: 30, element: 'elec', at: 2, life: 90, lock: 2 + 91, status: 0x12, crack: true },
-  SpoutBeast: { kind: 'spiral', base: 10, step: 10, element: 'aqua', at: 9, life: 60, rehit: 12, lock: 9 + 61 },
-  TenguBeast: { kind: 'tornado', base: 30, step: 20, element: 'wind', at: 2, lock: 2 + 46,
+  HeatBeast: { anims: [[0, 'b12'], [2, 'b13']], kind: 'flames', base: 50, step: 30, element: 'fire', at: 2, life: 90, lock: 2 + 91 },
+  ElecBeast: { anims: [[0, 'b12'], [2, 'b13']], kind: 'flames', base: 40, step: 30, element: 'elec', at: 2, life: 90, lock: 2 + 91, status: 0x12, crack: true },
+  SpoutBeast: { anims: [[0, 'b12']], kind: 'spiral', base: 10, step: 10, element: 'aqua', at: 9, life: 60, rehit: 12, lock: 9 + 61 },
+  TenguBeast: { anims: [[0, 'b13'], [2, 'b14']], kind: 'tornado', base: 30, step: 20, element: 'wind', at: 2, lock: 2 + 46,
     zones: [[0, 1, 0, 45], [1, 1, 0, 15], [1, 1, 15, 45], [2, 4, 0, 15], [2, 4, 15, 30], [2, 4, 30, 45]] },
-  EraseBeast: { kind: 'drop', base: 70, step: 30, element: 'cursor', at: 8, fall: 4, lock: 8 + 21, rows: [0, -1, 1, -2, 2] },
-  GroundBeast: { kind: 'drill', base: 90, step: 20, element: 'break', at: 6, accel: 11, top: 12, ahead: 0x3A, back: 9 },
-  SlashBeast: { kind: 'jumpslash', base: 50, step: 30, element: 'sword', jump: 3, slash: 14, hold: 3, ret: 34, lock: 37 },
-  TomahawkBeast: { kind: 'logs', base: 50, step: 20, element: 'wood', at: [3, 13], speed: 8, cross: 4.8, lock: 1 + 96 },
-  ChargeBeast: { kind: 'rush', base: 70, step: 30, element: 'fire', at: 31, speed: 12, lock: 31 + 51 },
-  DustBeast: { kind: 'junkrain', base: 80, step: 20, element: 'break', first: 22, every: 11, count: 6, flight: 10, lock: 22 + 55 + 31 },
+  EraseBeast: { anims: [[0, 'b12'], [2, 'b13']], kind: 'drop', base: 70, step: 30, element: 'cursor', at: 8, fall: 4, lock: 8 + 21, rows: [0, -1, 1, -2, 2] },
+  GroundBeast: { anims: [[0, 'b15'], [6, 'b16']], kind: 'drill', base: 90, step: 20, element: 'break', at: 6, accel: 11, top: 12, ahead: 0x3A, back: 9 },
+  SlashBeast: { anims: [[0, 'vanish'], [3, 'appear'], [6, 'b12'], [14, 'b13'], [34, 'vanish'], [37, 'appear']], kind: 'jumpslash', base: 50, step: 30, element: 'sword', jump: 3, slash: 14, hold: 3, ret: 34, lock: 37 },
+  TomahawkBeast: { anims: [[0, 'b17'], [2, 'b18']], kind: 'logs', base: 50, step: 20, element: 'wood', at: [3, 13], speed: 8, cross: 4.8, lock: 1 + 96 },
+  ChargeBeast: { anims: [[0, 'b12'], [31, 'b13']], kind: 'rush', base: 70, step: 30, element: 'fire', at: 31, speed: 12, lock: 31 + 51 },
+  DustBeast: { anims: [[0, 'b11'], [17, 'b19']], kind: 'junkrain', base: 80, step: 20, element: 'break', first: 22, every: 11, count: 6, flight: 10, lock: 22 + 55 + 31 },
 }, 'rom-verified', 'families 0x35, 0x3C, 0x3A, 0x3D, 0x46, 0x1A, 0x4C, 0x4E, 0x4F, 0x50 and their objects');
 
 // Damage multiplier (sub_3007218 in IWRAM, ROM copy at 0x1D7932): 1 + primary weakness + secondary weakness + frozen-and-break

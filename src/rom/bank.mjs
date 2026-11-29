@@ -62,6 +62,8 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     has: key => key in blocks,
     sourceOf: key => from[key] || null,
     sources: [...new Set([...Object.values(from), from.$field, from.$chipart, from.$customscreen, from.$menus, from.$navicust].filter(Boolean))],
+    crossLayers: registry.tables?.crossLayers?.value || null, // off_80C42D4 (Cross attachments in front of / behind MegaMan)
+    seqOf: (key, role) => blocks[key]?.roles[role]?.seq ?? null, // a role's sequence number
     get(key, palette = 0) {
       const id = key + ':' + palette;
       if (cache.has(id)) return cache.get(id);

@@ -784,3 +784,11 @@ test('Beast lock-on: the cursor picks his row first, then the nearest column; a 
   let jumped = false; for (let i = 0; i < 40; i++) { step(s, {}); if (s.player.x === 2 && s.player.y === 0) jumped = true; }
   assert.ok(jumped); assert.equal(1000 - a.hp, 80); assert.deepEqual([s.player.x, s.player.y], [1, 1]);
 });
+
+test('Beast lock-on: no jump while Blind or Confused (object flags 0xA000)', () => {
+  const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'GregarBeast' } }); confirmCustom(s);
+  const a = s.enemies[0]; a.think = 1e9; a.hp = a.maxHp = 1000; s.player.x = 1; s.player.y = 1; a.x = 4; a.y = 1; s.player.invuln = 1e9; s.player.confused = 1e9;
+  s.queue = [{ name: 'Sword', code: '*' }]; step(s, { b: true });
+  let moved = false; for (let i = 0; i < 40; i++) { step(s, {}); if (s.player.x !== 1) moved = true; }
+  assert.equal(moved, false); assert.equal(a.hp, 1000);
+});

@@ -518,7 +518,7 @@ function fireShot(s, def, damage, element, paralyze) {
 function beastClaw(s) { // family 0x52
   const p = s.player, C = BEAST_CLAW.value, n = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0)));
   lockJump(s, 0xC); // family 0x52 runs inside the lock-on sequence (sub_800FBE0, sub_80EAF1A)
-  p.state = 'chip'; p.stateT = 0; p.chip = { name: '#BeastClaw', lock: C.lock + BEAST_LOCK.value.jump, charge: true }; setAnim(p, 'slash');
+  p.state = 'chip'; p.stateT = 0; p.chip = { name: '#BeastClaw', lock: C.lock + BEAST_LOCK.value.jump, charge: true }; setAnim(p, 'claw'); // animation 0xC
   for (const w of C.swipes) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + w.at, x: p.x + 1, y: p.y, region: w.region, damage: C.base + C.step * n, at: s.tick + BEAST_LOCK.value.jump + w.at });
   s.events.push({ type: 'beastClaw' });
 }
@@ -565,14 +565,16 @@ export function lockOnSpot(s, mode, t) { // battle_beastJumpLockOn_8026554 → a
   return null;
 }
 function lockJump(s, mode) { // sub_80EAE28: the jump; he returns to his own panel when the sequence ends
-  const p = s.player, spot = lockOnSpot(s, mode, beastTarget(s));
+  const p = s.player, off = (p.blind > 0 || p.confused > 0) && s.form.tf !== 0x17 && s.form.tf !== 0x18; // object flags 0xA000 (Blind | Confused): mode 0
+  const spot = off ? null : lockOnSpot(s, mode, beastTarget(s));
   if (!p.home) p.home = [p.x, p.y];
   if (spot) { [p.x, p.y] = spot; s.effects.push({ kind: 'lockjump', x: p.x, y: p.y, t: 0 }); }
 }
 function beastAttack(s) { // the Beast Crosses' Beast A (BEAST_A)
   const p = s.player, d = BEAST_A.value[s.form.name], n = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0)));
   const damage = d.base + d.step * n, el = beastElement(d), T = s.tick, H = o => s.hazards.push({ owner: 'player', damage, ...el, ...o });
-  p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + s.form.name, lock: d.lock ?? 60, charge: true }; setAnim(p, 'slash');
+  p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + s.form.name, lock: d.lock ?? 60, charge: true };
+  const plan = d.anims || [[0, 'b12']]; setAnim(p, plan[0][1]); p.animPlan = plan.slice(1);
   if (d.kind === 'flames') { // t3 0x61 on byte_80199B6 from the panel ahead
     const panels = [[0, 0], [1, -1], [1, 0], [1, 1], [2, -1], [2, 0], [2, 1]].map(([dx, dy]) => [p.x + 1 + dx, p.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2);
     H({ kind: 'bzone', from: T + d.at, until: T + d.at + d.life, panels, paralyze: d.status ? STATUS_FRAMES[d.status] : undefined, crack: d.crack, fx: 'flame' });
@@ -1959,6 +1961,7 @@ function stepArea(s) {
 function stepPlayer(s, input) {
   const p = s.player;
   p.animT++; p.stateT++;
+  if (p.animPlan) { if (p.state !== 'chip') p.animPlan = null; else for (const [k, a] of p.animPlan) if (k === p.stateT) setAnim(p, a); } // a Beast attack's animation changes
   if (p.invuln > 0) p.invuln--;
   if (p.invis > 0) p.invis--;
   if (p.chipLockout > 0) p.chipLockout--; // sub_80107D4 (not during a time freeze)

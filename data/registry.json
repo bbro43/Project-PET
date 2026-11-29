@@ -6553,6 +6553,2637 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "beastform1": {
+   "label": "MegaMan HeatBeast (form sprite 0/0x1, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "1DF420",
+     "compression": "none",
+     "bytes": 34984,
+     "sha256": "f627542fc8ee7cd8c9f4f8998573cd0845954b85da17f6979dd03314da6a7e8c",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "1DF420",
+     "compression": "none",
+     "bytes": 34984,
+     "sha256": "f627542fc8ee7cd8c9f4f8998573cd0845954b85da17f6979dd03314da6a7e8c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "b12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "b13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "beastform2": {
+   "label": "MegaMan ElecBeast (form sprite 0/0x2, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "1E7CC8",
+     "compression": "none",
+     "bytes": 38732,
+     "sha256": "3e733f14f96339e9eccbdc3f614a4b6bb8c5ba1c85f1bf40182dd90d09fc311a",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "1E7CC8",
+     "compression": "none",
+     "bytes": 38732,
+     "sha256": "3e733f14f96339e9eccbdc3f614a4b6bb8c5ba1c85f1bf40182dd90d09fc311a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "b12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "b13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "beastform3": {
+   "label": "MegaMan SlashBeast (form sprite 0/0x3, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "1F1414",
+     "compression": "none",
+     "bytes": 38356,
+     "sha256": "05815a03993a94c644c081c4e6c6e5f44dd39ac84c0cab7d774f36a6bf471d6a",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "1F1414",
+     "compression": "none",
+     "bytes": 38356,
+     "sha256": "05815a03993a94c644c081c4e6c6e5f44dd39ac84c0cab7d774f36a6bf471d6a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "b12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "b13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "beastform4": {
+   "label": "MegaMan EraseBeast (form sprite 0/0x4, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "1FA9E8",
+     "compression": "none",
+     "bytes": 38688,
+     "sha256": "a0f5a9434c7be6c134d80e12a51b977868ded7d3c90701542219c67515502eae",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "1FA9E8",
+     "compression": "none",
+     "bytes": 38688,
+     "sha256": "a0f5a9434c7be6c134d80e12a51b977868ded7d3c90701542219c67515502eae",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "b12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "b13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "beastform5": {
+   "label": "MegaMan ChargeBeast (form sprite 0/0x5, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "204108",
+     "compression": "none",
+     "bytes": 35908,
+     "sha256": "067b1a53c7e96e27ad8d9ad32fbeb4000484b8056babb167b21c857a449d205d",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "204108",
+     "compression": "none",
+     "bytes": 35908,
+     "sha256": "067b1a53c7e96e27ad8d9ad32fbeb4000484b8056babb167b21c857a449d205d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "b12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "b13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "beastform6": {
+   "label": "MegaMan SpoutBeast (form sprite 0/0x6, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "20CD4C",
+     "compression": "none",
+     "bytes": 31420,
+     "sha256": "09de1fe03a8923547da2170eeaeba32bf833d54f1e3b6cb16857b6c72ac097ae",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "20CD4C",
+     "compression": "none",
+     "bytes": 31420,
+     "sha256": "09de1fe03a8923547da2170eeaeba32bf833d54f1e3b6cb16857b6c72ac097ae",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "b12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "beastform7": {
+   "label": "MegaMan TomahawkBeast (form sprite 0/0x7, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "214808",
+     "compression": "none",
+     "bytes": 31564,
+     "sha256": "efc8bb014fd5c25a51139f74308a3e049fe6abe75a8f7da5469ead4d3a43ac0f",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "214808",
+     "compression": "none",
+     "bytes": 31564,
+     "sha256": "efc8bb014fd5c25a51139f74308a3e049fe6abe75a8f7da5469ead4d3a43ac0f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "b12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "b13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "b14": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "b15": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    },
+    "b16": {
+     "seq": 22,
+     "confidence": "rom-verified"
+    },
+    "b17": {
+     "seq": 23,
+     "confidence": "rom-verified"
+    },
+    "b18": {
+     "seq": 24,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "beastform8": {
+   "label": "MegaMan TenguBeast (form sprite 0/0x8, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "21C354",
+     "compression": "none",
+     "bytes": 30964,
+     "sha256": "fc809e8b2bb98cdad4eaf1bf440451df00ecf0f3e5206048de3e707f664710e1",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "21C354",
+     "compression": "none",
+     "bytes": 30964,
+     "sha256": "fc809e8b2bb98cdad4eaf1bf440451df00ecf0f3e5206048de3e707f664710e1",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "b12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "b13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "b14": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "beastform9": {
+   "label": "MegaMan GroundBeast (form sprite 0/0x9, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "223C48",
+     "compression": "none",
+     "bytes": 36872,
+     "sha256": "cd2c13432ebc419f3e831337ce81cf24da1e5b3e8a822ceef7c6ea522998a961",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "223C48",
+     "compression": "none",
+     "bytes": 36872,
+     "sha256": "cd2c13432ebc419f3e831337ce81cf24da1e5b3e8a822ceef7c6ea522998a961",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "b12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "b13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "b14": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "b15": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    },
+    "b16": {
+     "seq": 22,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "beastform10": {
+   "label": "MegaMan DustBeast (form sprite 0/0xA, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "22CC50",
+     "compression": "none",
+     "bytes": 27352,
+     "sha256": "fc13ae260e32dcfa37b4d62ba9a6dd4f52e1728d8354bbf2bbdcb310b58884d6",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "22CC50",
+     "compression": "none",
+     "bytes": 27352,
+     "sha256": "fc13ae260e32dcfa37b4d62ba9a6dd4f52e1728d8354bbf2bbdcb310b58884d6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "b12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "b13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "b14": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "b15": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    },
+    "b16": {
+     "seq": 22,
+     "confidence": "rom-verified"
+    },
+    "b17": {
+     "seq": 23,
+     "confidence": "rom-verified"
+    },
+    "b18": {
+     "seq": 24,
+     "confidence": "rom-verified"
+    },
+    "b19": {
+     "seq": 25,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "beastform11": {
+   "label": "MegaMan GregarBeast (form sprite 0/0xB, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "233728",
+     "compression": "none",
+     "bytes": 32832,
+     "sha256": "079063bd2963fb256f8c72cd2b8f085412c2d1c650a2a4e48679f2f3460893f0",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "233728",
+     "compression": "none",
+     "bytes": 32832,
+     "sha256": "079063bd2963fb256f8c72cd2b8f085412c2d1c650a2a4e48679f2f3460893f0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "b12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "beastform12": {
+   "label": "MegaMan FalzarBeast (form sprite 0/0xC, byte_800FCBC)",
+   "sources": {
+    "bn6f": {
+     "offset": "23B768",
+     "compression": "none",
+     "bytes": 26460,
+     "sha256": "f8bcf459b0bee7ee65028c04bd7ec5a28cb9b79911d0370331062c51b57adf7f",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "23B768",
+     "compression": "none",
+     "bytes": 26460,
+     "sha256": "f8bcf459b0bee7ee65028c04bd7ec5a28cb9b79911d0370331062c51b57adf7f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "family 0x52 sets animation 0xC"
+    },
+    "beastbuster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "family 0x1D / 0x1E set animation 0xE"
+    }
+   }
+  },
+  "crossatt4": {
+   "label": "HeatCross attachment (t1 0x56 Param1 0x4 → sprite 0x0C/0x4, byte_80C4320)",
+   "sources": {
+    "bn6f": {
+     "offset": "2F9CCC",
+     "compression": "none",
+     "bytes": 11592,
+     "sha256": "5b8fc0bed4fb65c26236bbbef177661d309637473a794a3222c7f2fd16cf461e",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "2F9244",
+     "compression": "none",
+     "bytes": 11592,
+     "sha256": "5b8fc0bed4fb65c26236bbbef177661d309637473a794a3222c7f2fd16cf461e",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "crossatt8": {
+   "label": "ElecCross attachment (t1 0x56 Param1 0x8 → sprite 0x0C/0x51, byte_80C4320)",
+   "sources": {
+    "bn6f": {
+     "offset": "338F18",
+     "compression": "none",
+     "bytes": 12112,
+     "sha256": "2239e1b31105168fa0f0b263f80d0ca2ab37b2e5191fb11bee231a3281afe736",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "338490",
+     "compression": "none",
+     "bytes": 12112,
+     "sha256": "2239e1b31105168fa0f0b263f80d0ca2ab37b2e5191fb11bee231a3281afe736",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "crossatt10": {
+   "label": "SlashCross attachment (t1 0x56 Param1 0xA → sprite 0x0C/0x52, byte_80C4320)",
+   "sources": {
+    "bn6f": {
+     "offset": "33BE68",
+     "compression": "none",
+     "bytes": 13624,
+     "sha256": "759b76b3980002b554b52c41b231e938072858a2f655fc7b6e56b4dd45042a7b",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "33B3E0",
+     "compression": "none",
+     "bytes": 13624,
+     "sha256": "759b76b3980002b554b52c41b231e938072858a2f655fc7b6e56b4dd45042a7b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "crossatt12": {
+   "label": "EraseCross attachment (t1 0x56 Param1 0xC → sprite 0x0C/0x54, byte_80C4320)",
+   "sources": {
+    "bn6f": {
+     "offset": "342AC4",
+     "compression": "none",
+     "bytes": 12684,
+     "sha256": "68afa32f7fbeb711fd287df171279c81fad8a52aab88cef22444e8817a3d99d7",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "34203C",
+     "compression": "none",
+     "bytes": 12684,
+     "sha256": "68afa32f7fbeb711fd287df171279c81fad8a52aab88cef22444e8817a3d99d7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "crossatt17": {
+   "label": "ChargeCross attachment (t1 0x56 Param1 0x11 → sprite 0x0C/0x55, byte_80C4320)",
+   "sources": {
+    "bn6f": {
+     "offset": "345C50",
+     "compression": "none",
+     "bytes": 12848,
+     "sha256": "ffc523afead2ec0a3f451c9744c386791b3b3ff36e3f04b23514457459682971",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3451C8",
+     "compression": "none",
+     "bytes": 12848,
+     "sha256": "ffc523afead2ec0a3f451c9744c386791b3b3ff36e3f04b23514457459682971",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "crossatt5": {
+   "label": "SpoutCross attachment (t1 0x56 Param1 0x5 → sprite 0x0C/0x1E, byte_80C4320)",
+   "sources": {
+    "bn6f": {
+     "offset": "319B5C",
+     "compression": "none",
+     "bytes": 11592,
+     "sha256": "779d355fe7ed70e04f295e4bda4552962f3f442a89fc3308b182aa29c228d50f",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3190D4",
+     "compression": "none",
+     "bytes": 11592,
+     "sha256": "779d355fe7ed70e04f295e4bda4552962f3f442a89fc3308b182aa29c228d50f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "crossatt14": {
+   "label": "TomahawkCross attachment (t1 0x56 Param1 0xE → sprite 0x0C/0xD, byte_80C4320)",
+   "sources": {
+    "bn6f": {
+     "offset": "304700",
+     "compression": "none",
+     "bytes": 16384,
+     "sha256": "8e203c14b9e92bb72b9ab074b882314a902341e9589765837419a0c4dbeca73d",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "303C78",
+     "compression": "none",
+     "bytes": 16384,
+     "sha256": "8e203c14b9e92bb72b9ab074b882314a902341e9589765837419a0c4dbeca73d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "crossatt9": {
+   "label": "TenguCross attachment (t1 0x56 Param1 0x9 → sprite 0x0C/0x53, byte_80C4320)",
+   "sources": {
+    "bn6f": {
+     "offset": "33F3A0",
+     "compression": "none",
+     "bytes": 14116,
+     "sha256": "9020c1c6271b4e03586f5866dfabc6f6dad0a688e373c7a4d2f044b2b4c367da",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "33E918",
+     "compression": "none",
+     "bytes": 14116,
+     "sha256": "9020c1c6271b4e03586f5866dfabc6f6dad0a688e373c7a4d2f044b2b4c367da",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "crossatt13": {
+   "label": "GroundCross attachment (t1 0x56 Param1 0xD → sprite 0x0C/0x63, byte_80C4320)",
+   "sources": {
+    "bn6f": {
+     "offset": "34C6F0",
+     "compression": "none",
+     "bytes": 13648,
+     "sha256": "aa91ddf06f750ec09abbdbef1ca376a99242b091e2410592a64f67f1a5d0ea73",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "34BC68",
+     "compression": "none",
+     "bytes": 13648,
+     "sha256": "aa91ddf06f750ec09abbdbef1ca376a99242b091e2410592a64f67f1a5d0ea73",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "crossatt18": {
+   "label": "DustCross attachment (t1 0x56 Param1 0x12 → sprite 0x0C/0x11, byte_80C4320)",
+   "sources": {
+    "bn6f": {
+     "offset": "30A308",
+     "compression": "none",
+     "bytes": 12684,
+     "sha256": "63b99e37b198340bc43d71138f4a3facc0f54df807c6a73c0462573db14ff6e2",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "309880",
+     "compression": "none",
+     "bytes": 12684,
+     "sha256": "63b99e37b198340bc43d71138f4a3facc0f54df807c6a73c0462573db14ff6e2",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "falzarwing": {
+   "label": "Falzar Beast wings (t1 0x57, sprite 0x0C/0x0A; palette by form, sub_8011352)",
+   "sources": {
+    "bn6f": {
+     "offset": "300F70",
+     "compression": "none",
+     "bytes": 10948,
+     "sha256": "9a4a807a1d39f2f34afefc64ab91bc65f37d668d9650ef3d42403eb46a25903f",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3004E8",
+     "compression": "none",
+     "bytes": 10948,
+     "sha256": "9a4a807a1d39f2f34afefc64ab91bc65f37d668d9650ef3d42403eb46a25903f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "visual-candidate"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "visual-candidate"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "visual-candidate"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "visual-candidate"
+    },
+    "buster": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "buster attack 0x80EB450 sets animation 0xE"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "MiniBomb 0x80EB644"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "Sword 0x80EB862"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "Cannon 0x80EBC28"
+    },
+    "airshot": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "AirShot 0x80EC8A0"
+    },
+    "vulcan": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "Vulcan 0x80EBF30 (0xD while firing)"
+    },
+    "crack": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "CrakShot 0x80EC97C"
+    },
+    "vulcanfire": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "Vulcan shot 0x80EBF6E sets animation 0xD"
+    },
+    "drill": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "moonblade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "magcoil": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "batcan": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
@@ -6564,6 +9195,581 @@
   "bn6g": {
    "spritePointers": "31CEC",
    "virusStats": "10A478"
+  },
+  "crossLayers": {
+   "note": "off_80C42D4 by attachment Param1, indexed by MegaMan's animation: 0 = drawn behind him (sub_80C43C4), else in front",
+   "value": {
+    "0": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "1": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "2": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1
+    ],
+    "3": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "4": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "5": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "6": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "7": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "8": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "9": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "10": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "11": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "12": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "13": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "14": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "15": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1
+    ],
+    "16": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     20,
+     66,
+     12,
+     8,
+     36,
+     66,
+     12,
+     8
+    ],
+    "17": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "18": [
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
   }
  },
  "field": {

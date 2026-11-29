@@ -70,6 +70,17 @@ function panels(g, s, bank) {
 }
 
 // Navi sprites face right (player side); the game mirrors them for the enemy side.
+// How MegaMan looks in a form (sub_800FC9E / sub_801002C / sub_8011268): a Cross is his own sprite with the Cross palette
+// (byte_80203EA) and an attachment (t1 0x56, sprite byte_80C4320, drawn behind him where off_80C42D4 has 0 for his animation);
+// a Beast is its own sprite (byte_800FCBC); the Falzar Beasts add wings (t1 0x57, sprite 0x0C/0x0A, palette by form, behind).
+const CROSS_PAL = [0, 2, 7, 9, 13, 19, 5, 17, 11, 15, 21], CROSS_ATT = [null, 4, 8, 0xA, 0xC, 0x11, 5, 0xE, 9, 0xD, 0x12];
+const BEAST_SPRITE = { 11: 11, 12: 12, 13: 1, 14: 2, 15: 3, 16: 4, 17: 5, 18: 6, 19: 7, 20: 8, 21: 9, 22: 10 }, WING_PAL = { 12: 0, 18: 2, 19: 4, 20: 6, 21: 8, 22: 0xA };
+function formLook(s, bank) {
+  const tf = s.form?.tf ?? 0;
+  if (tf >= 1 && tf <= 10) return { key: 'megaman', pal: CROSS_PAL[tf], att: 'crossatt' + CROSS_ATT[tf], layers: bank?.crossLayers?.[CROSS_ATT[tf]] };
+  if (BEAST_SPRITE[tf] && bank?.has('beastform' + BEAST_SPRITE[tf])) return { key: 'beastform' + BEAST_SPRITE[tf], pal: 0, wing: WING_PAL[tf] };
+  return { key: 'megaman', pal: 0 };
+}
 function sprite(g, bank, key, anim, t, x, y, fallback, palette = 0, flip = false) {
   const seqs = bank?.get(key, palette);
   const frames = seqs?.[anim] || seqs?.idle;
@@ -543,13 +554,17 @@ export function render(g, s, bank) {
       // Vulcan: raise (animation 0xA), then animation 0xD again for every shot (0x80EBF6E)
       const gap = p.anim === 'vulcan' && p.chip ? chipBehaviour(p.chip.name)?.gap : 0;
       const [an, at] = gap && p.animT >= 2 ? ['vulcanfire', (p.animT - 2) % gap] : [p.anim, p.animT];
-      sprite(g, bank, 'megaman', an, at, ax, ay, placeholderNavi);
+      const look = formLook(s, bank), seqN = bank?.seqOf?.(look.key, an), front = !look.att || !look.layers || look.layers[seqN] !== 0;
+      if (look.wing !== undefined) sprite(g, bank, 'falzarwing', an, at, ax, ay, () => {}, look.wing);
+      if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {});
+      sprite(g, bank, look.key, an, at, ax, ay, placeholderNavi, look.pal);
+      if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {});
       for (const a of armParts(p)) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx, ay - a.dz, () => {}, a.pal || 0);
       const mood = emotionOf(s); // Angry: red tint (colour shader 0xF, sub_80143E4); Full Synchro: flashing (sub_8016CA4); app-drawn tints
       if (mood === 'angry' || (mood === 'synchro' && (s.tick >> 2) & 1)) {
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = mood === 'angry' ? 0.35 : 0.45;
         const c = document.createElement('canvas'); c.width = c.height = 96; const cg = c.getContext('2d');
-        sprite(cg, bank, 'megaman', an, at, 48, 80, () => {}); cg.globalCompositeOperation = 'source-in'; cg.fillStyle = mood === 'angry' ? '#ff3020' : '#80c8ff'; cg.fillRect(0, 0, 96, 96);
+        sprite(cg, bank, formLook(s, bank).key, an, at, 48, 80, () => {}, formLook(s, bank).pal); cg.globalCompositeOperation = 'source-in'; cg.fillStyle = mood === 'angry' ? '#ff3020' : '#80c8ff'; cg.fillRect(0, 0, 96, 96);
         g.drawImage(c, ax - 48, ay - 80); g.restore();
       }
       // Navi Customizer abilities: the game's barrier (t4 0x7) and guard (t3 0x2B) sprites; app-drawn without a ROM
@@ -566,7 +581,7 @@ export function render(g, s, bank) {
       if (p.frozen && p.paralyzed > 0) { g.fillStyle = 'rgba(180,230,255,.55)'; g.fillRect(ax - 12, ay - 34, 24, 34); } // frozen on ice
       else if (p.paralyzed > 0 && (s.tick >> 1) & 1) { // paralysis: flicker bright
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6;
-        sprite(g, bank, 'megaman', p.anim, p.animT, ax, ay, () => {}); g.restore();
+        sprite(g, bank, formLook(s, bank).key, p.anim, p.animT, ax, ay, () => {}, formLook(s, bank).pal); g.restore();
       }
     } });
   }
