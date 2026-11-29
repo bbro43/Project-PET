@@ -8,6 +8,8 @@ import { FORMS } from '../../data/rules.mjs';
 import { createFolderUI, loadFolders, equippedFolder, equippedRegular, equippedTag } from './folder.mjs';
 import { createNaviCustUI, loadNaviCust, naviStats } from './navicust.mjs';
 import { createStatusUI } from './status.mjs';
+import { guideHTML } from './guide.mjs';
+import { setupPetCust } from './petcust.mjs';
 import { RULES } from '../../data/rules.mjs';
 const FRAME_MS = 1000 / RULES.tickRate.value; // one battle step per GBA frame (59.7275 a second)
 
@@ -50,7 +52,7 @@ for (const b of document.querySelectorAll('.pet-mode')) b.addEventListener('clic
 
 // ---------- PET menu: the right-hand side shows the Navi (home), the modes or the settings ----------
 const SAY = {
-  folder: 'Build and equip your chip folders.', library: 'Every chip in the data: Standard, Mega and Giga.',
+  folder: 'Build and equip your chip folders. Select renames one.', guide: 'How your current form plays: buster, charge and chips.', petcust: 'Colors and your own Navi Mark.', library: 'Every chip in the data: Standard, Mega and Giga.',
   navicust: 'Install programs, and pick a Cross or a Soul.', status: "Check your Navi's HP, buster and programs.",
   mode: 'Choose a battle mode and its options.', com: 'COM is saved for VS mode. Coming later!', settings: 'ROMs, controls and app options.',
 };
@@ -59,8 +61,9 @@ const say = t => { $('#navigator-text').textContent = t; };
 let side = 'home';
 function showSide(name) {
   side = side === name ? 'home' : name;
-  for (const v of ['home', 'mode', 'settings']) $('#side-' + v).hidden = v !== side;
-  $('#mode-btn').classList.toggle('on', side === 'mode'); $('#settings-btn').classList.toggle('on', side === 'settings');
+  for (const v of ['home', 'mode', 'settings', 'guide', 'petcust']) $('#side-' + v).hidden = v !== side;
+  for (const v of ['mode', 'settings', 'guide', 'petcust']) $('#' + v + '-btn').classList.toggle('on', side === v);
+  if (side === 'guide') showGuide();
   $('#exit-btn').hidden = side === 'home';
   if (side === 'home') { say(WELCOME); showForm(); }
 }
@@ -71,6 +74,10 @@ for (const b of document.querySelectorAll('.pet-item')) {
 }
 $('#mode-btn').addEventListener('click', () => showSide('mode'));
 $('#settings-btn').addEventListener('click', () => showSide('settings'));
+$('#guide-btn').addEventListener('click', () => showSide('guide'));
+$('#petcust-btn').addEventListener('click', () => showSide('petcust'));
+setupPetCust({ $, root: $('#menu'), onSay: t => { $('#mark-note').textContent = t; } });
+function showGuide() { const st = naviStats(navi); $('#guide-body').innerHTML = guideHTML(st.formError ? null : st.cross, st); }
 $('#exit-btn').addEventListener('click', () => showSide('home'));
 $('#com-btn').addEventListener('click', () => { if (side !== 'home') showSide('home'); say(SAY.com); });
 
@@ -123,18 +130,7 @@ function showForm() {
   $('#navi-form').textContent = st.formError ? 'Form: ERROR (this program cannot be executed)' : `Form: ${f ? f.name.replace(/(Cross|Beast|Soul)$/, ' $1') : 'Normal'}`;
   const hp = 100 + (st.hpPlus || 0); $('#pet-hp').textContent = `${hp}/ ${hp}`;
   drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
-  drawFace($('#navi-face').getContext('2d'), $('#navi-preview'));
-}
-// The navigator's face: the head of the Navi's model, found from its opaque pixels, enlarged with Scale2x twice (4×).
-function scale2x(src, w, h) {
-  const out = new Uint32Array(w * h * 4), at = (x, y) => src[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const P = at(x, y), A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1);
-    const o = (2 * y) * 2 * w + 2 * x;
-    out[o] = C === A && C !== D && A !== B ? A : P; out[o + 1] = A === B && A !== C && B !== D ? B : P;
-    out[o + 2 * w] = D === C && D !== B && C !== A ? C : P; out[o + 2 * w + 1] = B === D && B !== A && D !== C ? D : P;
-  }
-  return out;
+  if (side === 'guide') showGuide();
 }
 function drawModel(g, src) { // the model box: the Navi's opaque area, enlarged by the largest whole number that fits
   const W = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, W, H).data;
@@ -144,21 +140,6 @@ function drawModel(g, src) { // the model box: the Navi's opaque area, enlarged 
   if (x1 < 0) return;
   const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.max(1, Math.floor(Math.min((C.width - 8) / w, (C.height - 8) / h)));
   g.drawImage(src, x0, y0, w, h, Math.round((C.width - w * k) / 2), Math.round((C.height - h * k) / 2), w * k, h * k);
-}
-function drawFace(g, model) {
-  const W = model.width, H = model.height, px = new Uint32Array(model.getContext('2d').getImageData(0, 0, W, H).data.buffer);
-  g.clearRect(0, 0, 72, 72);
-  let top = H, bot = -1;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[y * W + x] >>> 24) { top = Math.min(top, y); bot = y; }
-  if (bot < 0) return;
-  const S = 18, band = Math.min(H, top + 10); // the head: the centre of the top 10 rows of the body
-  let sx = 0, n = 0;
-  for (let y = top; y < band; y++) for (let x = 0; x < W; x++) if (px[y * W + x] >>> 24) { sx += x; n++; }
-  const cx = Math.round(sx / n), x0 = Math.max(0, Math.min(W - S, cx - S / 2)), y0 = Math.max(0, Math.min(H - S, top - 2));
-  const crop = new Uint32Array(S * S);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) crop[y * S + x] = px[(y0 + y) * W + x0 + x];
-  const big = scale2x(scale2x(crop, S, S), 2 * S, 2 * S), img = new ImageData(new Uint8ClampedArray(big.buffer), 4 * S, 4 * S);
-  g.putImageData(img, 0, 0);
 }
 
 $('#sprite-source').addEventListener('change', () => { prefs.source = $('#sprite-source').value; savePrefs(); loadBank(); });
@@ -219,7 +200,21 @@ const navi = loadNaviCust();
 let folderOpen = false, screenUI = null;
 // The Regular only counts if it still fits the Regular memory (RegUP parts can be removed).
 const regularThatFits = f => { const i = equippedRegular(f), c = equippedFolder(f)[i]; return i != null && c && (CHIP_DATA[c[0]]?.mb ?? 99) <= naviStats(navi).reg ? i : null; };
-const folderUI = createFolderUI({ getBank: () => bank, folders, onExit: () => quit(), limits: () => naviStats(navi) });
+const folderUI = createFolderUI({ getBank: () => bank, folders, onExit: () => quit(), limits: () => naviStats(navi), rename: askName });
+// Renaming a folder (app addition): up to 8 letters, digits, spaces, dots and dashes — the battle text font has these.
+let renameDone = null;
+function askName(current, done) {
+  renameDone = done; held.clear(); $('#rename-input').value = current; $('#rename').hidden = false;
+  setTimeout(() => { $('#rename-input').focus(); $('#rename-input').select(); }, 30);
+}
+const closeRename = () => { $('#rename').hidden = true; renameDone = null; $('#rename-input').blur(); };
+$('#rename form').addEventListener('submit', e => {
+  e.preventDefault();
+  const name = $('#rename-input').value.replace(/[^A-Za-z0-9 .\-]/g, '').trim().slice(0, 8);
+  if (name && renameDone) renameDone(name);
+  closeRename();
+});
+$('#rename-cancel').addEventListener('click', closeRename);
 const naviUI = createNaviCustUI({ getBank: () => bank, navi, onExit: () => quit() });
 const libraryUI = createFolderUI({ getBank: () => bank, folders, onExit: () => quit(), library: true });
 const statusUI = createStatusUI({ getBank: () => bank, navi, stats: () => naviStats(navi), onExit: () => quit() });
@@ -234,6 +229,7 @@ const openFolder = () => openScreen(folderUI);
 // on-screen pad and the keyboard alike).
 const REPEAT = { delay: 18, every: 5 }, holdT = {};
 function folderFrame() {
+  if (!$('#rename').hidden) { pressed.clear(); screenUI.draw(screen); raf = requestAnimationFrame(folderFrame); return; } // typing a folder name
   for (const k of ['up', 'down', 'left', 'right']) {
     if (!held.has(k) || pressed.has(k)) { holdT[k] = 0; continue; }
     holdT[k] = (holdT[k] || 0) + 1;
@@ -424,15 +420,17 @@ for (const b of document.querySelectorAll('[data-k]')) {
   b.addEventListener('contextmenu', e => e.preventDefault());
 }
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', x: 'a', X: 'a', z: 'b', Z: 'b', c: 'select', C: 'select', Shift: 'select', Enter: 'start', a: 'l', A: 'l', s: 'r', S: 'r' };
+const typing = e => e.target?.closest?.('input, textarea, select, .pet-dialog') || !$('#rename').hidden;
 addEventListener('keydown', e => {
+  if (typing(e)) return;
   if (folderOpen && KEYS[e.key]) { e.preventDefault(); if (!e.repeat) press(KEYS[e.key]); return; } // held keys repeat in folderFrame
   if (!state || !KEYS[e.key]) return;
   e.preventDefault();
   if (state.phase === 'custom' && !romCustom() && (e.key === 'Enter' || KEYS[e.key] === 'a')) return;
   if (!e.repeat) press(KEYS[e.key]);
 });
-addEventListener('keyup', e => { if (KEYS[e.key]) lift(KEYS[e.key]); });
-addEventListener('keydown', e => { if (state?.phase === 'custom' && e.key === 'Enter') { confirmCustom(state); showCustom(); } });
+addEventListener('keyup', e => { if (!typing(e) && KEYS[e.key]) lift(KEYS[e.key]); });
+addEventListener('keydown', e => { if (!typing(e) && state?.phase === 'custom' && e.key === 'Enter') { confirmCustom(state); showCustom(); } });
 addEventListener('blur', () => held.clear());
 
 // ---------- install & updates ----------

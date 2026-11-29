@@ -62,18 +62,18 @@ button.held { background: #3b5f99; }
 #chip-info .muted { font-size: .8rem; }
 #queue { min-height: 1.4em; font-size: .85rem; }
 /* PET menu (app-drawn, after the owner's mock-up, 29 Nov 2026) */
-html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: #8fd8a0; }
-.pet { --rim: #f0a818; --rim-d: #b86c08; --bg: #0e3448; --bg2: #0a2636; --cy: #22c4c8; --cy-d: #0d7d88; --yel: #f8e040; max-width: 760px; margin: .5rem auto; padding: 0 .4rem 4.5rem; }
+html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(--page, #8fd8a0); }
+.pet { --rim: #f0a818; --rim-d: #b86c08; --bg: #0e3448; --bg2: #0a2636; --cy: #22c4c8; --cy-hi: #a8fff4; --yel: #f8e040; --box: #38c048; --page: #8fd8a0; max-width: 760px; margin: 0 auto; padding: .5rem .4rem; min-height: 100dvh; display: flex; flex-direction: column; }
 .pet-head { display: flex; align-items: center; gap: .6rem; width: max-content; background: var(--bg2); border: 4px solid var(--rim); border-bottom: 0; border-radius: 14px 30px 0 0; padding: .35rem 1.6rem .35rem .6rem; margin-left: .6rem; }
 .pet-gem { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ff7a6a, #d81818 55%, #6a0808); border: 4px solid var(--rim); box-shadow: 0 0 0 2px var(--rim-d); }
 .pet-name { font: 900 1.7rem/1 system-ui, sans-serif; letter-spacing: .35em; color: var(--yel); -webkit-text-stroke: 1.5px #7a4a00; }
-.pet-body { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: .7rem; background: var(--bg); border: 5px solid var(--rim); border-radius: 0 20px 20px 20px; padding: .7rem; box-shadow: inset 0 0 0 2px var(--rim-d), 0 0 0 2px var(--rim-d); }
-.pet-list { display: flex; flex-direction: column; gap: .45rem; }
-.pet-item { display: flex; align-items: center; gap: .35rem; padding: 0; min-height: 46px; background: none; border: 0; text-align: left; cursor: pointer; }
+.pet-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: .7rem; background: var(--bg); border: 5px solid var(--rim); border-radius: 0 20px 20px 20px; padding: .7rem; box-shadow: inset 0 0 0 2px var(--rim-d), 0 0 0 2px var(--rim-d); }
+.pet-list { display: flex; flex-direction: column; gap: .5rem; justify-content: space-evenly; }
+.pet-item { flex: 1; max-height: 56px; display: flex; align-items: stretch; gap: .35rem; padding: 0; min-height: 46px; background: none; border: 0; text-align: left; cursor: pointer; }
 .pet-ico { flex: none; width: 46px; height: 40px; display: grid; place-items: center; background: #0c2a3a; border: 2px solid #9ae8f0; clip-path: polygon(0 0, 80% 0, 100% 50%, 80% 100%, 0 100%); }
 .pet-ico svg { width: 26px; height: 26px; }
-.pet-label { flex: 1; min-width: 0; padding: .45rem .9rem; background: linear-gradient(#36dcdc, var(--cy)); clip-path: polygon(7% 0, 93% 0, 100% 50%, 93% 100%, 7% 100%, 0 50%); font: 800 clamp(.82rem, 3.6vw, 1.15rem)/1.15 system-ui, sans-serif; color: #f4ffff; text-shadow: 1px 1px 0 #0a3a48, -1px 1px 0 #0a3a48, 1px -1px 0 #0a3a48, -1px -1px 0 #0a3a48; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pet-item:hover .pet-label, .pet-item:focus-visible .pet-label, .pet-item.on .pet-label { background: linear-gradient(#a8fff4, #4fe8e0); }
+.pet-label { flex: 1; min-width: 0; display: flex; align-items: center; padding: .45rem .9rem; background: var(--cy); background-image: linear-gradient(rgba(255,255,255,.18), rgba(255,255,255,0)); clip-path: polygon(7% 0, 93% 0, 100% 50%, 93% 100%, 7% 100%, 0 50%); font: 800 clamp(.82rem, 3.6vw, 1.15rem)/1.15 system-ui, sans-serif; color: #f4ffff; text-shadow: 1px 1px 0 #0a3a48, -1px 1px 0 #0a3a48, 1px -1px 0 #0a3a48, -1px -1px 0 #0a3a48; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pet-item:hover .pet-label, .pet-item:focus-visible .pet-label, .pet-item.on .pet-label { background: var(--cy-hi); }
 .pet-item[aria-disabled=true] { opacity: .55; }
 .pet-start { margin-top: .4rem; min-height: 56px; background: var(--bg2); border: 4px solid var(--yel); border-radius: 12px; box-shadow: inset 0 0 0 2px #7a5a00; font: 900 clamp(1.2rem, 5.5vw, 1.8rem)/1 system-ui, sans-serif; letter-spacing: .12em; color: var(--yel); }
 .pet-start span { letter-spacing: -.1em; margin-right: .4rem; }
@@ -82,10 +82,9 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: #8fd8
 .pet-model { background: #0b2c40; border: 3px solid #e8f4ff; border-radius: 8px; display: grid; place-items: center; aspect-ratio: 4 / 3; }
 #navi-model { width: 100%; height: auto; image-rendering: pixelated; }
 .pet-navi-form { font-size: .8rem; color: #bfe8f0; text-align: center; margin-top: -.3rem; }
-.pet-navigator, .pet-opt { background: #f4f8f8; border: 3px solid #38c048; border-radius: 6px; color: #202830; overflow: hidden; }
-.pet-navigator-head, .pet-boxhead { background: #38c048; color: #fff; font: 900 .85rem/1.5 ui-monospace, monospace; letter-spacing: .12em; padding: 0 .4rem; }
+.pet-navigator, .pet-opt { background: #f4f8f8; border: 3px solid var(--box); border-radius: 6px; color: #202830; overflow: hidden; }
+.pet-navigator-head, .pet-boxhead { background: var(--box); color: #fff; font: 900 .85rem/1.5 ui-monospace, monospace; letter-spacing: .12em; padding: 0 .4rem; }
 .pet-navigator-body { display: flex; gap: .45rem; padding: .4rem; align-items: center; }
-#navi-face { flex: none; width: 64px; height: 64px; image-rendering: pixelated; background: #2ab0d0; border: 2px solid #1a6880; }
 #navigator-text { margin: 0; font: 600 .88rem/1.3 ui-monospace, monospace; }
 .pet-opt { display: flex; flex-direction: column; gap: .35rem; padding-bottom: .45rem; }
 .pet-opt > :not(.pet-boxhead) { margin: 0 .45rem; }
@@ -96,11 +95,36 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: #8fd8
 .pet-opt a { color: #1a6aa8; font-size: .85rem; }
 .pet-opt .muted { color: #50687a; }
 #roms { margin: 0 .45rem; padding-left: 1rem; font-size: .8rem; }
-.pet-mode { min-height: 58px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; background: #f4f8f8; color: #203040; border: 3px solid #38c048; border-radius: 6px; text-align: left; padding: .3rem .6rem; }
+.pet-mode { min-height: 58px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; background: #f4f8f8; color: #203040; border: 3px solid var(--box); border-radius: 6px; text-align: left; padding: .3rem .6rem; }
 .pet-mode b { font-size: 1rem; } .pet-mode small { color: #50687a; }
-.pet-mode.on { background: #d8ffd8; border-color: #f0a818; box-shadow: 0 0 0 2px #f0a818; }
-.pet-exit { position: fixed; right: 1rem; bottom: 1rem; z-index: 5; min-width: 132px; background: #0a2636; border: 3px solid var(--rim, #f0a818); border-radius: 14px 4px 14px 4px; color: #9ae8f0; font: 900 1.2rem/1 ui-monospace, monospace; letter-spacing: .2em; }
-@media (max-width: 520px) { .pet-body { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); padding: .5rem; gap: .5rem; } .pet-ico { width: 38px; } .pet-label { padding: .45rem .6rem; } #navi-face { width: 48px; height: 48px; } #navigator-text { font-size: .78rem; } }
+.pet-mode.on { background: #d8ffd8; border-color: var(--rim); box-shadow: 0 0 0 2px var(--rim); }
+.pet-right { display: flex; flex-direction: column; gap: .55rem; min-width: 0; }
+.pet-right > .pet-side { flex: 1; }
+.pet-exit { align-self: flex-end; min-height: 48px; min-width: 132px; background: #0a2636; border: 3px solid var(--rim, #f0a818); border-radius: 14px 4px 14px 4px; color: #9ae8f0; font: 900 1.2rem/1 ui-monospace, monospace; letter-spacing: .2em; }
+@media (max-width: 520px) { .pet-body { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); padding: .5rem; gap: .5rem; } .pet-label { padding: .45rem .6rem; } #navigator-text { font-size: .78rem; } }
+.pet-mark-wrap { flex: 1; display: grid; place-items: center; min-height: 110px; }
+#pet-mark { width: min(70%, 150px); aspect-ratio: 1; image-rendering: pixelated; }
+.pet-guide h3 { margin: .5rem .45rem .1rem; font-size: .9rem; color: #0d5a68; }
+.pet-guide ul { margin: 0 .45rem; padding-left: 1.1rem; font-size: .82rem; }
+.pet-guide li { margin: .15rem 0; }
+.guide-title { display: flex; flex-direction: column; margin: .35rem .45rem 0; } .guide-title b { font-size: 1.05rem; } .guide-title span { font-size: .75rem; color: #50687a; }
+.pet-swatches { display: grid; grid-template-columns: repeat(2, 1fr); gap: .35rem; }
+.pet-swatches button { min-height: 40px; padding: 0 .2rem; font-size: .72rem; font-weight: 700; color: #fff; text-shadow: 0 1px 1px #000; border: 3px solid; }
+.pet-colors { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; }
+.pet-colors label { flex-direction: row; align-items: center; gap: .3rem; font-size: .75rem; }
+.pet-colors input { width: 36px; height: 30px; padding: 0; border: 1px solid #888; background: none; flex: none; }
+.pet-mark-tools { display: flex; gap: .4rem; align-items: flex-start; }
+#mark-edit { flex: 1; min-width: 0; aspect-ratio: 1; image-rendering: pixelated; touch-action: none; border: 2px solid #203040; background: repeating-conic-gradient(#d8dde2 0 25%, #f4f6f8 0 50%) 0 0 / 12.5% 12.5%; }
+.pet-palette { display: grid; grid-template-columns: repeat(2, 26px); gap: 4px; }
+.pet-palette button { width: 26px; height: 26px; min-height: 0; padding: 0; border: 2px solid #203040; border-radius: 4px; }
+.pet-palette button.on { outline: 3px solid var(--rim); }
+.pet-palette input { width: 26px; height: 26px; padding: 0; border: 0; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
+.pet-dialog { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: grid; place-items: center; }
+.pet-dialog form { width: min(90vw, 320px); background: #f4f8f8; border: 3px solid var(--box, #38c048); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; gap: .5rem; padding-bottom: .5rem; }
+.pet-dialog form > :not(.pet-boxhead) { margin: 0 .5rem; }
+.pet-dialog input { min-height: 44px; font: 700 1.2rem ui-monospace, monospace; padding: 0 .5rem; }
+.pet-dialog button { color: #e8f1ff; }
 </style>
 <div id="splash" role="status" aria-live="polite">
   <h1>PROJECT PET</h1>
@@ -119,23 +143,59 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: #8fd8
   <header class="pet-head"><span class="pet-gem"></span><span class="pet-name">PET</span></header>
   <div class="pet-body">
     <nav class="pet-list" aria-label="PET menu">
-      <button class="pet-item" id="folder-btn" type="button" data-say="folder"><span class="pet-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h7l2 2h9v10H3z" fill="#f8d838" stroke="#6a4a08" stroke-width="1.2"/><path d="M3 11h18l-2 8H3z" fill="#f8e878" stroke="#6a4a08" stroke-width="1.2"/></svg></span><span class="pet-label">Chip Folder</span></button>
-      <button class="pet-item" id="library-btn" type="button" data-say="library"><span class="pet-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6c3-1 6-1 9 1v12c-3-2-6-2-9-1z" fill="#f8f0c0" stroke="#6a4a08" stroke-width="1.2"/><path d="M21 6c-3-1-6-1-9 1v12c3-2 6-2 9-1z" fill="#f8e878" stroke="#6a4a08" stroke-width="1.2"/></svg></span><span class="pet-label">Library</span></button>
-      <button class="pet-item" id="navicust-btn" type="button" data-say="navicust"><span class="pet-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="#f8d838" stroke="#6a4a08" stroke-width="1"><rect x="3" y="5" width="5" height="5"/><rect x="9.5" y="5" width="5" height="5"/><rect x="16" y="5" width="5" height="5"/><rect x="3" y="13" width="5" height="5"/><rect x="9.5" y="13" width="5" height="5"/><rect x="16" y="13" width="5" height="5"/></g></svg></span><span class="pet-label">Navi Customizer</span></button>
-      <button class="pet-item" id="status-btn" type="button" data-say="status"><span class="pet-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="#2a6cf0" stroke="#0a2a68" stroke-width="1.2"/><path d="M6 12a6 6 0 0 1 12 0v2H6z" fill="#3a8cf8"/><circle cx="12" cy="14" r="4" fill="#f8d0a8"/><rect x="10" y="7" width="4" height="3" fill="#f04040"/></svg></span><span class="pet-label">Navi Status</span></button>
-      <button class="pet-item" id="mode-btn" type="button" data-say="mode"><span class="pet-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="1" fill="#2ab8f8" stroke="#0a3a68" stroke-width="1.2"/><rect x="9" y="17" width="6" height="2" fill="#f8d838"/><rect x="6" y="19" width="12" height="2" fill="#f8d838"/></svg></span><span class="pet-label">Mode</span></button>
-      <button class="pet-item" id="com-btn" type="button" data-say="com" aria-disabled="true"><span class="pet-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2" fill="#f8d838"/><path d="M8 8a6 6 0 0 0 0 8M16 8a6 6 0 0 1 0 8M5 5a10 10 0 0 0 0 14M19 5a10 10 0 0 1 0 14" fill="none" stroke="#f8d838" stroke-width="2" stroke-linecap="round"/></svg></span><span class="pet-label">COM</span></button>
-      <button class="pet-item" id="settings-btn" type="button" data-say="settings"><span class="pet-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2 2.5 3-.8.8 3 2.7 1.5-1.2 2.8 1.2 2.8-2.7 1.5-.8 3-3-.8L12 21l-2-2.5-3 .8-.8-3-2.7-1.5L4.7 12 3.5 9.2 6.2 7.7l.8-3 3 .8z" fill="#f8d838" stroke="#6a4a08" stroke-width="1"/><circle cx="12" cy="12" r="3.2" fill="#0e3a4c"/></svg></span><span class="pet-label">Settings</span></button>
+      <button class="pet-item" id="folder-btn" type="button" data-say="folder"><span class="pet-label">Chip Folder</span></button>
+      <button class="pet-item" id="library-btn" type="button" data-say="library"><span class="pet-label">Library</span></button>
+      <button class="pet-item" id="navicust-btn" type="button" data-say="navicust"><span class="pet-label">Navi Customizer</span></button>
+      <button class="pet-item" id="status-btn" type="button" data-say="status"><span class="pet-label">Navi Status</span></button>
+      <button class="pet-item" id="guide-btn" type="button" data-say="guide"><span class="pet-label">Recommendations</span></button>
+      <button class="pet-item" id="mode-btn" type="button" data-say="mode"><span class="pet-label">Mode</span></button>
+      <button class="pet-item" id="com-btn" type="button" data-say="com" aria-disabled="true"><span class="pet-label">COM</span></button>
+      <button class="pet-item" id="petcust-btn" type="button" data-say="petcust"><span class="pet-label">PET Customizer</span></button>
+      <button class="pet-item" id="settings-btn" type="button" data-say="settings"><span class="pet-label">Settings</span></button>
       <button id="start" class="pet-start" type="button"><span>&#187;</span> START</button>
     </nav>
 
+    <div class="pet-right">
     <section class="pet-side" id="side-home">
       <div class="pet-hp" id="pet-hp">100/ 100</div>
       <div class="pet-model"><canvas id="navi-preview" width="80" height="80" hidden></canvas><canvas id="navi-model" width="160" height="120" aria-label="Selected Navi"></canvas></div>
       <div class="pet-navi-form" id="navi-form"></div>
       <div class="pet-navigator">
         <div class="pet-navigator-head">NAVIGATOR</div>
-        <div class="pet-navigator-body"><canvas id="navi-face" width="72" height="72" aria-hidden="true"></canvas><p id="navigator-text">Welcome to Project PET! Select a function.</p></div>
+        <div class="pet-navigator-body"><p id="navigator-text">Welcome to Project PET! Select a function.</p></div>
+      </div>
+      <div class="pet-mark-wrap"><canvas id="pet-mark" width="96" height="96" aria-label="Navi Mark"></canvas></div>
+    </section>
+
+    <section class="pet-side" id="side-guide" hidden>
+      <div class="pet-opt pet-guide">
+        <div class="pet-boxhead">RECOMMENDATIONS</div>
+        <div id="guide-body"></div>
+      </div>
+    </section>
+
+    <section class="pet-side" id="side-petcust" hidden>
+      <div class="pet-opt">
+        <div class="pet-boxhead">COLOR SCHEME</div>
+        <div class="pet-swatches" id="theme-presets"></div>
+        <div class="pet-colors" id="theme-colors"></div>
+        <button id="theme-reset" type="button">Reset colors</button>
+      </div>
+      <div class="pet-opt">
+        <div class="pet-boxhead">NAVI MARK</div>
+        <div class="pet-mark-tools">
+          <canvas id="mark-edit" width="16" height="16" aria-label="Navi Mark editor"></canvas>
+          <div class="pet-palette" id="mark-palette"></div>
+        </div>
+        <div class="row2">
+          <label class="file">Upload<input id="mark-upload" type="file" accept="image/*"></label>
+          <button id="mark-clear" type="button">Clear</button>
+        </div>
+        <div class="row2">
+          <button id="mark-save" type="button">Save mark</button>
+          <button id="mark-default" type="button">Default</button>
+        </div>
+        <p class="muted" id="mark-note">Draw on the grid (tap or drag), or upload a picture. The mark shows under the Navigator box.</p>
       </div>
     </section>
 
@@ -162,7 +222,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: #8fd8
         <label>Field <select id="field">
           <option value="normal">Normal</option><option value="cracked">Cracked</option><option value="grass">Grass</option>
           <option value="ice">Ice</option><option value="holy">Holy</option><option value="poison">Poison</option>
-          <option value="volcano">Volcano</option><option value="sea">Sea (BN5)</option><option value="magnet">Magnet (BN5)</option><option value="metal">Metal (BN4)</option><option value="sand">Sand (BN4)</option><option value="mixed">Mixed</option>
+          <option value="volcano">Volcano</option><option value="sea">Sea</option><option value="magnet">Magnet</option><option value="metal">Metal</option><option value="sand">Sand</option><option value="mixed">Mixed</option>
         </select></label>
       </div>
     </section>
@@ -179,7 +239,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: #8fd8
       </div>
       <div class="pet-opt">
         <div class="pet-boxhead">CONTROLS</div>
-        <p>D-pad move · A buster (hold to charge) · B use chip · L/R open Custom when the gauge is full.<br>Keyboard: arrows · X = A · Z = B · A/S = L/R · C = Select · Enter = Start.</p>
+        <p>D-pad move · B buster (hold to charge) · A use chip (hold to charge it in a form) · B+Left form ability · L/R open Custom when the gauge is full.<br>Keyboard: arrows · X = A · Z = B · A/S = L/R · C = Select · Enter = Start.</p>
       </div>
       <div class="pet-opt">
         <div class="pet-boxhead">APP</div>
@@ -188,9 +248,18 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: #8fd8
         <p class="muted" id="version"></p>
       </div>
     </section>
+      <button id="exit-btn" class="pet-exit" type="button" hidden>&#9656; EXIT</button>
+    </div>
   </div>
-  <button id="exit-btn" class="pet-exit" type="button" hidden>&#9656; EXIT</button>
 </main>
+  <div id="rename" class="pet-dialog" hidden>
+    <form>
+      <div class="pet-boxhead">RENAME FOLDER</div>
+      <input id="rename-input" maxlength="8" autocomplete="off" spellcheck="false" pattern="[A-Za-z0-9 .\-]*">
+      <div class="row2"><button type="submit">OK</button><button type="button" id="rename-cancel">Cancel</button></div>
+    </form>
+  </div>
+
 
 <section id="battle" hidden>
   <canvas id="screen" width="240" height="160"></canvas>

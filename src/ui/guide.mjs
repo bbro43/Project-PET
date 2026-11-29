@@ -1,0 +1,125 @@
+// Recommendations: how the selected Navi / Cross / Soul / Beast plays, built from the same rules data the battle uses
+// (data/rules.mjs FORMS, SOUL_CHIP, SOUL_BLEFT, SOUL_PASSIVE, FORM_CHIP_BONUS, CHIP_CHARGE), so the numbers match the game.
+import { FORMS, SOUL_CHIP, SOUL_BLEFT, SOUL_PASSIVE, FORM_CHIP_BONUS, CHIP_CHARGE, BEAST_CLAW, BEAST_BUSTER } from '../../data/rules.mjs';
+import { CHARGE_TIMES } from '../battle/engine.mjs';
+
+const WEAK_TO = { fire: 'aqua', aqua: 'elec', elec: 'wood', wood: 'fire' };
+const sec = f => (f / 60).toFixed(2).replace(/0$/, '') + ' s';
+const cap = s => s[0].toUpperCase() + s.slice(1);
+
+// Buttons as in the games: B is the buster (hold to charge), A uses a chip (hold to charge it in a form).
+// What each charge shot does, in a line (the behaviour simulated in src/battle/engine.mjs).
+const SHOT = {
+  HeatCross: 'A flamethrower on the two panels ahead.',
+  ElecCross: 'A thunder doll in front that zaps down the row and paralyzes.',
+  SlashCross: 'A sword wave that travels down the row.',
+  EraseCross: 'A beam that sweeps the panels ahead in the row.',
+  ChargeCross: 'A fire dash straight down the row.',
+  SpoutCross: 'A fast aqua shot at the first enemy in the row.',
+  TomahawkCross: 'A wide wood swing on the panels ahead.',
+  TenguCross: 'A wind gust over the column ahead that also blows enemies back.',
+  GroundCross: 'Leaps in front of the nearest enemy in the row and drills it three times.',
+  DustCross: 'A crusher that rolls down the row.',
+  ProtoSoul: 'A WideSword slash (the column of three ahead).',
+  ShadowSoul: 'A LongSword slash (the two panels ahead).',
+  TomahawkSoul: 'A wide wood swing (2×3) on the panels ahead.',
+  ColonelSoul: 'A slash on the first enemy in the row (or 3 ahead) and the two panels diagonally behind it.',
+  SearchSoul: 'Locks on to the nearest enemy and fires five shots.',
+  GyroSoul: 'A tornado that sweeps the three panels ahead; the far panel is hit three times.',
+  NapalmSoul: 'Three fire shots down the row; each hits the panel and the one behind it.',
+  MagnetSoul: 'Pulls the row toward you, then a paralyzing elec field on the panel ahead.',
+  MeddySoul: 'Throws a capsule 3 panels ahead; it bursts down that column if it lands on an empty panel.',
+  NumberSoul: 'Throws a die 3 panels ahead; it bursts in a 3×3 for its number × the damage.',
+  KnightSoul: 'A ball on a chain that circles around you once.',
+  ToadSoul: 'Paralyzing notes that hop down the field toward the nearest enemy.',
+  RollSoul: 'A shot down the row.',
+  GutsSoul: 'A punch on the panel ahead.',
+  WindSoul: 'A gust on the column ahead that pushes enemies back.',
+  FireSoul: 'A flame on the panel ahead.',
+  ThunderSoul: 'An elec ball down the row.',
+  MetalSoul: 'A huge fist on the panel ahead that cracks the panel.',
+  AquaSoul: 'An aqua shot down the row.',
+  WoodSoul: 'A wood attack two panels ahead.',
+  JunkSoul: 'Dims the screen and throws every field object at the nearest enemy (needs an object on the field).',
+};
+const CHARGED_CHIP = { // Crosses: holding the chip button (CHIP_CHARGE by A power attack)
+  0x0D: 'Charged no-icon chips also paralyze.', 0x11: 'Charged sword chips become a sword wave.', 0x1F: 'Charged aqua chips do double damage.',
+  0x20: 'Charged wood chips do double damage.', 0x18: 'Charged break chips first drop three rocks on enemies.',
+};
+const BLEFT = {
+  TenguCross: 'B+Left: fan gusts down every row (then a short chip lockout).', DustCross: 'B+Left: a vacuum that pulls enemies in.',
+  ProtoSoul: 'B+Left: Reflect — a short guard that sends 50 back at the attacker.', MagnetSoul: 'B+Left: holds every enemy in your row still for 2 s.',
+  ShadowSoul: 'B+Left: a half-second guard; a hit taken becomes a log and a shuriken counter for 50.',
+};
+const PASSIVE = p => [
+  p.floatShoes && 'Floats: cracked panels don\'t break under you, and panel effects don\'t apply.',
+  p.airShoes && 'Can step onto broken panels.',
+  p.seaWalk && 'Sea panels don\'t hold you.',
+  p.magnetWalk && 'Magnet panels don\'t push you.',
+  p.noStatus && 'Immune to paralysis, freezing, bubbles, blindness and confusion.',
+  p.frontInvuln && 'Using an attack chip while the panel in front isn\'t yours makes you invincible for ' + sec(p.frontInvuln) + '.',
+  p.lava && `Standing on lava powers up your next attack chip by +${p.lava} (and cools the panel).`,
+  p.bomb && 'A fully charged fire chip becomes a napalm bomb on the nearest enemy that also hits the 8 panels round it.',
+  p.vs && 'In VS battles the opponent\'s HP is shown and his invisibility is cancelled.',
+].filter(Boolean);
+
+export function guideHTML(formName, stats) {
+  const f = formName ? FORMS.value[formName] : null, n = Math.min(5, 1 + (stats.attack || 0) + (f?.bonus || 0)), lvl = stats.charge || 0;
+  const out = [], h = t => out.push(`<h3>${t}</h3>`), p = t => out.push(`<p>${t}</p>`), list = a => a.length && out.push('<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>');
+  const title = f ? f.name.replace(/(Cross|Beast|Soul)$/, ' $1') : 'MegaMan';
+  const kind = !f ? 'Base form' : f.soul ? `Double Soul (BN${f.soul.game.slice(2)})` : f.tf >= 11 ? 'Beast Out' : 'Cross';
+  out.push(`<div class="guide-title"><b>${title}</b><span>${kind}</span></div>`);
+  const el = f?.element;
+  p(el ? `Element <b>${el}</b>: ${WEAK_TO[el]} attacks do double damage to you.` : 'No element: no elemental weakness.');
+  if (f?.weak) p(`Also weak to <b>${f.weak}</b> attacks (double damage).`);
+
+  h('Buster');
+  const busterDmg = 1 + (stats.attack || 0) + (f?.bonus || 0);
+  if (f && f.tf >= 11 && f.tf <= 22) {
+    const fal = f.bButton === 3;
+    p(fal ? `Hold B for rapid feathers every ${BEAST_BUSTER.value.falzar.every} frames, every 2nd and 3rd as a spread of three; ${Math.min(5, busterDmg)} each.`
+      : `Hold B for rapid shots every ${BEAST_BUSTER.value.gregar.every} frames, ${Math.min(5, busterDmg)} each. Beasts have no charge shot.`);
+  } else {
+    p(`Tap B: ${busterDmg} damage a shot (Attack level ${1 + (stats.attack || 0)}${f?.bonus ? ' +1 from the form' : ''}). Speed level ${1 + (stats.speed || 0)} sets how fast you can fire again.`);
+    if (f?.shot) {
+      const dmg = f.shot.base + f.shot.step * n, t = f.shot.times[lvl];
+      h('Charge shot');
+      p(`Hold B for ${t} frames (${sec(t)}, Charge level ${lvl + 1}), then let go.`);
+      p(`${SHOT[f.name] || 'The form\'s own attack.'} <b>${dmg}</b>${f.shot.element ? ' ' + f.shot.element : ''} damage` +
+        (f.shot.step ? ` (${f.shot.base} + ${f.shot.step} × Attack level, up to 5).` : ' (fixed — it doesn\'t grow with Attack).'));
+    } else {
+      h('Charge shot');
+      p(`Hold B for ${CHARGE_TIMES[lvl]} frames (${sec(CHARGE_TIMES[lvl])}) for a charged shot: ${10 * busterDmg} damage (10 × Attack level).`);
+    }
+  }
+
+  const chip = [];
+  if (f?.soul && SOUL_CHIP.value[f.name]) {
+    const C = SOUL_CHIP.value[f.name];
+    chip.push(`Hold A for ${C.frames} frames on a <b>${C.icon}</b> chip to charge it${C.double ? ': double damage' : ''}.` +
+      (C.sword === 'step' ? ' Sword chips step two panels forward first.' : C.sword === 'behind' ? ' Sword chips warp behind the first enemy and slash from behind.' : ''));
+  }
+  if (f && !f.soul && f.tf < 11 && CHARGED_CHIP[f.a]) chip.push(`Hold A for ${CHIP_CHARGE.value[f.a] ?? 20} frames: ${CHARGED_CHIP[f.a]}`);
+  if (f && f.tf >= 11 && f.tf <= 22) chip.push(`Hold A for ${BEAST_CLAW.value.charge} frames on a no-icon chip: the chip is spent for the Beast's own attack (claw, or the Beast Cross attack).`, 'Chips lock on: you jump to the target, use the chip and jump back.');
+  for (const [tfs, icon, plus] of FORM_CHIP_BONUS.value) if (f && tfs.includes(f.tf)) chip.push(`${cap(icon)} attack chips +${plus}.`);
+  if (f && f.tf >= 11 && f.tf <= 22 && !FORM_CHIP_BONUS.value.some(([t]) => t.includes(f.tf))) chip.push('No-icon attack chips +30.');
+  if (f?.name === 'NumberSoul') chip.push('No-icon attack chips +10.');
+  if (f?.name === 'NapalmSoul') chip.push('Fire attack chips +40 (unless you charge them).');
+  if (chip.length) { h('Chips'); list(chip); }
+
+  const extra = [...(BLEFT[f?.name] ? [BLEFT[f.name]] : []), ...(f?.soul ? PASSIVE(SOUL_PASSIVE.value[f.name] || {}) : [])];
+  if (extra.length) { h('Abilities'); list(extra); }
+
+  h('Tips');
+  const tips = [];
+  if (f?.shot?.step === 0) tips.push('The charge shot is fixed, so it is strongest early on; at high Attack a Cross or a BN5 Soul hits harder.');
+  if (f?.shot && f.shot.times[lvl] <= 50) tips.push('A short charge: weave charge shots between chips.');
+  if (f?.shot && f.shot.times[lvl] >= 100) tips.push('A long charge: fire it while the enemy is stuck or busy.');
+  const bon = f && FORM_CHIP_BONUS.value.find(([t]) => t.includes(f.tf));
+  if (bon) tips.push(`Build the folder around ${bon[1]} chips for the +${bon[2]}.`);
+  if (el) tips.push(`Watch out for ${WEAK_TO[el]} attacks: they do double damage to you.`);
+  if (!f) tips.push('Equip a Cross or Soul in the Navi Customizer to change how MegaMan plays.');
+  if (stats.formError) tips.unshift('<b>Your current Navi Customizer setup can\'t run its form</b> (two forms, or a form and an incompatible Beast).');
+  list(tips.length ? tips : ['Charge between chips, and keep moving.']);
+  return out.join('');
+}

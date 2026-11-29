@@ -93,7 +93,7 @@ const ROWS = 7, ROW_H = 16;
 export const LIBRARY = sortChips(CHIPS.filter(c => c.name && ['standard', 'mega', 'giga'].includes(c.class) && c.codes.length && c.library)
   .map(c => [c.name, c.codes[0]]), 7);
 
-export function createFolderUI({ getBank, folders, onExit, limits = () => null, library = false }) {
+export function createFolderUI({ getBank, folders, onExit, limits = () => null, library = false, rename = null }) {
   const regMem = () => limits()?.reg ?? REG_MEMORY; // RegUP parts raise it
   let view = library ? 'edit' : 'folders', slot = folders.equipped, page = library ? 1 : 0, msg = null, msgT = 0;
   const pos = [{ top: 0, cur: 0 }, { top: 0, cur: 0 }]; // folder page, pack page
@@ -123,6 +123,7 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
       if (k === 'left') slot = Math.max(0, slot - 1);
       else if (k === 'right') slot = Math.min(2, slot + 1);
       else if (k === 'r' || k === 'l') { if (folders.folders[slot]) { folders.equipped = slot; saveFolders(folders); } }
+      else if (k === 'select' && folders.folders[slot] && rename) { const at = slot; rename(folders.folders[at].name, name => { folders.folders[at].name = name; saveFolders(folders); }); } // app addition: rename a folder
       else if (k === 'a') {
         if (!folders.folders[slot]) { folders.folders[slot] = { name: `Folder${slot + 1}`, chips: folders.folders[0].chips.map(c => [...c]) }; saveFolders(folders); }
         view = 'edit'; page = 0; held = null; sortOpen = false; pos[0].top = pos[0].cur = 0;
@@ -194,6 +195,7 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
     }
     if (view === 'folders') {
       if (y >= 16 && y < 48) { const s = Math.min(2, Math.max(0, (x - 13) / 72 | 0)); if (s === slot) input('a'); else slot = s; }
+      else if (y >= 46 && y < 64 && x >= 90) input('select'); // the folder's name: rename
       else if (y < 16) onExit();
       return;
     }
