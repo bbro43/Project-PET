@@ -7,6 +7,8 @@ import { render, preview } from './render.mjs';
 import { createFolderUI, loadFolders, equippedFolder, equippedRegular, equippedTag } from './folder.mjs';
 import { createNaviCustUI, loadNaviCust, naviStats } from './navicust.mjs';
 import { createStatusUI } from './status.mjs';
+import { RULES } from '../../data/rules.mjs';
+const FRAME_MS = 1000 / RULES.tickRate.value; // one battle step per GBA frame (59.7275 a second)
 
 const $ = s => document.querySelector(s);
 const release = self.PROJECT_PET_RELEASE;
@@ -190,8 +192,8 @@ if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => b
 
 function frame(now) {
   acc = Math.min(acc + now - last, 250); last = now;
-  while (acc >= 1000 / 60) {
-    acc -= 1000 / 60;
+  while (acc >= FRAME_MS) {
+    acc -= FRAME_MS;
     const wasCustom = state.phase === 'custom';
     if (wasCustom && romCustom()) { for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'r', 'l']) if (pressed.has(k)) customInput(k); pressed.clear(); }
     step(state, state.phase === 'custom' ? {} : inputForTick());

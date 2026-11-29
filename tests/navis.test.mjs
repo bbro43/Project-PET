@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createBattle, step, confirmCustom, naviBattle, naviVariants } from '../src/battle/engine.mjs';
 import { NAVI_AI } from '../data/rules.mjs';
+import * as __engine from '../src/battle/engine.mjs'; globalThis.__engine = __engine;
 
 const start = (navi, variant = 0, seed = 1) => { const s = createBattle({ seed, enemies: naviBattle(navi, variant) }); confirmCustom(s); return s; };
 const run = (s, n, input = {}) => { for (let i = 0; i < n; i++) step(s, input); };
@@ -1191,4 +1192,16 @@ test('ChargeMan big charge: cars hitched once, whistle, then five rushes from hi
   }
   assert.equal(rushes, 5); assert.equal(whistles, 1);
   assert.ok(starts.slice(1).every(([x]) => x === 5), 'later rushes start from his back column');
+});
+
+test('secondary weakness from the ROM: a sword chip deals double to TenguMan, a cursor one double to GroundMan', () => {
+  for (const [navi, chip] of [['TenguMan', 'Sword'], ['GroundMan', 'MachGun1']]) {
+    const s = start(navi); const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 5000;
+    s.chipSecondary = { Sword: 'sword', MachGun1: 'cursor' }[chip];
+    const { hitEnemyForTest } = globalThis.__engine;
+    hitEnemyForTest(s, e, 50, { chip: true });
+    assert.equal(5000 - e.hp, 100, navi);
+    s.chipSecondary = 'wind'; e.hp = 5000; hitEnemyForTest(s, e, 50, { chip: true });
+    assert.equal(5000 - e.hp, 50);
+  }
 });

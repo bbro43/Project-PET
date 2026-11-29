@@ -601,3 +601,11 @@ test('BusterUp stops at Attack 9 (buster 10), as sub_8010820 caps it', () => {
   for (let i = 0; i < 3; i++) { step(s, { b: true }); run(s, {}, 30); }
   assert.equal(s.navi.attack + s.busterUp, 9);
 });
+
+test('damage multiplier adds its parts (sub_3007218): elec on a bubbled aqua enemy is ×3, not ×4', async () => {
+  const { hitEnemyForTest } = await import('../src/battle/engine.mjs');
+  const s = start({ seed: 1, enemies: formation('Mettaur', 0, 1) }); const e = s.enemies[0];
+  e.element = 'aqua'; e.hp = e.maxHp = 1000; e.bubble = 10;
+  hitEnemyForTest(s, e, 10, { element: 'elec' });
+  assert.equal(1000 - e.hp, 30);
+});

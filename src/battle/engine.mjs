@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -238,6 +238,15 @@ const at = (s, x, y) => s.enemies.find(e => e.hp > 0 && !e.airborne && covers(e,
 export function elementMultiplier(attack, defend) {
   return attack && WEAKNESS[attack] === defend ? 2 : 1;
 }
+// sub_3007218: 1 + primary + secondary + elec on a bubble (the parts add up)
+function damageMultiplier(s, e, extra) {
+  let m = 1;
+  if (extra.element && WEAKNESS[extra.element] === e.element) m++;
+  const weak = SECONDARY.weakness.value[e.family], sec = extra.secondary ?? (extra.chip ? s.chipSecondary : extra.sword ? 'sword' : null);
+  if (weak && (sec === weak || (weak === 'sword' && extra.sword))) m++; // flag 0x2000 collision types count as sword
+  if (e.bubble > 0 && extra.element === 'elec') m++;
+  return m;
+}
 
 // Dragon path in panels (4 px a frame: 6 frames a row, 10 frames for the column step), t from the dragon's start; null once gone.
 export function dragonAt(t, col) {
@@ -352,10 +361,10 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (!e || e.hp <= 0 || e.airborne || e.invuln > 0) return; // invuln: e.g. Trumpy's song
   if (e.owner === 'player') return hitPlacedBomb(s, e, damage, extra);
   if (e.guard) { e.guardHit = true; s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; }
-  damage *= elementMultiplier(extra.element, e.element);
+  damage *= damageMultiplier(s, e, extra);
   if (extra.wind) e.windHit = true; // wind collision types (byte_8019C7C flags 0x200 / 0x800: Wind / Fan gust 0x1E, Tornado 0x12)
   if (e.family === 'HauntedCandle' && extra.element === 'fire') { e.fireHit = true; damage = 0; } // sub_8108FFE: fire damage removed (sub_800EAC4), relight flag 0x67
-  if (e.bubble > 0) { if (extra.element === 'elec') damage *= 2; e.bubble = 0; e.paralyzed = 0; } // Bubbled: popped by the hit; Elec doubles
+  if (e.bubble > 0) { e.bubble = 0; e.paralyzed = 0; } // Bubbled: popped by the hit (elec's +1 is in the multiplier)
   if (!e.cells) damage = panelHit(s, e.x, e.y, damage, extra.element).damage;
   e.hp = Math.max(e.sturdy ? 1 : 0, e.hp - damage);
   if (damage > 0) e.hurt = true; // damage taken this frame (collision data +0x82…0x8A; Puffy grows from it, sub_810F090)
@@ -510,6 +519,7 @@ function useChip(s, chip) {
     if (mood === 'synchro') s.emotion.mood = 0x80; else resetEmotion(s);
   }
   const el = chip.element ?? data.element, element = el === 'none' ? undefined : el;
+  s.chipSecondary = SECONDARY.chipIcon.value[data.icon] ?? null; // the chip's secondary element (off_80129E0 by icon); its hits carry it
   const paralyze = chip.paralyze ? val('chipParalyzeTicks') : 0;
   p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim);
   if (def.kind === 'shot') {

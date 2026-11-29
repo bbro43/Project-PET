@@ -8,8 +8,8 @@ export const RULESET = 'bn6';
 const v = (value, confidence, note = '') => ({ value, confidence, note });
 
 export const RULES = {
-  tickRate: v(60, 'recalled', 'GBA ~59.73 Hz; simulation uses 60'),
-  field: v({ cols: 6, rows: 3, playerCols: 3 }, 'recalled'),
+  tickRate: v(59.7275, 'rom-verified', 'one battle step per frame (the main loop waits for VBlank once a pass); the GBA draws 16 777 216 / 280 896 = 59.7275 frames a second, and the app now steps at that rate'),
+  field: v({ cols: 6, rows: 3, playerCols: 3 }, 'rom-verified', '_object_getPanelDataOffset: panel X 1–6, Y 1–3 (columns 0 and 7 off the field); ePanelData 8 × 5 entries of 0x20; sides from each panel\'s alliance (flag 0x20), the left three columns MegaMan\'s at the start (sub_800C67C walks them as two blocks of 3)'),
   megamanHp: v(100, 'rom-verified', 'initNaviStats 0x8013438: HP 0x64 at stats +0x3E / +0x40 / +0x42'),
   busterDamage: v(1, 'rom-verified', 'sub_801265A: Attack (0 at start) + byte_80126A4[Navi] (1 for MegaMan) + off_80126B0[form] (0 base), at most 10'),
   busterCooldown: v(10, 'rom-verified', 'sum of candidate buster sequence 9 ticks (4+1+1+4)'),
@@ -986,8 +986,19 @@ export const PANELS = {
   roads: v('conveyor panels; revert after 1800 frames', 'rom-verified', '0x800C45C (0x708); movement not modelled yet'),
 };
 
+// Damage multiplier (sub_3007218 in IWRAM, ROM copy at 0x1D7932): 1 + primary weakness + secondary weakness + frozen-and-break
+// + elec on a bubble — the parts add, so a double weakness is ×3. Primary table byte_3007444 [defender][attacker]
+// (none, fire, aqua, elec, wood): fire takes +1 from aqua, aqua from elec, elec from wood, wood from fire.
 export const WEAKNESS = { aqua: 'fire', elec: 'aqua', wood: 'elec', fire: 'wood' };
-export const WEAKNESS_CONFIDENCE = 'recalled';
+export const WEAKNESS_CONFIDENCE = 'rom-verified';
+// Secondary elements (high nibble of the attack's element): 0x80 sword, 0x40 cursor, 0x20 wind, 0x10 break. A chip's comes from
+// its icon (somethingWriteChipParams_80126E4: element | off_80129E0[icon]). Defenders: enemy data byte 6 (enemy_getStruct1);
+// sword weakness also takes collision types with flag 0x2000 (types 7, 0x11, 0x1C, … : sword hits) (getSecondaryElementWeaknessMultipler).
+export const SECONDARY = {
+  chipIcon: v({ sword: 'sword', cursor: 'cursor', wind: 'wind', break: 'break' }, 'rom-verified', 'off_80129E0 by chip icon: sword 0x80, cursor 0x40, wind 0x20, break 0x10'),
+  weakness: v({ SlashMan: 'break', EraseMan: 'wind', TenguMan: 'sword', GroundMan: 'cursor', DustMan: 'cursor', DarkMech: 'cursor', SnakeArm: 'wind' }, 'rom-verified', 'enemy_getStruct1 byte 6 (table 0x800F230; actor type 1 = Navi by AI index 3 / 4 / 8 / 9 / 10, type 0 = virus AI 25 / 26); the Navis\' own attacks carry 0x80 / 0x40 / 0x20 / 0x10 / 0x10 (byte 5)'),
+  frozenBreak: v('a break hit on a frozen target adds +1 and thaws it', 'rom-verified', 'sub_30074BA (object flag 0x10000 and break); enemies are never frozen in the app yet, so not simulated'),
+};
 
 // Virus AI parameters. HP/element/damage come from data/bn6-viruses.mjs (rom-verified).
 // Arrays are indexed by variant (0 base, 1 "2", 2 "3", 3 Ω, 4 Rare, 5 Rare2).
