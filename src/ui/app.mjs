@@ -163,7 +163,15 @@ function openScreen(ui) {
   cancelAnimationFrame(raf); raf = requestAnimationFrame(folderFrame);
 }
 const openFolder = () => openScreen(folderUI);
+// Holding a D-pad direction on a menu screen repeats it: after 18 frames, then every 5 (app timing; works for the
+// on-screen pad and the keyboard alike).
+const REPEAT = { delay: 18, every: 5 }, holdT = {};
 function folderFrame() {
+  for (const k of ['up', 'down', 'left', 'right']) {
+    if (!held.has(k) || pressed.has(k)) { holdT[k] = 0; continue; }
+    holdT[k] = (holdT[k] || 0) + 1;
+    if (holdT[k] >= REPEAT.delay && (holdT[k] - REPEAT.delay) % REPEAT.every === 0) pressed.add(k);
+  }
   for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'l', 'r', 'select', 'start']) if (pressed.has(k)) screenUI.input(k, held);
   pressed.clear();
   screenUI.draw(screen);
@@ -349,7 +357,7 @@ for (const b of document.querySelectorAll('[data-k]')) {
 }
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', x: 'a', X: 'a', z: 'b', Z: 'b', c: 'select', C: 'select', Shift: 'select', Enter: 'start', a: 'l', A: 'l', s: 'r', S: 'r' };
 addEventListener('keydown', e => {
-  if (folderOpen && KEYS[e.key]) { e.preventDefault(); press(KEYS[e.key]); return; } // repeats scroll the lists
+  if (folderOpen && KEYS[e.key]) { e.preventDefault(); if (!e.repeat) press(KEYS[e.key]); return; } // held keys repeat in folderFrame
   if (!state || !KEYS[e.key]) return;
   e.preventDefault();
   if (state.phase === 'custom' && !romCustom() && (e.key === 'Enter' || KEYS[e.key] === 'a')) return;

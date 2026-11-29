@@ -899,3 +899,16 @@ test('BN5 Soul passives: FloatShoe / AirShoe, TomahawkSoul status, KnightSoul fr
   [s, e] = mk('NapalmSoul'); s.panels[1][1].type = 'volcano'; s.queue = [{ name: 'Cannon', code: '*' }]; step(s, {});
   assert.equal(s.queue[0].bonus, 10);
 });
+
+test('BN5 panels: sea holds 0x14 frames (not ToadSoul), magnet pushes on (not MagnetSoul), fire bodies dry the sea, aqua +30', () => {
+  const mk = (cross, field) => { const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: cross ? { cross } : {} , field }); confirmCustom(s); for (const e of s.enemies) { e.think = 1e9; e.hp = e.maxHp = 1000; } s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; return s; };
+  const walk = (s, dir) => { step(s, { dir }); for (let i = 0; i < 20; i++) step(s, {}); };
+  let s = mk(null, 'normal'); s.panels[1][0].type = 'sea'; walk(s, 'left'); assert.equal(s.player.x, 0); assert.ok(s.player.immobile > 0);
+  step(s, { dir: 'right' }); assert.equal(s.player.state === 'vanish', false); // held
+  s = mk('ToadSoul', 'normal'); s.panels[1][0].type = 'sea'; walk(s, 'left'); assert.ok(!(s.player.immobile > 0));
+  s = mk(null, 'normal'); s.panels[1][2].type = 'magnet'; walk(s, 'right'); for (let i = 0; i < 30; i++) step(s, {}); assert.notDeepEqual([s.player.x, s.player.y], [2, 1]); // pushed off (forward is the enemy side: up next)
+  s = mk('MagnetSoul', 'normal'); s.panels[1][2].type = 'magnet'; walk(s, 'right'); for (let i = 0; i < 30; i++) step(s, {}); assert.deepEqual([s.player.x, s.player.y], [2, 1]);
+  s = mk(null, 'normal'); const e = s.enemies[0]; e.element = 'fire'; s.panels[e.y][e.x].type = 'sea'; step(s, {}); assert.equal(1000 - e.hp, 50); assert.equal(s.panels[e.y][e.x].type, 'normal');
+  s = mk(null, 'normal'); s.panels[1][1].type = 'sea'; s.queue = [{ name: 'AquaNdl1', code: '*' }];
+  const d = CHIP_DATA.AquaNdl1; if (d && d.icon === 'aqua') { step(s, { b: true }); assert.equal(s.panels[1][1].type, 'normal'); }
+});

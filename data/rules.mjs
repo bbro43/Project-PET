@@ -969,6 +969,11 @@ export const GRAB = {
 // 0 none, 1 broken, 2 normal, 3 cracked, 4 poison, 5 holy, 6 grass, 7 ice, 8 volcano (a crater that erupts; name from its look, sheet label unverified), 9-12 road.
 export const PANELS = {
   types: v(['none', 'broken', 'normal', 'cracked', 'poison', 'holy', 'grass', 'ice', 'volcano', 'road-up', 'road-down', 'road-left', 'road-right'], 'rom-verified', 'type byte → behaviour (graphics for all 13 match the owner\'s panel sheet pixel for pixel): grass heals wood (0x801A186), ice slide (0x801A3DA), volcano eruption (0x800C438), holy halves damage (0x800E3BE)'),
+  // BN5-only panels (owner, 28 Nov 2026: the Soul rules that read them come with them). BN5 types 5 and 0xA.
+  magnetOrder: v({ 1: [1, 3, 2, 4], 2: [2, 4, 1, 3], 3: [3, 2, 4, 1], 4: [4, 1, 3, 2] }, 'rom-verified', 'BN5 magnet panel (type 5, 0x8017216): arriving on it (object flag 1<<19), anything without FlotShoe (flags 0x24) is pushed one more panel (Unk_0f = 3); MegaMan in MagnetSoul isn\'t. Directions tried from the one he moved in, byte table 0x800C920: 1 forward, 2 back, 3 up, 4 down (0x800C9C0)'),
+  seaHold: v(0x14, 'rom-verified', 'BN5 sea panel (type 0xA, 0x80171BE): arriving on it without FlotShoe, ToadSoul (AIData+0x48 flag 0x20) or the aqua element: held (flag 0x4000, CollisionData+0x24) 0x14 frames, splash effect 0x63'),
+  seaFire: v(25, 'rom-verified', 'BN5 0x8016EB4 / 0x8016F4C: a fire-element object standing on sea takes 25 << 1 (fire is weak to aqua, table 0x8016900) = 50 with a flinch, and the panel turns normal (effect 0xF)'),
+  seaAqua: v(30, 'rom-verified', 'BN5 0x800D0A6: an aqua attack chip used on sea +30 (bonus type 4), then the panel turns normal (0x80100B0); NumberSoul and NapalmSoul take their own branch instead'),
   brokenRepair: v(600, 'rom-verified', '0x800C488: 0x258 frames (0x1E0 in mode 1), blinking for the last 60 (0x800C3F2)'),
   crack: v('a standable panel cracks; a cracked panel with nobody on it breaks; a cracked panel breaks when whoever stood on it steps off', 'rom-verified', 'object_crackPanel 0x800C944, 0x800C402'),
   poisonTicks: v(7, 'rom-verified', '0x801A186: 1 HP every 7 frames (timer 6 → −1); FloatShoe / poison immunity skip it'),
@@ -1072,7 +1077,7 @@ const KNIGHT_PATH = [[-1,0],[-1,0],[-1,1],[0,1],[0,1],[0,1],[0,1],[0,1],[1,1],[1
 const SOUL_SHOTS = {
   ProtoSoul: { b: 3, family: 0x13, base: 80, step: 10, secondary: 'sword', def: 'WideSwrd' },
   ShadowSoul: { b: 0x17, family: 0x13, base: 50, step: 10, secondary: 'sword', def: 'LongSwrd' },
-  TomahawkSoul: { b: 0x1A, family: 0x45, base: 70, step: 10, element: 'wood', def: { kind: 'formarea', at: 0x15 - 0xC, region: 0x11, sword: true, element: 'wood', anim: 's10', lock: 0x16 + 6 } },
+  TomahawkSoul: { b: 0x1A, family: 0x45, base: 70, step: 10, element: 'wood', def: { kind: 'formarea', at: 0x15 - 0xC, region: 0x11, sword: true, element: 'wood', anim: 's10', lock: 0x16 + 6, fx: { key: 'bn5tomahawkfx', seq: 'swing', life: 15, z: 16 } } }, // the swing: effect 0x45 on the panel ahead, 16 px up
   ColonelSoul: { b: 0x14, family: 0x43, base: 40, step: 10, secondary: 'sword', def: { kind: 'soultarget', target: 'row', at: 0x15 - 9, region: 0x1F, anim: 'slash', lock: 0x16 + 6 } },
   SearchSoul: { b: 8, family: 0x3B, base: 10, step: 2, def: { kind: 'soultarget', target: 'nearest', at: 5, region: 1, hits: 5, gap: 6, anim: 's11', lock: 5 + 30 + 6 } },
   GyroSoul: { b: 9, family: 0x3C, base: 15, step: 5, def: { kind: 'soultornado', at: 6, gap: 8, steps: [[0, 1, 2], [1, 2], [2]], anim: 's10', lock: 0x1F + 6 } },
@@ -1122,8 +1127,13 @@ export const SOUL_SWORDS = v(['FtrSword', 'CrosSwrd'], 'rom-verified', 'BN5 fami
 //   round it, 0x405FF10) fire; 0x15 + 11 frames in all. Standing on lava (panel type 8) with an attack chip next: that chip +10
 //   and the panel turns normal (0x8012602, every frame).
 // - NumberSoul: no-icon attack chips +10 (0x800D0A6).
-// - MagnetSoul isn't moved by BN5 panel type 5 (0x8017216; BN6 fields have no such panel).
+// - MagnetSoul isn't pushed by magnet panels (BN5 type 5, 0x8017216); ToadSoul isn't held by sea panels (0xA).
+// - SearchSoul (VS battles, battle effect 8): the opposing MegaMan's HP is shown (sub_801DB84 / sub_801DC06 at
+//   sub_8018856's spot) and t4 0x8F clears his invisibility. The app has no VS battles yet, so only the data is in.
 export const SOUL_PASSIVE = v({
+  ToadSoul: { seaWalk: true },
+  MagnetSoul: { magnetWalk: true },
+  SearchSoul: { vs: { foeHp: true, reveal: 10 } }, // VS battles only (battle effect 8, an opposing MegaMan): his HP shown, his invisibility (flags 0x202) cleared after 10 frames under effect 0x68 (t4 0x8F = BN6 sub_80EA2A4)
   GyroSoul: { floatShoes: true, airShoes: true },
   ShadowSoul: { floatShoes: true },
   TomahawkSoul: { noStatus: true },

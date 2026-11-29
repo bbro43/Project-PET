@@ -28,14 +28,16 @@ export const PANEL_W = 40, PANEL_H = 24, FIELD_Y = 72;
 const anchor = (x, y) => [x * PANEL_W + PANEL_W / 2, FIELD_Y + y * PANEL_H + 18];
 
 // Panel surfaces are drawn (no ROM field tiles yet); each BN6 panel type gets its own look.
-const SURFACE = { poison: '#9a48b8', holy: '#f2e2a0', grass: '#5cb24a', ice: '#cdefff', volcano: '#8a6a30' };
+const SURFACE = { magnet: '#a890d8', sea: '#3070e0', poison: '#9a48b8', holy: '#f2e2a0', grass: '#5cb24a', ice: '#cdefff', volcano: '#8a6a30' };
 // ROM panel graphics (BG tiles + tilemaps + animated palettes): the type number is the game's panel type.
 const TYPE_NUMBER = { none: 0, broken: 1, normal: 2, cracked: 3, poison: 4, holy: 5, grass: 6, ice: 7, volcano: 8, 'road-up': 9, 'road-down': 10, 'road-left': 11, 'road-right': 12 };
+const BN5_TYPE = { magnet: 5, sea: 10 }; // BN5 panel types BN6 doesn't have
 function panels(g, s, bank) {
   for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) {
     if (s.panels?.[y]?.[x]?.hidden) continue; // object_hidePanel (Cybeast Falzar's area)
     const c0 = s.panels?.[y]?.[x], red = ((c0?.side ?? (x < 3 ? 'p' : 'e')) === 'p') !== !!(c0?.blinkT & 4), /* a returned panel blinks (Unk_07 ^ timer bit 2) */ px = x * PANEL_W, py = FIELD_Y + y * PANEL_H, c = s.panels?.[y]?.[x], type = c?.type || 'normal';
-    if (bank?.field) {
+    if (bank?.field5 && BN5_TYPE[type] != null) { g.drawImage(bank.field5.panel(BN5_TYPE[type], red ? 0 : 1, y + 1, s.tick), px, py); continue; } // BN5-only panels from a BN5 ROM
+    if (bank?.field && BN5_TYPE[type] == null) {
       let n = TYPE_NUMBER[type] ?? 2;
       if (type === 'broken' && 600 - c.t <= 60 && ((600 - c.t) >> 2) & 1) n = 2; // blinks back in (0x800C3F2)
       g.drawImage(bank.field.panel(n, red ? 0 : 1, y + 1, s.tick), px, py);
@@ -768,6 +770,17 @@ export function render(g, s, bank) {
       const [ax, ay] = anchor(q.x, q.y);
       sprite(g, bank, 'dragonchip', k ? 'body' : q.dir, h.t, ax, ay - 12, (g, x, y) => { g.fillStyle = k ? '#c04020' : '#e06030'; g.beginPath(); g.arc(x, y, k ? 7 : 10, 0, 7); g.fill(); }, h.pal, true); // flipped to face the enemy side (object_getFlip)
     }
+  }
+  for (const h of s.hazards) if (h.kind === 'souldice' && h.start != null && s.tick >= h.start) { // NumberSoul's die (t3 5, BN5 sprite 0x0C/0x0A)
+    const t = s.tick - h.start, fl = h.land - h.start, [sx, sy] = anchor(h.x0, h.y), [tx, ty] = anchor(Math.min(5.5, h.x), h.y);
+    let x = tx, z = 0, seq = 'fly', ft = t, white = false;
+    if (t < fl) { const k = t / fl; x = sx + (tx - sx) * k; z = Math.max(0, 24 + 4 * t - 0.09375 * t * t); } // sub_8001288: from 24 px up, 4 px a frame, −0x3000 a frame²
+    else if (t < fl + h.bounce) { const b = t - fl; z = Math.max(0, 3 * b - 0.09375 * b * b); } // the bounce (0x80C5154)
+    else { const r = h.boom - s.tick; seq = h.n === 9 ? 'n9' : 'n' + h.n; ft = 0; white = r < 0x32 && (r >> 1) & 1; } // the number for 0x3C frames, flashing white below 0x32 (0x80C5190)
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(Math.round(x), Math.round(ty) - 2, 7, 2, 0, 0, 7); g.fill();
+    if (white) { g.save(); g.filter = 'brightness(3)'; }
+    sprite(g, bank, 'bn5die', seq, ft, x, ty - z, (g, x, y) => { g.fillStyle = '#f0f0f0'; g.fillRect(x - 7, y - 16, 14, 14); }, 0, true);
+    if (white) g.restore();
   }
   for (const h of s.hazards) if (h.kind === 'napalmbomb' && s.tick >= h.start) { // NapalmSoul's bomb (t3 0x3A, sprite 0x10/0x1B in BN5, not mapped): app-drawn
     const k = Math.min(1, (s.tick - h.start) / (h.land - h.start)), [sx, sy] = anchor(h.x, h.y), [tx, ty] = anchor(Math.min(5.5, h.tx), h.ty);

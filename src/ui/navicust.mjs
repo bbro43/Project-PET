@@ -60,8 +60,8 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
     }
     if (!pad?.has('right')) code = 0;
     if (mode === 'list') {
-      if (k === 'up') { cur = Math.max(0, cur - 1); if (cur < top) top = cur; }
-      else if (k === 'down') { cur = Math.min(ENTRIES.length - 1, cur + 1); if (cur >= top + ROWS) top = cur - ROWS + 1; }
+      if (k === 'up') { cur = cur > 0 ? cur - 1 : ENTRIES.length - 1; if (cur < top) top = cur; if (cur >= top + ROWS) top = Math.max(0, cur - ROWS + 1); } // up from the top wraps to the bottom
+      else if (k === 'down') { cur = cur < ENTRIES.length - 1 ? cur + 1 : 0; if (cur >= top + ROWS) top = cur - ROWS + 1; if (cur < top) top = cur; } // and down from the bottom to the top
       else if (k === 'l') { cur = Math.max(0, cur - ROWS); top = Math.max(0, top - ROWS); }
       else if (k === 'r') { cur = Math.min(ENTRIES.length - 1, cur + ROWS); top = Math.max(0, Math.min(ENTRIES.length - ROWS, top + ROWS)); }
       else if (k === 'a') { const e = ENTRIES[cur]; if (!e) return; held = { id: e.id, variant: e.variant, x: 3, y: 3, rot: 0, compressed: !e.cross && isCompressed(e.id) }; heldFrom = null; mode = 'place'; }
@@ -203,12 +203,16 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
     }
     g.fillStyle = '#f8f8f8'; g.fillRect(236, 26 + Math.round((16 * ROWS - 10) * cur / Math.max(1, ENTRIES.length - 1)), 2, 10); // list position
     // INFORMATION
-    const e = held ? ENTRIES.find(x => x.id === held.id && x.variant === held.variant) : mode === 'list' ? ENTRIES[cur] : (() => { const i = gridOf(parts)[by][bx] - 1; return i >= 0 ? ENTRIES.find(x => x.id === parts[i].id && x.variant === parts[i].variant) : null; })();
+    // the part in hand, the list's cursor, or the placed part under the board cursor (looked up in the full list: placed
+    // and held parts leave ENTRIES)
+    const find = q => ALL.find(x => x.id === q.id && x.variant === q.variant);
+    const e = held ? find(held) : mode === 'list' ? ENTRIES[cur] : (() => { const i = gridOf(parts)[by][bx] - 1; return i >= 0 ? find(parts[i]) : null; })();
     if (running) text(g, 'RUN...', 150, 111); // script 6
-    else if (e) { // the game's description (CompText873ECC8), 3 lines of up to 8 characters
+    else if (e) { // its name (app), then the game's description (CompText873ECC8), 3 lines of up to 8 characters
       const P = programOf(e.id), C = held ? held.compressed : !e.cross && isCompressed(e.id);
-      P.info.slice(0, 3).forEach((l, i) => text(g, l, 150, 111 + 12 * i));
-      if (C) text(g, 'C', 222, 111, '#f8f040');
+      text(g, e.name, 150, 106, '#f8f040');
+      P.info.slice(0, 3).forEach((l, i) => text(g, l, 150, 117 + 11 * i));
+      if (C) text(g, 'C', 226, 106, '#f8f040');
     }
     // cursor on the board
     if (mode === 'board' || mode === 'menu') {

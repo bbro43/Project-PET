@@ -3,17 +3,19 @@
 import { PANELS } from '../../data/rules.mjs';
 
 const P = PANELS;
-export const PANEL_TYPES = ['normal', 'cracked', 'broken', 'poison', 'holy', 'grass', 'ice', 'volcano'];
-export const FIELDS = ['normal', 'cracked', 'grass', 'ice', 'holy', 'poison', 'volcano', 'mixed'];
+export const PANEL_TYPES = ['normal', 'cracked', 'broken', 'poison', 'holy', 'grass', 'ice', 'volcano', 'magnet', 'sea']; // magnet, sea: BN5
+export const FIELDS = ['normal', 'cracked', 'grass', 'ice', 'holy', 'poison', 'volcano', 'sea', 'magnet', 'mixed'];
 
 // Field presets for the battle menu (not canonical stage layouts).
 export function createPanels(field = 'normal', rng = Math.random) {
   const grid = Array.from({ length: 3 }, () => Array.from({ length: 6 }, (_, x) => ({ type: 'normal', t: 0, occ: false, side: x < 3 ? 'p' : 'e' })));
   const set = (x, y, type) => { grid[y][x].type = type; };
   if (['cracked', 'grass', 'ice', 'holy'].includes(field)) for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) set(x, y, field);
+  if (field === 'sea') for (let y = 0; y < 3; y++) for (const x of [0, 2, 3, 5]) set(x, y, field); // BN5
+  if (field === 'magnet') for (const [x, y] of [[0, 0], [2, 0], [3, 0], [5, 0], [0, 2], [2, 2], [3, 2], [5, 2]]) set(x, y, field); // BN5 t4 0x19's eight (byte table 0x80E2430)
   if (field === 'poison' || field === 'volcano') for (let y = 0; y < 3; y++) { set(1, y, field); set(4, y, field); } // each side's middle column
   if (field === 'mixed') {
-    const kinds = ['cracked', 'poison', 'holy', 'grass', 'ice', 'volcano'];
+    const kinds = ['cracked', 'poison', 'holy', 'grass', 'ice', 'volcano', 'sea', 'magnet'];
     for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) if (!(x === 1 && y === 1) && rng() < 0.5) set(x, y, kinds[Math.floor(rng() * kinds.length)]);
   }
   return grid;
@@ -88,13 +90,35 @@ export function stepPanels(s, { hurtPlayer, hurtEnemy }) {
   // poison: 1 HP every 7 frames while standing on it
   const poisoned = o => { o.poisonT = (o.poisonT ?? P.poisonTicks.value - 1) - 1; if (o.poisonT < 0) { o.poisonT = P.poisonTicks.value - 1; return true; } return false; };
   if (p.hp > 0 && p.state !== 'vanish' && !float && panelType(s, p.x, p.y) === 'poison') { if (poisoned(p)) hurtPlayer(1); } else p.poisonT = undefined;
+  // sea (BN5): a fire-element body standing in it takes 50 and the water's gone (0x8016EB4)
+  const fireBody = s.form?.element === 'fire';
+  if (p.hp > 0 && fireBody && !float && p.state !== 'vanish' && panelType(s, p.x, p.y) === 'sea' && !(p.invuln > 0)) { hurtPlayer(P.seaFire.value * 2); setPanel(s, p.x, p.y, 'normal'); s.effects.push({ kind: 'puff', x: p.x, y: p.y, t: 0 }); }
   for (const e of s.enemies) {
     if (e.hp <= 0 || e.airborne || e.kind === 'coil') continue;
     const t = panelType(s, e.x, e.y);
+    if (t === 'sea' && e.element === 'fire') { hurtEnemy(e, P.seaFire.value * 2); setPanel(s, e.x, e.y, 'normal'); s.effects.push({ kind: 'puff', x: e.x, y: e.y, t: 0 }); continue; }
+    const key = e.x * 8 + e.y; if (e.lastPanel !== key) { // arriving on a panel (object flag 1<<19)
+      if (e.lastPanel != null && t === 'sea' && e.element !== 'aqua') e.immobile = Math.max(e.immobile || 0, P.seaHold.value);
+      if (e.lastPanel != null && t === 'magnet') { const dx = Math.sign(e.x - (e.lastPanel >> 3)), dy = Math.sign(e.y - (e.lastPanel & 7)); magnetPush(s, e, dx, dy, (x, y) => x >= 0 && x <= 5 && y >= 0 && y < 3 && sideAt(s, x, y) === sideAt(s, e.x, e.y) && standable(s, x, y) && !occupied(s, x, y)); }
+      e.lastPanel = e.x * 8 + e.y;
+    }
     if (t === 'poison') { if (poisoned(e)) hurtEnemy(e, 1); } else e.poisonT = undefined;
     if (t === 'grass' && e.element === 'wood' && e.hp < e.maxHp) {
       const g = P.grassHeal.value;
       if (s.tick % (e.hp <= g.lowHp ? g.lowHpTicks : g.ticks) === 0) e.hp = Math.min(e.maxHp, e.hp + 1);
     }
   }
+}
+
+// Magnet panel (BN5 type 5, 0x8017216): pushed one more panel, trying the move's own direction first (byte table 0x800C920).
+// dx is in screen terms for MegaMan's side; for the enemy side "forward" is −x (object_getEnemyDirection).
+const DIR_V = { 1: [1, 0], 2: [-1, 0], 3: [0, -1], 4: [0, 1] };
+export function magnetDirs(dx, dy, facing = 1) {
+  const d = dy < 0 ? 3 : dy > 0 ? 4 : dx * facing < 0 ? 2 : 1;
+  return P.magnetOrder.value[d].map(k => [DIR_V[k][0] * facing, DIR_V[k][1]]);
+}
+export function magnetPush(s, o, dx, dy, ok) {
+  const facing = sideAt(s, o.x, o.y) === 'p' ? 1 : -1;
+  for (const [mx, my] of magnetDirs(dx, dy, facing)) if (ok(o.x + mx, o.y + my)) { o.x += mx; o.y += my; o.drawX = o.x; o.drawY = o.y; o.lastPanel = o.x * 8 + o.y; return [mx, my]; }
+  return null;
 }

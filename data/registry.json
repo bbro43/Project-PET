@@ -14408,6 +14408,80 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5die": {
+   "label": "BN5 die (NumberSoul's charge shot; t3 5, sprite 0x0C/0x0A): animation 6 in the air, then the number n as animation n − 1",
+   "sources": {
+    "bn5tp": {
+     "offset": "2F8D08",
+     "compression": "none",
+     "bytes": 5792,
+     "sha256": "9002453eff173485787c4eb2e56e57a9063d14c2f9e86c2696a33b6db4f1c87d",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2F8D08",
+     "compression": "none",
+     "bytes": 5792,
+     "sha256": "9002453eff173485787c4eb2e56e57a9063d14c2f9e86c2696a33b6db4f1c87d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "n1": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "n2": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "n3": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "n4": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "n5": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "n6": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5tomahawkfx": {
+   "label": "BN5 TomahawkSoul's swing (family 0x45: effect 0x45, table 0x80DFC94 → sprite 0x0C/0x15 animation 1, 16 px up on the panel ahead)",
+   "sources": {
+    "bn5tp": {
+     "offset": "3034C0",
+     "compression": "none",
+     "bytes": 4708,
+     "sha256": "8a163caf4bbf8abe40d3a55af08ec36aa94e43e12420f95c7a104423327ceedd",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "3034C0",
+     "compression": "none",
+     "bytes": 4708,
+     "sha256": "8a163caf4bbf8abe40d3a55af08ec36aa94e43e12420f95c7a104423327ceedd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "swing": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
@@ -15755,6 +15829,518 @@
      "tables": "13847C",
      "slots": "1384A4"
     }
+   }
+  }
+ },
+ "field5": {
+  "label": "BN5 battle field panels (same layout as the BN6 field: BG tiles LZ77 → VRAM 0x6001460, tilemaps, palettes, animations), used for the panels BN6 doesn't have: type 5 magnet, type 0xA sea",
+  "note": "BN5 panel types: 0 none, 1 broken, 2 normal, 3 cracked, 4 poison, 5 magnet, 6 grass, 7 ice, 8 lava, 9 holy, 0xA sea (drawn from these tilemaps). Offsets found from the 0x6001460 transfer list (0x8006A38) and the tilemap load at 0x800A63A; palette animations from the table read by 0x800A762 (TP) / 0x800A75A (TC).",
+  "sources": {
+   "bn5tp": {
+    "tiles": {
+     "offset": "6F3BA0",
+     "compression": "lz77",
+     "bytes": 26944,
+     "sha256": "f266b00e492dc55c347ece878552e3c9c37ae5647be1cd0d6de4c9c45a4c89d4"
+    },
+    "tileBase": 163,
+    "tilemap": "6F5CB0",
+    "palettes": "6F6970",
+    "palette0": "6F6A70",
+    "paletteAnims": [
+     {
+      "palette": 2,
+      "frames": [
+       [
+        "6F6990",
+        16
+       ],
+       [
+        "6F6550",
+        16
+       ],
+       [
+        "6F6570",
+        16
+       ],
+       [
+        "6F6590",
+        16
+       ],
+       [
+        "6F65B0",
+        16
+       ],
+       [
+        "6F65D0",
+        16
+       ],
+       [
+        "6F65B0",
+        16
+       ],
+       [
+        "6F6590",
+        16
+       ],
+       [
+        "6F6570",
+        16
+       ],
+       [
+        "6F6550",
+        16
+       ]
+      ]
+     },
+     {
+      "palette": 6,
+      "frames": [
+       [
+        "6F6A10",
+        16
+       ],
+       [
+        "6F6750",
+        16
+       ],
+       [
+        "6F6770",
+        16
+       ],
+       [
+        "6F6790",
+        16
+       ],
+       [
+        "6F67B0",
+        16
+       ],
+       [
+        "6F67D0",
+        16
+       ],
+       [
+        "6F67B0",
+        16
+       ],
+       [
+        "6F6790",
+        16
+       ],
+       [
+        "6F6770",
+        16
+       ],
+       [
+        "6F6750",
+        16
+       ]
+      ]
+     },
+     {
+      "palette": 3,
+      "frames": [
+       [
+        "6F69B0",
+        80
+       ],
+       [
+        "6F65F0",
+        16
+       ],
+       [
+        "6F6610",
+        16
+       ],
+       [
+        "6F6630",
+        16
+       ],
+       [
+        "6F6650",
+        60
+       ],
+       [
+        "6F6630",
+        24
+       ],
+       [
+        "6F6610",
+        20
+       ],
+       [
+        "6F65F0",
+        16
+       ]
+      ]
+     },
+     {
+      "palette": 7,
+      "frames": [
+       [
+        "6F6A30",
+        80
+       ],
+       [
+        "6F67F0",
+        16
+       ],
+       [
+        "6F6810",
+        16
+       ],
+       [
+        "6F6830",
+        16
+       ],
+       [
+        "6F6850",
+        60
+       ],
+       [
+        "6F6830",
+        24
+       ],
+       [
+        "6F6810",
+        20
+       ],
+       [
+        "6F67F0",
+        16
+       ]
+      ]
+     },
+     {
+      "palette": 4,
+      "frames": [
+       [
+        "6F69D0",
+        10
+       ],
+       [
+        "6F6670",
+        10
+       ],
+       [
+        "6F6690",
+        10
+       ],
+       [
+        "6F66B0",
+        10
+       ],
+       [
+        "6F66D0",
+        10
+       ],
+       [
+        "6F66F0",
+        10
+       ],
+       [
+        "6F6710",
+        10
+       ],
+       [
+        "6F6730",
+        10
+       ]
+      ]
+     },
+     {
+      "palette": 8,
+      "frames": [
+       [
+        "6F6A50",
+        10
+       ],
+       [
+        "6F6870",
+        10
+       ],
+       [
+        "6F6890",
+        10
+       ],
+       [
+        "6F68B0",
+        10
+       ],
+       [
+        "6F68D0",
+        10
+       ],
+       [
+        "6F68F0",
+        10
+       ],
+       [
+        "6F6910",
+        10
+       ],
+       [
+        "6F6930",
+        10
+       ]
+      ]
+     }
+    ],
+    "confidence": "rom-verified"
+   },
+   "bn5tc": {
+    "tiles": {
+     "offset": "6F4E5C",
+     "compression": "lz77",
+     "bytes": 26944,
+     "sha256": "f266b00e492dc55c347ece878552e3c9c37ae5647be1cd0d6de4c9c45a4c89d4"
+    },
+    "tileBase": 163,
+    "tilemap": "6F6F6C",
+    "palettes": "6F7C2C",
+    "palette0": "6F7D2C",
+    "paletteAnims": [
+     {
+      "palette": 2,
+      "frames": [
+       [
+        "6F7C4C",
+        16
+       ],
+       [
+        "6F780C",
+        16
+       ],
+       [
+        "6F782C",
+        16
+       ],
+       [
+        "6F784C",
+        16
+       ],
+       [
+        "6F786C",
+        16
+       ],
+       [
+        "6F788C",
+        16
+       ],
+       [
+        "6F786C",
+        16
+       ],
+       [
+        "6F784C",
+        16
+       ],
+       [
+        "6F782C",
+        16
+       ],
+       [
+        "6F780C",
+        16
+       ]
+      ]
+     },
+     {
+      "palette": 6,
+      "frames": [
+       [
+        "6F7CCC",
+        16
+       ],
+       [
+        "6F7A0C",
+        16
+       ],
+       [
+        "6F7A2C",
+        16
+       ],
+       [
+        "6F7A4C",
+        16
+       ],
+       [
+        "6F7A6C",
+        16
+       ],
+       [
+        "6F7A8C",
+        16
+       ],
+       [
+        "6F7A6C",
+        16
+       ],
+       [
+        "6F7A4C",
+        16
+       ],
+       [
+        "6F7A2C",
+        16
+       ],
+       [
+        "6F7A0C",
+        16
+       ]
+      ]
+     },
+     {
+      "palette": 3,
+      "frames": [
+       [
+        "6F7C6C",
+        80
+       ],
+       [
+        "6F78AC",
+        16
+       ],
+       [
+        "6F78CC",
+        16
+       ],
+       [
+        "6F78EC",
+        16
+       ],
+       [
+        "6F790C",
+        60
+       ],
+       [
+        "6F78EC",
+        24
+       ],
+       [
+        "6F78CC",
+        20
+       ],
+       [
+        "6F78AC",
+        16
+       ]
+      ]
+     },
+     {
+      "palette": 7,
+      "frames": [
+       [
+        "6F7CEC",
+        80
+       ],
+       [
+        "6F7AAC",
+        16
+       ],
+       [
+        "6F7ACC",
+        16
+       ],
+       [
+        "6F7AEC",
+        16
+       ],
+       [
+        "6F7B0C",
+        60
+       ],
+       [
+        "6F7AEC",
+        24
+       ],
+       [
+        "6F7ACC",
+        20
+       ],
+       [
+        "6F7AAC",
+        16
+       ]
+      ]
+     },
+     {
+      "palette": 4,
+      "frames": [
+       [
+        "6F7C8C",
+        10
+       ],
+       [
+        "6F792C",
+        10
+       ],
+       [
+        "6F794C",
+        10
+       ],
+       [
+        "6F796C",
+        10
+       ],
+       [
+        "6F798C",
+        10
+       ],
+       [
+        "6F79AC",
+        10
+       ],
+       [
+        "6F79CC",
+        10
+       ],
+       [
+        "6F79EC",
+        10
+       ]
+      ]
+     },
+     {
+      "palette": 8,
+      "frames": [
+       [
+        "6F7D0C",
+        10
+       ],
+       [
+        "6F7B2C",
+        10
+       ],
+       [
+        "6F7B4C",
+        10
+       ],
+       [
+        "6F7B6C",
+        10
+       ],
+       [
+        "6F7B8C",
+        10
+       ],
+       [
+        "6F7BAC",
+        10
+       ],
+       [
+        "6F7BCC",
+        10
+       ],
+       [
+        "6F7BEC",
+        10
+       ]
+      ]
+     }
+    ],
+    "confidence": "rom-verified"
    }
   }
  }

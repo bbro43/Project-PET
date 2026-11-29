@@ -35,7 +35,7 @@ export const SOURCE_ORDER = ['bn6g', 'bn6f', 'bn5tc', 'bn5tp', 'bn4rs', 'bn4bm']
 export function pickSources(registry, imported, order = SOURCE_ORDER) {
   const ids = [...order.filter(id => imported.includes(id)), ...imported.filter(id => !order.includes(id))];
   const pick = {};
-  for (const part of ['field', 'chipart', 'customscreen', 'menus', 'navicust']) { // battle field panels, chip icons and pictures
+  for (const part of ['field', 'field5', 'chipart', 'customscreen', 'menus', 'navicust']) { // battle field panels, chip icons and pictures
     const id = ids.find(id => registry[part]?.sources[id]);
     if (id) Object.defineProperty(pick, '$' + part, { value: id, enumerable: false });
   }
@@ -55,6 +55,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
   }
   return {
     field: from.$field ? buildField(roms[from.$field], registry.field.sources[from.$field]) : null,
+    field5: from.$field5 ? buildField(roms[from.$field5], registry.field5.sources[from.$field5]) : null, // BN5-only panels (magnet, sea)
     chips: from.$chipart ? buildChipArt(roms[from.$chipart], registry.chipart.sources[from.$chipart]) : null,
     custom: from.$customscreen ? buildCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]) : null,
     menus: from.$menus ? buildMenus(roms[from.$menus], registry.menus.sources[from.$menus]) : null,

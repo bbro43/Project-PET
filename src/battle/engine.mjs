@@ -5,7 +5,7 @@ import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDA
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
-import { createPanels, stepPanels, panelHit, standable, sideAt, crackPanel, breakPanel, setPanel, panelType, FIELDS } from './panels.mjs';
+import { createPanels, stepPanels, panelHit, standable, sideAt, crackPanel, breakPanel, setPanel, panelType, FIELDS, magnetDirs } from './panels.mjs';
 export { FIELDS };
 export { hitEnemy as hitEnemyForTest }; // tests only
 
@@ -632,12 +632,14 @@ function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
 // The form's chip bonus, added to the chip's attack (BN6 sub_800EF34, BN5 0x800D0A6; only attack chips, ChipData flag 2).
 function formChipBonus(s, d, chip) {
   if (!(d.flags & 2)) return 0;
-  const f1 = !!(d.flags & 1), tf = s.form.tf;
-  if (s.form.soul) {
-    if (s.form.name === 'NumberSoul' && d.icon === 'none') return 10;
-    if (s.form.name === 'NapalmSoul' && d.icon === 'fire' && !chip.charged) return 40; // not while the chip button's charge is full (AIData PwrAtkButton 1, PwrAtkState 2)
-    return 0; // (any other Soul: an aqua chip +30 on BN5 panel type 0xA, a panel BN6 fields don't have)
+  const f1 = !!(d.flags & 1), p = s.player;
+  if (!s.form || s.form.soul) { // BN5 0x800D0A6
+    if (s.form?.name === 'NumberSoul') return d.icon === 'none' ? 10 : 0;
+    if (s.form?.name === 'NapalmSoul') return d.icon === 'fire' && !chip.charged ? 40 : 0; // not while the chip button's charge is full (AIData PwrAtkButton 1, PwrAtkState 2)
+    if (d.icon === 'aqua' && panelType(s, p.x, p.y) === 'sea') { setPanel(s, p.x, p.y, 'normal'); return PANELS.seaAqua.value; } // sea: +30, then the panel turns normal (0x80100B0)
+    return 0;
   }
+  const tf = s.form.tf;
   const T = FORM_CHIP_BONUS.value.find(([tfs, icon, , flag1]) => tfs.includes(tf) && icon === d.icon && !(flag1 && f1));
   if (T) return T[2];
   if (tf >= 11 && tf <= 22 && d.icon === 'none' && !f1) return 30; // a Beast form: no-icon chips (battle mode 1 excepted)
@@ -656,7 +658,7 @@ function useChip(s, chip) {
     s.effects.push({ kind: 'capsule', x: p.x, y: p.y, t: 0, life: 16 }); return;
   }
   let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
-  const formBonus = s.form && damage > 0 && chip.name?.[0] !== '#' ? formChipBonus(s, data, chip) : 0; // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
+  const formBonus = damage > 0 && chip.name?.[0] !== '#' ? formChipBonus(s, data, chip) : 0; // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
   const mood = emotionOf(s);
   if (chip.charged && s.form?.a === 0x11 && (data.family === 0x53 || data.family === 0x54)) damage += 40; // sub_8012C7C: SlashCross charged (VarSwrd / NeoVari keep their attack)
   const formDouble = chip.charged && damage > 0 && ((s.form?.a === 0x1F && data.element === 'aqua') || (s.form?.a === 0x20 && data.element === 'wood')); // sub_8012B4E / sub_8012AFA
@@ -792,14 +794,14 @@ function useChip(s, chip) {
       while (sideAt(s, e.x - 1, e.y) === 'e' && standable(s, e.x - 1, e.y) && !at(s, e.x - 1, e.y) && e.x - 1 > p.x) { e.x--; e.drawX = e.x; }
   }
   else if (def.kind === 'soulcapsule') s.hazards.push({ kind: 'soulcapsule', owner: 'player', land: s.tick + def.at + def.flight, x: p.x + 3, y: p.y, sit: def.sit, damage, element });
-  else if (def.kind === 'souldice') { const n = def.faces[Math.floor(rng(s) * 16)]; s.hazards.push({ kind: 'souldice', owner: 'player', land: s.tick + def.at + def.flight, boom: s.tick + def.at + def.flight + def.bounce + def.show, x: p.x + 3, y: p.y, n, damage, element }); }
+  else if (def.kind === 'souldice') { const n = def.faces[Math.floor(rng(s) * 16)]; s.hazards.push({ kind: 'souldice', owner: 'player', start: s.tick + def.at, x0: p.x, bounce: def.bounce, land: s.tick + def.at + def.flight, boom: s.tick + def.at + def.flight + def.bounce + def.show, x: p.x + 3, y: p.y, n, damage, element }); }
   else if (def.kind === 'soulball') { const seen = new Set(); def.path.forEach(([dx, dy], k) => { const key = dx * 8 + dy; if (seen.has(key)) return; seen.add(key); s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at + k, x: p.x + dx, y: p.y + dy, region: 1, damage, element }); }); }
   else if (def.kind === 'soulnotes') { // ToadSoul (t3 0x81)
     let ty = p.y; const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.x > p.x).sort((a, b) => (a.x - b.x) || (a.y - b.y)); if (foes[0]) ty = foes[0].y;
     s.hazards.push({ kind: 'soulnotes', owner: 'player', next: s.tick + def.at, x: p.x + 1, y: p.y, ty, every: def.every, life: def.life, damage, element, paralyze: STATUS_FRAMES[0x10] });
   }
   else if (def.kind === 'soulshots') for (let k = 0; k < def.shots; k++) s.hazards.push({ kind: 'soulshot', owner: 'player', at: s.tick + def.at + k * def.gap, fx: p.x + 1, y: p.y, region: def.region, damage, element }); // NapalmSoul (t3 0x12)
-  else if (def.kind === 'formarea') s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at, x: p.x + 1, y: p.y, region: def.region, sword: def.sword, damage, element: def.element || element });
+  else if (def.kind === 'formarea') s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at, x: p.x + 1, y: p.y, region: def.region, sword: def.sword, damage, element: def.element || element, fx: def.fx });
   else if (def.kind === 'windrack') s.hazards.push({ kind: 'windrack', owner: 'player', at: s.tick + def.hit, damage, element });
   else if (def.kind === 'elemsword') s.hazards.push({ kind: 'elemsword', owner: 'player', at: s.tick + 9, when: def.when, damage, element });
   else if (def.kind === 'sonic') s.hazards.push({ kind: 'widewave', owner: 'player', fx: p.x + 1, x: p.x + 1, y: p.y, speed: 8 / 40, damage, element, start: s.tick + 9, hit: [], sprite: 'swordwavefx', stop: !def.pierce }); // sub_80EF9A2 → t3 0x58
@@ -2112,6 +2114,12 @@ function stepPlayer(s, input) {
       if (lc && Math.floor(rng(s) * 8) <= lc - 1) crackPanel(s, p.x, p.y);
       [p.x, p.y] = p.dest; p.dest = null; p.state = 'appear'; p.stateT = 0; setAnim(p, 'appear');
       if (panelType(s, p.x, p.y) === 'ice' && p.moveDir && !s.navi?.floatShoes) p.slide = p.moveDir; // stepping onto ice: keep going (not with FlotShoe)
+      const SPw = SOUL_PASSIVE.value[s.form?.name] || {};
+      if (panelType(s, p.x, p.y) === 'magnet' && !s.navi?.floatShoes && !SPw.magnetWalk) { // BN5 magnet panel: pushed on (0x8017216)
+        const [dx, dy] = p.moveDir || [1, 0], go = magnetDirs(dx, dy, 1).find(([mx, my]) => { const x = p.x + mx, y = p.y + my; return x >= 0 && x <= 5 && y >= 0 && y < 3 && sideAt(s, x, y) === 'p' && !at(s, x, y) && standable(s, x, y); });
+        if (go) { p.slide = go; p.road = true; s.events.push({ type: 'magnetPush' }); }
+      }
+      if (panelType(s, p.x, p.y) === 'sea' && !s.navi?.floatShoes && !SPw.seaWalk && s.form?.element !== 'aqua') { p.immobile = PANELS.seaHold.value; s.effects.push({ kind: 'puff', x: p.x, y: p.y, t: 0 }); s.events.push({ type: 'seaHold' }); } // BN5 sea: held 0x14 frames
     }
     return;
   }
@@ -2263,6 +2271,7 @@ function stepPlayer(s, input) {
     s.events.push({ type: 'bLeft', ability: s.navi.bLeft });
     return;
   }
+  if (p.immobile > 0) { p.immobile--; return; } // held (status flag 0x4000): no moving
   const d0 = DIRS[input.dir], d = d0 && p.confused > 0 ? [-d0[0], -d0[1]] : d0; // Confused: the D-pad is reversed
   if (d) {
     const ok = (x, y) => x >= 0 && x <= 5 && y >= 0 && y < 3 && sideAt(s, x, y) === 'p' && !at(s, x, y)
@@ -3050,6 +3059,7 @@ function stepHazards(s) {
     }
     if (h.kind === 'formarea') { // a one-frame collision region (object_spawnCollisionRegion)
       if (s.tick < h.at) return true;
+      if (h.fx) s.effects.push({ kind: 'bfx', t: 0, x: h.x, y: h.y, ...h.fx });
       const foes = REGIONS[h.region].map(([dx, dy]) => at(s, h.x + dx, h.y + dy)).filter(e => e && e.owner !== 'player' && e.hp > 0);
       for (const e of new Set(foes)) hitEnemy(s, e, h.damage, { element: h.element, chip: true, sword: h.sword, secondary: h.secondary });
       return false;
