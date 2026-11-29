@@ -725,3 +725,26 @@ for (const [form, chipName, check] of [['SpoutCross', 'BblStar1', 'double'], ['T
     else { assert.equal(b.dmg, a.dmg); assert.ok(b.para && !a.para, 'paralysed only when charged'); }
   });
 }
+
+test('Beast buster: held fire, no charge; Gregar a hit every 6 frames, Falzar shots every 9 (single, triple, triple)', () => {
+  const g = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'GregarBeast' } }); confirmCustom(g);
+  const e = g.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; g.player.y = e.y; g.player.invuln = 1e9;
+  for (let i = 0; i < 60; i++) step(g, { a: true });
+  assert.equal(1000 - e.hp, 10, '10 shots of 1 in 60 frames');
+  assert.equal(g.player.charge, 0);
+  const f = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'FalzarBeast' } }); confirmCustom(f);
+  f.player.invuln = 1e9; f.enemies[0].think = 1e9;
+  step(f, { a: true }); assert.equal(f.hazards.filter(h => h.feather).length, 1);
+  for (let i = 0; i < 9; i++) step(f, { a: true });
+  assert.ok(f.hazards.filter(h => h.feather).length >= 3, 'then a spread of three');
+});
+
+test('Gregar Beast: a no-icon chip held 20 frames becomes two claw swipes (50 + 10n each) and the chip is spent', () => {
+  const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'GregarBeast' } }); confirmCustom(s);
+  const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; s.player.y = e.y; s.player.x = 2; e.x = 3; s.player.invuln = 1e9;
+  s.queue = [{ name: 'Cannon', code: '*' }];
+  step(s, { b: true, bHeld: true }); for (let i = 0; i < 21; i++) step(s, { bHeld: true });
+  for (let i = 0; i < 40; i++) step(s, {});
+  assert.equal(1000 - e.hp, 2 * 60);
+  assert.equal(s.queue.length, 0);
+});

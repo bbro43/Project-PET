@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, GROUND_ROCKS, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, GROUND_ROCKS, BEAST_BUSTER, BEAST_CLAW, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -515,6 +515,12 @@ function fireShot(s, def, damage, element, paralyze) {
   }
   hitEnemy(s, target, damage, { push: def.push, element, fx: def.fx, paralyze, chip: true });
 }
+function beastClaw(s) { // family 0x52
+  const p = s.player, C = BEAST_CLAW.value, n = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0)));
+  p.state = 'chip'; p.stateT = 0; p.chip = { name: '#BeastClaw', lock: C.lock, charge: true }; setAnim(p, 'slash');
+  for (const w of C.swipes) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + w.at, x: p.x + 1, y: p.y, region: w.region, damage: C.base + C.step * n });
+  s.events.push({ type: 'beastClaw' });
+}
 function groundRocks(s) { // sub_8012CB2
   const R = GROUND_ROCKS.value, foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
   if (!foes.length) return;
@@ -527,7 +533,9 @@ function groundRocks(s) { // sub_8012CB2
   for (const [x, y] of spots) s.hazards.push({ kind: 'xrock', owner: 'player', x, y, start: s.tick, damage: R.base + R.step * n });
 }
 function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
-  const d = CHIP_DATA[chip.name]; if (!d || !s.form || !CHIP_CHARGE.value[s.form.a]) return false;
+  const d = CHIP_DATA[chip.name]; if (!d || !s.form) return false;
+  if ((s.form.tf === 11 || s.form.tf === 12) && d.icon === 'none') return true; // Gregar / Falzar Beast: any no-icon chip (no flag check)
+  if (!CHIP_CHARGE.value[s.form.a]) return false;
   const ok = (d.flags & 2) && !(d.flags & 1);
   if (s.form.a === 0x11) return !!ok && (d.icon === 'sword' || (d.id >= 0x4C && d.id <= 0x4F)); // SlashCross / SlashBeast
   if (s.form.a === 0x18) return !!ok && d.icon === 'break'; // GroundCross / GroundBeast
@@ -1951,7 +1959,7 @@ function stepPlayer(s, input) {
   }
   // Charge accumulates while A is held in any non-flinch state.
   // Charge counts every held tick (sub_8012EBC): the aura shows from chargeDelay, full at chargeTime.
-  if (input.a) { p.holdT++; p.charge = Math.min(s.chargeTime, p.charge + 1); }
+  if (input.a && s.form?.b !== 0xFF) { p.holdT++; p.charge = Math.min(s.chargeTime, p.charge + 1); } // Beasts: no charge shot (B power attack 0xFF)
   if (p.state === 'appear' && p.stateT >= val('moveAppearTicks')) { p.state = 'idle'; setAnim(p, 'idle'); }
   if (p.dark) { // DarkInvs: MegaMan acts on his own (sub_802D4C6) until the timer runs out
     const D = p.dark;
@@ -2003,7 +2011,9 @@ function stepPlayer(s, input) {
   }
   if (p.chipHold != null) { // holding the chip button on a chargeable chip (sub_801336C / sub_8013236)
     if (input.bHeld) { p.chipHold++; return; }
-    const chip = s.queue.shift(), full = p.chipHold >= CHIP_CHARGE.value[s.form.a]; p.chipHold = null;
+    const beast = (s.form.tf === 11 || s.form.tf === 12) && CHIP_DATA[s.queue[0]?.name]?.icon === 'none';
+    const chip = s.queue.shift(), full = p.chipHold >= (beast ? BEAST_CLAW.value.charge : CHIP_CHARGE.value[s.form.a]); p.chipHold = null;
+    if (chip && full && beast) { beastClaw(s); return; } // the chip is spent; the Beast's claw instead
     if (chip && full && s.form.a === 0x18) groundRocks(s);
     if (chip) useChip(s, full ? { ...chip, charged: true } : chip);
     return;
@@ -2011,6 +2021,15 @@ function stepPlayer(s, input) {
   if (input.b && s.queue.length && !(p.chipLockout > 0)) { // sub_800A772: no chip while ChipLockoutTimer runs
     if (input.bHeld && chipChargeable(s, s.queue[0])) { p.chipHold = 0; return; }
     useChip(s, s.queue.shift()); return;
+  }
+  if (input.a && [3, 4, 0x2C].includes(s.form?.bButton)) { // Beast buster, while the button is held
+    const B = BEAST_BUSTER.value, n = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form.bonus || 0)));
+    p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
+    if (s.form.bButton === 0x2C && p.junk > 0) { p.junk--; p.busterWait = 5; s.hazards.push({ kind: 'junkshot', owner: 'player', fx: p.x + 1, y: p.y, speed: 10 / 40, damage: 200 }); return; }
+    if (s.form.bButton === 4) { hitEnemy(s, rowTarget(s, p.x, p.y), n, { fx: 'buster' }); p.busterWait = B.gregar.every; return; } // sub_800FAAC
+    const [, speed] = B.shots[B.falzar.records[s.form.name] ?? 0], k = p.feather = ((p.feather ?? -1) + 1) % 3;
+    for (const dy of k ? [0, -1, 1] : [0]) if (p.y + dy >= 0 && p.y + dy <= 2) s.hazards.push({ kind: 'junkshot', owner: 'player', fx: p.x + 1, y: p.y + dy, speed: speed / 40, damage: n, feather: true });
+    p.busterWait = B.falzar.every; return;
   }
   if (pressedA && s.form?.bButton === 0x2B && p.junk > 0) { // DustCross B button (sub_8011F8C): the last junk taken in, thrown down the row
     p.junk--; p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster'); p.busterWait = 5;
@@ -2703,7 +2722,7 @@ function stepHazards(s) {
       h.fx += h.speed; const x = Math.round(h.fx);
       if (x > 5) return false;
       const e = at(s, x, h.y);
-      if (e && e.owner !== 'player' && e.hp > 0 && e.kind !== 'coil') { hitEnemy(s, e, h.damage, { chip: true, secondary: 'break' }); return false; }
+      if (e && e.owner !== 'player' && e.hp > 0 && e.kind !== 'coil') { hitEnemy(s, e, h.damage, h.feather ? { fx: 'buster' } : { chip: true, secondary: 'break' }); return false; }
       return true;
     }
     if (h.kind === 'xrock') { // t3 0x1D: falls from Z 0x68, hits on its panel from frame 35 until it lands at 42, once

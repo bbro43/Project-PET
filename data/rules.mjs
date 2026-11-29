@@ -1032,6 +1032,22 @@ export const CHIP_CHARGE = v({ 0x0D: 60, 0x11: 60, 0x18: 60, 0x1F: 40, 0x20: 40 
 // lands at frame 42, once; damage 30 + 20 × min(5, buster level), break; then the chip is used as usual.
 export const GROUND_ROCKS = v({ count: 3, on: 35, land: 42, base: 30, step: 20 }, 'rom-verified', 'sub_8012CB2, t3 0x1D (sub_80C7D98 / sub_80C7E6C)');
 
+// Beast buster (form B button, fired while the buster button is held; Beasts have no charge shot, B power attack 0xFF):
+//   Gregar side (B button 4 → family 0x1D, sub_80EC490): a normal buster hit (sub_800FAAC) every 6 frames;
+//   Falzar side (B button 3 → family 0x1E, sub_80EC5EC): a shot t3 0xB (record off_80EC780 by form) every 9 frames, every
+//   2nd and 3rd of each three a spread of three (one row up and down, sub_80EC710); damage min(5, buster level) (sub_8011AF2 /
+//   sub_8011B4A); DustBeast (0x2C, sub_8011FCE): stored junk first, else the Falzar-side shot.
+export const BEAST_BUSTER = v({ gregar: { every: 6 }, falzar: { every: 9, records: { FalzarBeast: 0, SpoutBeast: 1, TomahawkBeast: 2, TenguBeast: 3, GroundBeast: 4, DustBeast: 5 } },
+  shots: [[0x17, 5], [4, 10], [4, 6], [4, 12], [4, 8], [4, 12]] }, 'rom-verified', 't3 0xB records byte_80C6038 0–5: [collision type, px a frame]; periods from the attack state lengths (frame of the shot to the restart)');
+
+// Beast A (a chip with no element icon, held 20 frames in a Beast form; no flag check, sub_8013236): the chip is spent and the Beast's
+// own attack runs instead (sub_800FB60: AttackVars +0x14 cleared, BeastOut A power attack). Gregar / Falzar Beast (0x1E →
+// family 0x52, sub_80EF550): animation 0xC; 3 frames, then a claw on the panel ahead — first region 0x0405FF02 (that panel and
+// the one behind) for 1 frame, effect 0x3A; 12 frames; again 3 frames, then region 0x0405FF04 (its column) for 3 frames,
+// effect 0x39; 12 frames. Damage 50 + 10 × min(5, buster level). The Beast Crosses' own attacks (families 0x35, 0x3A, 0x3C,
+// 0x3D, 0x46, 0x1A, 0x4C, 0x4E, 0x4F, 0x50) are not simulated yet.
+export const BEAST_CLAW = v({ charge: 20, base: 50, step: 10, swipes: [{ at: 3, region: 2, frames: 1 }, { at: 3 + 12 + 3, region: 4, frames: 3 }], lock: 3 + 12 + 3 + 12 }, 'rom-verified', 'greatfire table entry 0x1E (sub_8011E1C), family 0x52; charge time powerAttackChargeTimes_8020404[5] = 20');
+
 // Damage multiplier (sub_3007218 in IWRAM, ROM copy at 0x1D7932): 1 + primary weakness + secondary weakness + frozen-and-break
 // + elec on a bubble — the parts add, so a double weakness is ×3. Primary table byte_3007444 [defender][attacker]
 // (none, fire, aqua, elec, wood): fire takes +1 from aqua, aqua from elec, elec from wood, wood from fire.
