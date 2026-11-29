@@ -10316,6 +10316,91 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -10421,6 +10506,91 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -10526,6 +10696,96 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -10631,6 +10891,106 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s13": {
+     "seq": 19,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -10736,6 +11096,91 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -10841,6 +11286,86 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -10946,6 +11471,86 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -11051,6 +11656,86 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -11156,6 +11841,86 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -11261,6 +12026,91 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -11366,6 +12216,96 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -11471,6 +12411,91 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -11576,6 +12601,101 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -11681,6 +12801,101 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -11786,6 +13001,101 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -11891,6 +13201,101 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -11996,6 +13401,101 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -12101,6 +13601,101 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -12206,6 +13801,101 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -12311,6 +14001,101 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   },
@@ -12416,6 +14201,101 @@
      "seq": 9,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified",
+     "note": "animation number set by the Soul attack handlers"
     }
    }
   }

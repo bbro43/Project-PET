@@ -792,3 +792,20 @@ test('Beast lock-on: no jump while Blind or Confused (object flags 0xA000)', () 
   let moved = false; for (let i = 0; i < 40; i++) { step(s, {}); if (s.player.x !== 1) moved = true; }
   assert.equal(moved, false); assert.equal(a.hp, 1000);
 });
+
+test('BN5 Soul charge shots: Proto WideSwrd 80+10n, Shadow LongSwrd 50+10n, Colonel, Search 5×(10+2n), Gyro, Napalm, Tomahawk', () => {
+  const run = (cross, place, frames = 80) => {
+    const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; s.player.x = 1; s.player.y = 1; place(e); s.player.invuln = 1e9;
+    s.player.charge = 999; s.player.holdT = 999; s.player.prevA = true; step(s, { a: false });
+    for (let i = 0; i < frames; i++) step(s, {});
+    return 1000 - e.hp;
+  };
+  assert.equal(run('ProtoSoul', e => { e.x = 2; e.y = 0; }), 90);      // WideSwrd column; Attack 0 → n = 1
+  assert.equal(run('ShadowSoul', e => { e.x = 3; e.y = 1; }), 60);     // LongSwrd: two panels
+  assert.equal(run('ColonelSoul', e => { e.x = 4; e.y = 1; }), 50);
+  assert.equal(run('SearchSoul', e => { e.x = 5; e.y = 2; }), 5 * 12);
+  assert.equal(run('GyroSoul', e => { e.x = 4; e.y = 1; }), 3 * 20);  // the third panel ahead is hit three times
+  assert.equal(run('NapalmSoul', e => { e.x = 5; e.y = 1; }), 3 * 10);
+  assert.equal(run('TomahawkSoul', e => { e.x = 3; e.y = 0; }), 80);
+});

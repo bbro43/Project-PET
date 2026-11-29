@@ -707,6 +707,19 @@ function useChip(s, chip) {
   }
   else if (def.kind === 'formwave') s.hazards.push({ kind: 'formwave', owner: 'player', at: s.tick + def.at, fx: p.x + 1, y: p.y, region: def.region, speed: def.speed / 40, life: def.life, damage, element }); // SlashCross: t3 0x96
   else if (def.kind === 'formbeam') s.hazards.push({ kind: 'formbeam', owner: 'player', at: s.tick + def.at, until: s.tick + def.life, cells: Array.from({ length: def.reach }, (_, k) => p.x + 1 + k).filter(x => x <= 5), y: p.y, hit: [], damage, element }); // EraseCross: t3 0x9D → t3 0x8B
+  else if (def.kind === 'soultarget') { // ColonelSoul (0x80BA54C: first enemy panel ahead in his row, else 3 ahead) / SearchSoul (0x8012E50)
+    let tx = null, ty = p.y;
+    if (def.target === 'row') { for (let x = p.x + 1; x <= 5 && tx === null; x++) if (at(s, x, p.y)) tx = x; if (tx === null && p.x + 3 <= 5) tx = p.x + 3; }
+    else { // the nearest enemy ahead by column, the upper row on a tie; else behind
+      for (const ahead of [true, false]) {
+        const c = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && (ahead ? e.x > p.x : e.x < p.x)).sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x) || a.y - b.y);
+        if (c.length) { tx = c[0].x; ty = c[0].y; break; }
+      }
+    }
+    if (tx !== null) for (let k = 0; k < (def.hits || 1); k++) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at + k * (def.gap || 0), x: tx, y: ty, region: def.region, damage, element, secondary: chip.secondary || undefined, sword: def.region === 0x1F });
+  }
+  else if (def.kind === 'soultornado') def.steps.forEach((cols, k) => { for (const dx of cols) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at + k * def.gap, x: p.x + 1 + dx, y: p.y, region: 1, damage, element }); }) // GyroSoul (t3 0x1E)
+  else if (def.kind === 'soulshots') for (let k = 0; k < def.shots; k++) s.hazards.push({ kind: 'soulshot', owner: 'player', at: s.tick + def.at + k * def.gap, fx: p.x + 1, y: p.y, region: def.region, damage, element }); // NapalmSoul (t3 0x12)
   else if (def.kind === 'formarea') s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at, x: p.x + 1, y: p.y, region: def.region, sword: def.sword, damage, element: def.element || element });
   else if (def.kind === 'windrack') s.hazards.push({ kind: 'windrack', owner: 'player', at: s.tick + def.hit, damage, element });
   else if (def.kind === 'elemsword') s.hazards.push({ kind: 'elemsword', owner: 'player', at: s.tick + 9, when: def.when, damage, element });
@@ -2831,6 +2844,13 @@ function stepHazards(s) {
       if (s.tick < h.at) return true;
       for (const x of h.cells) { if (h.hit.includes(x)) continue; const e = at(s, x, h.y); if (e && e.owner !== 'player' && e.hp > 0) { h.hit.push(x); hitEnemy(s, e, h.damage, { element: h.element, chip: true }); } }
       return s.tick < h.until;
+    }
+    if (h.kind === 'soulshot') { // t3 0x12: a panel a frame down the row; on an enemy, its region (the panel and the one behind)
+      if (s.tick < h.at) return true;
+      if (h.fx > 5) return false;
+      const e = at(s, h.fx, h.y);
+      if (e && e.owner !== 'player') { for (const [dx, dy] of REGIONS[h.region]) { const o = at(s, h.fx + dx, h.y + dy); if (o && o.owner !== 'player') hitEnemy(s, o, h.damage, { element: h.element, chip: true }); } s.effects.push({ kind: 'blast', x: h.fx, y: h.y, t: 0 }); return false; }
+      h.fx++; return true;
     }
     if (h.kind === 'bzone') { // a Beast A area: each panel's region hits once, re-armed every `rehit` frames when given
       if (s.tick < h.from) return true;

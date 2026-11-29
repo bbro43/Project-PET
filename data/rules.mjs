@@ -1034,8 +1034,42 @@ export const SOULS = v([
   ['WoodSoul', 'bn4', 12, 'wood'],
 ].map(([name, game, tf, element]) => ({ name, game, tf, element })), 'rom-verified', 'names, TF numbers, elements and sprites as above; BN5 TF 1–3, 7, 8, 11 named by their sprites (Proto, Gyro, Search, Colonel, Shadow, Knight)');
 
-// A Soul as a form: its element only so far (charge shot, abilities and look of its moves come in later checkpoints).
-for (const S of SOULS.value) FORMS.value[S.name] = { tf: null, soul: S, name: S.name, element: S.element, weak: null, bonus: 0, b: null, shot: null, a: null, bLeft: null, bButton: null };
+// BN5 Soul abilities (table 0x801CA1C, 6 bytes by TF, read by 0x800DCA0 into AIData +4…+0x11 like BN6's sub_800FEEC):
+// [1] A power attack (a charged chip), [3] B power attack = the charge shot (init table 0x800F370 → attack family, BN5
+// AIAttackJumptable 0x80EB42C), [4] B+Left, [5] Chaos Unison's attack. Charge times: 0x801CA6C, 5 halfwords per power
+// attack by Charge level (0x801069A). Damage base + step × (buster Attack + 1) (0x800FE5E). `anim` sNN = the Soul
+// sprite's animation 0xNN set by the handler.
+//   ProtoSoul B 3 → family 0x13 (the sword family) sub 1 = the WideSwrd slash (region 4), 80 + 10n.
+//   ShadowSoul B 0x17 → family 0x13 sub 2 = the LongSwrd slash (region 2), 50 + 10n.
+//   TomahawkSoul B 0x1A → 0x45 (0x80EEEA0): animation 0x10; at counter 0xC of 0x15 region 0x705FF11 (2×3) wood on the panel
+//     ahead for 3 frames, 70 + 10n; 6 more frames.
+//   ColonelSoul B 0x14 → 0x43 (0x80EECC4): the target is the first panel ahead in his row holding an enemy (0x80BA54C), else
+//     3 ahead; sword animation with the arm; at counter 9 of 0x15 region 0x705FF1F (that panel and the two diagonally behind
+//     it) for 3 frames, 40 + 10n.
+//   SearchSoul B 8 → 0x3B (0x80EE874): the nearest enemy ahead (|dx|, then the upper row; else behind; 0x8012E50), nothing
+//     if none; 5 frames, then 5 shots 6 frames apart, each region 0x19050001 on that panel, 10 + 2n each.
+//   GyroSoul B 9 → 0x3C (0x80EE974): animation 0x10 with arm 0x22; 5 frames in a tornado (t3 0x1E) on the panel ahead lays
+//     one-panel regions every 8 frames (byte_80C82FC): that panel and the next two, then the next two, then the last; 15 + 5n.
+//   NapalmSoul B 0x19 → 0x44 (0x80EEDB8): 3 shots 11 frames apart (t3 0x12 records 0x11 / 0x12: down the row a panel a
+//     frame, region 2 — the panel hit and the one behind), fire, 5 + 5n each.
+//   Magnet, Meddy, Number, Knight and Toad's charge shots are not simulated yet (families 0x42, 0x3E, 0x3A, 0x40, 0x50).
+const SOUL_SHOTS = {
+  ProtoSoul: { b: 3, family: 0x13, base: 80, step: 10, secondary: 'sword', def: 'WideSwrd' },
+  ShadowSoul: { b: 0x17, family: 0x13, base: 50, step: 10, secondary: 'sword', def: 'LongSwrd' },
+  TomahawkSoul: { b: 0x1A, family: 0x45, base: 70, step: 10, element: 'wood', def: { kind: 'formarea', at: 0x15 - 0xC, region: 0x11, sword: true, element: 'wood', anim: 's10', lock: 0x16 + 6 } },
+  ColonelSoul: { b: 0x14, family: 0x43, base: 40, step: 10, secondary: 'sword', def: { kind: 'soultarget', target: 'row', at: 0x15 - 9, region: 0x1F, anim: 'slash', lock: 0x16 + 6 } },
+  SearchSoul: { b: 8, family: 0x3B, base: 10, step: 2, def: { kind: 'soultarget', target: 'nearest', at: 5, region: 1, hits: 5, gap: 6, anim: 's11', lock: 5 + 30 + 6 } },
+  GyroSoul: { b: 9, family: 0x3C, base: 15, step: 5, def: { kind: 'soultornado', at: 6, gap: 8, steps: [[0, 1, 2], [1, 2], [2]], anim: 's10', lock: 0x1F + 6 } },
+  NapalmSoul: { b: 0x19, family: 0x44, base: 5, step: 5, element: 'fire', def: { kind: 'soulshots', at: 2, shots: 3, gap: 11, region: 2, anim: 's10', anims: [[2, 's11'], [2 + 33, 's10']], lock: 2 + 33 + 11 } },
+};
+export const SOUL_CHARGE_TIMES = v({ 3: [80, 75, 70, 65, 60], 0x17: [70, 65, 60, 55, 50], 0x1A: [160, 150, 140, 130, 120], 0x14: [70, 65, 60, 55, 50],
+  8: [110, 105, 100, 95, 90], 9: [80, 65, 60, 55, 50], 0x19: [70, 65, 60, 55, 50] }, 'rom-verified', '0x801CA6C by B power attack, Charge levels 1–5');
+// A Soul as a form: its element, and the charge shots simulated so far.
+for (const S of SOULS.value) {
+  const sh = SOUL_SHOTS[S.name];
+  const shot = sh ? { family: sh.family, def: typeof sh.def === 'string' ? CHIP_BEHAVIOUR[sh.def] : sh.def, base: sh.base, step: sh.step, element: sh.element, secondary: sh.secondary, times: SOUL_CHARGE_TIMES.value[sh.b], bn5: true } : null;
+  FORMS.value[S.name] = { tf: null, soul: S, name: S.name, element: S.element, weak: null, bonus: 0, b: sh?.b ?? null, shot, a: null, bLeft: null, bButton: null };
+}
 
 
 // Sword wave object t3 0x96 records byte_80D7F4C by sword sub: [region list, panels it travels (Param4)], 8 px a frame.
