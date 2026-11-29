@@ -65,11 +65,12 @@ button.held { background: #3b5f99; }
 html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(--page, #8fd8a0); }
 .pet { --rim: #f0a818; --rim-d: #b86c08; --bg: #0e3448; --bg2: #0a2636; --cy: #22c4c8; --cy-hi: #a8fff4; --yel: #f8e040; --box: #38c048; --page: #8fd8a0; max-width: 760px; margin: 0 auto; padding: .5rem .4rem; min-height: 100dvh; display: flex; flex-direction: column; }
 .pet-head { display: flex; align-items: center; gap: .6rem; width: max-content; background: var(--bg2); border: 4px solid var(--rim); border-bottom: 0; border-radius: 14px 30px 0 0; padding: .35rem 1.6rem .35rem .6rem; margin-left: .6rem; }
-.pet-gem { width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ff7a6a, #d81818 55%, #6a0808); border: 4px solid var(--rim); box-shadow: 0 0 0 2px var(--rim-d); }
+.pet-gem { width: 38px; height: 38px; border-radius: 50%; image-rendering: pixelated; background: var(--bg2); border: 4px solid var(--rim); box-shadow: 0 0 0 2px var(--rim-d); }
 .pet-name { font: 900 1.7rem/1 system-ui, sans-serif; letter-spacing: .35em; color: var(--yel); -webkit-text-stroke: 1.5px #7a4a00; }
 .pet-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: .7rem; background: var(--bg); border: 5px solid var(--rim); border-radius: 0 20px 20px 20px; padding: .7rem; box-shadow: inset 0 0 0 2px var(--rim-d), 0 0 0 2px var(--rim-d); }
-.pet-list { display: flex; flex-direction: column; gap: .5rem; justify-content: space-evenly; }
-.pet-item { flex: 1; max-height: 56px; display: flex; align-items: stretch; gap: .35rem; padding: 0; min-height: 46px; background: none; border: 0; text-align: left; cursor: pointer; }
+.pet-list { display: flex; flex-direction: column; gap: .45rem; }
+.pet-start { margin-top: auto !important; }
+.pet-item { display: flex; align-items: stretch; gap: .35rem; padding: 0; min-height: 46px; background: none; border: 0; text-align: left; cursor: pointer; }
 .pet-ico { flex: none; width: 46px; height: 40px; display: grid; place-items: center; background: #0c2a3a; border: 2px solid #9ae8f0; clip-path: polygon(0 0, 80% 0, 100% 50%, 80% 100%, 0 100%); }
 .pet-ico svg { width: 26px; height: 26px; }
 .pet-label { flex: 1; min-width: 0; display: flex; align-items: center; padding: .45rem .9rem; background: var(--cy); background-image: linear-gradient(rgba(255,255,255,.18), rgba(255,255,255,0)); clip-path: polygon(7% 0, 93% 0, 100% 50%, 93% 100%, 7% 100%, 0 50%); font: 800 clamp(.82rem, 3.6vw, 1.15rem)/1.15 system-ui, sans-serif; color: #f4ffff; text-shadow: 1px 1px 0 #0a3a48, -1px 1px 0 #0a3a48, 1px -1px 0 #0a3a48, -1px -1px 0 #0a3a48; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -110,9 +111,16 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .guide-title { display: flex; flex-direction: column; margin: .35rem .45rem 0; } .guide-title b { font-size: 1.05rem; } .guide-title span { font-size: .75rem; color: #50687a; }
 .pet-swatches { display: grid; grid-template-columns: repeat(2, 1fr); gap: .35rem; }
 .pet-swatches button { min-height: 40px; padding: 0 .2rem; font-size: .72rem; font-weight: 700; color: #fff; text-shadow: 0 1px 1px #000; border: 3px solid; }
-.pet-colors { display: grid; grid-template-columns: 1fr 1fr; gap: .3rem; }
-.pet-colors label { flex-direction: row; align-items: center; gap: .3rem; font-size: .75rem; }
-.pet-colors input { width: 36px; height: 30px; padding: 0; border: 1px solid #888; background: none; flex: none; }
+.pet-colors { display: grid; grid-template-columns: 1fr; gap: .3rem; }
+.pet-colors label { flex-direction: row; align-items: center; gap: .35rem; font-size: .78rem; }
+.pet-colors label span { flex: 1; }
+.pet-colors input[type=text] { width: 6.2em; height: 30px; padding: 0 .3rem; font: 600 .82rem ui-monospace, monospace; border: 1px solid #889; border-radius: 4px; color: #203040; background: #fff; }
+.pet-colors input.bad { border-color: #e03030; background: #ffe8e8; }
+.pet-swatches .suggested { grid-column: 1 / -1; }
+.pet-sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
+.pet-sizes button { min-height: 34px; font-size: .8rem; padding: 0; }
+.pet-sizes button.on { outline: 3px solid var(--rim); }
+.pet-colors input[type=color] { width: 36px; height: 30px; padding: 0; border: 1px solid #888; background: none; flex: none; }
 .pet-mark-tools { display: flex; gap: .4rem; align-items: flex-start; }
 #mark-edit { flex: 1; min-width: 0; aspect-ratio: 1; image-rendering: pixelated; touch-action: none; border: 2px solid #203040; background: repeating-conic-gradient(#d8dde2 0 25%, #f4f6f8 0 50%) 0 0 / 12.5% 12.5%; }
 .pet-palette { display: grid; grid-template-columns: repeat(2, 26px); gap: 4px; }
@@ -125,6 +133,14 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .pet-dialog form > :not(.pet-boxhead) { margin: 0 .5rem; }
 .pet-dialog input { min-height: 44px; font: 700 1.2rem ui-monospace, monospace; padding: 0 .5rem; }
 .pet-dialog button { color: #e8f1ff; }
+.gf { image-rendering: pixelated; height: 1.35em; width: auto; vertical-align: middle; display: inline-block; }
+.gf-chat { height: 1.45em; vertical-align: top; }
+.pet-label .gf { height: 1.6em; max-width: 100%; object-fit: contain; object-position: left center; }
+.pet-boxhead .gf, .pet-navigator-head .gf { height: 1.3em; }
+.pet-hp .gf { height: 1.4em; vertical-align: -.15em; }
+.pet-mode b .gf { height: 1.15em; } .pet-mode small .gf { height: .95em; }
+.pet-mode small { display: block; line-height: 0; }
+#navigator-text { line-height: 0; }
 </style>
 <div id="splash" role="status" aria-live="polite">
   <h1>PROJECT PET</h1>
@@ -140,49 +156,50 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
     'App v' + self.PROJECT_PET_RELEASE.app + '<br>Asset pack ' + self.PROJECT_PET_RELEASE.assets;
 </script>
 <main id="menu" class="pet">
-  <header class="pet-head"><span class="pet-gem"></span><span class="pet-name">PET</span></header>
+  <header class="pet-head"><canvas class="pet-gem" id="pet-gem" width="64" height="64" aria-label="Navi Mark"></canvas><span class="pet-name">PET</span></header>
   <div class="pet-body">
     <nav class="pet-list" aria-label="PET menu">
-      <button class="pet-item" id="folder-btn" type="button" data-say="folder"><span class="pet-label">Chip Folder</span></button>
-      <button class="pet-item" id="library-btn" type="button" data-say="library"><span class="pet-label">Library</span></button>
-      <button class="pet-item" id="navicust-btn" type="button" data-say="navicust"><span class="pet-label">Navi Customizer</span></button>
-      <button class="pet-item" id="status-btn" type="button" data-say="status"><span class="pet-label">Navi Status</span></button>
-      <button class="pet-item" id="guide-btn" type="button" data-say="guide"><span class="pet-label">Recommendations</span></button>
-      <button class="pet-item" id="mode-btn" type="button" data-say="mode"><span class="pet-label">Mode</span></button>
-      <button class="pet-item" id="com-btn" type="button" data-say="com" aria-disabled="true"><span class="pet-label">COM</span></button>
-      <button class="pet-item" id="petcust-btn" type="button" data-say="petcust"><span class="pet-label">PET Customizer</span></button>
-      <button class="pet-item" id="settings-btn" type="button" data-say="settings"><span class="pet-label">Settings</span></button>
+      <button class="pet-item" id="folder-btn" type="button" data-say="folder"><span class="pet-label" data-gf="bold">Chip Folder</span></button>
+      <button class="pet-item" id="library-btn" type="button" data-say="library"><span class="pet-label" data-gf="bold">Library</span></button>
+      <button class="pet-item" id="navicust-btn" type="button" data-say="navicust"><span class="pet-label" data-gf="bold">Navi Customizer</span></button>
+      <button class="pet-item" id="status-btn" type="button" data-say="status"><span class="pet-label" data-gf="bold">Navi Status</span></button>
+      <button class="pet-item" id="guide-btn" type="button" data-say="guide"><span class="pet-label" data-gf="bold">Recommendations</span></button>
+      <button class="pet-item" id="mode-btn" type="button" data-say="mode"><span class="pet-label" data-gf="bold">Mode</span></button>
+      <button class="pet-item" id="com-btn" type="button" data-say="com" aria-disabled="true"><span class="pet-label" data-gf="bold">COM</span></button>
+      <button class="pet-item" id="petcust-btn" type="button" data-say="petcust"><span class="pet-label" data-gf="bold">PET Customizer</span></button>
+      <button class="pet-item" id="settings-btn" type="button" data-say="settings"><span class="pet-label" data-gf="bold">Settings</span></button>
       <button id="start" class="pet-start" type="button"><span>&#187;</span> START</button>
     </nav>
 
     <div class="pet-right">
     <section class="pet-side" id="side-home">
-      <div class="pet-hp" id="pet-hp">100/ 100</div>
+      <div class="pet-hp" id="pet-hp" data-gf="bold">100/ 100</div>
       <div class="pet-model"><canvas id="navi-preview" width="80" height="80" hidden></canvas><canvas id="navi-model" width="160" height="120" aria-label="Selected Navi"></canvas></div>
-      <div class="pet-navi-form" id="navi-form"></div>
+      <div class="pet-navi-form" id="navi-form" data-gf="bold"></div>
       <div class="pet-navigator">
-        <div class="pet-navigator-head">NAVIGATOR</div>
-        <div class="pet-navigator-body"><p id="navigator-text">Welcome to Project PET! Select a function.</p></div>
+        <div class="pet-navigator-head" data-gf="bold">NAVIGATOR</div>
+        <div class="pet-navigator-body"><p id="navigator-text" data-gf="chat">Welcome to Project PET! Select a function.</p></div>
       </div>
-      <div class="pet-mark-wrap"><canvas id="pet-mark" width="96" height="96" aria-label="Navi Mark"></canvas></div>
+      <div class="pet-mark-wrap"><canvas id="pet-mark" width="128" height="128" aria-label="Navi Mark"></canvas></div>
     </section>
 
     <section class="pet-side" id="side-guide" hidden>
       <div class="pet-opt pet-guide">
-        <div class="pet-boxhead">RECOMMENDATIONS</div>
+        <div class="pet-boxhead" data-gf="bold">RECOMMENDATIONS</div>
         <div id="guide-body"></div>
       </div>
     </section>
 
     <section class="pet-side" id="side-petcust" hidden>
       <div class="pet-opt">
-        <div class="pet-boxhead">COLOR SCHEME</div>
+        <div class="pet-boxhead" data-gf="bold">COLOR SCHEME</div>
         <div class="pet-swatches" id="theme-presets"></div>
         <div class="pet-colors" id="theme-colors"></div>
         <button id="theme-reset" type="button">Reset colors</button>
       </div>
       <div class="pet-opt">
-        <div class="pet-boxhead">NAVI MARK</div>
+        <div class="pet-boxhead" data-gf="bold">NAVI MARK</div>
+        <div class="pet-sizes" id="mark-size"></div>
         <div class="pet-mark-tools">
           <canvas id="mark-edit" width="16" height="16" aria-label="Navi Mark editor"></canvas>
           <div class="pet-palette" id="mark-palette"></div>
@@ -200,24 +217,24 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
     </section>
 
     <section class="pet-side" id="side-mode" hidden>
-      <div class="pet-boxhead">MODE</div>
-      <button class="pet-mode" type="button" data-mode="virus"><b>Virus Battle</b><small>Pick a virus formation</small></button>
-      <button class="pet-mode" type="button" data-mode="navi"><b>Navi Battle</b><small>A CPU Navi opponent</small></button>
-      <button class="pet-mode" type="button" data-mode="survival"><b>Endless Survival</b><small>Waves until you fall</small></button>
+      <div class="pet-boxhead" data-gf="bold">MODE</div>
+      <button class="pet-mode" type="button" data-mode="virus"><b data-gf="chat">Virus Battle</b><small data-gf="chat">Pick a virus formation</small></button>
+      <button class="pet-mode" type="button" data-mode="navi"><b data-gf="chat">Navi Battle</b><small data-gf="chat">A CPU Navi opponent</small></button>
+      <button class="pet-mode" type="button" data-mode="survival"><b data-gf="chat">Endless Survival</b><small data-gf="chat">Waves until you fall</small></button>
       <select id="mode" hidden><option value="virus">Virus Battle</option><option value="navi">Navi Battle (CPU)</option><option value="survival">Endless Survival</option></select>
       <div class="pet-opt" id="formation-wrap">
-        <div class="pet-boxhead">VIRUSES</div>
+        <div class="pet-boxhead" data-gf="bold">VIRUSES</div>
         <label>Virus <select id="family"></select></label>
         <label>Type <select id="variant"></select></label>
         <label>Count <select id="count"><option>1</option><option>2</option><option selected>3</option></select></label>
       </div>
       <div class="pet-opt" id="navi-wrap">
-        <div class="pet-boxhead">OPPONENT</div>
+        <div class="pet-boxhead" data-gf="bold">OPPONENT</div>
         <label>Navi <select id="cpu-navi"></select></label>
         <label>Version <select id="cpu-variant"></select></label>
       </div>
       <div class="pet-opt">
-        <div class="pet-boxhead">BATTLE</div>
+        <div class="pet-boxhead" data-gf="bold">BATTLE</div>
         <label>Your Navi <select id="navi"><option value="megaman">MegaMan.EXE</option></select></label>
         <label>Field <select id="field">
           <option value="normal">Normal</option><option value="cracked">Cracked</option><option value="grass">Grass</option>
@@ -229,7 +246,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 
     <section class="pet-side" id="side-settings" hidden>
       <div class="pet-opt">
-        <div class="pet-boxhead">GAME DATA</div>
+        <div class="pet-boxhead" data-gf="bold">GAME DATA</div>
         <p>Original sprites are decoded on this phone from your own Battle Network ROMs (.gba or .zip). Files stay on this device and are never uploaded.</p>
         <label class="file">Import ROMs<input id="rom-input" type="file" accept=".gba,.zip,application/zip,application/octet-stream" multiple></label>
         <label>Sprites from <select id="sprite-source"></select></label>
@@ -238,11 +255,11 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
         <p class="muted" id="navi-note"></p>
       </div>
       <div class="pet-opt">
-        <div class="pet-boxhead">CONTROLS</div>
+        <div class="pet-boxhead" data-gf="bold">CONTROLS</div>
         <p>D-pad move · B buster (hold to charge) · A use chip (hold to charge it in a form) · B+Left form ability · L/R open Custom when the gauge is full.<br>Keyboard: arrows · X = A · Z = B · A/S = L/R · C = Select · Enter = Start.</p>
       </div>
       <div class="pet-opt">
-        <div class="pet-boxhead">APP</div>
+        <div class="pet-boxhead" data-gf="bold">APP</div>
         <button id="install-app" type="button" hidden>Install app</button>
         <a href="./prototype/">Signal Yard (original prototype)</a>
         <p class="muted" id="version"></p>
@@ -254,7 +271,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 </main>
   <div id="rename" class="pet-dialog" hidden>
     <form>
-      <div class="pet-boxhead">RENAME FOLDER</div>
+      <div class="pet-boxhead" data-gf="bold">RENAME FOLDER</div>
       <input id="rename-input" maxlength="8" autocomplete="off" spellcheck="false" pattern="[A-Za-z0-9 .\-]*">
       <div class="row2"><button type="submit">OK</button><button type="button" id="rename-cancel">Cancel</button></div>
     </form>

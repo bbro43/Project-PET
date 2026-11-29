@@ -1,5 +1,5 @@
-// PET Customizer: the menu's color scheme and the player's Navi Mark (16×16, drawn here or from an uploaded picture).
-// Everything is saved on the phone (localStorage); nothing is uploaded.
+// PET Customizer: the menu's color scheme and the player's Navi Mark (16, 32 or 64 px square, drawn here or from an
+// uploaded picture). Everything is saved on the phone (localStorage); nothing is uploaded.
 const KEY = 'project-pet:petcust';
 const VARS = [ // [css variable, label]
   ['--rim', 'Frame'], ['--bg', 'Panel'], ['--cy', 'Buttons'], ['--box', 'Boxes'], ['--yel', 'Title'], ['--page', 'Page'],
@@ -13,8 +13,44 @@ export const PRESETS = {
   Forest: { '--rim': '#78b838', '--bg': '#142818', '--cy': '#58b868', '--box': '#408838', '--yel': '#f0f8c0', '--page': '#b8d8a0' },
 };
 const PALETTE = ['#000000', '#ffffff', '#f83030', '#f8a020', '#f8e040', '#30c048', '#2a6cf0', '#38c8f8', '#8048d0', '#f080b0', '#806040', '#808890'];
+const SIZES = [16, 32, 64];
 
-const shade = (hex, k) => '#' + [1, 3, 5].map(i => Math.max(0, Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k))).toString(16).padStart(2, '0')).join('');
+// ---------- colour helpers ----------
+const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+const rgb2hex = c => '#' + c.map(v => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+const shade = (hex, k) => rgb2hex(hex2rgb(hex).map(v => v * k));
+function rgb2hsl([r, g, b]) {
+  r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1)), h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, s, l];
+}
+function hsl(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return rgb2hex([(r + m) * 255, (g + m) * 255, (b + m) * 255]);
+}
+const isHex = v => /^#?[0-9a-f]{6}$/i.test(v.trim());
+const normHex = v => '#' + v.trim().replace('#', '').toLowerCase();
+
+// A scheme from the Navi's own colours: the model's saturated pixels grouped by hue (30° buckets, weighted by count);
+// the biggest group gives the buttons, panel and page, the next distinct one the frame, boxes and title.
+export function suggestTheme(canvas) {
+  const d = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data, buckets = Array.from({ length: 12 }, () => ({ n: 0, h: 0, s: 0 }));
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 128) continue;
+    const [h, s, l] = rgb2hsl([d[i], d[i + 1], d[i + 2]]);
+    if (s < 0.35 || l < 0.18 || l > 0.85) continue;
+    const B = buckets[Math.floor(h / 30) % 12]; B.n++; B.h += h; B.s += s;
+  }
+  const top = buckets.map(B => B.n ? { n: B.n, h: B.h / B.n, s: B.s / B.n } : null).filter(Boolean).sort((a, b) => b.n - a.n);
+  if (!top.length) return null;
+  const A = top[0], Bc = top.find(t => Math.abs(((t.h - A.h + 540) % 360) - 180) < 140) || { h: (A.h + 40) % 360, s: A.s };
+  return {
+    '--cy': hsl(A.h, Math.min(0.85, A.s), 0.5), '--bg': hsl(A.h, 0.55, 0.13), '--page': hsl(A.h, 0.45, 0.78),
+    '--rim': hsl(Bc.h, Math.min(0.9, Math.max(0.6, Bc.s)), 0.52), '--box': hsl(Bc.h, 0.6, 0.38), '--yel': hsl(Bc.h, 0.9, 0.82),
+  };
+}
 
 export function loadPetCust() {
   try { return { theme: {}, mark: null, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { theme: {}, mark: null }; }
@@ -29,57 +65,83 @@ export function applyTheme(root, theme) {
   document.documentElement.style.setProperty('--page', t['--page']);
 }
 
-// The default mark: an original emblem (not a game asset) — a blue disc, a light ring and a red core.
-function defaultMark() {
-  const px = [];
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const d = Math.hypot(x - 7.5, y - 7.5);
-    px.push(d > 7.6 ? null : d > 6.4 ? '#0a2a68' : d > 4.6 ? '#2a6cf0' : d > 3.4 ? '#e8f4ff' : d > 1.6 ? '#f83030' : '#ffd0c0');
-  }
-  return px;
+// ---------- the mark ----------
+function defaultMark(n) { // an original emblem (not a game asset): a blue disc, a light ring and a red core
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'), r = n / 2;
+  for (const [k, col] of [[1, '#0a2a68'], [0.84, '#2a6cf0'], [0.6, '#e8f4ff'], [0.44, '#f83030'], [0.2, '#ffd0c0']]) { g.fillStyle = col; g.beginPath(); g.arc(r, r, r * k, 0, 7); g.fill(); }
+  if (n <= 32) { const d = g.getImageData(0, 0, n, n); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] < 128 ? 0 : 255; g.putImageData(d, 0, 0); } // crisp pixels at small sizes
+  return c;
 }
-const toPixels = url => new Promise(res => {
-  const img = new Image(); img.onload = () => {
-    const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
-    g.imageSmoothingEnabled = true; const k = Math.min(16 / img.width, 16 / img.height), w = img.width * k, h = img.height * k;
-    g.drawImage(img, (16 - w) / 2, (16 - h) / 2, w, h);
-    const d = g.getImageData(0, 0, 16, 16).data, px = [];
-    for (let i = 0; i < 256; i++) px.push(d[i * 4 + 3] < 96 ? null : '#' + [0, 1, 2].map(j => d[i * 4 + j].toString(16).padStart(2, '0')).join(''));
-    res(px);
-  }; img.onerror = () => res(null); img.src = url;
-});
-function paint(g, px) {
-  g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.imageSmoothingEnabled = false;
-  const k = g.canvas.width / 16;
-  px.forEach((c, i) => { if (c) { g.fillStyle = c; g.fillRect((i % 16) * k, (i / 16 | 0) * k, k, k); } });
+const loadImage = url => new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url; });
+function fit(img, n, smooth) { // the picture centred in an n×n square
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d');
+  g.imageSmoothingEnabled = smooth; g.imageSmoothingQuality = 'high';
+  const w = img.width, h = img.height, k = Math.min(n / w, n / h);
+  g.drawImage(img, (n - w * k) / 2, (n - h * k) / 2, w * k, h * k);
+  return c;
 }
+function blit(g, src) { g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.imageSmoothingEnabled = false; g.drawImage(src, 0, 0, g.canvas.width, g.canvas.height); }
 
 export function setupPetCust({ $, root, onSay = () => {} }) {
   const cust = loadPetCust();
   applyTheme(root, cust.theme);
-  let pixels = cust.mark || defaultMark(), pen = PALETTE[6];
-  const showMark = () => paint($('#pet-mark').getContext('2d'), cust.mark || defaultMark());
-  const editG = $('#mark-edit').getContext('2d'), redraw = () => paint(editG, pixels);
-  showMark(); redraw();
+  let markCanvas = defaultMark(16), size = cust.markSize || 64, work = defaultMark(64), pen = PALETTE[6], suggestion = null, suggestName = '';
+  async function loadSaved() {
+    if (Array.isArray(cust.mark)) { // 0.131.0 stored 256 colours
+      const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
+      cust.mark.forEach((col, i) => { if (col) { g.fillStyle = col; g.fillRect(i % 16, i / 16 | 0, 1, 1); } });
+      cust.mark = c.toDataURL(); cust.markSize = size = 16; save(cust);
+    }
+    markCanvas = cust.mark ? fit(await loadImage(cust.mark) || defaultMark(16), cust.markSize || 64, false) : defaultMark(size);
+  }
+  function showMark() {
+    blit($('#pet-mark').getContext('2d'), markCanvas);
+    blit($('#pet-gem').getContext('2d'), markCanvas);
+    const icon = document.querySelector('link[rel=icon]'); if (icon) icon.href = cust.mark || './icon-192.png'; // the browser tab icon
+  }
+  const cv = $('#mark-edit'), editG = cv.getContext('2d');
+  cv.width = cv.height = 320;
+  function redraw() {
+    blit(editG, work);
+    if (size <= 32) { // grid lines
+      editG.strokeStyle = 'rgba(0,0,0,.12)'; editG.lineWidth = 1; const k = 320 / size; editG.beginPath();
+      for (let i = 1; i < size; i++) { editG.moveTo(i * k + .5, 0); editG.lineTo(i * k + .5, 320); editG.moveTo(0, i * k + .5); editG.lineTo(320, i * k + .5); }
+      editG.stroke();
+    }
+  }
+  const startWork = src => { work = fit(src, size, src.width > size); redraw(); };
+  const syncSize = () => document.querySelectorAll('#mark-size button').forEach(b => b.classList.toggle('on', +b.dataset.n === size));
+  loadSaved().then(() => { showMark(); startWork(markCanvas); syncSize(); });
 
-  // Colors: presets and one picker per variable.
-  $('#theme-presets').replaceChildren(...Object.entries(PRESETS).map(([name, t]) => {
+  // ---------- colours ----------
+  const pickers = {}, texts = {};
+  const syncPickers = () => { const t = { ...PRESETS.Classic, ...cust.theme }; for (const [v] of VARS) { pickers[v].value = t[v]; texts[v].value = t[v]; } };
+  const setTheme = (t, say) => { cust.theme = { ...t }; save(cust); applyTheme(root, cust.theme); syncPickers(); if (say) onSay(say); };
+  function presetButton(name, t) {
     const b = document.createElement('button'); b.type = 'button'; b.textContent = name;
     b.style.background = t['--bg']; b.style.borderColor = t['--rim']; b.style.color = t['--yel'];
-    b.addEventListener('click', () => { cust.theme = { ...t }; save(cust); applyTheme(root, cust.theme); syncPickers(); onSay(`${name} colors.`); });
+    b.addEventListener('click', () => setTheme(t, `${name} colors.`));
     return b;
-  }));
-  const pickers = {};
+  }
+  const renderPresets = () => $('#theme-presets').replaceChildren(
+    ...(suggestion ? [Object.assign(presetButton(`Suggested: ${suggestName}`, suggestion), { className: 'suggested' })] : []),
+    ...Object.entries(PRESETS).map(([n, t]) => presetButton(n, t)));
+  renderPresets();
   $('#theme-colors').replaceChildren(...VARS.map(([v, label]) => {
-    const l = document.createElement('label'), i = document.createElement('input'); i.type = 'color';
-    i.addEventListener('input', () => { cust.theme = { ...PRESETS.Classic, ...cust.theme, [v]: i.value }; save(cust); applyTheme(root, cust.theme); });
-    pickers[v] = i; l.append(i, label); return l;
+    const l = document.createElement('label'), i = document.createElement('input'), t = document.createElement('input');
+    i.type = 'color'; t.type = 'text'; t.maxLength = 7; t.spellcheck = false; t.autocomplete = 'off'; t.placeholder = '#rrggbb'; t.setAttribute('aria-label', label + ' hex code');
+    const set = val => { cust.theme = { ...PRESETS.Classic, ...cust.theme, [v]: val }; save(cust); applyTheme(root, cust.theme); };
+    i.addEventListener('input', () => { t.value = i.value; set(i.value); });
+    t.addEventListener('input', () => { if (isHex(t.value)) { const h = normHex(t.value); i.value = h; set(h); t.classList.remove('bad'); } else t.classList.toggle('bad', t.value.replace('#', '').length >= 6); });
+    t.addEventListener('blur', () => { t.value = i.value; t.classList.remove('bad'); });
+    pickers[v] = i; texts[v] = t;
+    const name = document.createElement('span'); name.textContent = label;
+    l.append(i, name, t); return l;
   }));
-  const syncPickers = () => { const t = { ...PRESETS.Classic, ...cust.theme }; for (const [v] of VARS) pickers[v].value = t[v]; };
   syncPickers();
-  $('#theme-reset').addEventListener('click', () => { cust.theme = {}; save(cust); applyTheme(root, {}); syncPickers(); });
+  $('#theme-reset').addEventListener('click', () => setTheme({}, 'Classic colors.'));
 
-  // Navi Mark editor: tap / drag paints with the pen; the eraser is the first swatch.
+  // ---------- mark editor ----------
   const pal = $('#mark-palette'), swatch = [];
   const pick = c => { pen = c; swatch.forEach(b => b.classList.toggle('on', b.dataset.c === String(c))); };
   for (const c of [null, ...PALETTE]) {
@@ -90,19 +152,35 @@ export function setupPetCust({ $, root, onSay = () => {} }) {
   const own = document.createElement('input'); own.type = 'color'; own.title = 'Any color'; own.value = '#2a6cf0';
   own.addEventListener('input', () => pick(own.value)); pal.append(own);
   pick(pen);
-  const cv = $('#mark-edit'); let down = false;
-  const at = e => { const r = cv.getBoundingClientRect(); const x = Math.floor((e.clientX - r.left) / r.width * 16), y = Math.floor((e.clientY - r.top) / r.height * 16); if (x >= 0 && x < 16 && y >= 0 && y < 16) { pixels[y * 16 + x] = pen; redraw(); } };
-  cv.width = cv.height = 160; redraw();
-  cv.addEventListener('pointerdown', e => { down = true; cv.setPointerCapture?.(e.pointerId); pixels = [...pixels]; at(e); });
+  let down = false, last = null;
+  const dot = (x, y) => { const g = work.getContext('2d'); if (pen) { g.fillStyle = pen; g.fillRect(x, y, 1, 1); } else g.clearRect(x, y, 1, 1); };
+  const at = e => {
+    const r = cv.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * size), y = Math.floor((e.clientY - r.top) / r.height * size);
+    if (x < 0 || x >= size || y < 0 || y >= size) return;
+    if (last) { const n = Math.max(Math.abs(x - last[0]), Math.abs(y - last[1])); for (let k = 1; k <= n; k++) dot(Math.round(last[0] + (x - last[0]) * k / n), Math.round(last[1] + (y - last[1]) * k / n)); } // fill gaps while dragging
+    else dot(x, y);
+    last = [x, y]; redraw();
+  };
+  cv.addEventListener('pointerdown', e => { down = true; last = null; cv.setPointerCapture?.(e.pointerId); at(e); });
   cv.addEventListener('pointermove', e => { if (down) at(e); });
-  for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => { down = false; });
-  $('#mark-clear').addEventListener('click', () => { pixels = Array(256).fill(null); redraw(); });
-  $('#mark-default').addEventListener('click', () => { pixels = defaultMark(); cust.mark = null; save(cust); redraw(); showMark(); onSay('Default Navi Mark.'); });
-  $('#mark-save').addEventListener('click', () => { cust.mark = [...pixels]; save(cust); showMark(); onSay('Navi Mark saved!'); });
+  for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => { down = false; last = null; });
+  $('#mark-size').replaceChildren(...SIZES.map(n => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = `${n}×${n}`;
+    b.addEventListener('click', () => { size = n; startWork(work); syncSize(); onSay(`${n}×${n} grid.`); });
+    return b;
+  }));
+  $('#mark-clear').addEventListener('click', () => { work.getContext('2d').clearRect(0, 0, size, size); redraw(); });
+  $('#mark-default').addEventListener('click', () => { cust.mark = null; cust.markSize = size; save(cust); markCanvas = defaultMark(size); startWork(markCanvas); showMark(); onSay('Default Navi Mark.'); });
+  $('#mark-save').addEventListener('click', () => { cust.mark = work.toDataURL(); cust.markSize = size; save(cust); markCanvas = work; work = fit(work, size, false); showMark(); onSay('Navi Mark saved!'); });
   $('#mark-upload').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    const url = URL.createObjectURL(f), px = await toPixels(url); URL.revokeObjectURL(url);
-    if (!px) { onSay('That picture could not be read.'); return; }
-    pixels = px; redraw(); onSay('Picture loaded as 16×16. Touch it up, then Save mark.');
+    const url = URL.createObjectURL(f), img = await loadImage(url); URL.revokeObjectURL(url);
+    if (!img) { onSay('That picture could not be read.'); return; }
+    if (size < 64) { size = 64; syncSize(); }
+    work = fit(img, size, true); redraw(); onSay(`Picture loaded at ${size}×${size}. Touch it up, then Save mark.`);
   });
+
+  return { // called when the Navi or form changes: refresh the suggested scheme from the model
+    suggest(canvas, name) { suggestion = suggestTheme(canvas); suggestName = name; renderPresets(); },
+  };
 }

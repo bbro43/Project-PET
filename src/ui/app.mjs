@@ -10,6 +10,7 @@ import { createNaviCustUI, loadNaviCust, naviStats } from './navicust.mjs';
 import { createStatusUI } from './status.mjs';
 import { guideHTML } from './guide.mjs';
 import { setupPetCust } from './petcust.mjs';
+import { applyGameFont, renderGameText } from './gamefont.mjs';
 import { RULES } from '../../data/rules.mjs';
 const FRAME_MS = 1000 / RULES.tickRate.value; // one battle step per GBA frame (59.7275 a second)
 
@@ -57,7 +58,7 @@ const SAY = {
   mode: 'Choose a battle mode and its options.', com: 'COM is saved for VS mode. Coming later!', settings: 'ROMs, controls and app options.',
 };
 const WELCOME = 'Welcome to Project PET! Select a function.';
-const say = t => { $('#navigator-text').textContent = t; };
+const say = t => renderGameText($('#navigator-text'), t);
 let side = 'home';
 function showSide(name) {
   side = side === name ? 'home' : name;
@@ -76,7 +77,7 @@ $('#mode-btn').addEventListener('click', () => showSide('mode'));
 $('#settings-btn').addEventListener('click', () => showSide('settings'));
 $('#guide-btn').addEventListener('click', () => showSide('guide'));
 $('#petcust-btn').addEventListener('click', () => showSide('petcust'));
-setupPetCust({ $, root: $('#menu'), onSay: t => { $('#mark-note').textContent = t; } });
+const petcust = setupPetCust({ $, root: $('#menu'), onSay: t => { $('#mark-note').textContent = t; } });
 function showGuide() { const st = naviStats(navi); $('#guide-body').innerHTML = guideHTML(st.formError ? null : st.cross, st); }
 $('#exit-btn').addEventListener('click', () => showSide('home'));
 $('#com-btn').addEventListener('click', () => { if (side !== 'home') showSide('home'); say(SAY.com); });
@@ -121,15 +122,17 @@ async function loadBank() {
       $('#navi-note').textContent = 'Could not decode sprites from the imported ROMs.';
     }
   }
+  applyGameFont(bank);
   showForm();
 }
 // The main screen shows MegaMan in the form his Navi Customizer makes, and its name.
 function showForm() {
   const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null;
   preview($('#navi-preview').getContext('2d'), bank, $('#navi').value, f);
-  $('#navi-form').textContent = st.formError ? 'Form: ERROR (this program cannot be executed)' : `Form: ${f ? f.name.replace(/(Cross|Beast|Soul)$/, ' $1') : 'Normal'}`;
-  const hp = 100 + (st.hpPlus || 0); $('#pet-hp').textContent = `${hp}/ ${hp}`;
+  renderGameText($('#navi-form'), st.formError ? 'Form: ERROR' : `Form: ${f ? f.name.replace(/(Cross|Beast|Soul)$/, ' $1') : 'Normal'}`);
+  const hp = 100 + (st.hpPlus || 0); renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
   drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
+  petcust?.suggest($('#navi-preview'), f && !st.formError ? f.name.replace(/(Cross|Beast|Soul)$/, ' $1') : 'MegaMan');
   if (side === 'guide') showGuide();
 }
 function drawModel(g, src) { // the model box: the Navi's opaque area, enlarged by the largest whole number that fits
