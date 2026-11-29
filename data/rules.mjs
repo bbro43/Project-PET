@@ -1022,7 +1022,10 @@ export const SWORD_WAVE = v([[1, 8], [4, 8], [2, 8], [4, 8], [2, 8], [0x11, 8], 
 // one becomes the sword wave (sub_8011CB4: family 0x41 with the chip's sub, 0x11 for family 0x40; VarSwrd / NeoVari keep
 // their own attack with the charged flag). The other forms' charged chips (ElecCross icon none, SpoutCross aqua, TomahawkCross
 // wood, GroundCross break, ChargeCross fire, Beasts icon none) are read but not simulated yet.
-export const CHIP_CHARGE = v({ 0x11: 60, 0x18: 60 }, 'rom-verified', 'A power attacks 0x11 / 0x18: charge time 60 at every Charge level');
+export const CHIP_CHARGE = v({ 0x0D: 60, 0x11: 60, 0x18: 60, 0x1F: 40, 0x20: 40 }, 'rom-verified', 'charge time by A power attack, the same at every Charge level (ChargeCross 0x29: 17, but nothing reads its charged flag but VarSwrd / NeoVari, so it is left out)');
+// What a charged chip gets (sub_8012A38 → damage flag 0x8000 = ×2, sub_8012C7C, sub_8019F44 flag 0x4000 = status 0x10):
+// ElecCross / ElecBeast: icon-none chips (flags 2, not 1) gain paralysis; SpoutCross / SpoutBeast: aqua chips ×2;
+// TomahawkCross / TomahawkBeast: wood chips ×2; SlashCross: VarSwrd / NeoVari + 40. One ×2 at most: Full Synchro or Angry come first.
 // GroundCross / GroundBeast charged break chip (A power attack 0x18 → sub_8012CB2): rocks t3 0x1D on the panels of the first three
 // enemies (viruses, then Navis; with fewer, the last one is repeated, then repeats are moved to a random unreserved panel of their
 // area, sub_8012D70 / sub_8012DB8); each falls from Z 0x68 accelerating 0x2000 a frame, hits from frame 35 (Z < 0x1E) until it

@@ -531,6 +531,9 @@ function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
   const ok = (d.flags & 2) && !(d.flags & 1);
   if (s.form.a === 0x11) return !!ok && (d.icon === 'sword' || (d.id >= 0x4C && d.id <= 0x4F)); // SlashCross / SlashBeast
   if (s.form.a === 0x18) return !!ok && d.icon === 'break'; // GroundCross / GroundBeast
+  if (s.form.a === 0x0D) return !!ok && d.icon === 'none'; // ElecCross
+  if (s.form.a === 0x1F) return !!ok && d.icon === 'aqua'; // SpoutCross / SpoutBeast
+  if (s.form.a === 0x20) return !!ok && d.icon === 'wood'; // TomahawkCross / TomahawkBeast
   return false;
 }
 function useChip(s, chip) {
@@ -543,6 +546,10 @@ function useChip(s, chip) {
   }
   let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
   const mood = emotionOf(s);
+  if (chip.charged && s.form?.a === 0x11 && (data.family === 0x53 || data.family === 0x54)) damage += 40; // sub_8012C7C: SlashCross charged (VarSwrd / NeoVari keep their attack)
+  const formDouble = chip.charged && damage > 0 && ((s.form?.a === 0x1F && data.element === 'aqua') || (s.form?.a === 0x20 && data.element === 'wood')); // sub_8012B4E / sub_8012AFA
+  if ((data.flags & 2) && damage > 0 && formDouble && !(mood === 'synchro' || mood === 'angry')) { damage *= 2; s.events.push({ type: 'chargedChip', name: chip.name }); }
+  if (chip.charged && s.form?.a === 0x0D) chip = { ...chip, paralyze: true }; // sub_8012C7C: + 0x4000 → status 0x10 (sub_8019F44)
   if ((data.flags & 2) && damage > 0 && (mood === 'synchro' || mood === 'angry')) { // Full Synchro / Angry: double damage, then it's used up (sub_8012A38)
     damage *= 2; s.events.push({ type: 'emotionBoost', emotion: mood });
     if (mood === 'synchro') s.emotion.mood = 0x80; else resetEmotion(s);

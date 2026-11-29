@@ -709,3 +709,19 @@ test('DustCross: B+Left takes in field objects, the buster then throws them for 
   step(s, { a: true }); for (let i = 0; i < 30; i++) step(s, {});
   assert.equal(1000 - e.hp, 200 + 1, 'the junk (and the buster from the first press of the B+Left hold)');
 });
+
+for (const [form, chipName, check] of [['SpoutCross', 'BblStar1', 'double'], ['TomahawkCross', 'RlngLog1', 'double'], ['ElecCross', 'Cannon', 'paralyze']]) {
+  test(`${form}: a charged ${chipName} (the game's charged-chip rule)`, () => {
+    const run = charged => {
+      const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: form } }); confirmCustom(s);
+      const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; s.player.y = e.y; s.player.x = 2; e.x = 3; s.player.invuln = 1e9;
+      s.queue = [{ name: chipName, code: '*' }];
+      step(s, { b: true, bHeld: true }); for (let i = 0; i < (charged ? 61 : 0); i++) step(s, { bHeld: true });
+      for (let i = 0; i < 90; i++) step(s, {});
+      return { dmg: 1000 - e.hp, para: s.events.some(v => v.type === 'paralyze') || e.paralyzed > 0 };
+    };
+    const a = run(false), b = run(true);
+    if (check === 'double') assert.equal(b.dmg, 2 * a.dmg);
+    else { assert.equal(b.dmg, a.dmg); assert.ok(b.para && !a.para, 'paralysed only when charged'); }
+  });
+}
