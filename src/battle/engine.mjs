@@ -847,6 +847,7 @@ function useChip(s, chip) {
       if (x > 5 || y < 0 || y > 2 || !standable(s, x, y)) continue;
       let el = element, dmg = damage, pal = def.byBugs ? 3 : 0; // palettes byte_80CA064: kind 1 → 0, Static → 3, fire 4, wood 1, aqua 5
       if (def.panelElement) { const k = { volcano: ['fire', 4], grass: ['wood', 1], ice: ['aqua', 5] }[panelType(s, x, y)]; if (k) { [el, pal] = k; dmg *= 2; setPanel(s, x, y, 'normal'); } }
+      else if (def.panelElement && panelType(s, x, y) === 'sand') { dmg *= PANELS.sandStorm.value; s.events.push({ type: 'sandStorm' }); } // BN4: a sandstorm (0x80D305C)
       s.hazards.push({ kind: 'chiptwister', owner: 'player', x, y, start: s.tick, every: def.every, life: def.life, damage: dmg, element: el, pal });
     }
   }
@@ -900,7 +901,7 @@ function useChip(s, chip) {
   }
   else if (def.kind === 'crack') for (const [dx, dy] of REGIONS[def.region || 1]) { // the panels of the area are lifted and sent down their rows
     const x = p.x + 1 + dx, y = p.y + dy;
-    if (x <= 5 && y >= 0 && y < 3 && standable(s, x, y) && !at(s, x, y)) {
+    if (x <= 5 && y >= 0 && y < 3 && standable(s, x, y) && !at(s, x, y) && panelType(s, x, y) !== 'metal') { // BN4 metal can't be lifted
       setPanel(s, x, y, 'broken'); s.effects.push({ kind: 'panelbreak', x, y, t: 0 });
       s.hazards.push({ kind: 'crackshot', owner: 'player', fx: x, x, y, speed: def.speed, wait: def.wait || 0, damage, element, paralyze });
     }
@@ -2129,7 +2130,7 @@ function stepPlayer(s, input) {
   if (p.state === 'slide') { // ice: glide one panel at a time until off the ice or blocked
     const T = PANELS.iceSlideTicks.value, [dx, dy] = p.slide;
     p.drawX = p.x + dx * Math.min(1, p.stateT / T); p.drawY = p.y + dy * Math.min(1, p.stateT / T);
-    if (p.stateT >= T) { p.x += dx; p.y += dy; p.drawX = p.drawY = null; p.state = 'idle'; p.stateT = 0; setAnim(p, 'idle'); if (p.road) { p.road = false; p.slide = null; p.roadWait = PANELS.roadPause.value; } else if (panelType(s, p.x, p.y) !== 'ice') p.slide = null; }
+    if (p.stateT >= T) { p.x += dx; p.y += dy; p.drawX = p.drawY = null; p.state = 'idle'; p.stateT = 0; setAnim(p, 'idle'); if (panelType(s, p.x, p.y) === 'sand' && !s.navi?.floatShoes) { p.road = false; p.slide = null; } /* BN4 sand stops a slide (0x8010338) */ else if (p.road) { p.road = false; p.slide = null; p.roadWait = PANELS.roadPause.value; } else if (panelType(s, p.x, p.y) !== 'ice') p.slide = null; }
     else return;
   }
   if (p.roadWait > 0) p.roadWait--;
@@ -3264,7 +3265,7 @@ export function step(s, input = {}) {
   }
   stepPlayer(s, input);
   const api = virusApi(s);
-  for (const e of [...s.enemies]) if (e.hp > 0) { if (e.counterT > 0) e.counterT--; if (e.paralyzed > 0) { e.paralyzed--; if (e.bubble > 0) e.bubble--; continue; } s.attacker = e; const hold = e.immobile > 0 ? [e.x, e.y] : null; (e.kind === 'navi' ? stepNavi : e.owner === 'player' ? stepPlacedBomb : e.kind === 'coil' ? stepCoil : stepVirus)(e, api); if (hold) { e.immobile--; if (!at(s, ...hold) || at(s, ...hold) === e) { [e.x, e.y] = hold; e.drawX = e.x; e.drawY = e.y; } } } // status 0x4N: immobilized (flag 0x4000) — it still attacks
+  for (const e of [...s.enemies]) if (e.hp > 0) { if (e.counterT > 0) e.counterT--; if (e.paralyzed > 0) { e.paralyzed--; if (e.bubble > 0) e.bubble--; continue; } s.attacker = e; const hold = e.immobile > 0 || (panelType(s, e.x, e.y) === 'sand' && !e.airborne && !e.floats) ? [e.x, e.y] : null; /* BN4 sand: no moving without FlotShoe (0x800AD2A) */ (e.kind === 'navi' ? stepNavi : e.owner === 'player' ? stepPlacedBomb : e.kind === 'coil' ? stepCoil : stepVirus)(e, api); if (hold) { if (e.immobile > 0) e.immobile--; if (!at(s, ...hold) || at(s, ...hold) === e) { [e.x, e.y] = hold; e.drawX = e.x; e.drawY = e.y; } } } // status 0x4N: immobilized (flag 0x4000) — it still attacks
   s.attacker = null;
   s.enemies = s.enemies.filter(e => e.hp > 0 || e.kind !== 'coil');
   stepHazards(s);

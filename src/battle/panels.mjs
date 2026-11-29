@@ -3,19 +3,21 @@
 import { PANELS } from '../../data/rules.mjs';
 
 const P = PANELS;
-export const PANEL_TYPES = ['normal', 'cracked', 'broken', 'poison', 'holy', 'grass', 'ice', 'volcano', 'magnet', 'sea']; // magnet, sea: BN5
-export const FIELDS = ['normal', 'cracked', 'grass', 'ice', 'holy', 'poison', 'volcano', 'sea', 'magnet', 'mixed'];
+export const PANEL_TYPES = ['normal', 'cracked', 'broken', 'poison', 'holy', 'grass', 'ice', 'volcano', 'magnet', 'sea', 'metal', 'sand']; // magnet, sea: BN5; metal, sand: BN4
+export const FIELDS = ['normal', 'cracked', 'grass', 'ice', 'holy', 'poison', 'volcano', 'sea', 'magnet', 'metal', 'sand', 'mixed'];
 
 // Field presets for the battle menu (not canonical stage layouts).
 export function createPanels(field = 'normal', rng = Math.random) {
   const grid = Array.from({ length: 3 }, () => Array.from({ length: 6 }, (_, x) => ({ type: 'normal', t: 0, occ: false, side: x < 3 ? 'p' : 'e' })));
   const set = (x, y, type) => { grid[y][x].type = type; };
   if (['cracked', 'grass', 'ice', 'holy'].includes(field)) for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) set(x, y, field);
+  if (field === 'metal') for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) set(x, y, field); // BN4
+  if (field === 'sand') for (let y = 0; y < 3; y++) for (const x of [1, 4, 5]) set(x, y, field); // BN4
   if (field === 'sea') for (let y = 0; y < 3; y++) for (const x of [0, 2, 3, 5]) set(x, y, field); // BN5
   if (field === 'magnet') for (const [x, y] of [[0, 0], [2, 0], [3, 0], [5, 0], [0, 2], [2, 2], [3, 2], [5, 2]]) set(x, y, field); // BN5 t4 0x19's eight (byte table 0x80E2430)
   if (field === 'poison' || field === 'volcano') for (let y = 0; y < 3; y++) { set(1, y, field); set(4, y, field); } // each side's middle column
   if (field === 'mixed') {
-    const kinds = ['cracked', 'poison', 'holy', 'grass', 'ice', 'volcano', 'sea', 'magnet'];
+    const kinds = ['cracked', 'poison', 'holy', 'grass', 'ice', 'volcano', 'sea', 'magnet', 'metal', 'sand'];
     for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) if (!(x === 1 && y === 1) && rng() < 0.5) set(x, y, kinds[Math.floor(rng() * kinds.length)]);
   }
   return grid;
@@ -38,7 +40,7 @@ const occupied = (s, x, y) => (s.player.x === x && s.player.y === y && s.player.
 // object_crackPanel: a panel cracks; a cracked one with nobody on it breaks.
 export function crackPanel(s, x, y) {
   const c = panelAt(s, x, y);
-  if (!c || c.type === 'broken') return false;
+  if (!c || c.type === 'broken' || c.type === 'metal') return false; // BN4 metal: type flag 0x20000 (0x8009AEC)
   if (c.type !== 'cracked') { c.type = 'cracked'; c.t = 0; c.occ = occupied(s, x, y); return true; }
   if (occupied(s, x, y)) return false;
   c.type = 'broken'; c.t = 0; s.effects.push({ kind: 'panelbreak', x, y, t: 0 });
@@ -48,7 +50,7 @@ export function crackPanel(s, x, y) {
 // object_breakPanel: broken if empty, otherwise cracked.
 export function breakPanel(s, x, y) {
   const c = panelAt(s, x, y);
-  if (!c || c.type === 'broken') return false;
+  if (!c || c.type === 'broken' || c.type === 'metal') return false;
   if (occupied(s, x, y)) { c.type = 'cracked'; c.t = 0; c.occ = true; return true; }
   c.type = 'broken'; c.t = 0; s.effects.push({ kind: 'panelbreak', x, y, t: 0 });
   return true;

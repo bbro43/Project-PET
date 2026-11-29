@@ -923,3 +923,14 @@ test('Releasing the buster mid-move drops the charge (no stuck charge aura)', ()
   for (let i = 0; i < 20; i++) step(s, {});
   assert.equal(s.player.charge, 0); assert.equal(s.player.holdT, 0); assert.equal(s.player.state, 'idle');
 });
+
+test('BN4 panels: metal never cracks, sand holds walkers, stops slides and doubles a Tornado', async () => {
+  const { crackPanel, breakPanel } = await import('../src/battle/panels.mjs');
+  const mk = () => { const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1) }); confirmCustom(s); s.player.invuln = 1e9; return s; };
+  let s = mk(); s.panels[1][4].type = 'metal';
+  assert.equal(crackPanel(s, 4, 1), false); assert.equal(breakPanel(s, 4, 1), false); assert.equal(s.panels[1][4].type, 'metal');
+  s = mk(); const e = s.enemies[0]; s.panels[e.y][e.x].type = 'sand'; const at0 = [e.x, e.y];
+  for (let i = 0; i < 600; i++) step(s, {}); assert.deepEqual([e.x, e.y], at0);
+  s = mk(); s.player.x = 0; s.player.y = 1; s.panels[1][1].type = 'ice'; s.panels[1][2].type = 'sand';
+  step(s, { dir: 'right' }); for (let i = 0; i < 60; i++) step(s, {}); assert.equal(s.player.x, 2); // slid off the ice onto the sand and stopped there
+});

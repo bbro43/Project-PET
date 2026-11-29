@@ -971,6 +971,11 @@ export const PANELS = {
   types: v(['none', 'broken', 'normal', 'cracked', 'poison', 'holy', 'grass', 'ice', 'volcano', 'road-up', 'road-down', 'road-left', 'road-right'], 'rom-verified', 'type byte → behaviour (graphics for all 13 match the owner\'s panel sheet pixel for pixel): grass heals wood (0x801A186), ice slide (0x801A3DA), volcano eruption (0x800C438), holy halves damage (0x800E3BE)'),
   // BN5-only panels (owner, 28 Nov 2026: the Soul rules that read them come with them). BN5 types 5 and 0xA.
   magnetOrder: v({ 1: [1, 3, 2, 4], 2: [2, 4, 1, 3], 3: [3, 2, 4, 1], 4: [4, 1, 3, 2] }, 'rom-verified', 'BN5 magnet panel (type 5, 0x8017216): arriving on it (object flag 1<<19), anything without FlotShoe (flags 0x24) is pushed one more panel (Unk_0f = 3); MegaMan in MagnetSoul isn\'t. Directions tried from the one he moved in, byte table 0x800C920: 1 forward, 2 back, 3 up, 4 down (0x800C9C0)'),
+  // BN4-only panels. Metal (type 5): never cracks or breaks (type flags 0x30010; 0x20000 fails 0x8009AEC). Sand (0xA):
+  // anything without FlotShoe can't move on it (0x800AD2A / 0x800AD54 / 0x800AD7E, called by the virus AIs before a
+  // move), a slide or push stops on it (Unk_1B / Unk_0B = 0, 0x8010338 and the other move families), and a Tornado
+  // (t3 0x31) on it is a sandstorm: sand palette, Param 0x60 doubled (0x80D305C).
+  sandStorm: v(2, 'rom-verified', 'BN4 0x80D305C: t3 0x31 on sand doubles its hit multiplier'),
   seaHold: v(0x14, 'rom-verified', 'BN5 sea panel (type 0xA, 0x80171BE): arriving on it without FlotShoe, ToadSoul (AIData+0x48 flag 0x20) or the aqua element: held (flag 0x4000, CollisionData+0x24) 0x14 frames, splash effect 0x63'),
   seaFire: v(25, 'rom-verified', 'BN5 0x8016EB4 / 0x8016F4C: a fire-element object standing on sea takes 25 << 1 (fire is weak to aqua, table 0x8016900) = 50 with a flinch, and the panel turns normal (effect 0xF)'),
   seaAqua: v(30, 'rom-verified', 'BN5 0x800D0A6: an aqua attack chip used on sea +30 (bonus type 4), then the panel turns normal (0x80100B0); NumberSoul and NapalmSoul take their own branch instead'),
