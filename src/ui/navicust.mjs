@@ -19,7 +19,7 @@ export const LEFT_OUT = new Set(['Rush', 'Beat', 'Tango', 'Collect', 'Millions',
 const ALL = [
   ...PROGRAMS.filter(p => !LEFT_OUT.has(p.name)).flatMap(p => p.variants.map(v => ({ id: p.id, variant: v.variant, color: v.color, name: p.name, plus: p.plus }))),
   ...CROSSES.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true })),
-  ...BEASTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true })),
+  ...BEASTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, plus: true })),
   ...REGUPS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true })),
 ];
 // Bug types by the Navi stat their effect sets (byte_813CC18): 1 ProcessingBug (0x31), 2 EmotionBug (0x24),

@@ -994,17 +994,20 @@ export const PANELS = {
 //   charge time powerAttackChargeTimes_8020404[id × 5 + Charge]
 //   sprite: category 0, index byte_800FCBC[form] (Crosses use MegaMan's own sprite plus attachments, sub_8011268)
 const F = (tf, name, element, weak, bonus, b, shot, a, bLeft, bButton) => ({ tf, name, element, weak, bonus, b, shot, a, bLeft, bButton });
+// Charge-shot animations (sNN = MegaMan's animation 0xNN, set by each family's handler: 0x27 sub_80ECD44 0xA, 0x3E 0xA,
+// 0x45 0xF, 0x56 0x14 then 0x15 after 9 frames, 0x25 0xB, 0x4A 0x12 then 0x13 after 15, 0x3F 5, 0x4D 0x16, 0 at 33, 0xA at
+// 41, 0x57 0xE); `anims` are the later changes by frame.
 export const FORMS = v(Object.fromEntries([
-  F(1, 'HeatCross', 'fire', null, 1, 0x06, { family: 0x27, sub: 1, params: [60, 2, 0, 0], def: { kind: 'burner', life: 60, spread: 2, wide: false, crack: false, anim: 'idle', lock: 66 }, element: 'fire', base: 30, step: 20, times: [70, 60, 50, 45, 40] }, null, null, null),
-  F(2, 'ElecCross', 'elec', null, 0, 0x0B, { family: 0x3E, sub: 0, params: [0, 15, 1, 0], def: { kind: 'dollthunder', delay: 10, frames: 15, anim: 'buster', lock: 31 }, element: 'elec', base: 40, step: 20, times: [90, 80, 70, 65, 60] }, 0x0D, null, null),
+  F(1, 'HeatCross', 'fire', null, 1, 0x06, { family: 0x27, sub: 1, params: [60, 2, 0, 0], def: { kind: 'burner', life: 60, spread: 2, wide: false, crack: false, anim: 's0a', lock: 66 }, element: 'fire', base: 30, step: 20, times: [70, 60, 50, 45, 40] }, null, null, null),
+  F(2, 'ElecCross', 'elec', null, 0, 0x0B, { family: 0x3E, sub: 0, params: [0, 15, 1, 0], def: { kind: 'dollthunder', delay: 10, frames: 15, anim: 's0a', lock: 31 }, element: 'elec', base: 40, step: 20, times: [90, 80, 70, 65, 60] }, 0x0D, null, null),
   F(3, 'SlashCross', null, 'break', 0, 0x12, { family: 0x41, sub: 0x10, params: [0, 0, 0, 0], def: { kind: 'formwave', at: 4, region: 4, speed: 8, life: 5, anim: 'slash', lock: 22 }, secondary: 'sword', base: 60, step: 20, times: [80, 70, 60, 55, 50] }, 0x11, null, null),
-  F(4, 'EraseCross', null, 'wind', 0, 0x14, { family: 0x45, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formbeam', at: 3, reach: 5, life: 0x46, anim: 'buster', lock: 0x46 + 1 }, base: 40, step: 20, times: [110, 100, 90, 85, 80] }, null, null, null),
-  F(5, 'ChargeCross', 'fire', null, 0, 0x27, { family: 0x56, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formdash', at: 10, frames: 11, speed: 12, anim: 'idle', lock: 10 + 11 + 9 }, element: 'fire', base: 30, step: 20, times: [90, 80, 70, 65, 60] }, 0x29, null, null),
-  F(6, 'SpoutCross', 'aqua', null, 0, 0x0C, { family: 0x25, sub: 2, params: [13, 0, 0, 0], def: { kind: 'shot', fx: 'buster', impact: 2, anim: 'buster', lock: 20 }, element: 'aqua', base: 20, step: 10, times: [60, 50, 40, 30, 20] }, 0x1F, null, null),
-  F(7, 'TomahawkCross', 'wood', null, 0, 0x16, { family: 0x4A, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formarea', at: 25, region: 0x11, sword: true, element: 'wood', anim: 'slash', lock: 25 + 12 + 6 }, base: 40, step: 20, times: [120, 110, 100, 95, 90] }, 0x20, null, null),
+  F(4, 'EraseCross', null, 'wind', 0, 0x14, { family: 0x45, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formbeam', at: 3, reach: 5, life: 0x46, anim: 's0f', lock: 0x46 + 1 }, base: 40, step: 20, times: [110, 100, 90, 85, 80] }, null, null, null),
+  F(5, 'ChargeCross', 'fire', null, 0, 0x27, { family: 0x56, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formdash', at: 10, frames: 11, speed: 12, anim: 's14', anims: [[9, 's15']], lock: 10 + 11 + 9 }, element: 'fire', base: 30, step: 20, times: [90, 80, 70, 65, 60] }, 0x29, null, null),
+  F(6, 'SpoutCross', 'aqua', null, 0, 0x0C, { family: 0x25, sub: 2, params: [13, 0, 0, 0], def: { kind: 'shot', fx: 'buster', impact: 2, anim: 's0b', lock: 20 }, element: 'aqua', base: 20, step: 10, times: [60, 50, 40, 30, 20] }, 0x1F, null, null),
+  F(7, 'TomahawkCross', 'wood', null, 0, 0x16, { family: 0x4A, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formarea', at: 25, region: 0x11, sword: true, element: 'wood', anim: 's12', anims: [[15, 's13']], lock: 25 + 12 + 6 }, base: 40, step: 20, times: [120, 110, 100, 95, 90] }, 0x20, null, null),
   F(8, 'TenguCross', null, 'sword', 0, 0x0F, { family: 0x3F, sub: 1, params: [0, 0, 0, 0], def: { kind: 'windrack', hit: 9, anim: 'windrack', lock: 0x16 + 6 }, secondary: 'wind', base: 40, step: 20, times: [100, 90, 80, 75, 70] }, null, 0x10, null),
-  F(9, 'GroundCross', null, 'cursor', 0, 0x19, { family: 0x4D, sub: 0, params: [0, 0x18, 0, 0], def: { kind: 'formdrill', leap: 30, settle: 11, hits: 3, gap: 12, anim: 'idle', lock: 30 + 11 + 0x18 + 10 + 11 + 4 }, secondary: 'break', base: 10, step: 10, times: [100, 90, 80, 75, 70] }, 0x18, null, null),
-  F(10, 'DustCross', null, 'cursor', 0, 0x28, { family: 0x57, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formcrush', speed: 6, anim: 'buster', lock: 5 + 0x1F }, secondary: 'break', base: 50, step: 10, times: [80, 70, 60, 55, 50] }, null, 0x2A, 0x2B),
+  F(9, 'GroundCross', null, 'cursor', 0, 0x19, { family: 0x4D, sub: 0, params: [0, 0x18, 0, 0], def: { kind: 'formdrill', leap: 30, settle: 11, hits: 3, gap: 12, anim: 's16', anims: [[33, 'idle'], [41, 's0a']], lock: 30 + 11 + 0x18 + 10 + 11 + 4 }, secondary: 'break', base: 10, step: 10, times: [100, 90, 80, 75, 70] }, 0x18, null, null),
+  F(10, 'DustCross', null, 'cursor', 0, 0x28, { family: 0x57, sub: 0, params: [0, 0, 0, 0], def: { kind: 'formcrush', speed: 6, anim: 's0e', lock: 5 + 0x1F }, secondary: 'break', base: 50, step: 10, times: [80, 70, 60, 55, 50] }, null, 0x2A, 0x2B),
   // Beast Out (B power attack 0xFF: no charge shot; A power attack 5 and B button 4 (Gregar side) / 3 (Falzar side) = the
   // Beast's own buster and claw, not simulated yet) and the Beast Crosses (element and weakness as their Cross)
   F(11, 'GregarBeast', null, null, 0, 0xFF, null, 0x05, null, 0x04), F(12, 'FalzarBeast', null, null, 0, 0xFF, null, 0x05, null, 0x03),
@@ -1034,11 +1037,12 @@ export const GROUND_ROCKS = v({ count: 3, on: 35, land: 42, base: 30, step: 20 }
 
 // Beast buster (form B button, fired while the buster button is held; Beasts have no charge shot, B power attack 0xFF):
 //   Gregar side (B button 4 → family 0x1D, sub_80EC490): a normal buster hit (sub_800FAAC) every 6 frames;
-//   Falzar side (B button 3 → family 0x1E, sub_80EC5EC): a shot t3 0xB (record off_80EC780 by form) every 9 frames, every
-//   2nd and 3rd of each three a spread of three (one row up and down, sub_80EC710); damage min(5, buster level) (sub_8011AF2 /
-//   sub_8011B4A); DustBeast (0x2C, sub_8011FCE): stored junk first, else the Falzar-side shot.
-export const BEAST_BUSTER = v({ gregar: { every: 6 }, falzar: { every: 9, records: { FalzarBeast: 0, SpoutBeast: 1, TomahawkBeast: 2, TenguBeast: 3, GroundBeast: 4, DustBeast: 5 } },
-  shots: [[0x17, 5], [4, 10], [4, 6], [4, 12], [4, 8], [4, 12]] }, 'rom-verified', 't3 0xB records byte_80C6038 0–5: [collision type, px a frame]; periods from the attack state lengths (frame of the shot to the restart)');
+//   Falzar side (B button 3 → family 0x1E, sub_80EC5EC): a feather, t3 0xB record 3 (byte_80C6038: sprite 0x0C/0x21, 12 px a
+//   frame), its palette by form (byte_80EC784 [TF − 0xB]), every 9 frames, every 2nd and 3rd of each three a spread of three (one
+//   row up and down, sub_80EC710); damage min(5, buster level) (sub_8011AF2 / sub_8011B4A); DustBeast (0x2C, sub_8011FCE): stored
+//   junk first, else the feather. (0.116.0 read records 0–5 as one per Beast; the record is 3 for all, the table is palettes.)
+export const BEAST_BUSTER = v({ gregar: { every: 6 }, falzar: { every: 9, record: 3, speed: 12, palettes: { FalzarBeast: 0, SpoutBeast: 1, TomahawkBeast: 2, TenguBeast: 3, GroundBeast: 4, DustBeast: 5 } } },
+  'rom-verified', 'sub_80EC5EC (r0 = 3), sub_80EC710 (byte_80EC784), t3 0xB record 3 in byte_80C6038');
 
 // Beast A (a chip with no element icon, held 20 frames in a Beast form; no flag check, sub_8013236): the chip is spent and the Beast's
 // own attack runs instead (sub_800FB60: AttackVars +0x14 cleared, BeastOut A power attack). Gregar / Falzar Beast (0x1E →
@@ -1047,6 +1051,11 @@ export const BEAST_BUSTER = v({ gregar: { every: 6 }, falzar: { every: 9, record
 // effect 0x39; 12 frames. Damage 50 + 10 × min(5, buster level). The Beast Crosses' own attacks (families 0x35, 0x3A, 0x3C,
 // 0x3D, 0x46, 0x1A, 0x4C, 0x4E, 0x4F, 0x50) are not simulated yet.
 export const BEAST_CLAW = v({ charge: 20, base: 50, step: 10, swipes: [{ at: 3, region: 2, frames: 1 }, { at: 3 + 12 + 3, region: 4, frames: 3 }], lock: 3 + 12 + 3 + 12 }, 'rom-verified', 'greatfire table entry 0x1E (sub_8011E1C), family 0x52; charge time powerAttackChargeTimes_8020404[5] = 20');
+
+// Arm positions (getBattleArmPositionMaybe_8018810 → sub_8018886): [x, z] by position index (a t1 0x5 arm's byte 4,
+// byte_80B8BD4), one row per body: row byte_80188B0[MegaMan's sprite index] — 0 MegaMan and the Crosses, 1 the Gregar-side
+// Beasts, 2 the Falzar-side Beasts (rows at byte_80188C0, 0x44 bytes each).
+export const ARM_POSITIONS = v({ rowBySprite: [0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 1, 2], rows: [[[2,0],[2,0],[2,0],[8,48],[8,48],[8,48],[16,0],[16,24],[16,24],[24,24],[18,24],[18,24],[18,24],[24,24],[23,25],[24,24],[40,26],[5,11],[31,25],[40,26],[20,25],[2,16],[24,24],[24,25],[24,23],[22,25],[28,25],[2,18],[88,16],[120,-4],[-8,16],[64,16],[2,0],[0,0]],[[6,0],[6,0],[6,0],[16,44],[16,44],[16,44],[24,0],[27,17],[24,17],[38,18],[31,18],[31,18],[29,17],[35,17],[35,19],[35,17],[51,20],[8,10],[41,20],[48,19],[32,19],[6,16],[35,18],[32,18],[32,16],[32,19],[36,17],[8,16],[104,8],[124,-10],[-8,24],[80,14],[6,0],[0,4]],[[4,16],[4,24],[4,16],[9,64],[9,64],[9,64],[16,0],[16,37],[16,38],[24,38],[17,38],[17,38],[18,38],[22,38],[22,39],[24,37],[40,39],[9,23],[29,40],[40,39],[18,39],[4,32],[22,38],[22,39],[24,39],[20,39],[25,38],[4,32],[88,28],[114,8],[-8,28],[65,34],[4,10],[4,8]]] }, 'rom-verified', 'byte_80188B0, byte_80188C0');
 
 // Beast lock-on. The cursor (t4 0xF, sub_80E1670) picks each frame among the opposing objects (NameID 0–0x1C3): first those in the
 // columns ahead, then those behind, then his own column (sub_80E16CC); among them his own row first, then the nearest column, then

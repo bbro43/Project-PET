@@ -106,6 +106,102 @@
     "batcan": {
      "seq": 9,
      "confidence": "rom-verified"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "s13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "s14": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "s15": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    },
+    "s16": {
+     "seq": 22,
+     "confidence": "rom-verified"
+    },
+    "s17": {
+     "seq": 23,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -3902,7 +3998,7 @@
    }
   },
   "busterarm": {
-   "label": "MegaBuster arm (t1 0x5 entry 6), sprite 0x0C/0x03",
+   "label": "MegaBuster arm (t1 0x5 entry 6), sprite 0x0C/0x03; its animation is the form (TF), palette byte_80B8BD4 + Param4",
    "sources": {
     "bn6f": {
      "offset": "2F6ECC",
@@ -3922,6 +4018,99 @@
    "sequences": {
     "arm": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "f0": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "t1 0x5 entry 6: CurAnim = Param2 = the form (sub_80EB572)"
+    },
+    "f1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "f2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "f3": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "f4": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "f5": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "f6": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "f7": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "f8": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "f9": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "f10": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "f11": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "f12": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "f13": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "f14": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "f15": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "f16": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "f17": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "f18": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "f19": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "f20": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "f21": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    },
+    "f22": {
+     "seq": 22,
      "confidence": "rom-verified"
     }
    }
@@ -8172,6 +8361,78 @@
     "batcan": {
      "seq": 9,
      "confidence": "rom-verified"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -8272,6 +8533,78 @@
     },
     "batcan": {
      "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
      "confidence": "rom-verified"
     }
    }
@@ -8374,6 +8707,78 @@
     "batcan": {
      "seq": 9,
      "confidence": "rom-verified"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -8474,6 +8879,78 @@
     },
     "batcan": {
      "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
      "confidence": "rom-verified"
     }
    }
@@ -8576,6 +9053,94 @@
     "batcan": {
      "seq": 9,
      "confidence": "rom-verified"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "s13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "s14": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "s15": {
+     "seq": 21,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -8676,6 +9241,78 @@
     },
     "batcan": {
      "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
      "confidence": "rom-verified"
     }
    }
@@ -8778,6 +9415,86 @@
     "batcan": {
      "seq": 9,
      "confidence": "rom-verified"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "s13": {
+     "seq": 19,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -8878,6 +9595,78 @@
     },
     "batcan": {
      "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
      "confidence": "rom-verified"
     }
    }
@@ -8980,6 +9769,98 @@
     "batcan": {
      "seq": 9,
      "confidence": "rom-verified"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "s13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "s14": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "s15": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    },
+    "s16": {
+     "seq": 22,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -9080,6 +9961,102 @@
     },
     "batcan": {
      "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "s09": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "s0a": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "s0b": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "s0c": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "s0d": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "s0e": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "s0f": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "s10": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "s11": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "s12": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "s13": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "s14": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "s15": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    },
+    "s16": {
+     "seq": 22,
+     "confidence": "rom-verified"
+    },
+    "s17": {
+     "seq": 23,
      "confidence": "rom-verified"
     }
    }
@@ -9182,6 +10159,58 @@
     "batcan": {
      "seq": 9,
      "confidence": "rom-verified"
+    }
+   }
+  },
+  "beastfeather": {
+   "label": "Falzar Beast feather (t3 0xB record 3), sprite 0x0C/0x21; palette by form (byte_80EC784)",
+   "sources": {
+    "bn6f": {
+     "offset": "31E67C",
+     "compression": "none",
+     "bytes": 580,
+     "sha256": "3f7e7ff5e08e7b5987b0e9d203ca8f77e60288e9f43f08295625c2932f8eac9c",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "31DBF4",
+     "compression": "none",
+     "bytes": 580,
+     "sha256": "3f7e7ff5e08e7b5987b0e9d203ca8f77e60288e9f43f08295625c2932f8eac9c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified",
+     "note": "record 3 byte 7 = animation 0"
+    }
+   }
+  },
+  "burnerarm": {
+   "label": "HeatCross burner (t1 0x5 entry 0x16, Param2 1, arm position 0x14), sprite 0x0C/0x29",
+   "sources": {
+    "bn6f": {
+     "offset": "3234D4",
+     "compression": "none",
+     "bytes": 596,
+     "sha256": "8e7f3d615e17310f91a2908c49cb0080584cee6e153420d4fae1cbe817ab4a07",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "322A4C",
+     "compression": "none",
+     "bytes": 596,
+     "sha256": "8e7f3d615e17310f91a2908c49cb0080584cee6e153420d4fae1cbe817ab4a07",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 1,
+     "confidence": "rom-verified",
+     "note": "sub_80ECD44: r4 = 0x116"
     }
    }
   }

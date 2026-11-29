@@ -22,11 +22,12 @@ export const CROSSES = [
   ['GroundCross', 'GrndCros', 2, 9], ['DustCross', 'DustCros', 1, 10],
 ].map(([name, short, color, tf]) => ({ id: `cross:${name}`, name, short, transformation: tf, cross: true, form: 'cross', plus: false, group: 0, bug: 0,
   side: tf <= 5 ? 'Gregar' : 'Falzar', variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Fight as', name.replace('Cross', ''), 'Cross'] }));
-// Beast Out parts (app-made, owner decision, 28 Nov 2026): Gregar and Falzar, 1×1 programs. With a Cross of the same
+// Beast Out parts (app-made, owner decision, 28 Nov 2026): Gregar and Falzar, 1×1 Plus Parts (owner decision, 28 Nov 2026:
+// placed off the command line like other Plus Parts; on it they still work but add a bug, like any Plus Part). With a Cross of the same
 // side (Heat / Elec / Slash / Erase / Charge with Gregar, Spout / Tomahawk / Tengu / Ground / Dust with Falzar) they make
 // that Beast Cross (TF 0xD–0x16 in the game's order).
 export const BEASTS = [['GregarBeast', 'GregBst', 4, 11, 'Gregar'], ['FalzarBeast', 'FalzBst', 5, 12, 'Falzar']]
-  .map(([name, short, color, tf, side]) => ({ id: `beast:${name}`, name, short, transformation: tf, cross: true, form: 'beast', side, plus: false, group: 0, bug: 0,
+  .map(([name, short, color, tf, side]) => ({ id: `beast:${name}`, name, short, transformation: tf, cross: true, form: 'beast', side, plus: true, group: 0, bug: 0,
     variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Beast Out', side, ''] }));
 // The form the programs on the command line make (owner rules, 28 Nov 2026): at most one Cross or Soul and at most one
 // Beast; a Beast with a Cross of its own side makes the Beast Cross; a Soul with a Beast, a Cross with the other side's
@@ -153,7 +154,7 @@ export function stats(parts, layout = LAYOUTS[2]) {
     if (P.group) { if (groups.has(P.group)) continue; groups.add(P.group); }
     fx[P.name]?.();
   }
-  for (const i of r.plus) fx[byId.get(parts[i].id).name]?.();
+  for (const i of r.plus) { const P = byId.get(parts[i].id); if (P.form === 'beast') forms.push(P); else fx[P.name]?.(); }
   const f = formOf(forms); s.cross = f.form; s.formError = f.error ? f : null;
   if (s.bugStop) s.bugs = Array(16).fill(0); // BugStop: bug effects are skipped (sub_813CBCC → sub_813C490)
   return s;

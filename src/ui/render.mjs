@@ -5,7 +5,7 @@
 import { frameAt } from '../rom/bank.mjs';
 import { val } from '../../data/rules.mjs';
 import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget } from '../battle/engine.mjs';
-import { EMOTION } from '../../data/rules.mjs';
+import { EMOTION, ARM_POSITIONS } from '../../data/rules.mjs';
 
 // Deleted enemies: drawn into a scratch canvas, then pixelated (mosaic) and faded like the game.
 let scratch, small;
@@ -123,24 +123,35 @@ function text(g, s, x, y, color = '#fff', align = 'left') {
 
 // What MegaMan holds during an attack: t1 0x5 attachments (table 0x80B8BD4) drawn at his position,
 // shifted by the arm-position table 0x80188C0 (entry → x forward, z up). Values read from the ROM.
+// `pos`: the arm position index (byte 4 of the t1 0x5 entry, byte_80B8BD4), placed by the body's row (ARM_POSITIONS).
 const ARMS = {
-  buster: [{ key: 'busterarm', seq: 'arm' }, { key: 'busterflash', seq: 'flash', dx: 40, dz: 26, from: 1 }],
-  cannon: [{ key: 'cannonarm', seq: 'arm', dx: 16, dz: 24 }],
-  vulcan: [{ key: 'vulcanarm', seq: 'arm', dx: 23, dz: 25 }],
-  airshot: [{ key: 'airshotarm', seq: 'arm', dx: 18, dz: 24 }],
+  buster: [{ key: 'busterarm', seq: 'arm' }, { key: 'busterflash', seq: 'flash', pos: 0x10, from: 1 }],
+  cannon: [{ key: 'cannonarm', seq: 'arm', pos: 7 }],
+  vulcan: [{ key: 'vulcanarm', seq: 'arm', pos: 0xE }],
+  airshot: [{ key: 'airshotarm', seq: 'arm', pos: 0xA }],
   throw: [{ key: 'throwball', seq: 'hand', until: 9 }],
   slash: [{ key: 'swordarm', seq: 'arm' }],
-  drill: [{ key: 'drillarm', seq: 'arm', dx: 40, dz: 26 }],
+  drill: [{ key: 'drillarm', seq: 'arm', pos: 0x13 }],
   windrack: [{ key: 'windrackarm', seq: 'arm' }], // t1 0x5 entry 0x2A
   batcan: [{ key: 'batcanarm', seq: 'arm' }], // t1 0x5 entry 0xF
-  magcoil: [{ key: 'magcoilarm', seq: 'arm', dx: 23, dz: 25 }], // t1 0x5 entry 0x2C // t1 0x5 entry 0x20, arm position 0x13
+  magcoil: [{ key: 'magcoilarm', seq: 'arm', pos: 0xE }], // t1 0x5 entry 0x2C
 };
+// Cross charge shots that hold something (by the charge shot and MegaMan's animation): HeatCross's burner (t1 0x5 entry 0x16,
+// Param2 1, sub_80ECD44), GroundCross's drill (entry 0x20, sub_80EF0E2).
+const FORM_ARMS = { '#HeatCross': { s0a: [{ key: 'burnerarm', seq: 'arm', pos: 0x14 }] }, '#GroundCross': { s0a: [{ key: 'drillarm', seq: 'arm', pos: 0x13 }] } };
 const CANNON_PAL = { Cannon: 0, HiCannon: 1, 'M-Cannon': 2, GigaCan1: 0, GigaCan2: 1, GigaCan3: 2, TankCan1: 0, TankCan2: 1, TankCan3: 2 }; // byte_80EBD2C
-function armParts(p) {
-  const list = (p.state === 'buster' || p.state === 'chip') && ARMS[p.anim];
+// The buster arm in a form (sub_80EB572): animation = the form's TF, palette + 5…9 for Heat / Elec / Slash / Erase / Charge Beast.
+// The Falzar-side Beasts fire feathers (family 0x1E), so no buster flash for them.
+const ARM_PAL = { 13: 5, 14: 6, 15: 7, 16: 8, 17: 9 }, FEATHERS = new Set([12, 18, 19, 20, 21, 22]);
+const SPRITE_INDEX = { 11: 11, 12: 12, 13: 1, 14: 2, 15: 3, 16: 4, 17: 5, 18: 6, 19: 7, 20: 8, 21: 9, 22: 10 }; // byte_800FCBC
+function armParts(p, tf = 0) {
+  const list = (p.state === 'buster' || p.state === 'chip') && (FORM_ARMS[p.chip?.name]?.[p.anim] || ARMS[p.anim]);
+  const row = ARM_POSITIONS.value.rows[ARM_POSITIONS.value.rowBySprite[SPRITE_INDEX[tf] || 0] || 0];
+  const at = a => a.pos === undefined ? a : { ...a, dx: row[a.pos][0], dz: row[a.pos][1] };
   if (!list) return [];
-  return list.filter(a => p.animT >= (a.from || 0) && p.animT < (a.until ?? 1e9))
-    .map(a => ({ ...a, dx: a.dx || 0, dz: a.dz || 0, t: p.animT - (a.from || 0), pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : 0 }));
+  return list.filter(a => p.animT >= (a.from || 0) && p.animT < (a.until ?? 1e9) && !(a.key === 'busterflash' && FEATHERS.has(tf))).map(at)
+    .map(a => a.key === 'busterarm' ? { ...a, seq: 'f' + tf, dx: 0, dz: 0, t: p.animT, pal: ARM_PAL[tf] || 0 }
+      : ({ ...a, dx: a.dx || 0, dz: a.dz || 0, t: p.animT - (a.from || 0), pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : 0 }));
 }
 
 export function render(g, s, bank) {
@@ -529,6 +540,11 @@ export function render(g, s, bank) {
     }
   }
   const draw = [];
+  for (const h of s.hazards) if (h.kind === 'junkshot') { // t3 0xB: a Falzar Beast feather (record 3) or thrown junk (record 6)
+    const [ax, ay] = anchor(h.fx, h.y);
+    if (h.feather) draw.push({ y: h.y + 0.05, fn: () => sprite(g, bank, 'beastfeather', 'fly', s.tick, ax, ay - 16, (g, x, y) => { g.fillStyle = '#ff5060'; g.fillRect(x - 8, y - 2, 16, 4); }, h.pal || 0) });
+    else draw.push({ y: h.y + 0.05, fn: () => { g.fillStyle = '#8a6a4a'; g.fillRect(ax - 7, ay - 26, 14, 12); g.strokeStyle = '#3a2a1a'; g.strokeRect(ax - 6.5, ay - 25.5, 13, 11); } });
+  }
   const p = s.player;
   // Cybeast attack objects (hazard 'bx') and their effects ('bfx'): ROM sprites at a panel, a px offset and a height
   for (const h of s.hazards) if (h.kind === 'bwheel') { // Hell's Rolling wheel (Bass sequence 45)
@@ -559,7 +575,7 @@ export function render(g, s, bank) {
       if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {});
       sprite(g, bank, look.key, an, at, ax, ay, placeholderNavi, look.pal);
       if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {});
-      for (const a of armParts(p)) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx, ay - a.dz, () => {}, a.pal || 0);
+      for (const a of armParts(p, s.form?.tf ?? 0)) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx, ay - a.dz, () => {}, a.pal || 0);
       const mood = emotionOf(s); // Angry: red tint (colour shader 0xF, sub_80143E4); Full Synchro: flashing (sub_8016CA4); app-drawn tints
       if (mood === 'angry' || (mood === 'synchro' && (s.tick >> 2) & 1)) {
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = mood === 'angry' ? 0.35 : 0.45;

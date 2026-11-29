@@ -647,7 +647,7 @@ function useChip(s, chip) {
     s.hazards.push({ kind: 'formwave', owner: 'player', at: s.tick + 4, fx: p.x + 1, y: p.y, region, speed: 8 / 40, life: panels * 5, damage, element });
     s.events.push({ type: 'chargedChip', name: chip.name }); return;
   }
-  p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim);
+  p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim); p.animPlan = def.anims || null;
   if (def.kind === 'shot') {
     if (def.at) s.hazards.push({ kind: 'pshot', owner: 'player', at: s.tick + def.at, name: chip.name, damage, element, paralyze }); // the action fires the shot def.at frames in
     else fireShot(s, def, damage, element, paralyze);
@@ -2115,8 +2115,8 @@ function stepPlayer(s, input) {
     p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
     if (s.form.bButton === 0x2C && p.junk > 0) { p.junk--; p.busterWait = 5; s.hazards.push({ kind: 'junkshot', owner: 'player', fx: p.x + 1, y: p.y, speed: 10 / 40, damage: 200 }); return; }
     if (s.form.bButton === 4) { hitEnemy(s, rowTarget(s, p.x, p.y), n, { fx: 'buster' }); p.busterWait = B.gregar.every; return; } // sub_800FAAC
-    const [, speed] = B.shots[B.falzar.records[s.form.name] ?? 0], k = p.feather = ((p.feather ?? -1) + 1) % 3;
-    for (const dy of k ? [0, -1, 1] : [0]) if (p.y + dy >= 0 && p.y + dy <= 2) s.hazards.push({ kind: 'junkshot', owner: 'player', fx: p.x + 1, y: p.y + dy, speed: speed / 40, damage: n, feather: true });
+    const speed = B.falzar.speed, pal = B.falzar.palettes[s.form.name] ?? 0, k = p.feather = ((p.feather ?? -1) + 1) % 3;
+    for (const dy of k ? [0, -1, 1] : [0]) if (p.y + dy >= 0 && p.y + dy <= 2) s.hazards.push({ kind: 'junkshot', owner: 'player', fx: p.x + 1, y: p.y + dy, speed: speed / 40, damage: n, feather: true, pal });
     p.busterWait = B.falzar.every; return;
   }
   if (pressedA && s.form?.bButton === 0x2B && p.junk > 0) { // DustCross B button (sub_8011F8C): the last junk taken in, thrown down the row
