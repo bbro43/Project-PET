@@ -145,3 +145,10 @@ OAM entries are 5 bytes: tile, x, y, size | hflip 0x40 | vflip 0x80, shape | pal
 | Charge times | powerAttackChargeTimes_8020404 | per B power attack × Charge 0–4 (e.g. 6: 70 60 50 45 40; 0xC: 60 50 40 30 20) |
 | Hold-to-charge | sub_8013236 | by form and chip icon / flags (Elec: icon none with flag 2; Slash: sword icon or chips 0x4C–0x4F; Tomahawk: wood; Spout: aqua; …) — to be decoded in full |
 | Sprite | sub_800FC9E, byte_800FCBC | category 0: Crosses index 0 (MegaMan, plus attachments sub_8011268 / sub_80C44A8), Beasts 1–0xC |
+
+| HeatCross shot | family 0x27 (sub_80ECD44) | sub 1 only picks arm entry 0x1E; burner t3 0x4 params 60 / 2 / 0 (life, spread, no crack); Unk_0c frames, then 5 past 0 |
+| ElecCross shot | family 0x3E (dollThunderAttack) | t3 0x82 reads Param1 / Param2 only; params[2] = 1 unused |
+| SpoutCross shot | family 0x25 (bubbleShotAttack sub_80ECBCC) | t3 0x12, record 13 of byte_80C68D4: region 2, hit modifier 3, effect 0x1F, sound 0x11D; Z byte dword_80ECC5C[2] = 0; 0x14 past 0 after |
+| TenguCross shot | family 0x3F (sub_80EE1AC) | sub 1 only picks arm entry 0x33; region 0x1205FF04 at counter 0xC |
+| SlashCross shot (next) | family 0x41 (sub_80EE34A / sub_80EE406), t3 0x96 record 0x10 of byte_80D7F4C | region 4, sprite 0x10/0x3B, X speed 8 px, Param4 1 (gone at the next panel centre), spawned 4 frames in (0x15 → 0x11) |
+| EraseCross shot (next) | family 0x45 (sub_80EE7EC), t3 0x9D eraseBeamObject | sprite 0x10/0x4C; after its first animation, sub_80D69E2 regions on up to 5 panels ahead; Timer 0x46; attack 0x46 frames |

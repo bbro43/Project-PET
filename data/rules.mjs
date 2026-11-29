@@ -995,17 +995,17 @@ export const PANELS = {
 //   sprite: category 0, index byte_800FCBC[form] (Crosses use MegaMan's own sprite plus attachments, sub_8011268)
 const F = (tf, name, element, weak, bonus, b, shot, a, bLeft, bButton) => ({ tf, name, element, weak, bonus, b, shot, a, bLeft, bButton });
 export const FORMS = v(Object.fromEntries([
-  F(1, 'HeatCross', 'fire', null, 1, 0x06, { family: 0x27, sub: 1, params: [60, 2, 0, 0], element: 'fire', base: 30, step: 20, times: [70, 60, 50, 45, 40] }, null, null, null),
-  F(2, 'ElecCross', 'elec', null, 0, 0x0B, { family: 0x3E, sub: 0, params: [0, 15, 1, 0], element: 'elec', base: 40, step: 20, times: [90, 80, 70, 65, 60] }, 0x0D, null, null),
+  F(1, 'HeatCross', 'fire', null, 1, 0x06, { family: 0x27, sub: 1, params: [60, 2, 0, 0], def: { kind: 'burner', life: 60, spread: 2, wide: false, crack: false, anim: 'idle', lock: 66 }, element: 'fire', base: 30, step: 20, times: [70, 60, 50, 45, 40] }, null, null, null),
+  F(2, 'ElecCross', 'elec', null, 0, 0x0B, { family: 0x3E, sub: 0, params: [0, 15, 1, 0], def: { kind: 'dollthunder', delay: 10, frames: 15, anim: 'buster', lock: 31 }, element: 'elec', base: 40, step: 20, times: [90, 80, 70, 65, 60] }, 0x0D, null, null),
   F(3, 'SlashCross', null, 'break', 0, 0x12, { family: 0x41, sub: 0x10, params: [0, 0, 0, 0], secondary: 'sword', base: 60, step: 20, times: [80, 70, 60, 55, 50] }, 0x11, null, null),
   F(4, 'EraseCross', null, 'wind', 0, 0x14, { family: 0x45, sub: 0, params: [0, 0, 0, 0], base: 40, step: 20, times: [110, 100, 90, 85, 80] }, null, null, null),
   F(5, 'ChargeCross', 'fire', null, 0, 0x27, { family: 0x56, sub: 0, params: [0, 0, 0, 0], element: 'fire', base: 30, step: 20, times: [90, 80, 70, 65, 60] }, 0x29, null, null),
-  F(6, 'SpoutCross', 'aqua', null, 0, 0x0C, { family: 0x25, sub: 2, params: [13, 0, 0, 0], element: 'aqua', base: 20, step: 10, times: [60, 50, 40, 30, 20] }, 0x1F, null, null),
+  F(6, 'SpoutCross', 'aqua', null, 0, 0x0C, { family: 0x25, sub: 2, params: [13, 0, 0, 0], def: { kind: 'shot', fx: 'buster', impact: 2, anim: 'buster', lock: 20 }, element: 'aqua', base: 20, step: 10, times: [60, 50, 40, 30, 20] }, 0x1F, null, null),
   F(7, 'TomahawkCross', 'wood', null, 0, 0x16, { family: 0x4A, sub: 0, params: [0, 0, 0, 0], base: 40, step: 20, times: [120, 110, 100, 95, 90] }, 0x20, null, null),
-  F(8, 'TenguCross', null, 'sword', 0, 0x0F, { family: 0x3F, sub: 1, params: [0, 0, 0, 0], secondary: 'wind', base: 40, step: 20, times: [100, 90, 80, 75, 70] }, null, 0x10, null),
+  F(8, 'TenguCross', null, 'sword', 0, 0x0F, { family: 0x3F, sub: 1, params: [0, 0, 0, 0], def: { kind: 'windrack', hit: 9, anim: 'windrack', lock: 0x16 + 6 }, secondary: 'wind', base: 40, step: 20, times: [100, 90, 80, 75, 70] }, null, 0x10, null),
   F(9, 'GroundCross', null, 'cursor', 0, 0x19, { family: 0x4D, sub: 0, params: [0, 0x18, 0, 0], secondary: 'break', base: 10, step: 10, times: [100, 90, 80, 75, 70] }, 0x18, null, null),
   F(10, 'DustCross', null, 'cursor', 0, 0x28, { family: 0x57, sub: 0, params: [0, 0, 0, 0], secondary: 'break', base: 50, step: 10, times: [80, 70, 60, 55, 50] }, null, 0x2A, 0x2B),
-].map(f => [f.name, f])), 'rom-verified', 'tables listed above; the charge shots, A power attacks (holding the chip button charges a chip kind), B+Left moves and DustCross\'s B button are recorded but not simulated yet: the forms\' charge shot stays the normal one until each is decoded');
+].map(f => [f.name, f])), 'rom-verified', 'tables listed above; charge shots with a `def` are simulated (0.110.0): HeatCross = the burner (sub_80ECD44: sub 1 only picks arm entry 0x1E; t3 0x4 params life 60, spread 2, no crack; then 6 frames), ElecCross = the doll thunder (t3 0x82 ignores param 2), SpoutCross = the shot t3 0x12 with record 13 of byte_80C68D4 (region 2: the target panel and the one behind, hit modifier 3; Z 0 for sub 2), TenguCross = the wind rack (sub 1 only picks arm entry 0x33). The rest, A power attacks, B+Left moves and DustCross\'s B button are recorded but not simulated yet; those forms keep the normal charge shot and charge time');
 
 // Damage multiplier (sub_3007218 in IWRAM, ROM copy at 0x1D7932): 1 + primary weakness + secondary weakness + frozen-and-break
 // + elec on a bubble — the parts add, so a double weakness is ×3. Primary table byte_3007444 [defender][attacker]

@@ -14,7 +14,7 @@ export const CHIP_DATA = {};
 for (const c of CHIPDATA.chips) if (c.name && !CHIP_DATA[c.name]) CHIP_DATA[c.name] = c;
 export const DEFAULT_FOLDER = CHIPDATA.folders[0].map(([id, code]) => [CHIPDATA.chips[id].name, code]);
 const RECOV_HEAL = [10, 30, 50, 80, 120, 150, 200, 300, 1000]; // byte_80EC870 by subfamily
-export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
+export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || (name?.[0] === '#' ? FORMS.value[name.slice(1)]?.shot.def : null) || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
 export { PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants };
 
 // Single CPU Navi battle (Navi starts on the middle panel of the enemy area).
@@ -76,6 +76,10 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   }
   if (s.navi.firstBarrier) s.player.barrier = val('firstBarrierHp'); // FstBarr: "Start with Barrier" (loc_80138D2 → sub_80E0D98)
   s.chargeTime = CHARGE_TIMES[s.navi.charge];
+  if (s.form?.shot.def) { // the form's charge shot (sub_800FEEC → B power attack) and its charge time (powerAttackChargeTimes_8020404)
+    s.chargeTime = s.form.shot.times[s.navi.charge];
+    s.formShot = true;
+  }
   s.panels = createPanels(field, () => rng(s));
   s.draw = deal(s, s.folder, regular, tag);
   spawn(s, mode === 'survival' ? survivalWave(1, k => pickSurvival(s, k)) : enemies);
@@ -526,7 +530,7 @@ function useChip(s, chip) {
     if (mood === 'synchro') s.emotion.mood = 0x80; else resetEmotion(s);
   }
   const el = chip.element ?? data.element, element = el === 'none' ? undefined : el;
-  s.chipSecondary = SECONDARY.chipIcon.value[data.icon] ?? null; // the chip's secondary element (off_80129E0 by icon); its hits carry it
+  s.chipSecondary = chip.secondary !== undefined ? chip.secondary : SECONDARY.chipIcon.value[data.icon] ?? null; // the chip's secondary element (off_80129E0 by icon); its hits carry it
   const paralyze = chip.paralyze ? val('chipParalyzeTicks') : 0;
   p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim);
   if (def.kind === 'shot') {
@@ -1942,6 +1946,11 @@ function stepPlayer(s, input) {
     const full = p.charge >= s.chargeTime;
     p.holdT = 0; p.charge = 0;
     if (full && s.chargeShot) { useChip(s, { ...s.chargeShot, charge: true }); s.events.push({ type: 'chargeShot' }); return; } // a charge-shot chip's attack (sub_80117BA)
+    if (full && s.formShot) { // the form's B power attack: damage base + step × min(5, buster level) (sub_8012642)
+      const F = s.form.shot, lvl = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form.bonus || 0)));
+      useChip(s, { id: -1, name: `#${s.form.name}`, code: '*', damage: F.base + F.step * lvl, element: F.element || 'none', secondary: F.secondary || null, charge: true });
+      s.events.push({ type: 'chargeShot', form: s.form.name }); return;
+    }
     if (full) {
       p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
       hitEnemy(s, rowTarget(s, p.x, p.y), 10 * (1 + s.navi.attack + s.busterUp), { fx: 'charge' }); // (Attack + 1) × 10 (0x8011A7E)

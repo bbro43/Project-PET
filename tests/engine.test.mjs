@@ -620,3 +620,16 @@ test('Cross forms from the ROM: HeatCross is fire (aqua hits double) with buster
   const n = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1) });
   n.player.hp = 500; hitPlayer(n, 10, { element: 'aqua' }); assert.equal(n.player.hp, 490);
 });
+
+for (const [form, kind, dmg] of [['HeatCross', 'flame', 30 + 20 * 2], ['ElecCross', 'dollthunder', 40 + 20], ['SpoutCross', null, 20 + 10], ['TenguCross', 'windrack', 40 + 20]]) {
+  test(`${form} charge shot from the ROM (B power attack, damage base + step × buster level)`, () => {
+    const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: form } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; s.player.y = e.y; s.player.x = 2; e.x = 3; s.player.invuln = 1e9;
+    assert.equal(s.chargeTime, s.form.shot.times[0]);
+    for (let i = 0; i < s.chargeTime + 2; i++) step(s, { a: true });
+    step(s, {});
+    if (kind) assert.ok(s.hazards.some(h => h.kind === kind), kind);
+    for (let i = 0; i < 90; i++) step(s, {});
+    assert.equal(1000 - e.hp, dmg + (form === 'HeatCross' ? 2 : 1), form + ' (plus the buster shot from the first press)');
+  });
+}
