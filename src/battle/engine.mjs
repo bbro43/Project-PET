@@ -83,6 +83,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     s.formShot = true;
   }
   s.panels = createPanels(field, () => rng(s));
+  if (SP?.grassPanels) for (const [x, y] of SP.grassPanels) setPanel(s, x, y, 'grass'); // BN4 FireSoul: t4 0x12 (0x80E3552) turns the middle row and 4 more panels to grass (type 6; at once here, 10 frames in the game)
   s.draw = deal(s, s.folder, regular, tag);
   spawn(s, mode === 'survival' ? survivalWave(1, k => pickSurvival(s, k)) : enemies);
   refillHand(s);
@@ -226,6 +227,10 @@ export function confirmCustom(s) {
       if ((f & b.join.need) && !(f & (b.join.not || 0))) { prev.bonus += b.adds ? 0 : CHIP_DATA[c.name].damage; if (b.adds) prev[b.adds] = true; continue; }
     }
     s.queue.push(c);
+  }
+  if (s.form?.name === 'WoodSoul') for (let i = 0; i + 1 < s.queue.length; i++) { // BN4 0x800E294: a wood chip takes in the no-icon attack chip after it
+    const a = CHIP_DATA[s.queue[i].name], b = CHIP_DATA[s.queue[i + 1].name];
+    if (a?.icon === 'wood' && b?.icon === 'none' && (b.flags & 2)) { s.queue[i].bonus = (s.queue[i].bonus || 0) + (b.damage || 0) + (s.queue[i + 1].bonus || 0); s.queue.splice(i + 1, 1); s.events.push({ type: 'soulBoost', soul: 'WoodSoul' }); }
   }
   s.hand = s.hand.filter((_, i) => !s.picked.includes(i));
   s.picked = [];
@@ -619,7 +624,11 @@ function groundRocks(s) { // sub_8012CB2
 function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
   const d = CHIP_DATA[chip.name]; if (!d || !s.form) return false;
   if (s.form.tf >= 11 && s.form.tf <= 22 && d.icon === 'none') return true; // a Beast: any no-icon chip (icon 0xA, no flag check)
-  if (s.form.soul) { const C = SOUL_CHIP.value[s.form.name]; return !!C && d.id < 0x190 && !(d.flags & 1) && !(d.flags & 0x20) && d.icon === C.icon; } // BN5 sub_801090A
+  if (s.form.soul) { // BN5 sub_801090A; BN4 0x800BC82 (Fire: any fire chip; Metal: attack chips, break or no icon; Aqua: aqua, not flag 1)
+    const C = SOUL_CHIP.value[s.form.name]; if (!C) return false;
+    if (s.form.soul.game === 'bn4') return (C.icons || [C.icon]).includes(d.icon) && (!C.attack || (d.flags & 2)) && (C.anyFlag || !(d.flags & 1));
+    return d.id < 0x190 && !(d.flags & 1) && !(d.flags & 0x20) && d.icon === C.icon;
+  }
   if (!CHIP_CHARGE.value[s.form.a]) return false;
   const ok = (d.flags & 2) && !(d.flags & 1);
   if (s.form.a === 0x11) return !!ok && (d.icon === 'sword' || (d.id >= 0x4C && d.id <= 0x4F)); // SlashCross / SlashBeast
@@ -635,6 +644,8 @@ function formChipBonus(s, d, chip) {
   const f1 = !!(d.flags & 1), p = s.player;
   if (!s.form || s.form.soul) { // BN5 0x800D0A6
     if (s.form?.name === 'NumberSoul') return d.icon === 'none' ? 10 : 0;
+    if (s.form?.name === 'GutsSoul') return d.icon === 'none' ? SOUL_PASSIVE.value.GutsSoul.noIcon : 0; // BN4 0x800E1CA: no-icon (and icon 8) attack chips +30
+    if (s.form?.name === 'WindSoul') return d.icon === 'wind' ? SOUL_PASSIVE.value.WindSoul.wind : 0; // BN4 0x800E208: wind attack chips +10
     if (s.form?.name === 'NapalmSoul') return d.icon === 'fire' && !chip.charged ? 40 : 0; // not while the chip button's charge is full (AIData PwrAtkButton 1, PwrAtkState 2)
     if (d.icon === 'aqua' && panelType(s, p.x, p.y) === 'sea') { setPanel(s, p.x, p.y, 'normal'); return PANELS.seaAqua.value; } // sea: +30, then the panel turns normal (0x80100B0)
     return 0;
@@ -657,8 +668,15 @@ function useChip(s, chip) {
     p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, 'idle');
     s.effects.push({ kind: 'capsule', x: p.x, y: p.y, t: 0, life: 16 }); return;
   }
+  const SP4 = s.form?.soul?.game === 'bn4' ? SOUL_PASSIVE.value[s.form.name] || {} : {};
+  if (chip.charged && SOUL_CHIP.value[s.form?.name]?.flame) // BN4 0x800D638: FireSoul's charged fire chip becomes family 0x19, 150 fire (Unk_0c 0x1E05)
+    { s.events.push({ type: 'chargedChip', name: chip.name, flame: true }); return useChip(s, { id: -1, name: '#FireSoul', code: '*', damage: SOUL_CHIP.value.FireSoul.flame, element: 'fire', charge: true }); }
+  if (SP4.chipHeal && chip.name?.[0] !== '#' && !(data.flags & 1) && data.icon !== 'recovery' && def.kind !== 'heal') { // BN4 0x80EED04: RollSoul, each chip used heals a tenth of max HP
+    const h = Math.floor(p.maxHp / SP4.chipHeal); if (h > 0) { p.hp = Math.min(p.maxHp, p.hp + h); s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); }
+  }
+  if (SP4.paralyzeChips && (data.flags & 2) && !(data.flags & 1) && SP4.paralyzeChips.includes(data.icon)) chip = { ...chip, paralyze: true }; // BN4 0x800C4C4: ThunderSoul's elec / no-icon attack chips, flag 0x4000
   let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
-  const formBonus = damage > 0 && chip.name?.[0] !== '#' ? formChipBonus(s, data, chip) : 0; // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
+  const formBonus = damage > 0 && chip.name?.[0] !== '#' && !chip.buster ? formChipBonus(s, data, chip) : 0; // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
   const mood = emotionOf(s);
   if (chip.charged && s.form?.a === 0x11 && (data.family === 0x53 || data.family === 0x54)) damage += 40; // sub_8012C7C: SlashCross charged (VarSwrd / NeoVari keep their attack)
   const formDouble = chip.charged && damage > 0 && ((s.form?.a === 0x1F && data.element === 'aqua') || (s.form?.a === 0x20 && data.element === 'wood')); // sub_8012B4E / sub_8012AFA
@@ -2085,6 +2103,10 @@ function stepPlayer(s, input) {
     return;
   }
   const pressedA = input.a && !p.prevA, releasedA = !input.a && p.prevA;
+  if (s.form?.name === 'GutsSoul') { // BN4 0x800BE50: B pressed 6 times, each within 10 frames of the last
+    if (p.gutsWin > 0 && --p.gutsWin === 0) p.gutsN = 0;
+    if (pressedA) { p.gutsN = (p.gutsN || 0) + 1; p.gutsWin = SOUL_PASSIVE.value.GutsSoul.mash.window; }
+  }
   p.prevA = !!input.a;
   // Letting go of the buster while moving, sliding, flinching or acting drops the charge (sub_8012EBC clears
   // PwrAtkState / PwrAtkCurChargeTime the first frame the button isn't held); only idle MegaMan fires it.
@@ -2100,6 +2122,7 @@ function stepPlayer(s, input) {
     if (p.trapped <= 0) { p.trapped = 0; p.state = 'idle'; setAnim(p, 'idle'); }
     return;
   }
+  if (s.form?.name === 'WoodSoul' && panelType(s, p.x, p.y) === 'grass' && p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + SOUL_PASSIVE.value.WoodSoul.grassHeal); // BN4 0x8012FB6: on grass, +1 HP a frame
   if (s.form?.name === 'NapalmSoul' && panelType(s, p.x, p.y) === 'volcano' && s.queue[0] && (CHIP_DATA[s.queue[0].name]?.flags & 2)) { // 0x8012602: lava under him: the next chip +10, the panel turns normal
     s.queue[0].bonus = (s.queue[0].bonus || 0) + SOUL_PASSIVE.value.NapalmSoul.lava; setPanel(s, p.x, p.y, 'normal'); s.events.push({ type: 'soulBoost', soul: 'NapalmSoul' });
   }
@@ -2193,6 +2216,12 @@ function stepPlayer(s, input) {
     if (p.home) { [p.x, p.y] = p.home; p.home = null; } // StepSwrd / the Beast lock-on: back to where he stood
     p.lockSeq = null;
   }
+  if (s.form?.name === 'GutsSoul' && p.gutsN >= SOUL_PASSIVE.value.GutsSoul.mash.presses && (p.state === 'idle' || p.state === 'buster')) { // family 0x10: the machine gun, 8 rounds of a 5-damage shot
+    const M = SOUL_PASSIVE.value.GutsSoul.mash; p.gutsN = 0; p.gutsWin = 0; p.holdT = 0; p.charge = 0;
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#GutsGun', lock: M.rounds * M.round, charge: true }; setAnim(p, 's07');
+    for (let k = 0; k < M.rounds; k++) s.hazards.push({ kind: 'pbuster', owner: 'player', at: s.tick + 1 + k * M.round, damage: M.damage });
+    s.events.push({ type: 'soulBoost', soul: 'GutsSoul' }); return;
+  }
   if (p.state !== 'idle') { if (releasedA) { p.holdT = 0; p.charge = 0; } return; }
 
   if (releasedA) {
@@ -2239,6 +2268,7 @@ function stepPlayer(s, input) {
     s.hazards.push({ kind: 'junkshot', owner: 'player', fx: p.x + 1, y: p.y, speed: 10 / 40, damage: 200 }); // family 0x11 sub 2 → t3 0xB record 6
     return;
   }
+  if (pressedA && s.form?.name === 'WindSoul') { useChip(s, { id: -1, name: 'AirShot', code: '*', damage: SOUL_PASSIVE.value.WindSoul.buster, charge: true, buster: true }); return; } // row byte 1 = 0x6B: chip 4 (AirShot), 5 damage
   if (pressedA) {
     p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
     const roll = busterBugRoll(s); // buster bug: a normal shot may misfire (family 0x33) or come out charged (0x16)
@@ -2336,6 +2366,7 @@ function stepHazards(s) {
       }
       fireShot(s, B, h.damage, h.element, h.paralyze); return false;
     }
+    if (h.kind === 'pbuster') { if (s.tick < h.at) return true; hitEnemy(s, rowTarget(s, p.x, p.y), h.damage, { fx: 'buster' }); return false; } // GutsSoul's machine gun (0x800B590 type 3)
     if (h.kind === 'pvulcan') { // Vulcan: one shot per gap; each also hits the panel behind its target
       if (s.tick < h.at) return true;
       const t = rowTarget(s, h.from, h.y);

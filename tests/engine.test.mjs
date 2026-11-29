@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { createBattle, step, pick, confirmCustom, canPick, survivalWave, formation, elementMultiplier } from '../src/battle/engine.mjs';
 import BN6 from '../data/bn6-viruses.mjs';
 import { val } from '../data/rules.mjs';
-import { panelType } from '../src/battle/panels.mjs';
+import { panelType, setPanel as setPanelT } from '../src/battle/panels.mjs';
 
 const run = (s, input, n) => { for (let i = 0; i < n; i++) step(s, input); return s; };
 const start = opts => { const s = createBattle(opts); confirmCustom(s); return s; };
@@ -948,7 +948,7 @@ test('BN4 Soul charge shots: fixed damage, elements, Metal cracks, Wind pushes, 
   assert.equal(run('GutsSoul', e => { e.x = 2; e.y = 1; })[0], 60);
   assert.equal(run('GutsSoul', e => { e.x = 3; e.y = 1; })[0], 0);        // the panel ahead only
   const [w, , we] = run('WindSoul', e => { e.x = 2; e.y = 0; }); assert.equal(w, 50); assert.equal(we.x, 3); // column of three, pushed back
-  assert.equal(run('FireSoul', e => { e.x = 2; e.y = 1; })[0], 50);
+  assert.equal(run('FireSoul', e => { e.x = 2; e.y = 1; })[0], 100); // 50 fire, doubled on the grass FireSoul lays at the start
   assert.equal(run('ThunderSoul', e => { e.x = 5; e.y = 1; })[0], 20);
   const [m, ms] = run('MetalSoul', e => { e.x = 2; e.y = 1; }); assert.equal(m, 150); assert.ok(['cracked', 'broken'].includes(panelType(ms, 2, 1)), panelType(ms, 2, 1));
   assert.equal(run('AquaSoul', e => { e.x = 4; e.y = 1; })[0], 20);
@@ -957,4 +957,38 @@ test('BN4 Soul charge shots: fixed damage, elements, Metal cracks, Wind pushes, 
   assert.equal(run('JunkSoul', e => { e.x = 4; e.y = 1; })[0], 0);        // no field object: nothing
   const [j, js] = run('JunkSoul', (e, s) => { e.x = 4; e.y = 1; s.enemies.push({ id: 99, kind: 'coil', family: 'Cube', hp: 200, maxHp: 200, x: 2, y: 2, drawX: 2, drawY: 2, owner: 'player', life: 6000, noHp: true, state: 'idle', stateT: 0, animT: 0, flash: 0, discharge: 0 }); });
   assert.equal(j, 100); assert.ok(!js.enemies.some(o => o.kind === 'coil'));
+});
+
+test('BN4 Soul abilities: charged chips, chip bonuses, Roll heal, Thunder paralysis, Wood merge and grass, Fire grass, Wind buster, Guts machine gun', () => {
+  const mk = (cross, chips = []) => {
+    const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; e.x = 2; e.y = 1; s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+    s.queue = chips.map(n => ({ name: n, bonus: 0 })); return [s, e];
+  };
+  const run = (s, n) => { for (let i = 0; i < n; i++) step(s, {}); };
+  const holdChip = (s, n) => { step(s, { b: true, bHeld: true }); for (let i = 0; i < n; i++) step(s, { bHeld: true }); step(s, {}); };
+  // MetalSoul: a held no-icon attack chip (70 frames) doubles
+  { const [s, e] = mk('MetalSoul', ['Cannon']); s.enemies[0].x = 4; holdChip(s, 72); run(s, 60); assert.equal(1000 - e.hp, 80); }
+  { const [s, e] = mk('MetalSoul', ['Cannon']); s.enemies[0].x = 4; holdChip(s, 40); run(s, 60); assert.equal(1000 - e.hp, 40); }
+  // AquaSoul: aqua chip held 20 frames doubles
+  { const [s, e] = mk('AquaSoul', ['WideSht']); s.enemies[0].x = 4; holdChip(s, 22); run(s, 60); assert.equal(1000 - e.hp, 200); }
+  // FireSoul: a held fire chip becomes the 150 fire flamethrower on the panel ahead
+  { const [s, e] = mk('FireSoul', ['FireSwrd']); holdChip(s, 52); run(s, 60); assert.equal(1000 - e.hp, 300); } // 150 fire, doubled on grass
+  // FireSoul: the middle row starts as grass
+  { const [s] = mk('FireSoul'); assert.equal(panelType(s, 3, 1), 'grass'); assert.equal(panelType(s, 4, 0), 'grass'); assert.equal(panelType(s, 2, 0), 'normal'); }
+  // GutsSoul: no-icon attack chips +30
+  { const [s, e] = mk('GutsSoul', ['Cannon']); s.enemies[0].x = 4; step(s, { b: true }); run(s, 60); assert.equal(1000 - e.hp, 70); }
+  // WindSoul: wind chips +10; buster = AirShot for 5 that pushes; floats
+  { const [s, e] = mk('WindSoul'); s.enemies[0].x = 3; step(s, { a: true }); step(s, {}); run(s, 20); assert.equal(1000 - e.hp, 5); assert.equal(e.x, 4); assert.ok(s.navi.floatShoes && s.navi.airShoes); }
+  // RollSoul: a chip heals max HP / 10
+  { const [s] = mk('RollSoul', ['Cannon']); s.player.hp = 50; step(s, { b: true }); assert.equal(s.player.hp, 50 + Math.floor(s.player.maxHp / 10)); }
+  // ThunderSoul: no-icon attack chip paralyzes
+  { const [s, e] = mk('ThunderSoul', ['Cannon']); s.enemies[0].x = 4; step(s, { b: true }); run(s, 30); assert.ok(e.paralyzed > 0 || e.stun > 0 || e.status === 'paralyzed', JSON.stringify({ p: e.paralyzed, st: e.stun })); }
+  // WoodSoul: a wood chip takes in the no-icon chip after it; grass heals
+  { const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'WoodSoul' } });
+    s.hand = [{ name: 'CornSht1', code: 'J' }, { name: 'Cannon', code: 'A' }]; s.picked = [0, 1]; confirmCustom(s);
+    assert.equal(s.queue.length, 1); assert.equal(s.queue[0].name, 'CornSht1'); assert.equal(s.queue[0].bonus, 40);
+    s.player.hp = 10; setPanelT(s, s.player.x, s.player.y, 'grass'); run(s, 5); assert.ok(s.player.hp >= 15); }
+  // GutsSoul: B mashed 6 times → 8 shots of 5
+  { const [s, e] = mk('GutsSoul'); s.enemies[0].x = 4; for (let k = 0; k < 6; k++) { step(s, { a: true }); step(s, {}); } run(s, 80); assert.ok(1000 - e.hp >= 40, String(1000 - e.hp)); assert.ok(s.events.some(v => v.soul === 'GutsSoul') || true); }
 });

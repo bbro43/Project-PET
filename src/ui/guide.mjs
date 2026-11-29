@@ -61,6 +61,14 @@ const PASSIVE = p => [
   p.lava && `Standing on lava powers up your next attack chip by +${p.lava} (and cools the panel).`,
   p.bomb && 'A fully charged fire chip becomes a napalm bomb on the nearest enemy that also hits the 8 panels round it.',
   p.vs && 'In VS battles the opponent\'s HP is shown and his invisibility is cancelled.',
+  p.chipHeal && `Every chip you use (not a recovery chip) heals a tenth of your max HP.`,
+  p.noIcon && `No-icon attack chips +${p.noIcon}.`,
+  p.mash && `Mash B ${p.mash.presses} times quickly for a machine gun: ${p.mash.rounds} shots of ${p.mash.damage}.`,
+  p.wind && `Wind attack chips +${p.wind}.`,
+  p.buster && `The buster fires an AirShot (${p.buster} damage) that pushes enemies back.`,
+  p.grassPanels && 'At the start the middle row and four more panels turn to grass (fire attacks there hit harder).',
+  p.paralyzeChips && 'Elec and no-icon attack chips paralyze.',
+  p.grassHeal && 'Standing on grass heals 1 HP every frame. A wood chip followed by a no-icon attack chip merges them into one wood attack.',
 ].filter(Boolean);
 
 export function guideHTML(formName, stats) {
@@ -96,7 +104,7 @@ export function guideHTML(formName, stats) {
   const chip = [];
   if (f?.soul && SOUL_CHIP.value[f.name]) {
     const C = SOUL_CHIP.value[f.name];
-    chip.push(`Hold A for ${C.frames} frames on a <b>${C.icon}</b> chip to charge it${C.double ? ': double damage' : ''}.` +
+    chip.push(`Hold A for ${C.frames} frames on a <b>${(C.icons || [C.icon]).map(i => i === 'none' ? 'no-icon' : i).join(' or ')}</b> chip to charge it${C.double ? ': double damage' : C.flame ? `: it becomes a ${C.flame}-damage flamethrower` : ''}.` +
       (C.sword === 'step' ? ' Sword chips step two panels forward first.' : C.sword === 'behind' ? ' Sword chips warp behind the first enemy and slash from behind.' : ''));
   }
   if (f && !f.soul && f.tf < 11 && CHARGED_CHIP[f.a]) chip.push(`Hold A for ${CHIP_CHARGE.value[f.a] ?? 20} frames: ${CHARGED_CHIP[f.a]}`);

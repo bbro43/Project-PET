@@ -1144,7 +1144,13 @@ export const SOUL_CHIP = v({
   KnightSoul: { a: 0x12, icon: 'break', frames: 80, double: true },
   NapalmSoul: { a: 0x27, icon: 'fire', frames: 120, double: true },
   ToadSoul: { a: 0x1B, icon: 'aqua', frames: 20, double: true },
-}, 'rom-verified', 'sub_801090A, 0x801CA6C, 0x80103D0, 0x80125D4, 0x8012538 (BN5 Team ProtoMan; Team Colonel the same). Whether the charged double stacks with Full Synchro is not traced: here it does not (as in BN6)');
+  // BN4 (Red Sun): chargeable chips 0x800BC82 (by the Soul in stat 0x24, the chip's icon ChipData +7 and flags +9); hold time
+  // 0x80180B8 by the Soul row's byte 2 (0x80184F0, AIData+0xE → +0x34, the chip-button counter AIData+0x30); a charged chip
+  // gets flag 0x8000 (×2) for Metal / Aqua / Proto (0x800C47A), and FireSoul's becomes family 0x19 (0x800D638).
+  FireSoul: { a: 0x66, icon: 'fire', anyFlag: true, frames: 50, flame: 150 },
+  MetalSoul: { a: 0x0D, icons: ['break', 'none'], attack: true, frames: 70, double: true },
+  AquaSoul: { a: 0x15, icon: 'aqua', frames: 20, double: true },
+}, 'rom-verified', 'sub_801090A, 0x801CA6C, 0x80103D0, 0x80125D4, 0x8012538 (BN5 Team ProtoMan; Team Colonel the same); BN4 0x800BC82, 0x800C47A, 0x800D638, 0x80180B8. BN4 icon 0xB is read as break and 0xC as no icon (chip families: unverified). Whether the charged double stacks with Full Synchro is not traced: here it does not (as in BN6)');
 // The chips whose charged use steps (ProtoSoul) or warps behind (ShadowSoul): the BN5 sword families whose first phase
 // reads Unk_04 — 0x13 (Sword … LongBlde, CustSwrd, Muramasa, DrkSword, LifeSrd), 0x2B (FtrSword, CrosSwrd's group),
 // 0x34 (Z-Saber), 0x53 (MoonBld), 0x54 (Katana). VarSwrd (0x2A), Slasher (0x29), NeoVari (0x31) don't. Here: BN6 chips of
@@ -1178,9 +1184,15 @@ export const SOUL_PASSIVE = v({
   TomahawkSoul: { noStatus: true },
   KnightSoul: { frontInvuln: 0x32 },
   NapalmSoul: { lava: 10, bomb: { release: 10, flight: 0x2D, region: 0x10, lock: 0x15 + 11 } },
-  // BN4: the setup table 0x800DA48 (FlotShoe / AirShoe flags) is indexed by stat 0x23, the Navi-form index, which is 0 in a
-  // Soul (0x800B90A), so it isn't the Souls' (0.129.0 read it as theirs). The BN4 Souls' own passives are not traced yet.
-}, 'rom-verified', 'BN5 Team ProtoMan, the functions named above');
+  // BN4 (Red Sun). The setup table 0x800DA48 is stat 0x23's (the Navi-form index, 0 in a Soul), not the Souls'. The Souls'
+  // own start functions are table 0x800E0A0 by stat 0x24 (called from 0x800E070); the rest are checks of stat 0x24.
+  RollSoul: { chipHeal: 10 }, // 0x80EED04: each chip used (not flag 1, not icon 4 = recovery) heals max HP / 10 (0x800ABBA)
+  GutsSoul: { noIcon: 30, mash: { presses: 6, window: 10, rounds: 8, round: 1 + 4 + 2, damage: 5 } }, // 0x800E1CA: no-icon (and icon 8, not mapped) attack chips +30; 0x800BE50: B pressed 6 times within 10 frames of each other → family 0x10, 8 rounds of a 5-damage shot (0x800B590 type 3)
+  WindSoul: { floatShoes: true, airShoes: true, wind: 10, buster: 5 }, // 0x800E0F4: object flags 0x30 (FlotShoe + AirShoe); 0x800E208: wind attack chips +10; Soul row byte 1 = 0x6B: the buster is chip 4 (AirShot) for 5
+  FireSoul: { grassPanels: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [1, 0], [1, 2], [4, 0], [4, 2]] }, // 0x800E11C → t4 0x12 (0x80E3552): the middle row and byte_80E35FC's 4 panels become type 6 (grass) after 10 frames
+  ThunderSoul: { paralyzeChips: ['elec', 'none'] }, // 0x800C4C4: elec / no-icon attack chips (flag 2, not flag 1) get flag 0x4000 (paralysis)
+  WoodSoul: { grassHeal: 1 }, // 0x8012FB6: on grass (type 6), +1 HP (0x800ABBA) each call; 0x800E294: a wood chip takes in the no-icon attack chip after it
+}, 'rom-verified', 'BN5 Team ProtoMan and BN4 Red Sun, the functions named above; BN4: WoodSoul\'s grass heal is per call (taken as per frame), the JunkSoul start region (0x80CD81E, Param 0x1705FF85) and MetalSoul\'s buster record 5 are not simulated');
 export const SOUL_ROW_ORDER = [[0, 1, 2], [1, 0, 2], [2, 0, 1]]; // byte_80125C8 [1,2,3 / 2,1,3 / 3,1,2], game rows 1–3
 // BN5 B+Left by Soul (ability table byte 4 → power-attack init 0x800F370):
 // ProtoSoul id 4 → family 0x1F with Unk_03 = 4 — BN6's Reflect (sub_8012586 also sets Unk_03 = 4): a 0x14-tick guard
