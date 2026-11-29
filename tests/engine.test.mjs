@@ -675,7 +675,7 @@ test('SlashCross: holding the chip button 60 frames turns a sword chip into a sw
   step(s, {});
   assert.ok(s.hazards.some(h => h.kind === 'formwave'));
   for (let i = 0; i < 60; i++) step(s, {});
-  assert.equal(1000 - e.hp, 80, 'Sword damage, 4 panels away');
+  assert.equal(1000 - e.hp, 80 + 50, 'Sword damage + SlashCross sword bonus (sub_800EF34), 4 panels away');
   const t = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'SlashCross' } }); confirmCustom(t);
   t.queue = [{ name: 'Sword', code: '*' }]; step(t, { b: true, bHeld: true }); step(t, {});
   assert.equal(t.player.state, 'chip', 'a quick press uses the chip as usual');
@@ -857,6 +857,45 @@ test('BN5 Soul B+Left: ProtoSoul reflects, MagnetSoul holds the row still, Shado
   [s, e] = setup('MagnetSoul'); assert.ok(e.immobile >= 119); const x0 = e.x; for (let i = 0; i < 60; i++) step(s, {}); assert.equal(e.x, x0);
   [s, e] = setup('ShadowSoul'); assert.equal(s.player.state, 'antidmg');
   hp0 = e.hp; s.attacker = e; hitPlayer(s, 30); s.attacker = null; assert.equal(s.player.hp, s.player.maxHp);
-  for (let i = 0; i < 90; i++) step(s, {});
-  assert.equal(hp0 - e.hp, 150);
+  assert.equal(s.player.bLeftCool, 0); // the answer (object_setAttack0) leaves no B+Left wait
+  for (let i = 0; i < 60; i++) step(s, {});
+  assert.equal(hp0 - e.hp, 50); // one shuriken on the attacker (BN5 family 0x2C, Unk_03 = 1)
+});
+
+test('Form chip bonuses (sub_800EF34) and the BN5 damage order', () => {
+  const run = (cross, name, opts = {}) => {
+    const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; e.x = 2; e.y = 1; s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+    opts.setup?.(s);
+    s.queue = [{ name, code: '*' }];
+    if (opts.charge) { step(s, { b: true, bHeld: true }); for (let i = 0; i < opts.charge; i++) step(s, { bHeld: true }); step(s, {}); } else step(s, { b: true });
+    for (let i = 0; i < 40; i++) step(s, {});
+    return [1000 - e.hp, s];
+  };
+  assert.equal(run('HeatCross', 'Sword')[0], 80);               // not a fire chip
+  assert.equal(run('ElecCross', 'Sword')[0], 80);
+  assert.equal(run('SlashCross', 'Sword')[0], 130);             // +50
+  assert.equal(run('GregarBeast', 'Sword')[0], 80);             // sword icon: no Beast bonus
+  assert.equal(run('NumberSoul', 'Sword')[0], 80);
+  assert.equal(run('NumberSoul', 'Cannon', { setup: s => { s.enemies[0].x = 5; } })[0], 50);   // no-icon +10 (0x800D0A6)
+  assert.equal(run('GregarBeast', 'Cannon', { setup: s => { s.enemies[0].x = 5; } })[0] >= 70, true); // Beast: no-icon +30 (lock-on aside)
+  const far = s => { s.enemies[0].x = 4; };
+  assert.equal(run('ProtoSoul', 'Sword', { charge: 30, setup: far })[0], 160);
+  const [d, s] = run('ProtoSoul', 'Sword', { charge: 30, setup: s => { far(s); s.emotion = s.emotion || { mood: 0x80, anger: 0 }; s.emotion.mood = 0xFF; } });
+  assert.equal(d, 320); assert.notEqual(s.emotion.mood, 0xFF); // charged ×2, then Full Synchro's DAMAGE_DOUBLE (0x801026C): ×4, synchro used up
+});
+
+test('BN5 Soul passives: FloatShoe / AirShoe, TomahawkSoul status, KnightSoul front guard, NapalmSoul bomb and lava', () => {
+  const mk = cross => { const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross } }); confirmCustom(s); const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; s.player.x = 1; s.player.y = 1; return [s, e]; };
+  let [s] = mk('GyroSoul'); assert.ok(s.navi.floatShoes && s.navi.airShoes);
+  [s] = mk('ShadowSoul'); assert.ok(s.navi.floatShoes && !s.navi.airShoes);
+  [s] = mk('TomahawkSoul'); s.player.invuln = 0; hitPlayer(s, 10, { paralyze: 90 }); assert.equal(s.player.paralyzed, 0);
+  [s] = mk('KnightSoul'); s.player.x = 2; s.player.invuln = 0; s.queue = [{ name: 'Cannon', code: '*' }]; step(s, { b: true }); assert.ok(s.player.invuln >= 0x30);
+  let e; [s, e] = mk('NapalmSoul'); e.x = 4; s.player.invuln = 1e9;
+  s.queue = [{ name: 'FireBrn1', code: '*' }]; step(s, { b: true, bHeld: true }); for (let i = 0; i < 120; i++) step(s, { bHeld: true }); step(s, {});
+  assert.ok(s.hazards.some(h => h.kind === 'napalmbomb' && h.tx === 4 && h.ty === 1));
+  for (let i = 0; i < 70; i++) step(s, {});
+  assert.equal(1000 - e.hp, 2 * 70); // charged ×2; no +40 while the charge is full
+  [s, e] = mk('NapalmSoul'); s.panels[1][1].type = 'volcano'; s.queue = [{ name: 'Cannon', code: '*' }]; step(s, {});
+  assert.equal(s.queue[0].bonus, 10);
 });

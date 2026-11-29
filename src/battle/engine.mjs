@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, SOUL_CHIP, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -66,6 +66,8 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
       ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal'].map(f => [f, !!navi.flags?.has(f)])) },
   };
   s.emotion = { mood: 0x80, anger: 0, tired: 0, held: 0, pending: false, bugT: 0 }; // base MegaMan starts Normal
+  const SP = s.form?.soul ? SOUL_PASSIVE.value[s.form.name] : null; // BN5 per-Soul setup, 0x8011B92 (table 0x8011BAC by TF)
+  if (SP?.floatShoes) s.navi.floatShoes = true; if (SP?.airShoes) s.navi.airShoes = true;
   s.bugs = (navi.bugs || []).slice(0, 16); // NaviCust bug levels by type (0 = none); BugStop already zeroed them
   if (bug(s, 9)) s.hpBug = { level: bug(s, 9), t: 0 }; // HP bug: stat 0x18 starts at the level
   const startBug = bug(s, 0xB) ? 0 : bug(s, 0xC) ? 1 : -1; // colour bugs: a random status at the start (sub_8013E58)
@@ -406,10 +408,13 @@ export function hitPlayer(s, damage, opts = {}) {
     return;
   }
   if (p.state === 'antidmg') { // AntiDmg (family 0x5A): hit inside the window → no damage, a 50-damage star at the attacker
-    if (p.antiCounter) { // ShadowSoul (BN5 family 0x2D): three shurikens down the row
+    if (p.antiCounter) { // ShadowSoul: BN5 family 0x2C = BN6's AntiDmg answer (sub_80EE996) with Unk_03 = 1 → the log, then one shuriken (sub_80DD91A) on the attacker
       const A = p.antiCounter; p.antiCounter = null; s.events.push({ type: 'antiDamage' });
-      p.state = 'chip'; p.stateT = 0; p.chip = { name: '#ShadowShuriken', lock: 1 + A.throws * A.every + A.end, charge: true }; setAnim(p, 'slash'); p.invuln = val('invincibleTicks');
-      for (let k = 0; k < A.throws; k++) s.hazards.push({ kind: 'soulshuriken', owner: 'player', at: s.tick + 1 + k * A.every + A.at, y: null, fx: null, speed: A.speed / 40, damage: A.damage });
+      const t = s.attacker?.hp > 0 && s.attacker.owner !== 'player' ? s.attacker : s.enemies.find(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
+      s.effects.push({ kind: 'puff', x: p.x, y: p.y, t: 0 });
+      s.hazards.push({ kind: 'shuriken', owner: 'player', at: s.tick + A.at, targets: t ? [t.id] : [], every: 0, damage: A.damage });
+      p.state = 'chip'; p.stateT = 0; p.chip = { name: '#ShadowShuriken', lock: A.lock, charge: true }; setAnim(p, 'idle'); p.invuln = Math.max(p.invuln || 0, A.lock);
+      p.bLeftCool = 0; // object_setAttack0: AttackVars Unk_1c = 0, so no B+Left wait is written when it ends (sub_801171C)
       return;
     }
     const t = s.attacker?.hp > 0 ? s.attacker : rowTarget(s, p.x, p.y) || s.enemies.find(e => e.hp > 0);
@@ -435,9 +440,10 @@ export function hitPlayer(s, damage, opts = {}) {
     if (s.form.weak === 'sword' && opts.sword) m++; // flag 0x2000 collision types count as sword
     damage *= m;
   }
+  if (s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.noStatus) opts = { ...opts, paralyze: 0, bubble: false, frozen: false }; // TomahawkSoul: the status step (0x801733C) is skipped (0x8017942)
   const ph = s.navi?.floatShoes ? { damage, freeze: 0 } : panelHit(s, p.x, p.y, damage, element); // FlotShoe: no panel effects
   damage = ph.damage;
-  if (ph.freeze && !opts.paralyze) opts = { ...opts, paralyze: ph.freeze, frozen: true }; // aqua on ice: frozen solid (0x3007460)
+  if (ph.freeze && !opts.paralyze && !(s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.noStatus)) opts = { ...opts, paralyze: ph.freeze, frozen: true }; // aqua on ice: frozen solid (0x3007460)
   const before = p.hp;
   p.hp = Math.max(0, p.hp - damage);
   if (s.emotion && damage > 0) {
@@ -623,6 +629,20 @@ function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
   if (s.form.a === 0x20) return !!ok && d.icon === 'wood'; // TomahawkCross / TomahawkBeast
   return false;
 }
+// The form's chip bonus, added to the chip's attack (BN6 sub_800EF34, BN5 0x800D0A6; only attack chips, ChipData flag 2).
+function formChipBonus(s, d, chip) {
+  if (!(d.flags & 2)) return 0;
+  const f1 = !!(d.flags & 1), tf = s.form.tf;
+  if (s.form.soul) {
+    if (s.form.name === 'NumberSoul' && d.icon === 'none') return 10;
+    if (s.form.name === 'NapalmSoul' && d.icon === 'fire' && !chip.charged) return 40; // not while the chip button's charge is full (AIData PwrAtkButton 1, PwrAtkState 2)
+    return 0; // (any other Soul: an aqua chip +30 on BN5 panel type 0xA, a panel BN6 fields don't have)
+  }
+  const T = FORM_CHIP_BONUS.value.find(([tfs, icon, , flag1]) => tfs.includes(tf) && icon === d.icon && !(flag1 && f1));
+  if (T) return T[2];
+  if (tf >= 11 && tf <= 22 && d.icon === 'none' && !f1) return 30; // a Beast form: no-icon chips (battle mode 1 excepted)
+  return 0;
+}
 function useChip(s, chip) {
   const p = s.player, def = chipBehaviour(chip.name), data = CHIP_DATA[chip.name] || { damage: 0, element: 'none' };
   if (isBeast(s) && !chip.lockedOn && !chip.charge && data.beastLock != null && def) { // sub_80EAD9C: the lock-on sequence
@@ -636,21 +656,40 @@ function useChip(s, chip) {
     s.effects.push({ kind: 'capsule', x: p.x, y: p.y, t: 0, life: 16 }); return;
   }
   let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
+  const formBonus = s.form && damage > 0 && chip.name?.[0] !== '#' ? formChipBonus(s, data, chip) : 0; // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
   const mood = emotionOf(s);
   if (chip.charged && s.form?.a === 0x11 && (data.family === 0x53 || data.family === 0x54)) damage += 40; // sub_8012C7C: SlashCross charged (VarSwrd / NeoVari keep their attack)
   const formDouble = chip.charged && damage > 0 && ((s.form?.a === 0x1F && data.element === 'aqua') || (s.form?.a === 0x20 && data.element === 'wood')); // sub_8012B4E / sub_8012AFA
   if ((data.flags & 2) && damage > 0 && formDouble && !(mood === 'synchro' || mood === 'angry')) { damage *= 2; s.events.push({ type: 'chargedChip', name: chip.name }); }
-  const soulC = chip.charged && s.form?.soul ? SOUL_CHIP.value[s.form.name] : null;
-  if (s.form?.soul && chip.name?.[0] !== '#' && damage > 0) { // BN5 damage modifiers 0x801026C (rom-verified; see SOUL_CHIP notes)
-    if (s.form.name === 'TomahawkSoul' && data.icon === 'wood' && panelType(s, p.x, p.y) === 'grass') { damage *= 2; s.events.push({ type: 'soulBoost', soul: 'TomahawkSoul' }); } // grass panel (type 6) + wood chip
-    else if (s.form.name === 'GyroSoul' && p.gyroNext && (data.flags & 2) && (data.icon === 'wind' || data.icon === 'none')) { damage *= 2; p.gyroNext = false; s.events.push({ type: 'soulBoost', soul: 'GyroSoul' }); } // AIData+0xD after a wind chip
+  const soulC = chip.charged && s.form?.soul ? SOUL_CHIP.value[s.form.name] : null, real = chip.name?.[0] !== '#';
+  const atk = real && (data.flags & 2) && !(data.flags & 1); // an attack chip, not flag 1
+  if (s.form?.soul) { // BN5 order (0x800FF48): charged double, then 0x801026C's one DAMAGE_DOUBLE (0x8000), then the Gyro flag
+    if (soulC?.double && damage > 0) { damage *= 2; s.events.push({ type: 'chargedChip', name: chip.name }); } // 0x80103D0 (sound 0x87)
+    damage += formBonus;
+    if (real && (data.flags & 2) && damage > 0) {
+      if (p.gyroNext) { if (atk && (data.icon === 'wind' || data.icon === 'none')) { damage *= 2; p.gyroNext = false; s.events.push({ type: 'soulBoost', soul: 'GyroSoul' }); } } // 0x8010302; while set, no emotion double
+      else if (mood === 'synchro' || mood === 'angry') { damage *= 2; s.events.push({ type: 'emotionBoost', emotion: mood }); if (mood === 'synchro') s.emotion.mood = 0x80; else resetEmotion(s); } // emotion 2 / 3
+      else if (s.form.name === 'TomahawkSoul' && atk && data.icon === 'wood' && panelType(s, p.x, p.y) === 'grass') { // 0x801032a: then the grass becomes a normal panel
+        damage *= 2; setPanel(s, p.x, p.y, 'normal'); s.events.push({ type: 'soulBoost', soul: 'TomahawkSoul' });
+      }
+    }
+    if (s.form.name === 'GyroSoul' && real && data.icon === 'wind' && !(data.flags & 1)) p.gyroNext = true; // 0x80102D2 (sound 0x167)
   }
-  if (s.form?.name === 'GyroSoul' && chip.name?.[0] !== '#' && data.icon === 'wind') p.gyroNext = true; // 0x80102D2
-  if (soulC?.double && damage > 0 && !(mood === 'synchro' || mood === 'angry')) { damage *= 2; s.events.push({ type: 'chargedChip', name: chip.name }); } // BN5 0x80103D0 (sound 0x87)
+  if (!s.form?.soul) damage += formBonus;
   if (chip.charged && s.form?.a === 0x0D) chip = { ...chip, paralyze: true }; // sub_8012C7C: + 0x4000 → status 0x10 (sub_8019F44)
-  if ((data.flags & 2) && damage > 0 && (mood === 'synchro' || mood === 'angry')) { // Full Synchro / Angry: double damage, then it's used up (sub_8012A38)
+  if (!s.form?.soul && (data.flags & 2) && damage > 0 && (mood === 'synchro' || mood === 'angry')) { // Full Synchro / Angry: double damage, then it's used up (sub_8012A38)
     damage *= 2; s.events.push({ type: 'emotionBoost', emotion: mood });
     if (mood === 'synchro') s.emotion.mood = 0x80; else resetEmotion(s);
+  }
+  if (s.form?.name === 'KnightSoul' && atk && sideAt(s, p.x + 1, p.y) !== 'p') p.invuln = Math.max(p.invuln || 0, SOUL_PASSIVE.value.KnightSoul.frontInvuln); // 0x8010392: the panel in front is not his: invincible 0x32 frames
+  if (soulC && s.form.name === 'NapalmSoul' && damage > 0) { // 0x8010442: a charged fire chip's attack becomes family 0x4B (the napalm bomb)
+    const N = SOUL_PASSIVE.value.NapalmSoul.bomb;
+    let tx = null, ty = p.y; // 0x801265C: from 2 columns ahead, each column's rows in byte_80126D8 order, the first enemy; else 4 ahead
+    find: for (let x = p.x + 2; x <= 5; x++) for (const y of SOUL_ROW_ORDER[p.y]) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.hp > 0) { tx = x; ty = y; break find; } }
+    if (tx == null) tx = p.x + 4;
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: N.lock }; setAnim(p, 'throw');
+    s.hazards.push({ kind: 'napalmbomb', owner: 'player', x: p.x, y: p.y, tx, ty, start: s.tick + N.release, land: s.tick + N.release + N.flight, region: N.region, damage, element: 'fire' });
+    s.events.push({ type: 'chargedChip', name: chip.name, napalm: true }); return;
   }
   const el = chip.element ?? data.element, element = el === 'none' ? undefined : el;
   s.chipSecondary = chip.secondary !== undefined ? chip.secondary : SECONDARY.chipIcon.value[data.icon] ?? null; // the chip's secondary element (off_80129E0 by icon); its hits carry it
@@ -674,7 +713,7 @@ function useChip(s, chip) {
       p.x += k; p.home = home;
     }
     let back = false;
-    if (soulC?.sword && data.family === 0x13) { // BN5 sword family, AttackVars Unk_04 set
+    if (soulC?.sword && (data.family === 0x13 || SOUL_SWORDS.value.includes(chip.name))) { // BN5 sword family, AttackVars Unk_04 set
       const free = (x, y) => x >= 0 && x <= 5 && !at(s, x, y) && standable(s, x, y);
       if (soulC.sword === 'step' && free(p.x + 2, p.y)) { p.home = home; p.x += 2; } // 0x80125D4
       if (soulC.sword === 'behind') { // 0x8012538: the first enemy down the columns ahead, the free panel behind it
@@ -2048,6 +2087,9 @@ function stepPlayer(s, input) {
     if (p.trapped <= 0) { p.trapped = 0; p.state = 'idle'; setAnim(p, 'idle'); }
     return;
   }
+  if (s.form?.name === 'NapalmSoul' && panelType(s, p.x, p.y) === 'volcano' && s.queue[0] && (CHIP_DATA[s.queue[0].name]?.flags & 2)) { // 0x8012602: lava under him: the next chip +10, the panel turns normal
+    s.queue[0].bonus = (s.queue[0].bonus || 0) + SOUL_PASSIVE.value.NapalmSoul.lava; setPanel(s, p.x, p.y, 'normal'); s.events.push({ type: 'soulBoost', soul: 'NapalmSoul' });
+  }
   if (p.paralyzed > 0) { // mashing shortens it (0x8017628)
     const keys = (input.a ? 'a' : '') + (input.b ? 'b' : '') + (input.dir || '');
     if (keys && keys !== p.trapKeys) p.paralyzed--;
@@ -2207,7 +2249,7 @@ function stepPlayer(s, input) {
     p.holdT = 0; p.charge = 0; s.events.push({ type: 'bLeft', ability: s.form.name });
     if (A.state === 'magnethold') { // 0x80124D0: every enemy from MegaMan's panel to the row's end: status 0x42
       for (let x = p.x; x <= 5; x++) { const e = at(s, x, p.y); if (e && e.owner !== 'player' && e.hp > 0) { e.immobile = Math.max(e.immobile || 0, STATUS_FRAMES[A.status]); s.effects.push({ kind: 'hit', x, y: p.y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 }); } }
-      p.state = 'chip'; p.stateT = 0; p.chip = { name: '#MagnetHold', lock: A.lock, charge: true }; setAnim(p, 'buster'); p.bLeftCool = A.cool;
+      p.state = 'chip'; p.stateT = 0; p.chip = { name: '#MagnetHold', lock: A.lock, charge: true }; setAnim(p, 'buster'); p.bLeftCool = A.lock + A.cool;
       return;
     }
     p.state = A.state; p.stateT = 0; p.abilityTicks = A.ticks; p.guardReflect = !!A.reflect; p.reflected = false; p.reflectDamage = null; p.bLeftCool = A.ticks + A.cool;
@@ -2608,6 +2650,16 @@ function stepHazards(s) {
       const hit = h.kind === 'rowbolt' ? p.y === h.y && p.x < h.x : p.x === h.x;
       if (hit && p.state !== 'vanish') hitPlayer(s, h.damage);
       return s.tick < h.until;
+    }
+    if (h.kind === 'napalmbomb') { // t3 0x3A: lands 0x2D frames later; on standing ground it hits area 0x10 round the panel (0x405FF10, fire), explosions t1 0x4B
+      if (s.tick < h.land) return true;
+      if (h.tx > 5 || !standable(s, h.tx, h.ty)) { s.effects.push({ kind: 'puff', x: Math.min(5, h.tx), y: h.ty, t: 0 }); return false; }
+      for (const [dx, dy] of [[0, 0], ...REGIONS[h.region]]) { // its own panel: the bomb's collision region 1 (0x80CC5FE)
+        const x = h.tx + dx, y = h.ty + dy; if (x < 0 || x > 5 || y < 0 || y > 2) continue;
+        const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true });
+        s.effects.push({ kind: 'blast', x, y, t: 0 });
+      }
+      return false;
     }
     if (h.kind === 'bomb') {
       if (s.tick < h.land) return true;
@@ -3075,13 +3127,6 @@ function stepHazards(s) {
         e.drawX = e.x;
       }
       h.fx += h.dir * 10 / 40; return true;
-    }
-    if (h.kind === 'soulshuriken') { // t3 0x58: from the panel in front, 8 px a frame down the row; gone on its first hit
-      if (s.tick < h.at) return true;
-      if (h.fx == null) { h.fx = s.player.x + 1; h.y = s.player.y; }
-      const x = Math.round(h.fx); if (x > 5) return false;
-      const e = at(s, x, h.y); if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, h.damage, { fx: 'buster', chip: true }); return false; }
-      h.fx += h.speed; return true;
     }
     if (h.kind === 'shuriken') { // AntiDmg's / BodyGrd's shurikens (sub_80DD91A / sub_80D006E): straight onto an enemy
       if (s.tick < h.at) return true;

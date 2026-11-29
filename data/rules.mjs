@@ -1101,6 +1101,35 @@ export const SOUL_CHIP = v({
   NapalmSoul: { a: 0x27, icon: 'fire', frames: 120, double: true },
   ToadSoul: { a: 0x1B, icon: 'aqua', frames: 20, double: true },
 }, 'rom-verified', 'sub_801090A, 0x801CA6C, 0x80103D0, 0x80125D4, 0x8012538 (BN5 Team ProtoMan; Team Colonel the same). Whether the charged double stacks with Full Synchro is not traced: here it does not (as in BN6)');
+// The chips whose charged use steps (ProtoSoul) or warps behind (ShadowSoul): the BN5 sword families whose first phase
+// reads Unk_04 — 0x13 (Sword … LongBlde, CustSwrd, Muramasa, DrkSword, LifeSrd), 0x2B (FtrSword, CrosSwrd's group),
+// 0x34 (Z-Saber), 0x53 (MoonBld), 0x54 (Katana). VarSwrd (0x2A), Slasher (0x29), NeoVari (0x31) don't. Here: BN6 chips of
+// family 0x13 plus these names (MoonBld's spin is not moved).
+export const SOUL_SWORDS = v(['FtrSword', 'CrosSwrd'], 'rom-verified', 'BN5 families 0x13 / 0x2B / 0x34 / 0x53 / 0x54 (phase 0: 0x80EBD04, 0x80ED648, 0x80EE050, 0x80EF7B0, 0x80EF9B0), chip family byte 0xB');
+// BN5 Soul passives:
+// - per-Soul setup at the start (0x8011B92, table 0x8011BAC by TF): GyroSoul object flags 0x20 + 0x10 (FloatShoe and
+//   AirShoe), ShadowSoul 0x20 (FloatShoe), ToadSoul AIData+0x48 flag 0x20 (sea panels, type 0xA, don't hold him: 0x80171BE —
+//   BN6 fields have no sea panels), TomahawkSoul an effect object, SearchSoul (battle effect 8, a Navi foe) a t4 0x8F
+//   marker on the enemy Navi (not modelled), ColonelSoul its charge-shot damage pair. Proto, Napalm, Magnet, Meddy,
+//   Number, Knight: none.
+// - TomahawkSoul skips the status step (0x8017942: TF 0xA or stat 0x52 → no 0x801733C): paralysis, confusion,
+//   blindness, hold, freeze and bubble don't take.
+// - KnightSoul (0x8010392, every chip use): an attack chip (flag 2, not flag 1) while the panel in front isn't his →
+//   object_setInvulnerableTime(0x32).
+// - NapalmSoul: fire attack chips +40 (0x800D0A6) unless the chip button's charge is full; a charged fire chip's attack
+//   is family 0x4B (0x8010442): animation 0x12, 10 frames in a bomb t3 0x3A at the first enemy from 2 columns ahead
+//   (0x801265C, rows by byte_80126D8, else 4 ahead), 0x2D frames in the air, then its own panel (the bomb's region 1) and area 0x10 (the 8 panels
+//   round it, 0x405FF10) fire; 0x15 + 11 frames in all. Standing on lava (panel type 8) with an attack chip next: that chip +10
+//   and the panel turns normal (0x8012602, every frame).
+// - NumberSoul: no-icon attack chips +10 (0x800D0A6).
+// - MagnetSoul isn't moved by BN5 panel type 5 (0x8017216; BN6 fields have no such panel).
+export const SOUL_PASSIVE = v({
+  GyroSoul: { floatShoes: true, airShoes: true },
+  ShadowSoul: { floatShoes: true },
+  TomahawkSoul: { noStatus: true },
+  KnightSoul: { frontInvuln: 0x32 },
+  NapalmSoul: { lava: 10, bomb: { release: 10, flight: 0x2D, region: 0x10, lock: 0x15 + 11 } },
+}, 'rom-verified', 'BN5 Team ProtoMan, the functions named above');
 export const SOUL_ROW_ORDER = [[0, 1, 2], [1, 0, 2], [2, 0, 1]]; // byte_80125C8 [1,2,3 / 2,1,3 / 3,1,2], game rows 1–3
 // BN5 B+Left by Soul (ability table byte 4 → power-attack init 0x800F370):
 // ProtoSoul id 4 → family 0x1F with Unk_03 = 4 — BN6's Reflect (sub_8012586 also sets Unk_03 = 4): a 0x14-tick guard
@@ -1108,14 +1137,19 @@ export const SOUL_ROW_ORDER = [[0, 1, 2], [1, 0, 2], [2, 0, 1]]; // byte_80125C8
 // MagnetSoul id 0x25 → family 0x1A entry 0xA (0x80124D0): an effect t1 (0x141B), then from MegaMan's panel to the end of
 //   the row every panel holding an enemy (panel flag 0x4000000) gets a t3 0x3F region: 0 damage, r7 0x4200 → status
 //   0x42 = immobilized (flag 0x4000) for 120 frames (status table 0x801CEC4 group 4). The attack ends at once; lockout 0x78.
-// ShadowSoul id 0x45 → family 0x3D: armed (AIData+0x48 flag 0x800) for Unk_10 = 0x1E ticks; a hit then (flag 0x400 in
-//   AIData+0x44) → 0x800E340 → family 0x2D: three throws 0x16 frames apart (Unk_12 = 3, animation 5), each a shuriken
-//   t3 0x58 from the panel in front 9 frames in, flying down the row at 8 px a frame (0x80000), 50 damage (Unk_08).
+// ShadowSoul id 0x45 → family 0x3D, the phase of BN6's AntiDmg program (sub_80EFEAC): armed (AIData+0x48 flag 0x800)
+//   for Unk_10 = 0x1E ticks. While armed, a hit of 1 or more is cleared (sub_802CF30 treats MegaMan as holding AntiDmg
+//   0xBB with threshold 1) and sets AIData+0x44 flag 0x200 → 0x800E340 → family 0x2C (BN6 sub_80EE996): the log
+//   (animation 4, effect 2), 3 frames, then with Unk_03 = 1 a shuriken onto the attacker (sub_8016218, sub_80DD91A,
+//   50 = Unk_08), 0x1E frames, animation 0 for 5. That answer starts with object_setAttack0 (Unk_1c 0), so no B+Left
+//   wait follows it. (Family 0x2D is the AntiSwrd answer, flag 0x400.)
+// The B+Left wait: object_exitAttackState (sub_801171C) copies Unk_05 to AIData+0x15 when the attack was started with
+//   object_setAttack3 (Unk_1c 3); B+Left is refused while it is not 0 (0x8013130). So `cool` runs from the attack's end.
 export const SOUL_BLEFT = v({
   ProtoSoul: { state: 'guard', ticks: 20, cool: 40, reflect: true },
   MagnetSoul: { state: 'magnethold', status: 0x42, lock: 1, cool: 0x78 },
-  ShadowSoul: { state: 'antidmg', ticks: 30, cool: 0x32, counter: 'shuriken', throws: 3, every: 0x16, at: 9, speed: 8, damage: 50, end: 6 },
-}, 'rom-verified', '0x800F370, families 0x1F / 0x1A / 0x3D / 0x2D, t3 0x3F / 0x58 (BN5). The lockout values are read as the wait before the next use (unverified); that a hit in ShadowSoul\'s window does no damage is read from BN6\'s AntiDmg (unverified)');
+  ShadowSoul: { state: 'antidmg', ticks: 30, cool: 0x32, counter: 'shuriken', at: 4, lock: 4 + 31 + 6, damage: 50 },
+}, 'rom-verified', '0x800F370, families 0x1F / 0x1A / 0x3D / 0x2C, t3 0x3F (BN5); the clearing of the hit and the B+Left wait from bn6f sub_802CF30 / sub_801171C / 0x8013130, which the matched BN5 functions share');
 // A Soul as a form: its element, and the charge shots simulated so far.
 for (const S of SOULS.value) {
   const sh = SOUL_SHOTS[S.name];
@@ -1131,6 +1165,13 @@ export const SWORD_WAVE = v([[1, 8], [4, 8], [2, 8], [4, 8], [2, 8], [0x11, 8], 
 // one becomes the sword wave (sub_8011CB4: family 0x41 with the chip's sub, 0x11 for family 0x40; VarSwrd / NeoVari keep
 // their own attack with the charged flag). The other forms' charged chips (ElecCross icon none, SpoutCross aqua, TomahawkCross
 // wood, GroundCross break, ChargeCross fire, Beasts icon none) are read but not simulated yet.
+// The forms' chip bonus (sub_800EF34, called when MegaMan uses a chip: sub_800EE26 → AttackVars damage). Attack chips
+// (ChipData flag 2) whose icon (byte 6) is the form's get the bonus; `flag1`: not for chips with flag 1. [TFs, icon, +, flag1]
+// Beasts (TF 0xB–0x16) without a match: no-icon chips (icon 0xA, not flag 1) +30, except in battle mode 1.
+export const FORM_CHIP_BONUS = v([
+  [[1, 13], 'fire', 50, true], [[2, 14], 'elec', 50, true], [[3, 15], 'sword', 50, true], [[8, 20], 'wind', 10, true],
+  [[4, 16], 'cursor', 30, false], [[9, 21], 'break', 10, true],
+], 'rom-verified', 'bn6f sub_800EF34 (loc_800EF5C … loc_800F058); BN5 0x800D0A6: NumberSoul no-icon +10, NapalmSoul fire +40 unless the chip button\'s charge is full');
 export const CHIP_CHARGE = v({ 0x0D: 60, 0x11: 60, 0x18: 60, 0x1F: 40, 0x20: 40 }, 'rom-verified', 'charge time by A power attack, the same at every Charge level (ChargeCross 0x29: 17, but nothing reads its charged flag but VarSwrd / NeoVari, so it is left out)');
 // What a charged chip gets (sub_8012A38 → damage flag 0x8000 = ×2, sub_8012C7C, sub_8019F44 flag 0x4000 = status 0x10):
 // ElecCross / ElecBeast: icon-none chips (flags 2, not 1) gain paralysis; SpoutCross / SpoutBeast: aqua chips ×2;

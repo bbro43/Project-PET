@@ -258,10 +258,6 @@ export function render(g, s, bank) {
     if (h.kind === 'bzone' && s.tick >= h.from) for (const [x, y] of h.panels) { if (x < 0 || x > 5 || y < 0 || y > 2) continue; const [ax, ay] = anchor(x, y); g.globalAlpha = 0.55 + 0.25 * Math.sin(s.tick / 3); g.fillStyle = col; g.beginPath(); g.ellipse(ax, ay - 14, 13, 18, 0, 0, 7); g.fill(); g.globalAlpha = 1; }
     if ((h.kind === 'bproj' || h.kind === 'blog') && s.tick >= h.at) { const [ax, ay] = anchor(h.fx, h.fy ?? h.y); g.fillStyle = col; if (h.kind === 'blog') g.fillRect(ax - 12, ay - 22, 24, 18); else { g.beginPath(); g.arc(ax, ay - 16, 10, 0, 7); g.fill(); } }
   }
-  for (const h of s.hazards) if (h.kind === 'soulshuriken' && h.fx != null) { // ShadowSoul's shuriken (t3 0x58, sprite 0x0C/0x14 not mapped yet): app-drawn
-    const [ax, ay] = anchor(h.fx, h.y); g.save(); g.translate(ax, ay - 16); g.rotate(s.tick * 0.6); g.fillStyle = '#c0c8d8';
-    g.beginPath(); for (let k = 0; k < 8; k++) { const r = k & 1 ? 2 : 7, a = k * Math.PI / 4; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath(); g.fill(); g.restore();
-  }
   for (const h of s.hazards) if (h.kind === 'log' && s.tick >= h.start) { // RollingLog (sprite 0x10/0x34), between its two rows
     const k = Math.min(1, (s.tick - h.start) / Math.max(1, h.land - h.start)), [ax, ay] = anchor(h.fx, h.rows[1]);
     sprite(g, bank, 'logfx', 'roll', s.tick - h.start, ax, ay - 40 * (1 - k) * (1 - k) * 2, (g, x, y) => { g.fillStyle = '#8a5a2a'; g.fillRect(x - 10, y - 40, 20, 40); }, 0, false);
@@ -772,6 +768,12 @@ export function render(g, s, bank) {
       const [ax, ay] = anchor(q.x, q.y);
       sprite(g, bank, 'dragonchip', k ? 'body' : q.dir, h.t, ax, ay - 12, (g, x, y) => { g.fillStyle = k ? '#c04020' : '#e06030'; g.beginPath(); g.arc(x, y, k ? 7 : 10, 0, 7); g.fill(); }, h.pal, true); // flipped to face the enemy side (object_getFlip)
     }
+  }
+  for (const h of s.hazards) if (h.kind === 'napalmbomb' && s.tick >= h.start) { // NapalmSoul's bomb (t3 0x3A, sprite 0x10/0x1B in BN5, not mapped): app-drawn
+    const k = Math.min(1, (s.tick - h.start) / (h.land - h.start)), [sx, sy] = anchor(h.x, h.y), [tx, ty] = anchor(Math.min(5.5, h.tx), h.ty);
+    const x = sx + (tx - sx) * k, y = sy + (ty - sy) * k - 48 * Math.sin(Math.PI * k) - 16;
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(Math.round(sx + (tx - sx) * k), Math.round(sy + (ty - sy) * k) - 2, 6, 2, 0, 0, 7); g.fill();
+    g.fillStyle = '#e05020'; g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); g.fillStyle = '#ffd040'; g.beginPath(); g.arc(x - 1, y - 2, 2, 0, 7); g.fill();
   }
   for (const h of s.hazards) if (h.kind === 'bomb') {
     const k = Math.min(1, (s.tick - h.start) / (h.land - h.start));
