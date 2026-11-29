@@ -14298,6 +14298,116 @@
      "note": "animation number set by the Soul attack handlers"
     }
    }
+  },
+  "bn5busterarm": {
+   "label": "BN5 buster arm (t1 0x5 entry 0x23, byte table 0x80B9974), sprite 0x0C/0x03; animation = the Soul (TF), from 0x80EBABE",
+   "sources": {
+    "bn5tp": {
+     "offset": "2F261C",
+     "compression": "none",
+     "bytes": 8068,
+     "sha256": "1de557ec420bb77344aa541914469c1ab692c538637fbe8fb76ad9ca190ce815",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2F261C",
+     "compression": "none",
+     "bytes": 8068,
+     "sha256": "1de557ec420bb77344aa541914469c1ab692c538637fbe8fb76ad9ca190ce815",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "f0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "f1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "f2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "f3": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "f4": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "f5": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "f6": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "f7": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "f8": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "f9": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "f10": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "f11": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "f12": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5swordarm": {
+   "label": "BN5 sword (t1 0x5 entry 3), sprite 0x0C/0x00; animation 0xD ProtoSoul, 0xE ColonelSoul, 0xF ShadowSoul, else 0 (0x80EC038)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2E9200",
+     "compression": "none",
+     "bytes": 21784,
+     "sha256": "aa06bb2deb7b0b1299f59c321e8436aa425114b624146b579b64f306f64bd7a9",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2E9200",
+     "compression": "none",
+     "bytes": 21784,
+     "sha256": "aa06bb2deb7b0b1299f59c321e8436aa425114b624146b579b64f306f64bd7a9",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "proto": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "colonel": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "shadow": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

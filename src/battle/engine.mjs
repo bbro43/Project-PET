@@ -719,6 +719,18 @@ function useChip(s, chip) {
     if (tx !== null) for (let k = 0; k < (def.hits || 1); k++) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at + k * (def.gap || 0), x: tx, y: ty, region: def.region, damage, element, secondary: chip.secondary || undefined, sword: def.region === 0x1F });
   }
   else if (def.kind === 'soultornado') def.steps.forEach((cols, k) => { for (const dx of cols) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at + k * def.gap, x: p.x + 1 + dx, y: p.y, region: 1, damage, element }); }) // GyroSoul (t3 0x1E)
+  else if (def.kind === 'soulmagnet') { // MagnetSoul (0x42): pull the row in, then a paralysing field on the panel ahead
+    s.hazards.push({ kind: 'soulfield', owner: 'player', at: s.tick + def.at, until: s.tick + def.at + def.life, damage, element, hit: [], paralyze: STATUS_FRAMES[0x10] });
+    for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.y === p.y && !e.cells).sort((a, b) => a.x - b.x))
+      while (sideAt(s, e.x - 1, e.y) === 'e' && standable(s, e.x - 1, e.y) && !at(s, e.x - 1, e.y) && e.x - 1 > p.x) { e.x--; e.drawX = e.x; }
+  }
+  else if (def.kind === 'soulcapsule') s.hazards.push({ kind: 'soulcapsule', owner: 'player', land: s.tick + def.at + def.flight, x: p.x + 3, y: p.y, sit: def.sit, damage, element });
+  else if (def.kind === 'souldice') { const n = def.faces[Math.floor(rng(s) * 16)]; s.hazards.push({ kind: 'souldice', owner: 'player', land: s.tick + def.at + def.flight, boom: s.tick + def.at + def.flight + def.bounce + def.show, x: p.x + 3, y: p.y, n, damage, element }); }
+  else if (def.kind === 'soulball') { const seen = new Set(); def.path.forEach(([dx, dy], k) => { const key = dx * 8 + dy; if (seen.has(key)) return; seen.add(key); s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at + k, x: p.x + dx, y: p.y + dy, region: 1, damage, element }); }); }
+  else if (def.kind === 'soulnotes') { // ToadSoul (t3 0x81)
+    let ty = p.y; const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.x > p.x).sort((a, b) => (a.x - b.x) || (a.y - b.y)); if (foes[0]) ty = foes[0].y;
+    s.hazards.push({ kind: 'soulnotes', owner: 'player', next: s.tick + def.at, x: p.x + 1, y: p.y, ty, every: def.every, life: def.life, damage, element, paralyze: STATUS_FRAMES[0x10] });
+  }
   else if (def.kind === 'soulshots') for (let k = 0; k < def.shots; k++) s.hazards.push({ kind: 'soulshot', owner: 'player', at: s.tick + def.at + k * def.gap, fx: p.x + 1, y: p.y, region: def.region, damage, element }); // NapalmSoul (t3 0x12)
   else if (def.kind === 'formarea') s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at, x: p.x + 1, y: p.y, region: def.region, sword: def.sword, damage, element: def.element || element });
   else if (def.kind === 'windrack') s.hazards.push({ kind: 'windrack', owner: 'player', at: s.tick + def.hit, damage, element });
@@ -2844,6 +2856,35 @@ function stepHazards(s) {
       if (s.tick < h.at) return true;
       for (const x of h.cells) { if (h.hit.includes(x)) continue; const e = at(s, x, h.y); if (e && e.owner !== 'player' && e.hp > 0) { h.hit.push(x); hitEnemy(s, e, h.damage, { element: h.element, chip: true }); } }
       return s.tick < h.until;
+    }
+    if (h.kind === 'soulfield') { // t3 0x75: on the panel ahead of MegaMan, following him
+      if (s.tick < h.at) return true;
+      const e = at(s, p.x + 1, p.y);
+      if (e && e.owner !== 'player' && !h.hit.includes(e.id)) { h.hit.push(e.id); hitEnemy(s, e, h.damage, { element: h.element, chip: true, paralyze: h.paralyze }); }
+      return s.tick < h.until;
+    }
+    if (h.kind === 'soulcapsule') { // t3 0xC
+      if (s.tick < h.land) return true;
+      if (h.x > 5) return false;
+      if (s.tick === h.land) { const e = at(s, h.x, h.y); if (e && e.owner !== 'player') { hitEnemy(s, e, h.damage, { element: h.element, chip: true }); return false; } if (!standable(s, h.x, h.y)) return false; return true; }
+      if (s.tick >= h.land + h.sit) { for (const [dx, dy] of REGIONS[4]) { const o = at(s, h.x + dx, h.y + dy); if (o && o.owner !== 'player') hitEnemy(s, o, h.damage, { element: h.element, chip: true }); } s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 }); return false; }
+      return true;
+    }
+    if (h.kind === 'souldice') { // t3 5
+      if (s.tick < h.land) return true;
+      if (h.x > 5 || !standable(s, h.x, h.y)) return false;
+      if (s.tick === h.land) { const e = at(s, h.x, h.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }
+      if (s.tick >= h.boom) { for (const [dx, dy] of REGIONS[0xF]) { const o = at(s, h.x + dx, h.y + dy); if (o && o.owner !== 'player') hitEnemy(s, o, h.damage * h.n, { element: h.element, chip: true }); } s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 }); return false; }
+      return true;
+    }
+    if (h.kind === 'soulnotes') { // t3 0x81: each note one column on, a row closer to the target
+      if (s.tick < h.next) return true;
+      if (h.x > 5) return false;
+      if (h.y !== h.ty) h.y += h.ty > h.y ? 1 : -1;
+      const e = at(s, h.x, h.y);
+      s.effects.push({ kind: 'hit', x: h.x, y: h.y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 });
+      if (e && e.owner !== 'player') { hitEnemy(s, e, h.damage, { element: h.element, chip: true, paralyze: h.paralyze }); return false; }
+      h.x++; h.next = s.tick + h.every; return true;
     }
     if (h.kind === 'soulshot') { // t3 0x12: a panel a frame down the row; on an enemy, its region (the panel and the one behind)
       if (s.tick < h.at) return true;

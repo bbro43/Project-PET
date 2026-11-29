@@ -157,6 +157,13 @@ function armParts(p, tf = 0) {
       : ({ ...a, dx: a.dx || 0, dz: a.dz || 0, t: p.animT - (a.from || 0), pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : 0 }));
 }
 
+// A BN5 Soul's arms (0x80EBABE / 0x80EC038): the buster arm's animation is the Soul (BN5 sprite 0x0C/0x03), Proto / Colonel /
+// Shadow hold their own blades (0x0C/0x00 animations 0xD / 0xE / 0xF); other chips keep MegaMan's arms.
+const SOUL_BLADE = { ProtoSoul: 'proto', ColonelSoul: 'colonel', ShadowSoul: 'shadow' };
+function soulArms(p, soul) {
+  return armParts(p, 0).map(a => a.key === 'busterarm' ? { ...a, key: 'bn5busterarm', seq: 'f' + soul.tf, pal: 0 }
+    : a.key === 'swordarm' ? { ...a, key: 'bn5swordarm', seq: SOUL_BLADE[soul.name] || 'arm' } : a);
+}
 export function render(g, s, bank) {
   g.imageSmoothingEnabled = false;
   const shake = s.effects.find(f => f.kind === 'shake' && f.t < (f.life || 20));
@@ -578,7 +585,8 @@ export function render(g, s, bank) {
       if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {});
       sprite(g, bank, look.key, an, at, ax, ay, placeholderNavi, look.pal);
       if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {});
-      if (!look.soul) for (const a of armParts(p, s.form?.tf ?? 0)) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx, ay - a.dz, () => {}, a.pal || 0);
+      const parts = !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : []; // BN4 Soul sprites hold their own weapons
+      for (const a of parts) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx, ay - a.dz, () => {}, a.pal || 0);
       const mood = emotionOf(s); // Angry: red tint (colour shader 0xF, sub_80143E4); Full Synchro: flashing (sub_8016CA4); app-drawn tints
       if (mood === 'angry' || (mood === 'synchro' && (s.tick >> 2) & 1)) {
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = mood === 'angry' ? 0.35 : 0.45;

@@ -1052,7 +1052,22 @@ export const SOULS = v([
 //     one-panel regions every 8 frames (byte_80C82FC): that panel and the next two, then the next two, then the last; 15 + 5n.
 //   NapalmSoul B 0x19 → 0x44 (0x80EEDB8): 3 shots 11 frames apart (t3 0x12 records 0x11 / 0x12: down the row a panel a
 //     frame, region 2 — the panel hit and the one behind), fire, 5 + 5n each.
-//   Magnet, Meddy, Number, Knight and Toad's charge shots are not simulated yet (families 0x42, 0x3E, 0x3A, 0x40, 0x50).
+//   MagnetSoul B 0x15 → 0x42 (0x80EEBBC): animation 0x10; 6 frames, then an elec field (t3 0x75) on the panel ahead that moves
+//     with him for 0x1E frames, status 0x10 (paralysis 90), 30 + 10n, and every frame a no-damage region 0x1E05FF08 (type
+//     0x1E — the gust type — along the row ahead) for 0x1E frames; 11 more frames. The app pulls the row's enemies toward
+//     him once (the gust's direction is not read from the code yet).
+//   MeddySoul B 0xE → 0x3E (0x80EEA74): throw animation 6; at 9 a capsule (t3 0xC) to 3 ahead, 0x28 frames in the air; an
+//     enemy on that panel is hit as it lands (region 1); on an empty standing panel it sits 20 frames, then bursts in
+//     region 4 (that column). 30 + 10n.
+//   NumberSoul B 7 → 0x3A (0x80EE798): throw animation 6; at 9 a die (t3 5) to 3 ahead (about 48 frames in the air from 24 px
+//     up at 4 px a frame, −0x3000 a frame), its number from byte_80EE820 by random (1, 2, 2, 3, 3, 3, 4 ×4, 5 ×3, 6 ×3); it
+//     bounces (about 32 frames), shows the number 60 frames, then bursts in region 0xF (3×3) for the number × (5 + 5n).
+//   KnightSoul B 0x11 → 0x40 (0x80EEB14): animation 0x10; at 4 a ball (t3 0x17) circles him once, 30 px out, 12 / 256 of a
+//     turn a frame, starting behind him (sine tables 0x8005CD0 / 0x8005D50), hitting once per new panel; 30 + 10n.
+//   ToadSoul B 0x2D → 0x50 (0x80EF5BC): animation 0x10 with arm 0x31; notes (t3 0x81) down the row from the panel ahead,
+//     a new one 6 frames after each, a row closer to the nearest enemy each step (0x80BC92C), each lasting 10 frames,
+//     status 0x10 (paralysis 90); a note that hits stops the chain. 20 + 10n.
+const KNIGHT_PATH = [[-1,0],[-1,0],[-1,1],[0,1],[0,1],[0,1],[0,1],[0,1],[1,1],[1,1],[1,0],[1,0],[1,0],[1,-1],[0,-1],[0,-1],[0,-1],[0,-1],[0,-1],[-1,-1],[-1,0],[-1,0]]; // the ball's panel offset each frame (dx, dy)
 const SOUL_SHOTS = {
   ProtoSoul: { b: 3, family: 0x13, base: 80, step: 10, secondary: 'sword', def: 'WideSwrd' },
   ShadowSoul: { b: 0x17, family: 0x13, base: 50, step: 10, secondary: 'sword', def: 'LongSwrd' },
@@ -1060,10 +1075,16 @@ const SOUL_SHOTS = {
   ColonelSoul: { b: 0x14, family: 0x43, base: 40, step: 10, secondary: 'sword', def: { kind: 'soultarget', target: 'row', at: 0x15 - 9, region: 0x1F, anim: 'slash', lock: 0x16 + 6 } },
   SearchSoul: { b: 8, family: 0x3B, base: 10, step: 2, def: { kind: 'soultarget', target: 'nearest', at: 5, region: 1, hits: 5, gap: 6, anim: 's11', lock: 5 + 30 + 6 } },
   GyroSoul: { b: 9, family: 0x3C, base: 15, step: 5, def: { kind: 'soultornado', at: 6, gap: 8, steps: [[0, 1, 2], [1, 2], [2]], anim: 's10', lock: 0x1F + 6 } },
+  MagnetSoul: { b: 0x15, family: 0x42, base: 30, step: 10, element: 'elec', def: { kind: 'soulmagnet', at: 6, life: 0x1E, anim: 's10', lock: 6 + 31 + 11 } },
+  MeddySoul: { b: 0xE, family: 0x3E, base: 30, step: 10, def: { kind: 'soulcapsule', at: 9, flight: 0x28, sit: 21, anim: 'throw', lock: 0x16 + 6 } },
+  NumberSoul: { b: 7, family: 0x3A, base: 5, step: 5, def: { kind: 'souldice', at: 9, flight: 48, bounce: 32, show: 61, faces: [1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6, 6], anim: 'throw', lock: 0x16 + 31 } },
+  KnightSoul: { b: 0x11, family: 0x40, base: 30, step: 10, def: { kind: 'soulball', at: 4, path: KNIGHT_PATH, anim: 's10', anims: [[15 + 16, 's11']], lock: 15 + 16 + 16 } },
+  ToadSoul: { b: 0x2D, family: 0x50, base: 20, step: 10, def: { kind: 'soulnotes', at: 1, every: 6, life: 10, anim: 's10', lock: 16 + 6 } },
   NapalmSoul: { b: 0x19, family: 0x44, base: 5, step: 5, element: 'fire', def: { kind: 'soulshots', at: 2, shots: 3, gap: 11, region: 2, anim: 's10', anims: [[2, 's11'], [2 + 33, 's10']], lock: 2 + 33 + 11 } },
 };
 export const SOUL_CHARGE_TIMES = v({ 3: [80, 75, 70, 65, 60], 0x17: [70, 65, 60, 55, 50], 0x1A: [160, 150, 140, 130, 120], 0x14: [70, 65, 60, 55, 50],
-  8: [110, 105, 100, 95, 90], 9: [80, 65, 60, 55, 50], 0x19: [70, 65, 60, 55, 50] }, 'rom-verified', '0x801CA6C by B power attack, Charge levels 1–5');
+  8: [110, 105, 100, 95, 90], 9: [80, 65, 60, 55, 50], 0x19: [70, 65, 60, 55, 50], 0x15: [90, 85, 80, 75, 70], 0xE: [70, 65, 60, 55, 50],
+  7: [130, 125, 120, 115, 110], 0x11: [100, 95, 90, 85, 60], 0x2D: [140, 135, 130, 125, 120] }, 'rom-verified', '0x801CA6C by B power attack, Charge levels 1–5');
 // A Soul as a form: its element, and the charge shots simulated so far.
 for (const S of SOULS.value) {
   const sh = SOUL_SHOTS[S.name];

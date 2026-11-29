@@ -809,3 +809,19 @@ test('BN5 Soul charge shots: Proto WideSwrd 80+10n, Shadow LongSwrd 50+10n, Colo
   assert.equal(run('NapalmSoul', e => { e.x = 5; e.y = 1; }), 3 * 10);
   assert.equal(run('TomahawkSoul', e => { e.x = 3; e.y = 0; }), 80);
 });
+
+test('BN5 Soul charge shots, part 2: Magnet, Meddy, Number, Knight, Toad', () => {
+  const run = (cross, place, frames = 260) => {
+    const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; s.player.x = 1; s.player.y = 1; place(e, s); s.player.invuln = 1e9;
+    s.player.charge = 999; s.player.holdT = 999; s.player.prevA = true; step(s, { a: false });
+    for (let i = 0; i < frames; i++) step(s, {});
+    return 1000 - e.hp;
+  };
+  assert.equal(run('MeddySoul', e => { e.x = 4; e.y = 1; }), 40);                 // the capsule lands on it
+  assert.equal(run('MeddySoul', (e, s) => { e.x = 4; e.y = 0; }), 40);            // lands beside it, bursts down the column
+  assert.equal(run('KnightSoul', (e, s) => { s.player.x = 2; e.x = 3; e.y = 1; }), 40);
+  assert.ok(run('ToadSoul', e => { e.x = 4; e.y = 2; }) === 30);
+  const n = run('NumberSoul', e => { e.x = 4; e.y = 0; }); assert.ok(n % 10 === 0 && n >= 10 && n <= 60);
+  assert.equal(run('MagnetSoul', (e, s) => { s.player.x = 2; e.x = 5; e.y = 1; }), 40);  // pulled to the front column, shocked
+});
