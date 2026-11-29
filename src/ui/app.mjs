@@ -43,8 +43,36 @@ for (const id of ['navi', 'mode', 'family', 'variant', 'count', 'cpu-navi', 'cpu
 function syncMenu() {
   $('#formation-wrap').hidden = $('#mode').value !== 'virus';
   $('#navi-wrap').hidden = $('#mode').value !== 'navi';
+  document.querySelectorAll('.pet-mode').forEach(b => b.classList.toggle('on', b.dataset.mode === $('#mode').value));
 }
 syncMenu();
+for (const b of document.querySelectorAll('.pet-mode')) b.addEventListener('click', () => { $('#mode').value = b.dataset.mode; $('#mode').dispatchEvent(new Event('change')); });
+
+// ---------- PET menu: the right-hand side shows the Navi (home), the modes or the settings ----------
+const SAY = {
+  folder: 'Build and equip your chip folders.', library: 'Every chip in the data: Standard, Mega and Giga.',
+  navicust: 'Install programs, and pick a Cross or a Soul.', status: "Check your Navi's HP, buster and programs.",
+  mode: 'Choose a battle mode and its options.', com: 'COM is saved for VS mode. Coming later!', settings: 'ROMs, controls and app options.',
+};
+const WELCOME = 'Welcome to Project PET! Select a function.';
+const say = t => { $('#navigator-text').textContent = t; };
+let side = 'home';
+function showSide(name) {
+  side = side === name ? 'home' : name;
+  for (const v of ['home', 'mode', 'settings']) $('#side-' + v).hidden = v !== side;
+  $('#mode-btn').classList.toggle('on', side === 'mode'); $('#settings-btn').classList.toggle('on', side === 'settings');
+  $('#exit-btn').hidden = side === 'home';
+  if (side === 'home') { say(WELCOME); showForm(); }
+}
+for (const b of document.querySelectorAll('.pet-item')) {
+  const t = SAY[b.dataset.say];
+  for (const ev of ['pointerenter', 'focus']) b.addEventListener(ev, () => { if (side === 'home') say(t); });
+  b.addEventListener('pointerleave', () => { if (side === 'home') say(WELCOME); });
+}
+$('#mode-btn').addEventListener('click', () => showSide('mode'));
+$('#settings-btn').addEventListener('click', () => showSide('settings'));
+$('#exit-btn').addEventListener('click', () => showSide('home'));
+$('#com-btn').addEventListener('click', () => { if (side !== 'home') showSide('home'); say(SAY.com); });
 
 // ---------- ROMs and sprites ----------
 let registry, bank = null;
@@ -93,6 +121,44 @@ function showForm() {
   const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null;
   preview($('#navi-preview').getContext('2d'), bank, $('#navi').value, f);
   $('#navi-form').textContent = st.formError ? 'Form: ERROR (this program cannot be executed)' : `Form: ${f ? f.name.replace(/(Cross|Beast|Soul)$/, ' $1') : 'Normal'}`;
+  const hp = 100 + (st.hpPlus || 0); $('#pet-hp').textContent = `${hp}/ ${hp}`;
+  drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
+  drawFace($('#navi-face').getContext('2d'), $('#navi-preview'));
+}
+// The navigator's face: the head of the Navi's model, found from its opaque pixels, enlarged with Scale2x twice (4×).
+function scale2x(src, w, h) {
+  const out = new Uint32Array(w * h * 4), at = (x, y) => src[Math.min(h - 1, Math.max(0, y)) * w + Math.min(w - 1, Math.max(0, x))];
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const P = at(x, y), A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1);
+    const o = (2 * y) * 2 * w + 2 * x;
+    out[o] = C === A && C !== D && A !== B ? A : P; out[o + 1] = A === B && A !== C && B !== D ? B : P;
+    out[o + 2 * w] = D === C && D !== B && C !== A ? C : P; out[o + 2 * w + 1] = B === D && B !== A && D !== C ? D : P;
+  }
+  return out;
+}
+function drawModel(g, src) { // the model box: the Navi's opaque area, enlarged by the largest whole number that fits
+  const W = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, W, H).data;
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = y; }
+  const C = g.canvas; g.clearRect(0, 0, C.width, C.height); g.imageSmoothingEnabled = false;
+  if (x1 < 0) return;
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.max(1, Math.floor(Math.min((C.width - 8) / w, (C.height - 8) / h)));
+  g.drawImage(src, x0, y0, w, h, Math.round((C.width - w * k) / 2), Math.round((C.height - h * k) / 2), w * k, h * k);
+}
+function drawFace(g, model) {
+  const W = model.width, H = model.height, px = new Uint32Array(model.getContext('2d').getImageData(0, 0, W, H).data.buffer);
+  g.clearRect(0, 0, 72, 72);
+  let top = H, bot = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (px[y * W + x] >>> 24) { top = Math.min(top, y); bot = y; }
+  if (bot < 0) return;
+  const S = 18, band = Math.min(H, top + 10); // the head: the centre of the top 10 rows of the body
+  let sx = 0, n = 0;
+  for (let y = top; y < band; y++) for (let x = 0; x < W; x++) if (px[y * W + x] >>> 24) { sx += x; n++; }
+  const cx = Math.round(sx / n), x0 = Math.max(0, Math.min(W - S, cx - S / 2)), y0 = Math.max(0, Math.min(H - S, top - 2));
+  const crop = new Uint32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) crop[y * S + x] = px[(y0 + y) * W + x0 + x];
+  const big = scale2x(scale2x(crop, S, S), 2 * S, 2 * S), img = new ImageData(new Uint8ClampedArray(big.buffer), 4 * S, 4 * S);
+  g.putImageData(img, 0, 0);
 }
 
 $('#sprite-source').addEventListener('change', () => { prefs.source = $('#sprite-source').value; savePrefs(); loadBank(); });
@@ -155,6 +221,7 @@ let folderOpen = false, screenUI = null;
 const regularThatFits = f => { const i = equippedRegular(f), c = equippedFolder(f)[i]; return i != null && c && (CHIP_DATA[c[0]]?.mb ?? 99) <= naviStats(navi).reg ? i : null; };
 const folderUI = createFolderUI({ getBank: () => bank, folders, onExit: () => quit(), limits: () => naviStats(navi) });
 const naviUI = createNaviCustUI({ getBank: () => bank, navi, onExit: () => quit() });
+const libraryUI = createFolderUI({ getBank: () => bank, folders, onExit: () => quit(), library: true });
 const statusUI = createStatusUI({ getBank: () => bank, navi, stats: () => naviStats(navi), onExit: () => quit() });
 const menuButtons = on => document.querySelectorAll('.menu-only').forEach(b => { b.hidden = !on; });
 function openScreen(ui) {
@@ -179,6 +246,7 @@ function folderFrame() {
 }
 $('#folder-btn').addEventListener('click', openFolder);
 $('#navicust-btn').addEventListener('click', () => openScreen(naviUI));
+$('#library-btn').addEventListener('click', () => { libraryUI.open?.(); openScreen(libraryUI); });
 $('#status-btn').addEventListener('click', () => openScreen(statusUI));
 $('#screen').addEventListener('click', ev => {
   if (!folderOpen) return;

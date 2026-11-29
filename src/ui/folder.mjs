@@ -88,12 +88,18 @@ export function folderRule(chips, chip, skip = -1, caps = { mega: MEGA_CAP, giga
 
 const ROWS = 7, ROW_H = 16;
 
-export function createFolderUI({ getBank, folders, onExit, limits = () => null }) {
+// The Library: every standard, Mega and Giga chip once (all of them seen, as the owner asked), in chip order. Shown with the
+// FOLDER EDIT Pack page until the game's own LIBRARY screen is decoded.
+export const LIBRARY = sortChips(CHIPS.filter(c => c.name && ['standard', 'mega', 'giga'].includes(c.class) && c.codes.length && c.library)
+  .map(c => [c.name, c.codes[0]]), 7);
+
+export function createFolderUI({ getBank, folders, onExit, limits = () => null, library = false }) {
   const regMem = () => limits()?.reg ?? REG_MEMORY; // RegUP parts raise it
-  let view = 'folders', slot = folders.equipped, page = 0, msg = null, msgT = 0;
+  let view = library ? 'edit' : 'folders', slot = folders.equipped, page = library ? 1 : 0, msg = null, msgT = 0;
   const pos = [{ top: 0, cur: 0 }, { top: 0, cur: 0 }]; // folder page, pack page
   let held = null; // { side, index }
-  let sortOpen = false, sortCur = 0, pack = PACK.slice();
+  let sortOpen = false, sortCur = 0, pack = (library ? LIBRARY : PACK).slice();
+  function open() { if (!library) return; view = 'edit'; page = 1; pack = LIBRARY.slice(); sorted[1].mode = -1; pos[1].top = pos[1].cur = 0; sortOpen = false; }
   let choice = null, tagPending = null; // Select: the Regular / Tag choice (the game's script 0xA)
   const sorted = [{ mode: -1, desc: false }, { mode: -1, desc: false }]; // last sort per side (S2001c04 in the game)
   const chips = () => folders.folders[slot]?.chips || [];
@@ -143,6 +149,8 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null }
       else if (k === 'b') sortOpen = false;
       return;
     }
+    if (library && !['up', 'down', 'l', 'r', 'b'].includes(k)) return; // read-only: browse and leave
+    if (library && k === 'b') { onExit(); return; }
     const P = pos[page], n = list(page).length;
     if (k === 'up') { P.cur = Math.max(0, P.cur - 1); if (P.cur < P.top) P.top = P.cur; }
     else if (k === 'down') { P.cur = Math.min(n - 1, P.cur + 1); if (P.cur >= P.top + ROWS) P.top = P.cur - ROWS + 1; }
@@ -177,6 +185,11 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null }
     if (sortOpen) { // a tap on an option sorts by it; anywhere else closes the menu
       const mx = page === 0 ? 16 : 168, k = (y - 32) / 16 | 0;
       if (x >= mx && x < mx + 64 && y >= 32 && k < SORTS.length) { sortCur = k; applySort(page, k); } else sortOpen = false;
+      return;
+    }
+    if (library) {
+      if (y >= 32 && y < 32 + ROWS * ROW_H && x >= 8 && x < 136) { const i = pos[1].top + ((y - 32) / ROW_H | 0); if (i < pack.length) pos[1].cur = i; }
+      else if (y < 16) onExit();
       return;
     }
     if (view === 'folders') {
@@ -287,7 +300,8 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null }
       g.drawImage(M.folderEdit, 0, 0);
       g.drawImage(M.folderPanel, page * 240, 0, 240, 136, 0, 16, 240, 136);
       const lx = page === 0 ? 104 : 8, L = list(page), P = pos[page];
-      text(g, null, page === 0 ? folders.folders[slot].name : 'Pack', 104, 16);
+      text(g, null, library ? '' : page === 0 ? folders.folders[slot].name : 'Pack', 104, 16);
+      if (library) text(g, '#a8f0f0', `LIBRARY ${P.cur + 1}/${L.length}`, 8, 16);
       if (M.countBox) g.drawImage(M.countBox.image, 212 - M.countBox.originX, 12 - M.countBox.originY);
       if (page === 0) text(g, '#a8f0f0', `${chips().length}/${FOLDER_SIZE}`, 191, 3);
       for (let r = 0; r < ROWS; r++) {
@@ -302,7 +316,7 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null }
         g.drawImage(M.tagFrame.image, 165 - M.tagFrame.originX, 40 + 16 * (t - P.top) - M.tagFrame.originY);
       if (page === 0) regMemory(g, 194, 22);
       cursor(g, page === 0 ? 90 : 0, 32 + (P.cur - P.top) * ROW_H);
-      if (M.pageArrow) { // page arrows (sub_8134594 at x 231 on the folder page; sub_81345B0, flipped, at 243 − 240 on the Pack)
+      if (M.pageArrow && !library) { // page arrows (sub_8134594 at x 231 on the folder page; sub_81345B0, flipped, at 243 − 240 on the Pack)
         const a = M.pageArrow[frame3()];
         if (page === 0) g.drawImage(a, 231, 22);
         else { g.save(); g.translate(3 + 8, 22); g.scale(-1, 1); g.drawImage(a, 0, 0); g.restore(); }
@@ -329,5 +343,5 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null }
     }
     g.restore();
   }
-  return { input, tap, draw, get view() { return view; } };
+  return { input, tap, draw, open, get view() { return view; } };
 }
