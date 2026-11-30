@@ -6,8 +6,8 @@ import { NAVI_AI, GRAB } from '../../data/rules.mjs';
 const GRAB_RETURN = GRAB.returnTicks.value;
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan'];
-export const BN5_SPRITE = { BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan', 'CloudMan'];
+export const BN5_SPRITE = { CloudMan: 'cloudman', BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1145,4 +1145,123 @@ function blizzardman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { BlizzardMan: blizzardman, ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
+// ======================= CloudMan =======================
+// AI table 0x80FEE9C: 7 move, 8 thunder (4 thunderclouds by MegaMan), 9 cloud cover. Clouds on his side fire paralysing shots.
+function cloudman(e, api) {
+  const P = NAVI_AI.CloudMan, s = api.s, p = s.player, v = e.variant, m = e.mem, C = P.clouds.value;
+  const dmg = k => pv(P.damage.value[k], v);
+  const done = () => go(e, 'decide', 'idle');
+  const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
+  const busy = () => e.state === 'thunder' || e.state === 'cover';
+  if (!m.init) { m.init = true; m.a = m.b = 0; m.clouds = []; m.dir = [-1, -1, 1][e.y]; /* 0x80FF00C by row */ m.cool = pv(C.every, v); for (let i = 0; i < pv(C.count, v); i++) cloud(); }
+  // the cloud manager t3 0x5F
+  m.clouds = m.clouds.filter(c => c.hp > 0 && s.enemies.includes(c));
+  for (const r of m.respawn || []) if (--r.t <= 0) cloud(); m.respawn = (m.respawn || []).filter(r => r.t > 0);
+  if (!(p.paralyzed > 0) && !busy() && --m.cool <= 0) {
+    const c = m.clouds.filter(c => c.y === p.y && c.state === 'idle').sort((a, b) => a.x - b.x)[0];
+    if (c) { c.state = 'fire'; c.t = 0; m.cool = pv(C.every, v); }
+  }
+  switch (e.state) {
+    case 'idle': case 'decide': return decide();
+    case 'vanish': if (e.stateT >= P.move.value.vanish) { if (e.dest) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; } go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < P.move.value.appear) return; setAnim(e, 'idle'); return go(e, e.after, null);
+    case 'drift': { // attack 7 0x80FF0D0: up / down his column at 0.42–0.56 px a frame, turning at the edges (not in the middle row)
+      const sp = pv(P.move.value.speed, v) / 24;
+      if (e.stateT === 0) {
+        if (e.y !== 1) m.dir = -m.dir;
+        let ny = e.y + m.dir; if (!standable(s, e.x, ny) || api.at(e.x, ny) || ny < 0 || ny > 2) { m.dir = -m.dir; ny = e.y + m.dir; }
+        if (ny < 0 || ny > 2 || !standable(s, e.x, ny) || api.at(e.x, ny)) return done();
+        m.fy = e.y; m.ny = ny;
+      }
+      if (m.ny === undefined) return done();
+      m.fy += m.dir * sp; e.drawY = m.fy;
+      if (Math.abs(m.fy - m.ny) < sp || (m.dir > 0 ? m.fy > m.ny : m.fy < m.ny)) { e.y = m.ny; e.drawY = e.y; m.ny = undefined; e.afterWait = P.move.value.wait + (dazed(e) ? P.move.value.dazed : 0); go(e, 'move', null); }
+      return;
+    }
+    case 'move': if (e.stateT >= (e.afterWait ?? 1)) done(); return;
+    case 'thunder': {
+      const T = P.thunder.value, t = e.stateT - T.windup;
+      if (e.stateT === 0) { setAnim(e, 'raise'); counter(e, 0x10); m.mode = 0; }
+      if (t < 0) return;
+      if (t === 0) setAnim(e, 'cast');
+      const gap = pv(T.gap, v), k = t / gap;
+      if (Number.isInteger(k) && k < T.strikes) thundercloud();
+      if (t >= (T.strikes - 1) * gap + pv(T.form, v) + T.flash + T.strike + T.fade) { setAnim(e, 'idle'); done(); }
+      return;
+    }
+    case 'cover': {
+      const V = P.cover.value, t = e.stateT, ride = pv(V.ride, v);
+      if (t === 0) { setAnim(e, 'cast'); m.home = [e.x, e.y]; }
+      if (t === V.start) { e.airborne = true; e.hidden = true; }
+      if (t === V.start + V.hide) coverClouds();
+      if (t > V.start + V.hide && t < V.start + V.hide + ride) { // he rides the cloud in MegaMan's row
+        const c = (m.cover || []).find(c => c.y === p.y) || (m.cover || [])[0];
+        if (c) { e.x = c.x; e.y = c.y; e.drawX = c.drawX; e.drawY = c.y; }
+      }
+      if (t === V.start + V.hide + ride) { for (const c of m.cover || []) c.hp = 0; m.cover = []; [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; e.airborne = false; e.hidden = false; setAnim(e, 'idle'); }
+      if (t === V.start + V.hide + ride + pv(V.back, v)) setAnim(e, 'cast');
+      if (t >= V.start + V.hide + ride + pv(V.back, v) + V.start) { setAnim(e, 'idle'); done(); }
+      return;
+    }
+  }
+  function cloud() { // t3 0x37 on his columns, a row each first
+    const rows = [0, 1, 2].filter(y => !m.clouds.some(c => c.y === y));
+    const opts = []; for (const x of C.cols) for (let y = 0; y < 3; y++) if (!api.at(x, y) && standable(s, x, y) && api.side(x, y) === 'e' && (!rows.length || rows.includes(y))) opts.push([x, y]);
+    const at = pick(opts, api); if (!at) return;
+    const c = body(api, e, { sprite: 'cloudman', anim: 'cloud', hp: C.hp, x: at[0], y: at[1], drawX: at[0], drawY: at[1], z: 16, t: 0, stepFn(h) {
+      if (h.state === 'fire') {
+        if (h.t === 0) h.anim = 'cloudfire';
+        if (h.t === C.windup) { h.anim = 'cloud'; shot(h.x, h.y); }
+        if (h.t >= C.windup + C.after) h.state = 'idle';
+        h.t++;
+      }
+      return true; } });
+    c.onGone = () => {}; m.clouds.push(c);
+    const watch = c; obj(api, e, { step() { if (watch.hp <= 0 || !s.enemies.includes(watch)) { (m.respawn ||= []).push({ t: C.respawn }); return false; } return e.hp > 0; } });
+  }
+  function shot(x, y) { // t3 0xB: 3–4.5 px a frame, 8 panels, paralysis
+    const S = C.shot, sp = pv(S.speed, v) / PANEL, d = dmg('cloud');
+    obj(api, e, { fx: x - C.from / PANEL, n: 0, cell: x, step(h) {
+      h.fx -= sp; const cx = Math.round(h.fx);
+      if (cx !== h.cell) { h.cell = cx; if (++h.n > S.reach) return false; }
+      h.draw = { key: 'bn5cloudshot', seq: 'shot', x: h.fx, y, z: 16, flip: true };
+      if (cx === p.x && y === p.y) { api.hitPlayerCells([[cx, y]], d, { status: S.status }); return false; }
+      return h.fx > -0.6; } });
+  }
+  function thundercloud() { // t3 0x3D beside MegaMan, above / below and left / right in turn
+    const T = P.thunder.value, d = dmg('thunder');
+    const ok = ([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'p' && standable(s, x, y) && !(p.x === x && p.y === y);
+    const vert = [[p.x, p.y - 1], [p.x, p.y + 1]].filter(ok), hor = [[p.x - 1, p.y], [p.x + 1, p.y]].filter(ok);
+    let list = dazed(e) ? [] : m.mode === 1 ? vert : m.mode === 2 ? hor : [...vert, ...hor];
+    if (!list.length && !dazed(e) && m.mode) list = m.mode === 1 ? hor : vert;
+    let at = pick(list, api);
+    if (at && !dazed(e)) m.mode = vert.some(([x, y]) => x === at[0] && y === at[1]) ? 2 : 1;
+    if (!at) { const all = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (ok([x, y])) all.push([x, y]); at = pick(all, api); m.mode = 0; }
+    if (!at) return;
+    const [x, y] = at, form = pv(T.form, v), cells = [[x, y], [x, y - 1], [x, y + 1], [x - 1, y], [x + 1, y]].filter(([cx, cy]) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2);
+    obj(api, e, { hit: false, step(h) {
+      const t = h.t, seq = t < form ? 'tform' : t < form + T.flash ? 'tflash' : t < form + T.flash + T.strike ? 'tstrike' : 'tfade';
+      h.draw = { key: 'cloudman', seq, x, y, z: 0, flip: true };
+      h.lit = t >= form && t < form + T.flash ? cells : null;
+      if (t >= form + T.flash && t < form + T.flash + T.strike && !h.hit && cells.some(([cx, cy]) => p.x === cx && p.y === cy)) { h.hit = true; api.hitPlayerCells(cells, d); }
+      return t < form + T.flash + T.strike + T.fade; } });
+  }
+  function coverClouds() { // t3 0x40: drifting clouds (simplified paths)
+    const V = P.cover.value, d = dmg('cover'), n = pv(V.count, v); m.cover = [];
+    const spots = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (standable(s, x, y) && !api.at(x, y) && !(p.x === x && p.y === y)) spots.push([x, y]);
+    for (let i = spots.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    for (const [x, y] of spots.slice(0, n)) m.cover.push(body(api, e, { sprite: 'cloudman', anim: 'cover', hp: 9999, noHp: true, x, y, drawX: x, drawY: y, t: 0, stepFn(h) {
+      h.t++; if (h.t % V.step === 0) { const nb = [[h.x + 1, h.y], [h.x - 1, h.y], [h.x, h.y + 1], [h.x, h.y - 1]].filter(([cx, cy]) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2 && standable(s, cx, cy) && !api.at(cx, cy)); const to = pick(nb, api); if (to) { [h.x, h.y] = to; h.drawX = h.x; h.drawY = h.y; h.done = false; } }
+      if (!h.done && p.x === h.x && p.y === h.y) { h.done = true; api.hitPlayerCells([[h.x, h.y]], d); }
+      return true; } }));
+  }
+  function decide() {
+    if (m.b >= 2 || m.a >= 3 || (p.paralyzed > 0 && rnd(api, 16) < pv([6, 8, 10, 12], v))) {
+      m.a = 0; if (m.b < 2) { m.b++; return go(e, 'thunder', null); }
+      m.b = 0; return go(e, 'cover', null);
+    }
+    m.a++; return go(e, 'drift', 'idle');
+  }
+}
+
+export const BN5_BEHAVIOUR = { CloudMan: cloudman, BlizzardMan: blizzardman, ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };

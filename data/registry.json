@@ -17137,6 +17137,104 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "cloudman": {
+   "label": "CloudMan (BN5 sprite 8/15; animations set by the AI 0x80FEEC4…; his clouds are animations 6 / 7 / 0xA–0xE)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2C6A40",
+     "compression": "lz77",
+     "bytes": 50444,
+     "sha256": "539646323213afe7432083d0665a3068bb65bf9e8a0a72c3f08e95c2843aa7a0",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2C6A40",
+     "compression": "lz77",
+     "bytes": 50444,
+     "sha256": "539646323213afe7432083d0665a3068bb65bf9e8a0a72c3f08e95c2843aa7a0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "raise": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "cloud": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "cloudfire": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "tflash": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "tstrike": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "tfade": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "cover": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "tform": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5cloudshot": {
+   "label": "CloudMan's clouds' shot (BN5 sprite 0x10/0x11, t3 0xB record 2–5)",
+   "sources": {
+    "bn5tp": {
+     "offset": "34742C",
+     "compression": "none",
+     "bytes": 2592,
+     "sha256": "bac451fad269bfb5d1e5cc2b25068763ed8ec5af0e15563a4443cac0b4d455a3",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "34742C",
+     "compression": "none",
+     "bytes": 2592,
+     "sha256": "bac451fad269bfb5d1e5cc2b25068763ed8ec5af0e15563a4443cac0b4d455a3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "shot": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

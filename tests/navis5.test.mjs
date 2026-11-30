@@ -168,3 +168,10 @@ test('BlizzardMan: snowball kicks, breath that ices panels from V2, the roll', (
   for (let i = 0; i < 25; i++) step(t, {});
   assert.equal(t.panels[1][2].type, 'ice');
 });
+
+test('CloudMan: side clouds that fire, thunderclouds beside MegaMan, cloud cover', () => {
+  const { states } = run('CloudMan', 3, 12000, 11, s => { s.player.invuln = 0; s.player.hp = 900; });
+  for (const st of ['thunder', 'cover']) assert.ok(states.has(st), st);
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('CloudMan', 0), seed: 3 }); t.phase = 'battle';
+  step(t, {}); assert.equal(t.enemies.filter(o => o.sprite === 'cloudman' && o.kind === 'coil').length, 4);
+});
