@@ -63,7 +63,7 @@ button.held { background: #3b5f99; }
 #queue { min-height: 1.4em; font-size: .85rem; }
 /* PET menu (app-drawn, after the owner's mock-up, 29 Nov 2026) */
 html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(--page, #8fd8a0); }
-.pet { --rim: #f0a818; --rim-d: #b86c08; --bg: #0e3448; --bg2: #0a2636; --cy: #22c4c8; --cy-hi: #a8fff4; --yel: #f8e040; --box: #38c048; --page: #8fd8a0; max-width: 760px; margin: 0 auto; padding: .5rem .4rem; min-height: 100dvh; display: flex; flex-direction: column; }
+.pet { --rim: #f0a818; --rim-d: #b86c08; --bg: #0e3448; --bg2: #0a2636; --cy: #22c4c8; --cy-hi: #a8fff4; --yel: #f8e040; --box: #38c048; --page: #8fd8a0; max-width: 760px; margin: 0 auto; padding: calc(.5rem + env(safe-area-inset-top, 0px)) calc(.4rem + env(safe-area-inset-right, 0px)) calc(.5rem + env(safe-area-inset-bottom, 0px)) calc(.4rem + env(safe-area-inset-left, 0px)); min-height: 100dvh; /* stays clear of the phone's status and navigation bars (the page is edge-to-edge: viewport-fit=cover) */ display: flex; flex-direction: column; }
 .pet-head { display: flex; align-items: center; gap: .6rem; width: max-content; background: var(--bg2); border: 4px solid var(--rim); border-bottom: 0; border-radius: 14px 30px 0 0; padding: .35rem 1.6rem .35rem .6rem; margin-left: .6rem; }
 .pet-gem { width: 38px; height: 38px; border-radius: 50%; image-rendering: pixelated; background: var(--bg2); border: 4px solid var(--rim); box-shadow: 0 0 0 2px var(--rim-d); }
 .pet-name { font: 900 1.7rem/1 system-ui, sans-serif; letter-spacing: .35em; color: var(--yel); -webkit-text-stroke: 1.5px #7a4a00; }
