@@ -302,11 +302,12 @@ const BG_NAMES = {
   bn5: { 0: 'Green digits', 1: 'Drills', 2: 'Soccer balls', 3: 'Bunnies', 4: 'Gold crosses', 5: 'Goldfish', 6: 'Yellow rings', 7: 'Sky rings', 8: 'Blue diamonds', 9: 'Red diamonds',
     10: 'Binary', 11: 'Green grid', 12: 'Blue diamonds II', 13: 'Red diamonds II', 14: 'Binary II', 15: 'Crimson diamonds', 16: 'Ship wheels', 17: 'Violet waves', 18: 'Crimson diamonds II',
     19: 'Cream dragons', 20: 'Crimson diamonds III', 21: 'Red blooms', 22: 'Purple stars', 23: 'Confetti', 24: 'Static (brown)', 25: 'Static (blue)', 26: 'Static (brown) II', 27: 'Ghosts', 28: 'Static (blue) II' },
+  bn5d: { 12: 'Dark diamonds', 13: 'Dark diamonds II', 14: 'Dark binary', 18: 'Dark diamonds III', 26: 'Dark static' },
   bn4: { 0: 'Purple dots', 1: 'Balloons and fireworks', 2: 'Indigo', 3: 'Green blocks', 4: 'Blue emblems', 5: 'Navy emblems', 6: 'Cyan emblems', 7: 'Green emblems', 8: 'Static',
     9: 'Green blocks II', 10: 'Planets', 11: 'Teddy bears', 12: 'Shogi pieces', 13: 'Rubber ducks', 14: 'Cream emblems', 15: 'Rockets', 16: 'Circuit ships', 17: 'Dark clouds', 18: 'Bricks',
     19: 'Olive emblems', 20: 'Orange emblems', 21: 'Slate emblems', 22: 'Satellites', 23: 'Aurora', 24: 'Stadium (green)', 25: 'Stadium (blue)', 26: 'Stadium (gold)' },
 };
-const GAME_LABEL = { bn6: 'BN6', bn5: 'BN5', bn4: 'BN4' };
+const GAME_LABEL = { bn6: 'BN6', bn5: 'BN5', bn5d: 'BN5 dark versions', bn4: 'BN4' };
 const bgPref = () => { const v = prefs.battleBg ?? 'bn6:7'; return typeof v === 'number' ? 'bn6:' + v : v; }; // 0.140.0 stored a BN6 number
 function bgChoice() {
   const v = bgPref(); if (v === 'none') return null;
@@ -316,7 +317,7 @@ function bgChoice() {
 function fillBgSelect() {
   const sel = $('#battle-bg'); if (!sel) return;
   const games = bank?.battleBg?.games || ['bn6'];
-  sel.innerHTML = `<option value="random">Random each battle</option>` + ['bn6', 'bn5', 'bn4'].filter(g => games.includes(g)).map(g =>
+  sel.innerHTML = `<option value="random">Random each battle</option>` + ['bn6', 'bn5', 'bn5d', 'bn4'].filter(g => games.includes(g)).map(g =>
     `<optgroup label="${GAME_LABEL[g]}">` + Object.entries(BG_NAMES[g]).map(([n, name]) => `<option value="${g}:${n}">${name}</option>`).join('') + '</optgroup>').join('') + `<option value="none">Plain (no ROM background)</option>`;
   sel.value = bgPref(); if (!sel.value) sel.value = 'bn6:7';
   drawBgPreview();

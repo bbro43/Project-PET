@@ -68,6 +68,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       for (const [game, part] of [['bn6', 'battlebg'], ['bn5', 'battlebg5'], ['bn4', 'battlebg4']]) {
         const id = from['$' + part]; if (!id) continue; const R = registry[part];
         g[game] = battleBgs(roms[id], { ...R.sources[id], scrolls: R.scrolls, count: R.count, layout: R.layout });
+        if (R.sources[id].altAnim) { const alt = battleBgs(roms[id], { ...R.sources[id], anim: R.sources[id].altAnim, scrolls: R.scrolls, count: R.count, layout: R.layout }); g[game + 'd'] = n => R.alt.includes(n) ? alt(n) : null; }
       }
       if (!Object.keys(g).length) return null;
       const f = key => { const [game, n] = String(key).includes(':') ? String(key).split(':') : ['bn6', key]; return g[game]?.(+n) ?? null; };

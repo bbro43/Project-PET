@@ -18135,17 +18135,19 @@
   "default": 7
  },
  "battlebg5": {
-  "label": "BN5 battle backgrounds 0x00–0x1C (0x808C2C8: scroll table, BGAnimData, GFX animations; same formats as BN6). Liberation-mission table 0x808C500 not used",
+  "label": "BN5 battle backgrounds 0x00–0x1C (0x808C2C8: scroll table, BGAnimData, GFX animations; same formats as BN6). The second BGAnimData table (TP 0x808C500, TC 0x808C570, chosen at 0x808C2FC when 0x802B3DC() != 1 and 0x8051982 says so) swaps 7 records for dark purple versions; offered as 'bn5d' for 12, 13, 14, 18, 26",
   "sources": {
    "bn5tp": {
     "anim": "808C578",
     "gfx": "808C96C",
-    "confidence": "rom-verified"
+    "confidence": "rom-verified",
+    "altAnim": "808C500"
    },
    "bn5tc": {
     "anim": "808C5E8",
     "gfx": "808C9DC",
-    "confidence": "rom-verified"
+    "confidence": "rom-verified",
+    "altAnim": "808C570"
    }
   },
   "scrolls": [
@@ -18266,7 +18268,14 @@
     0
    ]
   ],
-  "count": 29
+  "count": 29,
+  "alt": [
+   12,
+   13,
+   14,
+   18,
+   26
+  ]
  },
  "battlebg4": {
   "label": "BN4 battle backgrounds 0x00–0x1A (0x8085446; BGAnimData laid out gfx +0, VRAM +8, tilemap +0xC, palette +0x18, LoadBGAnimData 0x8026266)",
