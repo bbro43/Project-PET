@@ -14414,6 +14414,11 @@
     "f12": {
      "seq": 12,
      "confidence": "rom-verified"
+    },
+    "f13": {
+     "seq": 13,
+     "confidence": "rom-verified",
+     "note": "BassCross (stat 0x4C): animation 0xD, 0x80EBAEE"
     }
    }
   },

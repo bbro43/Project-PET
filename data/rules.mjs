@@ -1241,6 +1241,9 @@ for (const S of SOULS.value) {
 // - TripleBuster (0x800F590: stat 0x4C set, not in a Soul): family 0x11 with Unk_0c = 0x12 and Unk_03 = 1 → three t3 0 shots
 //   (record 0x12: as the normal shot, hit effect 0xC) from the panel ahead, two of them stepping a row up / down on their
 //   first move (row offset Param byte 1, 0x80C4932). A target on the panel ahead takes all three.
+// - The buster arm (0x80EBAEE, stat 0x4C set): animation 0xD of the arm sprite 0x0C/0x03, t1 0x5 record 0x23 (palette 0, blue)
+//   for gold, record 0x33 (palette 0xE, dark) for silver. ShootingBuster holds it and adds the muzzle flash (t1 0x5 record
+//   0xD, sprite 0x0C/0x06, arm position 0x10) at every shot.
 // - B power attacks (init table 0x800F370; charge times 0x801CA6C by id, Charge levels 1–5):
 //   0x40 ShootingBuster → family 0x2E (0x80ED9D8): one of 6 row orders (byte_80EDA00) by random; 9 shots 6 frames apart
 //     (the first 1 frame in), shot n down row + order[n % 3] (t3 0 record 6), (Attack + 1) × 5 each; then 6 frames.
@@ -1250,9 +1253,9 @@ for (const S of SOULS.value) {
 //     (0x80E02F4); on a panel with an enemy it stays and hits up to 3 times, 8 frames apart, then rolls on; off the field it
 //     ends. (Attack + 1) × 10 a hit. MegaMan: 16 frames, then 6.
 export const BASS_CROSS = v({
-  GoldBassCross: { style: 1, pal: 25, color: 2, hpPlus: 200, flags: ['superArmor'], megaMinus: 2,
+  GoldBassCross: { style: 1, pal: 25, armPal: 0, color: 2, hpPlus: 200, flags: ['superArmor'], megaMinus: 2,
     shot: { b: 0x40, family: 0x2E, base: 0, step: 5, times: [110, 100, 90, 80, 70], def: { kind: 'bassshoot', first: 1, shots: 9, gap: 6, orders: [[-1, 1, 0], [-1, 0, 1], [0, 1, -1], [0, -1, 1], [1, 0, -1], [1, -1, 0]], anim: 'buster', lock: 9 * 6 + 6 } } },
-  SilverBassCross: { style: 2, pal: 30, color: 1, hpPct: 20, flags: ['floatShoes'], megaMinus: 2,
+  SilverBassCross: { style: 2, pal: 30, armPal: 14, color: 1, hpPct: 20, flags: ['floatShoes'], megaMinus: 2,
     shot: { b: 0x41, family: 0x47, base: 0, step: 10, times: [140, 130, 120, 110, 100], def: { kind: 'hellzwheel', at: 2, drop: 20, every: 6, hits: 3, gap: 8, anim: 's0c', lock: 16 + 6 } } },
 }, 'rom-verified', 'BN5 Team ProtoMan (Team Colonel identical) at the addresses above; HP +200 / +20%, SuperArmor / FloatShoes and MegaFolder −2 are the card\'s effects (TREZ Patch Card list, not in the ROM); the +20% rounding is not traced (rounded down here); the wheel\'s exact hit frame within the 8 is ±1');
 for (const [name, B] of Object.entries(BASS_CROSS.value)) {

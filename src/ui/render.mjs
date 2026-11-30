@@ -5,7 +5,7 @@
 import { frameAt } from '../rom/bank.mjs';
 import { val } from '../../data/rules.mjs';
 import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget } from '../battle/engine.mjs';
-import { EMOTION, ARM_POSITIONS } from '../../data/rules.mjs';
+import { EMOTION, ARM_POSITIONS, BASS_CROSS } from '../../data/rules.mjs';
 
 // Deleted enemies: drawn into a scratch canvas, then pixelated (mosaic) and faded like the game.
 let scratch, small;
@@ -181,7 +181,13 @@ function bn4Arms(p, soul) {
   return armParts(p, 0).filter(a => a.key !== 'busterarm' && a.key !== 'busterflash');
 }
 function soulArms(p, soul) {
-  return armParts(p, 0).map(a => a.key === 'busterarm' ? { ...a, key: 'bn5busterarm', seq: 'f' + soul.tf, pal: 0 }
+  const B = BASS_CROSS.value[soul.name];
+  if (B && p.state === 'chip' && p.chip?.name === '#' + soul.name && B.shot.def.kind === 'bassshoot') { // ShootingBuster: the arm, and a flash at every shot
+    const D = B.shot.def, k = p.animT - D.first, at = armParts({ ...p, state: 'buster', anim: 'buster', animT: 1 }, 0).find(a => a.key === 'busterflash');
+    return [{ key: 'bn5busterarm', seq: 'f13', dx: 0, dz: 0, t: p.animT, pal: B.armPal },
+      ...(at && k >= 0 && k < D.shots * D.gap ? [{ ...at, t: k % D.gap }] : [])];
+  }
+  return armParts(p, 0).map(a => a.key === 'busterarm' ? { ...a, key: 'bn5busterarm', seq: B ? 'f13' : 'f' + soul.tf, pal: B ? B.armPal : 0 } // BassCross: animation 0xD, gold palette 0 / silver 0xE (0x80EBAEE)
     : a.key === 'swordarm' ? { ...a, key: 'bn5swordarm', seq: SOUL_BLADE[soul.name] || 'arm' } : a);
 }
 export function render(g, s, bank) {
