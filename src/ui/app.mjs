@@ -4,7 +4,7 @@ import { identify, extractRoms, sha1Hex } from '../rom/gba.mjs';
 import { saveRom, loadRom, listRoms } from '../rom/store.mjs';
 import { buildBank, pickSources, SOURCE_ORDER } from '../rom/bank.mjs';
 import { render, preview } from './render.mjs';
-import { FORMS } from '../../data/rules.mjs';
+import { FORMS, formTitle } from '../../data/rules.mjs';
 import { createFolderUI, loadFolders, equippedFolder, equippedRegular, equippedTag } from './folder.mjs';
 import { createNaviCustUI, loadNaviCust, naviStats } from './navicust.mjs';
 import { createStatusUI } from './status.mjs';
@@ -129,10 +129,10 @@ async function loadBank() {
 function showForm() {
   const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null;
   preview($('#navi-preview').getContext('2d'), bank, $('#navi').value, f);
-  renderGameText($('#navi-form'), st.formError ? 'Form: ERROR' : `Form: ${f ? f.name.replace(/(Cross|Beast|Soul)$/, ' $1') : 'Normal'}`);
+  renderGameText($('#navi-form'), st.formError ? 'Form: ERROR' : `Form: ${f ? formTitle(f.name) : 'Normal'}`);
   const hp = 100 + (st.hpPlus || 0); renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
   drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
-  petcust?.suggest($('#navi-preview'), f && !st.formError ? f.name.replace(/(Cross|Beast|Soul)$/, ' $1') : 'MegaMan');
+  petcust?.suggest($('#navi-preview'), f && !st.formError ? formTitle(f.name) : 'MegaMan');
   if (side === 'guide') showGuide();
 }
 function drawModel(g, src) { // the model box: the Navi's opaque area, enlarged by the largest whole number that fits

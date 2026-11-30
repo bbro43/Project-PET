@@ -9,7 +9,7 @@
 import { frameAt } from '../rom/bank.mjs';
 import { programOf } from '../battle/navicust.mjs';
 import { drawForm } from './render.mjs';
-import { FORMS } from '../../data/rules.mjs';
+import { FORMS, formTitle } from '../../data/rules.mjs';
 
 const LINES = { attack: 'Attack LV', speed: 'Speed  LV', charge: 'Charge LV', reg: 'Reg.Mem ', mega: 'MegaChip ', giga: 'GigaChip ', shot: 'Pwr ChargeS', none: 'None', say: 'Here is my status.' };
 
@@ -78,7 +78,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     if (face) { const f = face[0]; g.drawImage(f.image, 26 - f.originX, 130 - f.originY); }
     text(g, LINES.say, 52, 108, 'chat');
     if (s.formError) text(g, 'Form: ERROR', 52, 124, 'chat'); // app addition: the form the Navi Customizer makes
-    else if (s.cross) text(g, `Form: ${s.cross.replace(/(Cross|Beast|Soul)$/, ' $1')}`, 52, 124, 'chat');
+    else if (s.cross) text(g, `Form: ${formTitle(s.cross)}`, 52, 124, 'chat');
     g.restore();
   }
   return { input, tap, draw };

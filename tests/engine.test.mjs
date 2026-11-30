@@ -992,3 +992,20 @@ test('BN4 Soul abilities: charged chips, chip bonuses, Roll heal, Thunder paraly
   // GutsSoul: B mashed 6 times → 8 shots of 5
   { const [s, e] = mk('GutsSoul'); s.enemies[0].x = 4; for (let k = 0; k < 6; k++) { step(s, { a: true }); step(s, {}); } run(s, 80); assert.ok(1000 - e.hp >= 40, String(1000 - e.hp)); assert.ok(s.events.some(v => v.soul === 'GutsSoul') || true); }
 });
+
+test('BassCross: TripleBuster, ShootingBuster (Gold), HellzRolling (Silver), HP +20%', () => {
+  const mk = (cross, x, y, navi = {}) => {
+    const s = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { cross, ...navi } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 1000; e.element = 'none'; e.x = x; e.y = y; s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; return [s, e];
+  };
+  const tap = (s, n = 30) => { step(s, { a: true }); step(s, {}); for (let i = 0; i < n; i++) step(s, {}); };
+  const charged = (s, n) => { s.player.charge = 999; s.player.holdT = 999; s.player.prevA = true; step(s, { a: false }); for (let i = 0; i < n; i++) step(s, {}); };
+  { const [s, e] = mk('GoldBassCross', 2, 1); tap(s); assert.equal(1000 - e.hp, 3); }   // all three shots on the panel ahead
+  { const [s, e] = mk('GoldBassCross', 4, 0); tap(s); assert.equal(1000 - e.hp, 1); }   // a side shot, a row up from the panel ahead on
+  { const [s, e] = mk('GoldBassCross', 2, 0); tap(s); assert.equal(1000 - e.hp, 0); }   // the side shots step a row only after the panel ahead
+  { const [s, e] = mk(null, 4, 0); tap(s); assert.equal(1000 - e.hp, 0); }              // the normal buster: one row
+  { const [s, e] = mk('GoldBassCross', 5, 1); charged(s, 80); assert.equal(1000 - e.hp, 15); } // 9 shots spread over 3 rows, (Attack + 1) × 5 each
+  { const [s, e] = mk('SilverBassCross', 3, 1); charged(s, 120); assert.equal(1000 - e.hp, 30); } // lands on him, grinds 3 × 10
+  { const [s, e] = mk('SilverBassCross', 5, 0); charged(s, 120); assert.equal(1000 - e.hp, 30); } // rolls, curves up a row into him, 3 hits
+  { const [s] = mk('SilverBassCross', 5, 0, { hpPct: 20 }); assert.equal(s.player.maxHp, Math.floor(val('megamanHp') * 1.2)); }
+});

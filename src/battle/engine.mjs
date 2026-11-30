@@ -54,7 +54,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     tick: 0, seed: seed >>> 0, mode, wave: 1, deleted: 0,
     phase: 'custom', phaseT: 0, gauge: 0, events: [],
     player: {
-      x: 1, y: 1, hp: val('megamanHp') + (navi.hpPlus || 0), maxHp: val('megamanHp') + (navi.hpPlus || 0),
+      x: 1, y: 1, hp: Math.floor((val('megamanHp') + (navi.hpPlus || 0)) * (100 + (navi.hpPct || 0)) / 100), maxHp: Math.floor((val('megamanHp') + (navi.hpPlus || 0)) * (100 + (navi.hpPct || 0)) / 100), // hpPct: Silver BassCross +20% (after the programs)
       state: 'idle', stateT: 0, anim: 'idle', animT: 0, dest: null,
       holdT: 0, charge: 0, prevA: false, invuln: 0, chip: null,
     },
@@ -812,6 +812,14 @@ function useChip(s, chip) {
     s.hazards.push({ kind: 'soulfield', owner: 'player', at: s.tick + def.at, until: s.tick + def.at + def.life, damage, element, hit: [], paralyze: STATUS_FRAMES[0x10] });
     for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.y === p.y && !e.cells).sort((a, b) => a.x - b.x))
       while (sideAt(s, e.x - 1, e.y) === 'e' && standable(s, e.x - 1, e.y) && !at(s, e.x - 1, e.y) && e.x - 1 > p.x) { e.x--; e.drawX = e.x; }
+  }
+  else if (def.kind === 'bassshoot') { // Gold BassCross ShootingBuster (family 0x2E): 9 shots 6 frames apart, row offset from one random order (byte_80EDA00)
+    const order = def.orders[Math.floor(rng(s) * def.orders.length)];
+    for (let n = 0; n < def.shots; n++) s.hazards.push({ kind: 'bshot', owner: 'player', at: s.tick + def.first + n * def.gap, dy: order[n % 3], damage });
+  }
+  else if (def.kind === 'hellzwheel') { // Silver BassCross HellzRolling (family 0x47 → t3 0xC0): onto the first enemy-area panel ahead in his row
+    let tx = null; for (let x = p.x + 1; x <= 5 && tx === null; x++) if (sideAt(s, x, p.y) === 'e') tx = x;
+    if (tx !== null) s.hazards.push({ kind: 'hwheel', owner: 'player', x: tx, y: p.y, px: tx, py: p.y, start: s.tick + def.at, land: s.tick + def.at + def.drop, every: def.every, hits: def.hits, gap: def.gap, mode: null, t: 0, n: 0, cool: 0, damage });
   }
   else if (def.kind === 'soulcapsule') s.hazards.push({ kind: 'soulcapsule', owner: 'player', start: s.tick + def.at, x0: p.x, land: s.tick + def.at + def.flight, x: p.x + 3, y: p.y, sit: def.sit, damage, element });
   else if (def.kind === 'souldice') { const n = def.faces[Math.floor(rng(s) * 16)]; s.hazards.push({ kind: 'souldice', owner: 'player', start: s.tick + def.at, x0: p.x, bounce: def.bounce, land: s.tick + def.at + def.flight, boom: s.tick + def.at + def.flight + def.bounce + def.show, x: p.x + 3, y: p.y, n, damage, element }); }
@@ -2274,7 +2282,13 @@ function stepPlayer(s, input) {
     const roll = busterBugRoll(s); // buster bug: a normal shot may misfire (family 0x33) or come out charged (0x16)
     if (roll === 1) { p.busterWait = busterWait(s, p); s.events.push({ type: 'misfire' }); return; }
     if (roll === 2) { hitEnemy(s, rowTarget(s, p.x, p.y), 10 * (1 + s.navi.attack + s.busterUp), { fx: 'charge' }); p.busterWait = busterWait(s, p); s.events.push({ type: 'chargeShot' }); return; }
-    hitEnemy(s, rowTarget(s, p.x, p.y), Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0)), { fx: 'buster' }); // Attack + 1 + the form's bonus, at most 10 (sub_801265A)
+    const shot = Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0));
+    hitEnemy(s, rowTarget(s, p.x, p.y), shot, { fx: 'buster' }); // Attack + 1 + the form's bonus, at most 10 (sub_801265A)
+    if (s.form?.bass) for (const dy of [1, -1]) { // TripleBuster (0x800F590): two more shots from the panel ahead, stepping a row on their first move
+      const ahead = at(s, p.x + 1, p.y), y = p.y + dy;
+      if (ahead && ahead.owner !== 'player' && ahead.hp > 0) hitEnemy(s, ahead, shot, { fx: 'buster' });
+      else if (y >= 0 && y <= 2) hitEnemy(s, rowTarget(s, p.x + 1, y), shot, { fx: 'buster' });
+    }
     p.busterWait = busterWait(s, p);
     return;
   }
@@ -2365,6 +2379,26 @@ function stepHazards(s) {
         s.effects.push({ kind: 'bfx', key: B.proj.key, seq: B.proj.seq, x: x0, y: p.y, z: B.proj.z ?? 16, dx: B.proj.dx || 0, vx: B.proj.speed, t: 0, life: Math.ceil((dist - (B.proj.dx || 0)) / B.proj.speed) });
       }
       fireShot(s, B, h.damage, h.element, h.paralyze); return false;
+    }
+    if (h.kind === 'bshot') { if (s.tick < h.at) return true; const y = p.y + h.dy; if (y >= 0 && y <= 2) { const t = rowTarget(s, p.x, y); if (t) hitEnemy(s, t, h.damage, { fx: 'buster' }); } return false; } // t3 0 record 6 down row y + offset
+    if (h.kind === 'hwheel') { // t3 0xC0 (0x80DE934): drop, then grind (up to 3 hits a panel, 8 frames apart) or roll (a panel every 6 frames, homing a row)
+      if (s.tick < h.land) return true;
+      const foe = (x, y) => { const e = at(s, x, y); return e && e.owner !== 'player' && e.hp > 0 ? e : null; };
+      if (h.end != null) return s.tick < h.end;
+      if (h.mode === null) h.mode = foe(h.x, h.y) ? 'grind' : 'roll';
+      if (h.cool > 0) h.cool--;
+      if (h.mode === 'grind') {
+        const e = foe(h.x, h.y);
+        if (e && h.n < h.hits && h.cool <= 0) { hitEnemy(s, e, h.damage, { fx: 'buster' }); h.n++; h.cool = h.gap; }
+        if (!foe(h.x, h.y) || h.n >= h.hits) { h.mode = 'roll'; h.t = 0; }
+        return true;
+      }
+      if (h.t === 0) { const nx = h.x + 1; h.ny = foe(nx, h.y) ? h.y : foe(nx, h.y - 1) ? h.y - 1 : foe(nx, h.y + 1) ? h.y + 1 : h.y; } // 0x80E02F4
+      if (++h.t < h.every) return true;
+      h.px = h.x; h.py = h.y; h.x += 1; h.y = h.ny; h.t = 0; h.n = 0;
+      if (h.x > 5) { h.end = s.tick + 5; return true; } // off the field: 5 frames, then gone
+      if (foe(h.x, h.y)) h.mode = 'grind';
+      return true;
     }
     if (h.kind === 'pbuster') { if (s.tick < h.at) return true; hitEnemy(s, rowTarget(s, p.x, p.y), h.damage, { fx: 'buster' }); return false; } // GutsSoul's machine gun (0x800B590 type 3)
     if (h.kind === 'pvulcan') { // Vulcan: one shot per gap; each also hits the panel behind its target

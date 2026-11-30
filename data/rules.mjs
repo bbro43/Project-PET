@@ -1221,6 +1221,37 @@ for (const S of SOULS.value) {
 }
 
 
+// BassCross MegaMan (BN5 Patch Card 136-D001; owner decision 29 Nov 2026: two Soul parts, Gold = Team ProtoMan's card, a Yellow
+// piece; Silver = Team Colonel's, a White piece). The card's own effect list comes on the e-Reader card, not the ROM; the ROM
+// has what the effects do. Both BN5 ROMs carry all of it (the code and tables below are byte-identical in Team Colonel).
+// - Stat 0x4C = the BassCross style, 1 gold / 2 silver. Palette (0x800DD94): group stat 0x4C + 4, × 5 → MegaMan's palettes
+//   25 (gold) / 30 (silver) of his own sprite (0/0x0), used here at the group's first entry like palette 0 for the normal one.
+// - The helmet and cape: t1 0x56 record 5 (0x800EE1C, 0x80C3720): sprite 0x0C/0x58, MegaMan's animation and palette, on his
+//   position (0x80C35E8 / 0x80C365C).
+// - TripleBuster (0x800F590: stat 0x4C set, not in a Soul): family 0x11 with Unk_0c = 0x12 and Unk_03 = 1 → three t3 0 shots
+//   (record 0x12: as the normal shot, hit effect 0xC) from the panel ahead, two of them stepping a row up / down on their
+//   first move (row offset Param byte 1, 0x80C4932). A target on the panel ahead takes all three.
+// - B power attacks (init table 0x800F370; charge times 0x801CA6C by id, Charge levels 1–5):
+//   0x40 ShootingBuster → family 0x2E (0x80ED9D8): one of 6 row orders (byte_80EDA00) by random; 9 shots 6 frames apart
+//     (the first 1 frame in), shot n down row + order[n % 3] (t3 0 record 6), (Attack + 1) × 5 each; then 6 frames.
+//   0x41 HellzRolling → family 0x47 (0x80EF04C, Unk_03 2 → 0x80DEBB6): animation 0xC; 2 frames in a wheel (t3 0xC0, sprite
+//     0x10/0x4F) drops for 20 frames from 80 px back and 160 px up onto the first enemy-area panel ahead in his row, then
+//     rolls a panel every 6 frames, a row up or down when the panel ahead is empty and the diagonal one holds an enemy
+//     (0x80E02F4); on a panel with an enemy it stays and hits up to 3 times, 8 frames apart, then rolls on; off the field it
+//     ends. (Attack + 1) × 10 a hit. MegaMan: 16 frames, then 6.
+export const BASS_CROSS = v({
+  GoldBassCross: { style: 1, pal: 25, color: 2, hpPlus: 200, flags: ['superArmor'], megaMinus: 2,
+    shot: { b: 0x40, family: 0x2E, base: 0, step: 5, times: [110, 100, 90, 80, 70], def: { kind: 'bassshoot', first: 1, shots: 9, gap: 6, orders: [[-1, 1, 0], [-1, 0, 1], [0, 1, -1], [0, -1, 1], [1, 0, -1], [1, -1, 0]], anim: 'buster', lock: 9 * 6 + 6 } } },
+  SilverBassCross: { style: 2, pal: 30, color: 1, hpPct: 20, flags: ['floatShoes'], megaMinus: 2,
+    shot: { b: 0x41, family: 0x47, base: 0, step: 10, times: [140, 130, 120, 110, 100], def: { kind: 'hellzwheel', at: 2, drop: 20, every: 6, hits: 3, gap: 8, anim: 's0c', lock: 16 + 6 } } },
+}, 'rom-verified', 'BN5 Team ProtoMan (Team Colonel identical) at the addresses above; HP +200 / +20%, SuperArmor / FloatShoes and MegaFolder −2 are the card\'s effects (TREZ Patch Card list, not in the ROM); the +20% rounding is not traced (rounded down here); the wheel\'s exact hit frame within the 8 is ±1');
+for (const [name, B] of Object.entries(BASS_CROSS.value)) {
+  FORMS.value[name] = { tf: null, bass: B, soul: { name, game: 'bn5', tf: 0, element: null }, name, element: null, weak: null, bonus: 0, b: B.shot.b,
+    shot: { family: B.shot.family, def: B.shot.def, base: B.shot.base, step: B.shot.step, times: B.shot.times, bn5: true }, a: null, bLeft: null, bButton: null };
+}
+// How a form's name is shown ("Gold Bass Cross", "Heat Cross", "Proto Soul").
+export const formTitle = name => name.replace(/^(Gold|Silver)Bass/, '$1 Bass').replace(/(Cross|Beast|Soul)$/, ' $1');
+
 // Sword wave object t3 0x96 records byte_80D7F4C by sword sub: [region list, panels it travels (Param4)], 8 px a frame.
 export const SWORD_WAVE = v([[1, 8], [4, 8], [2, 8], [4, 8], [2, 8], [0x11, 8], [0x11, 8], [0x11, 8], [2, 8], [6, 8], [0xB, 8], [0x11, 8], [4, 8], [4, 8], [4, 8], [4, 8], [4, 1], [0x10, 8], [0x11, 8]], 'rom-verified', 'bytes 3 and 9 of each 16-byte record; X speed 0x80000');
 // Holding the chip button in a form (sub_8013236; charge time powerAttackChargeTimes_8020404 by the form's A power attack):

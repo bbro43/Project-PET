@@ -1,6 +1,6 @@
 // Recommendations: how the selected Navi / Cross / Soul / Beast plays, built from the same rules data the battle uses
 // (data/rules.mjs FORMS, SOUL_CHIP, SOUL_BLEFT, SOUL_PASSIVE, FORM_CHIP_BONUS, CHIP_CHARGE), so the numbers match the game.
-import { FORMS, SOUL_CHIP, SOUL_BLEFT, SOUL_PASSIVE, FORM_CHIP_BONUS, CHIP_CHARGE, BEAST_CLAW, BEAST_BUSTER } from '../../data/rules.mjs';
+import { FORMS, formTitle, BASS_CROSS, SOUL_CHIP, SOUL_BLEFT, SOUL_PASSIVE, FORM_CHIP_BONUS, CHIP_CHARGE, BEAST_CLAW, BEAST_BUSTER } from '../../data/rules.mjs';
 import { CHARGE_TIMES } from '../battle/engine.mjs';
 
 const WEAK_TO = { fire: 'aqua', aqua: 'elec', elec: 'wood', wood: 'fire' };
@@ -10,6 +10,8 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 // Buttons as in the games: B is the buster (hold to charge), A uses a chip (hold to charge it in a form).
 // What each charge shot does, in a line (the behaviour simulated in src/battle/engine.mjs).
 const SHOT = {
+  GoldBassCross: 'ShootingBuster: 9 rapid shots spread over your row and the rows above and below, so your own row takes 3 of them.',
+  SilverBassCross: 'HellzRolling: a wheel drops onto the first enemy panel ahead, grinds an enemy there up to 3 times, then rolls on, curving toward enemies.',
   HeatCross: 'A flamethrower on the two panels ahead.',
   ElecCross: 'A thunder doll in front that zaps down the row and paralyzes.',
   SlashCross: 'A sword wave that travels down the row.',
@@ -74,8 +76,8 @@ const PASSIVE = p => [
 export function guideHTML(formName, stats) {
   const f = formName ? FORMS.value[formName] : null, n = Math.min(5, 1 + (stats.attack || 0) + (f?.bonus || 0)), lvl = stats.charge || 0;
   const out = [], h = t => out.push(`<h3>${t}</h3>`), p = t => out.push(`<p>${t}</p>`), list = a => a.length && out.push('<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>');
-  const title = f ? f.name.replace(/(Cross|Beast|Soul)$/, ' $1') : 'MegaMan';
-  const kind = !f ? 'Base form' : f.soul ? `Double Soul (BN${f.soul.game.slice(2)})` : f.tf >= 11 ? 'Beast Out' : 'Cross';
+  const title = f ? formTitle(f.name) : 'MegaMan';
+  const kind = !f ? 'Base form' : f.bass ? 'Patch Card (BN5)' : f.soul ? `Double Soul (BN${f.soul.game.slice(2)})` : f.tf >= 11 ? 'Beast Out' : 'Cross';
   out.push(`<div class="guide-title"><b>${title}</b><span>${kind}</span></div>`);
   const el = f?.element;
   p(el ? `Element <b>${el}</b>: ${WEAK_TO[el]} attacks do double damage to you.` : 'No element: no elemental weakness.');
@@ -89,6 +91,7 @@ export function guideHTML(formName, stats) {
       : `Hold B for rapid shots every ${BEAST_BUSTER.value.gregar.every} frames, ${Math.min(5, busterDmg)} each. Beasts have no charge shot.`);
   } else {
     p(`Tap B: ${busterDmg} damage a shot (Attack level ${1 + (stats.attack || 0)}${f?.bonus ? ' +1 from the form' : ''}). Speed level ${1 + (stats.speed || 0)} sets how fast you can fire again.`);
+    if (f?.bass) p('TripleBuster: each shot also fires up and down a row from the panel ahead. An enemy on the panel right in front takes all three.');
     if (f?.shot) {
       const dmg = f.shot.base + f.shot.step * n, t = f.shot.times[lvl];
       h('Charge shot');
@@ -115,7 +118,8 @@ export function guideHTML(formName, stats) {
   if (f?.name === 'NapalmSoul') chip.push('Fire attack chips +40 (unless you charge them).');
   if (chip.length) { h('Chips'); list(chip); }
 
-  const extra = [...(BLEFT[f?.name] ? [BLEFT[f.name]] : []), ...(f?.soul ? PASSIVE(SOUL_PASSIVE.value[f.name] || {}) : [])];
+  const B = f?.bass, extra = [...(BLEFT[f?.name] ? [BLEFT[f.name]] : []), ...(f?.soul && !B ? PASSIVE(SOUL_PASSIVE.value[f.name] || {}) : []),
+    ...(B ? [B.hpPlus ? `HP +${B.hpPlus}.` : `HP +${B.hpPct}%.`, B.flags.includes('superArmor') ? 'SuperArmor: hits don\'t knock you out of what you\'re doing.' : 'FloatShoes: cracked, ice, lava, magnet and sea panels don\'t affect you.', `MegaFolder −${B.megaMinus}: 2 fewer MegaChips allowed in the folder.`] : [])];
   if (extra.length) { h('Abilities'); list(extra); }
 
   h('Tips');

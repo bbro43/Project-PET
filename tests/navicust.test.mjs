@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { PROGRAMS, LAYOUTS, canPlace, run, stats, cellsOf, CROSSES } from '../src/battle/navicust.mjs';
+import { PROGRAMS, LAYOUTS, canPlace, run, stats, cellsOf, CROSSES, programOf } from '../src/battle/navicust.mjs';
 
 const id = name => PROGRAMS.find(p => p.name === name).id;
 const part = (name, x, y, rot = 0, variant = 0) => ({ id: id(name), variant, x, y, rot, compressed: false });
@@ -157,9 +157,18 @@ test('Soul parts: the newest game first, no duplicates; a Soul on the command li
   const names = SOULS.value.map(s => s.name);
   assert.equal(names.length, 21); assert.equal(new Set(names).size, 21);
   assert.equal(SOULS.value.filter(s => s.game === 'bn4').some(s => ['ProtoSoul', 'SearchSoul', 'NumberSoul'].includes(s.name)), false);
-  assert.deepEqual(PARTS.map(p => p.name), names);
+  assert.deepEqual(PARTS.map(p => p.name), [...names, 'GoldBassCross', 'SilverBassCross']); // + the BassCross Patch Card parts
   const s = stats([{ id: 'soul:NapalmSoul', variant: 0, x: 3, y: 3, rot: 0 }]);
   assert.equal(s.cross, 'NapalmSoul'); assert.equal(FORMS.value.NapalmSoul.element, 'fire');
   const bad = stats([{ id: 'soul:NapalmSoul', variant: 0, x: 3, y: 3, rot: 0 }, { id: 'beast:GregarBeast', variant: 0, x: 3, y: 1, rot: 0 }]);
   assert.equal(bad.formError?.error, 'soul');
+});
+
+test('BassCross parts: Gold yellow / Silver white Soul parts; the card\'s effects after the programs', () => {
+  const g = stats([{ id: 'soul:GoldBassCross', variant: 0, x: 3, y: 3, rot: 0 }]), sv = stats([{ id: 'soul:SilverBassCross', variant: 0, x: 3, y: 3, rot: 0 }]);
+  assert.equal(programOf('soul:GoldBassCross').variants[0].color, 2); assert.equal(programOf('soul:SilverBassCross').variants[0].color, 1);
+  assert.equal(g.cross, 'GoldBassCross'); assert.equal(g.hpPlus, 200); assert.ok(g.flags.has('superArmor')); assert.equal(g.mega, 3);
+  assert.equal(sv.cross, 'SilverBassCross'); assert.equal(sv.hpPct, 20); assert.ok(sv.flags.has('floatShoes')); assert.equal(sv.mega, 3);
+  const two = stats([{ id: 'soul:GoldBassCross', variant: 0, x: 3, y: 3, rot: 0 }, { id: 'soul:NapalmSoul', variant: 0, x: 2, y: 3, rot: 0 }]);
+  assert.equal(two.formError?.error, 'two');
 });

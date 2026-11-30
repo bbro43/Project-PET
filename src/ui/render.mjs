@@ -85,6 +85,7 @@ function formLook(s, bank) { return lookOf(s.form, bank); }
 const SOUL_OVERLAY = { FireSoul: 'bn4fireflame' };
 // A Double Soul / Soul Unison is its own sprite from its game's ROM (category 0, index TF; data/rules.mjs SOULS).
 function lookOf(form, bank) {
+  if (form?.bass) return bank?.has('bn5megaman') ? { key: 'bn5megaman', pal: form.bass.pal, soul: true, att: bank.has('bn5basscape') ? 'bn5basscape' : undefined, attPal: form.bass.pal } : { key: 'megaman', pal: 0 }; // BassCross: MegaMan's BN5 sprite in palette 25 / 30, helmet and cape over him in the same palette (t1 0x56 record 5)
   if (form?.soul) { const key = 'soul' + form.name.toLowerCase(); return bank?.has(key) ? { key, pal: 0, soul: true, att: SOUL_OVERLAY[form.name] && bank.has(SOUL_OVERLAY[form.name]) ? SOUL_OVERLAY[form.name] : undefined } : { key: 'megaman', pal: 0 }; }
   const tf = form?.tf ?? 0;
   if (tf >= 1 && tf <= 10) return { key: 'megaman', pal: CROSS_PAL[tf], att: 'crossatt' + CROSS_ATT[tf], layers: bank?.crossLayers?.[CROSS_ATT[tf]] };
@@ -585,6 +586,12 @@ export function render(g, s, bank) {
   }
   const p = s.player;
   // Cybeast attack objects (hazard 'bx') and their effects ('bfx'): ROM sprites at a panel, a px offset and a height
+  for (const h of s.hazards) if (h.kind === 'hwheel' && s.tick >= h.start) { // Silver BassCross HellzRolling wheel (t3 0xC0, BN5 sprite 0x10/0x4F): drops from 80 px back and 160 up, then rolls
+    const t = s.tick - h.start, k = Math.min(1, t / (h.land - h.start)), m = h.mode === 'roll' && h.end == null ? h.t / h.every : 0;
+    const [ax, ay] = anchor(k < 1 ? h.x - (1 - k) * 2 : h.x + m, k < 1 ? h.y : h.y + ((h.ny ?? h.y) - h.y) * m);
+    if (k >= 1 && h.end == null && !(t & 4) && h.x <= 5) { g.fillStyle = 'rgba(255,240,80,.6)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } // object_highlightPanel
+    draw.push({ y: h.y + 0.05, fn: () => sprite(g, bank, 'bn5hellzwheel', h.end != null ? 'end' : 'roll', h.end != null ? s.tick - h.end + 5 : t, ax, ay - (1 - k) * 160, (g, x, y) => { g.fillStyle = '#a0208a'; g.beginPath(); g.arc(x, y - 10, 10, 0, 7); g.fill(); }) });
+  }
   for (const h of s.hazards) if (h.kind === 'bwheel') { // Hell's Rolling wheel (Bass sequence 45)
     const k = Math.min(1, (s.tick - h.start) / 20), [ax, ay] = anchor(h.x + (1 - k) * 2, h.y);
     if (s.tick >= h.land && !((s.tick - h.start) & 4)) { g.fillStyle = 'rgba(255,240,80,.6)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
@@ -611,9 +618,9 @@ export function render(g, s, bank) {
       const look = formLook(s, bank), seqN = bank?.seqOf?.(look.key, an), front = !look.att || !look.layers || look.layers[seqN] !== 0;
       const fl = !!p.facingBack, fd = fl ? -1 : 1; // ShadowSoul's charged sword: slashing back from behind the target
       if (look.wing !== undefined) sprite(g, bank, 'falzarwing', an, at, ax, ay, () => {}, look.wing, fl);
-      if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, 0, fl);
+      if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
       sprite(g, bank, look.key, an, at, ax, ay, placeholderNavi, look.pal, fl);
-      if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, 0, fl);
+      if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
       const parts = !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
       for (const a of parts) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx * fd, ay - a.dz, () => {}, a.pal || 0, fl);
       const mood = emotionOf(s); // Angry: red tint (colour shader 0xF, sub_80143E4); Full Synchro: flashing (sub_8016CA4); app-drawn tints
@@ -1038,9 +1045,9 @@ export function drawForm(g, bank, form, x, y, t = 0) {
   if (!bank?.get(look.key)?.idle) return false;
   const front = !look.att || !look.layers || look.layers[0] !== 0;
   if (look.wing !== undefined) sprite(g, bank, 'falzarwing', 'idle', t, x, y, () => {}, look.wing);
-  if (look.att && !front) sprite(g, bank, look.att, 'idle', t, x, y, () => {});
+  if (look.att && !front) sprite(g, bank, look.att, 'idle', t, x, y, () => {}, look.attPal || 0);
   sprite(g, bank, look.key, 'idle', t, x, y, () => {}, look.pal);
-  if (look.att && front) sprite(g, bank, look.att, 'idle', t, x, y, () => {});
+  if (look.att && front) sprite(g, bank, look.att, 'idle', t, x, y, () => {}, look.attPal || 0);
   return true;
 }
 // Draws a static preview of one sprite into a small canvas for the menu (MegaMan in his current form, `tf`).

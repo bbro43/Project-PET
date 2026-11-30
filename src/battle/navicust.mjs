@@ -4,6 +4,7 @@
 // program effects applyNavicustPrograms_813C684 / navicust_jt_NCPs.
 // The Cross parts are the app's own (owner decision): 1×1, colour-coded per Cross, picked like a program.
 import NC from '../../data/bn6-navicust.mjs';
+import { BASS_CROSS } from '../../data/rules.mjs';
 
 export const PROGRAMS = NC.parts;
 export const LAYOUTS = NC.layouts;          // by Expand Memory count (0–2); the app uses the full board (2)
@@ -33,7 +34,10 @@ export const SOULS = [
   ['ThunderSoul', 'ThunSoul', 2], ['MetalSoul', 'MetlSoul', 1], ['JunkSoul', 'JunkSoul', 2], ['AquaSoul', 'AquaSoul', 5],
   ['WoodSoul', 'WoodSoul', 6],
 ].map(([name, short, color]) => ({ id: `soul:${name}`, name, short, cross: true, form: 'soul', plus: false, group: 0, bug: 0,
-  variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Fight as', name.replace('Soul', ''), 'Soul'] }));
+  variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Fight as', name.replace('Soul', ''), 'Soul'] }))
+  // BassCross MegaMan (BN5 Patch Card; owner decision 29 Nov 2026): a Soul part each, Gold yellow, Silver white.
+  .concat([['GoldBassCross', 'GBassCrs', 2, 'Gold'], ['SilverBassCross', 'SBassCrs', 1, 'Silver']].map(([name, short, color, kind]) => ({ id: `soul:${name}`, name, short, cross: true,
+    form: 'soul', bass: true, plus: false, group: 0, bug: 0, variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Fight as', `${kind} Bass`, 'Cross'] })));
 // Beast Out parts (app-made, owner decision, 28 Nov 2026): Gregar and Falzar, 1×1 Plus Parts (owner decision, 28 Nov 2026:
 // placed off the command line like other Plus Parts; on it they still work but add a bug, like any Plus Part). With a Cross of the same
 // side (Heat / Elec / Slash / Erase / Charge with Gregar, Spout / Tomahawk / Tengu / Ground / Dust with Falzar) they make
@@ -168,6 +172,8 @@ export function stats(parts, layout = LAYOUTS[2]) {
   }
   for (const i of r.plus) { const P = byId.get(parts[i].id); if (P.form === 'beast') forms.push(P); else fx[P.name]?.(); }
   const f = formOf(forms); s.cross = f.form; s.formError = f.error ? f : null;
+  const B = BASS_CROSS.value[s.cross]; // the Patch Card's effects, after the programs (TREZ: Patch Cards apply after NaviCust changes)
+  if (B) { s.hpPlus += B.hpPlus || 0; s.hpPct = B.hpPct || 0; for (const k of B.flags) s.flags.add(k); s.mega = Math.max(0, s.mega - B.megaMinus); }
   if (s.bugStop) s.bugs = Array(16).fill(0); // BugStop: bug effects are skipped (sub_813CBCC → sub_813C490)
   return s;
 }
