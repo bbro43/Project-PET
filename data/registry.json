@@ -17072,6 +17072,71 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "blizzardman": {
+   "label": "BlizzardMan (BN5 sprite 8/14; animations set by the AI 0x80FDE14…; snowball and breath are animations 0xA / 0x10)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2C31F4",
+     "compression": "lz77",
+     "bytes": 39988,
+     "sha256": "b7781496ca1436106d4522ee3811cdecfef1da22fec7970b6dd24d7b7c21db49",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2C31F4",
+     "compression": "lz77",
+     "bytes": 39988,
+     "sha256": "b7781496ca1436106d4522ee3811cdecfef1da22fec7970b6dd24d7b7c21db49",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "breathe": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "blow": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "curl": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "roll": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "kick": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "ball": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "breath": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

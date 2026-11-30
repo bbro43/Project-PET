@@ -159,3 +159,12 @@ test('ShadeMan: noise crash, bats, claw at the front, bite below half HP', () =>
   const a = go(2); for (const st of ['noise', 'bats', 'claw']) assert.ok(a.has(st), st);
   assert.ok(go(1, 300).has('bite'));
 });
+
+test('BlizzardMan: snowball kicks, breath that ices panels from V2, the roll', () => {
+  const { states } = run('BlizzardMan', 3, 12000, 11, s => { s.player.invuln = 0; s.player.hp = 900; });
+  for (const st of ['kick', 'breath', 'roll']) assert.ok(states.has(st), st);
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('BlizzardMan', 1), seed: 3 }); t.phase = 'battle'; t.player.invuln = 1e9;
+  const e = t.enemies[0]; e.x = 3; e.y = 1; t.player.x = 0; t.player.y = 1; e.state = 'breath'; e.stateT = 0;
+  for (let i = 0; i < 25; i++) step(t, {});
+  assert.equal(t.panels[1][2].type, 'ice');
+});

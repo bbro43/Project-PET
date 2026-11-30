@@ -6,8 +6,8 @@ import { NAVI_AI, GRAB } from '../../data/rules.mjs';
 const GRAB_RETURN = GRAB.returnTicks.value;
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan'];
-export const BN5_SPRITE = { ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan'];
+export const BN5_SPRITE = { BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1062,4 +1062,83 @@ function shademan(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
+// ======================= BlizzardMan =======================
+// AI table 0x80FDDE8: 7 move, 8 two snowball kicks, 9 breath (ice), 0xA roll.
+function blizzardman(e, api) {
+  const P = NAVI_AI.BlizzardMan, s = api.s, p = s.player, v = e.variant, m = e.mem, MV = P.move.value;
+  const dmg = k => pv(P.damage.value[k], v);
+  const done = () => { e.airborne = false; go(e, 'decide', 'idle'); };
+  const own = () => freePanels(e, api);
+  const rowPanels = () => own().filter(([, y]) => y === p.y);
+  const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
+  m.a ??= 0; m.b ??= 0; m.c ??= 0;
+  switch (e.state) {
+    case 'idle': case 'decide': return decide();
+    case 'vanish': if (e.stateT >= (e.vanishT ?? MV.vanish)) { if (e.dest) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; } go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < MV.appear) return; setAnim(e, 'idle'); return go(e, e.after, null);
+    case 'move': if (e.stateT >= pv(MV.wait, v) + (dazed(e) ? MV.dazed : 0)) done(); return;
+    case 'kick': {
+      const K = P.kicks.value, k = m.kick, t = e.stateT - K.appear[k];
+      if (t === 0) { setAnim(e, 'kick'); counter(e, 10); }
+      if (t === K.kick && !dazed(e)) snowball();
+      const g = K.gap[Math.min(v, 3)][k];
+      if (t === K.kick + g) {
+        setAnim(e, 'idle');
+        if (k === 0) { m.kick = 1; const opts = rowPanels().filter(([x, y]) => x !== e.x || y !== e.y); e.dest = pick(opts.length ? opts : rowPanels(), api); if (e.dest) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; } return go(e, 'kick', null); }
+        return go(e, 'kickend', null);
+      }
+      return;
+    }
+    case 'kickend': if (e.stateT >= pv(P.kicks.value.end, v)) done(); return;
+    case 'breath': {
+      const B = P.breath.value, w = pv(B.windup, v);
+      if (e.stateT === 0) setAnim(e, 'breathe');
+      if (e.stateT === w) { setAnim(e, 'blow'); counter(e, 10); breath(); }
+      if (e.stateT >= w + B.life + B.end) { setAnim(e, 'idle'); done(); }
+      return;
+    }
+    case 'roll': {
+      const R = P.roll.value, t = e.stateT;
+      if (t === 0) setAnim(e, 'curl');
+      if (t === R.windup) { setAnim(e, 'roll'); counter(e, 0x10); m.dir = -1; m.fx = e.x; m.back = v >= R.back; m.cell = e.x; m.home = [e.x, e.y]; e.airborne = true; }
+      if (t > R.windup) {
+        m.fx += m.dir * pv(R.speed, v) / PANEL; e.drawX = m.fx; const cx = Math.round(m.fx);
+        if (cx !== m.cell) { m.cell = cx; if (cx === p.x && e.y === p.y) api.hitPlayerCells([[cx, e.y]], dmg('roll')); }
+        if (m.fx < -1 || m.fx > 6.2) {
+          if (m.back && m.dir < 0) { m.back = false; m.dir = 1; return; }
+          e.airborne = false; e.drawX = e.x; setAnim(e, 'idle');
+          return warp(pick(own(), api) || m.home, 'move');
+        }
+      }
+      return;
+    }
+  }
+  function snowball() { // t3 0x26: 50 HP, 0.5 then 3.5 px a frame down the row
+    const K = P.kicks.value.ball, d = dmg('snowball'), y = e.y, x0 = e.x - K.from / PANEL;
+    body(api, e, { sprite: 'blizzardman', anim: 'ball', hp: K.hp, x: Math.round(x0), y, drawX: x0, drawY: y, fx: x0, t: 0, stepFn(h) {
+      h.fx -= (h.t++ === 0 ? K.first : K.speed) / PANEL; h.drawX = h.fx; const cx = Math.round(h.fx);
+      if (cx < 0 || !standable(s, cx, y)) return false;
+      h.x = cx; h.highlight = cx - 1 >= 0 ? [[[cx - 1, y]]] : null;
+      if (cx === p.x && y === p.y) { api.hitPlayerCells([[cx, y]], d); return false; }
+      return true; } });
+  }
+  function breath() { // t3 0x27: the two panels in front, 40 frames; ice from V2
+    const B = P.breath.value, d = dmg('breath'), cells = [[e.x - 1, e.y], [e.x - 2, e.y]].filter(([x]) => x >= 0);
+    if (v >= 1) for (const [x, y] of cells) if (standable(s, x, y)) api.setPanel(x, y, 'ice');
+    obj(api, e, { lit: cells, hit: false, step(h) {
+      h.draw = { key: 'blizzardman', seq: 'breath', x: e.x - 1, y: e.y, z: 0, flip: true };
+      if (!h.hit && cells.some(([x, y]) => p.x === x && p.y === y)) { h.hit = true; api.hitPlayerCells(cells, d); }
+      return h.t < B.life; } });
+  }
+  function decide() {
+    if (m.a >= 1) { m.a = m.c = 0; return warp(pick(rowPanels().filter(([x]) => x === 5), api) || pick(rowPanels(), api) || [e.x, e.y], 'roll'); }
+    if (m.b >= 2) {
+      if (m.c >= 1) { m.c = 0; m.a++; m.b = 0; const r = rowPanels().sort((a, b) => a[0] - b[0]); return warp(r[0] || [e.x, e.y], 'breath'); }
+      m.c++; return warp(pick(own(), api) || [e.x, e.y], 'move');
+    }
+    if (m.c >= 2 + rnd(api, 2)) { m.c = 0; m.b++; m.kick = 0; return warp(pick(rowPanels(), api) || [e.x, e.y], 'kick'); }
+    m.c++; return warp(pick(own(), api) || [e.x, e.y], 'move');
+  }
+}
+
+export const BN5_BEHAVIOUR = { BlizzardMan: blizzardman, ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
