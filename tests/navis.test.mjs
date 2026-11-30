@@ -1201,7 +1201,21 @@ test('secondary weakness from the ROM: a sword chip deals double to TenguMan, a 
     const { hitEnemyForTest } = globalThis.__engine;
     hitEnemyForTest(s, e, 50, { chip: true });
     assert.equal(5000 - e.hp, 100, navi);
-    s.chipSecondary = 'wind'; e.hp = 5000; hitEnemyForTest(s, e, 50, { chip: true });
+    s.chipSecondary = 'wind'; e.hp = 5000; e.flashInv = 0; hitEnemyForTest(s, e, 50, { chip: true }); // the first hit made him flash (invincible)
     assert.equal(5000 - e.hp, 50);
   }
+});
+
+test('counter hits paralyse (status 0x12, 150 frames); a chip hit makes a Navi flinch 0x18 frames, then flash 0x78', () => {
+  const { hitEnemyForTest } = globalThis.__engine;
+  { const s = start('HeatMan'); const e = s.enemies[0]; e.hp = e.maxHp = 5000; e.counterT = 10;
+    hitEnemyForTest(s, e, 50, { chip: true }); assert.equal(e.paralyzed, 150); assert.ok(!(e.flinchT > 0)); assert.ok(!(e.flashInv > 0)); }
+  { const s = start('HeatMan'); const e = s.enemies[0]; e.hp = e.maxHp = 5000;
+    hitEnemyForTest(s, e, 50, { chip: true }); assert.equal(e.flinchT, 0x18); assert.equal(e.flashInv, 0x78);
+    hitEnemyForTest(s, e, 50, { chip: true }); assert.equal(e.hp, 4950); // invincible while flashing
+    for (let i = 0; i < 0x18; i++) step(s, {}); assert.equal(e.flinchT, 0); assert.equal(e.state, 'idle'); }
+  { const s = start('HeatMan'); const e = s.enemies[0]; e.hp = e.maxHp = 5000;
+    hitEnemyForTest(s, e, 5, {}); assert.ok(!(e.flinchT > 0)); } // the buster: no flinch
+  { const s = start('ChargeMan'); const e = s.enemies[0]; e.hp = e.maxHp = 5000;
+    hitEnemyForTest(s, e, 30, { chip: true }); assert.ok(!(e.flinchT > 0)); hitEnemyForTest(s, e, 40, { chip: true }); } // under 40: no flinch
 });

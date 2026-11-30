@@ -123,6 +123,16 @@ export const PROGRAM_ADVANCES = [ // off_802BCB0 (sub_8029520, both versions): [
   ["StreamHd", "codes", 3, ["AuraHed2"]],
   ["StreamHd", "codes", 3, ["AuraHed3"]],
 ];
+// Counter hits (bn6f): an attack whose collision byte 7 (StaminaDamageCounterDisabler) has a value in its low 7 bits and not
+// 0x80 hits during the target's counter window (object_setCounterTime) → collision flag 0x40 (0x3007360). sub_800EB26 then
+// sets status 0x12 (paralysis, 150 frames) unless the target is bubbled (0x60–0x65) and clears flag2 6 (no flinch, no flash);
+// sub_801A45C gives the attacker Full Synchro. Here "chip hits" stand for that byte (the normal buster's is 0; the forms'
+// charge shots carry 0x80 or more, so they don't counter).
+export const COUNTER_HIT = v({ status: 0x12 }, 'rom-verified', 'bn6f 0x3007360, sub_800EB26, sub_801A45C; which attacks carry the byte is approximated by chip hits');
+// A CPU Navi hit by an attack with hit modifier bit 1 flinches (sub_801AEB0 → flag2 4 → action 3, sub_80174FE: animation 1,
+// timer 0x17 → 0x18 frames, then the decision) and with bit 2 flashes, invincible for 0x78 frames (sub_801A5EE). Chip hits
+// stand for those bits here. ChargeMan only flinches from hits of 40 or more (0x80F651C). The Cybeasts don't.
+export const NAVI_FLINCH = v({ flinch: 0x18, flash: 0x78, chargeManMin: 40 }, 'rom-verified', 'bn6f sub_801AEB0, sub_801A5EE, sub_80174FE, ai_eventuallyRunsAIAttack_801AF44; the Navi AI tables (e.g. off_80F2B14) use sub_80174FE as entry 3; which attacks carry bits 1 / 2 is approximated by chip hits');
 export const STATUS_FRAMES = { 0x10: 90, 0x11: 120, 0x12: 150, 0x13: 4, 0x20: 480, 0x21: 720, 0x22: 960, 0x23: 4, 0x30: 480, 0x31: 720, 0x32: 1200, 0x33: 4, 0x40: 2, 0x41: 60, 0x42: 120, 0x43: 4, 0x50: 150, 0x51: 150, 0x52: 150, 0x53: 4, 0x60: 150, 0x61: 150, 0x62: 150, 0x63: 4 };
 export const REGIONS = [[], [[0,0]],
    [[0,0], [1,0]],

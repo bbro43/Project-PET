@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -369,8 +369,17 @@ function stepSensor(s, o) {
     for (const c of cells) s.hazards.push({ kind: 'sensorlaser', owner: 'player', cells: [c], start: s.tick, until: s.tick + 0x78, damage: o.damage, element: o.element, aim, hit: [] }); // one t3 0xA0 a panel; all go with the Sensor
   }
 }
+// A Navi's flinch (sub_80174FE, action 3): animation 1 for 0x18 frames, his attack dropped, back on his panel, then the
+// decision again (action 8). Hazards he already put out stay.
+function navyFlinch(s, e) {
+  if (e.flinchT === NAVI_FLINCH.value.flinch) { e.x = Math.round(e.drawX ?? e.x); e.y = Math.round(e.drawY ?? e.y); e.drawX = e.x; e.drawY = e.y; e.z = 0; e.airborne = false; e.after = null; e.anim = 'flinch'; e.animT = 0; }
+  else e.animT++;
+  if (--e.flinchT > 0) return true;
+  e.state = 'idle'; e.stateT = 0; e.anim = 'idle'; e.animT = 0; e.think = 1; e.counterT = 0;
+  return true;
+}
 function hitEnemy(s, e, damage, extra = {}) {
-  if (!e || e.hp <= 0 || e.airborne || e.invuln > 0) return; // invuln: e.g. Trumpy's song
+  if (!e || e.hp <= 0 || e.airborne || e.invuln > 0 || e.flashInv > 0) return; // invuln: e.g. Trumpy's song; flashInv: a Navi's flashing after a flinching hit
   if (e.owner === 'player') return hitPlacedBomb(s, e, damage, extra);
   if (e.guard) { e.guardHit = true; s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; }
   damage *= damageMultiplier(s, e, extra);
@@ -382,9 +391,15 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (damage > 0) e.hurt = true; // damage taken this frame (collision data +0x82…0x8A; Puffy grows from it, sub_810F090)
   if (s.copyDmg && e.id !== s.copyDmg.target && !extra.copied) s.copyDmg.now = Math.max(s.copyDmg.now, damage); // sub_802CE10: the frame's largest
   e.flash = 4;
-  if (extra.chip && e.counterT > 0) { // counter hit: Full Synchro (sub_801A200)
-    e.counterT = 0; setMood(s, 0xFF);
+  let countered = false;
+  if (extra.chip && e.counterT > 0) { // counter hit: Full Synchro (sub_801A45C) and the target is paralysed (sub_800EB26: status 0x12, not over a bubble; no flinch or flash)
+    e.counterT = 0; setMood(s, 0xFF); countered = true;
+    if (e.hp > 0 && e.kind !== 'coil' && !(e.bubble > 0)) e.paralyzed = Math.max(e.paralyzed || 0, STATUS_FRAMES[COUNTER_HIT.value.status]);
     s.events.push({ type: 'counter', target: e.id }); s.effects.push({ kind: 'counter', x: e.x, y: e.y, t: 0 });
+  }
+  if (extra.chip && !countered && e.kind === 'navi' && !e.big && e.hp > 0 && (e.family !== 'ChargeMan' || damage >= NAVI_FLINCH.value.chargeManMin)) { // hit modifier 1 | 2 (sub_801AEB0 / sub_801A5EE): flinch, then flashing
+    if (!(e.paralyzed > 0)) e.flinchT = NAVI_FLINCH.value.flinch;
+    e.flashInv = NAVI_FLINCH.value.flash;
   }
   if (extra.paralyze && e.hp > 0 && e.kind !== 'coil') { e.paralyzed = extra.paralyze; s.events.push({ type: 'paralyze', target: e.id }); }
   if (extra.bubble && e.hp > 0 && e.kind !== 'coil' && !e.cells) { e.bubble = e.paralyzed = BUBBLE.frames.value; s.events.push({ type: 'bubble', target: e.id }); } // status 0x60
@@ -3357,7 +3372,7 @@ export function step(s, input = {}) {
   }
   stepPlayer(s, input);
   const api = virusApi(s);
-  for (const e of [...s.enemies]) if (e.hp > 0) { if (e.counterT > 0) e.counterT--; if (e.paralyzed > 0) { e.paralyzed--; if (e.bubble > 0) e.bubble--; continue; } s.attacker = e; const hold = e.immobile > 0 || (panelType(s, e.x, e.y) === 'sand' && !e.airborne && !e.floats) ? [e.x, e.y] : null; /* BN4 sand: no moving without FlotShoe (0x800AD2A) */ (e.kind === 'navi' ? stepNavi : e.owner === 'player' ? stepPlacedBomb : e.kind === 'coil' ? stepCoil : stepVirus)(e, api); if (hold) { if (e.immobile > 0) e.immobile--; if (!at(s, ...hold) || at(s, ...hold) === e) { [e.x, e.y] = hold; e.drawX = e.x; e.drawY = e.y; } } } // status 0x4N: immobilized (flag 0x4000) — it still attacks
+  for (const e of [...s.enemies]) if (e.hp > 0) { if (e.counterT > 0) e.counterT--; if (e.flashInv > 0) e.flashInv--; if (e.paralyzed > 0) { e.paralyzed--; if (e.bubble > 0) e.bubble--; continue; } if (e.flinchT > 0 && navyFlinch(s, e)) continue; s.attacker = e; const hold = e.immobile > 0 || (panelType(s, e.x, e.y) === 'sand' && !e.airborne && !e.floats) ? [e.x, e.y] : null; /* BN4 sand: no moving without FlotShoe (0x800AD2A) */ (e.kind === 'navi' ? stepNavi : e.owner === 'player' ? stepPlacedBomb : e.kind === 'coil' ? stepCoil : stepVirus)(e, api); if (hold) { if (e.immobile > 0) e.immobile--; if (!at(s, ...hold) || at(s, ...hold) === e) { [e.x, e.y] = hold; e.drawX = e.x; e.drawY = e.y; } } } // status 0x4N: immobilized (flag 0x4000) — it still attacks
   s.attacker = null;
   s.enemies = s.enemies.filter(e => e.hp > 0 || e.kind !== 'coil');
   stepHazards(s);
