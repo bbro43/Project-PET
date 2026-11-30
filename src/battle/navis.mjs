@@ -2260,6 +2260,11 @@ export function stepNavi(e, api) {
 export function stepCoil(c, api) {
   c.animT++; c.stateT++;
   if (c.flash) c.flash--;
+  if (c.stepFn) { // a BN5 / BN4 Navi's shootable attack object (src/battle/navis5.mjs)
+    const owner = api.s.enemies.find(e => e.id === c.owner);
+    if (!owner || owner.hp <= 0 || !c.stepFn(c)) c.hp = 0;
+    return;
+  }
   if (c.family === 'Eagle') stepEagle(c, api);
   if (c.family === 'Soldier') return stepSoldier(c, api);
   if (c.anim === 'appear' && c.animT > 9) { c.anim = 'idle'; c.animT = 0; }

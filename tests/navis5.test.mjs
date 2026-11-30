@@ -66,3 +66,27 @@ test('MagnetMan lays magnet panels and a trap that holds MegaMan, then fires orb
   assert.ok(held);
   assert.ok(s.panels.flat().some(c => c.type === 'magnet'));
 });
+
+test('SearchMan\'s rolling bomb and MagnetMan\'s missiles are objects MegaMan can shoot (ROM HP)', () => {
+  const s = createBattle({ mode: 'navi', enemies: naviBattle('SearchMan', 0), seed: 2 });
+  s.phase = 'battle'; const e = s.enemies[0];
+  e.x = 5; e.y = 1; s.player.x = 0; s.player.y = 0; e.mem.timer = 999; e.mem.rounds = 1; e.state = 'bombs'; e.stateT = 0;
+  for (let i = 0; i < 25; i++) step(s, {});
+  const bomb = s.enemies.find(o => o.kind === 'coil');
+  assert.ok(bomb && bomb.hp === 20);
+  bomb.hp = 0; step(s, {});
+  assert.ok(!s.enemies.some(o => o.kind === 'coil'));
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('MagnetMan', 1), seed: 2 });
+  t.phase = 'battle'; const mm = t.enemies[0]; mm.state = 'missiles'; mm.stateT = 0;
+  const seen = new Set();
+  for (let i = 0; i < 60; i++) { step(t, {}); for (const o of t.enemies) if (o.kind === 'coil') seen.add(o); }
+  assert.deepEqual([...seen].map(o => o.maxHp), [12, 12]); // V2: two missiles of 12 HP
+});
+
+test('NapalmMan\'s bomb flares up on its panel for a second hit', () => {
+  const s = createBattle({ mode: 'navi', enemies: naviBattle('NapalmMan', 0), seed: 2 });
+  s.phase = 'battle'; const e = s.enemies[0]; e.state = 'bombs'; e.stateT = 0;
+  const hits = []; let last = s.player.hp;
+  for (let i = 0; i < 200; i++) { s.player.invuln = 0; s.player.x = 1; s.player.y = 1; step(s, {}); if (s.player.hp < last) { hits.push(i); last = s.player.hp; } }
+  assert.ok(hits.length >= 2 && hits[1] - hits[0] === 25);
+});

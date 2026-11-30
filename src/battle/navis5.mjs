@@ -17,9 +17,15 @@ const PANEL = 40; // px a column
 function setAnim(e, anim) { e.anim = anim; e.animT = 0; }
 function go(e, state, anim) { e.state = state; e.stateT = -1; if (anim) setAnim(e, anim); } // stateT -1: the next frame is the state's frame 0
 const counter = (e, n) => { e.counterT = n; }; // object_setCounterTime
+const dazed = e => e.blind > 0 || e.confused > 0; // object flags 0xA000 (Blind | Confused): the BN5 Navis wait longer
 
 // A short-lived object of a Navi's attack: steps itself each frame (engine hazard kind 'fn'), drawn from `draw`.
 function obj(api, e, o) { api.s.hazards.push({ kind: 'fn', owner: e.id, t: 0, ...o }); }
+
+// An attack object MegaMan can shoot (it has HP in the game): an enemy of kind 'coil' stepping itself; hp 0 removes it.
+function body(api, e, o) {
+  return api.addEnemy({ kind: 'coil', family: 'NaviObject', name: '', owner: e.id, palette: 0, state: 'idle', stateT: 0, animT: 0, flash: 0, discharge: 0, flip: true, z: 0, ...o, maxHp: o.hp });
+}
 
 function freePanels(e, api, cols = [3, 4, 5]) {
   const out = [];
@@ -58,7 +64,7 @@ function gyroman(e, api) {
       }
       if (e.stateT === P.propeller.value.throwAnim + 10) {
         if (v >= P.propeller.value.twiceFrom && m.throws < 2) { go(e, 'propwait', 'idle'); return; }
-        m.throws = 0; done(pv(P.propeller.value.wait, v));
+        m.throws = 0; done(pv(P.propeller.value.wait, v) + (dazed(e) ? 20 : 0));
       }
       return;
     case 'propwait':
@@ -123,7 +129,7 @@ function gyroman(e, api) {
     if ((m.c4 || 0) >= 5) { m.c4 = 0; m.state4 = true; return decide(); }
     m.c4 = (m.c4 || 0) + 1 + rnd(api, 2);
     const W = P.moveWait.value;
-    e.moveWait = (rnd(api, 2) ? W.short : W.long)[Math.min(v, 3)];
+    e.moveWait = (rnd(api, 2) ? W.short : W.long)[Math.min(v, 3)] + (dazed(e) ? 30 : 0);
     m.watch = pv(P.watch.value, v);
     const dest = pick(freePanels(e, api), api) || [e.x, e.y];
     warp(dest, 'move');
@@ -229,7 +235,7 @@ function searchman(e, api) {
     if ((m.c5 || 0) >= 2) { m.c4 = (m.c4 || 0) + 1; m.c5 = 0; return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'scope'); }
     if ((m.c6 || 0) >= 6) { m.c5 = (m.c5 || 0) + 1 + rnd(api, 2); m.c6 = 0; m.rounds = P.bombs.value.rounds; return warp(bombPanel(), 'bombs'); }
     m.c6 = (m.c6 || 0) + 1;
-    m.moveWait = pv(P.moveWait.value, v);
+    m.moveWait = pv(P.moveWait.value, v) + (dazed(e) ? 30 : 0);
     warp(pick(freePanels(e, api), api) || [e.x, e.y], 'move');
   }
   function afterAttack() { // state 0xC: camouflage again while the timer runs
@@ -240,20 +246,24 @@ function searchman(e, api) {
     const free = freePanels(e, api), rows = rnd(api, 16) < 6 ? [p.y] : [p.y - 1, p.y + 1];
     return pick(free.filter(([, y]) => rows.includes(y)), api) || pick(free, api) || [e.x, e.y];
   }
-  function rollBomb() { // t3 0xAA
+  function rollBomb() { // t3 0xAA: 20 HP (0x80DB698), so it can be shot
     const B = P.bombs.value, sp = pv(B.speed, v) / PANEL, y = e.y, d = dmg('bomb');
-    obj(api, e, { fx: e.x, y, phase: 'sit', step(h) {
-      if (h.phase === 'sit') { if (h.t >= B.hop) { h.phase = 'roll'; h.fx -= 1; } }
+    body(api, e, { sprite: 'bn5rollbomb', anim: 'sit', hp: P.bombs.value.hp, x: e.x, y, drawX: e.x, drawY: y, fx: e.x, phase: 'sit', t: 0, stepFn(h) {
+      h.t++;
+      if (h.phase === 'sit') { if (h.t >= B.hop) { h.phase = 'roll'; h.fx -= 1; h.anim = 'roll'; } }
       else if (h.phase === 'roll') {
         h.fx -= sp; const x = Math.round(h.fx);
         if (B.near.some(([dx, dy]) => x + dx === p.x && y + dy === p.y)) { h.phase = 'flash'; h.at = h.t; h.fx = x; }
         else if (h.fx < -0.6) return false;
-      } else if (h.t - h.at >= B.flash) {
-        const x = Math.round(h.fx), cells = B.blast.map(([dx, dy]) => [x + dx, y + dy]).filter(([cx, cy]) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2 && standable(s, cx, cy));
-        api.hitPlayerCells(cells, d); for (const [cx, cy] of cells) s.effects.push({ kind: 'blast', x: cx, y: cy, t: 0 });
-        return false;
+      } else {
+        h.hidden = !!((h.t - h.at) & 4);
+        if (h.t - h.at >= B.flash) {
+          const x = Math.round(h.fx), cells = B.blast.map(([dx, dy]) => [x + dx, y + dy]).filter(([cx, cy]) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2 && standable(s, cx, cy));
+          api.hitPlayerCells(cells, d); for (const [cx, cy] of cells) s.effects.push({ kind: 'blast', x: cx, y: cy, t: 0 });
+          return false;
+        }
       }
-      h.draw = (h.phase !== 'flash' || !((h.t - h.at) & 4)) ? { key: 'bn5rollbomb', seq: h.phase === 'sit' ? 'sit' : 'roll', x: h.fx, y, flip: true } : null;
+      h.drawX = h.fx; h.x = Math.max(0, Math.min(5, Math.round(h.fx)));
       return true; } });
   }
 }
@@ -265,15 +275,20 @@ function napalmman(e, api) {
   const dmg = k => pv(P.damage.value[k], v);
   const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
   const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
-  const arc = (tx, ty, flight, peak, d, seq, crack, blastAround) => {
+  const arc = (tx, ty, flight, peak, d, seq, crack, blastAround, burn = 0) => {
     const x0 = e.x - 0.4, y0 = e.y;
     obj(api, e, { lit: [[tx, ty]], step(h) {
       const k = Math.min(1, h.t / flight);
       h.draw = { key: 'bn5napalmbomb', seq, x: x0 + (tx - x0) * k, y: y0 + (ty - y0) * k, z: 48 * (1 - k) + 4 * peak * k * (1 - k), flip: true };
       if (h.t < flight) return true;
-      if (standable(s, tx, ty)) { api.hitPlayerCells([[tx, ty]], d); if (crack) api.crackPanel(tx, ty); }
-      for (const [dx, dy] of [[0, 0], ...(blastAround || [])]) { const x = tx + dx, y = ty + dy; if (x >= 0 && x <= 5 && y >= 0 && y <= 2) s.effects.push({ kind: 'blast', x, y, t: 0 }); }
-      return false; } });
+      if (h.t === flight) {
+        if (standable(s, tx, ty)) { api.hitPlayerCells([[tx, ty]], d); if (crack) api.crackPanel(tx, ty); }
+        for (const [dx, dy] of [[0, 0], ...(blastAround || [])]) { const x = tx + dx, y = ty + dy; if (x >= 0 && x <= 5 && y >= 0 && y <= 2) s.effects.push({ kind: 'blast', x, y, t: 0 }); }
+      }
+      h.draw = null; h.lit = null;
+      if (!burn) return false;
+      if (h.t === flight + burn) { if (standable(s, tx, ty)) api.hitPlayerCells([[tx, ty]], d); s.effects.push({ kind: 'blast', x: tx, y: ty, t: 0 }); return false; } // the napalm flares up on its panel (0x80CC1A8)
+      h.lit = [[tx, ty]]; return true; } }); // the burning panel flashes (app-drawn; the game's fire effect 0x4B is not decoded)
   };
   switch (e.state) {
     case 'idle': if (--e.think > 0) return; return decide();
@@ -283,10 +298,10 @@ function napalmman(e, api) {
     case 'bombs': {
       const B = P.bombs.value;
       if (e.stateT === 0) { setAnim(e, 'raise'); e.counterT = 0x10; }
-      if (e.stateT === B.raise) { setAnim(e, 'lob'); m.target = [p.x, p.y]; arc(p.x, p.y, B.flight, B.peak, dmg('bomb'), 'red', v >= B.crackFrom); }
+      if (e.stateT === B.raise) { setAnim(e, 'lob'); m.target = [p.x, p.y]; arc(p.x, p.y, B.flight, B.peak, dmg('bomb'), 'red', v >= B.crackFrom, null, pv(B.burn, v)); }
       if (e.stateT === B.raise + 25 + 2) {
         const [tx, ty] = m.target, opts = B.second.map(([dx, dy]) => [tx + dx, ty + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'p');
-        const [bx, by] = pick(opts, api) || m.target; arc(bx, by, B.flight, B.peak, dmg('bomb'), 'red', v >= B.crackFrom);
+        const [bx, by] = pick(opts, api) || m.target; arc(bx, by, B.flight, B.peak, dmg('bomb'), 'red', v >= B.crackFrom, null, pv(B.burn, v));
       }
       if (e.stateT === B.raise + 25 + 10) setAnim(e, 'idle');
       if (e.stateT >= B.raise + 25 + 10 + B.end) done(1);
@@ -295,7 +310,7 @@ function napalmman(e, api) {
     // ---- 9: crosshair snakes over MegaMan's area; a lock brings the shell
     case 'shell': {
       const S = P.shell.value, step = pv(S.step, v);
-      if (e.stateT === S.ready) { m.cross = { x: 2, y: 0, start: [2, 0], dir: -1, phase: 0, passes: 0, lock: -1, t: 0 }; const c = m.cross;
+      if (e.stateT === S.ready) { m.cross = { x: 0, y: 0, start: [0, 0], dir: 1, phase: 0, passes: 0, lock: -1, t: 0 }; const c = m.cross;
         obj(api, e, { step(h) { if (m.cross !== c) return false; h.draw = (c.t < S.blink && (c.t & 4)) ? null : { key: 'bn5napalmcross', seq: c.lock >= 0 ? 'lock' : 'seek', x: c.x, y: c.y, z: 8 }; return true; } }); }
       const c = m.cross; if (!c) return;
       c.t++;
@@ -326,7 +341,7 @@ function napalmman(e, api) {
     else { side(c); c.phase = 0; }
     if (c.x === sx && c.y === sy) c.passes++;
   }
-  function side(c) { const nx = c.x + c.dir; if (nx < 0 || nx > 2) { c.dir = -c.dir; } c.x = Math.max(0, Math.min(2, c.x + c.dir)); }
+  function side(c) { c.x += c.dir; if (c.x <= 0 || c.x >= 5 || c.x === c.start[0]) c.dir = -c.dir; } // 0x80CC42A: turns at ROM columns 1 and 6 and at its start column
   function decide() {
     if ((m.c4 || 0) < 5) { m.c4 = (m.c4 || 0) + 1; m.moveWait = P.moveWait.value[rnd(api, 8)]; return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'move'); }
     m.c4 = 0;
@@ -375,7 +390,7 @@ function magnetman(e, api) {
         const sp = pv(O.speed, v) / PANEL, d = dmg('orb'), orb = { alive: true }; m.orb = orb;
         obj(api, e, { fx: e.x - 0.5, fy: e.y, step(h) {
           if (!orb.alive || e.hp <= 0) return false;
-          h.fx -= sp; if (p.x < h.fx && Math.abs(p.y - h.fy) > 0.01) h.fy += Math.sign(p.y - h.fy) * Math.min(sp, Math.abs(p.y - h.fy));
+          h.fx -= sp; if (p.x < h.fx && Math.abs(p.y - h.fy) > 0.01) h.fy += Math.sign(p.y - h.fy) * Math.min(sp * PANEL / 24, Math.abs(p.y - h.fy)); // same px speed both ways (0x80D242C / 0x80D2440), only while MegaMan is ahead
           const x = Math.round(h.fx), y = Math.round(h.fy);
           if (x === p.x && y === p.y) { api.hitPlayerCells([[x, y]], d); orb.alive = false; s.effects.push({ kind: 'spark', x, y, t: 0 }); return false; }
           h.draw = { key: 'bn5magorb', seq: 'spark', x: h.fx, y: h.fy, z: 12, flip: true };
@@ -388,12 +403,12 @@ function magnetman(e, api) {
       const M = P.missile.value;
       if (e.stateT === 0) { setAnim(e, 'throw'); e.counterT = 10; }
       const launch = dy => { const y = e.y + dy; if (y < 0 || y > 2) return; const d = dmg('missile');
-        obj(api, e, { fx: e.x - 0.5, fy: y, turned: 0, step(h) {
-          if (!h.turned) { h.fx -= M.speed / PANEL; if (Math.round(h.fx) <= p.x && p.y !== Math.round(h.fy)) { h.turned = Math.sign(p.y - h.fy); h.fx = Math.round(h.fx); } }
+        body(api, e, { sprite: 'bn5magmissile', anim: 'side', hp: pv(M.hp, v), x: e.x, y, drawX: e.x - 0.5, drawY: y, z: 12, fx: e.x - 0.5, fy: y, turned: 0, stepFn(h) { // t3 0x63: HP 0x80D24E4
+          if (!h.turned) { h.fx -= M.speed / PANEL; if (Math.round(h.fx) <= p.x && p.y !== Math.round(h.fy)) { h.turned = Math.sign(p.y - h.fy); h.fx = Math.round(h.fx); h.anim = h.turned < 0 ? 'up' : 'down'; } }
           else h.fy += h.turned * M.turn / 24;
           const x = Math.round(h.fx), yy = Math.round(h.fy);
           if (x === p.x && yy === p.y) { api.hitPlayerCells([[x, yy]], d); s.effects.push({ kind: 'blast', x, y: yy, t: 0 }); return false; }
-          h.draw = { key: 'bn5magmissile', seq: !h.turned ? 'side' : h.turned < 0 ? 'up' : 'down', x: h.fx, y: h.fy, z: 12, flip: true };
+          h.drawX = h.fx; h.drawY = h.fy; h.x = Math.max(0, Math.min(5, x)); h.y = Math.max(0, Math.min(2, yy));
           return h.fx > -0.6 && h.fy > -0.6 && h.fy < 2.6; } }); };
       if (e.stateT === M.ready + M.delay[0]) launch(0);
       if (v >= 1 && e.stateT === M.ready + M.delay[1]) launch(e.y === 0 ? 1 : -1);
@@ -401,17 +416,25 @@ function magnetman(e, api) {
       if (e.stateT >= M.ready + M.delay[1] + M.end) go(e, 'cool', null);
       return;
     }
-    case 'tackle': {
+    case 'tackle': { // 0x80F6C6A
       const T = P.tackle.value, y = e.y;
-      if (e.stateT === 0) { m.dbl = { fx: 0, done: false }; m.tx = p.x; setAnim(e, 'dash'); obj(api, e, { step(h) { const D = m.dbl; if (!D || D.gone) return false; h.draw = { key: 'magnetman', seq: 'dash', x: D.fx, y }; return true; } }); }
-      if (e.stateT < T.ready) return;
-      const sp = T.speed / PANEL, D = m.dbl, mid = m.tx;
-      e.fx = (e.fx ?? e.x) - sp; if (e.fx < mid + 0.5) e.fx = mid + 0.5; e.drawX = e.fx;
-      D.fx = Math.min(mid - 0.5, D.fx + sp);
+      if (e.stateT === 0) {
+        m.tx = p.x; const dist = Math.max(1, Math.min(4, e.x - m.tx - 1)); m.tsp = T.speed[dist - 1] / PANEL; m.twait = T.ready + T.extra[dist - 1];
+        m.dbl = { fx: 0 }; setAnim(e, 'dash');
+        obj(api, e, { step(h) { const D = m.dbl; if (!D) return false; h.draw = { key: 'magnetman', seq: 'dash', x: D.fx, y }; return true; } });
+      }
+      if (e.stateT < m.twait) return;
+      const D = m.dbl, mid = m.tx;
+      e.fx = Math.max(mid + 0.6, (e.fx ?? e.x) - m.tsp); e.drawX = e.fx;
+      D.fx = Math.min(mid - 0.6, D.fx + m.tsp);
       for (const x of [Math.round(e.fx), Math.round(D.fx)]) api.hitPlayerCells([[x, y]], dmg('tackle'));
-      if (e.fx <= mid + 0.5 && D.fx >= mid - 0.5) {
+      if (e.fx <= mid + 0.6 && D.fx >= mid - 0.6) {
         if (!m.met) { m.met = e.stateT; s.effects.push({ kind: 'shake', t: 0, life: T.after }); api.hitPlayerCells([[mid, y]], dmg('tackle')); }
-        if (e.stateT >= m.met + T.after) { m.met = 0; D.gone = true; m.dbl = null; e.fx = null; e.drawX = e.x; setAnim(e, 'idle'); go(e, 'cool', null); }
+        if (e.stateT >= m.met + T.after) {
+          m.met = 0; m.dbl = null; e.fx = null; e.drawX = e.x;
+          if (!m.again && p.y !== y && rnd(api, 2)) { m.again = true; const o = api.at(5, p.y), d2 = api.at(0, p.y); if ((!o || o === e) && !d2 && p.x !== 0) return warp([5, p.y], 'tackle'); } // once more in his new row (0x80F6F2A)
+          m.again = false; setAnim(e, 'idle'); go(e, 'cool', null);
+        }
       }
       return;
     }
@@ -426,7 +449,7 @@ function magnetman(e, api) {
     if (m.trap?.held) return go(e, rnd(api, 2) ? 'orb' : 'missiles', null);
     if (!m.trap && !(m.trapT > 0) && api.panelType(p.x, p.y) !== 'magnet') return go(e, 'trap', null);
     if ((m.c5 || 0) < 8) {
-      if ((m.c4 || 0) < 4) { m.c4 = (m.c4 || 0) + 1; m.c5 = (m.c5 || 0) + 1; m.moveWait = pv(P.moveWait.value, v); return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'move'); }
+      if ((m.c4 || 0) < 4) { m.c4 = (m.c4 || 0) + 1; m.c5 = (m.c5 || 0) + 1; m.moveWait = pv(P.moveWait.value, v) + (dazed(e) ? 20 : 0); return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'move'); }
       m.c4 = 0; return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'missiles');
     }
     if (e.hp < e.maxHp / 2 && rnd(api, 16) >= 2) {
