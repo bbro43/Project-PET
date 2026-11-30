@@ -2402,6 +2402,7 @@ function virusApi(s) {
 
 function stepHazards(s) {
   const p = s.player, spawned = []; // hazards started this frame are added after the pass
+  s.spawning = spawned; // BN5 / BN4 Navi objects started by another object during the pass land here (else filter() drops them)
   s.hazards = s.hazards.filter(h => {
     s.attacker = h.owner !== undefined ? s.enemies.find(e => e.id === h.owner) : null;
     s.srcChip = h.srcChip ?? null; // the chip whose attack this is (counter byte, hit modifier)
@@ -2409,7 +2410,7 @@ function stepHazards(s) {
       const live = h.hit ?? h.land ?? h.arm ?? h.start;
       if (live === undefined || s.tick >= live) elemTrapSees(s, { element: h.elem ?? h.element ?? s.attacker.element });
     }
-    if (h.kind === 'fn') { const keep = h.step(h); h.t++; return keep; } // a BN5 / BN4 Navi's attack object (src/battle/navis5.mjs)
+    if (h.kind === 'fn') { const keep = h.step(h, o => spawned.push({ kind: 'fn', t: 0, owner: h.owner, ...o })); h.t++; return keep; } // a BN5 / BN4 Navi's attack object (src/battle/navis5.mjs); the second argument starts another one after this pass
     if (h.kind === 'pshot') {
       if (s.tick < h.at) return true;
       const B = chipBehaviour(h.name);
@@ -3343,6 +3344,7 @@ function stepHazards(s) {
     }
     return false;
   });
+  s.spawning = null;
   if (spawned.length) s.hazards.push(...spawned);
 }
 

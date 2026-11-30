@@ -21,7 +21,7 @@ const counter = (e, n) => { e.counterT = n; }; // object_setCounterTime
 const dazed = e => e.blind > 0 || e.confused > 0; // object flags 0xA000 (Blind | Confused): the BN5 Navis wait longer
 
 // A short-lived object of a Navi's attack: steps itself each frame (engine hazard kind 'fn'), drawn from `draw`.
-function obj(api, e, o) { api.s.hazards.push({ kind: 'fn', owner: e.id, t: 0, ...o }); }
+function obj(api, e, o) { (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, ...o }); } // during the hazard pass: after it
 
 // An attack object MegaMan can shoot (it has HP in the game): an enemy of kind 'coil' stepping itself; hp 0 removes it.
 function body(api, e, o) {

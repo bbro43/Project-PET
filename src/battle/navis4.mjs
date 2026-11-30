@@ -19,7 +19,7 @@ function setAnim(e, anim) { e.anim = anim; e.animT = 0; }
 function go(e, state, anim) { e.state = state; e.stateT = -1; if (anim) setAnim(e, anim); }
 const counter = (e, n) => { e.counterT = n; };
 const dazed = e => e.blind > 0 || e.confused > 0;
-function obj(api, e, o) { api.s.hazards.push({ kind: 'fn', owner: e.id, t: 0, ...o }); }
+function obj(api, e, o) { (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, ...o }); } // during the hazard pass: after it
 const free = (api, x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(api.s, x, y) && !api.at(x, y);
 function own(api, e, test = () => true) { const out = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && test(x, y) && (free(api, x, y) || api.at(x, y) === e)) out.push([x, y]); return out; }
 
@@ -52,7 +52,7 @@ function roll(e, api) {
     case 'moved': { // attack 9 after the move
       const M = P.move.value;
       if (e.stateT === 0 && !dazed(e) && p.y === e.y) { setAnim(e, 'cast'); e.airborne = true; flash(); m.dodging = true; return; }
-      if (m.dodging) { if (e.stateT >= M.dodge) { m.dodging = false; e.airborne = false; [e.x, e.y] = otherRow(); e.drawX = e.x; e.drawY = e.y; setAnim(e, 'appear'); flash(); return done(3 + M.dodgeWait); } return; }
+      if (m.dodging) { if (e.stateT >= M.dodge) { m.dodging = false; e.airborne = false; [e.x, e.y] = otherRow(); e.drawX = e.x; e.drawY = e.y; setAnim(e, 'appear'); return done(3 + M.dodgeWait); } return; }
       if (e.stateT >= M.wait) done(1); return;
     }
     case 'lined': m.lined = true; return after0xB();
@@ -68,8 +68,9 @@ function roll(e, api) {
       const S = P.strike.value, t = e.stateT, w = pv(S.wait, v);
       if (t === w) { setAnim(e, 'strike'); counter(e, S.counter); }
       const k = (t - w - S.wind) / S.gap;
-      if (Number.isInteger(k) && k >= 0 && k < 3) { const x = e.x - (S.regions[k] === 3 ? 2 : 1); obj(api, e, { lit: [[x, e.y]], step(h) { if (h.t === 0) api.hitPlayerCells([[x, e.y]], pv(S.damage, v)); return h.t < 6; } }); }
-      if (t === w + S.wind + 2 * S.gap + 1) { setAnim(e, 'idle'); warp(m.home, 'back'); }
+      if (t === w + S.wind) whip();
+      if (Number.isInteger(k) && k >= 0 && k < 3) api.hitPlayerCells([[e.x - (S.regions[k] === 3 ? 2 : 1), e.y]], pv(S.damage, v)); // t3 3, one frame
+      if (t === w + S.wind + 2 * S.gap + 1) { m.whip = false; setAnim(e, 'idle'); warp(m.home, 'back'); }
       return;
     }
     case 'back': return done(3);
@@ -94,8 +95,11 @@ function roll(e, api) {
     m.a = 0; m.b++;
     const shot = m.lined && ![11, 13, 15].includes(rnd(api, 16)); // table 0x80BC288: 1 at 11, 13, 15
     if (shot) return go(e, 'arrow', null);
-    const dest = [p.x + 1, p.y]; // 0x80EFF98: the panel in front of MegaMan, free
-    if (dazed(e) || !free(api, ...dest)) return done(1);
+    let dest = [p.x + 1, p.y]; // 0x80EFF98: the panel in front of MegaMan, free
+    if (dazed(e)) { // Blind / Confused: any free panel of the field but that one (0x800A000 with it reserved)
+      const any = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (free(api, x, y) && !(x === dest[0] && y === dest[1])) any.push([x, y]);
+      dest = pick(any, api); if (!dest) return done(1);
+    } else if (!free(api, ...dest)) return done(1);
     m.home = [e.x, e.y]; return warp(dest, 'strike');
   }
   function arrow() { // t3 0xB record 6–9
@@ -104,11 +108,21 @@ function roll(e, api) {
       h.fx -= sp; const cx = Math.round(h.fx);
       if (cx !== h.cell) { h.cell = cx; if (++h.n > A.range) return false; }
       if (cx === p.x && h.y === p.y) { api.hitPlayerCells([[cx, h.y]], d); return false; }
-      h.draw = { key: 'bn4arrow', seq: 'fly', x: h.fx, y: h.y, z: 25, flip: true };
+      h.draw = { key: 'bn4arrow', seq: 'fly', x: h.fx, y: h.y, z: 36, flip: true }; // 0x80EFB04: 8 px ahead, 36 up
       return h.fx > -0.6;
     } });
   }
-  function flash() {} // 0x80E3AD8: a flash 24 px up with sound 0x96 (effect not drawn yet)
+  function flash() { // 0x80E3AD8 → t4 0x17 (0x80E3A98): 30 frames 24 px up; while timer bit 2 is set a sparkle (effect 0x2E → sprite
+    // 0x10/0x17, 16 frames) at x and height ± 15 (0x8014620 with 0x1F); its flip is RNG & 3 (only the horizontal bit is drawn)
+    const x0 = e.x, y0 = e.y;
+    obj(api, e, { step(h, spawn) { const c = 30 - h.t - 1; if (c <= 0) return false;
+      if (c & 4) { const dx = (rnd(api, 32) - 15) / PANEL, dz = rnd(api, 32) - 15, fl = rnd(api, 4) & 1;
+        spawn({ step(g) { g.draw = { key: 'bn4sparkle', seq: 'sparkle', x: x0 + dx, y: y0, z: 24 + dz, flip: !!fl }; return g.t < 16; } }); }
+      return true; } });
+  }
+  function whip() { // t3 2 record 7 (0x80CD6E0 / 0x80CD524): sprite 0x0C/0x0F on her, with her flip, until she leaves
+    m.whip = true; obj(api, e, { step(h) { if (!m.whip) return false; h.draw = { key: 'bn4rollwhip', seq: 'whip', x: e.drawX ?? e.x, y: e.drawY ?? e.y, z: 0, flip: true }; return true; } });
+  }
   function summon() { // 0x80F00F4
     const list = P.summon.value.lists[Math.min(v, 3)], id = list[m.seq % list.length]; m.seq++;
     const at = pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api); if (!at) return;

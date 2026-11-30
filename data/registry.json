@@ -17646,6 +17646,56 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4sparkle": {
+   "label": "BN4 sparkle (effect 0x2E → sprite 0x10/0x17; its flip bits are RNG & 3), Roll's flash t4 0x17",
+   "sources": {
+    "bn4rs": {
+     "offset": "3B1184",
+     "compression": "none",
+     "bytes": 2020,
+     "sha256": "0c5fbbe09873a3874c6bc1f36e894f8b75741061c4b2677f69090f25c9beb998",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3B1184",
+     "compression": "none",
+     "bytes": 2020,
+     "sha256": "0c5fbbe09873a3874c6bc1f36e894f8b75741061c4b2677f69090f25c9beb998",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "sparkle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4rollwhip": {
+   "label": "Roll's strike attachment (t3 2 record 7 → sprite 0x0C/0x0F)",
+   "sources": {
+    "bn4rs": {
+     "offset": "35DA6C",
+     "compression": "none",
+     "bytes": 2900,
+     "sha256": "8fe3bde986d15791f0afc412e327d5becc3a5fa998538121f442ef037e109d16",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "35DA6C",
+     "compression": "none",
+     "bytes": 2900,
+     "sha256": "8fe3bde986d15791f0afc412e327d5becc3a5fa998538121f442ef037e109d16",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "whip": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
