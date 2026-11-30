@@ -18,7 +18,7 @@ test('placement: on the board, not only on the frame, no overlap', () => {
   assert.ok(canPlace([], ua));
   assert.ok(!canPlace([ua], { ...ua }));                     // overlap
   assert.ok(!canPlace([], part('UnderSht', 0, 0)));          // off the board (corner)
-  assert.equal(cellsOf(ua).length, 2);
+  assert.equal(cellsOf(ua).length, 1); // the compressed shape (every part is compressed since 0.163.0)
 });
 
 test('RUN: programs work on the command line, bug off it; Plus Parts work off it', () => {
@@ -117,6 +117,12 @@ test('RegUP parts: Regular memory 4 + 1/2/3 each, at most 99 (sub_803CFB0)', () 
   assert.equal(stats([{ id: r1, x: 1, y: 1, rot: 0 }, { id: r3, x: 2, y: 1, rot: 0 }]).reg, 8);
   const many = []; for (let y = 1; y <= 5; y++) for (let x = 1; x <= 5; x++) many.push({ id: r3, x, y, rot: 0 });
   assert.equal(stats(many).reg, Math.min(REG_MAX, 4 + 3 * 25));
+});
+
+test('every part uses its compressed shape (owner, 30 Nov 2026), never larger than the normal one', async () => {
+  const { shapeOf } = await import('../src/battle/navicust.mjs');
+  const n = s => s.flat().filter(Boolean).length;
+  for (const P of PROGRAMS) { assert.deepEqual(shapeOf({ id: P.id, rot: 0 }), P.compressed, P.name); assert.ok(n(P.compressed) <= n(P.shape), P.name); }
 });
 
 test('compression codes from the ROM (byte_813B522): 10 buttons for every program whose shape compresses', () => {

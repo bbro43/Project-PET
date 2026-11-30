@@ -1,7 +1,7 @@
 // NAVICUSTOMIZER: the BN6 screen decoded from the ROM (bank.navicust), the game's board colours and rules
 // (src/battle/navicust.mjs). Parts list on the right (names from the ROM), INFORMATION below it.
-// INFORMATION: the game's descriptions. List: Up/Down pick, A take, Left to the board. Compression code: hold Right and press the
-// program's 10 buttons (A/B/L/R, byte_813B522, sub_8136804 → sub_813C334); entering it again uncompresses. Holding a part: D-pad move, L/R turn, A place, B put back.
+// INFORMATION: the game's descriptions. List: Up/Down pick, A take, Left to the board. Every program uses the game's
+// compressed shape (owner, 30 Nov 2026), so there are no compression codes to enter. Holding a part: D-pad move, L/R turn, A place, B put back.
 // Board: A on a part → Move / Remove; Right (at the edge) or B back to the list. Start: RUN (checks, saves).
 import { SOULS, PROGRAMS, CROSSES, BEASTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
@@ -30,7 +30,7 @@ const CELL = (x, y) => [3 + 20 * x, 19 + 20 * y]; // board cell (x, y) top-left 
 const ROWS = 4;
 
 export function createNaviCustUI({ getBank, navi, onExit }) {
-  let mode = 'list', cur = 0, top = 0, held = null, heldFrom = null, bx = 3, by = 3, menu = 0, msg = null, running = null, code = 0;
+  let mode = 'list', cur = 0, top = 0, held = null, heldFrom = null, bx = 3, by = 3, menu = 0, msg = null, running = null;
   navi.compressed ||= [];
   // The list holds the programs not on the board (nor in hand): a placed program leaves it, a removed one comes back.
   let ENTRIES = ALL;
@@ -40,31 +40,18 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
     if (cur >= top + ROWS) top = cur - ROWS + 1;
   };
   refresh();
-  const isCompressed = id => navi.compressed.includes(id);
   const say = t => { msg = t; };
   const layout = LAYOUTS[2];
 
   function input(k, pad) {
     if (running) return; // the RUN animation plays out
     if (msg) { if (k === 'a' || k === 'b' || k === 'start') msg = null; return; }
-    if (mode === 'list' && pad?.has('right') && ['a', 'b', 'l', 'r'].includes(k)) { // compression code (sub_8136804 / sub_813C334)
-      const e = ENTRIES[cur], c = e && !e.cross && programOf(e.id).code;
-      if (!c) { code = 0; return; }
-      code = c[code] === k.toUpperCase() ? code + 1 : 0;
-      if (code === 10) {
-        code = 0;
-        navi.compressed = isCompressed(e.id) ? navi.compressed.filter(i => i !== e.id) : [...navi.compressed, e.id];
-        saveNaviCust(navi); say(isCompressed(e.id) ? `${e.name}|compressed!` : `${e.name}|back to normal.`);
-      }
-      return;
-    }
-    if (!pad?.has('right')) code = 0;
     if (mode === 'list') {
       if (k === 'up') { cur = cur > 0 ? cur - 1 : ENTRIES.length - 1; if (cur < top) top = cur; if (cur >= top + ROWS) top = Math.max(0, cur - ROWS + 1); } // up from the top wraps to the bottom
       else if (k === 'down') { cur = cur < ENTRIES.length - 1 ? cur + 1 : 0; if (cur >= top + ROWS) top = cur - ROWS + 1; if (cur < top) top = cur; } // and down from the bottom to the top
       else if (k === 'l') { cur = Math.max(0, cur - ROWS); top = Math.max(0, top - ROWS); }
       else if (k === 'r') { cur = Math.min(ENTRIES.length - 1, cur + ROWS); top = Math.max(0, Math.min(ENTRIES.length - ROWS, top + ROWS)); }
-      else if (k === 'a') { const e = ENTRIES[cur]; if (!e) return; held = { id: e.id, variant: e.variant, x: 3, y: 3, rot: 0, compressed: !e.cross && isCompressed(e.id) }; heldFrom = null; mode = 'place'; }
+      else if (k === 'a') { const e = ENTRIES[cur]; if (!e) return; held = { id: e.id, variant: e.variant, x: 3, y: 3, rot: 0 }; heldFrom = null; mode = 'place'; }
       else if (k === 'left') mode = 'board';
       else if (k === 'start') runCheck();
       else if (k === 'b') onExit();
@@ -212,10 +199,9 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
     const e = held ? find(held) : mode === 'list' ? ENTRIES[cur] : (() => { const i = gridOf(parts)[by][bx] - 1; return i >= 0 ? find(parts[i]) : null; })();
     if (running) text(g, 'RUN...', 150, 111); // script 6
     else if (e) { // its name (app), then the game's description (CompText873ECC8), 3 lines of up to 8 characters
-      const P = programOf(e.id), C = held ? held.compressed : !e.cross && isCompressed(e.id);
+      const P = programOf(e.id);
       text(g, e.name, 150, 106, '#f8f040');
       P.info.slice(0, 3).forEach((l, i) => text(g, l, 150, 117 + 11 * i));
-      if (C) text(g, 'C', 226, 106, '#f8f040');
     }
     // cursor on the board
     if (mode === 'board' || mode === 'menu') {

@@ -67,11 +67,11 @@ export const REG_MAX = 99;
 const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c])]);
 export const programOf = id => byId.get(id);
 
-// The shape of an installed part: 7×7, compressed if its code was entered, turned 90° clockwise `rot` times
+// The shape of an installed part: 7×7, always the game's compressed shape (owner, 30 Nov 2026: no codes to enter), turned 90° clockwise `rot` times
 // (sub_813B7FC: input (r, c) → (c, 6 − r)).
 export function shapeOf(part) {
   const P = byId.get(part.id);
-  let s = (part.compressed ? P.compressed : P.shape).map(r => r.slice());
+  let s = P.compressed.map(r => r.slice());
   for (let k = 0; k < (part.rot & 3); k++) s = s.map((_, r) => s.map((_, c) => s[6 - c][r]));
   return s;
 }
