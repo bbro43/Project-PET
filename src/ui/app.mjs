@@ -147,7 +147,7 @@ async function loadBank() {
       const picked = pickSources(registry, list.map(r => r.id)), need = new Set([...Object.values(picked), picked.$field, picked.$chipart, picked.$customscreen, picked.$menus].filter(Boolean));
       const roms = {};
       for (const r of list) if (need.has(r.id)) { const o = await loadRom(r.id); if (o) roms[r.id] = new Uint8Array(o.bytes); }
-      bank = buildBank(roms, registry); setTimeout(() => drawBgPreview(), 0);
+      bank = buildBank(roms, registry); setTimeout(() => fillBgSelect(), 0);
       const names = Object.fromEntries(list.map(r => [r.id, r.title.replace('Battle Network ', 'BN')]));
       $('#navi-note').textContent = `Sprites decoded from ${SOURCE_ORDER.filter(id => bank.sources.includes(id)).map(id => names[id]).join(', ')}.`;
     } catch (err) {
@@ -295,27 +295,43 @@ function quit() {
 }
 $('#start').addEventListener('click', start);
 // Battle background (Settings): the BN6 backgrounds by number; names are the app's own, from what each shows.
-const BG_NAMES = { 0: 'Lime hexagons', 1: 'Statue garden', 3: 'Seals and balloons', 4: 'Clouds', 5: 'Sprouts', 6: 'Night grid', 7: 'Green emblems (default)', 8: 'Lavender emblems',
-  9: 'Navy emblems', 10: 'Lantern fish', 11: 'Aqua emblems', 12: 'Forest', 13: 'Teal emblems', 14: 'Blue emblems', 15: 'Static (red)', 16: 'Yellow globes', 17: 'Static (green)',
-  18: 'Pink bloom', 19: 'Violet emblems', 20: 'Dark clouds', 21: 'Violet globes' };
-function bgChoice() { const v = prefs.battleBg ?? 7; if (v === 'none') return null; if (v === 'random') { const ks = Object.keys(BG_NAMES).map(Number); return ks[Math.floor(Math.random() * ks.length)]; } return +v; }
+const BG_NAMES = {
+  bn6: { 0: 'Lime hexagons', 1: 'Statue garden', 3: 'Seals and balloons', 4: 'Clouds', 5: 'Sprouts', 6: 'Night grid', 7: 'Green emblems (default)', 8: 'Lavender emblems',
+    9: 'Navy emblems', 10: 'Lantern fish', 11: 'Aqua emblems', 12: 'Forest', 13: 'Teal emblems', 14: 'Blue emblems', 15: 'Static (red)', 16: 'Yellow globes', 17: 'Static (green)',
+    18: 'Pink bloom', 19: 'Violet emblems', 20: 'Dark clouds', 21: 'Violet globes' },
+  bn5: { 0: 'Green digits', 1: 'Drills', 2: 'Soccer balls', 3: 'Bunnies', 4: 'Gold crosses', 5: 'Goldfish', 6: 'Yellow rings', 7: 'Sky rings', 8: 'Blue diamonds', 9: 'Red diamonds',
+    10: 'Binary', 11: 'Green grid', 12: 'Blue diamonds II', 13: 'Red diamonds II', 14: 'Binary II', 15: 'Crimson diamonds', 16: 'Ship wheels', 17: 'Violet waves', 18: 'Crimson diamonds II',
+    19: 'Cream dragons', 20: 'Crimson diamonds III', 21: 'Red blooms', 22: 'Purple stars', 23: 'Confetti', 24: 'Static (brown)', 25: 'Static (blue)', 26: 'Static (brown) II', 27: 'Ghosts', 28: 'Static (blue) II' },
+  bn4: { 0: 'Purple dots', 1: 'Balloons and fireworks', 2: 'Indigo', 3: 'Green blocks', 4: 'Blue emblems', 5: 'Navy emblems', 6: 'Cyan emblems', 7: 'Green emblems', 8: 'Static',
+    9: 'Green blocks II', 10: 'Planets', 11: 'Teddy bears', 12: 'Shogi pieces', 13: 'Rubber ducks', 14: 'Cream emblems', 15: 'Rockets', 16: 'Circuit ships', 17: 'Dark clouds', 18: 'Bricks',
+    19: 'Olive emblems', 20: 'Orange emblems', 21: 'Slate emblems', 22: 'Satellites', 23: 'Aurora', 24: 'Stadium (green)', 25: 'Stadium (blue)', 26: 'Stadium (gold)' },
+};
+const GAME_LABEL = { bn6: 'BN6', bn5: 'BN5', bn4: 'BN4' };
+const bgPref = () => { const v = prefs.battleBg ?? 'bn6:7'; return typeof v === 'number' ? 'bn6:' + v : v; }; // 0.140.0 stored a BN6 number
+function bgChoice() {
+  const v = bgPref(); if (v === 'none') return null;
+  if (v === 'random') { const games = bank?.battleBg?.games || ['bn6']; const all = games.flatMap(g => Object.keys(BG_NAMES[g]).map(n => g + ':' + n)); return all[Math.floor(Math.random() * all.length)]; }
+  return v;
+}
 function fillBgSelect() {
   const sel = $('#battle-bg'); if (!sel) return;
-  sel.innerHTML = [['random', 'Random each battle'], ...Object.entries(BG_NAMES), ['none', 'Plain (no ROM background)']].map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
-  sel.value = String(prefs.battleBg ?? 7);
+  const games = bank?.battleBg?.games || ['bn6'];
+  sel.innerHTML = `<option value="random">Random each battle</option>` + ['bn6', 'bn5', 'bn4'].filter(g => games.includes(g)).map(g =>
+    `<optgroup label="${GAME_LABEL[g]}">` + Object.entries(BG_NAMES[g]).map(([n, name]) => `<option value="${g}:${n}">${name}</option>`).join('') + '</optgroup>').join('') + `<option value="none">Plain (no ROM background)</option>`;
+  sel.value = bgPref(); if (!sel.value) sel.value = 'bn6:7';
   drawBgPreview();
 }
 let bgPrevT = 0;
 function drawBgPreview() {
-  const c = $('#bg-preview'); if (!c) return; const g = c.getContext('2d'), v = prefs.battleBg ?? 7;
-  const B = v !== 'none' && v !== 'random' && bank?.battleBg?.(+v);
+  const c = $('#bg-preview'); if (!c) return; const g = c.getContext('2d'), v = bgPref();
+  const B = v !== 'none' && v !== 'random' && bank?.battleBg?.(v);
   g.fillStyle = '#0f4a7a'; g.fillRect(0, 0, c.width, c.height);
-  if (!B) { g.fillStyle = '#9cd'; g.font = '10px sans-serif'; g.fillText(bank?.battleBg ? (v === 'random' ? 'A different one each battle' : 'Plain backdrop') : 'Import a BN6 ROM to see the backgrounds', 8, 36); return; }
+  if (!B) { g.fillStyle = '#9cd'; g.font = '10px sans-serif'; g.fillText(bank?.battleBg ? (v === 'random' ? 'A different one each battle' : 'Plain backdrop') : 'Import a BN4–BN6 ROM to see the backgrounds', 8, 36); return; }
   const img = B.image(bgPrevT), [hx, vy] = B.scroll(bgPrevT), ox = ((hx % B.width) + B.width) % B.width, oy = ((vy % B.height) + B.height) % B.height;
   for (let y = -oy; y < c.height; y += B.height) for (let x = -ox; x < c.width; x += B.width) g.drawImage(img, x, y);
 }
 setInterval(() => { if (!$('#side-settings')?.hidden && !state) { bgPrevT += 6; drawBgPreview(); } }, 100);
-$('#battle-bg')?.addEventListener('change', e => { const v = e.target.value; prefs.battleBg = v === 'none' || v === 'random' ? v : +v; savePrefs(); drawBgPreview(); });
+$('#battle-bg')?.addEventListener('change', e => { prefs.battleBg = e.target.value; savePrefs(); drawBgPreview(); });
 fillBgSelect();
 for (const [id, key, def] of [['#vol-music', 'music', 70], ['#vol-sfx', 'sfx', 80]]) {
   const el = $(id); el.value = prefs[key] ?? def;

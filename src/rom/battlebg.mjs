@@ -1,4 +1,4 @@
-// BN6 battle backgrounds, decoded on device from the imported ROM (dism-exe/bn6f sub_8080DA0):
+// BN6 / BN5 / BN4 battle backgrounds (BN5 0x808C2C8, BN4 0x8085446 load them the same way), decoded on device from the imported ROM (dism-exe/bn6f sub_8080DA0):
 //   by background number n: BGAnimData off_8080F98[n] (LoadBGAnimData: LZ77 tiles → VRAM, LZ77 tilemap w×h at +0xC,
 //   one 16-colour palette at +4), GFX animations off_8081220[n] (LoadGFXAnim / ProcessGFXAnims: palette copies and
 //   4-bit tile copies stepped on their own timers), scroll callbacks off_8080E34[n] (BG1 offsets from a counter, >> 4).
@@ -29,10 +29,11 @@ function readAnim(rom, s) {
 }
 
 export function decodeBattleBg(rom, src, n) {
+  if (n < 0 || n >= (src.count ?? 99)) return null;
   const p = u32(rom, off(hex(src.anim)) + 4 * n);
-  if (!p) return null;
-  const b = off(p);
-  const gfx = u32(rom, b), gdst = u32(rom, b + 4), tm = u32(rom, b + 8), ps = u32(rom, b + 16);
+  if (p < 0x8000000 || p >= 0x8000000 + rom.length) return null;
+  const b = off(p), bn4 = src.layout === 'bn4'; // BN4's BGAnimData: gfx +0, VRAM +8, tilemap +0xC, palette +0x18 (0x8026266)
+  const gfx = u32(rom, b), gdst = u32(rom, b + (bn4 ? 8 : 4)), tm = u32(rom, b + (bn4 ? 0xC : 8)), ps = u32(rom, b + (bn4 ? 0x18 : 16));
   const vram = new Uint8Array(0x8000);
   const t = lz77(rom, off(gfx) + u32(rom, off(gfx) + 4)); vram.set(t.subarray(0, Math.min(t.length, 0x8000 - (gdst - 0x6000000))), gdst - 0x6000000);
   const w = rom[off(tm)], h = rom[off(tm) + 1], map = lz77(rom, off(tm) + 0xC);
@@ -78,6 +79,6 @@ export function decodeBattleBg(rom, src, n) {
     }
     return rgba;
   }
-  const [dx, dy] = SCROLLS[src.scrolls[n]] || [0, 0];
+  const sc = src.scrolls[n], [dx, dy] = Array.isArray(sc) ? sc : SCROLLS[sc] || [0, 0];
   return { n, width: w * 8, height: h * 8, key, paint, scroll: tick => [((dx * tick) >> 4), ((dy * tick) >> 4)] };
 }
