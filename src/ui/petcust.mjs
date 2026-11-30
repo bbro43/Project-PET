@@ -1,5 +1,5 @@
-// PET Customizer: the menu's color scheme and the player's Navi Mark (16, 32 or 64 px square, drawn here or from an
-// uploaded picture). Everything is saved on the phone (localStorage); nothing is uploaded.
+// PET Customizer: the menu's color scheme and the player's Navi Mark (64 px square, drawn here, from an uploaded picture or
+// from the player's own mark library, added as a .zip or pictures). Everything is saved on the phone (localStorage); nothing is uploaded.
 const KEY = 'project-pet:petcust';
 const VARS = [ // [css variable, label]
   ['--rim', 'Frame'], ['--bg', 'Panel'], ['--cy', 'Buttons'], ['--box', 'Boxes'], ['--yel', 'Title'], ['--page', 'Page'],
@@ -13,7 +13,8 @@ export const PRESETS = {
   Forest: { '--rim': '#78b838', '--bg': '#142818', '--cy': '#58b868', '--box': '#408838', '--yel': '#f0f8c0', '--page': '#b8d8a0' },
 };
 const PALETTE = ['#000000', '#ffffff', '#f83030', '#f8a020', '#f8e040', '#30c048', '#2a6cf0', '#38c8f8', '#8048d0', '#f080b0', '#806040', '#808890'];
-const SIZES = [16, 32, 64];
+const SIZE = 64, LIB_KEY = 'pet-marks';
+import { listZip, readZipEntry } from '../rom/zip.mjs';
 
 // ---------- colour helpers ----------
 const hex2rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -90,14 +91,14 @@ function blit(g, src) { g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.im
 export function setupPetCust({ $, root, onSay = () => {}, onTheme = () => {} }) {
   const cust = loadPetCust();
   applyTheme(root, cust.theme);
-  let markCanvas = defaultMark(16), size = cust.markSize || 64, work = defaultMark(64), pen = PALETTE[6], suggestion = null, suggestName = '';
+  let markCanvas = defaultMark(SIZE), size = SIZE, work = defaultMark(SIZE), pen = PALETTE[6], suggestion = null, suggestName = '';
   async function loadSaved() {
     if (Array.isArray(cust.mark)) { // 0.131.0 stored 256 colours
       const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d');
       cust.mark.forEach((col, i) => { if (col) { g.fillStyle = col; g.fillRect(i % 16, i / 16 | 0, 1, 1); } });
       cust.mark = c.toDataURL(); cust.markSize = size = 16; save(cust);
     }
-    markCanvas = cust.mark ? fit(await loadImage(cust.mark) || defaultMark(16), cust.markSize || 64, false) : defaultMark(size);
+    markCanvas = cust.mark ? fit(fit(await loadImage(cust.mark) || defaultMark(SIZE), cust.markSize || SIZE, false), SIZE, false) : defaultMark(size); // older 16 / 32 marks scale up to 64
   }
   function showMark() {
     blit($('#pet-mark').getContext('2d'), markCanvas);
@@ -169,11 +170,6 @@ export function setupPetCust({ $, root, onSay = () => {}, onTheme = () => {} }) 
   cv.addEventListener('pointerdown', e => { down = true; last = null; cv.setPointerCapture?.(e.pointerId); at(e); });
   cv.addEventListener('pointermove', e => { if (down) at(e); });
   for (const ev of ['pointerup', 'pointercancel']) cv.addEventListener(ev, () => { down = false; last = null; });
-  $('#mark-size').replaceChildren(...SIZES.map(n => {
-    const b = document.createElement('button'); b.type = 'button'; b.dataset.n = n; b.textContent = `${n}×${n}`;
-    b.addEventListener('click', () => { size = n; startWork(work); syncSize(); onSay(`${n}×${n} grid.`); });
-    return b;
-  }));
   $('#mark-clear').addEventListener('click', () => { work.getContext('2d').clearRect(0, 0, size, size); redraw(); });
   $('#mark-default').addEventListener('click', () => { cust.mark = null; cust.markSize = size; save(cust); markCanvas = defaultMark(size); startWork(markCanvas); showMark(); onSay('Default Navi Mark.'); });
   $('#mark-save').addEventListener('click', () => { cust.mark = work.toDataURL(); cust.markSize = size; save(cust); markCanvas = work; work = fit(work, size, false); showMark(); onSay('Navi Mark saved!'); });
@@ -181,9 +177,51 @@ export function setupPetCust({ $, root, onSay = () => {}, onTheme = () => {} }) 
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
     const url = URL.createObjectURL(f), img = await loadImage(url); URL.revokeObjectURL(url);
     if (!img) { onSay('That picture could not be read.'); return; }
-    if (size < 64) { size = 64; syncSize(); }
     work = fit(img, size, true); redraw(); onSay(`Picture loaded at ${size}×${size}. Touch it up, then Save mark.`);
   });
+
+  // ---------- mark library (the player's own pictures, kept on the phone) ----------
+  const loadLib = () => { try { return JSON.parse(localStorage.getItem(LIB_KEY) || '[]'); } catch { return []; } };
+  const saveLib = lib => { try { localStorage.setItem(LIB_KEY, JSON.stringify(lib)); return true; } catch { return false; } };
+  function renderLib() {
+    const lib = loadLib();
+    $('#mark-library').replaceChildren(...lib.map(({ name, url }) => {
+      const b = document.createElement('button'); b.type = 'button'; b.title = name; b.classList.toggle('on', cust.mark === url);
+      const i = new Image(); i.src = url; i.alt = name; b.append(i);
+      b.addEventListener('click', async () => {
+        const img = await loadImage(url); if (!img) return;
+        work = fit(img, SIZE, true); redraw();
+        cust.mark = url; cust.markSize = SIZE; save(cust); markCanvas = work; work = fit(work, SIZE, false); showMark(); renderLib(); onSay(`${name} mark.`);
+      });
+      return b;
+    }));
+    $('#mark-lib-clear').hidden = !lib.length;
+  }
+  async function toMark(blob) { // any picture → a 64×64 PNG
+    const url = URL.createObjectURL(blob), img = await loadImage(url); URL.revokeObjectURL(url);
+    return img ? fit(img, SIZE, true).toDataURL() : null;
+  }
+  const nice = n => n.split('/').pop().replace(/\.[^.]+$/, '');
+  $('#mark-import').addEventListener('change', async e => {
+    const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+    const lib = loadLib(), have = new Set(lib.map(m => m.name)); let added = 0;
+    const add = async (name, blob) => { if (have.has(name)) return; const url = await toMark(blob); if (url) { lib.push({ name, url }); have.add(name); added++; } };
+    for (const f of files) {
+      if (/\.zip$/i.test(f.name)) {
+        const bytes = new Uint8Array(await f.arrayBuffer());
+        let entries = []; try { entries = listZip(bytes); } catch { onSay('That .zip could not be read.'); continue; }
+        for (const en of entries) if (/\.(png|gif|jpe?g|webp|bmp)$/i.test(en.name) && !/(^|\/)(__MACOSX|\.)/.test(en.name)) {
+          const type = /\.png$/i.test(en.name) ? 'image/png' : 'image/*';
+          await add(nice(en.name), new Blob([await readZipEntry(bytes, en)], { type }));
+        }
+      } else await add(nice(f.name), f);
+    }
+    lib.sort((a, b) => a.name.localeCompare(b.name));
+    onSay(saveLib(lib) ? `${added} mark${added === 1 ? '' : 's'} added.` : 'Not enough room on this phone for those marks.');
+    renderLib();
+  });
+  $('#mark-lib-clear').addEventListener('click', () => { localStorage.removeItem(LIB_KEY); renderLib(); onSay('Added marks removed.'); });
+  renderLib();
 
   return { // called when the Navi or form changes: refresh the suggested scheme from the model
     suggest(canvas, name) { suggestion = suggestTheme(canvas); suggestName = name; renderPresets(); },

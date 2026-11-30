@@ -118,6 +118,10 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .pet-colors input[type=text] { width: 6.2em; height: 30px; padding: 0 .3rem; font: 600 .82rem ui-monospace, monospace; border: 1px solid #889; border-radius: 4px; color: #203040; background: #fff; }
 .pet-colors input.bad { border-color: #e03030; background: #ffe8e8; }
 .pet-swatches .suggested { grid-column: 1 / -1; }
+.pet-marks { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: .3rem; max-height: 220px; overflow-y: auto; margin: .3rem 0; }
+.pet-marks button { padding: 2px; min-height: 0; height: 48px; width: 100%; background: #10202c; }
+.pet-marks button.on { outline: 3px solid var(--rim); }
+.pet-marks img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .pet-sizes { display: grid; grid-template-columns: repeat(3, 1fr); gap: .3rem; }
 .pet-sizes button { min-height: 34px; font-size: .8rem; padding: 0; }
 .pet-sizes button.on { outline: 3px solid var(--rim); }
@@ -200,7 +204,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
       </div>
       <div class="pet-opt">
         <div class="pet-boxhead" data-gf="bold">NAVI MARK</div>
-        <div class="pet-sizes" id="mark-size"></div>
+        <div class="pet-sizes" id="mark-size" hidden></div>
         <div class="pet-mark-tools">
           <canvas id="mark-edit" width="16" height="16" aria-label="Navi Mark editor"></canvas>
           <div class="pet-palette" id="mark-palette"></div>
@@ -213,7 +217,14 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
           <button id="mark-save" type="button">Save mark</button>
           <button id="mark-default" type="button">Default</button>
         </div>
-        <p class="muted" id="mark-note">Draw on the grid (tap or drag), or upload a picture. The mark shows under the Navigator box.</p>
+        <p class="muted" id="mark-note">Draw on the 64×64 grid (tap or drag), upload a picture, or pick a mark below. The mark shows under the Navigator box.</p>
+        <div class="pet-boxhead" data-gf="bold">MARKS</div>
+        <div class="pet-marks" id="mark-library"></div>
+        <div class="row2">
+          <label class="file">Add marks<input id="mark-import" type="file" accept=".zip,image/*" multiple></label>
+          <button id="mark-lib-clear" type="button">Remove added</button>
+        </div>
+        <p class="muted" id="mark-lib-note">Add a .zip of mark pictures (or the pictures themselves). They're kept on this phone only.</p>
       </div>
     </section>
 
