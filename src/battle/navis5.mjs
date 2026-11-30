@@ -1468,14 +1468,14 @@ function larkman(e, api) {
     const S = P.shot.value, sp = pv(S.speed, v) / PANEL, straight = dazed(e), d = dmg('shot');
     obj(api, e, { fx: e.x, fy: e.y, cx: e.x, cy: e.y, dir: -1, phase: 'out', step(h) {
       if (h.phase === 'turn') {
-        h.tt++; h.fy = h.y0 + (h.y1 - h.y0) * (1 - Math.cos(Math.PI * h.tt / h.tn)) / 2; h.fx = -0.3 * Math.sin(Math.PI * h.tt / h.tn);
+        h.tt++; h.fy = h.y0 + (h.y1 - h.y0) * (1 - Math.cos(Math.PI * h.tt / h.tn)) / 2; h.fx = 0.5 - 0.3 * Math.sin(Math.PI * h.tt / h.tn); // 0x80DC5C8: 12 px round x −80 (the back column's edge)
         if (h.tt >= h.tn) { h.phase = 'back'; h.fy = h.y1; h.dir = 1; }
       } else h.fx += h.dir * sp;
       const cx = Math.round(h.fx), cy = Math.round(h.fy);
       if (cx !== h.cx || cy !== h.cy) { h.cx = cx; h.cy = cy; if (onField(cx, cy)) api.hitPlayerCells([[cx, cy]], d); }
       if (h.phase === 'out' && !straight && cx === 0) { // 0x80DC4C8
         let to = onField(p.x, p.y) ? p.y : rnd(api, 3); if (to === cy) to = S.rows[cy][rnd(api, 2)];
-        h.phase = 'turn'; h.tt = 0; h.tn = pv(S.turn, v) * Math.abs(to - cy); h.y0 = h.fy; h.y1 = to;
+        h.phase = 'turn'; h.tt = 0; h.tn = pv(S.turn[Math.abs(to - cy)], v); h.y0 = h.fy; h.y1 = to;
       }
       h.draw = { key: 'larkman', seq: h.dir < 0 ? 'shot' : 'shotback', x: h.fx, y: h.fy, flip: true };
       return h.fx > -1 && h.fx < 6.5;
@@ -1491,8 +1491,10 @@ function larkman(e, api) {
     for (let k = 0; k < 3; k++) for (let f = 0; f < D.frames; f++) path.push([c + k, top ? k : 2 - k]); // 0x80DDA00: back diagonally
     return path;
   }
-  function diveMarks() { m.top = rnd(api, 2) === 0; const cells = divePath().filter(([x, y]) => onField(x, y));
-    obj(api, e, { lit: cells, step(h) { if (h.t >= P.dive.value.mark) return false; h.lit = (h.t % 16) < 8 ? cells : null; return true; } }); } // markers 0x8100C9C every 16
+  function diveMarks() { // 0x8100C9C: 8 panels round the loop from table 0x8100CD0, lit while timer bit 3 is clear
+    m.top = rnd(api, 2) === 0; const D = P.dive.value, pat = D.pattern[Math.max(0, Math.min(5, p.x))];
+    const cells = D.marks.map(([dx, dy]) => [pat + dx - 1, dy + 1]).filter(([x, y]) => onField(x, y));
+    obj(api, e, { lit: cells, step(h) { if (h.t >= D.mark) return false; h.lit = ((D.mark - h.t) & 8) ? null : cells; return true; } }); }
   function dive() {
     const path = divePath(), d = dmg('dive');
     const f = { cx: path[0][0], cy: path[0][1], done: false };
