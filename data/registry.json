@@ -16859,6 +16859,150 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "toadman": {
+   "label": "ToadMan (BN5 sprite 8/12; animations set by the AI 0x80FC380…)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2B7550",
+     "compression": "none",
+     "bytes": 30432,
+     "sha256": "b2dd21ac161dba9fda407e4eb99898ec6156f857b2cca2111b861368a0367a38",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2B7550",
+     "compression": "none",
+     "bytes": 30432,
+     "sha256": "b2dd21ac161dba9fda407e4eb99898ec6156f857b2cca2111b861368a0367a38",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "jump": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "leap": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "stomp": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "sing": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "sing2": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5lilypad": {
+   "label": "ToadMan's lily pad (BN5 sprite 0x10/0x43, t3 0x7B)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36C270",
+     "compression": "none",
+     "bytes": 620,
+     "sha256": "a4b6e23c53687b22999c4c65743280175b0a33e6208418722e526d236ff447d2",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36C270",
+     "compression": "none",
+     "bytes": 620,
+     "sha256": "a4b6e23c53687b22999c4c65743280175b0a33e6208418722e526d236ff447d2",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "pad": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5toadwave": {
+   "label": "ToadMan's wave (BN5 sprite 0x10/0x44, t3 0x81)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36C4DC",
+     "compression": "none",
+     "bytes": 576,
+     "sha256": "1ce37e4f94fc8f79d09bc5132bf82023b82523f2bf69f5d6861686a7ded9db7d",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36C4DC",
+     "compression": "none",
+     "bytes": 576,
+     "sha256": "1ce37e4f94fc8f79d09bc5132bf82023b82523f2bf69f5d6861686a7ded9db7d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "wave": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5tadpole": {
+   "label": "ToadMan's tadpole (BN5 sprite 0x10/0x46, t3 0x7C)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36C71C",
+     "compression": "none",
+     "bytes": 2540,
+     "sha256": "d8a10696d66e18a451657e2b6787e196edcc9d237c99e15bff47b1f72b093488",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36C71C",
+     "compression": "none",
+     "bytes": 2540,
+     "sha256": "d8a10696d66e18a451657e2b6787e196edcc9d237c99e15bff47b1f72b093488",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

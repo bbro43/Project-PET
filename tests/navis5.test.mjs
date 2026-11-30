@@ -136,3 +136,14 @@ test('KnightMan: guarded except while attacking; rocks, flail and swing', () => 
   for (let i = 0; i < 25; i++) step(t, {});
   assert.equal(e.state, 'flail'); assert.equal(e.guard, false);
 });
+
+test('ToadMan: lily pads, wave, tadpole sea panels and the ambush', () => {
+  const { states } = run('ToadMan', 3, 12000, 11, s => { s.player.invuln = 0; s.player.hp = 900; });
+  for (const st of ['wave', 'tadpole', 'ambush']) assert.ok(states.has(st), st);
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('ToadMan', 0), seed: 3 }); t.phase = 'battle'; t.player.invuln = 1e9;
+  const e = t.enemies[0]; for (let i = 0; i < 40; i++) step(t, {});
+  assert.ok([[5, 0], [3, 2]].some(([x, y]) => e.x === x && e.y === y)); // on a lily pad
+  e.state = 'tadpole'; e.stateT = 0; t.player.x = 1; t.player.y = 1;
+  for (let i = 0; i < 60; i++) step(t, {});
+  assert.ok([0, 1, 2].some(y => t.panels[y][2].type === 'sea'));
+});

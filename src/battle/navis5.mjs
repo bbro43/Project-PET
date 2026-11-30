@@ -6,8 +6,8 @@ import { NAVI_AI, GRAB } from '../../data/rules.mjs';
 const GRAB_RETURN = GRAB.returnTicks.value;
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan'];
-export const BN5_SPRITE = { KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan'];
+export const BN5_SPRITE = { ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -849,4 +849,114 @@ function knightman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
+// ======================= ToadMan =======================
+// AI table 0x80FC2B0: 7 hop between lily pads, 8 wave, 9 ambush from a sea panel, 0xA tadpole, 0xB the opening jump.
+function toadman(e, api) {
+  const P = NAVI_AI.ToadMan, s = api.s, p = s.player, v = e.variant, m = e.mem;
+  const dmg = k => pv(P.damage.value[k], v), PADS = P.pads.value.cells, H = P.pads.value.hop;
+  const done = () => go(e, 'decide', 'idle');
+  const seaBeside = () => [p.x + 1, p.x - 1].filter(x => api.panelType(x, p.y) === 'sea' && (!api.at(x, p.y) || api.at(x, p.y) === e));
+  if (!m.init) { // 0x80FC5E4: the two lily pads
+    m.init = true; m.pad = null; m.t = 0; m.a = m.b = m.c = 0; e.hidden = true;
+    for (const [x, y] of PADS) obj(api, e, { step(h) { h.draw = { key: 'bn5lilypad', seq: 'pad', x, y, z: 0 }; return e.hp > 0; } });
+    go(e, 'intro', null);
+  }
+  if (!m.tadOut) m.t++;
+  switch (e.state) {
+    case 'intro': { // attack 0xB: up from the middle, down onto a pad
+      if (e.stateT === 0) { e.hidden = false; e.x = 4; e.y = 1; e.drawX = 4; e.drawY = 1; e.z = 0; setAnim(e, 'jump'); }
+      if (e.stateT < 15) { e.z += 12; return; }
+      if (e.stateT === 15) { m.pad = rnd(api, 2); [e.x, e.y] = PADS[m.pad]; e.drawX = e.x; e.drawY = e.y; }
+      if (e.stateT < 28) { e.z = Math.max(0, e.z - 12); return; }
+      if (e.stateT === 28) { e.z = 0; setAnim(e, 'land'); }
+      if (e.stateT >= 35) done();
+      return;
+    }
+    case 'decide': return decide();
+    case 'hop': {
+      const pre = pv(H.pre, v);
+      if (e.stateT === pre) setAnim(e, 'vanish');
+      if (e.stateT === pre + H.vanish) { m.pad = 1 - m.pad; [e.x, e.y] = PADS[m.pad]; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'appear'); }
+      if (e.stateT === pre + H.vanish + H.appear) setAnim(e, 'idle');
+      if (e.stateT >= pre + H.vanish + H.appear + pv(H.after, v)) done();
+      return;
+    }
+    case 'wave': {
+      const W = P.wave.value;
+      if (e.stateT === 0) setAnim(e, 'sing');
+      if (e.stateT === W.sing) { setAnim(e, 'sing2'); counter(e, 10); wave(e.x - 1, e.y, !dazed(e)); }
+      if (e.stateT >= W.sing + W.end) { setAnim(e, 'idle'); done(); }
+      return;
+    }
+    case 'tadpole': {
+      const T = P.tadpole.value;
+      if (e.stateT === 0) { setAnim(e, 'throw'); counter(e, 10); }
+      if (e.stateT === T.at) tadpole();
+      if (e.stateT === T.anim) setAnim(e, 'idle');
+      if (e.stateT >= T.anim + T.end) done();
+      return;
+    }
+    case 'ambushwait': if (e.stateT >= P.ambush.value.wait) go(e, 'ambush', null); return;
+    case 'ambush': {
+      const A = P.ambush.value, t = e.stateT, t1 = A.vanish, t2 = t1 + A.appear + A.pause, t3 = t2 + A.rise, t4 = t3 + A.stomp, t5 = t4 + A.after;
+      if (t === 0) { setAnim(e, 'vanish'); }
+      if (t === t1) {
+        const opts = seaBeside(); if (!opts.length) { setAnim(e, 'appear'); return done(); }
+        [e.x, e.y] = [pick(opts, api), p.y]; e.drawX = e.x; e.drawY = e.y; m.pad = null; setAnim(e, 'appear'); s.effects.push({ kind: 'puff', x: e.x, y: e.y, t: 0 });
+      }
+      if (t === t1 + A.appear) setAnim(e, 'idle');
+      if (t === t2) { setAnim(e, 'leap'); e.highlight = [[[e.x - 1, e.y]]]; }
+      if (t > t2 && t <= t3) e.z = (e.z || 0) + 4;
+      if (t === t3) { e.highlight = null; e.z = 0; setAnim(e, 'stomp'); counter(e, 10); }
+      if (t === t3 + A.hitAt) { api.hitPlayerCells([[e.x - 1, e.y]], dmg('ambush')); s.effects.push({ kind: 'blast', x: e.x - 1, y: e.y, t: 0 }); }
+      if (t === t4) setAnim(e, 'idle');
+      if (t === t5) setAnim(e, 'vanish');
+      if (t === t5 + A.back) { m.pad = rnd(api, 2); [e.x, e.y] = PADS[m.pad]; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'appear'); }
+      if (t >= t5 + A.back + 4 + A.end) { setAnim(e, 'idle'); done(); }
+      return;
+    }
+  }
+  function wave(x, y, homing) { // t3 0x81: 20 frames on its panel; after 12 the next a column on, a row nearer MegaMan
+    const W = P.wave.value, d = dmg('wave');
+    if (x < 0 || x > 5 || y < 0 || y > 2) return;
+    obj(api, e, { lit: [[x, y]], hit: false, step(h) {
+      h.draw = { key: 'bn5toadwave', seq: 'wave', x, y, z: 0 };
+      if (!h.hit && p.x === x && p.y === y) { h.hit = true; api.hitPlayerCells([[x, y]], d, { status: W.status }); return false; }
+      if (h.t === W.next) wave(x - 1, homing ? y + Math.sign(p.y - y) : y, homing);
+      return h.t < W.life; } });
+  }
+  function tadpole() { // t3 0x7C: arcs onto MegaMan's front column, hits, turns the panel to sea, hops a column on
+    const T = P.tadpole.value, d = dmg('tadpole');
+    let fx = -1; for (let x = 5; x >= 0 && fx < 0; x--) if ([0, 1, 2].some(y => api.side(x, y) === 'p')) fx = x;
+    if (fx < 0) return;
+    const rows = [0, 1, 2].filter(y => api.side(fx, y) === 'p'), ty = rows.includes(p.y) ? p.y : pick(rows, api);
+    m.tadOut = true;
+    obj(api, e, { from: [e.x - 0.5, e.y], to: [fx, ty], k: 0, left: pv(T.bounces, v), step(h) {
+      const [x0, y0] = h.from, [x1, y1] = h.to, f = h.k / T.flight;
+      if (h.k <= T.flight) { h.lit = [[x1, y1]]; h.draw = { key: 'bn5tadpole', seq: 'fly', x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f, z: 60 * f * (1 - f) * 2 }; }
+      if (h.k === T.flight) { // landing
+        h.lit = null; h.draw = { key: 'bn5tadpole', seq: 'land', x: x1, y: y1, z: 0 };
+        if (x1 < 0 || x1 > 5) { m.tadOut = false; return false; }
+        if (p.x === x1 && p.y === y1) api.hitPlayerCells([[x1, y1]], d);
+        if (standable(s, x1, y1)) api.setPanel(x1, y1, 'sea');
+        s.effects.push({ kind: 'puff', x: x1, y: y1, t: 0 });
+      }
+      if (h.k === T.flight + T.sea) { // 0x80D5DEC: a column on, a random row
+        if (--h.left <= 0) { m.tadOut = false; return false; }
+        const nx = x1 - 1; h.from = [x1, y1]; h.to = [nx, nx >= 0 ? pick([0, 1, 2].filter(y => standable(s, nx, y)), api) ?? rnd(api, 3) : rnd(api, 3)]; h.k = 0; return true;
+      }
+      h.k++; return true; } });
+  }
+  function decide() {
+    if (m.t > pv([65, 60, 55, 50], v)) { m.t = 0; m.b++; }
+    if (p.paralyzed > 0 && seaBeside().length) return go(e, 'ambushwait', null);
+    if (!m.tadOut) {
+      if (m.c >= 1 && m.b >= 1) { m.c = 0; if (seaBeside().length) { m.b = 0; return go(e, 'ambush', null); } return; }
+      if (m.a >= 2 && m.b >= 2) { m.a = m.b = 0; m.c++; return go(e, 'tadpole', null); }
+      if (m.b > 2) { m.b = 0; m.a++; return go(e, 'wave', null); }
+    }
+    if (p.y === e.y && m.pad !== null) return go(e, 'hop', 'idle');
+  }
+}
+
+export const BN5_BEHAVIOUR = { ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
