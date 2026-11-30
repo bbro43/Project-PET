@@ -182,3 +182,16 @@ test('CosmoMan: planets, planet drop, counter when hit in his window, comets bel
   for (let i = 0; i < 9000; i++) { step(t, {}); seen.add(e.state); t.player.invuln = 0; if (e.state === 'watch' && e.stateT === 1) e.hp -= 1; }
   for (const st of ['planets', 'drop', 'counter', 'comets']) assert.ok(seen.has(st), st);
 });
+
+test('LarkMan: moves, shot turning at the back column, dive and swoop, his body riding them', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('LarkMan', 3), seed: 5 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 99999; let turned = false, offHome = false;
+  for (let i = 0; i < 9000; i++) {
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    if (t.hazards.some(h => h.phase === 'turn')) turned = true;
+    if ((e.state === 'dive' || e.state === 'swoop') && e.x < 3) offHome = true;
+  }
+  for (const st of ['shoot', 'dive', 'swoop', 'back']) assert.ok(seen.has(st), st);
+  assert.ok(turned, 'shot turned'); assert.ok(offHome, 'his body rides the attack');
+  assert.ok(t.player.hp < t.player.maxHp);
+});

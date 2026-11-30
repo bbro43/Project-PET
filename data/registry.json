@@ -17328,6 +17328,79 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "larkman": {
+   "label": "LarkMan (BN5 sprite 8/17; animations set by the AI 0x8100388…; his shot, dive and swoop are his animations 6, 8–0xD)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2CDB9C",
+     "compression": "lz77",
+     "bytes": 19372,
+     "sha256": "d9fb7a7a769573aeceda400fd35cb7ccf0b2ce57b50a5029163503b6c4ab041d",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2CDB9C",
+     "compression": "lz77",
+     "bytes": 19372,
+     "sha256": "d9fb7a7a769573aeceda400fd35cb7ccf0b2ce57b50a5029163503b6c4ab041d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "shoot": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "dive": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "swoop": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "swoopup": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "diveup": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "shotback": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "shot": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "divebackup": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "diveback": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

@@ -6,8 +6,8 @@ import { NAVI_AI, GRAB } from '../../data/rules.mjs';
 const GRAB_RETURN = GRAB.returnTicks.value;
 import { standable, crackPanel } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan', 'CloudMan', 'CosmoMan'];
-export const BN5_SPRITE = { CosmoMan: 'cosmoman', CloudMan: 'cloudman', BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan', 'CloudMan', 'CosmoMan', 'LarkMan'];
+export const BN5_SPRITE = { LarkMan: 'larkman', CosmoMan: 'cosmoman', CloudMan: 'cloudman', BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1410,4 +1410,116 @@ function cosmoman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { CosmoMan: cosmoman, CloudMan: cloudman, BlizzardMan: blizzardman, ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
+// ======================= LarkMan =======================
+// AI table 0x810035C: 7 move, 8 shot, 9 dive, 0xA swoop.
+function larkman(e, api) {
+  const P = NAVI_AI.LarkMan, s = api.s, p = s.player, v = e.variant, m = e.mem, MV = P.move.value;
+  const dmg = k => pv(P.damage.value[k], v);
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
+  const onField = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2;
+  m.a ??= 0; m.b ??= 0; m.c ??= 0;
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= MV.vanish) { if (e.dest) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; } go(e, 'appear', 'appear'); } return;
+    case 'appear':
+      if (e.stateT < MV.appear) return;
+      if (e.after === 'move') return done(pv(MV.wait, v) + (dazed(e) ? 30 : 0));
+      setAnim(e, 'idle'); return go(e, e.after, null);
+    case 'shoot': {
+      const S = P.shot.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'shoot'); counter(e, 10); }
+      if (t === S.fireAt) shot();
+      if (t === S.anim) setAnim(e, 'idle');
+      if (t >= S.anim + S.wait) done(1);
+      return;
+    }
+    case 'dive': case 'swoop': {
+      const D = e.state === 'dive' ? P.dive.value : P.swoop.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'vanish'); m.home = [e.x, e.y]; }
+      if (t === D.vanish) { e.hidden = true; if (e.state === 'dive') diveMarks(); }
+      if (t === D.vanish + (e.state === 'dive' ? D.mark : D.wait)) { counter(e, 10); m.flier = e.state === 'dive' ? dive() : swoop(); }
+      if (t > D.vanish + 1 && m.flier) { // his body rides the object (collision 0x13 / 0x4D)
+        const f = m.flier;
+        if (f.done) { m.flier = null; [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; e.airborne = false; e.hidden = false; return go(e, 'back', 'appear'); }
+        if (onField(f.cx, f.cy)) { e.x = f.cx; e.y = f.cy; e.drawX = e.x; e.drawY = e.y; e.airborne = false; } else e.airborne = true;
+      }
+      return;
+    }
+    case 'back': {
+      const D = m.after4 === 'swoop' ? P.swoop.value : P.dive.value;
+      if (e.stateT === D.appear) setAnim(e, 'idle');
+      if (e.stateT < D.appear + (m.after4 === 'swoop' ? D.idle : D.wait)) return;
+      if (m.after4 === 'swoop' && m.follow) { m.follow = false; m.after4 = 'dive'; return go(e, 'dive', null); } // state 4 → attack 9
+      m.after4 = null; return done(1);
+    }
+  }
+  function decide() {
+    if (m.b >= 2) {
+      if (m.c >= 3) { m.b = m.c = 0; m.after4 = 'swoop'; m.follow = rnd(api, 16) < [0, 2, 4, 8][Math.min(v, 3)]; return go(e, 'swoop', null); } // 0x81004A0 is 16: always
+      m.b = 0; m.c += 1 + rnd(api, 2); m.after4 = 'dive'; return go(e, 'dive', null);
+    }
+    if (m.a >= 3) { m.a = 0; m.b++; // picker 0x8100C10: a panel of his in MegaMan's row
+      const row = freePanels(e, api).filter(([, y]) => y === p.y); return warp(pick(row, api) || [e.x, e.y], 'shoot'); }
+    m.a++;
+    return warp(pick(freePanels(e, api).filter(([x, y]) => x !== e.x || y !== e.y), api) || [e.x, e.y], 'move');
+  }
+  function shot() { // t3 0xB0
+    const S = P.shot.value, sp = pv(S.speed, v) / PANEL, straight = dazed(e), d = dmg('shot');
+    obj(api, e, { fx: e.x, fy: e.y, cx: e.x, cy: e.y, dir: -1, phase: 'out', step(h) {
+      if (h.phase === 'turn') {
+        h.tt++; h.fy = h.y0 + (h.y1 - h.y0) * (1 - Math.cos(Math.PI * h.tt / h.tn)) / 2; h.fx = -0.3 * Math.sin(Math.PI * h.tt / h.tn);
+        if (h.tt >= h.tn) { h.phase = 'back'; h.fy = h.y1; h.dir = 1; }
+      } else h.fx += h.dir * sp;
+      const cx = Math.round(h.fx), cy = Math.round(h.fy);
+      if (cx !== h.cx || cy !== h.cy) { h.cx = cx; h.cy = cy; if (onField(cx, cy)) api.hitPlayerCells([[cx, cy]], d); }
+      if (h.phase === 'out' && !straight && cx === 0) { // 0x80DC4C8
+        let to = onField(p.x, p.y) ? p.y : rnd(api, 3); if (to === cy) to = S.rows[cy][rnd(api, 2)];
+        h.phase = 'turn'; h.tt = 0; h.tn = pv(S.turn, v) * Math.abs(to - cy); h.y0 = h.fy; h.y1 = to;
+      }
+      h.draw = { key: 'larkman', seq: h.dir < 0 ? 'shot' : 'shotback', x: h.fx, y: h.fy, flip: true };
+      return h.fx > -1 && h.fx < 6.5;
+    } });
+  }
+  function divePath() { // the panels t3 0xBA crosses, frame by frame (app columns = game − 1)
+    const D = P.dive.value, pat = D.pattern[Math.max(0, Math.min(5, p.x))], sc = D.start[pat - 1] - 1, c = sc - 3;
+    const top = m.top, r = k => top ? k - 1 : 3 - k; // game row 0 + k / 4 − k → app row
+    const path = [];
+    for (let k = 0; k < 3; k++) for (let f = 0; f < D.frames; f++) path.push([sc - k - (f >= 3 ? 1 : 0), r(k + (f >= 3 ? 1 : 0))]);
+    const loop = [[c, 3], [c, 3], [c, 3], [c - 1, 3], [c - 1, 3], [c - 1, 3], [c - 1, 2], [c - 1, 2], [c - 1, 1], [c - 1, 1], [c - 1, 1], [c - 1, 1], [c, 1]]; // 0x80DDBA4: 31 px circle, 19° a frame
+    for (const [x, gy] of loop) path.push([x, top ? gy - 1 : 3 - gy]);
+    for (let k = 0; k < 3; k++) for (let f = 0; f < D.frames; f++) path.push([c + k, top ? k : 2 - k]); // 0x80DDA00: back diagonally
+    return path;
+  }
+  function diveMarks() { m.top = rnd(api, 2) === 0; const cells = divePath().filter(([x, y]) => onField(x, y));
+    obj(api, e, { lit: cells, step(h) { if (h.t >= P.dive.value.mark) return false; h.lit = (h.t % 16) < 8 ? cells : null; return true; } }); } // markers 0x8100C9C every 16
+  function dive() {
+    const path = divePath(), d = dmg('dive');
+    const f = { cx: path[0][0], cy: path[0][1], done: false };
+    obj(api, e, { i: 0, step(h) {
+      const [x, y] = path[h.i];
+      if (x !== f.cx || y !== f.cy || h.i === 0) { f.cx = x; f.cy = y; if (onField(x, y)) api.hitPlayerCells([[x, y]], d); }
+      const L = h.i - 15, seq = L < 0 ? (m.top ? 'dive' : 'diveup') : L < 4 ? (m.top ? 'diveup' : 'dive') : L < 8 ? (m.top ? 'divebackup' : 'diveback') : (m.top ? 'diveback' : 'divebackup'); // loop 0x80DDBD4: 0xB → 6 → 8 (from over the field), 9 → 8 → 6 (from under)
+      h.draw = { key: 'larkman', seq, x, y, flip: true };
+      if (++h.i >= path.length) { f.done = true; return false; }
+      return true;
+    } });
+    return f;
+  }
+  function swoop() { // t3 0xBB
+    const W = P.swoop.value, sp = pv(W.speed, v), n = Math.floor(128 / sp), d = dmg('swoop');
+    const col = p.x >= 0 && p.x <= 4 ? p.x : 2, row = dazed(e) ? W.rows[Math.min(2, p.y)][rnd(api, 2)] : (p.y >= 0 && p.y <= 2 ? p.y : 0);
+    const f = { cx: null, cy: row, done: false };
+    obj(api, e, { step(h) {
+      const a = Math.PI * h.t / n, dx = (40 + W.radius * Math.cos(a)) / PANEL, fx = col + dx, cx = Math.round(fx);
+      if (cx !== f.cx) { f.cx = cx; if (onField(cx, row)) { api.hitPlayerCells([[cx, row]], d); } }
+      h.lit = onField(cx, row) ? [[cx, row]] : null;
+      const deg = h.t * sp; h.draw = { key: 'larkman', seq: deg < 48 ? 'dive' : deg < 80 ? 'swoop' : 'swoopup', x: fx, y: row, z: Math.round(160 - 128 * Math.sin(a)) - 16, flip: true };
+      if (h.t >= n) { f.done = true; return false; }
+      return true;
+    } });
+    return f;
+  }
+}
+
+export const BN5_BEHAVIOUR = { LarkMan: larkman, CosmoMan: cosmoman, CloudMan: cloudman, BlizzardMan: blizzardman, ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
