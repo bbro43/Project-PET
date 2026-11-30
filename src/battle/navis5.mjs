@@ -861,6 +861,7 @@ function toadman(e, api) {
     for (const [x, y] of PADS) obj(api, e, { step(h) { h.draw = { key: 'bn5lilypad', seq: 'pad', x, y, z: 0 }; return e.hp > 0; } });
     go(e, 'intro', null);
   }
+  m.tadOut = !!(m.tad && m.tad.hp > 0 && s.enemies.includes(m.tad)); // +0x70
   if (!m.tadOut) m.t++;
   switch (e.state) {
     case 'intro': { // attack 0xB: up from the middle, down onto a pad
@@ -925,24 +926,24 @@ function toadman(e, api) {
       if (h.t === W.next) wave(x - 1, homing ? y + Math.sign(p.y - y) : y, homing);
       return h.t < W.life; } });
   }
-  function tadpole() { // t3 0x7C: arcs onto MegaMan's front column, hits, turns the panel to sea, hops a column on
+  function tadpole() { // t3 0x7C (HP 3 / 6 / 9 / 12): arcs onto MegaMan's front column, hits, turns the panel to sea, hops a column on
     const T = P.tadpole.value, d = dmg('tadpole');
     let fx = -1; for (let x = 5; x >= 0 && fx < 0; x--) if ([0, 1, 2].some(y => api.side(x, y) === 'p')) fx = x;
     if (fx < 0) return;
-    const rows = [0, 1, 2].filter(y => api.side(fx, y) === 'p'), ty = rows.includes(p.y) ? p.y : pick(rows, api);
-    m.tadOut = true;
-    obj(api, e, { from: [e.x - 0.5, e.y], to: [fx, ty], k: 0, left: pv(T.bounces, v), step(h) {
+    const ty = pick([0, 1, 2].filter(y => api.side(fx, y) === 'p'), api); // 0x80FCEAE / 0x80FD01C: a random row of the nearest column
+    const hp = pv(T.hp, v);
+    m.tad = body(api, e, { sprite: 'bn5tadpole', anim: 'fly', hp, x: fx, y: ty, drawX: e.x - 0.5, drawY: e.y, z: 0, airborne: true, noFlip: true,
+      from: [e.x - 0.5, e.y], to: [fx, ty], k: 0, stepFn(h) {
       const [x0, y0] = h.from, [x1, y1] = h.to, f = h.k / T.flight;
-      if (h.k <= T.flight) { h.lit = [[x1, y1]]; h.draw = { key: 'bn5tadpole', seq: 'fly', x: x0 + (x1 - x0) * f, y: y0 + (y1 - y0) * f, z: 60 * f * (1 - f) * 2 }; }
-      if (h.k === T.flight) { // landing
-        h.lit = null; h.draw = { key: 'bn5tadpole', seq: 'land', x: x1, y: y1, z: 0 };
-        if (x1 < 0 || x1 > 5) { m.tadOut = false; return false; }
+      if (h.k < T.flight) { h.airborne = true; h.anim = 'fly'; h.drawX = x0 + (x1 - x0) * f; h.drawY = y0 + (y1 - y0) * f; h.z = 120 * f * (1 - f); if (x1 >= 0 && x1 <= 5) h.highlight = [[[x1, y1]]]; }
+      if (h.k === T.flight) { // landing: the collision region on, the panel turns sea
+        if (x1 < 0 || x1 > 5) return false;
+        h.highlight = null; h.airborne = false; h.anim = 'land'; h.z = 0; h.x = x1; h.y = y1; h.drawX = x1; h.drawY = y1;
         if (p.x === x1 && p.y === y1) api.hitPlayerCells([[x1, y1]], d);
         if (standable(s, x1, y1)) api.setPanel(x1, y1, 'sea');
         s.effects.push({ kind: 'puff', x: x1, y: y1, t: 0 });
       }
       if (h.k === T.flight + T.sea) { // 0x80D5DEC: a column on, a random row
-        if (--h.left <= 0) { m.tadOut = false; return false; }
         const nx = x1 - 1; h.from = [x1, y1]; h.to = [nx, nx >= 0 ? pick([0, 1, 2].filter(y => standable(s, nx, y)), api) ?? rnd(api, 3) : rnd(api, 3)]; h.k = 0; return true;
       }
       h.k++; return true; } });
