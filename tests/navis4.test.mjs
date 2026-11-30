@@ -27,3 +27,18 @@ test('BN4 Roll summons BN4 Mettaurs (own AI, sprite and wave)', () => {
   }
   assert.ok(mett && mett.sprite === 'bn4mettaur' && mett.name === 'Mettaur' && mett.hp <= 40); assert.ok(wave);
 });
+
+test('BN4 GutsMan: moves, slam with cracks and rocks, punch with a fist, machine gun', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('GutsMan', 2), seed: 5 }); t.phase = 'battle';
+  const e = t.enemies[0]; e.hp = Math.floor(e.maxHp / 3); const seen = new Set(); t.player.hp = t.player.maxHp = 99999;
+  let rocks = false, fist = false, shots = false, cracked = false;
+  for (let i = 0; i < 12000; i++) {
+    if (i % 500 === 0) { t.player.x = [0, 1, 2][(i / 500) % 3]; t.player.y = (t.player.y + 1) % 3; }
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) { if (h.draw?.key === 'bn4rock') rocks = true; if (h.draw?.key === 'bn4gutsfist') fist = true; if (h.draw?.key === 'bn4gutsshot') shots = true; }
+    if (t.panels?.some?.(c => c.type === 'cracked') || JSON.stringify(t.panels || '').includes('cracked')) cracked = true;
+  }
+  for (const st of ['moved', 'slam', 'punch', 'gun']) assert.ok(seen.has(st), st);
+  assert.ok(rocks && fist && shots, `${rocks} ${fist} ${shots}`); assert.ok(cracked, 'cracks');
+  assert.equal(e.palette, 0);
+});

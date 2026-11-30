@@ -4,11 +4,13 @@
 import BN4 from '../../data/bn4-navis.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
 import { NAVI_AI } from '../../data/rules.mjs';
-import { standable } from './panels.mjs';
+import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll'];
-export const BN4_SPRITE = { Roll: 'roll' };
+export const BN4_NAVIS = ['Roll', 'GutsMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman' };
+// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1 };
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -67,7 +69,7 @@ function roll(e, api) {
       if (t === w) { setAnim(e, 'strike'); counter(e, S.counter); }
       const k = (t - w - S.wind) / S.gap;
       if (t === w + S.wind) whip();
-      if (Number.isInteger(k) && k >= 0 && k < 3) api.hitPlayerCells([[e.x - (S.regions[k] === 3 ? 2 : 1), e.y]], pv(S.damage, v)); // t3 3, one frame
+      if (Number.isInteger(k) && k >= 0 && k < 3) api.hitPlayerCells([[e.x - 1, e.y]], pv(S.damage, v)); // t3 3 region 1, one frame (hit flags 1, 1, 3)
       if (t === w + S.wind + 2 * S.gap + 1) { m.whip = false; setAnim(e, 'idle'); warp(m.home, 'back'); }
       return;
     }
@@ -128,4 +130,120 @@ function roll(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll };
+// ======================= GutsMan =======================
+// t1 0xA, AI list 0x80B7458: 7 move, 8 slam, 9 punch, 0xA machine gun.
+function gutsman(e, api) {
+  const P = NAVI_AI.GutsMan, s = api.s, p = s.player, v = e.variant, m = e.mem, MV = P.move.value;
+  m.a ??= 0;
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const warp = (dest, after) => { e.dest = dest; e.after = after; e.airborne = true; go(e, 'vanish', 'vanish'); };
+  const front = () => [e.x - 1, e.y];
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= MV.vanish) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < MV.appear) return; e.airborne = false; setAnim(e, 'idle'); m.wait = pv(MV.wait, v); return go(e, 'settle', null);
+    case 'settle': if (e.stateT < m.wait) return; return go(e, e.after, null);
+    case 'moved': // 0x80B75BC: after a move, 2 in 16 the slam
+      if (rnd(api, 16) < 2) return go(e, 'slam', null);
+      return done(1);
+    case 'slam': {
+      const S = P.slam.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'slam'); counter(e, S.counter); }
+      if (t === S.hitAt) slam();
+      if (t === S.anim) setAnim(e, 'idle');
+      if (t >= S.anim + S.idle) { if (m.thenGun) { m.thenGun = false; return gunMove(); } done(1); }
+      return;
+    }
+    case 'punch': {
+      const U = P.punch.value, t = e.stateT - U.wait;
+      if (t === 0) setAnim(e, 'punch');
+      if (t === U.hitAt) { counter(e, U.counter); punch(); }
+      if (t >= U.anim + U.after) { setAnim(e, 'idle'); done(1); }
+      return;
+    }
+    case 'gun': {
+      const G = P.gun.value, t = e.stateT;
+      if (t === 0) setAnim(e, 'gun');
+      if (t === G.wind) counter(e, G.counter);
+      const k = t - G.wind;
+      if (k >= 0 && k < G.shots * G.every) { if (k % G.every === 0) setAnim(e, 'gun'); if (k % G.every === G.fireAt) shot(); }
+      if (k === G.shots * G.every) setAnim(e, 'idle');
+      if (k >= G.shots * G.every + G.after) done(1);
+      return;
+    }
+  }
+  function decide() { // 0x80B74D0
+    if (m.a < [5, 4, 3, 2][Math.min(v, 3)]) {
+      if (!dazed(e) || rnd(api, 16) < 6) m.a++;
+      const own = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && free(api, x, y)) own.push([x, y]);
+      return warp(pick(own, api) || [e.x, e.y], 'moved'); // 0x800F734: a random free panel of his side
+    }
+    const fx = p.x + 1;
+    if (fx <= 5 && api.side(fx, p.y) === 'e') {
+      if (rnd(api, 16) < [16, 12, 8, 8][Math.min(v, 3)]) { // punch: the first free panel of MegaMan's row from his side (0x80F0782)
+        m.a = 0; let dest = null;
+        if (dazed(e)) { const own = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && free(api, x, y)) own.push([x, y]); dest = pick(own, api); }
+        else for (let x = 0; x <= 5 && !dest; x++) if (api.side(x, p.y) === 'e' && (free(api, x, p.y) || api.at(x, p.y) === e)) dest = [x, p.y];
+        if (!dest) return done(1);
+        return warp(dest, 'punch');
+      }
+      return gunMove();
+    }
+    if (e.hp <= e.maxHp / 2) { m.thenGun = true; return go(e, 'slam', null); } // 0x80B7578
+    return gunMove();
+  }
+  function gunMove() { // 0x80F080C: MegaMan's row, 3 panels in front of him or farther
+    m.a = 0; let dest = null;
+    if (dazed(e)) { const own = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && free(api, x, y)) own.push([x, y]); dest = pick(own, api); }
+    else for (let x = p.x + 3; x <= 5 && !dest; x++) if (api.side(x, p.y) === 'e' && (free(api, x, p.y) || api.at(x, p.y) === e)) dest = [x, p.y];
+    if (!dest) return done(1);
+    return warp(dest, 'gun');
+  }
+  function slam() { // t3 3 on the panel ahead + t3 0x1C
+    const S = P.slam.value, d = pv(S.damage, v), [fx, fy] = front();
+    if (fx >= 0) api.hitPlayerCells([[fx, fy]], d);
+    if (!(fx >= 0 && standable(s, fx, fy))) return;
+    s.effects.push({ kind: 'shake', t: 0, life: S.shake });
+    const side = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(s, x, y) && !(x === fx && y === fy)) side.push([x, y]);
+    for (let i = side.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [side[i], side[j]] = [side[j], side[i]]; }
+    for (const [x, y] of side.slice(0, pv(S.cracks, v))) crackPanel(s, x, y); // 0x80D05FE
+    const aim = !dazed(e);
+    obj(api, e, { step(h, spawn) {
+      if (h.t < S.rocksAfter) return true;
+      const area = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && !(x === p.x && y === p.y) && !api.at(x, y)) area.push([x, y]);
+      for (let i = area.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [area[i], area[j]] = [area[j], area[i]]; }
+      const cells = aim ? [[p.x, p.y], ...area.slice(0, 2)] : area.slice(0, 3); // 0x80D06BE / 0x80D0740
+      for (const [x, y] of cells) spawn({ z: S.rock.from, vz: 0, step(r) { // t3 0x1D
+        r.vz += S.rock.gravity; r.z -= r.vz;
+        r.draw = { key: 'bn4rock', seq: 'rock', x, y, z: Math.max(0, r.z) };
+        if (r.z < S.rock.hitBelow && p.x === x && p.y === y) { api.hitPlayerCells([[x, y]], d); return false; }
+        return r.z > 0;
+      } });
+      return false;
+    } });
+  }
+  function punch() {
+    const U = P.punch.value, d = pv(U.damage, v), [fx, fy] = front(), n = U.fist.panels[Math.min(v, 3)];
+    if (!n) { if (fx >= 0) api.hitPlayerCells([[fx, fy]], d); return; } // V1: t3 3 on the panel ahead
+    obj(api, e, { fx, cell: fx, left: n, step(h) { // t3 0x1E: 4 px a frame, a hit on each panel it enters
+      if (h.t === 0 && fx >= 0) api.hitPlayerCells([[fx, fy]], d);
+      h.fx -= U.fist.speed / PANEL; const c = Math.round(h.fx);
+      if (c !== h.cell) { h.cell = c; if (--h.left <= 0) return false; if (c >= 0) api.hitPlayerCells([[c, fy]], d); }
+      h.draw = { key: 'bn4gutsfist', seq: 'fist', x: h.fx, y: fy, z: 0, flip: true, pal: U.fist.palette[Math.min(v, 3)] };
+      return c >= 0 && standable(s, c, fy);
+    } });
+  }
+  function shot() { // t3 0xB record 5: 20 px a frame, 3 panels, 28 up
+    const G = P.gun.value, d = pv(G.damage, v), y = e.y;
+    obj(api, e, { fx: e.x - 1, cell: e.x - 1, n: 0, step(h) {
+      if (h.t === 0 && h.cell === p.x && y === p.y) { api.hitPlayerCells([[h.cell, y]], d); return false; }
+      h.fx -= G.shot.speed / PANEL; const c = Math.round(h.fx);
+      if (c !== h.cell) { h.cell = c; if (++h.n >= G.shot.panels) return false; }
+      if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], d); return false; }
+      h.draw = { key: 'bn4gutsshot', seq: 'shot', x: h.fx, y, z: G.shot.z, flip: true };
+      return c >= 0;
+    } });
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman };

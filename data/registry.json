@@ -17803,6 +17803,130 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "gutsman": {
+   "label": "GutsMan (BN4 sprite 8/2; palette 2 for SP via 0x800B950; animations set by his AI 0x80B7484 and attacks 0x80F0434…)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2B0668",
+     "compression": "none",
+     "bytes": 60992,
+     "sha256": "3fbcb14aed572c0345f910391f6ece917f7a6fbade4a0573357ac6a4425dd72d",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2B0668",
+     "compression": "none",
+     "bytes": 60992,
+     "sha256": "3fbcb14aed572c0345f910391f6ece917f7a6fbade4a0573357ac6a4425dd72d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "gun": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "slam": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "punch": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4rock": {
+   "label": "GutsMan's falling rock (t3 0x1D 0x80D08BC: sprite 0x10/0x0E)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3AAA34",
+     "compression": "none",
+     "bytes": 1384,
+     "sha256": "4b909fce45981928f998364f337a550b1a3a5ef51b8e286833700fbe029402ce",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3AAA34",
+     "compression": "none",
+     "bytes": 1384,
+     "sha256": "4b909fce45981928f998364f337a550b1a3a5ef51b8e286833700fbe029402ce",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rock": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4gutsfist": {
+   "label": "GutsMan's flying fist (t3 0x1E 0x80D0A74, records 0x80D0A60: sprite 0x0C/0x04 animation 1)",
+   "sources": {
+    "bn4rs": {
+     "offset": "353274",
+     "compression": "none",
+     "bytes": 3596,
+     "sha256": "2a6ea99dd76591cd5a5d82cb82b9905e72d626a0ac8595db8529f03825f7f012",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "353274",
+     "compression": "none",
+     "bytes": 3596,
+     "sha256": "2a6ea99dd76591cd5a5d82cb82b9905e72d626a0ac8595db8529f03825f7f012",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fist": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4gutsshot": {
+   "label": "GutsMan's machine-gun shot (t3 0xB record 5: sprite 0x10/0x15)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3B06B4",
+     "compression": "none",
+     "bytes": 2008,
+     "sha256": "2d5495629d674455445de748d739ad97176a58b4ced0f2caa04c3d861be9636a",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3B06B4",
+     "compression": "none",
+     "bytes": 2008,
+     "sha256": "2d5495629d674455445de748d739ad97176a58b4ced0f2caa04c3d861be9636a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "shot": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

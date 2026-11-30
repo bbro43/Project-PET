@@ -5,7 +5,7 @@ import BN6 from '../../data/bn6-viruses.mjs';
 import { NAVI_AI, STATUS_FRAMES } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
 import { BN5_NAVIS, BN5_SPRITE, BN5_BEHAVIOUR, bn5Stats } from './navis5.mjs';
-import { BN4_NAVIS, BN4_SPRITE, BN4_BEHAVIOUR, bn4Stats } from './navis4.mjs';
+import { BN4_NAVIS, BN4_SPRITE, BN4_BEHAVIOUR, BN4_PALETTE, bn4Stats } from './navis4.mjs';
 
 export const PLAYABLE_NAVIS = ['HeatMan', 'ElecMan', 'SlashMan', 'EraseMan', 'ChargeMan', 'SpoutMan', 'TomahawkMan', 'TenguMan', 'GroundMan', 'DustMan', 'BlastMan', 'DiveMan', 'CircusMan', 'JudgeMan', 'ElementMan', 'Colonel', 'Bass', 'Gregar', 'Falzar', 'ProtoMan', ...BN5_NAVIS, ...BN4_NAVIS];
 const SPRITE = { HeatMan: 'heatman', ElecMan: 'elecman', SlashMan: 'slashman', EraseMan: 'eraseman', ChargeMan: 'chargeman', SpoutMan: 'spoutman', TomahawkMan: 'tomahawkman', TenguMan: 'tenguman', GroundMan: 'groundman', DustMan: 'dustman', BlastMan: 'blastman', DiveMan: 'diveman', CircusMan: 'circusman', JudgeMan: 'judgeman', ElementMan: 'elementman', Colonel: 'colonel', Bass: 'bass', Gregar: 'gregar', Falzar: 'falzar', ProtoMan: 'protoman' };
@@ -21,7 +21,7 @@ export function naviVariants(navi) {
 export function createNavi(navi, variant, x, y, id) {
   const st = BN5_SPRITE[navi] ? bn5Stats(navi).variants[variant] : BN4_SPRITE[navi] ? bn4Stats(navi).variants[variant] : BN6.navis[navi].variants[variant];
   return {
-    id, kind: 'navi', family: navi, variant, name: st.name, sprite: SPRITE[navi] || BN5_SPRITE[navi] || BN4_SPRITE[navi], palette: 0, game: BN5_SPRITE[navi] ? 'bn5' : BN4_SPRITE[navi] ? 'bn4' : 'bn6',
+    id, kind: 'navi', family: navi, variant, name: st.name, sprite: SPRITE[navi] || BN5_SPRITE[navi] || BN4_SPRITE[navi], palette: BN4_PALETTE[navi] ? BN4_PALETTE[navi](variant) : 0, game: BN5_SPRITE[navi] ? 'bn5' : BN4_SPRITE[navi] ? 'bn4' : 'bn6',
     x, y, drawX: x, drawY: y, homeX: x, homeY: y, hp: st.hp, maxHp: st.hp, element: st.element,
     state: 'idle', stateT: 0, anim: 'idle', animT: 0, think: 40, flash: 0,
     mem: { c4: 0, c5: 0, c6: 0, c7: 0, c7x: 0, toggle: 0, special: 0 }, plan: null, guard: false, guardHit: false,
