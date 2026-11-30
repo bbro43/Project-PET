@@ -1195,10 +1195,11 @@ function cloudman(e, api) {
       if (t === V.start) { e.airborne = true; e.hidden = true; }
       if (t === V.start + V.hide) coverClouds();
       if (t > V.start + V.hide && t < V.start + V.hide + ride) { // he rides the cloud in MegaMan's row
-        const c = (m.cover || []).find(c => c.y === p.y) || (m.cover || [])[0];
-        if (c) { e.x = c.x; e.y = c.y; e.drawX = c.drawX; e.drawY = c.y; }
+        // 0x80CDF68: he rides a cloud out of MegaMan's row, and moves to another when his comes into it
+        if (!m.host || m.host.y === p.y) { const opts = (m.cover || []).filter(c => c.y !== p.y); if (opts.length) m.host = pick(opts, api); }
+        const c = m.host; if (c) { e.x = c.x; e.y = c.y; e.drawX = c.drawX; e.drawY = c.drawY; }
       }
-      if (t === V.start + V.hide + ride) { for (const c of m.cover || []) c.hp = 0; m.cover = []; [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; e.airborne = false; e.hidden = false; setAnim(e, 'idle'); }
+      if (t === V.start + V.hide + ride) { for (const c of m.cover || []) c.hp = 0; m.cover = []; m.host = null; [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; e.airborne = false; e.hidden = false; setAnim(e, 'idle'); }
       if (t === V.start + V.hide + ride + pv(V.back, v)) setAnim(e, 'cast');
       if (t >= V.start + V.hide + ride + pv(V.back, v) + V.start) { setAnim(e, 'idle'); done(); }
       return;
@@ -1246,12 +1247,28 @@ function cloudman(e, api) {
       if (t >= form + T.flash && t < form + T.flash + T.strike && !h.hit && cells.some(([cx, cy]) => p.x === cx && p.y === cy)) { h.hit = true; api.hitPlayerCells(cells, d); }
       return t < form + T.flash + T.strike + T.fade; } });
   }
-  function coverClouds() { // t3 0x40: drifting clouds (simplified paths)
-    const V = P.cover.value, d = dmg('cover'), n = pv(V.count, v); m.cover = [];
-    const spots = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (standable(s, x, y) && !api.at(x, y) && !(p.x === x && p.y === y)) spots.push([x, y]);
-    for (let i = spots.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [spots[i], spots[j]] = [spots[j], spots[i]]; }
-    for (const [x, y] of spots.slice(0, n)) m.cover.push(body(api, e, { sprite: 'cloudman', anim: 'cover', hp: 9999, noHp: true, x, y, drawX: x, drawY: y, t: 0, stepFn(h) {
-      h.t++; if (h.t % V.step === 0) { const nb = [[h.x + 1, h.y], [h.x - 1, h.y], [h.x, h.y + 1], [h.x, h.y - 1]].filter(([cx, cy]) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2 && standable(s, cx, cy) && !api.at(cx, cy)); const to = pick(nb, api); if (to) { [h.x, h.y] = to; h.drawX = h.x; h.drawY = h.y; h.done = false; } }
+  function coverClouds() { // 0x80CDE3A: one on each of his columns, the rest on free panels of them; t3 0x40 chase MegaMan (0x80CD4C0)
+    const V = P.cover.value, d = dmg('cover'), n = pv(V.count, v), sp = pv(V.speed, v); m.cover = [];
+    const cols = [3, 4, 5], spots = [];
+    for (const x of cols) { const c = [0, 1, 2].filter(y => standable(s, x, y) && !api.at(x, y)); const y = pick(c, api); if (y !== undefined && spots.length < n) spots.push([x, y]); }
+    const rest = []; for (const x of cols) for (const y of [0, 1, 2]) if (standable(s, x, y) && !api.at(x, y) && !spots.some(([sx, sy]) => sx === x && sy === y)) rest.push([x, y]);
+    for (let i = rest.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [rest[i], rest[j]] = [rest[j], rest[i]]; }
+    spots.push(...rest.slice(0, n - spots.length));
+    const ok = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y);
+    const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]];
+    const steer = h => { // 0x80CD60E: toward MegaMan's row and column, one at random; on him / Blind or Confused: any way (0x80CD700)
+      let opts = [];
+      if (!dazed(e) && !(h.x === p.x && h.y === p.y)) { if (h.y !== p.y) opts.push(h.y > p.y ? 0 : 1); if (h.x !== p.x) opts.push(h.x > p.x ? 2 : 3); opts = opts.filter(k => ok(h.x + DIRS[k][0], h.y + DIRS[k][1])); }
+      if (!opts.length) opts = [0, 1, 2, 3].filter(k => ok(h.x + DIRS[k][0], h.y + DIRS[k][1]));
+      h.dir = opts.length ? DIRS[pick(opts, api)] : [0, 0];
+    };
+    for (const [x, y] of spots) m.cover.push(body(api, e, { sprite: 'cloudman', anim: 'cover', hp: 9999, noHp: true, x, y, drawX: x, drawY: y, fx: x, fy: y, t: 0, stepFn(h) {
+      if (h.t++ === 0) steer(h);
+      h.fx += h.dir[0] * sp / PANEL; h.fy += h.dir[1] * sp / 24; h.drawX = h.fx; h.drawY = h.fy;
+      const cx = Math.round(h.fx), cy = Math.round(h.fy);
+      if (cx !== h.x || cy !== h.y) { // a new panel: snap, collision on again, steer
+        h.x = cx; h.y = cy; h.fx = cx; h.fy = cy; h.done = false; steer(h);
+      }
       if (!h.done && p.x === h.x && p.y === h.y) { h.done = true; api.hitPlayerCells([[h.x, h.y]], d); }
       return true; } }));
   }
