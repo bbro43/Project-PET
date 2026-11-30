@@ -18013,5 +18013,18 @@
     "confidence": "rom-verified"
    }
   }
+ },
+ "audio": {
+  "label": "m4a song table (sound_MusicTable): 8 bytes a song, music 0x00–0x25, sound effects from 0x64 (dism-exe/bn6f constants/enums/SoundOffsets.inc)",
+  "sources": {
+   "bn6f": {
+    "table": "81583F8",
+    "confidence": "rom-verified"
+   },
+   "bn6g": {
+    "table": "8159F48",
+    "confidence": "rom-verified"
+   }
+  }
  }
 }

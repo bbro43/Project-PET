@@ -256,6 +256,13 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
         <p class="muted" id="navi-note"></p>
       </div>
       <div class="pet-opt">
+        <div class="pet-boxhead" data-gf="bold">SOUND</div>
+        <p>Music and sound effects are played from your BN6 ROM.</p>
+        <label>Music <input id="vol-music" type="range" min="0" max="100" step="5"></label>
+        <label>Sound effects <input id="vol-sfx" type="range" min="0" max="100" step="5"></label>
+        <p id="audio-note" class="muted"></p>
+      </div>
+      <div class="pet-opt">
         <div class="pet-boxhead" data-gf="bold">CONTROLS</div>
         <p>D-pad move · B buster (hold to charge) · A use chip (hold to charge it in a form) · B+Left form ability · L/R open Custom when the gauge is full.<br>Keyboard: arrows · X = A · Z = B · A/S = L/R · C = Select · Enter = Start.</p>
       </div>

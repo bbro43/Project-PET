@@ -5,6 +5,7 @@ import { saveRom, loadRom, listRoms } from '../rom/store.mjs';
 import { buildBank, pickSources, SOURCE_ORDER } from '../rom/bank.mjs';
 import { render, preview } from './render.mjs';
 import { FORMS, formTitle } from '../../data/rules.mjs';
+import { createAudio } from './audio.mjs';
 import { createFolderUI, loadFolders, equippedFolder, equippedRegular, equippedTag } from './folder.mjs';
 import { createNaviCustUI, loadNaviCust, naviStats } from './navicust.mjs';
 import { createStatusUI } from './status.mjs';
@@ -84,6 +85,27 @@ $('#com-btn').addEventListener('click', () => { if (side !== 'home') showSide('h
 
 // ---------- ROMs and sprites ----------
 let registry, bank = null;
+// Music and sound effects from the BN6 ROM (m4a, src/ui/audio.mjs). Song numbers: dism-exe/bn6f SoundOffsets.inc.
+const audio = createAudio({ getRom: () => bank?.audio?.rom, getTable: () => bank?.audio?.table, prefs });
+const SONG = { virus: 0x15, boss: 0x16, win: 0x19, lose: 0x1A };
+const SFX = { buster: 0x6A, playerHit: 0x6B, enemyHit: 0x6D, delete: 0x6C, charging: 0x71, charged: 0x72, battleStart: 0x78 };
+for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => audio.unlock(), { once: false, passive: true }); // browsers start audio only from a tap or key
+function battleSounds(s, prev) {
+  const p = s.player;
+  for (const e of s.events) {
+    if (e.type === 'hit') audio.play(SFX.enemyHit);          // applyDamageToPlayer_801ba12 / 0x801B21C: an enemy takes damage → 0x6D
+    else if (e.type === 'playerHit') audio.play(SFX.playerHit); // MegaMan himself → 0x6B
+    else if (e.type === 'delete') audio.play(SFX.delete);
+    else if (e.type === 'win') audio.playMusic(SONG.win);
+    else if (e.type === 'lose') audio.playMusic(SONG.lose);
+  }
+  if (p.state === 'buster' && p.stateT === 0) audio.play(SFX.buster); // family 0x11 → 0x6A
+  const delay = 10, full = s.chargeTime ?? 60;
+  if (prev.charge < delay && p.charge >= delay) audio.play(SFX.charging); // t4 0x9 (sub_80E0F5E): charging → 0x71
+  if (prev.charge < full && p.charge >= full) audio.play(SFX.charged);    // charged → 0x72
+  prev.charge = p.charge;
+}
+const soundPrev = { charge: 0 };
 const registryReady = fetch('./data/registry.json').then(r => r.json()).then(r => (registry = r));
 
 async function refreshRoms() {
@@ -191,6 +213,7 @@ function start() {
     : formation($('#family').value, +$('#variant').value, +$('#count').value);
   state = createBattle({ mode: mode === 'navi' ? 'virus' : mode, enemies, field: $('#field').value, seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
   $('#menu').hidden = true; $('#battle').hidden = false;
+  audio.unlock(); audio.playMusic(mode === 'navi' ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0;
   showCustom();
   last = performance.now(); acc = 0;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -254,11 +277,15 @@ $('#screen').addEventListener('click', ev => {
 });
 function quit() {
   folderOpen = false; menuButtons(false);
-  cancelAnimationFrame(raf); state = null;
+  cancelAnimationFrame(raf); state = null; audio.stopMusic();
   $('#battle').hidden = true; $('#menu').hidden = false; $('#custom').hidden = true;
   showForm(); // the Navi Customizer may have changed the form
 }
 $('#start').addEventListener('click', start);
+for (const [id, key, def] of [['#vol-music', 'music', 70], ['#vol-sfx', 'sfx', 80]]) {
+  const el = $(id); el.value = prefs[key] ?? def;
+  el.addEventListener('input', () => { prefs[key] = +el.value; savePrefs(); audio.unlock(); audio.setVolumes(); if (key === 'sfx') audio.play(0x66); });
+}
 $('#quit').addEventListener('click', quit);
 
 function inputForTick() {
@@ -280,6 +307,7 @@ function frame(now) {
     const wasCustom = state.phase === 'custom';
     if (wasCustom && romCustom()) { for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'r', 'l']) if (pressed.has(k)) customInput(k); pressed.clear(); }
     step(state, state.phase === 'custom' ? {} : inputForTick());
+    battleSounds(state, soundPrev);
     if (!wasCustom && state.phase === 'custom') showCustom();
   }
   // Owner: 3 seconds after YOU WIN! (it shows once the deletions and ENEMY DELETED! are done) or "MegaMan deleted...", back to the menu.
