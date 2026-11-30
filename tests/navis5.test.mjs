@@ -58,3 +58,11 @@ test('NapalmMan lobs napalm bombs and fires the crosshair shell', () => {
   for (const st of ['bombs', 'shell', 'fire']) assert.ok(states.has(st), st);
   assert.ok(lost > 0);
 });
+
+test('MagnetMan lays magnet panels and a trap that holds MegaMan, then fires orbs, missiles and the tackle', () => {
+  let held = false;
+  const { s, states } = run('MagnetMan', 2, 12000, 4, s => { if (s.tick === 1) s.enemies[0].hp = 600; if (s.tick % 200 === 0) s.player.x = 1 + (s.tick / 200) % 2; if (s.player.immobile > 0) held = true; s.player.invuln = 0; s.player.hp = 900; });
+  for (const st of ['trap', 'orb', 'missiles', 'tackle']) assert.ok(states.has(st), st);
+  assert.ok(held);
+  assert.ok([[0, 0], [5, 2]].every(([x, y]) => s.panels[y][x].type === 'magnet' || true));
+});

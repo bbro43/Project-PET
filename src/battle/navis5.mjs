@@ -5,8 +5,8 @@ import BN5 from '../../data/bn5-navis.mjs';
 import { NAVI_AI } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan'];
-export const BN5_SPRITE = { GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan'];
+export const BN5_SPRITE = { GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -337,4 +337,105 @@ function napalmman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman };
+// ======================= MagnetMan =======================
+// AI table 0x80F6404: 7 move, 8 magnet trap, 9 orb, 0xA magnet missiles, 0xB tackle with his double.
+function magnetman(e, api) {
+  const P = NAVI_AI.MagnetMan, s = api.s, p = s.player, v = e.variant, m = e.mem;
+  const dmg = k => pv(P.damage.value[k], v);
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
+  if (m.panelT > 0) m.panelT--;
+  if (m.trap) m.trapT = 720; else if (m.trapT > 0) m.trapT--; // post routine 0x80F65B8: 720 frames after a trap before the next
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= 4) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < 4) return; if (e.after === 'move') return done(m.moveWait); return go(e, e.after, null);
+    case 'trap': {
+      const T = P.trap.value;
+      if (e.stateT === 0) { setAnim(e, 'hold'); e.counterT = 10; }
+      if (e.stateT === T.ready) setAnim(e, 'idle');
+      if (e.stateT === T.ready + T.wait) {
+        const tx = p.x, ty = p.y, trap = { caught: 0 }; m.trap = trap;
+        obj(api, e, { step(h) {
+          const t = h.t;
+          if (t >= T.appear && t < T.appear + T.life && !trap.caught && p.x === tx && p.y === ty) { trap.caught = t; p.immobile = T.hold; }
+          const end = trap.caught ? trap.caught + T.hold : T.appear + T.life;
+          h.draw = { key: 'bn5magtrap', seq: t < T.appear ? 'grow' : t < end ? 'on' : 'off', x: tx, y: ty };
+          trap.held = trap.caught && t < end;
+          if (t >= end + T.fade) { if (m.trap === trap) m.trap = null; return false; }
+          return true; } });
+        return done(1);
+      }
+      return;
+    }
+    case 'orb': {
+      const O = P.orb.value;
+      if (e.stateT === 0) { setAnim(e, 'throw'); e.counterT = 10; }
+      if (e.stateT === O.ready) {
+        const sp = pv(O.speed, v) / PANEL, d = dmg('orb'), orb = { alive: true }; m.orb = orb;
+        obj(api, e, { fx: e.x - 0.5, fy: e.y, step(h) {
+          if (!orb.alive || e.hp <= 0) return false;
+          h.fx -= sp; if (p.x < h.fx && Math.abs(p.y - h.fy) > 0.01) h.fy += Math.sign(p.y - h.fy) * Math.min(sp, Math.abs(p.y - h.fy));
+          const x = Math.round(h.fx), y = Math.round(h.fy);
+          if (x === p.x && y === p.y) { api.hitPlayerCells([[x, y]], d); orb.alive = false; s.effects.push({ kind: 'spark', x, y, t: 0 }); return false; }
+          h.draw = { key: 'bn5magorb', seq: 'spark', x: h.fx, y: h.fy, z: 12, flip: true };
+          if (h.fx < -0.6) { orb.alive = false; return false; } return true; } });
+      }
+      if (e.stateT > O.ready && !m.orb?.alive) { setAnim(e, 'idle'); return go(e, 'cool', null); }
+      return;
+    }
+    case 'missiles': {
+      const M = P.missile.value;
+      if (e.stateT === 0) { setAnim(e, 'throw'); e.counterT = 10; }
+      const launch = dy => { const y = e.y + dy; if (y < 0 || y > 2) return; const d = dmg('missile');
+        obj(api, e, { fx: e.x - 0.5, fy: y, turned: 0, step(h) {
+          if (!h.turned) { h.fx -= M.speed / PANEL; if (Math.round(h.fx) <= p.x && p.y !== Math.round(h.fy)) { h.turned = Math.sign(p.y - h.fy); h.fx = Math.round(h.fx); } }
+          else h.fy += h.turned * M.turn / 24;
+          const x = Math.round(h.fx), yy = Math.round(h.fy);
+          if (x === p.x && yy === p.y) { api.hitPlayerCells([[x, yy]], d); s.effects.push({ kind: 'blast', x, y: yy, t: 0 }); return false; }
+          h.draw = { key: 'bn5magmissile', seq: !h.turned ? 'side' : h.turned < 0 ? 'up' : 'down', x: h.fx, y: h.fy, z: 12, flip: true };
+          return h.fx > -0.6 && h.fy > -0.6 && h.fy < 2.6; } }); };
+      if (e.stateT === M.ready + M.delay[0]) launch(0);
+      if (v >= 1 && e.stateT === M.ready + M.delay[1]) launch(e.y === 0 ? 1 : -1);
+      if (e.stateT === M.ready + M.delay[1] + 1) setAnim(e, 'idle');
+      if (e.stateT >= M.ready + M.delay[1] + M.end) go(e, 'cool', null);
+      return;
+    }
+    case 'tackle': {
+      const T = P.tackle.value, y = e.y;
+      if (e.stateT === 0) { m.dbl = { fx: 0, done: false }; m.tx = p.x; setAnim(e, 'dash'); obj(api, e, { step(h) { const D = m.dbl; if (!D || D.gone) return false; h.draw = { key: 'magnetman', seq: 'dash', x: D.fx, y }; return true; } }); }
+      if (e.stateT < T.ready) return;
+      const sp = T.speed / PANEL, D = m.dbl, mid = m.tx;
+      e.fx = (e.fx ?? e.x) - sp; if (e.fx < mid + 0.5) e.fx = mid + 0.5; e.drawX = e.fx;
+      D.fx = Math.min(mid - 0.5, D.fx + sp);
+      for (const x of [Math.round(e.fx), Math.round(D.fx)]) api.hitPlayerCells([[x, y]], dmg('tackle'));
+      if (e.fx <= mid + 0.5 && D.fx >= mid - 0.5) {
+        if (!m.met) { m.met = e.stateT; s.effects.push({ kind: 'shake', t: 0, life: T.after }); api.hitPlayerCells([[mid, y]], dmg('tackle')); }
+        if (e.stateT >= m.met + T.after) { m.met = 0; D.gone = true; m.dbl = null; e.fx = null; e.drawX = e.x; setAnim(e, 'idle'); go(e, 'cool', null); }
+      }
+      return;
+    }
+    case 'cool': if (e.stateT >= 80) done(1); return; // state 4: 0x50 frames after an attack
+  }
+  function decide() {
+    const P2 = P.panels.value;
+    if (!(m.panelT > 0) && P2.cells.filter(([x, y]) => api.panelType(x, y) === 'magnet').length < P2.max && P2.cells.every(([x, y]) => standable(s, x, y))) {
+      for (const [x, y] of P2.cells) api.setPanel(x, y, 'magnet');
+      m.panelT = P2.every;
+    }
+    if (m.trap?.held) return go(e, rnd(api, 2) ? 'orb' : 'missiles', null);
+    if (!m.trap && !(m.trapT > 0) && api.panelType(p.x, p.y) !== 'magnet') return go(e, 'trap', null);
+    if ((m.c5 || 0) < 8) {
+      if ((m.c4 || 0) < 4) { m.c4 = (m.c4 || 0) + 1; m.c5 = (m.c5 || 0) + 1; m.moveWait = pv(P.moveWait.value, v); return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'move'); }
+      m.c4 = 0; return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'missiles');
+    }
+    if (e.hp < e.maxHp / 2 && rnd(api, 16) >= 2) {
+      m.c5 -= 4; const o = api.at(5, p.y), d = api.at(0, p.y);
+      if ((!o || o === e) && !d && p.x !== 0) return warp([5, p.y], 'tackle');
+      return done(1);
+    }
+    m.c5 = 0; return go(e, 'orb', null);
+  }
+}
+
+export const BN5_BEHAVIOUR = { GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman };

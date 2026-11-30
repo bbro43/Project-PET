@@ -16126,6 +16126,146 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "magnetman": {
+   "label": "MagnetMan (BN5 sprite 8/5; animations set by the AI 0x80F6434…)",
+   "sources": {
+    "bn5tp": {
+     "offset": "26A6F4",
+     "compression": "none",
+     "bytes": 49780,
+     "sha256": "cc00f39a952a0a6add9ac29aa4c0b11761ae83397f5c7918766a0748b8ffc4ca",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "26A6F4",
+     "compression": "none",
+     "bytes": 49780,
+     "sha256": "cc00f39a952a0a6add9ac29aa4c0b11761ae83397f5c7918766a0748b8ffc4ca",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "hold": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "dash": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5magtrap": {
+   "label": "MagnetMan's trap (BN5 sprite 0x10/0x2D, t3 0x60)",
+   "sources": {
+    "bn5tp": {
+     "offset": "35CAC0",
+     "compression": "none",
+     "bytes": 1156,
+     "sha256": "c00041feb75651ac8f8012d4345bd96d4eb27ffdca2555a0a81883b121a8bc5f",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "35CAC0",
+     "compression": "none",
+     "bytes": 1156,
+     "sha256": "c00041feb75651ac8f8012d4345bd96d4eb27ffdca2555a0a81883b121a8bc5f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "grow": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "on": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "off": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5magorb": {
+   "label": "MagnetMan's orb (BN5 sprite 0x10/0x2E, t3 0x62)",
+   "sources": {
+    "bn5tp": {
+     "offset": "35CF44",
+     "compression": "none",
+     "bytes": 2512,
+     "sha256": "c19e0acf08c185b9f2d25ecd1d38ec7640f6a77a1201915d29b772102d6ff9c8",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "35CF44",
+     "compression": "none",
+     "bytes": 2512,
+     "sha256": "c19e0acf08c185b9f2d25ecd1d38ec7640f6a77a1201915d29b772102d6ff9c8",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spark": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5magmissile": {
+   "label": "MagnetMan's magnet missile (BN5 sprite 0x10/0x2F, t3 0x63)",
+   "sources": {
+    "bn5tp": {
+     "offset": "35D914",
+     "compression": "none",
+     "bytes": 2028,
+     "sha256": "df034ca371dcd4c3f58cc06e521525b9e1e25105d5fddfd0873dd6a9edcedaad",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "35D914",
+     "compression": "none",
+     "bytes": 2028,
+     "sha256": "df034ca371dcd4c3f58cc06e521525b9e1e25105d5fddfd0873dd6a9edcedaad",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "side": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "up": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "down": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
