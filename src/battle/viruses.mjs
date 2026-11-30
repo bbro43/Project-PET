@@ -1,21 +1,26 @@
 // Virus definitions and AI. Stats are read from data/bn6-viruses.mjs (ROM tables);
 // behaviour timings come from data/rules.mjs AI (each tagged with confidence).
 import BN6 from '../../data/bn6-viruses.mjs';
+import BN4 from '../../data/bn4-viruses.mjs';
 import { AI } from '../../data/rules.mjs';
+import { standable } from './panels.mjs';
 
-export const PLAYABLE_FAMILIES = ['Mettaur', 'Piranha', 'Heady', 'Swordy', 'KillerEye', 'Quaker', 'Catack', 'Champy', 'WindBox', 'Trumpy', 'OldStove', 'HauntedCandle', 'Kettle', 'Puffy', 'StarFish', 'Dragon', 'ScareCrow', 'PulseBulb', 'BigHat', 'BombCorn', 'Shrubby', 'HoneyBomber', 'Gunner', 'FighterPlane', 'DarkMech', 'SnakeArm', 'Armadillo', 'Cragger', 'Nightmare'];
-const SPRITE = { Mettaur: 'mettaur', Piranha: 'piranha', Heady: 'heady', Swordy: 'swordy', KillerEye: 'killereye', Quaker: 'quaker', Catack: 'catack', Champy: 'champy', WindBox: 'windbox', Trumpy: 'trumpy', OldStove: 'oldstove', HauntedCandle: 'hauntedcandle', Kettle: 'kettle', Puffy: 'puffy', StarFish: 'starfish', Dragon: 'dragon', ScareCrow: 'scarecrow', PulseBulb: 'pulsebulb', BigHat: 'bighat', BombCorn: 'bombcorn', Shrubby: 'shrubby', HoneyBomber: 'honeybomber', FighterPlane: 'fighterplane', DarkMech: 'darkmech', SnakeArm: 'snakearm', Armadillo: 'armadillo', Cragger: 'cragger', Nightmare: 'nightmare', Gunner: 'gunner' };
+export const PLAYABLE_FAMILIES = ['Mettaur', 'Piranha', 'Heady', 'Swordy', 'KillerEye', 'Quaker', 'Catack', 'Champy', 'WindBox', 'Trumpy', 'OldStove', 'HauntedCandle', 'Kettle', 'Puffy', 'StarFish', 'Dragon', 'ScareCrow', 'PulseBulb', 'BigHat', 'BombCorn', 'Shrubby', 'HoneyBomber', 'Gunner', 'FighterPlane', 'DarkMech', 'SnakeArm', 'Armadillo', 'Cragger', 'Nightmare', 'Billy', 'Melody'];
+const SPRITE = { Mettaur: 'mettaur', Piranha: 'piranha', Heady: 'heady', Swordy: 'swordy', KillerEye: 'killereye', Quaker: 'quaker', Catack: 'catack', Champy: 'champy', WindBox: 'windbox', Trumpy: 'trumpy', OldStove: 'oldstove', HauntedCandle: 'hauntedcandle', Kettle: 'kettle', Puffy: 'puffy', StarFish: 'starfish', Dragon: 'dragon', ScareCrow: 'scarecrow', PulseBulb: 'pulsebulb', BigHat: 'bighat', BombCorn: 'bombcorn', Shrubby: 'shrubby', HoneyBomber: 'honeybomber', FighterPlane: 'fighterplane', DarkMech: 'darkmech', SnakeArm: 'snakearm', Armadillo: 'armadillo', Cragger: 'cragger', Nightmare: 'nightmare', Gunner: 'gunner', Billy: 'billy', Melody: 'melody' };
+// BN4 families (data/bn4-viruses.mjs, six versions: base, EX, 2, 2EX, 3, 3EX); their palettes come from each AI's own code.
+const BN4_PALETTE = { Billy: v => v * 2, Melody: v => v < 3 ? 0 : v < 4 ? 3 : 6 };
+const stats = family => BN6.families[family] || BN4.families[family];
 const pv = (param, variant) => Array.isArray(param.value) ? param.value[variant] : param.value;
 
 // In-game names, read from the ROM's enemy name strings.
 export function virusName(family, variant) {
-  return BN6.families[family].variants[variant].name;
+  return stats(family).variants[variant].name;
 }
 
 export function createVirus(family, variant, x, y, id) {
-  const st = BN6.families[family].variants[variant];
+  const st = stats(family).variants[variant];
   return {
-    id, family, variant, name: virusName(family, variant), sprite: SPRITE[family], palette: st.palette,
+    id, family, variant, name: virusName(family, variant), sprite: SPRITE[family], palette: BN4_PALETTE[family] ? BN4_PALETTE[family](variant) : st.palette, ...(BN4_PALETTE[family] ? { game: 'bn4' } : {}),
     x, y, homeX: x, homeY: y, hp: st.hp, maxHp: st.hp, element: st.element, damage: st.damage,
     state: 'idle', stateT: 0, anim: 'idle', animT: 0, think: 30, flash: 0,
   };
@@ -261,6 +266,104 @@ const BEHAVIOUR = {
   },
 
   // 0x8115DE0: hidden at first, then rises; moves around and swings its scythe over the column in front.
+  // BN4 Billy, t1 0x13 (0x80B94E4): steps about; every 7+ (1–2 a step) throws a slow elec ball that walks toward MegaMan.
+  Billy(e, api) {
+    const P = AI.Billy, s = api.s, p = s.player, v = e.variant, ST = P.step.value;
+    if (e.c === undefined) { e.c = 0; e.think = 40; } // 0x80B95F8: a 40-frame wait first
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'vanish': if (e.stateT >= ST.vanish) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+      case 'appear': if (e.stateT >= ST.appear) { go(e, 'idle', 'idle'); e.think = ST.wait[v]; } return;
+      case 'throw': {
+        const T = P.throw.value, t = e.stateT - 1;
+        if (t === T.wind) { e.counterT = T.counter; setAnim(e, 'throw'); }
+        if (t === T.wind + T.anim - T.releaseAt) { setAnim(e, 'throw2'); ball(); }
+        if (t === T.wind + T.anim) setAnim(e, 'after');
+        if (t >= T.wind + T.anim + T.after) { go(e, 'idle', 'idle'); e.think = 1; }
+        return;
+      }
+    }
+    function decide() {
+      const dazed = e.blind > 0 || e.confused > 0;
+      if (e.c < 7) { if (!dazed) e.c += 1 + Math.floor(api.rng() * 2); return step(); }
+      e.c = 0;
+      if (s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Billy' && o.state === 'throw') || s.hazards.some(h => h.owner === e.id && h.billyBall)) return step();
+      return go(e, 'throw', 'idle');
+    }
+    function step() { // 0x800F83C with 0x80B96B8: a free neighbour of its own side
+      const opts = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => [e.x + dx, e.y + dy])
+        .filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y));
+      e.dest = opts.length ? opts[Math.floor(api.rng() * opts.length)] : [e.x, e.y]; go(e, 'vanish', 'vanish');
+    }
+    function ball() { // t3 0x2A 0x80D2000
+      const B = P.ball.value, d = B.damage[v], status = B.status[v];
+      s.hazards.push({ kind: 'fn', owner: e.id, billyBall: true, t: 0, fx: e.x - 1, fy: e.y, left: B.steps[v], k: 0, step(h) {
+        if (h.k === 0) { // 0x80D2176: a step toward MegaMan's column, or (in it) toward his row
+          h.dx = 0; h.dy = 0; const cx = Math.round(h.fx), cy = Math.round(h.fy);
+          if (cy !== p.y && cx === p.x) h.dy = p.y > cy ? 1 : -1; else h.dx = p.x >= cx ? 1 : -1;
+          if (cy === p.y && cx === p.x) h.dx = p.x >= cx ? 1 : -1;
+        }
+        h.k++; h.fx += h.dx / B.stepFrames; h.fy += h.dy / B.stepFrames;
+        const x = Math.round(h.fx), y = Math.round(h.fy);
+        if (x < 0 || x > 5 || y < 0 || y > 2) return false;
+        if (x === p.x && y === p.y) { api.hitPlayerAt(x, y, d, { status }); return false; }
+        h.draw = { key: 'bn4billyball', seq: 'ball', x: h.fx, y: h.fy, z: 10, flip: true };
+        if (h.k >= B.stepFrames) { h.k = 0; if (--h.left <= 0) return false; }
+        return true;
+      } });
+    }
+  },
+
+  // BN4 Melody, t1 0x11 (0x80B8BB8): hops between its rows; at 2+ hops it hops onto MegaMan's panel 1–4 times, then home.
+  Melody(e, api) {
+    const P = AI.Melody, s = api.s, p = s.player, v = e.variant, H = P.hop.value, A = P.attackHop.value;
+    if (e.c === undefined) { e.c = 0; e.think = [10, 20, 30, 40, 50, 60][Math.floor(api.rng() * 2) * 4 + Math.min(3, e.slot || 0)] || 10; } // 0x80B8CE8
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'hop': case 'strike': {
+        const J = e.state === 'hop' ? H : A, t = e.stateT - 1; // stepVirus counts the first frame as 1
+        if (t === 0) { setAnim(e, 'crouch'); e.airborne = true; e.from = [e.x, e.y]; }
+        if (t === 2) setAnim(e, 'air');
+        const f = Math.min(1, t / J.frames);
+        e.drawX = e.from[0] + (e.dest[0] - e.from[0]) * f; e.drawY = e.from[1] + (e.dest[1] - e.from[1]) * f;
+        e.z = Math.max(0, J.rise * t - J.gravity * t * (t - 1) / 2);
+        if (e.state === 'strike') e.highlight = (t % 10) >= 5 ? null : [[e.dest]]; // 0x80B9274: lit 5 of every 10 frames
+        if (e.state === 'strike' && e.z < A.hitBelow && t > J.frames / 2 && !e.struck && p.x === e.dest[0] && p.y === e.dest[1]) { e.struck = true; api.hitPlayerAt(p.x, p.y, e.damage); } // 0x80B91D6
+        if (t < J.frames) return;
+        e.z = 0; e.highlight = null; e.airborne = false; e.struck = false;
+        if (!standable(s, ...e.dest)) e.dest = e.home || e.from; // a missing panel: back to its own (0x80B90F2)
+        const o = api.at(...e.dest); if (o && o !== e) e.dest = e.from;
+        [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'land');
+        return go(e, 'landed', null);
+      }
+      case 'landed': {
+        const t = e.stateT - 1;
+        if (t === 4) setAnim(e, 'landed');
+        if (e.plan === 'strike') { if (t < A.land[v]) return; return nextStrike(); }
+        if (e.plan === 'first') { if (t < 10) return; e.plan = 'strike'; return nextStrike(true); }
+        if (t < H.wait[v]) return;
+        e.plan = null; go(e, 'idle', 'idle'); e.think = 1; return;
+      }
+    }
+    function decide() {
+      if (e.c >= 2 && !s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Melody' && o.plan)) { // attack 0x80B8DC0
+        e.c -= [3, 2, 1, 2, 1, 1][v]; e.hops = [1, 2, 2, 3, 3, 4][v]; e.plan = 'first'; return hop();
+      }
+      e.c++; return hop();
+    }
+    function hop() { // 0x80B552A: a free panel of its side in another row
+      const opts = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (y !== e.y && api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y)) opts.push([x, y]);
+      e.dest = opts.length ? opts[Math.floor(api.rng() * opts.length)] : [e.x, e.y]; go(e, 'hop', null);
+    }
+    function nextStrike(first) {
+      if (first) e.home = [e.x, e.y];
+      else if (--e.hops <= 0) { e.plan = 'back'; e.dest = e.home; return go(e, 'hop', null); } // back home (0x80B8E24)
+      const dazed = e.blind > 0 || e.confused > 0;
+      if (dazed) { const opts = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && !(x === e.x && y === e.y)) opts.push([x, y]); e.dest = opts[Math.floor(api.rng() * opts.length)]; }
+      else e.dest = [p.x, p.y];
+      go(e, 'strike', null);
+    }
+  },
   Nightmare(e, api) {
     const P = AI.Nightmare, s = api.s, v = e.variant;
     switch (e.state) {

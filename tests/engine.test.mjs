@@ -1019,3 +1019,17 @@ test('BN4 lava: 50 fire and the panel turns normal; FireSoul heals 50 instead; F
   { const s = mk({ cross: 'FireSoul' }); s.player.hp = 50; step(s, {}); assert.equal(s.player.hp, 100); assert.equal(panelType(s, 1, 1), 'normal'); }
   { const s = mk({ flags: new Set(['floatShoes']) }); const hp = s.player.hp; step(s, {}); assert.equal(s.player.hp, hp); assert.equal(panelType(s, 1, 1), 'lava'); }
 });
+
+test('BN4 Billy steps about and throws an elec ball that walks to MegaMan and paralyses', () => {
+  const s = start({ seed: 3, enemies: formation('Billy', 2, 1) }); const e = s.enemies[0];
+  s.player.hp = s.player.maxHp = 9999; let thrown = false, para = false;
+  for (let i = 0; i < 3000; i++) { step(s, {}); if (s.hazards.some(h => h.billyBall)) thrown = true; if (s.player.paralyzed > 0) para = true; s.player.invuln = 0; }
+  assert.ok(thrown, 'ball'); assert.ok(para, 'paralysis 0x11'); assert.equal(e.name, 'Silly');
+});
+
+test('BN4 Melody hops its rows, then hops onto MegaMan and back', () => {
+  const s = start({ seed: 4, enemies: formation('Melody', 0, 1) }); const e = s.enemies[0];
+  s.player.hp = s.player.maxHp = 9999; let onHim = false;
+  for (let i = 0; i < 4000; i++) { step(s, {}); if (e.state === 'landed' && e.x === s.player.x && e.y === s.player.y) onHim = true; s.player.invuln = 0; }
+  assert.ok(onHim); assert.ok(s.player.hp < 9999);
+});

@@ -17482,6 +17482,170 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "billy": {
+   "label": "Billy (BN4 sprite 4/3; animations set by its AI 0x80B94E4)",
+   "sources": {
+    "bn4rs": {
+     "offset": "28D13C",
+     "compression": "none",
+     "bytes": 8340,
+     "sha256": "3ce5dc4a7d5bc076dfd176cf6429189fec37979b3b20ee17989bc8ff381e9ec4",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "28D13C",
+     "compression": "none",
+     "bytes": 8340,
+     "sha256": "3ce5dc4a7d5bc076dfd176cf6429189fec37979b3b20ee17989bc8ff381e9ec4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "throw2": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "after": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "melody": {
+   "label": "Melody (BN4 sprite 4/10; animations set by its AI 0x80B8BB8)",
+   "sources": {
+    "bn4rs": {
+     "offset": "297D0C",
+     "compression": "none",
+     "bytes": 4196,
+     "sha256": "d12846f9c74744fc5b5f21ad5c02d697b6ab7843a05a8878799f23a621d8892d",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "297D0C",
+     "compression": "none",
+     "bytes": 4196,
+     "sha256": "d12846f9c74744fc5b5f21ad5c02d697b6ab7843a05a8878799f23a621d8892d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "crouch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "air": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "landed": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4billyball": {
+   "label": "Billy's elec ball (BN4 sprite 0x10/0x11, t3 0x2A)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3AE560",
+     "compression": "none",
+     "bytes": 2592,
+     "sha256": "bac451fad269bfb5d1e5cc2b25068763ed8ec5af0e15563a4443cac0b4d455a3",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3AE560",
+     "compression": "none",
+     "bytes": 2592,
+     "sha256": "bac451fad269bfb5d1e5cc2b25068763ed8ec5af0e15563a4443cac0b4d455a3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "fade": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "roll": {
+   "label": "Roll (BN4 sprite 8/1; animations set by her AI 0x80BC1C0 and attacks 0x80EF87C…)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2A5A10",
+     "compression": "none",
+     "bytes": 44120,
+     "sha256": "99e2a9f3b24f2f770c468cf991c423a9f3318230fce9fe9a2816a62d0af4ba5b",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2A5A10",
+     "compression": "none",
+     "bytes": 44120,
+     "sha256": "99e2a9f3b24f2f770c468cf991c423a9f3318230fce9fe9a2816a62d0af4ba5b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "shoot": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "strike": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
