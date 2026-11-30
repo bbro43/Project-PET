@@ -110,3 +110,14 @@ test('ShadowMan leaves 1-HP doubles that throw with him, leaps when MegaMan stay
   for (const st of ['shuriken', 'leap', 'slash']) assert.ok(states.has(st), st);
   assert.equal(doubles, 2);
 });
+
+test('NumberMan rolls NumberBalls that show their HP, throws dice bombs and the disc', () => {
+  let maxBalls = 0;
+  const { states } = run('NumberMan', 3, 12000, 11, s => { s.player.invuln = 0; s.player.hp = 900; maxBalls = Math.max(maxBalls, s.enemies.filter(o => o.sprite === 'bn5numberball').length); });
+  for (const st of ['balls', 'dice', 'disc']) assert.ok(states.has(st), st);
+  assert.ok(maxBalls >= 3);
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('NumberMan', 0), seed: 3 }); t.phase = 'battle';
+  const e = t.enemies[0]; e.state = 'dice'; e.stateT = 0; e.mem.dice = 1; e.x = 4; t.player.x = 1; t.player.y = e.y;
+  const hp0 = t.player.hp; for (let i = 0; i < 120; i++) step(t, {});
+  assert.ok((hp0 - t.player.hp) % 20 === 0 && hp0 - t.player.hp >= 20); // 20 × the face
+});

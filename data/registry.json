@@ -16513,6 +16513,187 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "numberman": {
+   "label": "NumberMan (BN5 sprite 8/9; animations set by the AI 0x80F9DB0…)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2918A0",
+     "compression": "none",
+     "bytes": 34852,
+     "sha256": "71383ae440861748953bb1a3004edc908927f579e3a099b1af9b55f30f46c0fc",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2918A0",
+     "compression": "none",
+     "bytes": 34852,
+     "sha256": "71383ae440861748953bb1a3004edc908927f579e3a099b1af9b55f30f46c0fc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "kick": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "raise": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5numberball": {
+   "label": "NumberMan's NumberBall (BN5 sprite 0x10/0x5, t3 0x93)",
+   "sources": {
+    "bn5tp": {
+     "offset": "33C5F8",
+     "compression": "none",
+     "bytes": 2648,
+     "sha256": "e7be34a69f56583dd3776fd18d7245f5421886db79e1f86245fb449b8286eee4",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "33C5F8",
+     "compression": "none",
+     "bytes": 2648,
+     "sha256": "e7be34a69f56583dd3776fd18d7245f5421886db79e1f86245fb449b8286eee4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "appear": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "ball": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5dice": {
+   "label": "NumberMan's dice bomb (BN5 sprite 0x0C/0x0A, t3 0x5)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2F8D08",
+     "compression": "none",
+     "bytes": 5792,
+     "sha256": "9002453eff173485787c4eb2e56e57a9063d14c2f9e86c2696a33b6db4f1c87d",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2F8D08",
+     "compression": "none",
+     "bytes": 5792,
+     "sha256": "9002453eff173485787c4eb2e56e57a9063d14c2f9e86c2696a33b6db4f1c87d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "f1": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "f2": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "f3": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "f4": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "f5": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "f6": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "roll": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "f9": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5numberdisc": {
+   "label": "NumberMan's disc (BN5 sprite 0x0C/0x22, t3 0x8B)",
+   "sources": {
+    "bn5tp": {
+     "offset": "30E7B8",
+     "compression": "none",
+     "bytes": 384,
+     "sha256": "915fcb5ce8691a4bec36f0ed9b078caae214b1d932f3234321637178acb34402",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "30E7B8",
+     "compression": "none",
+     "bytes": 384,
+     "sha256": "915fcb5ce8691a4bec36f0ed9b078caae214b1d932f3234321637178acb34402",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "disc": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5weight": {
+   "label": "NumberMan's weight (BN5 sprite 0x10/0x25, t3 0x8C)",
+   "sources": {
+    "bn5tp": {
+     "offset": "3594E8",
+     "compression": "none",
+     "bytes": 2120,
+     "sha256": "760e5d02481da7a69e7b7bb2af90c7b87305bcf7916517461fae8941f1b94a1f",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "3594E8",
+     "compression": "none",
+     "bytes": 2120,
+     "sha256": "760e5d02481da7a69e7b7bb2af90c7b87305bcf7916517461fae8941f1b94a1f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "drop": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

@@ -2,11 +2,12 @@
 // tagged). BN5 has no public disassembly: the routines were read with tools/re (documentation/audit/2026-11-30-bn5-navi-ai.md).
 // App panels: x 0–5, y 0–2 (ROM x 1–6, y 1–3).
 import BN5 from '../../data/bn5-navis.mjs';
-import { NAVI_AI } from '../../data/rules.mjs';
+import { NAVI_AI, GRAB } from '../../data/rules.mjs';
+const GRAB_RETURN = GRAB.returnTicks.value;
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan'];
-export const BN5_SPRITE = { GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan'];
+export const BN5_SPRITE = { NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -622,4 +623,120 @@ function shadowman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
+// ======================= NumberMan =======================
+// AI table 0x80F9D84: 7 move, 8 NumberBalls, 9 disc (weight / TimeBomb / AreaGrab), 0xA dice bombs.
+function numberman(e, api) {
+  const P = NAVI_AI.NumberMan, s = api.s, p = s.player, v = e.variant, m = e.mem;
+  const dmg = k => pv(P.damage.value[k], v);
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
+  const inField = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2;
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= 3) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < 3) return; if (e.after === 'move') return done(m.moveWait); return go(e, e.after, null);
+    case 'balls': {
+      const B = P.balls.value;
+      if (e.stateT === 0) { setAnim(e, 'raise'); }
+      if (e.stateT === B.raiseAt) { e.counterT = 0x14; m.round = (m.round || 0) + 1;
+        if (m.round === 1) { m.rows = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = rnd(api, i + 1); [m.rows[i], m.rows[j]] = [m.rows[j], m.rows[i]]; } }
+        else { const [a, b] = [[1, 2], [0, 1], [0, 2]][rnd(api, 16) < 2 ? 0 : rnd(api, 2) ? 2 : 1]; [m.rows[a], m.rows[b]] = [m.rows[b], m.rows[a]]; }
+        m.rows.forEach((y, i) => ball(e.x - 1, y, B.gap * i, B.appear + B.gap * (3 - i))); // spawned 5 frames apart, each held 5 × (3 − i) after appearing: they roll together
+      }
+      if (e.stateT === B.period) setAnim(e, 'idle');
+      if (e.stateT >= B.period + B.after) {
+        if (Math.floor((m.round + 2) / 3) < pv(B.roundsTable, v)) return warp(pick(freePanels(e, api, [4, 5]), api) || [e.x, e.y], 'balls');
+        m.round = 0; done(1);
+      }
+      return;
+    }
+    case 'disc': {
+      const D = P.disc.value;
+      if (e.stateT === 0) { setAnim(e, 'throw'); }
+      if (e.stateT === 16) setAnim(e, 'idle');
+      if (e.stateT === D.delay) disc(p.x, p.y);
+      if (e.stateT >= D.delay + 30) done(30);
+      return;
+    }
+    case 'dice': {
+      const D = P.dice.value;
+      if (e.stateT === 0) { setAnim(e, 'kick'); e.counterT = 0x14; }
+      if (e.stateT === D.throwAt) dice(e.x - 3, e.y, D.faces[rnd(api, 16)]);
+      if (e.stateT === D.anim) setAnim(e, 'idle');
+      if (e.stateT >= D.anim) { if (--m.dice > 0) return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'dice'); done(D.end); }
+      return;
+    }
+  }
+  function ball(x, y, delay, hold) { // t3 0x93
+    const B = P.balls.value, [base, range] = B.hp[Math.min(v, 3)], hp = base + rnd(api, range), d = dmg('ball');
+    if (!inField(x, y) || api.at(x, y)) return;
+    body(api, e, { sprite: 'bn5numberball', anim: 'appear', hp, x, y, drawX: x, drawY: y, fx: x, t: 0, noFlip: true, stepFn(h) {
+      h.t++; h.hidden = h.t <= delay; if (h.t <= delay) return true;
+      const t = h.t - delay;
+      if (t === B.appear) h.anim = 'ball';
+      if (t < hold) return true;
+      h.fx -= B.speed / PANEL; h.drawX = h.fx; h.x = Math.max(0, Math.min(5, Math.round(h.fx)));
+      if (h.x === p.x && y === p.y && Math.abs(h.fx - p.x) < 0.5) { api.hitPlayerCells([[p.x, p.y]], d); s.effects.push({ kind: 'blast', x: p.x, y, t: 0 }); return false; }
+      return h.fx > -0.6; } });
+  }
+  function dice(tx, ty, face) { // t3 0x5
+    const D = P.dice.value, x0 = e.x - 0.5, y0 = e.y, d = dmg('dice') * face;
+    if (tx < 0) return;
+    body(api, e, { sprite: 'bn5dice', anim: 'roll', hp: D.hp, x: tx, y: ty, drawX: x0, drawY: y0, z: 24, t: 0, airborne: true, noHp: true, stepFn(h) {
+      h.t++;
+      if (h.t <= D.flight) { const k = h.t / D.flight; h.drawX = x0 + (tx - x0) * k; h.drawY = y0 + (ty - y0) * k; h.z = 24 * (1 - k) + 70 * k * (1 - k); if (h.t === D.flight) { h.airborne = false; h.z = 0; h.anim = 'f' + face; } return true; }
+      const t = h.t - D.flight; h.hidden = t > D.show - 10 && !!(t & 2);
+      if (t < D.show) return true;
+      if (standable(s, tx, ty)) api.hitPlayerCells([[tx, ty]], d); s.effects.push({ kind: 'blast', x: tx, y: ty, t: 0 });
+      return false; } });
+  }
+  function disc(tx, ty) { // t4 0x8E → t3 0x8B
+    const D = P.disc.value; m.discOut = true;
+    obj(api, e, { step(h) {
+      if (h.t === 0) { h.landed = p.x === tx && p.y === ty; if (!h.landed) { m.discOut = false; return false; } const r = rnd(api, 16); h.outcome = r < D.odds[0] ? 0 : r < D.odds[1] ? 1 : 2; }
+      h.draw = !(h.t & 4) ? { key: 'bn5numberdisc', seq: 'disc', x: tx, y: ty } : null;
+      if (h.t < D.blink) return true;
+      m.discOut = false;
+      if (h.outcome === 0) weight(tx, ty);
+      else if (h.outcome === 1) timeBomb(tx, ty);
+      else areaGrab();
+      return false; } });
+  }
+  function weight(tx, ty) { // t3 0x8C on a panel by MegaMan (0x80D7C14)
+    const W = P.disc.value.weight, opts = [[0, 0], [0, -1], [-1, -1], [-1, 0]].map(([dx, dy]) => [tx + dx, ty + dy]).filter(([x, y]) => inField(x, y) && y < 2 && x < 2 + 1);
+    const [wx, wy] = pick(opts, api) || [tx, ty], sp = pv(W.speed, v), d = dmg('disc');
+    obj(api, e, { z: W.from, step(h) {
+      if (h.z > 0) { h.z = Math.max(0, h.z - sp); h.lit = [[wx, wy]]; h.draw = { key: 'bn5weight', seq: 'drop', x: wx + 0.5, y: wy + 0.5, z: h.z }; if (h.z === 0) { h.lit = null; s.effects.push({ kind: 'shake', t: 0, life: 20 }); api.hitPlayerCells(W.area.map(([dx, dy]) => [wx + dx, wy + dy]).filter(([x, y]) => inField(x, y)), d); h.landT = h.t; } return true; }
+      h.draw = { key: 'bn5weight', seq: 'drop', x: wx + 0.5, y: wy + 0.5, z: 0 };
+      return h.t < h.landT + W.linger; } });
+  }
+  function timeBomb(tx, ty) { // chip TimeBom1 (0x4B) by t4 0x27: first free panel ahead (toward MegaMan's back) in the row
+    const T = P.disc.value.timeBomb, d = dmg('timeBomb');
+    let x = tx - 1; while (x >= 0 && (api.at(x, ty) || (p.x === x && p.y === ty) || api.side(x, ty) !== 'p')) x--;
+    if (x < 0) return;
+    body(api, e, { sprite: 'timebombfx', anim: 'idle', hp: T.hp, x, y: ty, drawX: x, drawY: ty, t: 0, stepFn(h) {
+      h.t++; h.showHp = 3 - Math.min(2, Math.floor(h.t / T.count));
+      if (h.t < 3 * T.count + T.after) return true;
+      const cells = []; for (let cx = 0; cx <= 5; cx++) for (let cy = 0; cy <= 2; cy++) if (api.side(cx, cy) === 'p') cells.push([cx, cy]);
+      api.hitPlayerCells(cells, d); for (const [cx, cy] of cells) s.effects.push({ kind: 'blast', x: cx, y: cy, t: 0 });
+      return false; } });
+  }
+  function areaGrab() { // chip AreaGrab (0x75): MegaMan's column nearest NumberMan becomes his
+    let col = -1; for (let x = 5; x >= 0; x--) if ([0, 1, 2].some(y => api.side(x, y) === 'p')) { col = x; break; }
+    if (col < 0) return;
+    for (const y of [0, 1, 2]) {
+      if (p.x === col && p.y === y) { api.hitPlayerCells([[col, y]], P.damage.value.grab); continue; }
+      const c = s.panels[y][col]; if (c.side === 'p') { c.side = 'e'; c.stolenT = GRAB_RETURN; s.effects.push({ kind: 'grabland', x: col, y, t: 0 }); }
+    }
+  }
+  function decide() {
+    if ((m.c4 || 0) < 4) { m.c4 = (m.c4 || 0) + 1; m.moveWait = pv(P.moveWait.value, v) + (dazed(e) ? 20 : 0); return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'move'); }
+    m.c4 = 0;
+    const r = rnd(api, 16);
+    if (r <= [4, 4, 6, 6][Math.min(v, 3)] && !m.discOut) return go(e, 'disc', null);
+    if (rnd(api, 16) < 10) { m.round = 0; return warp(pick(freePanels(e, api, [4, 5]), api) || [e.x, e.y], 'balls'); }
+    m.dice = pv(P.dice.value.times, v); return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'dice');
+  }
+}
+
+export const BN5_BEHAVIOUR = { NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
