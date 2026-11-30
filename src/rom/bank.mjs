@@ -7,6 +7,7 @@ import { buildChipArt } from './chips.mjs';
 import { buildCustom } from './custom.mjs';
 import { buildMenus } from './menus.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
+import { decodeBattleBg } from './battlebg.mjs';
 
 function toCanvas(f) {
   const canvas = document.createElement('canvas');
@@ -35,7 +36,7 @@ export const SOURCE_ORDER = ['bn6g', 'bn6f', 'bn5tc', 'bn5tp', 'bn4rs', 'bn4bm']
 export function pickSources(registry, imported, order = SOURCE_ORDER) {
   const ids = [...order.filter(id => imported.includes(id)), ...imported.filter(id => !order.includes(id))];
   const pick = {};
-  for (const part of ['field', 'field5', 'field4', 'chipart', 'customscreen', 'menus', 'navicust', 'audio']) { // battle field panels, chip icons and pictures
+  for (const part of ['field', 'field5', 'field4', 'chipart', 'customscreen', 'menus', 'navicust', 'audio', 'battlebg']) { // battle field panels, chip icons and pictures
     const id = ids.find(id => registry[part]?.sources[id]);
     if (id) Object.defineProperty(pick, '$' + part, { value: id, enumerable: false });
   }
@@ -62,6 +63,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     menus: from.$menus ? buildMenus(roms[from.$menus], registry.menus.sources[from.$menus]) : null,
     navicust: from.$navicust ? buildNaviCust(decodeNaviCust(roms[from.$navicust], registry.navicust.sources[from.$navicust])) : null,
     audio: from.$audio ? { rom: roms[from.$audio], table: parseInt(registry.audio.sources[from.$audio].table, 16), source: from.$audio } : null, // m4a music / sound effects (src/ui/audio.mjs)
+    battleBg: from.$battlebg ? battleBgs(roms[from.$battlebg], { ...registry.battlebg.sources[from.$battlebg], scrolls: registry.battlebg.scrolls }) : null, // BN6 battle backgrounds by number
     has: key => key in blocks,
     sourceOf: key => from[key] || null,
     sources: [...new Set([...Object.values(from), from.$field, from.$chipart, from.$customscreen, from.$menus, from.$navicust].filter(Boolean))],
@@ -102,4 +104,22 @@ export function frameAt(frames, t) {
   if (loop && total) t %= total;
   for (const f of frames) { if (t < f.ticks) return f; t -= f.ticks; }
   return frames[frames.length - 1];
+}
+
+// Battle backgrounds: decoded once each; one canvas per animation frame (by the animations' step key).
+function battleBgs(rom, src) {
+  const cache = new Map();
+  return n => {
+    if (!cache.has(n)) {
+      const B = decodeBattleBg(rom, src, n);
+      if (!B) { cache.set(n, null); return null; }
+      const frames = new Map();
+      cache.set(n, { ...B, image(tick) {
+        const k = B.key(tick);
+        if (!frames.has(k)) { const c = document.createElement('canvas'); c.width = B.width; c.height = B.height; c.getContext('2d').putImageData(new ImageData(B.paint(tick), B.width, B.height), 0, 0); frames.set(k, c); }
+        return frames.get(k);
+      } });
+    }
+    return cache.get(n);
+  };
 }

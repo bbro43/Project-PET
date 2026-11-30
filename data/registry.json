@@ -18026,5 +18026,46 @@
     "confidence": "rom-verified"
    }
   }
+ },
+ "battlebg": {
+  "label": "BN6 battle backgrounds 0x00–0x15 (sub_8080DA0): BGAnimData table, GFX animation table, scroll callbacks off_8080E34; background 2 has none; 7 is the default (sub_8081308)",
+  "sources": {
+   "bn6f": {
+    "anim": "8080F98",
+    "gfx": "8081220",
+    "confidence": "rom-verified"
+   },
+   "bn6g": {
+    "anim": "8082058",
+    "gfx": "80822E0",
+    "confidence": "rom-verified"
+   }
+  },
+  "scrolls": [
+   "diagonal",
+   "diagonal",
+   "none",
+   "diagonal",
+   "diagonal",
+   "diagonal",
+   "up",
+   "diagonal",
+   "diagonal",
+   "diagonal",
+   "fastLeft",
+   "diagonal",
+   "fastLeft",
+   "diagonal",
+   "diagonal",
+   "none",
+   "diagonal",
+   "none",
+   "down",
+   "diagonal",
+   "slowRight",
+   "diagonal"
+  ],
+  "count": 22,
+  "default": 7
  }
 }

@@ -190,6 +190,14 @@ function soulArms(p, soul) {
   return armParts(p, 0).map(a => a.key === 'busterarm' ? { ...a, key: 'bn5busterarm', seq: B ? 'f13' : 'f' + soul.tf, pal: B ? B.armPal : 0 } // BassCross: animation 0xD, gold palette 0 / silver 0xE (0x80EBAEE)
     : a.key === 'swordarm' ? { ...a, key: 'bn5swordarm', seq: SOUL_BLADE[soul.name] || 'arm' } : a);
 }
+// The battle background (BN6 BG1, src/rom/battlebg.mjs): s.bgIndex (Settings), animated and scrolled by the frame count;
+// the screen shows map pixel (x + hofs, y + vofs), wrapping at the map's size.
+function battleBackground(g, s, bank) {
+  const B = s.bgIndex != null && bank?.battleBg?.(s.bgIndex); if (!B) return;
+  const img = B.image(s.tick), [hx, vy] = B.scroll(s.tick), W = B.width, H = B.height;
+  const ox = ((hx % W) + W) % W, oy = ((vy % H) + H) % H;
+  for (let y = -oy; y < 160; y += H) for (let x = -ox; x < 240; x += W) g.drawImage(img, x, y);
+}
 export function render(g, s, bank) {
   g.imageSmoothingEnabled = false;
   const shake = s.effects.find(f => f.kind === 'shake' && f.t < (f.life || 20));
@@ -197,6 +205,7 @@ export function render(g, s, bank) {
   const bg = g.createLinearGradient(0, 0, 0, FIELD_Y);
   bg.addColorStop(0, '#062048'); bg.addColorStop(1, '#0f4a7a');
   g.fillStyle = bg; g.fillRect(0, 0, 240, 160);
+  battleBackground(g, s, bank);
   panels(g, s, bank);
   const dim = s.effects.find(f => f.kind === 'dim' && f.t < f.life); if (dim) { g.fillStyle = 'rgba(0,0,0,0.45)'; g.fillRect(0, 0, 240, 160); } // BN4 JunkSoul: the screen dims (object_dimScreen; level not traced)
 

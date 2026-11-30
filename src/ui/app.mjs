@@ -136,7 +136,7 @@ async function loadBank() {
       const picked = pickSources(registry, list.map(r => r.id)), need = new Set([...Object.values(picked), picked.$field, picked.$chipart, picked.$customscreen, picked.$menus].filter(Boolean));
       const roms = {};
       for (const r of list) if (need.has(r.id)) { const o = await loadRom(r.id); if (o) roms[r.id] = new Uint8Array(o.bytes); }
-      bank = buildBank(roms, registry);
+      bank = buildBank(roms, registry); setTimeout(() => drawBgPreview(), 0);
       const names = Object.fromEntries(list.map(r => [r.id, r.title.replace('Battle Network ', 'BN')]));
       $('#navi-note').textContent = `Sprites decoded from ${SOURCE_ORDER.filter(id => bank.sources.includes(id)).map(id => names[id]).join(', ')}.`;
     } catch (err) {
@@ -213,6 +213,7 @@ function start() {
     : formation($('#family').value, +$('#variant').value, +$('#count').value);
   state = createBattle({ mode: mode === 'navi' ? 'virus' : mode, enemies, field: $('#field').value, seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
   $('#menu').hidden = true; $('#battle').hidden = false;
+  state.bgIndex = bgChoice();
   audio.unlock(); audio.playMusic(mode === 'navi' ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0;
   showCustom();
   last = performance.now(); acc = 0;
@@ -282,6 +283,29 @@ function quit() {
   showForm(); // the Navi Customizer may have changed the form
 }
 $('#start').addEventListener('click', start);
+// Battle background (Settings): the BN6 backgrounds by number; names are the app's own, from what each shows.
+const BG_NAMES = { 0: 'Lime hexagons', 1: 'Statue garden', 3: 'Seals and balloons', 4: 'Clouds', 5: 'Sprouts', 6: 'Night grid', 7: 'Green emblems (default)', 8: 'Lavender emblems',
+  9: 'Navy emblems', 10: 'Lantern fish', 11: 'Aqua emblems', 12: 'Forest', 13: 'Teal emblems', 14: 'Blue emblems', 15: 'Static (red)', 16: 'Yellow globes', 17: 'Static (green)',
+  18: 'Pink bloom', 19: 'Violet emblems', 20: 'Dark clouds', 21: 'Violet globes' };
+function bgChoice() { const v = prefs.battleBg ?? 7; if (v === 'none') return null; if (v === 'random') { const ks = Object.keys(BG_NAMES).map(Number); return ks[Math.floor(Math.random() * ks.length)]; } return +v; }
+function fillBgSelect() {
+  const sel = $('#battle-bg'); if (!sel) return;
+  sel.innerHTML = [['random', 'Random each battle'], ...Object.entries(BG_NAMES), ['none', 'Plain (no ROM background)']].map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
+  sel.value = String(prefs.battleBg ?? 7);
+  drawBgPreview();
+}
+let bgPrevT = 0;
+function drawBgPreview() {
+  const c = $('#bg-preview'); if (!c) return; const g = c.getContext('2d'), v = prefs.battleBg ?? 7;
+  const B = v !== 'none' && v !== 'random' && bank?.battleBg?.(+v);
+  g.fillStyle = '#0f4a7a'; g.fillRect(0, 0, c.width, c.height);
+  if (!B) { g.fillStyle = '#9cd'; g.font = '10px sans-serif'; g.fillText(bank?.battleBg ? (v === 'random' ? 'A different one each battle' : 'Plain backdrop') : 'Import a BN6 ROM to see the backgrounds', 8, 36); return; }
+  const img = B.image(bgPrevT), [hx, vy] = B.scroll(bgPrevT), ox = ((hx % B.width) + B.width) % B.width, oy = ((vy % B.height) + B.height) % B.height;
+  for (let y = -oy; y < c.height; y += B.height) for (let x = -ox; x < c.width; x += B.width) g.drawImage(img, x, y);
+}
+setInterval(() => { if (!$('#side-settings')?.hidden && !state) { bgPrevT += 6; drawBgPreview(); } }, 100);
+$('#battle-bg')?.addEventListener('change', e => { const v = e.target.value; prefs.battleBg = v === 'none' || v === 'random' ? v : +v; savePrefs(); drawBgPreview(); });
+fillBgSelect();
 for (const [id, key, def] of [['#vol-music', 'music', 70], ['#vol-sfx', 'sfx', 80]]) {
   const el = $(id); el.value = prefs[key] ?? def;
   el.addEventListener('input', () => { prefs[key] = +el.value; savePrefs(); audio.unlock(); audio.setVolumes(); if (key === 'sfx') audio.play(0x66); });
