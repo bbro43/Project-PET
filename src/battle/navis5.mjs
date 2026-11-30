@@ -5,8 +5,8 @@ import BN5 from '../../data/bn5-navis.mjs';
 import { NAVI_AI } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan'];
-export const BN5_SPRITE = { GyroMan: 'gyroman', SearchMan: 'searchman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan'];
+export const BN5_SPRITE = { GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -258,4 +258,83 @@ function searchman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { GyroMan: gyroman, SearchMan: searchman };
+// ======================= NapalmMan =======================
+// AI table 0x80F5C84: 7 move, 8 napalm bombs, 9 crosshair and shell.
+function napalmman(e, api) {
+  const P = NAVI_AI.NapalmMan, s = api.s, p = s.player, v = e.variant, m = e.mem;
+  const dmg = k => pv(P.damage.value[k], v);
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
+  const arc = (tx, ty, flight, peak, d, seq, crack, blastAround) => {
+    const x0 = e.x - 0.4, y0 = e.y;
+    obj(api, e, { lit: [[tx, ty]], step(h) {
+      const k = Math.min(1, h.t / flight);
+      h.draw = { key: 'bn5napalmbomb', seq, x: x0 + (tx - x0) * k, y: y0 + (ty - y0) * k, z: 48 * (1 - k) + 4 * peak * k * (1 - k), flip: true };
+      if (h.t < flight) return true;
+      if (standable(s, tx, ty)) { api.hitPlayerCells([[tx, ty]], d); if (crack) api.crackPanel(tx, ty); }
+      for (const [dx, dy] of [[0, 0], ...(blastAround || [])]) { const x = tx + dx, y = ty + dy; if (x >= 0 && x <= 5 && y >= 0 && y <= 2) s.effects.push({ kind: 'blast', x, y, t: 0 }); }
+      return false; } });
+  };
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= 3) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < 3) return; if (e.after === 'move') return done(m.moveWait); return go(e, e.after, null);
+    // ---- 8: two napalm bombs
+    case 'bombs': {
+      const B = P.bombs.value;
+      if (e.stateT === 0) { setAnim(e, 'raise'); e.counterT = 0x10; }
+      if (e.stateT === B.raise) { setAnim(e, 'lob'); m.target = [p.x, p.y]; arc(p.x, p.y, B.flight, B.peak, dmg('bomb'), 'red', v >= B.crackFrom); }
+      if (e.stateT === B.raise + 25 + 2) {
+        const [tx, ty] = m.target, opts = B.second.map(([dx, dy]) => [tx + dx, ty + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'p');
+        const [bx, by] = pick(opts, api) || m.target; arc(bx, by, B.flight, B.peak, dmg('bomb'), 'red', v >= B.crackFrom);
+      }
+      if (e.stateT === B.raise + 25 + 10) setAnim(e, 'idle');
+      if (e.stateT >= B.raise + 25 + 10 + B.end) done(1);
+      return;
+    }
+    // ---- 9: crosshair snakes over MegaMan's area; a lock brings the shell
+    case 'shell': {
+      const S = P.shell.value, step = pv(S.step, v);
+      if (e.stateT === S.ready) { m.cross = { x: 2, y: 0, start: [2, 0], dir: -1, phase: 0, passes: 0, lock: -1, t: 0 }; const c = m.cross;
+        obj(api, e, { step(h) { if (m.cross !== c) return false; h.draw = (c.t < S.blink && (c.t & 4)) ? null : { key: 'bn5napalmcross', seq: c.lock >= 0 ? 'lock' : 'seek', x: c.x, y: c.y, z: 8 }; return true; } }); }
+      const c = m.cross; if (!c) return;
+      c.t++;
+      if (c.lock < 0) {
+        if (c.x === p.x && c.y === p.y && c.t > S.blink) { c.lock = 0; return; }
+        if (c.t > S.blink && (c.t - S.blink) % step === 0) moveCross(c);
+        if (c.passes >= 2) { m.cross = null; return done(pv([70], v)); }
+        return;
+      }
+      c.lock++;
+      if (c.lock === S.lockWait) { m.target = [c.x, c.y]; return go(e, 'fire', 'level'); }
+      return;
+    }
+    case 'fire': {
+      const S = P.shell.value;
+      if (e.stateT === 0) e.counterT = 0x10;
+      if (e.stateT === S.aim) { setAnim(e, 'blast'); m.cross = null; const [tx, ty] = m.target; arc(tx, ty, S.flight, S.peak, dmg('shell'), 'yellow', false, S.around); }
+      if (e.stateT === 32) setAnim(e, 'idle');
+      if (e.stateT >= 32 + S.end) done(1);
+      return;
+    }
+  }
+  function moveCross(c) { // 0x80CC3D0 states 0 / 4 / 8 / 0xC: down to the bottom row, one column across, up to the top, across
+    const [sx, sy] = c.start;
+    if (c.phase === 0) { c.y++; if (c.y >= 2) c.phase = 1; }
+    else if (c.phase === 1) { side(c); c.phase = 2; }
+    else if (c.phase === 2) { c.y--; if (c.y <= 0) c.phase = 3; }
+    else { side(c); c.phase = 0; }
+    if (c.x === sx && c.y === sy) c.passes++;
+  }
+  function side(c) { const nx = c.x + c.dir; if (nx < 0 || nx > 2) { c.dir = -c.dir; } c.x = Math.max(0, Math.min(2, c.x + c.dir)); }
+  function decide() {
+    if ((m.c4 || 0) < 5) { m.c4 = (m.c4 || 0) + 1; m.moveWait = P.moveWait.value[rnd(api, 8)]; return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'move'); }
+    m.c4 = 0;
+    if ((m.c5 || 0) >= 5) { m.c5 = 0; return go(e, 'shell', 'idle'); }
+    m.c5 = (m.c5 || 0) + 1;
+    const back = [5, 4, 3].map(x => freePanels(e, api, [x])).find(l => l.length); // 0x80F5EF0: back column first
+    return warp(pick(back || [], api) || [e.x, e.y], 'bombs');
+  }
+}
+
+export const BN5_BEHAVIOUR = { GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman };

@@ -16011,6 +16011,121 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "napalmman": {
+   "label": "NapalmMan (BN5 sprite 8/4; animations set by the AI 0x80F5CE0…)",
+   "sources": {
+    "bn5tp": {
+     "offset": "25FB60",
+     "compression": "none",
+     "bytes": 43924,
+     "sha256": "2a542a2365a972e2bc1048e295e5a8bb4eaf72872cd5dea3143e741929fc54cc",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "25FB60",
+     "compression": "none",
+     "bytes": 43924,
+     "sha256": "2a542a2365a972e2bc1048e295e5a8bb4eaf72872cd5dea3143e741929fc54cc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "raise": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "lob": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "level": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "blast": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5napalmbomb": {
+   "label": "NapalmMan's bombs (BN5 sprite 0x10/0x1B, t3 0x38 / 0x3A)",
+   "sources": {
+    "bn5tp": {
+     "offset": "350420",
+     "compression": "none",
+     "bytes": 880,
+     "sha256": "eece1d270fabe4f8f89b3eb0a0116fb892b61bce6855ce54b2a68abebc6f5d83",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "350420",
+     "compression": "none",
+     "bytes": 880,
+     "sha256": "eece1d270fabe4f8f89b3eb0a0116fb892b61bce6855ce54b2a68abebc6f5d83",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "red": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "yellow": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5napalmcross": {
+   "label": "NapalmMan's marker / crosshair (BN5 sprite 0x10/0x1C, t3 0x39)",
+   "sources": {
+    "bn5tp": {
+     "offset": "350790",
+     "compression": "none",
+     "bytes": 1484,
+     "sha256": "cc24a389d33c5b8b5f8b9c4c7e59157960bd93db347bff2a2cb2a4a9189d0ed6",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "350790",
+     "compression": "none",
+     "bytes": 1484,
+     "sha256": "cc24a389d33c5b8b5f8b9c4c7e59157960bd93db347bff2a2cb2a4a9189d0ed6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "mark": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "seek": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "lock": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

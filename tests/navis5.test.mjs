@@ -51,3 +51,10 @@ test('SearchMan\'s rolling bomb stops next to MegaMan and blasts the X round it'
   for (let i = 0; i < 200; i++) step(s, {});
   assert.equal(hp0 - s.player.hp, 40); // the bomb stops on (2,1): MegaMan at (1,2) is on its X
 });
+
+test('NapalmMan lobs napalm bombs and fires the crosshair shell', () => {
+  let lost = 0;
+  const { states } = run('NapalmMan', 2, 12000, 11, s => { s.player.invuln = 0; if (s.player.hp < 500) { lost += 500 - s.player.hp; s.player.hp = 500; } });
+  for (const st of ['bombs', 'shell', 'fire']) assert.ok(states.has(st), st);
+  assert.ok(lost > 0);
+});
