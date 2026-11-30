@@ -175,3 +175,10 @@ test('CloudMan: side clouds that fire, thunderclouds beside MegaMan, cloud cover
   const t = createBattle({ mode: 'navi', enemies: naviBattle('CloudMan', 0), seed: 3 }); t.phase = 'battle';
   step(t, {}); assert.equal(t.enemies.filter(o => o.sprite === 'cloudman' && o.kind === 'coil').length, 4);
 });
+
+test('CosmoMan: planets, planet drop, counter when hit in his window, comets below half HP', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('CosmoMan', 2), seed: 4 }); t.phase = 'battle';
+  const e = t.enemies[0]; e.hp = Math.floor(e.maxHp / 3); const seen = new Set(); t.player.hp = t.player.maxHp = 9999;
+  for (let i = 0; i < 9000; i++) { step(t, {}); seen.add(e.state); t.player.invuln = 0; if (e.state === 'watch' && e.stateT === 1) e.hp -= 1; }
+  for (const st of ['planets', 'drop', 'counter', 'comets']) assert.ok(seen.has(st), st);
+});

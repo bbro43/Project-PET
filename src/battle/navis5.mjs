@@ -6,8 +6,8 @@ import { NAVI_AI, GRAB } from '../../data/rules.mjs';
 const GRAB_RETURN = GRAB.returnTicks.value;
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan', 'CloudMan'];
-export const BN5_SPRITE = { CloudMan: 'cloudman', BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan', 'CloudMan', 'CosmoMan'];
+export const BN5_SPRITE = { CosmoMan: 'cosmoman', CloudMan: 'cloudman', BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1281,4 +1281,121 @@ function cloudman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { CloudMan: cloudman, BlizzardMan: blizzardman, ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
+// ======================= CosmoMan =======================
+// AI table 0x80FF728: 7 move, 8 counter strike, 9 planets, 0xA planet drop, 0xB comets (below half HP).
+function cosmoman(e, api) {
+  const P = NAVI_AI.CosmoMan, s = api.s, p = s.player, v = e.variant, m = e.mem, MV = P.move.value;
+  const dmg = () => pv(P.damage.value.all, v);
+  const done = () => go(e, 'decide', 'idle');
+  const own = () => freePanels(e, api);
+  const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
+  m.a ??= 0; m.b ??= 0; m.c ??= 0;
+  switch (e.state) {
+    case 'idle': case 'decide': return decide();
+    case 'vanish': if (e.stateT >= MV.vanish) { if (e.dest) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; } go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < MV.appear) return; setAnim(e, 'idle'); return go(e, e.after, null);
+    case 'settle': if (e.stateT >= pv(MV.settle, v)) { if (m.a >= 2) return done(); m.hit0 = e.hp; m.win = MV.window[rnd(api, 2)]; return go(e, 'watch', null); } return;
+    case 'watch': // state 8: hit during the window → counter
+      if (!dazed(e) && e.hp < m.hit0) return go(e, 'counter', null);
+      if (e.stateT >= m.win) done(); return;
+    case 'counter': {
+      const C = P.counter.value, t = e.stateT;
+      if (t === 0) { e.guard = true; setAnim(e, 'cast'); }
+      if (t === C.windup) strike(p.x, p.y);
+      if (t === C.windup + C.form + C.mark + C.end) { e.guard = false; setAnim(e, 'idle'); }
+      if (t >= C.windup + C.form + C.mark + C.end + C.wait) done();
+      return;
+    }
+    case 'planets': {
+      const PL = P.planets.value, t = e.stateT - PL.start, gap = pv(PL.gap, v);
+      if (e.stateT === 0) { setAnim(e, 'cast'); counter(e, 10); const r = Math.min(2, p.y); m.pattern = PL.pick[r][rnd(api, 16)]; }
+      if (t >= 0 && t % gap === 0 && t / gap < PL.count) planet(PL.rows[m.pattern][t / gap] - 1);
+      if (t >= (PL.count - 1) * gap + PL.wait) { setAnim(e, 'idle'); done(); }
+      return;
+    }
+    case 'drop': {
+      const D = P.drop.value, t = e.stateT;
+      if (t === 0) setAnim(e, 'wind');
+      if (t === D.throwAt) { setAnim(e, 'throw'); counter(e, 0x10); }
+      if (t === D.throwAt + 3) drop(dazed(e) ? [e.x, e.y] : [p.x, p.y]);
+      if (t >= D.throwAt + 3 + D.end) { setAnim(e, 'idle'); done(); }
+      return;
+    }
+    case 'comets': {
+      const K = P.comets.value, t = e.stateT, gap = pv(K.gap, v);
+      if (t === 0) { setAnim(e, 'rise'); counter(e, 10); m.rows = [0, 0]; }
+      if (t === 10) { e.airborne = true; }
+      if (t === K.rise) setAnim(e, 'float');
+      const k = (t - K.rise) / gap;
+      if (t >= K.rise && Number.isInteger(k) && k < K.count) comet();
+      if (t >= K.rise + K.count * gap) { if (t === K.rise + K.count * gap) { e.airborne = false; setAnim(e, 'idle'); } if (t >= K.rise + K.count * gap + K.end) done(); }
+      return;
+    }
+  }
+  function strike(x, y) { // t4 0x45 on MegaMan's panel
+    const C = P.counter.value, d = dmg();
+    obj(api, e, { step(h) {
+      h.draw = { key: 'cosmoman', seq: 'strike', x, y, z: 0, flip: true };
+      h.lit = h.t >= C.form && h.t < C.form + C.mark ? [[x, y]] : null;
+      if (h.t === C.form + C.mark) { if (p.x === x && p.y === y) api.hitPlayerCells([[x, y]], d); s.effects.push({ kind: 'blast', x, y, t: 0 }); }
+      return h.t < C.form + C.mark + 10; } });
+  }
+  function planet(y) { // t3 0x6C (rings, HP) + t3 0x6D (guarded core): down a row, hitting the column it is in
+    const PL = P.planets.value, sp = pv(PL.speed, v) / PANEL, d = dmg(), x0 = e.x - 20 / PANEL;
+    const ring = pv(PL.hp, v), BIG = 9999; // the core is guarded: the planet takes hits on its rings' HP only, then flies on broken
+    body(api, e, { sprite: 'cosmoman', anim: 'planet', hp: BIG, x: Math.round(x0), y, drawX: x0, drawY: y, fx: x0, t: 0, noFlip: true, stepFn(h) {
+      const left = ring - (BIG - h.hp); h.showHp = h.broken ? '' : Math.max(0, left);
+      if (!h.broken && left <= 0) { h.broken = true; h.anim = 'planetbroken'; h.guard = true; }
+      h.t++; if (h.t <= 5) return true;
+      if (h.t === 6 && !h.broken) h.anim = 'planetgo';
+      h.fx -= sp; h.drawX = h.fx; const cx = Math.round(h.fx);
+      if (cx !== h.cell) { h.cell = cx; h.x = Math.max(0, cx); h.hitRing = h.hitCore = false; }
+      if (cx < 0) return false;
+      if (!h.hitCore && p.x === cx && p.y === y) { h.hitCore = true; api.hitPlayerCells([[cx, y]], d); }
+      if (!h.hitRing && !h.broken && p.x === cx && Math.abs(p.y - y) === 1) { h.hitRing = true; api.hitPlayerCells([[cx, p.y]], d); }
+      return true; } });
+  }
+  function drop([tx, ty]) { // t3 0x70: off and up, then down on MegaMan's panel, a 20 px circle round it
+    const D = P.drop.value, d = dmg();
+    obj(api, e, { fx: e.x - 30 / PANEL, z: 16, step(h) {
+      const t = h.t;
+      if (t < D.up) { h.fx -= 4 / PANEL; h.z += 8; h.draw = { key: 'cosmoman', seq: 'drop', x: h.fx, y: e.y, z: h.z, flip: true }; return true; }
+      if (t === D.up) { h.z = D.from; h.lit = [[tx, ty]]; }
+      if (t < D.up + D.mark) { h.draw = null; return true; }
+      if (h.z > 0) { h.z = Math.max(0, h.z - D.fall); h.draw = { key: 'cosmoman', seq: 'drop', x: tx, y: ty, z: h.z, flip: true }; if (h.z === 0) { h.lit = null; h.land = t; if (p.x === tx && p.y === ty) api.hitPlayerCells([[tx, ty]], d); } return true; }
+      const o = t - h.land - D.rest; if (o < 0) { h.draw = { key: 'cosmoman', seq: 'landed', x: tx, y: ty, z: 0, flip: true }; return true; }
+      if (o >= D.orbit.frames) return false;
+      const a = (32 + o * D.orbit.turn) * 2 * Math.PI / 256, ox = Math.cos(a) * D.orbit.radius, oy = Math.sin(a) * D.orbit.radius;
+      const cx = tx + Math.round(ox / PANEL), cy = ty + Math.round(oy / 24), key = cx + ',' + cy;
+      if (key !== h.cell) { h.cell = key; if (p.x === cx && p.y === cy) api.hitPlayerCells([[cx, cy]], d); }
+      h.draw = { key: 'cosmoman', seq: 'landed', x: tx + ox / PANEL, y: ty + oy / 24, z: 0, flip: true };
+      return true; } });
+  }
+  function comet() { // t3 0x74: a row other than the last two
+    const K = P.comets.value, opts = [0, 1, 2].filter(y => !m.rows.includes(y + 1)), y = opts.length ? pick(opts, api) : 1;
+    m.rows = [m.rows[1], y + 1];
+    const aimed = rnd(api, 16) >= K.aim, sp = pv(K.speed[aimed ? 1 : 0], v) / PANEL, d = dmg();
+    obj(api, e, { fx: e.x - 20 / PANEL, fy: y, vy: 0, cell: null, step(h) {
+      h.fx -= sp; h.fy += h.vy; const cx = Math.round(h.fx), cy = Math.round(h.fy);
+      if (cx !== h.cell) { h.cell = cx; h.hit = false;
+        if (aimed && h.vy === 0 && cx - 1 === p.x && Math.abs(p.y - cy) === 1) h.vy = Math.sign(p.y - cy) * 2.4 / 24; // 0x80D4AF6
+      }
+      if (h.vy && Math.abs(h.fy - Math.round(h.fy)) < Math.abs(h.vy) && Math.round(h.fy) === p.y) { h.fy = p.y; h.vy = 0; }
+      h.draw = { key: 'cosmoman', seq: aimed ? 'comet2' : 'comet', x: h.fx, y: h.fy, z: 0, flip: true };
+      if (!h.hit && cx === p.x && cy === p.y) { h.hit = true; api.hitPlayerCells([[cx, cy]], d); }
+      return h.fx > -0.6 && h.fy > -0.6 && h.fy < 2.6; } });
+  }
+  function decide() {
+    if (m.c >= 2) {
+      if (m.a >= 2) { if (e.hp < e.maxHp / 2) { m.a = 0; m.c = 0; const mid = [5, 1]; return warp(!api.at(...mid) || api.at(...mid) === e ? mid : [e.x, e.y], 'comets'); } m.c = 0; }
+      else { m.a++; return warp(pick(own().filter(([x, y]) => x !== e.x || y !== e.y), api) || [e.x, e.y], 'settle'); }
+    }
+    if (m.b >= 2 && m.a >= 2) { m.a = m.b = 0; m.c++; return warp(pick(own().filter(([x]) => x === 5), api) || [e.x, e.y], 'planets'); }
+    if (m.a < 2) { m.a++; return warp(pick(own().filter(([x, y]) => x !== e.x || y !== e.y), api) || [e.x, e.y], 'settle'); }
+    if (rnd(api, 2)) m.a = 0; else m.a--;
+    m.b += 1 + rnd(api, 2);
+    return go(e, 'drop', null);
+  }
+}
+
+export const BN5_BEHAVIOUR = { CosmoMan: cosmoman, CloudMan: cloudman, BlizzardMan: blizzardman, ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };

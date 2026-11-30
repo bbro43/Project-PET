@@ -17235,6 +17235,95 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "cosmoman": {
+   "label": "CosmoMan (BN5 sprite 8/16; animations set by the AI 0x80FF758…; planets and comets are his animations 0xB–0x12)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2CA708",
+     "compression": "lz77",
+     "bytes": 36004,
+     "sha256": "da572fe6c6447688f8941aa07bc086f3cd7c6d84db37437de63dc5d2dbb53892",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2CA708",
+     "compression": "lz77",
+     "bytes": 36004,
+     "sha256": "da572fe6c6447688f8941aa07bc086f3cd7c6d84db37437de63dc5d2dbb53892",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "wind": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "rise": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "float": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "planet": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "planetgo": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "planetbroken": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "drop": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "landed": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "comet": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "comet2": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "strike": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
