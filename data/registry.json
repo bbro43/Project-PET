@@ -17696,6 +17696,113 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4mettaur": {
+   "label": "BN4 Mettaur (sprite 4/1, palette = version; AI t1 2 0x80B3594)",
+   "sources": {
+    "bn4rs": {
+     "offset": "287C94",
+     "compression": "none",
+     "bytes": 10992,
+     "sha256": "ce1a2a6c2ec1d5e62698be8c45b45de5db7c581200d1acd1a95ff12883fbe1d5",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "287C94",
+     "compression": "none",
+     "bytes": 10992,
+     "sha256": "ce1a2a6c2ec1d5e62698be8c45b45de5db7c581200d1acd1a95ff12883fbe1d5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "attack": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "hide": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "hidden": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "unhide": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4shockwave": {
+   "label": "BN4 Mettaur shockwave (t3 0x16, records 0x80CFB8C: sprite 0x10/0x04, animation 0 / 0 / 1 / 1 / 2 / 2)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3A2334",
+     "compression": "none",
+     "bytes": 5632,
+     "sha256": "4dcaa451d78d1c8fdb07aa2fc3250f326365bb484df019284c7ce06dc030e4bc",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3A2334",
+     "compression": "none",
+     "bytes": 5632,
+     "sha256": "4dcaa451d78d1c8fdb07aa2fc3250f326365bb484df019284c7ce06dc030e4bc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "slow": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "medium": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "fast": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4warp": {
+   "label": "BN4 warp effects (t4 0 effects 0x13 / 0x15 / 0x16 → sprite 0x14/0x0D animation 0 / 2 / 3)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3DE048",
+     "compression": "none",
+     "bytes": 8872,
+     "sha256": "d9475d25e050fe7e91ac3d544f84c32a6a48525ab8d1cba7da46d939c497352d",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3DE048",
+     "compression": "none",
+     "bytes": 8872,
+     "sha256": "d9475d25e050fe7e91ac3d544f84c32a6a48525ab8d1cba7da46d939c497352d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "e13": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "e15": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "e16": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

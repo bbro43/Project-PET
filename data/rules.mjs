@@ -1669,6 +1669,14 @@ export const AI = {
     area: v('MegaMan\'s panel and the ones above and below it; all three crack', 'rom-verified', 'highlight list 4 (the column: highlightPanelIfSomeCondition_8109660 indexes PanelOffsetListsPointerTable) and the three cracked panels (0x80B8748)'),
     damage: v([50, 120, 200, 220, 150, 220], 'rom-verified', 'table 0x8115980 (low half)'),
   },
+  Mettaur4: { // BN4's Mettaur (t1 2 0x80B3594; sprite 4/1, palette = version). Only as BN4 Roll's summons: the selectable Mettaur is BN6's (owner rule)
+    decision: v('the same turn rule as BN6\'s: one at a time (queue at battle +0x58: 0x8007F04 head, 0x8007F1C join, 0x8007F46 leave); on its turn 30 frames the first time, then a row step toward MegaMan if that panel is free, else the swing; the others hide (versions above the base). Blind / Confused on its turn: a step up or down (order RNG, 0x80B3874), then 2 in 16 the swing, else 50 frames and decide again', 'rom-verified', 'decision 0x80B36E8, dazed 0x80B3786'),
+    moveWait: v([40, 40, 30, 30, 20, 20], 'rom-verified', 'state 8 0x80B38B0: warp effect 0x15 8 px up at the start, intangible 3 + 3, then table 0x80B396C'),
+    attackTicks: v(64, 'rom-verified', 'state 9 sub 8 0x80B3A8A: animation 1 for 0x40, counter window 20 at 0x32 left, the wave at 0x1B left; then 40 (sub 0xC). With a chip in +0x2A (encounter data) sub 0 uses it and waits 40 first; summons carry none'),
+    waveStepTicks: v([25, 20, 16, 12, 10, 8], 'rom-verified', 't3 0x16 0x80CFBB0, records 0x80CFB8C (sprite 0x10/0x04, animation 0 / 0 / 1 / 1 / 2 / 2): frames a panel'),
+    damage: v([10, 40, 80, 120, 160, 200], 'rom-verified', 'table 0x80B3AFC (hit flags 30, 0x80B3AF0)'),
+    hideTicks: v([34, 53], 'rom-verified', 'state 0xA 0x80B3B32: animation 2 for 0x22, 3 guarded until its turn, 4 for 0x35'),
+  },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   Billy: { // t1 0x13 0x80B94E4 (sprite 4/3, palette version × 2)
     decision: v('starts with a 40-frame wait; each turn adds 1 or 2 (RNG) to a counter and steps to a free up / down / left / right neighbour (0x80B96B8); at 7 or more (counter reset) it throws, unless another of its family is throwing or its own ball is still out — then it steps instead', 'rom-verified', 'decision 0x80B960A, step 0x80B97B0, throw 0x80B98A6'),

@@ -16,3 +16,14 @@ test('BN4 Roll: moves, lines up for arrows or a warp strike, and summons her ver
   assert.equal(e.name, 'Roll V3');
   assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN4 Roll summons BN4 Mettaurs (own AI, sprite and wave)', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('Roll', 0), seed: 6 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999; let wave = false, mett = null;
+  for (let i = 0; i < 9000; i++) {
+    step(t, {}); t.player.invuln = 0;
+    mett ||= t.enemies.find(o => o.family === 'Mettaur4');
+    if (t.hazards.some(h => h.kind === 'wave' && h.key === 'bn4shockwave' && h.step === 25)) wave = true;
+  }
+  assert.ok(mett && mett.sprite === 'bn4mettaur' && mett.name === 'Mettaur' && mett.hp <= 40); assert.ok(wave);
+});

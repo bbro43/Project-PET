@@ -23,14 +23,12 @@ function obj(api, e, o) { (api.s.spawning || api.s.hazards).push({ kind: 'fn', o
 const free = (api, x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(api.s, x, y) && !api.at(x, y);
 function own(api, e, test = () => true) { const out = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && test(x, y) && (free(api, x, y) || api.at(x, y) === e)) out.push([x, y]); return out; }
 
-// A BN4 virus summoned by a Navi: its enemy number → family and version (data/bn4-viruses.mjs). Mettaur is kept as BN6's
-// family (owner rule: newest game first), so BN4's Mettaurs run BN6's Mettaur AI with BN4's HP, damage and name.
+// A BN4 virus summoned by a Navi: its enemy number → family and version (data/bn4-viruses.mjs). BN4's Mettaur runs as its
+// own family (Mettaur4: BN4's AI, sprite and numbers); the selectable Mettaur stays BN6's (owner rule).
 function summonVirus(api, id, x, y) {
   for (const [family, f] of Object.entries(BN4V.families)) {
     const v = id - f.enemy; if (v < 0 || v > 5) continue;
-    const st = f.variants[v];
-    const e = family === 'Mettaur' ? Object.assign(createVirus('Mettaur', v >= 2 ? 1 : 0, x, y, 0), { name: st.name, hp: st.hp, maxHp: st.hp, damage: st.damage })
-      : createVirus(family, v, x, y, 0);
+    const e = createVirus(family === 'Mettaur' ? 'Mettaur4' : family, v, x, y, 0);
     e.drawX = x; e.drawY = y;
     return api.addEnemy(e);
   }
@@ -116,8 +114,8 @@ function roll(e, api) {
     // 0x10/0x17, 16 frames) at x and height ± 15 (0x8014620 with 0x1F); its flip is RNG & 3 (only the horizontal bit is drawn)
     const x0 = e.x, y0 = e.y;
     obj(api, e, { step(h, spawn) { const c = 30 - h.t - 1; if (c <= 0) return false;
-      if (c & 4) { const dx = (rnd(api, 32) - 15) / PANEL, dz = rnd(api, 32) - 15, fl = rnd(api, 4) & 1;
-        spawn({ step(g) { g.draw = { key: 'bn4sparkle', seq: 'sparkle', x: x0 + dx, y: y0, z: 24 + dz, flip: !!fl }; return g.t < 16; } }); }
+      if (c & 4) { const dx = (rnd(api, 32) - 15) / PANEL, dz = rnd(api, 32) - 15, fl = rnd(api, 4);
+        spawn({ step(g) { g.draw = { key: 'bn4sparkle', seq: 'sparkle', x: x0 + dx, y: y0, z: 24 + dz, flip: !!(fl & 1), vflip: !!(fl & 2) }; return g.t < 16; } }); }
       return true; } });
   }
   function whip() { // t3 2 record 7 (0x80CD6E0 / 0x80CD524): sprite 0x0C/0x0F on her, with her flip, until she leaves

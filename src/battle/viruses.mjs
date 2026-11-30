@@ -6,10 +6,12 @@ import { AI } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
 
 export const PLAYABLE_FAMILIES = ['Mettaur', 'Piranha', 'Heady', 'Swordy', 'KillerEye', 'Quaker', 'Catack', 'Champy', 'WindBox', 'Trumpy', 'OldStove', 'HauntedCandle', 'Kettle', 'Puffy', 'StarFish', 'Dragon', 'ScareCrow', 'PulseBulb', 'BigHat', 'BombCorn', 'Shrubby', 'HoneyBomber', 'Gunner', 'FighterPlane', 'DarkMech', 'SnakeArm', 'Armadillo', 'Cragger', 'Nightmare', 'Billy', 'Melody'];
-const SPRITE = { Mettaur: 'mettaur', Piranha: 'piranha', Heady: 'heady', Swordy: 'swordy', KillerEye: 'killereye', Quaker: 'quaker', Catack: 'catack', Champy: 'champy', WindBox: 'windbox', Trumpy: 'trumpy', OldStove: 'oldstove', HauntedCandle: 'hauntedcandle', Kettle: 'kettle', Puffy: 'puffy', StarFish: 'starfish', Dragon: 'dragon', ScareCrow: 'scarecrow', PulseBulb: 'pulsebulb', BigHat: 'bighat', BombCorn: 'bombcorn', Shrubby: 'shrubby', HoneyBomber: 'honeybomber', FighterPlane: 'fighterplane', DarkMech: 'darkmech', SnakeArm: 'snakearm', Armadillo: 'armadillo', Cragger: 'cragger', Nightmare: 'nightmare', Gunner: 'gunner', Billy: 'billy', Melody: 'melody' };
+const SPRITE = { Mettaur: 'mettaur', Piranha: 'piranha', Heady: 'heady', Swordy: 'swordy', KillerEye: 'killereye', Quaker: 'quaker', Catack: 'catack', Champy: 'champy', WindBox: 'windbox', Trumpy: 'trumpy', OldStove: 'oldstove', HauntedCandle: 'hauntedcandle', Kettle: 'kettle', Puffy: 'puffy', StarFish: 'starfish', Dragon: 'dragon', ScareCrow: 'scarecrow', PulseBulb: 'pulsebulb', BigHat: 'bighat', BombCorn: 'bombcorn', Shrubby: 'shrubby', HoneyBomber: 'honeybomber', FighterPlane: 'fighterplane', DarkMech: 'darkmech', SnakeArm: 'snakearm', Armadillo: 'armadillo', Cragger: 'cragger', Nightmare: 'nightmare', Gunner: 'gunner', Billy: 'billy', Melody: 'melody', Mettaur4: 'bn4mettaur' };
 // BN4 families (data/bn4-viruses.mjs, six versions: base, EX, 2, 2EX, 3, 3EX); their palettes come from each AI's own code.
-const BN4_PALETTE = { Billy: v => v * 2, Melody: v => v < 3 ? 0 : v < 4 ? 3 : 6 };
-const stats = family => BN6.families[family] || BN4.families[family];
+const BN4_PALETTE = { Billy: v => v * 2, Melody: v => v < 3 ? 0 : v < 4 ? 3 : 6, Mettaur4: v => v };
+const stats = family => family === 'Mettaur4' ? BN4.families.Mettaur : BN6.families[family] || BN4.families[family];
+// BN4 warp effects (t4 0 effects 0x15 / 0x16 → sprite 0x14/0x0D animation 2 / 3, 4 frames)
+const warpFx = (api, e, seq, x, y, z) => (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn4warp', seq, x, y, z }; return h.t < 4; } });
 const pv = (param, variant) => Array.isArray(param.value) ? param.value[variant] : param.value;
 
 // In-game names, read from the ROM's enemy name strings.
@@ -266,13 +268,60 @@ const BEHAVIOUR = {
   },
 
   // 0x8115DE0: hidden at first, then rises; moves around and swings its scythe over the column in front.
+  // BN4 Mettaur (t1 2 0x80B3594), only as BN4 Roll's summons: BN6's structure with BN4's numbers, wave and dazed steps.
+  Mettaur4(e, api) {
+    const P = AI.Mettaur4, s = api.s, p = s.player, v = e.variant;
+    const done = () => { api.endTurn(e); go(e, 'idle', 'idle'); };
+    const dazed = e.blind > 0 || e.confused > 0;
+    switch (e.state) {
+      case 'idle':
+        if (!api.turnFree(e)) { if (v > 0) go(e, 'hide', 'hide'); return; }
+        api.takeTurn(e);
+        if (!e.waited) { e.waited = true; e.think = 30; return go(e, 'wait', 'idle'); }
+        if (dazed) { // 0x80B37A0: up or down, the first free in RNG order; then 2 in 16 the swing, else 50 and decide again
+          const ny = [api.rng() < 0.5 ? [1, -1] : [-1, 1]][0].map(d => e.y + d).find(y => y >= 0 && y <= 2 && !api.at(e.x, y) && standable(s, e.x, y));
+          e.dazedRoll = true; if (ny !== undefined) { e.ny = ny; return go(e, 'step', null); }
+          return dazedRoll();
+        }
+        if (e.y !== p.y) { const ny = e.y + Math.sign(p.y - e.y); if (!api.at(e.x, ny) && standable(s, e.x, ny)) { e.ny = ny; return go(e, 'step', null); } }
+        return go(e, 'attack', 'idle');
+      case 'wait':
+        if (--e.think <= 0) { if (e.dazedRoll) return dazedRoll(); go(e, 'idle', 'idle'); }
+        return;
+      case 'step': { // state 8: effect 0x15 8 px up, intangible 3 + 3, then the wait
+        if (e.stateT === 1) { warpFx(api, e, 'e15', e.x, e.y, 8); e.hidden = true; }
+        if (e.stateT === 4 && !api.at(e.x, e.ny)) { e.y = e.ny; e.drawY = e.y; }
+        if (e.stateT >= 7) { e.hidden = false; e.think = pv(P.moveWait, v); go(e, 'wait', 'idle'); }
+        return;
+      }
+      case 'attack': { // state 9: with no chip (+0x2A = 0xFFFF) straight to animation 1 for 64 (counter window 20 at 14, the wave at 37), then 40
+        const t = e.stateT - 1, T = P.attackTicks.value;
+        if (t === 0) setAnim(e, 'attack');
+        if (t === 14) e.counterT = 20;
+        if (t === 37) api.spawnWave(e, e.x - 1, e.y, pv(P.waveStepTicks, v), pv(P.damage, v), { key: 'bn4shockwave', anim: ['slow', 'slow', 'medium', 'medium', 'fast', 'fast'][v] });
+        if (t === T) setAnim(e, 'idle');
+        if (t >= T + 40) done();
+        return;
+      }
+      case 'hide': {
+        const [down, up] = P.hideTicks.value;
+        if (e.stateT === down) { setAnim(e, 'hidden'); e.guard = true; }
+        if (e.stateT >= down && api.turnFree(e) && e.anim === 'hidden') { setAnim(e, 'unhide'); e.guard = false; e.upAt = e.stateT; }
+        if (e.upAt !== undefined && e.stateT >= e.upAt + up) { e.upAt = undefined; go(e, 'idle', 'idle'); }
+        return;
+      }
+    }
+    function dazedRoll() { e.dazedRoll = false; if (api.rng() * 16 < 2) return go(e, 'attack', 'idle'); e.think = 50; go(e, 'wait', 'idle'); }
+  },
   // BN4 Billy, t1 0x13 (0x80B94E4): steps about; every 7+ (1–2 a step) throws a slow elec ball that walks toward MegaMan.
   Billy(e, api) {
     const P = AI.Billy, s = api.s, p = s.player, v = e.variant, ST = P.step.value;
     if (e.c === undefined) { e.c = 0; e.think = 40; } // 0x80B95F8: a 40-frame wait first
     switch (e.state) {
       case 'idle': if (--e.think > 0) return; return decide();
-      case 'vanish': if (e.stateT >= ST.vanish) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+      case 'vanish':
+        if (e.stateT === 1) warpFx(api, e, 'e16', e.x, e.y, 16); // 0x80B97FE: effect 0x16 16 px up
+        if (e.stateT >= ST.vanish) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; warpFx(api, e, 'e15', e.x, e.y, 16); go(e, 'appear', 'appear'); } return; // 0x80B984A: 0x15
       case 'appear': if (e.stateT >= ST.appear) { go(e, 'idle', 'idle'); e.think = ST.wait[v]; } return;
       case 'throw': {
         const T = P.throw.value, t = e.stateT - 1;

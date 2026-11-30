@@ -92,12 +92,16 @@ function lookOf(form, bank) {
   if (BEAST_SPRITE[tf] && bank?.has('beastform' + BEAST_SPRITE[tf])) return { key: 'beastform' + BEAST_SPRITE[tf], pal: 0, wing: WING_PAL[tf] };
   return { key: 'megaman', pal: 0 };
 }
-function sprite(g, bank, key, anim, t, x, y, fallback, palette = 0, flip = false) {
+function sprite(g, bank, key, anim, t, x, y, fallback, palette = 0, flip = false, vflip = false) {
   const seqs = bank?.get(key, palette);
   const frames = seqs?.[anim] || seqs?.idle;
   if (frames) {
     const f = frameAt(frames, t);
-    if (flip) {
+    if (vflip) { // OAM vertical flip: the whole sprite mirrored about its origin (sprite_setFlip bit 1)
+      g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(flip ? -1 : 1, -1);
+      g.drawImage(f.image, -f.originX, -f.originY);
+      g.restore();
+    } else if (flip) {
       g.save(); g.translate(Math.round(x), 0); g.scale(-1, 1);
       g.drawImage(f.image, -f.originX, Math.round(y - f.originY));
       g.restore();
@@ -585,7 +589,7 @@ export function render(g, s, bank) {
       const [ax, ay] = anchor(h.x, h.y);
       if (wave) {
         const speed = h.anim || (h.step >= 20 ? 'slow' : h.step >= 10 ? 'medium' : 'fast'); // type3 0x16 animation 0 / 1 / 2 (22 / 16-11 / 6 frames per panel)
-        sprite(g, bank, 'shockwave', speed, s.tick - h.start, ax, ay, () => {}, 0, !h.fromPlayer); // travels toward MegaMan
+        sprite(g, bank, h.key || 'shockwave', speed, s.tick - h.start, ax, ay, () => {}, 0, !h.fromPlayer); // travels toward MegaMan (BN4 Mettaurs: their own wave)
         continue;
       }
       g.fillStyle = '#d8f4ff';
@@ -616,7 +620,7 @@ export function render(g, s, bank) {
     if (h.lit && !(h.t & 4)) for (const [x, y] of h.lit) { g.fillStyle = 'rgba(255,240,80,.6)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
     const d = h.draw; if (!d) continue;
     const [ax, ay] = anchor(d.x, d.y);
-    draw.push({ y: d.y + 0.06, fn: () => sprite(g, bank, d.key, d.seq, h.t, ax + (d.dx || 0), ay - (d.z || 0), () => {}, d.pal || 0, !!d.flip) });
+    draw.push({ y: d.y + 0.06, fn: () => sprite(g, bank, d.key, d.seq, h.t, ax + (d.dx || 0), ay - (d.z || 0), () => {}, d.pal || 0, !!d.flip, !!d.vflip) });
   }
   for (const h of s.hazards) if (h.kind === 'bx' && h.lit && !((s.tick - h.start) & 4)) for (const [x, y] of h.lit) { g.fillStyle = 'rgba(255,240,80,.8)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } // object_highlightPanel
   for (const h of s.hazards) if (h.kind === 'bx' && h.draw && s.tick >= h.start) {
