@@ -154,6 +154,7 @@ export function createAudio({ getRom, getTable, prefs, context = null }) {
     },
     stopMusic() { musicId = null; music?.stop(); music = null; },
     play(id) {
+      if (id == null) return;
       if (!(prefs.sfx ?? 80) || !ensure() || !getRom() || !getTable()) return;
       for (const s of sfx) if (s.h?.id === id && ctx.currentTime - s.started < 0.03) return; // the same effect twice in a frame
       const s = new Song(getRom(), id, gainS, { loop: false }); if (!s.ok) return;

@@ -6,6 +6,7 @@ import { buildBank, pickSources, SOURCE_ORDER } from '../rom/bank.mjs';
 import { render, preview } from './render.mjs';
 import { FORMS, formTitle } from '../../data/rules.mjs';
 import { createAudio } from './audio.mjs';
+import { CHIP_SOUND, ENEMY_SOUND, UI_SOUND } from '../../data/sounds.mjs';
 import { createFolderUI, loadFolders, equippedFolder, equippedRegular, equippedTag } from './folder.mjs';
 import { createNaviCustUI, loadNaviCust, naviStats } from './navicust.mjs';
 import { createStatusUI } from './status.mjs';
@@ -73,7 +74,9 @@ for (const b of document.querySelectorAll('.pet-item')) {
   const t = SAY[b.dataset.say];
   for (const ev of ['pointerenter', 'focus']) b.addEventListener(ev, () => { if (side === 'home') say(t); });
   b.addEventListener('pointerleave', () => { if (side === 'home') say(WELCOME); });
+  b.addEventListener('click', () => { audio.unlock(); audio.play(b.getAttribute('aria-disabled') === 'true' ? UI_SOUND.refuse : UI_SOUND.menuSelect); });
 }
+$('#exit-btn').addEventListener('click', () => audio.play(UI_SOUND.menuBack));
 $('#mode-btn').addEventListener('click', () => showSide('mode'));
 $('#settings-btn').addEventListener('click', () => showSide('settings'));
 $('#guide-btn').addEventListener('click', () => showSide('guide'));
@@ -96,6 +99,8 @@ function battleSounds(s, prev) {
     if (e.type === 'hit') audio.play(SFX.enemyHit);          // applyDamageToPlayer_801ba12 / 0x801B21C: an enemy takes damage → 0x6D
     else if (e.type === 'playerHit') audio.play(SFX.playerHit); // MegaMan himself → 0x6B
     else if (e.type === 'delete') audio.play(SFX.delete);
+    else if (e.type === 'chip' && CHIP_SOUND[e.name] != null) audio.play(CHIP_SOUND[e.name]); // the chip coming out
+    else if (e.type === 'heal') audio.play(UI_SOUND.heal);
     else if (e.type === 'win') audio.playMusic(SONG.win);
     else if (e.type === 'lose') audio.playMusic(SONG.lose);
   }
@@ -104,8 +109,14 @@ function battleSounds(s, prev) {
   if (prev.charge < delay && p.charge >= delay) audio.play(SFX.charging); // t4 0x9 (sub_80E0F5E): charging → 0x71
   if (prev.charge < full && p.charge >= full) audio.play(SFX.charged);    // charged → 0x72
   prev.charge = p.charge;
+  prev.ctr ??= new Map();
+  for (const e of s.enemies) { // an enemy's attack: when its counter window opens (the attack code that opens it plays the sound)
+    const was = prev.ctr.get(e.id) || 0, now = e.counterT || 0;
+    if (now > was && was <= 0) { const t = ENEMY_SOUND[e.family]; const id = t && (t[e.state] ?? t['*']); if (id != null) audio.play(id); }
+    prev.ctr.set(e.id, now);
+  }
 }
-const soundPrev = { charge: 0 };
+const soundPrev = { charge: 0, ctr: null };
 const registryReady = fetch('./data/registry.json').then(r => r.json()).then(r => (registry = r));
 
 async function refreshRoms() {
@@ -214,7 +225,7 @@ function start() {
   state = createBattle({ mode: mode === 'navi' ? 'virus' : mode, enemies, field: $('#field').value, seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
   $('#menu').hidden = true; $('#battle').hidden = false;
   state.bgIndex = bgChoice();
-  audio.unlock(); audio.playMusic(mode === 'navi' ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0;
+  audio.unlock(); audio.playMusic(mode === 'navi' ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
   showCustom();
   last = performance.now(); acc = 0;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
@@ -262,7 +273,7 @@ function folderFrame() {
     holdT[k] = (holdT[k] || 0) + 1;
     if (holdT[k] >= REPEAT.delay && (holdT[k] - REPEAT.delay) % REPEAT.every === 0) pressed.add(k);
   }
-  for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'l', 'r', 'select', 'start']) if (pressed.has(k)) screenUI.input(k, held);
+  for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'l', 'r', 'select', 'start']) if (pressed.has(k)) { screenUI.input(k, held); audio.play(['up', 'down', 'left', 'right'].includes(k) ? UI_SOUND.menuCursor : k === 'a' ? UI_SOUND.menuSelect : k === 'b' ? UI_SOUND.menuBack : null); }
   pressed.clear();
   screenUI.draw(screen);
   raf = requestAnimationFrame(folderFrame);
@@ -417,8 +428,9 @@ function drawCustom(g) {
 // D-pad / A / B / L on the custom screen
 function customInput(k) {
   const n = Math.min(state.hand.length, bank.custom.layout.slots.count), per = bank.custom.layout.slots.perRow;
-  if (k === 'a') { if (focus === 'ok') { focus = 0; confirmCustom(state); } else pick(state, focus); }
-  else if (k === 'b') unpick(state);
+  const before = focus, picked = state.picked.length;
+  if (k === 'a') { if (focus === 'ok') { focus = 0; confirmCustom(state); audio.play(UI_SOUND.menuSelect); } else { pick(state, focus); audio.play(state.picked.length > picked ? UI_SOUND.custPick : UI_SOUND.refuse); } }
+  else if (k === 'b') { unpick(state); if (state.picked.length < picked) audio.play(UI_SOUND.custUnpick); }
   else if (k === 'l') { if (shuffleHand(state)) focus = 0; } // ChpShufl: shuffle the chips once
   else if (focus === 'ok') { if (k === 'left') focus = Math.max(0, Math.min(n - 1, per - 1)); }
   else {
@@ -429,6 +441,7 @@ function customInput(k) {
     else if (k === 'down' && row === 0 && n > per) focus = n - 1;
     else if (k === 'up' && row > 0) focus -= per;
   }
+  if (focus !== before && k !== 'a') audio.play(UI_SOUND.custCursor);
   showCustom();
 }
 function custHit(ev) {
