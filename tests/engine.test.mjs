@@ -949,6 +949,8 @@ test('BN4 Soul charge shots: fixed damage, elements, Metal cracks, Wind pushes, 
   assert.equal(run('GutsSoul', e => { e.x = 3; e.y = 1; })[0], 0);        // the panel ahead only
   const [w, , we] = run('WindSoul', e => { e.x = 2; e.y = 0; }); assert.equal(w, 50); assert.equal(we.x, 3); // column of three, pushed back
   assert.equal(run('FireSoul', e => { e.x = 2; e.y = 1; })[0], 100); // 50 fire, doubled on the grass FireSoul lays at the start
+  assert.equal(run('FireSoul', e => { e.x = 4; e.y = 1; })[0], 100); // the flames reach 3 panels (t3 9 chain, Param1 3)
+  assert.equal(run('FireSoul', e => { e.x = 5; e.y = 1; })[0], 0);
   assert.equal(run('ThunderSoul', e => { e.x = 5; e.y = 1; })[0], 20);
   const [m, ms] = run('MetalSoul', e => { e.x = 2; e.y = 1; }); assert.equal(m, 150); assert.ok(['cracked', 'broken'].includes(panelType(ms, 2, 1)), panelType(ms, 2, 1));
   assert.equal(run('AquaSoul', e => { e.x = 4; e.y = 1; })[0], 20);
@@ -974,6 +976,7 @@ test('BN4 Soul abilities: charged chips, chip bonuses, Roll heal, Thunder paraly
   { const [s, e] = mk('AquaSoul', ['WideSht']); s.enemies[0].x = 4; holdChip(s, 22); run(s, 60); assert.equal(1000 - e.hp, 200); }
   // FireSoul: a held fire chip becomes the 150 fire flamethrower on the panel ahead
   { const [s, e] = mk('FireSoul', ['FireSwrd']); holdChip(s, 52); run(s, 60); assert.equal(1000 - e.hp, 300); } // 150 fire, doubled on grass
+  { const [s, e] = mk('FireSoul', ['FireSwrd']); s.enemies[0].x = 5; s.enemies[0].y = 1; holdChip(s, 52); run(s, 60); assert.equal(1000 - e.hp, 300); } // 5 flames: the whole row
   // FireSoul: the middle row starts as grass
   { const [s] = mk('FireSoul'); assert.equal(panelType(s, 3, 1), 'grass'); assert.equal(panelType(s, 4, 0), 'grass'); assert.equal(panelType(s, 2, 0), 'normal'); }
   // GutsSoul: no-icon attack chips +30

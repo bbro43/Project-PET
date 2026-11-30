@@ -696,7 +696,7 @@ function useChipBody(s, chip) {
   }
   const SP4 = s.form?.soul?.game === 'bn4' ? SOUL_PASSIVE.value[s.form.name] || {} : {};
   if (chip.charged && SOUL_CHIP.value[s.form?.name]?.flame) // BN4 0x800D638: FireSoul's charged fire chip becomes family 0x19, 150 fire (Unk_0c 0x1E05)
-    { s.events.push({ type: 'chargedChip', name: chip.name, flame: true }); return useChip(s, { id: -1, name: '#FireSoul', code: '*', damage: SOUL_CHIP.value.FireSoul.flame, element: 'fire', charge: true }); }
+    { s.events.push({ type: 'chargedChip', name: chip.name, flame: true }); return useChip(s, { id: -1, name: '#FireSoul', code: '*', damage: SOUL_CHIP.value.FireSoul.flame, element: 'fire', charge: true, flameCount: SOUL_CHIP.value.FireSoul.flameCount }); }
   if (SP4.chipHeal && chip.name?.[0] !== '#' && !(data.flags & 1) && data.icon !== 'recovery' && def.kind !== 'heal') { // BN4 0x80EED04: RollSoul, each chip used heals a tenth of max HP
     const h = Math.floor(p.maxHp / SP4.chipHeal); if (h > 0) { p.hp = Math.min(p.maxHp, p.hp + h); s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); }
   }
@@ -856,6 +856,12 @@ function useChipBody(s, chip) {
     s.hazards.push({ kind: 'soulnotes', owner: 'player', next: s.tick + def.at, x: p.x + 1, y: p.y, ty, every: def.every, life: def.life, damage, element, paralyze: STATUS_FRAMES[0x10] });
   }
   else if (def.kind === 'soulshots') for (let k = 0; k < def.shots; k++) s.hazards.push({ kind: 'soulshot', owner: 'player', at: s.tick + def.at + k * def.gap, fx: p.x + 1, y: p.y, region: def.region, damage, element }); // NapalmSoul (t3 0x12)
+  else if (def.kind === 'flamechain') { // BN4 t3 9 (0x80CE2D8): each flame turns its hit on when its sprite reaches the flagged frame (0x80CE44C) and there spawns the next flame one panel on, count − 1 (Param1), until the count runs out or the panel is off the field
+    const n = chip.flameCount ?? def.count;
+    for (let k = 0; k < n; k++) { const x = p.x + 1 + k; if (x > 5) break;
+      s.effects.push({ kind: 'bfx', ...def.fx, x, y: p.y, t: -(def.at + k * def.step) });
+      s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at + (k + 1) * def.step, x, y: p.y, region: 1, damage, element: def.element || element }); }
+  }
   else if (def.kind === 'formarea') s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at, x: p.x + (def.dx || 1), y: p.y, region: def.region, sword: def.sword, push: def.push, crack: def.crack, shake: def.shake, damage, element: def.element || element, fx: def.fx });
   else if (def.kind === 'poltergeist') { // BN4 JunkSoul (chip 0x17D, t4 0x72 → t1 0x58): only with a field object standing (0x80EA0DC)
     s.effects.push({ kind: 'dim', t: 0, life: def.at });

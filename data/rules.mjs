@@ -1120,8 +1120,11 @@ const SOUL_SHOTS = {
   //     the panel ahead, 60; 0x18 + 6 frames.
   //   WindSoul 9 → chip 0x35 (family 0x32, 0x80ED350): animation 5; at 9 (0x15 → 0xC) region Param 0x1205FF04 (the column of
   //     three ahead, hit modifier 0x12) for 50; 0x16 + 6 frames.
-  //   FireSoul 0xC → 0x19 (0x80EC468): animation 0xD; a flame t3 9 (Param 0x1E03: 0x1E frames) on the panel ahead (4 px back,
-//     26 up: byte_80EC500[stat 0x23 = 0]), 50 fire;
+  //   FireSoul 0xC → 0x19 (0x80EC468): animation 0xD; a flame t3 9 (0x80CE2D8, Param 0x1E03: 3 flames, 0x1E frames each) on
+  //     the panel ahead (4 px back, 26 up: byte_80EC500[stat 0x23 = 0]), 50 fire; each flame turns its hit on when its
+  //     sprite (0x0C/0x0E: frames of 2, flag 0x80 on the third) reaches the flagged frame and spawns the next one a panel on
+  //     (0x80CE44C), so the flames hit 3 panels, 4 frames apart (the 4 is read from the sprite, inferred); the charged fire
+  //     chip's Param 0x1E05 makes 5;
   //     0x1E + 6 frames.
   //   ThunderSoul 0x58 → 0x47 (0x80EDC78): animation 0xD; at 5 a ball t3 0x6D from the panel ahead down the row, 20 elec;
   //     0xB + 11 frames.
@@ -1135,7 +1138,7 @@ const SOUL_SHOTS = {
   RollSoul: { b: 0x22, family: 0x1B, base: 30, step: 0, times: [60, 60, 60, 60, 60], def: { kind: 'shot', at: 2, anim: 's0a', lock: 4 + 12, proj: { key: 'bn4arrow', seq: 'fly', speed: 10, dx: 8, z: 25 } } },
   GutsSoul: { b: 0x24, family: 0x12, base: 60, step: 0, times: [100, 100, 100, 100, 100], def: { kind: 'formarea', at: 7, region: 1, anim: 's0a', lock: 0x18 + 6 } },
   WindSoul: { b: 9, family: 0x32, base: 50, step: 0, times: [60, 60, 60, 60, 60], def: { kind: 'formarea', at: 9, region: 4, push: true, anim: 's05', lock: 0x16 + 6 } },
-  FireSoul: { b: 0xC, family: 0x19, base: 50, step: 0, element: 'fire', times: [40, 40, 40, 40, 40], def: { kind: 'formarea', at: 1, region: 1, anim: 's0d', lock: 0x1E + 6, fx: { key: 'bn4flame', seq: 'flame', life: 0x1E, dx: -4, z: 26 } } },
+  FireSoul: { b: 0xC, family: 0x19, base: 50, step: 0, element: 'fire', times: [40, 40, 40, 40, 40], def: { kind: 'flamechain', at: 1, count: 3, step: 4, anim: 's0d', lock: 0x1E + 6, fx: { key: 'bn4flame', seq: 'flame', life: 0x1E, dx: -4, z: 26 } } },
   ThunderSoul: { b: 0x58, family: 0x47, base: 20, step: 0, element: 'elec', times: [90, 90, 90, 90, 90], def: { kind: 'shot', at: 5, anim: 's0d', lock: 0xB + 11, proj: { key: 'bn4tball', seq: 'ball', speed: 10, from: 1, z: 26 } } },
   MetalSoul: { b: 0x13, family: 0x14, base: 150, step: 0, times: [80, 80, 80, 80, 80], def: { kind: 'formarea', at: 10, region: 1, crack: true, shake: 0x1E, anim: 's0a', lock: 0x12 + 0x1F } },
   AquaSoul: { b: 0x23, family: 0x1E, base: 20, step: 0, element: 'aqua', times: [30, 30, 30, 30, 30], def: { kind: 'soulshots', at: 11, shots: 1, gap: 0, region: 2, anim: 's0e', lock: 11 + 21 } },
@@ -1164,7 +1167,7 @@ export const SOUL_CHIP = v({
   // BN4 (Red Sun): chargeable chips 0x800BC82 (by the Soul in stat 0x24, the chip's icon ChipData +7 and flags +9); hold time
   // 0x80180B8 by the Soul row's byte 2 (0x80184F0, AIData+0xE → +0x34, the chip-button counter AIData+0x30); a charged chip
   // gets flag 0x8000 (×2) for Metal / Aqua / Proto (0x800C47A), and FireSoul's becomes family 0x19 (0x800D638).
-  FireSoul: { a: 0x66, icon: 'fire', anyFlag: true, frames: 50, flame: 150 },
+  FireSoul: { a: 0x66, icon: 'fire', anyFlag: true, frames: 50, flame: 150, flameCount: 5 },
   MetalSoul: { a: 0x0D, icons: ['break', 'none'], attack: true, frames: 70, double: true },
   AquaSoul: { a: 0x15, icon: 'aqua', frames: 20, double: true },
 }, 'rom-verified', 'sub_801090A, 0x801CA6C, 0x80103D0, 0x80125D4, 0x8012538 (BN5 Team ProtoMan; Team Colonel the same); BN4 0x800BC82, 0x800C47A, 0x800D638, 0x80180B8. BN4 icons from ChipData +7 (table 0x80197EC, 0x2C a chip) with the names in archive 0x7481D8: 0 fire, 1 aqua, 2 elec, 3 wood, 4 recovery, 5 plus, 6 sword, 7 invis, 8 panel (CrakOut, Magnum, Geddon…), 9 obstacle, 0xA wind, 0xB break (Ball, AirHoc, BigHamr, MetlGer), 0xC none. Whether the charged double stacks with Full Synchro is not traced: here it does not (as in BN6)');
