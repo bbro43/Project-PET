@@ -476,6 +476,10 @@ export function hitPlayer(s, damage, opts = {}) {
   if (opts.bubble && p.hp > 0) { p.bubble = BUBBLE.frames.value; p.state = 'idle'; setAnim(p, 'idle'); p.dest = null; s.events.push({ type: 'playerHit', damage, bubble: true }); return; }
   if (s.hpBug && damage > 0) s.hpBug.level = Math.min(7, s.hpBug.level + 1); // HP bug drains faster after each hit (sub_8013F96)
   if (p.hp === 0 && before > 1 && s.navi?.underShirt) p.hp = 1; // UnderShirt: a hit from above 1 HP leaves 1 HP
+  if (opts.status) { // a status code (BN6 table off_80209EC: 0x1N paralysis, 0x2N confusion, 0x3N blind, 0x4N held)
+    const T = STATUS_FRAMES[opts.status] || 0, g = opts.status >> 4;
+    if (g === 1) opts = { ...opts, paralyze: T }; else if (g === 2) p.confused = T; else if (g === 3) p.blind = T; else if (g === 4) p.immobile = T;
+  }
   if (opts.paralyze) { // paralysis: no flinch and no flashing; MegaMan just freezes (DarkMech waits for this)
     p.paralyzed = opts.paralyze; p.frozen = !!opts.frozen; p.state = 'paralyzed'; p.stateT = 0; setAnim(p, 'idle'); p.holdT = 0; p.charge = 0; p.dest = null;
     s.events.push({ type: 'playerHit', damage, paralyze: true });

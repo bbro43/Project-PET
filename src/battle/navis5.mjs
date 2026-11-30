@@ -5,8 +5,8 @@ import BN5 from '../../data/bn5-navis.mjs';
 import { NAVI_AI } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan'];
-export const BN5_SPRITE = { GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy'];
+export const BN5_SPRITE = { GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -461,4 +461,100 @@ function magnetman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman };
+// ======================= Meddy =======================
+// AI table 0x80F7300: 7 move, 8 capsules, 9 CapsuleBots, 0xA drain orb.
+function meddy(e, api) {
+  const P = NAVI_AI.Meddy, s = api.s, p = s.player, v = e.variant, m = e.mem;
+  const dmg = k => pv(P.damage.value[k], v);
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
+  const inField = ([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2;
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= 4) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < 4) return; if (e.after === 'move') return done(m.moveWait); return go(e, e.after, null);
+    case 'capsules': {
+      const C = P.capsules.value;
+      if (e.stateT === 0) { setAnim(e, 'kick'); e.counterT = 15; }
+      if (e.stateT === C.kick) {
+        const type = rnd(api, pv(C.types, v)), row = [[p.x - 1, p.y], [p.x + 1, p.y]].filter(inField), col = [[p.x, p.y - 1], [p.x, p.y + 1]].filter(inField);
+        const a = pick(row, api), b = pick(col, api);
+        if (a) capsule(a, type, [[0, 0], [-1, 0], [1, 0]]);
+        if (b) capsule(b, type, [[0, 0], [0, -1], [0, 1]]);
+      }
+      if (e.stateT === C.kick + C.after) setAnim(e, 'idle');
+      if (e.stateT >= C.kick + C.after + C.end) done(1);
+      return;
+    }
+    case 'bots': {
+      const B = P.bots.value;
+      if (e.stateT === 0) { setAnim(e, 'raise'); e.counterT = 10; }
+      if (e.stateT === 12) setAnim(e, 'hold');
+      if (e.stateT === 32) { setAnim(e, 'throw'); m.bots = []; for (const at of [m.botPanel, [e.x - 1, e.y]]) if (at && inField(at) && !api.at(...at)) m.bots.push(bot(at)); }
+      if (e.stateT === 42) setAnim(e, 'idle');
+      if (e.stateT >= 42 + B.end) done(1);
+      return;
+    }
+    case 'drain': {
+      const D = P.drain.value;
+      if (e.stateT === 0) setAnim(e, 'cast');
+      if (e.stateT === D.cast) {
+        const sp = pv(D.speed, v) / PANEL, y = e.y, frames = pv(D.frames, v);
+        obj(api, e, { fx: e.x - 0.5, step(h) {
+          if (h.drain === undefined) {
+            h.fx -= sp; h.draw = { key: 'bn5meddyorb', seq: 'orb', x: h.fx, y, z: 14, flip: true };
+            if (Math.round(h.fx) === p.x && y === p.y && p.state !== 'vanish') { h.drain = 0; h.draw = null; }
+            return h.fx > -0.6;
+          }
+          h.drain++; // t4 0xB on MegaMan
+          if (h.drain > D.delay && h.drain <= D.delay + frames) { p.hp = Math.max(1, p.hp - D.per); e.hp = Math.min(e.maxHp, e.hp + D.per); }
+          h.draw = { key: 'bn5meddyorb', seq: 'sparkle', x: p.x, y: p.y, z: 20 };
+          return h.drain <= D.delay + frames && e.hp > 0; } });
+      }
+      if (e.stateT === D.cast + 6) setAnim(e, 'idle');
+      if (e.stateT >= D.cast + 6 + D.end) done(1);
+      return;
+    }
+  }
+  function capsule([tx, ty], type, burst) { // t3 0xC
+    const C = P.capsules.value, x0 = e.x - 0.5, y0 = e.y, status = C.status[type], d = status ? dmg('capsule') >> 1 : dmg('capsule'); // status capsules hit for half (0x80C5F84)
+    body(api, e, { sprite: 'bn5capsule5', anim: 'spin', palette: type, hp: C.hp, x: tx, y: ty, drawX: x0, drawY: y0, z: 32, t: 0, airborne: true, stepFn(h) {
+      h.t++;
+      if (h.t <= C.flight) { const k = h.t / C.flight; h.drawX = x0 + (tx - x0) * k; h.drawY = y0 + (ty - y0) * k; h.z = 32 * (1 - k) + 60 * k * (1 - k); if (h.t === C.flight) { h.airborne = false; h.z = 0; h.anim = 'stand'; } return true; }
+      h.hidden = !!((h.t - C.flight) & 4);
+      if (h.t < C.flight + C.blink) return true;
+      const cells = burst.map(([dx, dy]) => [tx + dx, ty + dy]).filter(inField);
+      api.hitPlayerCells(cells, d, status ? { status } : {}); for (const [cx, cy] of cells) s.effects.push({ kind: 'blast', x: cx, y: cy, t: 0 });
+      return false; } });
+  }
+  function bot([bx, by]) { // t3 0x9
+    const B = P.bots.value, d = dmg('bot'), sp = B.speed / PANEL;
+    return body(api, e, { sprite: 'bn5capbot', anim: 'appear', palette: 0, hp: pv(B.hp, v), x: bx, y: by, drawX: bx, drawY: by, t: 0, flip: true, stepFn(h) {
+      h.t++;
+      if (h.t < B.appear) return true;
+      if (h.t === B.appear) h.anim = 'walk';
+      if (!h.to) { const dx = Math.sign(p.x - h.x), dy = dx ? 0 : Math.sign(p.y - h.y); h.to = [h.x + dx, h.y + dy]; h.k = 0; }
+      const [nx, ny] = h.to; h.k += sp * (h.to[0] !== h.x ? 1 : PANEL / 24);
+      h.drawX = h.x + (nx - h.x) * Math.min(1, h.k); h.drawY = h.y + (ny - h.y) * Math.min(1, h.k);
+      if (h.k >= 1) { h.x = nx; h.y = ny; h.to = null; }
+      if (h.x === p.x && h.y === p.y) { api.hitPlayerCells([[h.x, h.y]], d); s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 }); return false; }
+      return true; } });
+  }
+  function decide() {
+    if (!m.state4) {
+      if ((m.c4 || 0) >= 5) { m.c4 = 0; m.state4 = true; return decide(); }
+      m.c4 = (m.c4 || 0) + 1 + rnd(api, 2); m.moveWait = pv(P.moveWait.value, v) + (dazed(e) ? 10 : 0);
+      return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'move');
+    }
+    m.state4 = false;
+    if (m.bots?.some(b => b.hp > 0)) return decide(); // her bots are still out: keep moving
+    if ((m.c5 || 0) < 4) { m.c5 = (m.c5 || 0) + 1; return go(e, 'capsules', null); }
+    m.c5 = 0;
+    if (e.hp < e.maxHp / 2 && rnd(api, 16) >= 10) return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'drain');
+    const free = freePanels(e, api); m.botPanel = null;
+    const spot = pick(free, api) || [e.x, e.y];
+    return warp(spot, 'bots');
+  }
+}
+
+export const BN5_BEHAVIOUR = { GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy };

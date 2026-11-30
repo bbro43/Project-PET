@@ -16266,6 +16266,154 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "meddy": {
+   "label": "Meddy (BN5 sprite 8/6; animations set by the AI 0x80F732C…)",
+   "sources": {
+    "bn5tp": {
+     "offset": "276968",
+     "compression": "none",
+     "bytes": 30944,
+     "sha256": "8438ed892556559e956506a17cfae61637caeeedc644da4651f8dc92aea970d7",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "276968",
+     "compression": "none",
+     "bytes": 30944,
+     "sha256": "8438ed892556559e956506a17cfae61637caeeedc644da4651f8dc92aea970d7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "kick": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "raise": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "hold": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5capsule5": {
+   "label": "Meddy's capsule (BN5 sprite 0x10/0x13, t3 0xC; palette = type)",
+   "sources": {
+    "bn5tp": {
+     "offset": "348030",
+     "compression": "none",
+     "bytes": 1704,
+     "sha256": "2bfea91de6b817946e58a1539c446b9026bdb01ef78b290dc641e0f5e6168b8c",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "348030",
+     "compression": "none",
+     "bytes": 1704,
+     "sha256": "2bfea91de6b817946e58a1539c446b9026bdb01ef78b290dc641e0f5e6168b8c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "stand": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "side": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "spin": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5capbot": {
+   "label": "Meddy's CapsuleBot (BN5 sprite 0x10/0x15, t3 0x9)",
+   "sources": {
+    "bn5tp": {
+     "offset": "349538",
+     "compression": "none",
+     "bytes": 3056,
+     "sha256": "83be1cfd0e58000deff6146d47fc3c6ec4f9a3758033fa0f75a1777595ece60b",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "349538",
+     "compression": "none",
+     "bytes": 3056,
+     "sha256": "83be1cfd0e58000deff6146d47fc3c6ec4f9a3758033fa0f75a1777595ece60b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "appear": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "walk": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5meddyorb": {
+   "label": "Meddy's drain orb and sparkles (BN5 sprite 0x10/0x10, t3 0xD / t4 0xE)",
+   "sources": {
+    "bn5tp": {
+     "offset": "346CB0",
+     "compression": "none",
+     "bytes": 1916,
+     "sha256": "04bcbc88935eb4622f5e0b060a8af30499f5790bd47b50156987dd48fa65f6b0",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "346CB0",
+     "compression": "none",
+     "bytes": 1916,
+     "sha256": "04bcbc88935eb4622f5e0b060a8af30499f5790bd47b50156987dd48fa65f6b0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "orb": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "sparkle": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

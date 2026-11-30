@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import * as __engine from '../src/battle/engine.mjs';
 import { test } from 'node:test';
 import { createBattle, step, naviBattle, naviVariants, PLAYABLE_NAVIS } from '../src/battle/engine.mjs';
 
@@ -89,4 +90,16 @@ test('NapalmMan\'s bomb flares up on its panel for a second hit', () => {
   const hits = []; let last = s.player.hp;
   for (let i = 0; i < 200; i++) { s.player.invuln = 0; s.player.x = 1; s.player.y = 1; step(s, {}); if (s.player.hp < last) { hits.push(i); last = s.player.hp; } }
   assert.ok(hits.length >= 2 && hits[1] - hits[0] === 25);
+});
+
+test('Meddy throws status capsules, sends CapsuleBots and her drain orb moves HP to her', () => {
+  const { states } = run('Meddy', 3, 12000, 11, s => { if (s.tick === 1) s.enemies[0].hp = 900; s.player.invuln = 0; s.player.hp = 900; });
+  for (const st of ['capsules', 'bots']) assert.ok(states.has(st), st);
+  const s = createBattle({ mode: 'navi', enemies: naviBattle('Meddy', 0), seed: 1 });
+  s.phase = 'battle'; const e = s.enemies[0]; e.hp = 100; s.player.y = e.y; s.player.x = 1;
+  e.state = 'drain'; e.stateT = 0;
+  for (let i = 0; i < 250; i++) step(s, {});
+  assert.equal(e.hp, 100 + 2 * 20);
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('Meddy', 0), seed: 1 }); t.phase = 'battle';
+  t.player.invuln = 0; __engine.hitPlayer(t, 10, { status: 0x20 }); assert.equal(t.player.confused, 480);
 });
