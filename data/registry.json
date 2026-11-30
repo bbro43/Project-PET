@@ -10267,6 +10267,11 @@
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
+    },
     "cannon": {
      "seq": 8,
      "confidence": "visual-candidate",
@@ -10457,6 +10462,11 @@
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
+    },
     "cannon": {
      "seq": 8,
      "confidence": "visual-candidate",
@@ -10646,6 +10656,11 @@
      "seq": 6,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
     },
     "cannon": {
      "seq": 8,
@@ -10841,6 +10856,11 @@
      "seq": 6,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
     },
     "cannon": {
      "seq": 8,
@@ -11047,6 +11067,11 @@
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
+    },
     "cannon": {
      "seq": 8,
      "confidence": "visual-candidate",
@@ -11237,6 +11262,11 @@
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
+    },
     "cannon": {
      "seq": 8,
      "confidence": "visual-candidate",
@@ -11421,6 +11451,11 @@
      "seq": 6,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
     },
     "cannon": {
      "seq": 8,
@@ -11607,6 +11642,11 @@
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
+    },
     "cannon": {
      "seq": 8,
      "confidence": "visual-candidate",
@@ -11792,6 +11832,11 @@
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
+    },
     "cannon": {
      "seq": 8,
      "confidence": "visual-candidate",
@@ -11976,6 +12021,11 @@
      "seq": 6,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
     },
     "cannon": {
      "seq": 8,
@@ -12166,6 +12216,11 @@
      "seq": 6,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
     },
     "cannon": {
      "seq": 8,
@@ -12361,6 +12416,11 @@
      "seq": 6,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
     },
     "cannon": {
      "seq": 8,
@@ -15319,6 +15379,11 @@
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
     },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
+    },
     "cannon": {
      "seq": 8,
      "confidence": "visual-candidate",
@@ -15491,6 +15556,11 @@
      "seq": 6,
      "confidence": "visual-candidate",
      "note": "same sequence layout as BN6 MegaMan by sight"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "visual-candidate",
+     "note": "BN5 sword pose without the resting sword (seq 5, as BN6 MegaMan); added 0.153.1"
     },
     "cannon": {
      "seq": 8,
