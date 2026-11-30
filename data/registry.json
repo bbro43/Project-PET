@@ -15776,6 +15776,241 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "searchman": {
+   "label": "SearchMan (BN5 sprite 8/3; animations set by the AI 0x80F4E08…)",
+   "sources": {
+    "bn5tp": {
+     "offset": "254F64",
+     "compression": "none",
+     "bytes": 44028,
+     "sha256": "1b8971dbdf07f583a6a43b2a4ceb2d473234dd063132c16932742e55afb9ee4b",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "254F64",
+     "compression": "none",
+     "bytes": 44028,
+     "sha256": "1b8971dbdf07f583a6a43b2a4ceb2d473234dd063132c16932742e55afb9ee4b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "aim": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "fire": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "camoin": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "camoout": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "point": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5rollbomb": {
+   "label": "SearchMan's rolling bomb (BN5 sprite 0x10/0x33, t3 0xAA)",
+   "sources": {
+    "bn5tp": {
+     "offset": "35F984",
+     "compression": "none",
+     "bytes": 1568,
+     "sha256": "da6f5813615a1e562d09697e3100235eab4402d542dbdcf7bb73e37df485edbd",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "35F984",
+     "compression": "none",
+     "bytes": 1568,
+     "sha256": "da6f5813615a1e562d09697e3100235eab4402d542dbdcf7bb73e37df485edbd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "sit": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "roll": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5scope": {
+   "label": "SearchMan's scope (BN5 sprite 0x10/0x23, t4 0x5A)",
+   "sources": {
+    "bn5tp": {
+     "offset": "3589C8",
+     "compression": "none",
+     "bytes": 1120,
+     "sha256": "1e90ffa0e01b1d557f920b8af52429cfab8437245ea53e548adbcbe3051f62ce",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "3589C8",
+     "compression": "none",
+     "bytes": 1120,
+     "sha256": "1e90ffa0e01b1d557f920b8af52429cfab8437245ea53e548adbcbe3051f62ce",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "track": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "lock": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5search": {
+   "label": "SearchMan's search square (BN5 sprite 0x10/0x22, t4 0x5B)",
+   "sources": {
+    "bn5tp": {
+     "offset": "358410",
+     "compression": "none",
+     "bytes": 1464,
+     "sha256": "d4344f08468810faa369a6550fbf9bbd3eade10d493fb320dd8ccf6ef9805c98",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "358410",
+     "compression": "none",
+     "bytes": 1464,
+     "sha256": "d4344f08468810faa369a6550fbf9bbd3eade10d493fb320dd8ccf6ef9805c98",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "scan": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "lock": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5scopehit": {
+   "label": "SearchMan's scope shot (BN5 sprite 0x10/0x39, t3 0xAB)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36491C",
+     "compression": "none",
+     "bytes": 240,
+     "sha256": "492e67bef5394bd9017b71c447195a5bc0659f80906b9c974a6c8e120811085c",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36491C",
+     "compression": "none",
+     "bytes": 240,
+     "sha256": "492e67bef5394bd9017b71c447195a5bc0659f80906b9c974a6c8e120811085c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "hit": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5satellite": {
+   "label": "SearchMan's satellite (BN5 sprite 0x10/0x4C, t4 0x61)",
+   "sources": {
+    "bn5tp": {
+     "offset": "371918",
+     "compression": "none",
+     "bytes": 5016,
+     "sha256": "2aed55f43dd1485de8d6e86e523f1a3bdc1da99d8af31644deda2d4fc3969878",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "371918",
+     "compression": "none",
+     "bytes": 5016,
+     "sha256": "2aed55f43dd1485de8d6e86e523f1a3bdc1da99d8af31644deda2d4fc3969878",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "aim": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "fire": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5satbeam": {
+   "label": "SearchMan's satellite beam (BN5 sprite 0x10/0x4D, t4 0x62)",
+   "sources": {
+    "bn5tp": {
+     "offset": "372CB0",
+     "compression": "none",
+     "bytes": 4932,
+     "sha256": "0a056f755503562b356d4055b8de1139a974870384634bc88bdd273a6e8af97a",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "372CB0",
+     "compression": "none",
+     "bytes": 4932,
+     "sha256": "0a056f755503562b356d4055b8de1139a974870384634bc88bdd273a6e8af97a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "beam": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

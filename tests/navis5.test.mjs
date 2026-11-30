@@ -34,3 +34,20 @@ test('GyroMan gunship fires at MegaMan\'s panel three times for the version\'s d
   for (let i = 0; i < 120; i++) { s.player.invuln = 0; step(s, {}); if (s.player.hp < last) { hits++; assert.equal(last - s.player.hp, 5); last = s.player.hp; } }
   assert.equal(hits, 3);
 });
+
+test('SearchMan camouflages, rolls bombs, scopes and calls the satellite', () => {
+  let hidden = false, lost = 0;
+  const { states } = run('SearchMan', 1, 9000, 11, s => { if (s.tick % 300 === 0) s.player.y = (s.player.y + 1) % 3; if (s.enemies[0]?.hidden) hidden = true; s.player.invuln = 0; if (s.player.hp < 500) { lost += 500 - s.player.hp; s.player.hp = 500; } });
+  for (const st of ['camoin', 'bombs', 'scope', 'search', 'satellite']) assert.ok(states.has(st), st);
+  assert.ok(hidden && lost > 0);
+});
+
+test('SearchMan\'s rolling bomb stops next to MegaMan and blasts the X round it', () => {
+  const s = createBattle({ mode: 'navi', enemies: naviBattle('SearchMan', 0), seed: 2 });
+  s.phase = 'battle'; const e = s.enemies[0];
+  e.x = 5; e.y = 1; s.player.x = 1; s.player.y = 2; e.mem.timer = 999; e.mem.camo = false; e.mem.rounds = 1;
+  e.state = 'bombs'; e.stateT = 0;
+  const hp0 = s.player.hp;
+  for (let i = 0; i < 200; i++) step(s, {});
+  assert.equal(hp0 - s.player.hp, 40); // the bomb stops on (2,1): MegaMan at (1,2) is on its X
+});

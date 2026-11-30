@@ -5,8 +5,8 @@ import BN5 from '../../data/bn5-navis.mjs';
 import { NAVI_AI } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan'];
-export const BN5_SPRITE = { GyroMan: 'gyroman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan'];
+export const BN5_SPRITE = { GyroMan: 'gyroman', SearchMan: 'searchman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -149,4 +149,113 @@ function gyroman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { GyroMan: gyroman };
+
+// ======================= SearchMan =======================
+// AI table 0x80F4DD8: 7 move, 8 camouflage on / off, 9 rolling bombs, 0xA scope rifle, 0xB satellite.
+function searchman(e, api) {
+  const P = NAVI_AI.SearchMan, s = api.s, p = s.player, v = e.variant, m = e.mem, C = P.camo.value;
+  const dmg = k => pv(P.damage.value[k], v);
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  if (m.timer > 0) m.timer--;
+  if (m.hp0 !== undefined && e.hp < m.hp0 && m.camo) { m.camo = false; e.hidden = false; m.timer = C.afterHit; } // flinch routine 0x80F502C
+  m.hp0 = e.hp;
+  const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= 3) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear':
+      if (e.stateT < 3) return;
+      if (e.after === 'move') return done(m.moveWait);
+      if (m.camo && !m.shown) { m.shown = true; e.hidden = false; return go(e, 'reveal', 'camoout'); }
+      return go(e, e.after, null);
+    case 'reveal': if (e.stateT >= C.rise) go(e, e.after, null); return;
+    case 'camoout': if (e.stateT >= C.rise) done(1); return;
+    case 'camoin':
+      if (e.stateT >= C.sink) { e.hidden = true; done(1); }
+      return;
+    // ---- 9: three rolling bombs
+    case 'bombs': {
+      const B = P.bombs.value;
+      if (e.stateT === B.ready) { setAnim(e, 'throw'); rollBomb(); }
+      if (e.stateT >= B.ready + B.throwAnim) {
+        if (--m.rounds > 0) return warp(bombPanel(), 'bombs');
+        return go(e, 'endwait', 'idle');
+      }
+      return;
+    }
+    case 'endwait': if (e.stateT >= P.bombs.value.end) afterAttack(); return;
+    // ---- 0xA: scope on MegaMan's panel, three shots
+    case 'scope': {
+      const S = P.scope.value;
+      if (e.stateT === 0) { setAnim(e, 'aim'); e.counterT = 0x10; }
+      if (e.stateT === S.ready) { m.target = [p.x, p.y]; const [tx, ty] = m.target; obj(api, e, { step(h) { h.draw = { key: 'bn5scope', seq: h.t < S.lock - 6 ? 'track' : 'lock', x: tx, y: ty, z: 12 }; return h.t < S.lock + S.shots * S.gap; } }); }
+      const t = e.stateT - S.ready - S.lock;
+      if (t === 0) setAnim(e, 'fire');
+      if (t >= 0 && t < S.shots * S.gap && t % S.gap === 0) { const [tx, ty] = m.target, d = dmg('scope'); obj(api, e, { lit: [[tx, ty]], step(h) { if (h.t === 0) api.hitPlayerCells([[tx, ty]], d); h.draw = { key: 'bn5scopehit', seq: 'hit', x: tx, y: ty, z: 10 }; return h.t < 8; } }); }
+      if (t >= S.shots * S.gap + S.end) { setAnim(e, 'idle'); afterAttack(); }
+      return;
+    }
+    // ---- 0xB: search square over MegaMan's area, then the satellite beam
+    case 'search': {
+      const T = P.satellite.value, k = Math.floor((e.stateT - T.ready) / T.step);
+      if (e.stateT < T.ready) return;
+      if (k >= T.path.length) { m.square = null; m.squareObj = false; return afterAttack(); }
+      const [sx, sy] = T.path[k]; m.square = [sx, sy];
+      if (!m.squareObj) { m.squareObj = true; obj(api, e, { step(h) { if (!m.square) return false; h.draw = { key: 'bn5search', seq: m.found ? 'lock' : 'scan', x: m.square[0], y: m.square[1], z: 10 }; return true; } }); }
+      if (p.x === sx && p.y === sy) { m.found = true; m.target = [sx, sy]; return go(e, 'satellite', 'point'); }
+      return;
+    }
+    case 'satellite': {
+      const T = P.satellite.value, [tx, ty] = m.target, [a, b, c] = T.phases;
+      if (e.stateT === T.found) {
+        m.square = null; m.squareObj = false; m.found = false; const d = dmg('satellite');
+        obj(api, e, { step(h) { const seq = h.t < a ? 'idle' : h.t < a + b ? 'charge' : h.t < a + b + c ? 'aim' : 'fire'; h.draw = { key: 'bn5satellite', seq, x: tx + T.behind, y: ty, dx: T.dx, flip: true };
+          const f = h.t - a - b - c; if (f >= 0 && f < T.beam) { api.hitPlayerCells([[tx, ty]], d); h.beam = true; } return f < T.beam; } });
+        obj(api, e, { step(h) { const f = h.t - a - b - c; h.draw = f >= 0 ? { key: 'bn5satbeam', seq: 'beam', x: tx, y: ty, flip: true } : null; return f < T.beam; } });
+      }
+      if (e.stateT >= T.found + T.end) { setAnim(e, 'idle'); afterAttack(); }
+      return;
+    }
+  }
+
+  function decide() {
+    if (!(m.timer > 0)) { // state 0: the timer ran out — camouflage on, or off (attack 8 with +0xC 0 / 1)
+      m.timer = C.period;
+      if (!m.camo) { m.camo = true; return go(e, 'camoin', 'camoin'); }
+      m.camo = false; e.hidden = false; return go(e, 'camoout', 'camoout');
+    }
+    m.shown = false;
+    if ((m.c4 || 0) >= 4) { m.c4 = 0; m.found = false; return warp(pick(freePanels(e, api, [4, 5]), api) || [e.x, e.y], 'search'); }
+    if ((m.c5 || 0) >= 2) { m.c4 = (m.c4 || 0) + 1; m.c5 = 0; return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'scope'); }
+    if ((m.c6 || 0) >= 6) { m.c5 = (m.c5 || 0) + 1 + rnd(api, 2); m.c6 = 0; m.rounds = P.bombs.value.rounds; return warp(bombPanel(), 'bombs'); }
+    m.c6 = (m.c6 || 0) + 1;
+    m.moveWait = pv(P.moveWait.value, v);
+    warp(pick(freePanels(e, api), api) || [e.x, e.y], 'move');
+  }
+  function afterAttack() { // state 0xC: camouflage again while the timer runs
+    if (m.timer > 0 && m.camo) { m.shown = false; return go(e, 'camoin', 'camoin'); }
+    m.camo = false; e.hidden = false; done(1);
+  }
+  function bombPanel() { // 0x80F5A28
+    const free = freePanels(e, api), rows = rnd(api, 16) < 6 ? [p.y] : [p.y - 1, p.y + 1];
+    return pick(free.filter(([, y]) => rows.includes(y)), api) || pick(free, api) || [e.x, e.y];
+  }
+  function rollBomb() { // t3 0xAA
+    const B = P.bombs.value, sp = pv(B.speed, v) / PANEL, y = e.y, d = dmg('bomb');
+    obj(api, e, { fx: e.x, y, phase: 'sit', step(h) {
+      if (h.phase === 'sit') { if (h.t >= B.hop) { h.phase = 'roll'; h.fx -= 1; } }
+      else if (h.phase === 'roll') {
+        h.fx -= sp; const x = Math.round(h.fx);
+        if (B.near.some(([dx, dy]) => x + dx === p.x && y + dy === p.y)) { h.phase = 'flash'; h.at = h.t; h.fx = x; }
+        else if (h.fx < -0.6) return false;
+      } else if (h.t - h.at >= B.flash) {
+        const x = Math.round(h.fx), cells = B.blast.map(([dx, dy]) => [x + dx, y + dy]).filter(([cx, cy]) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2 && standable(s, cx, cy));
+        api.hitPlayerCells(cells, d); for (const [cx, cy] of cells) s.effects.push({ kind: 'blast', x: cx, y: cy, t: 0 });
+        return false;
+      }
+      h.draw = (h.phase !== 'flash' || !((h.t - h.at) & 4)) ? { key: 'bn5rollbomb', seq: h.phase === 'sit' ? 'sit' : 'roll', x: h.fx, y, flip: true } : null;
+      return true; } });
+  }
+}
+
+export const BN5_BEHAVIOUR = { GyroMan: gyroman, SearchMan: searchman };
