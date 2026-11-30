@@ -612,6 +612,12 @@ export function render(g, s, bank) {
     if (s.tick >= h.land && !((s.tick - h.start) & 4)) { g.fillStyle = 'rgba(255,240,80,.6)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
     draw.push({ y: h.y + 0.05, fn: () => sprite(g, bank, 'bass', 'wheel', s.tick - h.start, ax, ay - (1 - k) * 160, (g, x, y) => { g.fillStyle = '#304'; g.beginPath(); g.arc(x, y - 10, 10, 0, 7); g.fill(); }, 0, true) });
   }
+  for (const h of s.hazards) if (h.kind === 'fn') { // BN5 / BN4 Navi attack objects: flashing panels (object_highlightPanel) and their ROM sprite
+    if (h.lit && !(h.t & 4)) for (const [x, y] of h.lit) { g.fillStyle = 'rgba(255,240,80,.6)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
+    const d = h.draw; if (!d) continue;
+    const [ax, ay] = anchor(d.x, d.y);
+    draw.push({ y: d.y + 0.06, fn: () => sprite(g, bank, d.key, d.seq, h.t, ax + (d.dx || 0), ay - (d.z || 0), () => {}, d.pal || 0, !!d.flip) });
+  }
   for (const h of s.hazards) if (h.kind === 'bx' && h.lit && !((s.tick - h.start) & 4)) for (const [x, y] of h.lit) { g.fillStyle = 'rgba(255,240,80,.8)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } // object_highlightPanel
   for (const h of s.hazards) if (h.kind === 'bx' && h.draw && s.tick >= h.start) {
     const t = s.tick - h.start, fx = h.x + (h.vx || 0) * t, fy = h.y + (h.vy || 0) * t, z = (h.z || 0) + (h.vz || 0) * t, d = h.draw;

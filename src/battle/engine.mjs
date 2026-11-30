@@ -2376,6 +2376,7 @@ function virusApi(s) {
     breakPanel: (x, y) => breakPanel(s, x, y),
     setPanel: (x, y, type) => setPanel(s, x, y, type),
     panelType: (x, y) => panelType(s, x, y),
+    side: (x, y) => sideAt(s, x, y),
     hitPlayerAt(x, y, damage, opts) { elemTrapSees(s, opts); guardianHitAt(s, [[x, y]]); if (p.x === x && p.y === y && p.state !== 'vanish') hitPlayer(s, damage, opts); },
     hitPlayerCells(cells, damage, opts) { elemTrapSees(s, opts); guardianHitAt(s, cells); if (p.state !== 'vanish' && cells.some(([x, y]) => p.x === x && p.y === y)) hitPlayer(s, damage, opts); },
     rng: () => rng(s),
@@ -2398,6 +2399,7 @@ function stepHazards(s) {
       const live = h.hit ?? h.land ?? h.arm ?? h.start;
       if (live === undefined || s.tick >= live) elemTrapSees(s, { element: h.elem ?? h.element ?? s.attacker.element });
     }
+    if (h.kind === 'fn') { const keep = h.step(h); h.t++; return keep; } // a BN5 / BN4 Navi's attack object (src/battle/navis5.mjs)
     if (h.kind === 'pshot') {
       if (s.tick < h.at) return true;
       const B = chipBehaviour(h.name);

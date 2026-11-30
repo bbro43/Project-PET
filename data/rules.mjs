@@ -1693,6 +1693,18 @@ export const AI = {
 // (the ROM tables have 4 entries; RV and BX share the last).
 // Source: dism-exe/bn6f disassembly of the Navi AI routines, values read from the Falzar ROM.
 export const NAVI_AI = {
+  // ---- BN5 (Team ProtoMan addresses; no public disassembly — read with tools/re, documentation/audit/2026-11-30-bn5-navi-ai.md)
+  GyroMan: {
+    decision: v('state 0: move, the move counter rising by 1 or 2 (RNG & 1) until ≥ 5, then state 4; state 4: three times attack 8 (propeller, RNG & 15 < 10) or 9 (wind), the fourth time attack 0xA (bomb run); after each move a short watch (state 8): MegaMan in his row → attack 0xB (gunship)', 'rom-verified', 'AI table 0x80F3F5C, decision 0x80F3F8C (states 0x80F3FD0 / 0x80F4008 / 0x80F40CC)'),
+    warpTicks: v([4, 4], 'rom-verified', 'move 0x80F428C: animation 4 for 4 frames, animation 3 for 4 (0x80F42E8 / 0x80F4314)'),
+    moveWait: v({ short: [15, 13, 10, 8], long: [45, 38, 30, 23] }, 'rom-verified', 'wait after a move 0x80F4174: table 0x80F41A0, RNG & 1 picks the row (+30 while object flags 0xA000)'),
+    watch: v([15, 12, 10, 7], 'rom-verified', 'state 8 watch 0x80F41A8 (table 0x80F41B8): each frame his row is checked for MegaMan (panel flags 0xA0000000 for the enemy side)'),
+    damage: v({ propeller: [30, 60, 120, 200], wind: [10, 20, 40, 60], bomb: [60, 80, 200, 300], gun: [5, 10, 30, 50] }, 'rom-verified', 'table 0x80F4228 (5 halfwords an attack; 5th is DS, × MegaMan\'s level), picked by 0x80F41F4'),
+    propeller: v({ throwAnim: 10, speed: [3.2, 3.5, 3.5, 4], z: 24, twiceFrom: 2, between: 50, wait: [15, 12, 10, 7] }, 'rom-verified', 'attack 8 0x80F434E: moves to a back-two-column panel (0x80F4B3A, columns 0x80F4BBC), animation 0xC with a 10-frame counter window, t3 0x19 (0x80C7834, sprite 0x10/0x0B) flies along his row 24 px up at 0x33333 / 0x37FFF / 0x37FFF / 0x40000 (0x80C798C); V3 and SP throw again after 50 frames; end wait 0x80F41BC'),
+    wind: v({ charge: 60, pulses: [[1, 1, 1], [0, 1, 1], [0, 0, 1]], gap: 8, after: 30, end: 35 }, 'rom-verified', 'attack 9 0x80F44EC: moves to the closest panel in MegaMan\'s row (0x80F4BC0), animation 0x11 (counter window 0x14) for 60, then t3 0x1E (0x80C8194, sprite 0x10/0x0C) on the panel in front: 3 bursts 8 frames apart over the 3 panels ahead (pattern 0x80C82FC); 30 (0x80F4670), animation 0 for 35 (0x80F46A4)'),
+    bombRun: v({ from: [5, 1], transform: 0x12, speed: [2, 2, 2.67, 2.67], odds: [8, 28], fall: 16, z: 64, blast: 4, end: 60 }, 'rom-verified', 'attack 0xA 0x80F46AC: warps to ROM (6,2), animation 0x12 for 0x12 (body off), flies as animation 0x14 at 0x20000 / 0x2AAAA (0x80F4810); over each of MegaMan\'s columns (0x80F4C18) RNG & 31 ≤ 8: one bomb (MegaMan\'s row if in that column, else random), ≤ 28: two (his row + one of table 0x80F4CE4), else all three rows; bombs t3 0x1B (0x80C7C6C, sprite 0x10/0x0D) drop from 64 px at 4 px a frame and blast 4 frames; then home, wait 60 (0x80F4960)'),
+    gun: v({ transform: 20, shots: 3, gap: 10, hover: 20, back: 20 }, 'rom-verified', 'attack 0xB 0x80F4968: animation 0x12, MegaMan\'s panel kept, 20 frames; animation 0x15: every 10 frames the panel flashes and t3 0x1C (sprite 0x10/0x0F, 10 frames) fires on it, 3 times; animation 0x14 for 20, 0x13 for 20'),
+  },
   ElecMan: {
     decision: v({ coilEvery: 4, bolt: [0, 4], storm: [4, 6], dash: [6, 8], move: [8, 16] }, 'rom-verified', 'decision routine 0x80F3A24: counter → attack 0xA every 4th decision; else RNG & 15'),
     attackWait: v([40, 30, 25, 20, 20], 'rom-verified', 'post-attack wait tables 0x80F3BAC/BD0/BF4 (bolt, storm, coil swap)'),

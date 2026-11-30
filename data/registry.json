@@ -15640,6 +15640,142 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "gyroman": {
+   "label": "GyroMan (BN5 sprite 8/2; animations set by the AI 0x80F3F8C…)",
+   "sources": {
+    "bn5tp": {
+     "offset": "249488",
+     "compression": "none",
+     "bytes": 47836,
+     "sha256": "2fae095c6339388665087cd074e620c60e393dbb8724d0acb455e2b41a886731",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "249488",
+     "compression": "none",
+     "bytes": 47836,
+     "sha256": "2fae095c6339388665087cd074e620c60e393dbb8724d0acb455e2b41a886731",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "aim": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "transform": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "untransform": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "heli": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "helifire": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5propeller": {
+   "label": "GyroMan's propeller (BN5 sprite 0x10/0x0B, t3 0x19)",
+   "sources": {
+    "bn5tp": {
+     "offset": "343ED4",
+     "compression": "none",
+     "bytes": 2024,
+     "sha256": "3445b4aa1e54b84598e2ce30f32c3fdcfe1d53aa9f3e7fa25aeb9ccf6c55f2da",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "343ED4",
+     "compression": "none",
+     "bytes": 2024,
+     "sha256": "3445b4aa1e54b84598e2ce30f32c3fdcfe1d53aa9f3e7fa25aeb9ccf6c55f2da",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5bomb": {
+   "label": "GyroMan's bomb (BN5 sprite 0x10/0x0D, t3 0x1B)",
+   "sources": {
+    "bn5tp": {
+     "offset": "3461B4",
+     "compression": "none",
+     "bytes": 364,
+     "sha256": "947953a011e39984895eb2a61fb02ab444215ccd32883a43d463be2f79e105aa",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "3461B4",
+     "compression": "none",
+     "bytes": 364,
+     "sha256": "947953a011e39984895eb2a61fb02ab444215ccd32883a43d463be2f79e105aa",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fall": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5gunspark": {
+   "label": "GyroMan's gunship shot (BN5 sprite 0x10/0x0F, t3 0x1C)",
+   "sources": {
+    "bn5tp": {
+     "offset": "346888",
+     "compression": "none",
+     "bytes": 1064,
+     "sha256": "c3d2161d11541648e5ad89af9425b1e1d5812e001bf3e5349422e49f01dd16af",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "346888",
+     "compression": "none",
+     "bytes": 1064,
+     "sha256": "c3d2161d11541648e5ad89af9425b1e1d5812e001bf3e5349422e49f01dd16af",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spark": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

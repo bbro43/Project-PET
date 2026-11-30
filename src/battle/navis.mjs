@@ -4,20 +4,22 @@
 import BN6 from '../../data/bn6-viruses.mjs';
 import { NAVI_AI, STATUS_FRAMES } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
+import { BN5_NAVIS, BN5_SPRITE, BN5_BEHAVIOUR, bn5Stats } from './navis5.mjs';
 
-export const PLAYABLE_NAVIS = ['HeatMan', 'ElecMan', 'SlashMan', 'EraseMan', 'ChargeMan', 'SpoutMan', 'TomahawkMan', 'TenguMan', 'GroundMan', 'DustMan', 'BlastMan', 'DiveMan', 'CircusMan', 'JudgeMan', 'ElementMan', 'Colonel', 'Bass', 'Gregar', 'Falzar', 'ProtoMan'];
+export const PLAYABLE_NAVIS = ['HeatMan', 'ElecMan', 'SlashMan', 'EraseMan', 'ChargeMan', 'SpoutMan', 'TomahawkMan', 'TenguMan', 'GroundMan', 'DustMan', 'BlastMan', 'DiveMan', 'CircusMan', 'JudgeMan', 'ElementMan', 'Colonel', 'Bass', 'Gregar', 'Falzar', 'ProtoMan', ...BN5_NAVIS];
 const SPRITE = { HeatMan: 'heatman', ElecMan: 'elecman', SlashMan: 'slashman', EraseMan: 'eraseman', ChargeMan: 'chargeman', SpoutMan: 'spoutman', TomahawkMan: 'tomahawkman', TenguMan: 'tenguman', GroundMan: 'groundman', DustMan: 'dustman', BlastMan: 'blastman', DiveMan: 'diveman', CircusMan: 'circusman', JudgeMan: 'judgeman', ElementMan: 'elementman', Colonel: 'colonel', Bass: 'bass', Gregar: 'gregar', Falzar: 'falzar', ProtoMan: 'protoman' };
 const pv = (param, variant) => Array.isArray(param.value) ? param.value[Math.min(variant, param.value.length - 1)] : param.value;
 
 // Variants whose in-game name decodes cleanly (one ProtoMan name uses a glyph not yet mapped).
 export function naviVariants(navi) {
+  if (BN5_SPRITE[navi]) return bn5Stats(navi).variants.map((v, i) => ({ ...v, index: i }));
   return BN6.navis[navi].variants.map((v, i) => ({ ...v, index: i, ...(NAVI_AI[navi]?.hp ? { hp: pv(NAVI_AI[navi].hp, i) } : {}) })).filter(v => !v.name.includes('?'));
 }
 
 export function createNavi(navi, variant, x, y, id) {
-  const st = BN6.navis[navi].variants[variant];
+  const st = BN5_SPRITE[navi] ? bn5Stats(navi).variants[variant] : BN6.navis[navi].variants[variant];
   return {
-    id, kind: 'navi', family: navi, variant, name: st.name, sprite: SPRITE[navi], palette: 0,
+    id, kind: 'navi', family: navi, variant, name: st.name, sprite: SPRITE[navi] || BN5_SPRITE[navi], palette: 0, game: BN5_SPRITE[navi] ? 'bn5' : 'bn6',
     x, y, drawX: x, drawY: y, homeX: x, homeY: y, hp: st.hp, maxHp: st.hp, element: st.element,
     state: 'idle', stateT: 0, anim: 'idle', animT: 0, think: 40, flash: 0,
     mem: { c4: 0, c5: 0, c6: 0, c7: 0, c7x: 0, toggle: 0, special: 0 }, plan: null, guard: false, guardHit: false,
@@ -2240,7 +2242,7 @@ function stepEagle(c, api) {
   function home() { c.x = PX; c.y = PY; c.drawX = PX; c.drawY = PY; c.z = 40; c.airborne = true; c.hp = c.maxHp; to('return', 'return'); }
 }
 
-const BEHAVIOUR = { HeatMan: heatman, ElecMan: elecman, SlashMan: slashman, EraseMan: eraseman, ChargeMan: chargeman, SpoutMan: spoutman, TomahawkMan: tomahawkman, TenguMan: tenguman, GroundMan: groundman, DustMan: dustman, BlastMan: blastman, DiveMan: diveman, CircusMan: circusman, JudgeMan: judgeman, ElementMan: elementman, Colonel: colonel, Bass: bass, Gregar: gregar, Falzar: falzar, ProtoMan: protoman };
+const BEHAVIOUR = { HeatMan: heatman, ElecMan: elecman, SlashMan: slashman, EraseMan: eraseman, ChargeMan: chargeman, SpoutMan: spoutman, TomahawkMan: tomahawkman, TenguMan: tenguman, GroundMan: groundman, DustMan: dustman, BlastMan: blastman, DiveMan: diveman, CircusMan: circusman, JudgeMan: judgeman, ElementMan: elementman, Colonel: colonel, Bass: bass, Gregar: gregar, Falzar: falzar, ProtoMan: protoman, ...BN5_BEHAVIOUR };
 
 export function stepNavi(e, api) {
   e.animT++; e.stateT++;
