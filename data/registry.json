@@ -16694,6 +16694,101 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "knightman": {
+   "label": "KnightMan (BN5 sprite 8/11; animations set by the AI 0x80FB720…)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2A27B8",
+     "compression": "none",
+     "bytes": 85400,
+     "sha256": "7165ab2eedaedad5e65df92249a7d543e73eb71dceacfc68ca6844e236c83779",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2A27B8",
+     "compression": "none",
+     "bytes": 85400,
+     "sha256": "7165ab2eedaedad5e65df92249a7d543e73eb71dceacfc68ca6844e236c83779",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "rocks": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "swing": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "recover": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5flailball": {
+   "label": "KnightMan's flail ball (BN5 sprite 0x10/0x47, t3 0x14 / 0x15 / 0x17)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36D108",
+     "compression": "none",
+     "bytes": 6144,
+     "sha256": "7483c30f536f9353d621848390958ba3831990e8fe832514de87b44ea6aad529",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36D108",
+     "compression": "none",
+     "bytes": 6144,
+     "sha256": "7483c30f536f9353d621848390958ba3831990e8fe832514de87b44ea6aad529",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5rock": {
+   "label": "KnightMan's rocks (BN5 sprite 0x10/0x0E, t3 0x1D)",
+   "sources": {
+    "bn5tp": {
+     "offset": "346320",
+     "compression": "none",
+     "bytes": 1384,
+     "sha256": "4b909fce45981928f998364f337a550b1a3a5ef51b8e286833700fbe029402ce",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "346320",
+     "compression": "none",
+     "bytes": 1384,
+     "sha256": "4b909fce45981928f998364f337a550b1a3a5ef51b8e286833700fbe029402ce",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rock": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

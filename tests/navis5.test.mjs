@@ -121,3 +121,18 @@ test('NumberMan rolls NumberBalls that show their HP, throws dice bombs and the 
   const hp0 = t.player.hp; for (let i = 0; i < 120; i++) step(t, {});
   assert.ok((hp0 - t.player.hp) % 20 === 0 && hp0 - t.player.hp >= 20); // 20 × the face
 });
+
+test('KnightMan: guarded except while attacking; rocks, flail and swing', () => {
+  const { states } = run('KnightMan', 3, 12000, 11, s => { s.player.invuln = 0; s.player.hp = 900; });
+  for (const st of ['rocks', 'flail', 'swing']) assert.ok(states.has(st), st);
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('KnightMan', 0), seed: 3 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.invuln = 1e9;
+  for (let i = 0; i < 40; i++) step(t, {});
+  assert.equal(e.guard, true);
+  const hp0 = e.hp; t.queue = [{ name: 'Cannon', bonus: 0 }]; t.player.y = e.y; step(t, { b: true }); for (let i = 0; i < 30; i++) step(t, {});
+  assert.equal(e.hp, hp0); // blocked
+  // in his row: the flail; the guard drops after the 20-frame blink
+  t.player.x = 1; t.player.y = e.y; e.state = 'decide'; e.mem.a = 0; e.mem.b = 0;
+  for (let i = 0; i < 25; i++) step(t, {});
+  assert.equal(e.state, 'flail'); assert.equal(e.guard, false);
+});

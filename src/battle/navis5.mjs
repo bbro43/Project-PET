@@ -6,8 +6,8 @@ import { NAVI_AI, GRAB } from '../../data/rules.mjs';
 const GRAB_RETURN = GRAB.returnTicks.value;
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan'];
-export const BN5_SPRITE = { NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan'];
+export const BN5_SPRITE = { KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -739,4 +739,114 @@ function numberman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
+// ======================= KnightMan =======================
+// AI table 0x80FB67C: 7 step, 8 rocks, 9 flail, 0xA swing. Guarded (OBJECT_FLAGS_GUARD) except while attacking.
+function knightman(e, api) {
+  const P = NAVI_AI.KnightMan, s = api.s, p = s.player, v = e.variant, m = e.mem;
+  const dmg = k => pv(P.damage.value[k], v), G = P.guard.value;
+  if (m.basePal === undefined) m.basePal = e.palette || 0; // 0x800D258: his own palette
+  const armour = on => { e.guard = on; e.palette = on ? 2 : m.basePal; };
+  m.grabT = (m.grabT || 0) + 1;
+  if (e.state !== 'start' && m.started === undefined) { m.started = true; armour(true); go(e, 'start', 'idle'); }
+  const blink = () => { // 20 frames of the palette blinking every 4, then the guard drops
+    if (e.stateT < G.flash) { e.palette = (G.flash - e.stateT) & 4 ? 2 : m.basePal; return true; }
+    if (e.stateT === G.flash) armour(false);
+    return false;
+  };
+  const end = () => { armour(true); go(e, 'decide', 'idle'); };
+  switch (e.state) {
+    case 'start': if (e.stateT >= G.start) go(e, 'decide', 'idle'); return;
+    case 'decide': return decide();
+    case 'step': e.hidden = e.stateT < 3; if (e.stateT === 3) { e.x--; e.drawX = e.x; } if (e.stateT >= 3 + 3 + pv(P.grab.value.stepWait, v)) { e.hidden = false; go(e, 'decide', 'idle'); } return; // attack 7 (setAttack4): vanish, move, wait 0x80FB6C6
+    case 'rocks': {
+      const R = P.rocks.value, t = e.stateT - G.flash - R.wait;
+      if (blink() || t < 0) return;
+      if (t === 0) { setAnim(e, 'rocks'); counter(e, 0x10); ball(); }
+      if (t >= R.end) { setAnim(e, 'idle'); end(); }
+      return;
+    }
+    case 'flail': {
+      const F = P.flail.value, t = e.stateT - G.flash - pv(F.pre, v), after = pv(F.after, v);
+      if (blink() || t < 0) return;
+      if (t === 0) { setAnim(e, 'throw'); counter(e, 0x10); flail(); }
+      if (t === after) setAnim(e, 'recover');
+      if (t >= after + F.recover) { setAnim(e, 'idle'); end(); }
+      return;
+    }
+    case 'swing': {
+      const W = P.swing.value, t = e.stateT - G.flash - pv(W.pre, v);
+      if (blink()) return;
+      if (t < 0) { if (t === -pv(W.pre, v)) e.highlight = [ring()]; return; }
+      if (t === 0) { e.highlight = null; setAnim(e, 'swing'); counter(e, 0x10); swing(); }
+      if (t >= W.anim) { setAnim(e, 'idle'); end(); }
+      return;
+    }
+  }
+  function ring() { return [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]].map(([dx, dy]) => [e.x + dx, e.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2); }
+  function ball() { // t3 0x14: up and away, a shake, then three rounds of rocks
+    const R = P.rocks.value, d = dmg('rocks'), aim = !dazed(e) && rnd(api, 8) <= pv(R.aim, v);
+    m.rocksOut = (m.rocksOut || 0) + 1;
+    obj(api, e, { fx: e.x - 26 / PANEL, z: 74, step(h) {
+      if (h.t < R.rise) { h.fx -= 6 / PANEL; h.z += 6; h.draw = { key: 'bn5flailball', seq: 'ball', x: h.fx, y: e.y, z: h.z }; return true; }
+      h.draw = null;
+      if (h.t === R.rise) s.effects.push({ kind: 'shake', t: 0, life: R.shake });
+      const k = h.t - R.rise - R.first;
+      if (k >= 0 && k % R.gap === 0 && k / R.gap < R.rounds) drop(aim, d);
+      if (k >= R.rounds * R.gap) { m.rocksOut--; return false; }
+      return true; } });
+  }
+  function drop(aim, d) { // 0x80C7090: up to 3 panels of MegaMan's area, his own first when aimed
+    const R = P.rocks.value, area = [];
+    for (let x = 0; x <= 5; x++) for (let y = 0; y <= 2; y++) if (api.side(x, y) === 'p' && standable(s, x, y) && !(aim && x === p.x && y === p.y)) area.push([x, y]);
+    for (let i = area.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [area[i], area[j]] = [area[j], area[i]]; }
+    const cells = (aim ? [[p.x, p.y], ...area] : area).slice(0, R.per);
+    for (const [x, y] of cells) obj(api, e, { z: R.from, vz: 0, lit: [[x, y]], hit: false, step(h) {
+      h.vz += R.gravity; h.z -= h.vz;
+      h.draw = { key: 'bn5rock', seq: 'rock', x, y, z: Math.max(0, h.z) };
+      if (!h.hit && h.z < R.hitBelow && p.x === x && p.y === y) { h.hit = true; api.hitPlayerCells([[x, y]], d); }
+      if (h.z <= 0) { s.effects.push({ kind: 'blast', x, y, t: 0 }); return false; }
+      return true; } });
+  }
+  function flail() { // t3 0x15: down his row, hitting each panel it enters
+    const F = P.flail.value, sp = pv(F.speed, v), d = dmg('flail'), y = e.y;
+    obj(api, e, { fx: e.x - F.from / PANEL, cell: null, step(h) {
+      h.fx -= sp / PANEL; const x = Math.round(h.fx);
+      if (x !== h.cell) { h.cell = x; h.done = false; }
+      if (!h.done && x === p.x && y === p.y) { h.done = true; api.hitPlayerCells([[x, y]], d); }
+      h.lit = x >= 0 ? [[x, y]] : null;
+      h.draw = { key: 'bn5flailball', seq: 'ball', x: h.fx, y, z: F.z };
+      return h.fx > -1.5; } });
+  }
+  function swing() { // t3 0x17: once round him at 30 px, 8 / 256 of a turn a frame
+    const W = P.swing.value, d = dmg('swing'), cx = e.x, cy = e.y;
+    obj(api, e, { cell: null, step(h) {
+      const a = h.t * 2 * Math.PI / W.turn, ox = Math.cos(a) * W.radius, oy = Math.sin(a) * W.radius;
+      const x = cx + Math.round(ox / PANEL + Math.sign(ox) * 0.0001), y = cy + Math.round(oy / 24);
+      if (`${x},${y}` !== h.cell) { h.cell = `${x},${y}`; if (p.x === x && p.y === y && !(x === cx && y === cy)) api.hitPlayerCells([[x, y]], d); }
+      h.lit = x >= 0 && x <= 5 && y >= 0 && y <= 2 ? [[x, y]] : null;
+      h.draw = { key: 'bn5flailball', seq: 'ball', x: cx + ox / PANEL, y: cy + oy / 24, z: 16 };
+      return h.t < W.turn; } });
+  }
+  function panlGrab() { // chip 0x74: the panel in front of him becomes his
+    const x = e.x - 1, c = s.panels[e.y]?.[x];
+    if (!c || c.side !== 'p') return;
+    if (p.x === x && p.y === e.y) api.hitPlayerCells([[x, e.y]], P.grab.value.damage);
+    else { c.side = 'e'; c.stolenT = GRAB_RETURN; s.effects.push({ kind: 'grabland', x, y: e.y, t: 0 }); }
+  }
+  function decide() {
+    if ((m.a || 0) >= 2) { m.a = 0; if (!m.rocksOut) { m.b = (m.b || 0) + 1; return go(e, 'rocks', null); } }
+    if ((m.b || 0) >= 4) {
+      m.b = 0; m.a = (m.a || 0) + 1;
+      let cols = 0; for (let x = e.x - 1; x >= 0 && api.side(x, e.y) !== 'e'; x--) cols++;
+      if (cols >= P.grab.value.cols && m.grabT >= P.grab.value.every) { m.grabT = 0; panlGrab(); }
+      if (api.side(e.x - 1, e.y) === 'e' && !api.at(e.x - 1, e.y) && standable(s, e.x - 1, e.y)) return go(e, 'step', 'idle');
+      return;
+    }
+    const next = st => { m.a = (m.a || 0) + 1; m.b = (m.b || 0) + 1; go(e, st, null); };
+    if (p.x === e.x - 1) return next('swing');
+    if (p.y === e.y) return next('flail');
+    if (!m.rocksOut) return next('rocks');
+  }
+}
+
+export const BN5_BEHAVIOUR = { KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
