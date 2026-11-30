@@ -17401,6 +17401,87 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "gridman": {
+   "label": "GridMan (BN5 sprite 8/18; animations set by the AI 0x8100E08…; his blocks, cube and dropped block are his animations 7–9, 0xE–0x10)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2CFB04",
+     "compression": "lz77",
+     "bytes": 29636,
+     "sha256": "a1f9a1b74f51532b4973c0a4724dedcc7ca2e45b86a4114a2c9b87f7f2a84290",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2CFB04",
+     "compression": "lz77",
+     "bytes": 29636,
+     "sha256": "a1f9a1b74f51532b4973c0a4724dedcc7ca2e45b86a4114a2c9b87f7f2a84290",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "wind": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "dash": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "block": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "blockwind": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "blockdash": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "lift": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "roll": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "cube": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "cubefall": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "cubeland": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

@@ -195,3 +195,20 @@ test('LarkMan: moves, shot turning at the back column, dive and swoop, his body 
   assert.ok(turned, 'shot turned'); assert.ok(offHome, 'his body rides the attack');
   assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('GridMan: blocks dash along their row and respawn, dash, cube hops, block drop, roll below 2/3 HP', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('GridMan', 3), seed: 7 }); t.phase = 'battle';
+  const e = t.enemies[0]; e.hp = Math.floor(e.maxHp / 2); const seen = new Set(); t.player.hp = t.player.maxHp = 99999;
+  let blockDash = false, respawned = false, killed = false;
+  for (let i = 0; i < 12000; i++) {
+    if (i % 500 === 0) t.player.y = (t.player.y + 1) % 3;
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    const blocks = t.enemies.filter(o => o.kind === 'coil' && o.owner === e.id && o.hp > 0);
+    if (blocks.some(b => b.st === 'dash')) blockDash = true;
+    if (i === 1000 && blocks[0]) { blocks[0].hp = 0; killed = true; }
+    if (killed && i > 1600 && blocks.length === 2) respawned = true;
+  }
+  for (const st of ['watch', 'cube', 'drop', 'roll']) assert.ok(seen.has(st), st);
+  assert.ok(blockDash, 'block dash'); assert.ok(respawned, 'block back after 510 frames');
+  assert.ok(t.player.hp < t.player.maxHp);
+});

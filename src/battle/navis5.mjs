@@ -6,8 +6,8 @@ import { NAVI_AI, GRAB } from '../../data/rules.mjs';
 const GRAB_RETURN = GRAB.returnTicks.value;
 import { standable, crackPanel } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan', 'CloudMan', 'CosmoMan', 'LarkMan'];
-export const BN5_SPRITE = { LarkMan: 'larkman', CosmoMan: 'cosmoman', CloudMan: 'cloudman', BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan', 'CloudMan', 'CosmoMan', 'LarkMan', 'GridMan'];
+export const BN5_SPRITE = { GridMan: 'gridman', LarkMan: 'larkman', CosmoMan: 'cosmoman', CloudMan: 'cloudman', BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1524,4 +1524,155 @@ function larkman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { LarkMan: larkman, CosmoMan: cosmoman, CloudMan: cloudman, BlizzardMan: blizzardman, ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
+// ======================= GridMan =======================
+// AI table 0x8100DD8: 7 move, 8 dash, 9 cube, 0xA block drop, 0xB roll; two blocks of his (t1 0x18) from the start.
+function gridman(e, api) {
+  const P = NAVI_AI.GridMan, s = api.s, p = s.player, v = e.variant, m = e.mem, MV = P.move.value, B = P.blocks.value;
+  const dmg = k => pv(P.damage.value[k], v);
+  const onField = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2;
+  const free = (x, y) => onField(x, y) && standable(s, x, y) && !api.at(x, y);
+  m.a ??= 0; m.b ??= 0; m.c ??= 0;
+  if (!m.init) { m.init = true; m.slots = B.at.map((at, i) => ({ i, home: at, blk: null, dead: -1 })); for (const sl of m.slots) spawnBlock(sl, sl.home, B.start[i(sl)]); }
+  for (const sl of m.slots) if (sl.blk && sl.blk.hp <= 0) { sl.blk = null; sl.dead = 0; }
+    else if (!sl.blk && sl.dead >= 0 && ++sl.dead >= B.fade + B.respawn) { sl.dead = -1; spawnBlock(sl, free(...sl.home) ? sl.home : pick(blockPanels(), api) || sl.home, 0); } // 0x80BCE7E
+  const done = () => go(e, 'decide', 'idle');
+  switch (e.state) {
+    case 'idle': case 'decide': return decide();
+    case 'vanish': if (e.stateT >= MV.vanish) { m.prev = [e.x, e.y]; [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < MV.appear + MV.settle) return; setAnim(e, 'idle'); return go(e, e.after, null);
+    case 'watch': // state 4: the wait after a move, the dash on a chance
+      if (m.mayDash && !dazed(e) && p.y === e.y && p.x < e.x && !m.slots.some(sl => sl.blk && sl.blk.hp > 0 && !sl.blk.airborne && sl.blk.y === e.y)) return go(e, 'dash', null);
+      if (e.stateT >= m.wait) done(); return;
+    case 'dash': {
+      const D = P.dash.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'wind'); m.home = [e.x, e.y]; }
+      if (t === D.wind) { setAnim(e, 'dash'); counter(e, D.counter); m.fx = e.x; m.cx = e.x; }
+      if (t > D.wind && m.fx !== null) {
+        m.fx -= pv(D.speed, v) / PANEL; const cx = Math.round(m.fx);
+        if (cx !== m.cx) { m.cx = cx; if (!onField(cx, e.y) || !standable(s, cx, e.y)) { m.fx = null; [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'idle'); m.end = t; return; } api.hitPlayerCells([[cx, e.y]], dmg('dash')); e.x = cx; }
+        if (m.fx !== null) e.drawX = m.fx;
+      }
+      if (m.fx === null && t >= m.end + D.wait) { m.fx = undefined; done(); }
+      return;
+    }
+    case 'cube': {
+      const C = P.cube.value, t = e.stateT;
+      if (t === C.settle) { setAnim(e, 'throw'); counter(e, 16); }
+      if (t === C.settle + C.throwAt) cube(dazed(e) ? 1 : pv(C.hops, v));
+      if (t === C.settle + C.anim) setAnim(e, 'idle');
+      if (t >= C.settle + C.anim + C.wait) done();
+      return;
+    }
+    case 'drop': {
+      const D = P.drop.value, t = e.stateT;
+      if (t === D.settle) { setAnim(e, 'lift'); counter(e, 16); }
+      if (t === D.settle + D.throwAt) drop();
+      if (t === D.settle + D.anim) setAnim(e, 'idle');
+      if (t >= D.settle + D.anim + D.wait) done();
+      return;
+    }
+    case 'roll': {
+      const R = P.roll.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'wind'); m.rollHome = [e.x, e.y]; m.target = dazed(e) ? -1 : 0; }
+      if (t === R.wind) { setAnim(e, 'roll'); m.fx = e.x; m.fy = e.y; m.cx = e.x; m.hp0 = e.hp; m.vy = R.dir[rnd(api, 16)] * pv(R.speedY, v) / 24; m.rollEnd = null; }
+      if (t > R.wind && m.rollEnd === null) {
+        const ox = m.fx; m.fx -= pv(R.speedX, v) / PANEL; m.fy += m.vy;
+        let stop = m.hp0 - e.hp >= pv(R.stopHurt, v), crash = false;
+        if (Math.floor(ox) !== Math.floor(m.fx)) { // a panel centre (0x81018F6)
+          const nx = Math.ceil(m.fx); m.fy = Math.round(m.fy);
+          if (!onField(nx, m.fy) || !standable(s, nx, m.fy)) stop = true;
+          else { if (m.fy !== 1) m.vy = -m.vy; if (nx === m.target) { crash = true; stop = true; } }
+        }
+        const cx = Math.round(m.fx), cy = Math.round(m.fy);
+        if (!stop && cx !== m.cx && onField(cx, cy)) { m.cx = cx; api.hitPlayerCells([[cx, cy]], dmg('roll')); }
+        if (onField(cx, cy)) { e.x = cx; e.y = cy; }
+        e.drawX = m.fx; e.drawY = m.fy;
+        if (crash) { const all = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p') all.push([x, y]); api.hitPlayerCells(all, dmg('roll'));
+          obj(api, e, { lit: all, step(h) { if (h.t >= 6) h.lit = null; return h.t < 20; } }); } // area 1: all of MegaMan's side
+        if (stop) { [e.x, e.y] = m.rollHome; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'idle'); m.rollEnd = t; m.rolling = false; }
+      }
+      if (m.rollEnd !== null && m.rollEnd !== undefined && t >= m.rollEnd + R.wait) { m.rollEnd = undefined; done(); }
+      return;
+    }
+  }
+  function i(sl) { return sl.i; }
+  function blockPanels() { const out = []; for (const x of B.cols) for (let y = 0; y < 3; y++) if (free(x, y)) out.push([x, y]); return out; }
+  function decide() {
+    const W = pv(MV.wait, v) + (dazed(e) ? 30 : 0);
+    if (m.a < 3) { m.a++; m.mayDash = rnd(api, 16) < MV.chance; m.wait = W; return move('watch'); }
+    if (m.b < 2) { m.a = 0; m.b++; return move('cube'); }
+    if (m.c < 3) { m.a = m.b = 0; m.c++; return move('drop'); }
+    m.a = m.b = m.c = 0;
+    if (e.hp * 3 / 2 > e.maxHp) return; // HP above 2/3: nothing this time
+    m.rolling = true; e.dest = [5, 1]; e.after = 'roll'; return go(e, 'vanish', 'vanish'); // 0x8101B34: the middle of his back column
+  }
+  function move(after) { // 0x8101A78: a neighbour in his back two columns, not where he came from
+    const opts = [[0, 1], [0, -1], [-1, 0], [1, 0]].map(([dx, dy]) => [e.x + dx, e.y + dy])
+      .filter(([x, y]) => MV.cols.includes(x) && free(x, y) && !(m.prev && m.prev[0] === x && m.prev[1] === y));
+    e.dest = pick(opts, api) || [e.x, e.y]; e.after = after; go(e, 'vanish', 'vanish');
+  }
+  function spawnBlock(sl, at, delay) { // t1 0x18
+    const d = dmg('dash');
+    sl.blk = body(api, e, { sprite: 'gridman', anim: 'block', hp: pv(B.hp, v), x: at[0], y: at[1], drawX: at[0], drawY: at[1], st: 'wait', t: 0, wait: delay, stepFn(h) {
+      h.t++;
+      if (m.rolling && h.st !== 'gone') { h.st = 'gone'; h.ret = [h.x, h.y]; h.hidden = true; h.airborne = true; h.x = -9; } // they leave during the roll
+      switch (h.st) {
+        case 'gone': if (!m.rolling) { h.hidden = false; h.airborne = false; [h.x, h.y] = free(...h.ret) ? h.ret : (pick(blockPanels(), api) || h.ret); h.drawX = h.x; h.drawY = h.y; h.hp = h.maxHp; h.st = 'move'; h.t = 0; } return true;
+        case 'wait': if (h.t >= h.wait) { h.st = 'move'; h.t = 0; } return true;
+        case 'move': if (h.t === 3) { const at = pick(blockPanels(), api); if (at) { [h.x, h.y] = at; h.drawX = h.x; h.drawY = h.y; } }
+          if (h.t >= 6) { h.st = 'watch'; h.t = 0; } return true;
+        case 'watch': if (p.y === h.y && p.x < h.x) { h.st = 'wind'; h.t = 0; h.anim = 'blockwind'; h.home = [h.x, h.y]; return true; }
+          if (h.t >= B.watch) { h.st = 'move'; h.t = 0; } return true;
+        case 'wind': if (h.t >= B.wind) { h.st = 'dash'; h.t = 0; h.anim = 'blockdash'; h.fx = h.x; h.cx = h.x; } return true;
+        case 'dash': { h.fx -= pv(B.speed, v) / PANEL; const cx = Math.round(h.fx);
+          if (cx !== h.cx) { h.cx = cx; if (!onField(cx, h.y) || !standable(s, cx, h.y)) { h.st = 'away'; h.t = 0; h.hidden = true; h.airborne = true; h.x = -9; return true; } api.hitPlayerCells([[cx, h.y]], d); h.x = cx; }
+          h.drawX = h.fx; return true; }
+        case 'away': if (h.t >= B.away) { const [x, y] = free(...h.home) ? h.home : (pick(blockPanels(), api) || h.home); h.x = x; h.y = y; h.drawX = x; h.drawY = y; h.hidden = false; h.airborne = false; h.anim = 'block'; h.st = 'back'; h.t = 0; } return true;
+        case 'back': if (h.t >= B.back) { h.st = 'move'; h.t = 0; } return true;
+      }
+      return true; } });
+  }
+  function cube(hops) { // t3 0x94
+    const C = P.cube.value, d = dmg('cube');
+    const aim = from => { const r = rnd(api, 16), [a0, a1] = C.aim[Math.min(v, 3)], mine = ([x, y]) => onField(x, y) && api.side(x, y) === 'p' && standable(s, x, y);
+      const same = ([x, y]) => x === from[0] && y === from[1];
+      const near = [[0, 1], [0, -1], [-1, 0], [1, 0]].map(([dx, dy]) => [p.x + dx, p.y + dy]).filter(c => mine(c) && !same(c));
+      if (r < a0 && mine([p.x, p.y]) && !same([p.x, p.y])) return [p.x, p.y];
+      if (r >= a0 && r < a1 && near.length) return pick(near, api);
+      const rest = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (mine([x, y]) && !same([x, y]) && !(x === p.x && y === p.y) && !near.some(c => c[0] === x && c[1] === y)) rest.push([x, y]);
+      return pick(rest, api) || [p.x, p.y]; };
+    const hop = (h, from, to, T, z0) => { h.from = from; h.to = to; h.T = T; h.z0 = z0; h.k = 0; };
+    obj(api, e, { left: hops, exit: false, step(h) {
+      if (h.k === undefined) hop(h, [e.x, e.y], aim([e.x, e.y]), C.flight[rnd(api, 16)], C.z);
+      h.k++; const f = h.k / h.T, x = h.from[0] + (h.to[0] - h.from[0]) * f, y = h.from[1] + (h.to[1] - h.from[1]) * f;
+      const z = h.z0 * (1 - f) + 0.375 / 2 * h.k * (h.T - h.k);
+      h.lit = !h.exit && ((h.T - h.k) & 8) === 0 ? [h.to] : null;
+      h.draw = { key: 'gridman', seq: h.k >= h.T ? 'cubeland' : 'cube', x, y, z, flip: true };
+      if (h.k < h.T) return true;
+      if (h.exit) return false;
+      if (onField(...h.to) && standable(s, ...h.to)) api.hitPlayerCells([h.to], d); // landing (animation 0x10)
+      if (--h.left > 0) hop(h, h.to, aim(h.to), C.flight[rnd(api, 16)], 0);
+      else { hop(h, h.to, [-1, h.to[1]], C.exit, 0); h.exit = true; }
+      return true;
+    } });
+  }
+  function drop() { // t3 0x95
+    const D = P.drop.value, d = dmg('drop'), gone = dazed(e);
+    const opts = [[0, 0], [0, -1], [-1, 0], [-1, -1]].map(([dx, dy]) => [p.x + dx, p.y + dy]).filter(([x, y]) => x >= 0 && x <= 4 && y >= 0 && y <= 1);
+    obj(api, e, { x0: e.x - 0.8, y0: e.y, step(h) {
+      const t = h.t;
+      if (t < D.rise) { h.draw = { key: 'gridman', seq: 'cube', x: h.x0 - t * 5 / PANEL, y: h.y0, z: 48 + 12 * t, flip: true }; return true; }
+      if (t === D.rise) { if (gone || !opts.length) return false; h.at = pick(opts, api); h.cells = [[0, 0], [0, 1], [1, 0], [1, 1]].map(([dx, dy]) => [h.at[0] + dx, h.at[1] + dy]); }
+      const u = t - D.rise, cx = h.at[0] + 0.5, cy = h.at[1] + 0.5;
+      if (u < D.lit) { h.lit = ((D.lit - u) & 8) === 0 ? h.cells.filter(c => standable(s, ...c)) : null; h.draw = null; return true; }
+      h.lit = null;
+      const f = u - D.lit; let z = D.from; for (let k = 0; k < f; k++) z -= 8 + k;
+      if (f < D.fall) { h.draw = { key: 'gridman', seq: 'cubefall', x: cx, y: cy, z: Math.max(8, z), flip: true }; return true; }
+      if (f === D.fall) api.hitPlayerCells(h.cells, d);
+      h.draw = { key: 'gridman', seq: 'cubefall', x: cx, y: cy, z: 8, flip: true };
+      return f < D.fall + D.linger;
+    } });
+  }
+}
+
+export const BN5_BEHAVIOUR = { GridMan: gridman, LarkMan: larkman, CosmoMan: cosmoman, CloudMan: cloudman, BlizzardMan: blizzardman, ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
