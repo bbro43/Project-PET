@@ -1070,6 +1070,7 @@ function blizzardman(e, api) {
   const done = () => { e.airborne = false; go(e, 'decide', 'idle'); };
   const own = () => freePanels(e, api);
   const rowPanels = () => own().filter(([, y]) => y === p.y);
+  const front = y => own().filter(([, py]) => py === y).sort((a, b) => a[0] - b[0])[0]; // sub_800D120 from game column 1 rightward: his front-most free panel in that row
   const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
   m.a ??= 0; m.b ??= 0; m.c ??= 0;
   switch (e.state) {
@@ -1084,7 +1085,9 @@ function blizzardman(e, api) {
       const g = K.gap[Math.min(v, 3)][k];
       if (t === K.kick + g) {
         setAnim(e, 'idle');
-        if (k === 0) { m.kick = 1; const opts = rowPanels().filter(([x, y]) => x !== e.x || y !== e.y); e.dest = pick(opts.length ? opts : rowPanels(), api); if (e.dest) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; } return go(e, 'kick', null); }
+        if (k === 0) { // 0x80FEB74: a row next to his (0x80FEC28: top → middle, middle → top / bottom, bottom → middle), MegaMan's if it is one
+          m.kick = 1; const rows = [[1], [0, 2], [1]][e.y], dest = rows.includes(p.y) ? front(p.y) : pick(rows.map(front).filter(Boolean), api);
+          if (dest) { [e.x, e.y] = dest; e.drawX = e.x; e.drawY = e.y; } return go(e, 'kick', null); }
         return go(e, 'kickend', null);
       }
       return;
@@ -1131,12 +1134,13 @@ function blizzardman(e, api) {
       return h.t < B.life; } });
   }
   function decide() {
-    if (m.a >= 1) { m.a = m.c = 0; return warp(pick(rowPanels().filter(([x]) => x === 5), api) || pick(rowPanels(), api) || [e.x, e.y], 'roll'); }
+    if (m.a >= 1) { m.a = m.c = 0; // 0x80FED1C: his front-most panel in MegaMan's row; Blind / Confused: a random panel of his back-most column with room
+      const dest = dazed(e) ? pick([5, 4, 3].map(x => own().filter(([px]) => px === x)).find(l => l.length) || [], api) : front(p.y); return warp(dest || [e.x, e.y], 'roll'); }
     if (m.b >= 2) {
-      if (m.c >= 1) { m.c = 0; m.a++; m.b = 0; const r = rowPanels().sort((a, b) => a[0] - b[0]); return warp(r[0] || [e.x, e.y], 'breath'); }
+      if (m.c >= 1) { m.c = 0; m.a++; m.b = 0; return warp(front(p.y) || [e.x, e.y], 'breath'); }
       m.c++; return warp(pick(own(), api) || [e.x, e.y], 'move');
     }
-    if (m.c >= 2 + rnd(api, 2)) { m.c = 0; m.b++; m.kick = 0; return warp(pick(rowPanels(), api) || [e.x, e.y], 'kick'); }
+    if (m.c >= 2 + rnd(api, 2)) { m.c = 0; m.b++; m.kick = 0; return warp(front(p.y) || [e.x, e.y], 'kick'); } // 0x80FE994
     m.c++; return warp(pick(own(), api) || [e.x, e.y], 'move');
   }
 }
