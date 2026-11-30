@@ -17003,6 +17003,75 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "shademan": {
+   "label": "ShadeMan (BN5 sprite 8/13; animations set by the AI 0x80FD1F8…; his bats and noise are animations 0xA / 0xB)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2BEC30",
+     "compression": "lz77",
+     "bytes": 44724,
+     "sha256": "a3f78c4e8714f445b4891be97abbed6f50fa63466ef482c528ae60bb547a9a91",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2BEC30",
+     "compression": "lz77",
+     "bytes": 44724,
+     "sha256": "a3f78c4e8714f445b4891be97abbed6f50fa63466ef482c528ae60bb547a9a91",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "fold": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "clawup": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "bat": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "noise": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "lunge": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "bite": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

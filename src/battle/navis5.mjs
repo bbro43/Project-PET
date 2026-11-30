@@ -6,8 +6,8 @@ import { NAVI_AI, GRAB } from '../../data/rules.mjs';
 const GRAB_RETURN = GRAB.returnTicks.value;
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan'];
-export const BN5_SPRITE = { ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan'];
+export const BN5_SPRITE = { ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -960,4 +960,106 @@ function toadman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
+// ======================= ShadeMan =======================
+// AI table 0x80FD18C: 7 move, 8 noise crash (and the bite at low HP), 9 bats, 0xA claw.
+function shademan(e, api) {
+  const P = NAVI_AI.ShadeMan, s = api.s, p = s.player, v = e.variant, m = e.mem;
+  const dmg = k => pv(P.damage.value[k], v), MV = P.move.value;
+  const done = () => { e.faceBack = false; go(e, 'decide', 'idle'); };
+  const free = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && (!api.at(x, y) || api.at(x, y) === e) && !(p.x === x && p.y === y);
+  const warp = (dest, after, wait = 0) => { e.dest = dest; e.after = after; e.afterWait = wait; go(e, 'vanish', 'vanish'); };
+  m.a ??= 0; m.b ??= 0;
+  switch (e.state) {
+    case 'idle': case 'decide': return decide();
+    case 'vanish': if (e.stateT >= MV.vanish) { if (e.dest) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; } go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < MV.appear) return; setAnim(e, 'idle'); if (e.after === 'move') return go(e, 'wait', null); return go(e, e.after, null);
+    case 'wait': if (e.stateT >= e.afterWait) done(); return;
+    case 'noise': {
+      const N = P.noise.value, t = e.stateT - N.wait;
+      if (t === 0) { setAnim(e, 'cast'); counter(e, 0x1E); e.highlight = [[[e.x - 1, e.y]]]; }
+      if (t === N.cast) { e.highlight = null; noise(); }
+      if (t === N.cast + N.after) setAnim(e, 'fold');
+      if (t === N.cast + N.after + N.end) setAnim(e, 'idle');
+      if (t >= N.cast + N.after + N.end + N.back) {
+        if (m.bite) { m.bite = false; const bx = p.x - 1; if (free(bx, p.y)) return warp([bx, p.y], 'bite'); }
+        warp(m.home, 'move', pv(MV.waits[0], v));
+      }
+      return;
+    }
+    case 'bite': {
+      const B = P.bite.value, t = e.stateT;
+      if (t === 0) { e.faceBack = true; setAnim(e, 'lunge'); }
+      if (t === 0xE) counter(e, 0x10);
+      if (t >= B.approach && t < B.approach + B.window && !m.bit && p.x === e.x + 1 && p.y === e.y && !(p.invuln > 0)) {
+        m.bit = true; const d = dmg('bite'); api.hitPlayerCells([[p.x, p.y]], d); e.hp = Math.min(e.maxHp, e.hp + d); setAnim(e, 'bite');
+      }
+      if (t === B.approach + B.window && !m.bit) setAnim(e, 'bite');
+      if (t >= B.approach + B.window + B.chew) { m.bit = false; e.faceBack = false; warp(m.home, 'move', B.end); }
+      return;
+    }
+    case 'bats': {
+      const B = P.bats.value, t = e.stateT - B.wait;
+      if (t === 0) { setAnim(e, 'cast'); counter(e, 0x19); bats(); }
+      if (t === B.after + B.rest) setAnim(e, 'fold');
+      if (t === B.after + B.rest + B.fold) setAnim(e, 'idle');
+      if (t >= B.after + B.rest + B.fold + B.end) {
+        if (m.afterBats) { m.afterBats = false; m.a = m.b = 0; if (rnd(api, 16) >= pv([8, 10, 12, 14], v)) { m.home = [e.x, e.y]; return noiseGo(false); } } // state 0xC
+        done();
+      }
+      return;
+    }
+    case 'claw': {
+      const C = P.claw.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'clawup'); counter(e, 0x1B); }
+      if (t === C.windup) { setAnim(e, 'claw'); counter(e, 6); }
+      if (t === C.windup + C.hitAt) { api.hitPlayerCells([[e.x - 1, e.y]], dmg('claw')); s.effects.push({ kind: 'hit', x: e.x - 1, y: e.y, t: 0 }); }
+      if (t === C.windup + C.swing) setAnim(e, 'idle');
+      if (t >= C.windup + C.swing + C.end) warp(m.home, 'move', 0);
+      return;
+    }
+  }
+  function noise() { // t3 0xE: region 0x15 for 60 frames, one hit; paralysis or confusion
+    const N = P.noise.value, st = pv(N.status[rnd(api, 2)], v), d = dmg('noise'), x = e.x - 1, y = e.y;
+    const cells = [[x, y], [x - 1, y - 1], [x - 1, y + 1], [x - 1, y]].filter(([cx, cy]) => cx >= 0 && cy >= 0 && cy <= 2);
+    obj(api, e, { lit: cells, hit: false, step(h) {
+      h.draw = { key: 'shademan', seq: 'noise', x: x - 1, y, z: 0, flip: true };
+      if (!h.hit && cells.some(([cx, cy]) => p.x === cx && p.y === cy)) { h.hit = true; api.hitPlayerCells(cells, d, { status: st }); }
+      return h.t < N.life; } });
+  }
+  function bats() { // t3 0x10 on up to N free panels around him
+    const B = P.bats.value, d = dmg('bats'), [hb, hn] = B.hp[Math.min(v, 3)];
+    const spots = B.spots.map(([dx, dy]) => [e.x + dx, e.y + dy]).filter(([x, y]) => free(x, y) && api.side(x, y) === 'e');
+    for (let i = spots.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    for (const [x, y] of spots.slice(0, pv(B.count, v))) {
+      const sp = B.speed[Math.min(v, 3)][rnd(api, 2)] / PANEL;
+      body(api, e, { sprite: 'shademan', anim: 'bat', hp: hb + rnd(api, hn), x, y, drawX: x, drawY: y, fx: x, fy: y, t: 0, vx: -sp, vy: 0, cell: `${x},${y}`, stepFn(h) {
+        h.t++; if (h.t <= B.hold) return true;
+        h.fx += h.vx; h.fy += h.vy; h.drawX = h.fx; h.drawY = h.fy;
+        const cx = Math.round(h.fx), cy = Math.round(h.fy), key = `${cx},${cy}`;
+        if (key !== h.cell) { h.cell = key; h.x = Math.max(0, Math.min(5, cx)); h.y = Math.max(0, Math.min(2, cy));
+          if (cx === p.x && cy === p.y) { api.hitPlayerCells([[cx, cy]], d); return false; }
+          if (h.vy === 0 && cx <= p.x && cy !== p.y) { h.vy = Math.sign(p.y - cy) * sp; h.vx = 0; h.fx = cx; } // byte 7: turn toward his row
+        }
+        return h.fx > -0.6 && h.fy > -0.6 && h.fy < 2.6; } });
+    }
+  }
+  function moveGo(wait) { const opts = freePanels(e, api).filter(([x, y]) => y !== p.y); return warp(pick(opts.length ? opts : freePanels(e, api), api) || [e.x, e.y], 'move', wait); }
+  function noiseGo(withBite) { // 0x80FDBA4: two panels in front of MegaMan, else one
+    m.home = [e.x, e.y]; m.bite = withBite;
+    const t = [p.x + 2, p.x + 1].map(x => [x, p.y]).find(([x, y]) => free(x, y) && api.side(x, y) === 'e');
+    return t ? warp(t, 'noise') : warp([e.x, e.y], 'noise');
+  }
+  function decide() {
+    if (m.a + 1 < 4) { m.a++; return moveGo(pv(MV.waits[rnd(api, 3)], v)); }
+    m.a++;
+    if (m.b === 0) {
+      if (api.side(p.x + 1, p.y) === 'e' && !dazed(e) && free(p.x + 1, p.y)) { m.b = 1; m.home = [e.x, e.y]; return warp([p.x + 1, p.y], 'claw'); }
+      if (rnd(api, 16) < 12) { m.b = 1; m.a = 0; return noiseGo(false); }
+      m.a = Math.max(0, m.a - 3); m.home = null; return warp(pick(freePanels(e, api).filter(([x, y]) => y !== p.y), api) || [e.x, e.y], 'bats');
+    }
+    if (e.hp < e.maxHp / 2 && rnd(api, 2)) { m.a = m.b = 0; return noiseGo(true); }
+    m.afterBats = true; return go(e, 'bats', null);
+  }
+}
+
+export const BN5_BEHAVIOUR = { ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };

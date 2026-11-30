@@ -147,3 +147,15 @@ test('ToadMan: lily pads, wave, tadpole sea panels and the ambush', () => {
   for (let i = 0; i < 60; i++) step(t, {});
   assert.ok([0, 1, 2].some(y => t.panels[y][2].type === 'sea'));
 });
+
+test('ShadeMan: noise crash, bats, claw at the front, bite below half HP', () => {
+  const go = (px, hp) => {
+    const t = createBattle({ mode: 'navi', enemies: naviBattle('ShadeMan', 1), seed: 5 }); t.phase = 'battle';
+    const e = t.enemies[0]; if (hp) e.hp = hp; const seen = new Set();
+    t.player.hp = t.player.maxHp = 9999;
+    for (let i = 0; i < 6000; i++) { step(t, {}); seen.add(e.state); t.player.x = px; t.player.y = 1; t.player.invuln = 0; t.player.paralyzed = 0; t.player.confused = 0; }
+    return seen;
+  };
+  const a = go(2); for (const st of ['noise', 'bats', 'claw']) assert.ok(a.has(st), st);
+  assert.ok(go(1, 300).has('bite'));
+});
