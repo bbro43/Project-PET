@@ -1634,23 +1634,24 @@ function gridman(e, api) {
   }
   function cube(hops) { // t3 0x94
     const C = P.cube.value, d = dmg('cube');
-    const aim = from => { const r = rnd(api, 16), [a0, a1] = C.aim[Math.min(v, 3)], mine = ([x, y]) => onField(x, y) && api.side(x, y) === 'p' && standable(s, x, y);
+    const aim = from => { const r = rnd(api, 16), [a0, a1] = C.aim[Math.min(v, 3)], mine = ([x, y]) => onField(x, y) && api.side(x, y) === 'p'; // filters 0x80D921C / 0x80D9230: MegaMan's side, not a reserved panel
       const same = ([x, y]) => x === from[0] && y === from[1];
       const near = [[0, 1], [0, -1], [-1, 0], [1, 0]].map(([dx, dy]) => [p.x + dx, p.y + dy]).filter(c => mine(c) && !same(c));
       if (r < a0 && mine([p.x, p.y]) && !same([p.x, p.y])) return [p.x, p.y];
       if (r >= a0 && r < a1 && near.length) return pick(near, api);
-      const rest = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (mine([x, y]) && !same([x, y]) && !(x === p.x && y === p.y) && !near.some(c => c[0] === x && c[1] === y)) rest.push([x, y]);
+      const rest = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (mine([x, y]) && !same([x, y]) && !near.some(c => c[0] === x && c[1] === y)) rest.push([x, y]); // 0x800B49C: his neighbours are reserved for the pick, his own panel is not
       return pick(rest, api) || [p.x, p.y]; };
-    const hop = (h, from, to, T, z0) => { h.from = from; h.to = to; h.T = T; h.z0 = z0; h.k = 0; };
+    const hop = (h, from, to, T, z0) => { h.from = from; h.to = to; h.T = T; h.z0 = z0; h.k = 0; h.vz = (-8 - z0 + 0.375 * T * T / 2) / T; };
     obj(api, e, { left: hops, exit: false, step(h) {
       if (h.k === undefined) hop(h, [e.x, e.y], aim([e.x, e.y]), C.flight[rnd(api, 16)], C.z);
       h.k++; const f = h.k / h.T, x = h.from[0] + (h.to[0] - h.from[0]) * f, y = h.from[1] + (h.to[1] - h.from[1]) * f;
-      const z = h.z0 * (1 - f) + 0.375 / 2 * h.k * (h.T - h.k);
+      const z = Math.max(0, h.z0 + h.vz * h.k - 0.375 * h.k * (h.k - 1) / 2); // math_getThrowSpeeds 0x80012CC: land at z −8, gravity 0x6000
       h.lit = !h.exit && ((h.T - h.k) & 8) === 0 ? [h.to] : null;
       h.draw = { key: 'gridman', seq: h.k >= h.T ? 'cubeland' : 'cube', x, y, z, flip: true };
       if (h.k < h.T) return true;
       if (h.exit) return false;
-      if (onField(...h.to) && standable(s, ...h.to)) api.hitPlayerCells([h.to], d); // landing (animation 0x10)
+      if (!onField(...h.to) || !standable(s, ...h.to)) return false; // 0x80D8F16: no panel there ends it
+      api.hitPlayerCells([h.to], d); // landing (animation 0x10)
       if (--h.left > 0) hop(h, h.to, aim(h.to), C.flight[rnd(api, 16)], 0);
       else { hop(h, h.to, [-1, h.to[1]], C.exit, 0); h.exit = true; }
       return true;
