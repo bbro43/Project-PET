@@ -17237,7 +17237,7 @@
    }
   },
   "cosmoman": {
-   "label": "CosmoMan (BN5 sprite 8/16; animations set by the AI 0x80FF758…; planets and comets are his animations 0xB–0x12)",
+   "label": "CosmoMan (BN5 sprite 8/16; animations set by the AI 0x80FF758…; planets, comets and the counter's meteor are his animations 0xA–0x13)",
    "sources": {
     "bn5tp": {
      "offset": "2CA708",
@@ -17321,6 +17321,10 @@
     },
     "strike": {
      "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "meteor": {
+     "seq": 10,
      "confidence": "rom-verified"
     }
    }

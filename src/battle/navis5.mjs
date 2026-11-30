@@ -4,7 +4,7 @@
 import BN5 from '../../data/bn5-navis.mjs';
 import { NAVI_AI, GRAB } from '../../data/rules.mjs';
 const GRAB_RETURN = GRAB.returnTicks.value;
-import { standable } from './panels.mjs';
+import { standable, crackPanel } from './panels.mjs';
 
 export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan', 'CloudMan', 'CosmoMan'];
 export const BN5_SPRITE = { CosmoMan: 'cosmoman', CloudMan: 'cloudman', BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
@@ -1332,13 +1332,21 @@ function cosmoman(e, api) {
       return;
     }
   }
-  function strike(x, y) { // t4 0x45 on MegaMan's panel
+  function strike(x, y) { // t4 0x45: the cross round MegaMan's panel lit, then a meteor t3 0x85 (0x80D6DC8) on it
     const C = P.counter.value, d = dmg();
-    obj(api, e, { step(h) {
-      h.draw = { key: 'cosmoman', seq: 'strike', x, y, z: 0, flip: true };
-      h.lit = h.t >= C.form && h.t < C.form + C.mark ? [[x, y]] : null;
-      if (h.t === C.form + C.mark) { if (p.x === x && p.y === y) api.hitPlayerCells([[x, y]], d); s.effects.push({ kind: 'blast', x, y, t: 0 }); }
-      return h.t < C.form + C.mark + 10; } });
+    const cells = [[x, y], [x, y - 1], [x, y + 1], [x - 1, y], [x + 1, y]].filter(([cx, cy]) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2);
+    obj(api, e, { hit: false, step(h) {
+      const t = h.t, fall = t - C.form - C.mark;
+      h.draw = t < C.form ? { key: 'cosmoman', seq: 'strike', x, y, z: 0, flip: true } : null;
+      h.lit = t >= C.form && t < C.form + C.mark ? cells.filter(([cx, cy]) => standable(s, cx, cy)) : null;
+      if (fall >= 0 && fall < C.meteor.fall) h.draw = { key: 'cosmoman', seq: 'meteor', x: x + (16 - 2 * fall) / PANEL, y, z: 40 - 5 * fall, flip: true };
+      if (fall === C.meteor.fall) { // 0x80D6F08: one region on each panel of the cross for 10 frames; the centre cracks
+        if (!standable(s, x, y)) return false;
+        s.effects.push({ kind: 'shake', t: 0, life: 20 }); crackPanel(s, x, y);
+        for (const [cx, cy] of cells) s.effects.push({ kind: 'blast', x: cx, y: cy, t: 0 });
+      }
+      if (fall >= C.meteor.fall && fall < C.meteor.fall + C.meteor.linger && !h.hit && cells.some(([cx, cy]) => p.x === cx && p.y === cy && standable(s, cx, cy))) { h.hit = true; api.hitPlayerCells(cells, d); }
+      return fall < C.meteor.fall + C.meteor.linger; } });
   }
   function planet(y) { // t3 0x6C (rings, HP) + t3 0x6D (guarded core): down a row, hitting the column it is in
     const PL = P.planets.value, sp = pv(PL.speed, v) / PANEL, d = dmg(), x0 = e.x - 20 / PANEL;
@@ -1364,7 +1372,11 @@ function cosmoman(e, api) {
       if (t < D.up + D.mark) { h.draw = null; return true; }
       if (h.z > 0) { h.z = Math.max(0, h.z - D.fall); h.draw = { key: 'cosmoman', seq: 'drop', x: tx, y: ty, z: h.z, flip: true }; if (h.z === 0) { h.lit = null; h.land = t; if (p.x === tx && p.y === ty) api.hitPlayerCells([[tx, ty]], d); } return true; }
       const o = t - h.land - D.rest; if (o < 0) { h.draw = { key: 'cosmoman', seq: 'landed', x: tx, y: ty, z: 0, flip: true }; return true; }
-      if (o >= D.orbit.frames) return false;
+      if (o >= D.orbit.frames) { // 0x80D3E96: off downward (direction 0x80D3EEC[0]) at 0x80D3EC8, no more hits
+        const ex = o - D.orbit.frames, sp = pv(D.exit, v) / 24, a0 = (32 + D.orbit.frames * D.orbit.turn) * 2 * Math.PI / 256;
+        const fy = ty + Math.sin(a0) * D.orbit.radius / 24 + ex * sp; h.draw = { key: 'cosmoman', seq: 'landed', x: tx + Math.cos(a0) * D.orbit.radius / PANEL, y: fy, z: 0, flip: true };
+        return fy < 2.6;
+      }
       const a = (32 + o * D.orbit.turn) * 2 * Math.PI / 256, ox = Math.cos(a) * D.orbit.radius, oy = Math.sin(a) * D.orbit.radius;
       const cx = tx + Math.round(ox / PANEL), cy = ty + Math.round(oy / 24), key = cx + ',' + cy;
       if (key !== h.cell) { h.cell = key; if (p.x === cx && p.y === cy) api.hitPlayerCells([[cx, cy]], d); }
