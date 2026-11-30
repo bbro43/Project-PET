@@ -129,7 +129,10 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
     const c = T(str);
     if (!color) { g.drawImage(c, x, y); return; }
     const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
-    const tg = t.getContext('2d'); tg.drawImage(c, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = color; tg.fillRect(0, 0, t.width, 9);
+    const tg = t.getContext('2d'); tg.drawImage(c, 0, 0); // the glyphs' light pixels take the colour, the dark outline stays (the whole glyph height)
+    const im = tg.getImageData(0, 0, t.width, t.height), d = im.data, k = parseInt(color.slice(1), 16), rgb = [k >> 16, k >> 8 & 255, k & 255];
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] && d[i] + d[i + 1] + d[i + 2] > 450) { d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; }
+    tg.putImageData(im, 0, 0);
     g.drawImage(t, x, y);
   }
   const rgbOf = e => { const c = getBank()?.navicust?.colors[0][e.color] ?? 0x7fff; return `rgb(${(c & 31) << 3},${(c >> 5 & 31) << 3},${(c >> 10 & 31) << 3})`; };
