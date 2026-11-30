@@ -49,7 +49,7 @@ def chips(b):
             'id': i, 'name': nm[i] if i < len(nm) else '', 'codes': codes,
             'element': ELEMENTS[r[4]] if r[4] < 5 else r[4], 'icon': CHIP_ELEMENTS[r[6]] if r[6] < len(CHIP_ELEMENTS) else r[6],
             'class': CLASSES[r[7]] if r[7] < 4 else r[7], 'mb': r[8], 'rarity': r[5],
-            'damage': struct.unpack_from('<H', r, 0x1A)[0], 'flags': r[9], 'family': r[0xB], 'subfamily': r[0xC],
+            'damage': struct.unpack_from('<H', r, 0x1A)[0], 'flags': r[9], 'counter': r[0xA], 'family': r[0xB], 'subfamily': r[0xC],
             'params': list(r[0x10:0x14]), 'abc': struct.unpack_from('<H', r, 0x18)[0], 'order': struct.unpack_from('<H', r, 0x1C)[0], 'lockout': r[0x14], 'library': r[0x15], 'darkChip': r[0x1F] if r[0x1F] != 0xFF else None, 'tiers': tiers, 'beastLock': r[0x17] if r[0xF] else None,
         })
     return out

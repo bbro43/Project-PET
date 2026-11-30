@@ -1219,3 +1219,13 @@ test('counter hits paralyse (status 0x12, 150 frames); a chip hit makes a Navi f
   { const s = start('ChargeMan'); const e = s.enemies[0]; e.hp = e.maxHp = 5000;
     hitEnemyForTest(s, e, 30, { chip: true }); assert.ok(!(e.flinchT > 0)); hitEnemyForTest(s, e, 40, { chip: true }); } // under 40: no flinch
 });
+
+test('each chip\'s own counter byte and hit modifier: Vulcan neither flinches nor flashes, YoYo flinches without flashing, a Navi chip can\'t counter', () => {
+  const { hitEnemyForTest } = globalThis.__engine;
+  const mk = () => { const s = start('HeatMan'); const e = s.enemies[0]; e.hp = e.maxHp = 5000; return [s, e]; };
+  { const [s, e] = mk(); s.srcChip = 'Vulcan1'; hitEnemyForTest(s, e, 10, { chip: true }); assert.ok(!(e.flinchT > 0)); assert.ok(!(e.flashInv > 0)); }
+  { const [s, e] = mk(); s.srcChip = 'YoYo'; hitEnemyForTest(s, e, 10, { chip: true }); assert.equal(e.flinchT, 0x18); assert.ok(!(e.flashInv > 0)); }
+  { const [s, e] = mk(); s.srcChip = 'HeatMan'; e.counterT = 10; hitEnemyForTest(s, e, 10, { chip: true }); assert.ok(!(e.paralyzed > 0)); } // ChipData +0xA 0x8A
+  { const [s, e] = mk(); s.srcChip = 'Cannon'; e.counterT = 10; hitEnemyForTest(s, e, 10, { chip: true }); assert.equal(e.paralyzed, 150); } // 0x1E
+  { const [s, e] = mk(); s.srcChip = '#HeatCross'; e.counterT = 10; hitEnemyForTest(s, e, 10, { chip: true }); assert.ok(!(e.paralyzed > 0)); } // a charge shot
+});

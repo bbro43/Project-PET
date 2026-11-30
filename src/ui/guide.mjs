@@ -64,12 +64,14 @@ const PASSIVE = p => [
   p.bomb && 'A fully charged fire chip becomes a napalm bomb on the nearest enemy that also hits the 8 panels round it.',
   p.vs && 'In VS battles the opponent\'s HP is shown and his invisibility is cancelled.',
   p.chipHeal && `Every chip you use (not a recovery chip) heals a tenth of your max HP.`,
-  p.noIcon && `No-icon attack chips +${p.noIcon}.`,
+  p.noIcon && `No-icon${p.icons?.includes('cursor') ? ' and cursor' : ''} attack chips +${p.noIcon}.`,
   p.mash && `Mash B ${p.mash.presses} times quickly for a machine gun: ${p.mash.rounds} shots of ${p.mash.damage}.`,
   p.wind && `Wind attack chips +${p.wind}.`,
   p.buster && `The buster fires an AirShot (${p.buster} damage) that pushes enemies back.`,
   p.grassPanels && 'At the start the middle row and four more panels turn to grass (fire attacks there hit harder).',
   p.paralyzeChips && 'Elec and no-icon attack chips paralyze.',
+  p.breakBuster && 'The buster is a breaking shot: double damage to enemies weak to break, and it frees frozen ones.',
+  p.grassPanels && 'Lava heals you 50 HP instead of burning you (the panel turns normal).',
   p.grassHeal && 'Standing on grass heals 1 HP every frame. A wood chip followed by a no-icon attack chip merges them into one wood attack.',
 ].filter(Boolean);
 

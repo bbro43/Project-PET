@@ -1009,3 +1009,10 @@ test('BassCross: TripleBuster, ShootingBuster (Gold), HellzRolling (Silver), HP 
   { const [s, e] = mk('SilverBassCross', 5, 0); charged(s, 120); assert.equal(1000 - e.hp, 30); } // rolls, curves up a row into him, 3 hits
   { const [s] = mk('SilverBassCross', 5, 0, { hpPct: 20 }); assert.equal(s.player.maxHp, Math.floor(val('megamanHp') * 1.2)); }
 });
+
+test('BN4 lava: 50 fire and the panel turns normal; FireSoul heals 50 instead; FloatShoes walk on it', () => {
+  const mk = navi => { const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi }); confirmCustom(s); s.enemies[0].think = 1e9; s.player.x = 1; s.player.y = 1; setPanelT(s, 1, 1, 'lava'); return s; };
+  { const s = mk({}); const hp = s.player.hp; step(s, {}); assert.equal(hp - s.player.hp, 50); assert.equal(panelType(s, 1, 1), 'normal'); }
+  { const s = mk({ cross: 'FireSoul' }); s.player.hp = 50; step(s, {}); assert.equal(s.player.hp, 100); assert.equal(panelType(s, 1, 1), 'normal'); }
+  { const s = mk({ flags: new Set(['floatShoes']) }); const hp = s.player.hp; step(s, {}); assert.equal(s.player.hp, hp); assert.equal(panelType(s, 1, 1), 'lava'); }
+});

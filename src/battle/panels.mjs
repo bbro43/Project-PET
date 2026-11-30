@@ -3,8 +3,8 @@
 import { PANELS } from '../../data/rules.mjs';
 
 const P = PANELS;
-export const PANEL_TYPES = ['normal', 'cracked', 'broken', 'poison', 'holy', 'grass', 'ice', 'volcano', 'magnet', 'sea', 'metal', 'sand']; // magnet, sea: BN5; metal, sand: BN4
-export const FIELDS = ['normal', 'cracked', 'grass', 'ice', 'holy', 'poison', 'volcano', 'sea', 'magnet', 'metal', 'sand', 'mixed'];
+export const PANEL_TYPES = ['normal', 'cracked', 'broken', 'poison', 'holy', 'grass', 'ice', 'volcano', 'magnet', 'sea', 'metal', 'sand', 'lava']; // magnet, sea: BN5; metal, sand, lava: BN4
+export const FIELDS = ['normal', 'cracked', 'grass', 'ice', 'holy', 'poison', 'volcano', 'sea', 'magnet', 'metal', 'sand', 'lava', 'mixed'];
 
 // Field presets for the battle menu (not canonical stage layouts).
 export function createPanels(field = 'normal', rng = Math.random) {
@@ -15,9 +15,10 @@ export function createPanels(field = 'normal', rng = Math.random) {
   if (field === 'sand') for (let y = 0; y < 3; y++) for (const x of [1, 4, 5]) set(x, y, field); // BN4
   if (field === 'sea') for (let y = 0; y < 3; y++) for (const x of [0, 2, 3, 5]) set(x, y, field); // BN5
   if (field === 'magnet') for (const [x, y] of [[0, 0], [2, 0], [3, 0], [5, 0], [0, 2], [2, 2], [3, 2], [5, 2]]) set(x, y, field); // BN5 t4 0x19's eight (byte table 0x80E2430)
+  if (field === 'lava') for (let y = 0; y < 3; y++) { set(1, y, field); set(4, y, field); } // BN4
   if (field === 'poison' || field === 'volcano') for (let y = 0; y < 3; y++) { set(1, y, field); set(4, y, field); } // each side's middle column
   if (field === 'mixed') {
-    const kinds = ['cracked', 'poison', 'holy', 'grass', 'ice', 'volcano', 'sea', 'magnet', 'metal', 'sand'];
+    const kinds = ['cracked', 'poison', 'holy', 'grass', 'ice', 'volcano', 'sea', 'magnet', 'metal', 'sand', 'lava'];
     for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) if (!(x === 1 && y === 1) && rng() < 0.5) set(x, y, kinds[Math.floor(rng() * kinds.length)]);
   }
   return grid;

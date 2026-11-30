@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -392,14 +392,17 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (s.copyDmg && e.id !== s.copyDmg.target && !extra.copied) s.copyDmg.now = Math.max(s.copyDmg.now, damage); // sub_802CE10: the frame's largest
   e.flash = 4;
   let countered = false;
-  if (extra.chip && e.counterT > 0) { // counter hit: Full Synchro (sub_801A45C) and the target is paralysed (sub_800EB26: status 0x12, not over a bubble; no flinch or flash)
+  const src = extra.chip ? CHIP_DATA[s.srcChip] : null, ctr = src ? src.counter : null; // ChipData +0xA: counters when its low 7 bits are set and 0x80 isn't (0x3007360); a form's charge shot ('#…') has no chip data here (theirs carry 0x80 or more)
+  const canCounter = extra.chip && (ctr == null ? !String(s.srcChip ?? '').startsWith('#') : (ctr & 0x7F) && !(ctr & 0x80));
+  const hm = extra.chip ? (CHIP_HIT_MOD.value[s.srcChip] ?? 3) : 0; // hit modifier: bit 1 flinch, bit 2 flash
+  if (canCounter && e.counterT > 0) { // counter hit: Full Synchro (sub_801A45C) and the target is paralysed (sub_800EB26: status 0x12, not over a bubble; no flinch or flash)
     e.counterT = 0; setMood(s, 0xFF); countered = true;
     if (e.hp > 0 && e.kind !== 'coil' && !(e.bubble > 0)) e.paralyzed = Math.max(e.paralyzed || 0, STATUS_FRAMES[COUNTER_HIT.value.status]);
     s.events.push({ type: 'counter', target: e.id }); s.effects.push({ kind: 'counter', x: e.x, y: e.y, t: 0 });
   }
-  if (extra.chip && !countered && e.kind === 'navi' && !e.big && e.hp > 0 && (e.family !== 'ChargeMan' || damage >= NAVI_FLINCH.value.chargeManMin)) { // hit modifier 1 | 2 (sub_801AEB0 / sub_801A5EE): flinch, then flashing
-    if (!(e.paralyzed > 0)) e.flinchT = NAVI_FLINCH.value.flinch;
-    e.flashInv = NAVI_FLINCH.value.flash;
+  if (hm && !countered && e.kind === 'navi' && !e.big && e.hp > 0) { // hit modifier (sub_801AEB0 / sub_801A5EE): bit 1 flinch, bit 2 flashing
+    if ((hm & 1) && !(e.paralyzed > 0) && (e.family !== 'ChargeMan' || damage >= NAVI_FLINCH.value.chargeManMin)) e.flinchT = NAVI_FLINCH.value.flinch;
+    if (hm & 2) e.flashInv = NAVI_FLINCH.value.flash;
   }
   if (extra.paralyze && e.hp > 0 && e.kind !== 'coil') { e.paralyzed = extra.paralyze; s.events.push({ type: 'paralyze', target: e.id }); }
   if (extra.bubble && e.hp > 0 && e.kind !== 'coil' && !e.cells) { e.bubble = e.paralyzed = BUBBLE.frames.value; s.events.push({ type: 'bubble', target: e.id }); } // status 0x60
@@ -659,7 +662,7 @@ function formChipBonus(s, d, chip) {
   const f1 = !!(d.flags & 1), p = s.player;
   if (!s.form || s.form.soul) { // BN5 0x800D0A6
     if (s.form?.name === 'NumberSoul') return d.icon === 'none' ? 10 : 0;
-    if (s.form?.name === 'GutsSoul') return d.icon === 'none' ? SOUL_PASSIVE.value.GutsSoul.noIcon : 0; // BN4 0x800E1CA: no-icon (and icon 8) attack chips +30
+    if (s.form?.name === 'GutsSoul') return SOUL_PASSIVE.value.GutsSoul.icons.includes(d.icon) ? SOUL_PASSIVE.value.GutsSoul.noIcon : 0; // BN4 0x800E1CA: no-icon (0xC) and icon 8 attack chips +30
     if (s.form?.name === 'WindSoul') return d.icon === 'wind' ? SOUL_PASSIVE.value.WindSoul.wind : 0; // BN4 0x800E208: wind attack chips +10
     if (s.form?.name === 'NapalmSoul') return d.icon === 'fire' && !chip.charged ? 40 : 0; // not while the chip button's charge is full (AIData PwrAtkButton 1, PwrAtkState 2)
     if (d.icon === 'aqua' && panelType(s, p.x, p.y) === 'sea') { setPanel(s, p.x, p.y, 'normal'); return PANELS.seaAqua.value; } // sea: +30, then the panel turns normal (0x80100B0)
@@ -672,6 +675,10 @@ function formChipBonus(s, d, chip) {
   return 0;
 }
 function useChip(s, chip) {
+  const n0 = s.hazards.length, prev = s.srcChip; s.srcChip = chip.name;
+  try { return useChipBody(s, chip); } finally { for (let i = n0; i < s.hazards.length; i++) s.hazards[i].srcChip ??= chip.name; s.srcChip = prev; }
+}
+function useChipBody(s, chip) {
   const p = s.player, def = chipBehaviour(chip.name), data = CHIP_DATA[chip.name] || { damage: 0, element: 'none' };
   if (isBeast(s) && !chip.lockedOn && !chip.charge && data.beastLock != null && def) { // sub_80EAD9C: the lock-on sequence
     p.state = 'lockjump'; p.stateT = p.lockSeq ? BEAST_LOCK.value.jump - BEAST_LOCK.value.chain : 0; p.lockChip = chip; setAnim(p, 'idle');
@@ -2112,6 +2119,10 @@ function stepPlayer(s, input) {
   if (p.barrierWrap && p.barrier === 0 && ++p.wrapT >= p.barrierWrap) p.barrier = 1; // BblWrap grows back (sub_801A802)
   if (p.blind > 0) p.blind--;
   if (p.guardHitT > 0) p.guardHitT--;
+  if (panelType(s, p.x, p.y) === 'lava' && p.state !== 'move' && p.state !== 'vanish' && !s.navi?.floatShoes && p.hp > 0) { // BN4 lava (type 8, 0x8013128)
+    if (s.form?.name === 'FireSoul') { const h = PANELS.lavaBurn.value; p.hp = Math.min(p.maxHp, p.hp + h); setPanel(s, p.x, p.y, 'normal'); s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); } // FireSoul (stat 0x24 = 5): heals 50 instead
+    else if (!(p.invuln > 0)) { setPanel(s, p.x, p.y, 'normal'); hitPlayer(s, PANELS.lavaBurn.value, { element: 'fire' }); } // 50 fire (doubled by a weakness), flinch and flash; the panel goes back to normal
+  }
   if (s.hpBug && p.hp > 1 && s.phase === 'battle') { // HP bug: 1 HP every byte_80102A4[level] frames, never below 1 (sub_8010230)
     const N = BUGS.hpDrainFrames.value[s.hpBug.level];
     if (N && ++s.hpBug.t >= N) { s.hpBug.t = 0; p.hp--; }
@@ -2298,7 +2309,7 @@ function stepPlayer(s, input) {
     if (roll === 1) { p.busterWait = busterWait(s, p); s.events.push({ type: 'misfire' }); return; }
     if (roll === 2) { hitEnemy(s, rowTarget(s, p.x, p.y), 10 * (1 + s.navi.attack + s.busterUp), { fx: 'charge' }); p.busterWait = busterWait(s, p); s.events.push({ type: 'chargeShot' }); return; }
     const shot = Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0));
-    hitEnemy(s, rowTarget(s, p.x, p.y), shot, { fx: 'buster' }); // Attack + 1 + the form's bonus, at most 10 (sub_801265A)
+    hitEnemy(s, rowTarget(s, p.x, p.y), shot, { fx: 'buster', ...(s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.breakBuster ? { secondary: 'break' } : {}) }); // Attack + 1 + the form's bonus, at most 10 (sub_801265A); BN4 MetalSoul: record 5, a breaking shot
     if (s.form?.bass) for (const dy of [1, -1]) { // TripleBuster (0x800F590): two more shots from the panel ahead, stepping a row on their first move
       const ahead = at(s, p.x + 1, p.y), y = p.y + dy;
       if (ahead && ahead.owner !== 'player' && ahead.hp > 0) hitEnemy(s, ahead, shot, { fx: 'buster' });
@@ -2382,6 +2393,7 @@ function stepHazards(s) {
   const p = s.player, spawned = []; // hazards started this frame are added after the pass
   s.hazards = s.hazards.filter(h => {
     s.attacker = h.owner !== undefined ? s.enemies.find(e => e.id === h.owner) : null;
+    s.srcChip = h.srcChip ?? null; // the chip whose attack this is (counter byte, hit modifier)
     if (s.trap?.kind === 'element' && s.attacker && h.owner !== 'player') { // ElemTrap sees an enemy hazard once it can hurt a panel
       const live = h.hit ?? h.land ?? h.arm ?? h.start;
       if (live === undefined || s.tick >= live) elemTrapSees(s, { element: h.elem ?? h.element ?? s.attacker.element });

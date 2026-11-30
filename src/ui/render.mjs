@@ -28,11 +28,11 @@ export const PANEL_W = 40, PANEL_H = 24, FIELD_Y = 72;
 const anchor = (x, y) => [x * PANEL_W + PANEL_W / 2, FIELD_Y + y * PANEL_H + 18];
 
 // Panel surfaces are drawn (no ROM field tiles yet); each BN6 panel type gets its own look.
-const SURFACE = { metal: '#a0b0c8', sand: '#d8b060', magnet: '#a890d8', sea: '#3070e0', poison: '#9a48b8', holy: '#f2e2a0', grass: '#5cb24a', ice: '#cdefff', volcano: '#8a6a30' };
+const SURFACE = { lava: '#d84818', metal: '#a0b0c8', sand: '#d8b060', magnet: '#a890d8', sea: '#3070e0', poison: '#9a48b8', holy: '#f2e2a0', grass: '#5cb24a', ice: '#cdefff', volcano: '#8a6a30' };
 // ROM panel graphics (BG tiles + tilemaps + animated palettes): the type number is the game's panel type.
 const TYPE_NUMBER = { none: 0, broken: 1, normal: 2, cracked: 3, poison: 4, holy: 5, grass: 6, ice: 7, volcano: 8, 'road-up': 9, 'road-down': 10, 'road-left': 11, 'road-right': 12 };
 const BN5_TYPE = { magnet: 5, sea: 10 }; // BN5 panel types BN6 doesn't have
-const BN4_TYPE = { metal: 5, sand: 10 }; // BN4 panel types BN6 / BN5 don't have
+const BN4_TYPE = { metal: 5, sand: 10, lava: 8 }; // BN4 panel types BN6 / BN5 don't have
 function panels(g, s, bank) {
   for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) {
     if (s.panels?.[y]?.[x]?.hidden) continue; // object_hidePanel (Cybeast Falzar's area)

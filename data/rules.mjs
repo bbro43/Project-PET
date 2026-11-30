@@ -126,13 +126,19 @@ export const PROGRAM_ADVANCES = [ // off_802BCB0 (sub_8029520, both versions): [
 // Counter hits (bn6f): an attack whose collision byte 7 (StaminaDamageCounterDisabler) has a value in its low 7 bits and not
 // 0x80 hits during the target's counter window (object_setCounterTime) → collision flag 0x40 (0x3007360). sub_800EB26 then
 // sets status 0x12 (paralysis, 150 frames) unless the target is bubbled (0x60–0x65) and clears flag2 6 (no flinch, no flash);
-// sub_801A45C gives the attacker Full Synchro. Here "chip hits" stand for that byte (the normal buster's is 0; the forms'
-// charge shots carry 0x80 or more, so they don't counter).
-export const COUNTER_HIT = v({ status: 0x12 }, 'rom-verified', 'bn6f 0x3007360, sub_800EB26, sub_801A45C; which attacks carry the byte is approximated by chip hits');
+// sub_801A45C gives the attacker Full Synchro. Chips: ChipData +0xA (e.g. Cannon 0x1E and Vulcan 0x0A counter; Navi chips 0x8A, Magnum 0x94 and support
+// chips 0 don't). The normal buster's is 0; the forms' charge shots carry 0x80 or more, so they don't counter.
+export const COUNTER_HIT = v({ status: 0x12 }, 'rom-verified', 'bn6f 0x3007360, sub_800EB26, sub_801A45C; the counter byte is each chip\'s ChipData +0xA (data/bn6-chips.mjs counter)');
 // A CPU Navi hit by an attack with hit modifier bit 1 flinches (sub_801AEB0 → flag2 4 → action 3, sub_80174FE: animation 1,
-// timer 0x17 → 0x18 frames, then the decision) and with bit 2 flashes, invincible for 0x78 frames (sub_801A5EE). Chip hits
-// stand for those bits here. ChargeMan only flinches from hits of 40 or more (0x80F651C). The Cybeasts don't.
-export const NAVI_FLINCH = v({ flinch: 0x18, flash: 0x78, chargeManMin: 40 }, 'rom-verified', 'bn6f sub_801AEB0, sub_801A5EE, sub_80174FE, ai_eventuallyRunsAIAttack_801AF44; the Navi AI tables (e.g. off_80F2B14) use sub_80174FE as entry 3; which attacks carry bits 1 / 2 is approximated by chip hits');
+// timer 0x17 → 0x18 frames, then the decision) and with bit 2 flashes, invincible for 0x78 frames (sub_801A5EE). The bits
+// come from CHIP_HIT_MOD. ChargeMan only flinches from hits of 40 or more (0x80F651C). The Cybeasts don't.
+export const NAVI_FLINCH = v({ flinch: 0x18, flash: 0x78, chargeManMin: 40 }, 'rom-verified', 'bn6f sub_801AEB0, sub_801A5EE, sub_80174FE, ai_eventuallyRunsAIAttack_801AF44; the Navi AI tables (e.g. off_80F2B14) use sub_80174FE as entry 3; the bits from CHIP_HIT_MOD');
+// Hit modifiers of the chips' attack objects (the value each object passes to object_setupCollisionData 0x8019FB4, or byte 1
+// of sub_8011504's packed argument): bit 1 flinch, bit 2 flash. Read by following each chip's attack family (jumptable
+// 0x80EAC60) to the type 3 objects it spawns (object_spawnType3 0x8003358) and their set-up. Listed: the chips whose objects
+// all agree on 0 (no flinch, no flash) or 1 (flinch, no flash). Every other chip is taken as 3 (flinch and flash), the value
+// of 82 of the 213 type 3 objects; for 176 chips the objects weren't found by this scan.
+export const CHIP_HIT_MOD = v({"Vulcan1": 0, "Vulcan2": 0, "Vulcan3": 0, "SuprVulc": 0, "Spreadr1": 0, "Spreadr2": 0, "Spreadr3": 0, "YoYo": 1, "BblStar1": 0, "BblStar2": 0, "BblStar3": 0, "Thunder": 1, "RskyHny1": 1, "RskyHny2": 1, "RskyHny3": 1, "RlngLog1": 1, "RlngLog2": 1, "RlngLog3": 1, "MachGun1": 0, "MachGun2": 0, "MachGun3": 0, "AirHocky": 1, "Tornado": 1, "Static": 1, "CornSht1": 0, "CornSht2": 0, "CornSht3": 0, "CrakShot": 1, "DublShot": 1, "TrplShot": 1, "AuraHed1": 1, "AuraHed2": 1, "AuraHed3": 1, "IronShl1": 1, "IronShl2": 1, "IronShl3": 1, "DarkThnd": 1, "ParaShl": 1, "StreamHd": 1, "H-Burst": 0, "GreatYo": 1, "PitHocky": 1}, 'rom-verified', 'listed chips: bn6f Falzar, objects as above; the default 3 for the rest is an approximation');
 export const STATUS_FRAMES = { 0x10: 90, 0x11: 120, 0x12: 150, 0x13: 4, 0x20: 480, 0x21: 720, 0x22: 960, 0x23: 4, 0x30: 480, 0x31: 720, 0x32: 1200, 0x33: 4, 0x40: 2, 0x41: 60, 0x42: 120, 0x43: 4, 0x50: 150, 0x51: 150, 0x52: 150, 0x53: 4, 0x60: 150, 0x61: 150, 0x62: 150, 0x63: 4 };
 export const REGIONS = [[], [[0,0]],
    [[0,0], [1,0]],
@@ -986,6 +992,7 @@ export const PANELS = {
   // move), a slide or push stops on it (Unk_1B / Unk_0B = 0, 0x8010338 and the other move families), and a Tornado
   // (t3 0x31) on it is a sandstorm: sand palette, Param 0x60 doubled (0x80D305C).
   sandStorm: v(2, 'rom-verified', 'BN4 0x80D305C: t3 0x31 on sand doubles its hit multiplier'),
+  lavaBurn: v(50, 'rom-verified', 'BN4 lava (type 8, 0x8013128, called every frame): without FloatShoes and not flashing, 50 fire (<< the element shift 0x8012C94) with hit modifier 3, then the panel turns normal (0x8009DC4 type 2) under effect 0xF; FireSoul (stat 0x24 = 5) heals 50 (0x800ABBA) instead'),
   seaHold: v(0x14, 'rom-verified', 'BN5 sea panel (type 0xA, 0x80171BE): arriving on it without FlotShoe, ToadSoul (AIData+0x48 flag 0x20) or the aqua element: held (flag 0x4000, CollisionData+0x24) 0x14 frames, splash effect 0x63'),
   seaFire: v(25, 'rom-verified', 'BN5 0x8016EB4 / 0x8016F4C: a fire-element object standing on sea takes 25 << 1 (fire is weak to aqua, table 0x8016900) = 50 with a flinch, and the panel turns normal (effect 0xF)'),
   seaAqua: v(30, 'rom-verified', 'BN5 0x800D0A6: an aqua attack chip used on sea +30 (bonus type 4), then the panel turns normal (0x80100B0); NumberSoul and NapalmSoul take their own branch instead'),
@@ -1160,7 +1167,7 @@ export const SOUL_CHIP = v({
   FireSoul: { a: 0x66, icon: 'fire', anyFlag: true, frames: 50, flame: 150 },
   MetalSoul: { a: 0x0D, icons: ['break', 'none'], attack: true, frames: 70, double: true },
   AquaSoul: { a: 0x15, icon: 'aqua', frames: 20, double: true },
-}, 'rom-verified', 'sub_801090A, 0x801CA6C, 0x80103D0, 0x80125D4, 0x8012538 (BN5 Team ProtoMan; Team Colonel the same); BN4 0x800BC82, 0x800C47A, 0x800D638, 0x80180B8. BN4 icon 0xB is read as break and 0xC as no icon (chip families: unverified). Whether the charged double stacks with Full Synchro is not traced: here it does not (as in BN6)');
+}, 'rom-verified', 'sub_801090A, 0x801CA6C, 0x80103D0, 0x80125D4, 0x8012538 (BN5 Team ProtoMan; Team Colonel the same); BN4 0x800BC82, 0x800C47A, 0x800D638, 0x80180B8. BN4 icons from ChipData +7 (table 0x80197EC, 0x2C a chip) with the names in archive 0x7481D8: 0 fire, 1 aqua, 2 elec, 3 wood, 4 recovery, 5 plus, 6 sword, 7 invis, 8 panel (CrakOut, Magnum, Geddon…), 9 obstacle, 0xA wind, 0xB break (Ball, AirHoc, BigHamr, MetlGer), 0xC none. Whether the charged double stacks with Full Synchro is not traced: here it does not (as in BN6)');
 // The chips whose charged use steps (ProtoSoul) or warps behind (ShadowSoul): the BN5 sword families whose first phase
 // reads Unk_04 — 0x13 (Sword … LongBlde, CustSwrd, Muramasa, DrkSword, LifeSrd), 0x2B (FtrSword, CrosSwrd's group),
 // 0x34 (Z-Saber), 0x53 (MoonBld), 0x54 (Katana). VarSwrd (0x2A), Slasher (0x29), NeoVari (0x31) don't. Here: BN6 chips of
@@ -1197,12 +1204,14 @@ export const SOUL_PASSIVE = v({
   // BN4 (Red Sun). The setup table 0x800DA48 is stat 0x23's (the Navi-form index, 0 in a Soul), not the Souls'. The Souls'
   // own start functions are table 0x800E0A0 by stat 0x24 (called from 0x800E070); the rest are checks of stat 0x24.
   RollSoul: { chipHeal: 10 }, // 0x80EED04: each chip used (not flag 1, not icon 4 = recovery) heals max HP / 10 (0x800ABBA)
-  GutsSoul: { noIcon: 30, mash: { presses: 6, window: 10, rounds: 8, round: 1 + 4 + 2, damage: 5 } }, // 0x800E1CA: no-icon (and icon 8, not mapped) attack chips +30; 0x800BE50: B pressed 6 times within 10 frames of each other → family 0x10, 8 rounds of a 5-damage shot (0x800B590 type 3)
+  GutsSoul: { noIcon: 30, icons: ['none', 'cursor'], mash: { presses: 6, window: 10, rounds: 8, round: 1 + 4 + 2, damage: 5 } }, // 0x800E1CA: no-icon (0xC) and icon 8 attack chips +30. BN4's icon 8 is the panel icon (its chips: CrakOut, DublCrak, TripCrak, Magnum, Geddon, PanlSht, GutsMan; names from the chip-name archive 0x7481D8); BN6 has no such icon and gives these chips no icon or cursor (Magnum), so icon 8 is read as cursor here; 0x800BE50: B pressed 6 times within 10 frames of each other → family 0x10, 8 rounds of a 5-damage shot (0x800B590 type 3)
   WindSoul: { floatShoes: true, airShoes: true, wind: 10, buster: 5 }, // 0x800E0F4: object flags 0x30 (FlotShoe + AirShoe); 0x800E208: wind attack chips +10; Soul row byte 1 = 0x6B: the buster is chip 4 (AirShot) for 5
   FireSoul: { grassPanels: [[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [1, 0], [1, 2], [4, 0], [4, 2]] }, // 0x800E11C → t4 0x12 (0x80E3552): the middle row and byte_80E35FC's 4 panels become type 6 (grass) after 10 frames
+  JunkSoul: { startStatus: { area: 0x85, status: 0x21 } }, // start 0x800E146 → 0x80CD81E: a t3 3 region on the enemies' panels (area 0x85 / 0x84 by side, collision type 0x17, no damage), status 0x21 = confusion for 0x2D0 frames (BN6 status table off_80209EC row 2: flag 0x80, timer +0x1E; Discord uses the same area with 0x23). CPU Navis have no confusion yet and viruses ignore it, so this is data only for now
+  MetalSoul: { breakBuster: true }, // Soul row byte 1 = 0xB → family 8 with Unk_0c 5: t3 0 record 5 (0x80CD2A8, 9 bytes a record) has collision type 6 instead of 4 — BN6's type table byte_8019C7C gives 6 the extra flag 2, the breaking flag (it frees the frozen, 0x30074BA, and removes obstacles at once, 0x8108FAE) — and hit effect 0xA
   ThunderSoul: { paralyzeChips: ['elec', 'none'] }, // 0x800C4C4: elec / no-icon attack chips (flag 2, not flag 1) get flag 0x4000 (paralysis)
-  WoodSoul: { grassHeal: 1 }, // 0x8012FB6: on grass (type 6), +1 HP (0x800ABBA) each call; 0x800E294: a wood chip takes in the no-icon attack chip after it
-}, 'rom-verified', 'BN5 Team ProtoMan and BN4 Red Sun, the functions named above; BN4: WoodSoul\'s grass heal is per call (taken as per frame), the JunkSoul start region (0x80CD81E, Param 0x1705FF85) and MetalSoul\'s buster record 5 are not simulated');
+  WoodSoul: { grassHeal: 1, noStatus: true }, // 0x8013902: stat 0x24 = 0xC skips the status step 0x8013470 (table 0x8018550, as BN6 sub_801A554); 0x8012FB6: on grass (type 6), +1 HP (0x800ABBA) each call; 0x800E294: a wood chip takes in the no-icon attack chip after it
+}, 'rom-verified', 'BN5 Team ProtoMan and BN4 Red Sun, the functions named above; BN4: WoodSoul\'s grass heal is per call (taken as per frame); JunkSoul\'s start confusion is recorded, not simulated (no CPU confusion yet)');
 export const SOUL_ROW_ORDER = [[0, 1, 2], [1, 0, 2], [2, 0, 1]]; // byte_80125C8 [1,2,3 / 2,1,3 / 3,1,2], game rows 1–3
 // BN5 B+Left by Soul (ability table byte 4 → power-attack init 0x800F370):
 // ProtoSoul id 4 → family 0x1F with Unk_03 = 4 — BN6's Reflect (sub_8012586 also sets Unk_03 = 4): a 0x14-tick guard
