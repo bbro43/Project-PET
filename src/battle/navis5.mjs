@@ -5,8 +5,8 @@ import BN5 from '../../data/bn5-navis.mjs';
 import { NAVI_AI } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy'];
-export const BN5_SPRITE = { GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan'];
+export const BN5_SPRITE = { GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -557,4 +557,69 @@ function meddy(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy };
+// ======================= ShadowMan =======================
+// AI table 0x80F9140: 7 move (modes: plain / leave doubles), 8 shuriken, 9 leap, 0xA slash.
+function shadowman(e, api) {
+  const P = NAVI_AI.ShadowMan, s = api.s, p = s.player, v = e.variant, m = e.mem;
+  const dmg = k => pv(P.damage.value[k], v);
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const warp = (dest, after) => { e.dest = dest; e.after = after; go(e, 'vanish', 'vanish'); };
+  m.doubles = (m.doubles || []).filter(d => d.hp > 0);
+  const shuriken = (x, y) => { const per = pv(P.shuriken.value.panel, v), d = dmg('shuriken'); if (x < 0) return;
+    obj(api, e, { fx: x, y, step(h) { h.fx -= 1 / per; const cx = Math.round(h.fx); if (cx === p.x && y === p.y) { api.hitPlayerCells([[cx, y]], d); return false; }
+      h.draw = { key: 'bn5shuriken', seq: 'spin', x: h.fx, y, z: 14, flip: true }; return h.fx > -0.6; } }); };
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= 3) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear':
+      if (e.stateT < 3) return;
+      if (e.after === 'move') { for (const d of m.doubles) { const at = pick(freePanels(e, api), api); if (at) { [d.x, d.y] = at; d.drawX = d.x; d.drawY = d.y; d.anim = 'appear'; d.t = 0; } } if (m.leaveDoubles) { m.leaveDoubles = false; spawnDoubles(); } return done(m.moveWait); } // his doubles move with him (flag 8, 0x80F9BD8)
+      return go(e, e.after, null);
+    case 'shuriken': {
+      const S = P.shuriken.value;
+      if (e.stateT === 0) { setAnim(e, 'throw'); e.counterT = 0x10; for (const d of m.doubles) d.anim = 'throw', d.animT = 0; }
+      if (e.stateT === S.throwAt) { shuriken(e.x - 1, e.y); for (const d of m.doubles) shuriken(d.x - 1, d.y); }
+      if (e.stateT === S.anim) { setAnim(e, 'idle'); for (const d of m.doubles) d.anim = 'idle'; }
+      if (e.stateT > S.anim && e.stateT <= S.anim + pv(S.wait, v) && p.y === e.y) m.seen = true; // 0x80F9C3A
+      if (e.stateT >= S.anim + pv(S.wait, v)) { if (m.seen) { m.seen = false; return go(e, 'leap', null); } done(1); }
+      return;
+    }
+    case 'leap': {
+      const L = P.leap.value;
+      if (e.stateT === 0) { e.airborne = true; m.home = [e.x, e.y]; }
+      if (e.stateT <= L.rise) e.z = L.height * e.stateT / L.rise;
+      if (e.stateT === L.throwT) { setAnim(e, 'throw'); const [tx, ty] = [p.x, p.y], d = dmg('leap');
+        obj(api, e, { lit: [[tx, ty]], step(h) { if (h.t < L.fall) return true; if (h.t === L.fall) api.hitPlayerCells([[tx, ty]], d); h.lit = null; h.draw = { key: 'bn5fireburst', seq: 'burst', x: tx, y: ty }; return h.t < L.fall + 17; } }); }
+      if (e.stateT === L.throwT + 15) setAnim(e, 'idle');
+      if (e.stateT > L.throwT + L.after) { e.z = Math.max(0, e.z - L.height / L.rise); if (e.z === 0) { e.airborne = false; done(1); } }
+      return;
+    }
+    case 'slash': {
+      const S = P.slash.value, mark = pv(S.mark, v);
+      if (e.stateT === 0) e.highlight = [[[e.x - 1, e.y]]];
+      if (e.stateT === mark) { e.highlight = null; setAnim(e, 'slash'); }
+      if (e.stateT === mark + S.hitAt) api.hitPlayerCells([[e.x - 1, e.y]], dmg('slash'), { sword: true });
+      if (e.stateT === mark + S.swing) setAnim(e, 'idle');
+      if (e.stateT >= mark + S.swing + S.back) warp(m.home || [e.x, e.y], 'move');
+      return;
+    }
+  }
+  function spawnDoubles() { // move mode 1: doubles on free panels
+    const max = pv(P.doubles.value.max, v);
+    while (m.doubles.length < max) { const at = pick(freePanels(e, api), api); if (!at) break;
+      m.doubles.push(body(api, e, { sprite: 'shadowman', anim: 'appear', hp: P.doubles.value.hp, x: at[0], y: at[1], drawX: at[0], drawY: at[1], t: 0, stepFn(h) { h.t++; h.showHp = e.hp; if (h.t === 3) h.anim = 'idle'; return true; } })); } // doubles show his HP (decoys) }
+  }
+  function decide() {
+    if (m.after4) { m.after4 = false; }
+    const W = pv(P.moveWait.value, v) + (dazed(e) ? 30 : 0);
+    if ((m.c5 || 0) < 2) {
+      if ((m.c4 || 0) < 2) { m.c4 = (m.c4 || 0) + 1; m.moveWait = W; return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'move'); }
+      m.c4 = 0; m.c5 = (m.c5 || 0) + 1; m.moveWait = W; m.leaveDoubles = true;
+      if (e.hp <= e.maxHp / 2 && rnd(api, 2)) { m.home = [e.x, e.y]; const front = [p.x + 1, p.y], o = api.at(...front); if (p.x + 1 <= 5 && (!o || o === e)) return warp(front, 'slash'); }
+      return warp(pick(freePanels(e, api), api) || [e.x, e.y], 'move');
+    }
+    m.c5 = 0; return go(e, 'shuriken', null);
+  }
+}
+
+export const BN5_BEHAVIOUR = { GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };

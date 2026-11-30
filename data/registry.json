@@ -16414,6 +16414,105 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "shadowman": {
+   "label": "ShadowMan (BN5 sprite 8/8; animations set by the AI 0x80F91A4…)",
+   "sources": {
+    "bn5tp": {
+     "offset": "289908",
+     "compression": "none",
+     "bytes": 32664,
+     "sha256": "74330d69c18604c13e6276434e6d6d048dfacf3c97b4b4189627b7ef4680ff76",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "289908",
+     "compression": "none",
+     "bytes": 32664,
+     "sha256": "74330d69c18604c13e6276434e6d6d048dfacf3c97b4b4189627b7ef4680ff76",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5shuriken": {
+   "label": "ShadowMan's shuriken (BN5 sprite 0x10/0x42, t3 0x7)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36AE14",
+     "compression": "none",
+     "bytes": 5212,
+     "sha256": "5b4d6f34c93de4d69b9bd34a5ab30c4076d84c6023ca5cb07738a6efa083c081",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36AE14",
+     "compression": "none",
+     "bytes": 5212,
+     "sha256": "5b4d6f34c93de4d69b9bd34a5ab30c4076d84c6023ca5cb07738a6efa083c081",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "spin": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5fireburst": {
+   "label": "ShadowMan's drop burst (BN5 sprite 0x0C/0x2F, t3 0xC2)",
+   "sources": {
+    "bn5tp": {
+     "offset": "315F9C",
+     "compression": "none",
+     "bytes": 1416,
+     "sha256": "0b958aa3dab8a06f059599131711a961fd858d064907a25ea59a0a2a41ab75dc",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "315F9C",
+     "compression": "none",
+     "bytes": 1416,
+     "sha256": "0b958aa3dab8a06f059599131711a961fd858d064907a25ea59a0a2a41ab75dc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "burst": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

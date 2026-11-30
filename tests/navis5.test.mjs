@@ -103,3 +103,10 @@ test('Meddy throws status capsules, sends CapsuleBots and her drain orb moves HP
   const t = createBattle({ mode: 'navi', enemies: naviBattle('Meddy', 0), seed: 1 }); t.phase = 'battle';
   t.player.invuln = 0; __engine.hitPlayer(t, 10, { status: 0x20 }); assert.equal(t.player.confused, 480);
 });
+
+test('ShadowMan leaves 1-HP doubles that throw with him, leaps when MegaMan stays in his row, slashes below half HP', () => {
+  let doubles = 0;
+  const { states } = run('ShadowMan', 2, 9000, 4, s => { if (s.tick === 1) s.enemies[0].hp = 500; s.player.y = s.enemies[0].y; s.player.invuln = 0; s.player.hp = 900; doubles = Math.max(doubles, s.enemies.filter(o => o.kind === 'coil' && o.maxHp === 1).length); });
+  for (const st of ['shuriken', 'leap', 'slash']) assert.ok(states.has(st), st);
+  assert.equal(doubles, 2);
+});
