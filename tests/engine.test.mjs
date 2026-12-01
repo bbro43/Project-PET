@@ -1287,3 +1287,12 @@ test('BN5 Program Advances: recipes, and what each does', () => {
   const c = run('CacDanc1', [[3, 1], [4, 0], [5, 2]]); assert.ok(c.reduce((a, b) => a + b, 0) > 0 && c.every(v => v % 30 === 0), c.join());
   const ph = run('PitHoky', [[3, 2], [4, 1], [5, 0]]); assert.ok(ph.some(v => v > 0), ph.join()); assert.deepEqual(ph, run('PitHocky', [[3, 2], [4, 1], [5, 0]])); // BN6 PitHocky's code and table (0x80CA3AA = byte_80C9818)
 });
+
+test('BN5 recipes for the PAs BN6 shares form the BN6 PA (owner, 1 Dec 2026)', () => {
+  const pa = l => programAdvance(l.map(([name, code]) => ({ name, code }))).map(c => c.name);
+  assert.deepEqual(pa([['TimeBom1', 'A'], ['TimeBom2', 'B'], ['TimeBom3', 'C']]), ['TimeBom+']);
+  assert.deepEqual(pa([['BugBomb', 'A'], ['Geddon3', 'B'], ['Anubis', 'C']]), ['PoisPhar']);
+  assert.deepEqual(pa([['AntiDmg', 'A'], ['AntiNavi', 'B'], ['Muramasa', 'C']]), ['BodyGrd']);
+  assert.deepEqual(pa([['Spreader', 'C'], ['Spreader', 'D'], ['Spreader', 'E']]), ['H-Burst']);
+  assert.deepEqual(pa([['Sword', 'A'], ['WideSwrd', 'B'], ['LongSwrd', 'C']]), ['LifeSrd']);
+});
