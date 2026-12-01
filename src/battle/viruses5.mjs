@@ -6,7 +6,7 @@ import BN5V from '../../data/bn5-viruses.mjs';
 import { AI, GRAB } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
 
-export const BN5_VIRUS_FAMILIES = ['Powie', 'Bugtank', 'Handi', 'Dominerd', 'MetFire', 'Shakey', 'NinJoy', 'Lark', 'BomBoy', 'Zomon', 'CanGard', 'Drixol', 'Batty', 'Skarab', 'Draggin', 'Whirly'];
+export const BN5_VIRUS_FAMILIES = ['Powie', 'Bugtank', 'Handi', 'Dominerd', 'MetFire', 'Shakey', 'NinJoy', 'Lark', 'BomBoy', 'Zomon', 'CanGard', 'Drixol', 'Batty', 'Skarab', 'Draggin', 'Whirly', 'Marina', 'Flashy'];
 export const BN5_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN5V.families).map(f => [f, 'bn5' + f.toLowerCase()]));
 const PAL_STEP = { Powie: 3, Bugtank: 1, Handi: 1, Dominerd: 1, MetFire: 2, Shakey: 3, NinJoy: 1, Lark: 1, BomBoy: 1, Zomon: 1, CanGard: 1, Drixol: 1, Batty: 1, Skarab: 1, Draggin: 3, Whirly: 1, Marina: 1, Flashy: 2, Eleogre: 1, Cactikil: 1, WuNote: 1, Appley: 1, BigBrute: 1, TinHawk: 1, Bladia: 1 }; // enemy_getStruct1 byte 2
 export const bn5Palette = (family, v) => v * (PAL_STEP[family] ?? 1);
@@ -22,6 +22,116 @@ const pick = (api, l) => l.length ? l[Math.floor(api.rng() * l.length)] : null;
 const OFF = { 0: [], 5: [[0, -1], [0, 1]], 30: [[1, 0], [-1, 0]], 10: [[0, -1], [0, 1], [1, 0], [-1, 0]] }; // hit regions (data/rules.mjs REGIONS)
 
 export const BN5_VIRUS_BEHAVIOUR = {
+  // Flashy (AI 23, attack list 0x810BF64): warps about its area 9 times, faster each time; then (one Flashy at a time) it warps in
+  // front of MegaMan, marks the 4 panels round it and flashes them (paralysing, elec); the higher versions then mark and flash the
+  // 4 diagonal panels too. Then it warps home.
+  Flashy(e, api) {
+    const P = AI.Flashy, s = api.s, p = s.player, v = e.variant;
+    const PLUS = [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]], X = [[0, 0], [1, -1], [-1, 1], [1, 1], [-1, -1]];
+    if (!e.init) { e.init = true; e.moves = 9; e.k = 0; e.think = 70; } // state 0 0x810BFAC
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT - 1; // generic move 0x8104CC0: effects 0x15 / 0x14, 3 frames each
+        if (t === 0) fx(api, e, 'warp', e.dest[0], e.dest[1]);
+        if (t === 3) { fx(api, e, 'boom', e.x, e.y); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; }
+        if (t >= 6) { go(e, 'idle', null); e.think = e.wait; } return; }
+      case 'flash': return flash();
+    }
+    function decide() { // state 4 0x810C018
+      if (e.moves > 0) { e.moves--; e.wait = P.waits.value[v >> 1][e.k++] * (dazed(e) ? 2 : 1);
+        const d = pick(api, freeOwn(api, e)); if (!d) { e.think = e.wait; return; } e.dest = d; return go(e, 'move', null); } // 0x8012A29: a random panel of its area
+      if (s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Flashy' && o.attacking)) { e.think = 1; return; } // 0x8104A34 ids 0x85–0x8A
+      e.attacking = true; e.moves = 9; e.k = 0; go(e, 'flash', null);
+    }
+    function lit(cells) { (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = cells; return h.t < 1; } }); }
+    function ring(offs) { return offs.map(([dx, dy]) => [e.x + dx, e.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2); }
+    function flash() { // attack 9 0x810BC60
+      const t = e.stateT - 1, A = pv(P.hold, v), B = pv(P.hold2, v), F = e.F;
+      if (t === 0) { e.home = [e.x, e.y]; e.dest = target(); e.F = { a: 6 + 30, b: 6 + 30 + A, c: B ? 6 + 30 + A + 30 : -1, d: B ? 6 + 30 + A + 30 + B : 6 + 30 + A };
+        fx(api, e, 'warp', e.dest[0], e.dest[1]); return; }
+      if (t === 3) { fx(api, e, 'boom', e.x, e.y); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; }
+      if (t >= 6 && t < F.a && !((F.a - t) & 4)) lit(ring(PLUS)); // region 9, every other 4 frames (0x8104A64)
+      if (t === F.a - 5) e.counterT = 20;
+      if (t === F.a) { setAnim(e, 'flash'); burst([[0, -1], [0, 1], [1, 0], [-1, 0]], A); } // region 10, sound 0xBA
+      if (t === F.b) setAnim(e, 'idle');
+      if (B) { if (t > F.b && t < F.c && !((F.c - t) & 4)) lit(ring(X)); // region 11
+        if (t === F.c) { setAnim(e, 'flash'); burst([[1, -1], [-1, 1], [1, 1], [-1, -1]], B); } // region 12
+        if (t === F.d) setAnim(e, 'idle'); }
+      const R = F.d, back = dazed(e) ? 60 : 20; // 0x810BDE8: effect 0x15 at home 3 before the end, 0x14 at the end
+      if (t === R + back - 3) fx(api, e, 'warp', e.home[0], e.home[1]);
+      if (t >= R + back) { fx(api, e, 'boom', e.x, e.y); [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; e.attacking = false; go(e, 'idle', null); e.think = 70; }
+    }
+    function target() { // 0x810BE64: the panel in front of MegaMan, else one above / below him (region 5), else its own
+      const fx0 = p.x + 1; if (fx0 <= 5 && standable(s, fx0, p.y) && !api.at(fx0, p.y)) return [fx0, p.y];
+      const l = [[p.x, p.y - 1], [p.x, p.y + 1]].filter(([x, y]) => y >= 0 && y <= 2 && standable(s, x, y) && !api.at(x, y));
+      return pick(api, l) || [e.x, e.y];
+    }
+    function burst(offs, n) { // t3 0x6F type 2 (0x80D3A68, sprite 0x10/0x3E): n frames on the panel, jittering, status 0x10 (paralysis)
+      const d = pv(P.damage, v);
+      for (const [x, y] of ring(offs)) { let hit = false, jx = 0, jy = 0;
+        (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
+          if (!(h.t % 2)) { jx = (Math.floor(api.rng() * 30) - 15) / 40; jy = (Math.floor(api.rng() * 16) - 8) / 24; }
+          h.draw = { key: 'bn5flash', seq: 'flash', x: x + jx, y: y + jy, z: 0 };
+          if (!hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d, { element: 'elec', status: 0x10 }); }
+          return h.t < n; } }); }
+    }
+  },
+  // Marina (AI 22, attack list 0x810B8BC): bobs up and down its column 2–4 times (a step sideways every third round), then (at
+  // most 3 out for the family) lets go a mine (t3 0x8F, HP 1) that drifts diagonally across the field, bouncing off the top and
+  // bottom rows. A mine that meets MegaMan hits him and, 20 frames later, bursts into a shot along the row.
+  Marina(e, api) {
+    const P = AI.Marina, s = api.s, p = s.player, v = e.variant, M = P.mine.value;
+    if (!e.init) { e.init = true; e.mines = 0; e.rounds = 0; e.phase = 0; e.think = 40; // state 0 0x810B970
+      e.vdir = e.y === 2 ? 0 : e.y === 0 ? 1 : Math.floor(api.rng() * 2); e.hdir = Math.floor(api.rng() * 2); }
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT, n = e.moveN, f = Math.min(1, t / n); e.drawX = e.from[0] + (e.dest[0] - e.from[0]) * f; e.drawY = e.from[1] + (e.dest[1] - e.from[1]) * f;
+        if (t === Math.ceil(n / 2)) [e.x, e.y] = e.dest;
+        if (t >= n) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; e.ok = true; after(); } return; }
+      case 'mine': { if (e.stateT === 10) e.counterT = 20; // attack 9 0x810B828: 10 frames (counter window 20)
+        if (e.stateT === 10) { if (e.mines >= 3 || !standable(s, e.x - 1, e.y) || api.at(e.x - 1, e.y)) { e.think = 30; } else { mine(); e.think = pv(P.after, v); } go(e, 'idle', null); e.phase = 4; e.first = true; } return; }
+    }
+    function free(x, y) { return x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y); }
+    function vstep() { let d = e.vdir; if (!free(e.x, e.y + (d ? 1 : -1))) d ^= 1; e.vdir = d; const y = e.y + (d ? 1 : -1); return free(e.x, y) ? [e.x, y] : null; } // 0x810BADA
+    function hstep() { let d = e.hdir; if (!free(e.x + (d ? 1 : -1), e.y)) d ^= 1; e.hdir = d; const x = e.x + (d ? 1 : -1); return free(x, e.y) ? [x, e.y] : null; } // 0x810BB16
+    function slide(d) { e.ok = false; e.from = [e.x, e.y]; e.dest = d; e.moveN = pv(P.slide, v) * (dazed(e) ? 2 : 1); go(e, 'move', null); }
+    function after() { if (--e.left <= 0) { e.phase = 0xc; go(e, 'idle', null); e.think = 10; return; } go(e, 'idle', null); e.think = 1; } // state 0xC: 10 frames, then state 8
+    function decide() { // decision 0x810B948
+      if (e.phase === 0xc) { e.rounds++; if (dazed(e)) { e.phase = 4; e.first = true; e.think = 1; return; } return go(e, 'mine', null); } // state 8 0x810BA68
+      if (e.phase === 0 || e.first !== false) { e.phase = 4; e.first = false; // state 4, first time: 2–4 bobs, not the last count
+        let n = 2 + Math.floor(api.rng() * 3); if (n === e.lastN) { n--; if (n < 2) n = 4; } e.left = n; e.lastN = n;
+        if (e.rounds >= 2) { e.left = n + 1; e.rounds = 0; const d = hstep(); if (d) return slide(d); e.rounds = 1; e.think = 1; e.left--; return; }
+      } else if (!e.ok) { e.think = 90; if (--e.left <= 0) { e.phase = 0xc; e.think = 10; } return; }
+      const d = vstep(); if (d) return slide(d);
+      e.think = 90; if (--e.left <= 0) { e.phase = 0xc; e.think = 10; }
+    }
+    function mine() { // t3 0x8F (0x80D86BA → 0x80D8484, sprite 0x10/0x41, HP 1): 15 frames, then a panel a step (50 frames) diagonally, bouncing off rows 0 / 2
+      const d = pv(P.damage, v), n = M.step, sx = e.x - 1; let vy = e.y === 2 ? -1 : e.y === 0 ? 1 : (api.rng() < 0.5 ? -1 : 1);
+      e.mines++;
+      const m = api.addEnemy({ kind: 'coil', family: 'MarinaMine', name: '', owner: e.id, sprite: 'bn5marinamine', anim: 'thrown', palette: 0, state: 'idle', stateT: 0, animT: 0, flip: true, z: 0,
+        x: sx, y: e.y, drawX: sx, drawY: e.y, hp: 1, maxHp: 1, stepFn(c) {
+          const t = c.stateT; if (c.hp <= 0) { e.mines--; return false; } // shot: gone (sound 0x124)
+          if (c.caught != null) { if (t - c.caught >= 20) { burst(c); e.mines--; c.hp = 0; return false; } return true; }
+          if (t === 10) c.anim = 'drift';
+          if (t < 15) return true;
+          const k = (t - 15) % n, i = Math.floor((t - 15) / n);
+          if (k === 0) { c.from = [c.x, c.y]; c.to = [c.x - 1, c.y + vy]; if (c.to[0] < 0 || c.to[1] < 0 || c.to[1] > 2) { e.mines--; return false; } }
+          const f = (k + 1) / n; c.drawX = c.from[0] + (c.to[0] - c.from[0]) * f; c.drawY = c.from[1] + (c.to[1] - c.from[1]) * f;
+          if (k + 1 === Math.floor(n / 2)) [c.x, c.y] = c.to;
+          if (k + 1 === n) { [c.x, c.y] = c.to; if (c.y !== 1) vy = -vy; } // off the top or bottom row it turns back
+          if (!standable(s, c.x, c.y)) { e.mines--; return false; }
+          if (p.x === c.x && p.y === c.y && p.invuln <= 0) { api.hitPlayerCells([[c.x, c.y]], d, { element: 'aqua' }); c.caught = t; c.anim = 'caught'; c.animT = 0; } // sound 0x124, animation 1, 20 frames
+          void i; return true; } });
+      void m;
+    }
+    function burst(c) { // 0x80C5EE6: t3 0xB record 7–10 (sprite 0x10/0x41 animation 2), forward at 4 / 4 / 5.5 / 7 px a frame, up to 8 panels
+      const d = pv(P.damage, v), sp = M.shot[Math.min(3, Math.max(0, M.type[v] - 7))] / 40, y = c.y; let fx0 = c.x; const hit = new Set(); let n = 0;
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { fx0 -= sp; const x = Math.round(fx0); if (x < 0 || n > 8) return false;
+        h.draw = { key: 'bn5marinamine', seq: 'shot', x: fx0, y, z: 8, flip: true };
+        if (!hit.has(x)) { hit.add(x); n++; if (p.x === x && p.y === y) api.hitPlayerCells([[x, y]], d, { element: 'aqua' }); }
+        return true; } });
+    }
+  },
   // Whirly (AI 21, attack list 0x810B4D8): drifts about its area, a step up or down then a step sideways. Every 240–160 frames it
   // sinks, appears as a whirlpool at the front of its area in the top or bottom row and spins into MegaMan's area: along the row
   // to his column, across the column, then back toward its side, hitting what it touches; then it warps home.

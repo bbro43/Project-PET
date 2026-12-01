@@ -1608,3 +1608,17 @@ test('BN5 viruses: Whirly spins out of its area along a row and across MegaMan\'
   for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'whirl' && e.x <= 2) out = true; }
   assert.ok(out); assert.equal(hp0 - s.player.hp, 20);
 });
+
+test('BN5 viruses: Marina bobs, then lets go a mine that zigzags across to MegaMan', () => {
+  const s = createBattle({ seed: 11, enemies: formation('Marina', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const hp0 = s.player.hp; let mine = false;
+  for (let i = 0; i < 1500 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); const m = s.enemies.find(o => o.family === 'MarinaMine' && o.hp > 0); if (m) { mine = true; s.player.x = Math.max(0, m.x - 1); s.player.y = m.y; } }
+  assert.ok(mine); assert.equal(hp0 - s.player.hp, 30);
+});
+
+test('BN5 viruses: Flashy warps 9 times, then flashes round MegaMan and paralyses him', () => {
+  const s = createBattle({ seed: 12, enemies: formation('Flashy', 2, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 1; s.player.y = 1; const hp0 = s.player.hp; let moves = 0;
+  for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'move' && e.stateT === 1) moves++; if (e.state === 'flash' && e.stateT === 8) s.player.y = 0; }
+  assert.equal(moves, 9); assert.equal(hp0 - s.player.hp, 90); assert.equal(s.player.state, 'paralyzed');
+});

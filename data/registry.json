@@ -21844,6 +21844,10 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "flash": {
+     "seq": 1,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -22391,6 +22395,68 @@
    },
    "sequences": {
     "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5marinamine": {
+   "label": "BN5 Marina's mine (t3 0x8F, 0x80D8484: sprite 0x10/0x41; animation 3 thrown, 0 drifting, 1 caught)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36A128",
+     "compression": "none",
+     "bytes": 3308,
+     "sha256": "9a1ca518e21dce10586a92b9e0c51b786fd8965b77b9bc9f03143a84860d6b4c",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36A128",
+     "compression": "none",
+     "bytes": 3308,
+     "sha256": "9a1ca518e21dce10586a92b9e0c51b786fd8965b77b9bc9f03143a84860d6b4c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "drift": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "caught": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "thrown": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "shot": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5flash": {
+   "label": "BN5 Flashy's flash (t3 0x6F, 0x80D3A68: sprite 0x10/0x3E)",
+   "sources": {
+    "bn5tp": {
+     "offset": "3673D4",
+     "compression": "none",
+     "bytes": 2736,
+     "sha256": "0f005517c17cd61c9ae30ffd2de47fe41a526c13cfd628570cbaa5842ddbd4e1",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "3673D4",
+     "compression": "none",
+     "bytes": 2736,
+     "sha256": "0f005517c17cd61c9ae30ffd2de47fe41a526c13cfd628570cbaa5842ddbd4e1",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "flash": {
      "seq": 0,
      "confidence": "rom-verified"
     }

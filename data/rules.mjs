@@ -2122,6 +2122,21 @@ export const AI = {
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   // ---- BN5 virus families (src/battle/viruses5.mjs) ----
+  Flashy: { // AI 23, attack list 0x810BF64 (sprite 4/23: 0 idle, 1 flashing; elec)
+    decision: v('state 0 (0x810BFAC): 70 frames, 9 moves. State 4 (0x810C018): a move left → the generic move (effects 0x14 / 0x15, 3 frames each) to a random panel of its area (0x8012A29), then the next wait of its list (doubled while Blind / Confused; flag 0x4000: 60 frames); none left and no other Flashy attacking (0x8104A34 ids 0x85–0x8A) → attack 9 and state 0', 'rom-verified', 'decision 0x810BF8C'),
+    waits: v([[50, 30, 20, 15, 8, 4, 2, 2, 2], [40, 25, 12, 8, 4, 2, 2, 2, 2], [30, 15, 8, 4, 2, 2, 2, 2, 2]], 'rom-verified', 'lists 0x810BFFA / 0x810C003 / 0x810C00C by version pair (0x810BFDC)'),
+    damage: v([30, 60, 90, 120, 160, 200], 'rom-verified', 'table 0x810C0C0'),
+    hold: v([60, 60, 30, 30, 30, 30], 'rom-verified', 'table 0x810C0C6'),
+    hold2: v([0, 0, 30, 30, 30, 30], 'rom-verified', 'table 0x810C0CC: 0 → no second flash'),
+    flash: v('attack 9 0x810BC60: to the panel in front of MegaMan (0x810BE64; taken → above / below him, region 5, else 0x810BECA / 0x8012DAC, else its own), effects 0x15 / 0x14 over 3 frames; 30 frames marking region 9 (every other 4 frames, 0x8104A64; counter window 20 at 5 left); animation 1, palette 0, t3 0x6F type 2 on region 10 (0x810BEF0 → 0x80D3BD4: sprite 0x10/0x3E, the hold\'s frames jittering ±15 / ±8 px every 2, status 0x10 paralysis), sound 0xBA; the hold; then if hold2: 30 frames marking region 11, animation 1 and region 12 (the diagonals) for hold2; then home (0x810BDE8: 20 frames, 60 while Blind / Confused)', 'rom-verified', 'hits once a panel per flash'),
+  },
+  Marina: { // AI 22, attack list 0x810B8BC (sprite 4/22; aqua)
+    decision: v('state 0 (0x810B970): a vertical direction (down from the top row, up from the bottom, else random) and a random horizontal one, 40 frames. State 4 (0x810B9A8): the first time, a count of 2–4 (RNG % 3 + 2, not the last count; 1 → 4); every third round one more and a sideways slide first (0x810BB16); then vertical slides (0x810BADA, turning when blocked; blocked → 90 frames), one per count; at 0 state 0xC (10 frames) and state 8 (0x810BA68): not while Blind / Confused → attack 9', 'rom-verified', 'decision 0x810B948'),
+    slide: v([35, 33, 29, 26, 23, 20], 'rom-verified', 'table 0x810BA50: frames a slide takes (doubled while Blind / Confused)'),
+    damage: v([30, 50, 80, 120, 160, 200], 'rom-verified', 'table 0x810BAC8'),
+    after: v([30, 24, 18, 14, 12, 10], 'rom-verified', 'table 0x810BACE'),
+    mine: v({ step: 50, type: [7, 8, 9, 9, 10, 10], shot: [4, 4, 5.5, 7] }, 'rom-verified', 'attack 9 0x810B828: 10 frames (counter window 20); fewer than 3 mines for the family (0x8104A34 on +0x64, ids 0x7F–0x84) and the panel ahead free of objects → t3 0x8F (0x80D86BA → 0x80D8484: sprite 0x10/0x41, HP 1, sound 0x123) and the wait, else 30 frames. The mine: 15 frames (animation 3, then 0 at 5 left), then a panel diagonally every 50 frames (0x810BAD4), up or down by its row (down from the top, up from the bottom, else RNG & 2), turning back off the top and bottom rows; at a bad panel it ends. On a hit (0xF800000): sound 0x124, animation 1, 20 frames, then t3 0xB record 7–10 by version (0x80D86B4; 0x80C5DCC: sprite 0x10/0x41 animation 2, forward at 0x40000 / 0x58000 / 0x70000 px a frame, 8 panels). Shot: gone'),
+  },
   Whirly: { // AI 21, attack list 0x810B4D8 (sprite 4/21: 0 idle, 1 sinking, 2 rising; whirlpool form sprite 0x10/0x08)
     decision: v('entry 1 (0x810B500): a random vertical and horizontal direction; hook 0x810B5AC counts frames (+0x20). State 0 (0x810B550): the count at the version\'s interval → attack 9 (0x810B6AA; its chip 0x810B6F0 not modelled); else a one-panel slide (0x810B652), vertical after a horizontal one and back (0x810B5CE / 0x810B610: 10 in 16 the other way, and the other way when blocked; table 0x810B698)', 'rom-verified', 'decision 0x810B534'),
     every: v([240, 220, 200, 180, 160, 160], 'rom-verified', 'table 0x810B5A0'),
