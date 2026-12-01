@@ -1986,6 +1986,51 @@ const NAVI_SCRIPTS = {
       return out !== null && j >= out + 0x1E && !sp.fx.some(f => f.bomb);
     };
   },
+  NapalmMan(s, sp, A) { // BN5 t1 0xE (0x80BB10C): on MegaMan's panel (animation 3, 0x1E; no floor: 0xA and gone), animation 0x12 for 0x1E,
+    // animation 0x13 and a bomb (t3 0x3A, 0x80CC490, sprite 0x10/0x1B) lobbed 4 columns ahead over 0x2D frames; it hits a body on
+    // that panel, or, on an empty panel, the 8 panels round it (0x405FF10, region 0x10); 0x58 after the throw idle 0x1E, vanish 5
+    const p = s.player; A.sprite = 'napalmman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const ok = standable(s, p.x, p.y), tx = Math.min(6, p.x + 4), T = 0x3C, land = T + 0x2D, end = T + 0x58 + 0x1E + 5;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (!ok) { if (j === 7) A.anim = 'vanish'; if (j === 10) A.visible = false; return j >= 10; }
+      if (j === 0x1E) A.anim = 'level';
+      if (j === T) { A.anim = 'blast'; sp.fx.push({ key: 'bn5napalmbomb', seq: 'yellow', x: A.x, y: A.y, fx: A.x + 0.2, z: 56, t: 0, life: 0x2D, napalm: true }); }
+      for (const f of sp.fx) if (f.napalm) { const k = f.t / 0x2D; f.fx = A.x + 0.2 + (tx - A.x - 0.2) * k; f.z = 56 * (1 - k) + 0.5 * 0x6000 / 0x10000 * f.t * (0x2D - f.t); }
+      if (j === land && tx <= 5 && standable(s, tx, A.y)) {
+        const e = at(s, tx, A.y);
+        if (e) { if (e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x: tx, y: A.y, t: 0 }); }
+        else for (const [dx, dy] of REGIONS[0x10]) { const x = tx + dx, y = A.y + dy; if (x < 0 || x > 5 || y < 0 || y > 2 || !standable(s, x, y)) continue; const f = at(s, x, y); if (f && f.owner !== 'player') hitEnemy(s, f, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x, y, t: 0 }); }
+      }
+      if (j === T + 0x58) A.anim = 'idle';
+      if (j === T + 0x58 + 0x1E) A.anim = 'vanish';
+      if (j === end) A.visible = false;
+      return j >= end;
+    };
+  },
+  MagnetMan(s, sp, A) { // BN5 t1 0xD (0x80BAF2C): c = the first column ahead in MegaMan's row with an enemy body (0x800B6C6); if the
+    // panel as far beyond c as MegaMan is before it is a free floor, two MagnetMen (t3 0x67, 0x80D2CEC, sprite 0x08/0x05 animation
+    // 0x11) close on c from both ends at 8 px a frame and stop beside it; otherwise one rushes the whole row. The body hits on each
+    // new panel (flags 3). They start once the controller is ready (30 frames after each spawn), then 0x14 + 0x1E; on stopping a
+    // 10-frame shake.
+    const p = s.player, y = p.y; let c = null; for (let x = p.x + 1; x <= 5; x++) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.kind !== 'coil') { c = x; break; } }
+    const far = c === null ? null : 2 * c - p.x, pair = far !== null && far <= 5 && standable(s, far, y) && !at(s, far, y);
+    A.sprite = 'magnetman'; A.x = p.x; A.y = y; A.fx = p.x; sp.fx ??= [];
+    const B = pair ? { key: 'magnetman', seq: 'dash', x: far, y, fx: far, flip: true, t: 0, life: 1e6, mag: true } : null;
+    const go = pair ? 60 : 30, end = go + 0x14 + 0x1E;
+    const runner = (u, dir, stopAt) => { if (u.done) return; const x0 = Math.round(u.fx); u.fx += dir * 8 / 40;
+      if (stopAt !== null && (dir > 0 ? u.fx >= stopAt : u.fx <= stopAt)) { u.fx = stopAt; u.done = true; s.effects.push({ kind: 'shake', t: 0, life: 10 }); }
+      const x = Math.round(u.fx); if (x !== x0 || u.first === undefined) { u.first = false; if (x >= 0 && x <= 5) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } }
+      if (stopAt === null && x > 5) { u.done = true; u.gone = true; } };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'dash'; }
+      if (j === 30 && B) sp.fx.push(B);
+      if (j >= go) { runner(A, 1, pair ? c - 0.25 : null); if (A.gone) A.visible = false; if (B) { runner(B, -1, c + 0.25); B.x = Math.round(B.fx); } }
+      A.drawFx = A.fx;
+      if (j >= end && A.done && (!B || B.done)) { A.visible = false; if (B) B.life = 0; return true; }
+      return false;
+    };
+  },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
     const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
     const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;

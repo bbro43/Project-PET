@@ -1502,6 +1502,12 @@ export const BN5_CHIP_BEHAVIOUR = {
   // BN5 Navi chips (family 0x41 → time stop t4 0x10, 0x80E1894: 0x1E, MegaMan leaves, the Navi from table 0x80298C4 [sub],
   // 0x1E after it is done, MegaMan back). SP needs light and DS dark (Chaos Unison here); powers: the game's NetBattle values.
   GyroMan: { kind: 'navichip', navi: 'GyroMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the L + R stop-and-drop mode is not available' },
+  NapalmMn: { kind: 'navichip', navi: 'NapalmMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the burn effect 0x4B is drawn as blasts' },
+  NaplmMnSP: { kind: 'navichip', navi: 'NapalmMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  NaplmMnDS: { kind: 'navichip', navi: 'NapalmMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  MagnetMn: { kind: 'navichip', navi: 'MagnetMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  MagntMnSP: { kind: 'navichip', navi: 'MagnetMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  MagntMnDS: { kind: 'navichip', navi: 'MagnetMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   GyroManSP: { kind: 'navichip', navi: 'GyroMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   GyroManDS: { kind: 'navichip', navi: 'GyroMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Jealousy: { kind: 'jealousy', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'no enemy in the app holds chips' },

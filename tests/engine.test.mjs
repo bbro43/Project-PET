@@ -1317,3 +1317,21 @@ test('Django is skipped entirely (owner, 1 Dec 2026)', async () => {
   assert.ok(ALL_CHIPS.filter(c => /^Django/.test(c.name)).every(c => c.hidden && c.game === 'bn6'));
   assert.equal(CHIP_DATA.DjangoSP, undefined); assert.equal(CHIP_DATA.PileDrvr, undefined);
 });
+
+test('BN5 NapalmMan chip: a bomb 4 columns ahead — on a body it hits it, on an empty panel the 8 round it', () => {
+  const run = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+    s.queue = [{ name: 'NapalmMn', code: 'N' }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+    return s.enemies.map(e => 3000 - e.hp); };
+  assert.deepEqual(run([[5, 1], [4, 0], [5, 2]]), [120, 0, 0]);
+  assert.deepEqual(run([[4, 0], [5, 2], [3, 1]]), [120, 120, 0]);
+});
+
+test('BN5 MagnetMan chip: a pincer on the first enemy in the row, or one rush through the row', () => {
+  const run = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+    s.queue = [{ name: 'MagnetMn', code: 'M' }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+    return s.enemies.map(e => 3000 - e.hp); };
+  assert.deepEqual(run([[3, 1], [4, 0], [4, 2]]), [180, 0, 0]); // pincer on column 3 (far panel 5 free)
+  assert.deepEqual(run([[4, 1], [5, 1], [3, 0]]), [90, 90, 0]); // far panel (7) off the field: one rush through
+});
