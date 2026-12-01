@@ -19648,6 +19648,59 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "kendoman": {
+   "label": "KendoMan (BN4 sprite 8/0xD; palette 3 for SP (0x80C1B98)); his dash aura is t3 2 record 0x2D (his own sprite, animation 8)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3249D0",
+     "compression": "lz77",
+     "bytes": 30372,
+     "sha256": "d2449cf3b4a8e7d65c25bb8b1cc6df25ae00de301540fd953d9443f47a475dbf",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3249D0",
+     "compression": "lz77",
+     "bytes": 30372,
+     "sha256": "d2449cf3b4a8e7d65c25bb8b1cc6df25ae00de301540fd953d9443f47a475dbf",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "slash": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "chargeWind": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "wide": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "aura": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

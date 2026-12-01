@@ -95,11 +95,11 @@ function lookOf(form, bank) {
 }
 const SHADE = { v: undefined, cache: new WeakMap() };
 function shaded(img, sh) { // a saturating add / subtract of (c, c, c) in 5-bit colour, as the GBA routine does it to the palette
-  const key = (sh.sub != null ? 's' : 'a') + (sh.sub ?? sh.add); let m = SHADE.cache.get(img); if (!m) SHADE.cache.set(img, m = new Map());
+  const key = (sh.sub != null ? 's' : 'a') + String(sh.sub ?? sh.add); let m = SHADE.cache.get(img); if (!m) SHADE.cache.set(img, m = new Map());
   if (m.has(key)) return m.get(key);
   const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const cx = c.getContext('2d'); cx.drawImage(img, 0, 0);
-  const d = cx.getImageData(0, 0, c.width, c.height), a = d.data, k = (sh.sub ?? sh.add) * 8;
-  for (let i = 0; i < a.length; i += 4) for (let j = 0; j < 3; j++) a[i + j] = sh.sub != null ? Math.max(0, a[i + j] - k) : Math.min(255, a[i + j] + k);
+  const d = cx.getImageData(0, 0, c.width, c.height), a = d.data, v = sh.sub ?? sh.add, k = (Array.isArray(v) ? v : [v, v, v]).map(n => n * 8); // (r, g, b) 5-bit
+  for (let i = 0; i < a.length; i += 4) for (let j = 0; j < 3; j++) a[i + j] = sh.sub != null ? Math.max(0, a[i + j] - k[j]) : Math.min(255, a[i + j] + k[j]);
   cx.putImageData(d, 0, 0); m.set(key, c); return c;
 }
 function sprite(g, bank, key, anim, t, x, y, fallback, palette = 0, flip = false, vflip = false) {
@@ -107,7 +107,7 @@ function sprite(g, bank, key, anim, t, x, y, fallback, palette = 0, flip = false
   const frames = seqs?.[anim] || seqs?.idle;
   if (frames) {
     let f = frameAt(frames, t);
-    if (SHADE.v && (SHADE.v.sub ?? SHADE.v.add)) f = { ...f, image: shaded(f.image, SHADE.v) };
+    if (SHADE.v && [].concat(SHADE.v.sub ?? SHADE.v.add).some(n => n)) f = { ...f, image: shaded(f.image, SHADE.v) };
     if (vflip) { // OAM vertical flip: the whole sprite mirrored about its origin (sprite_setFlip bit 1)
       g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(flip ? -1 : 1, -1);
       g.drawImage(f.image, -f.originX, -f.originY);
@@ -631,7 +631,7 @@ export function render(g, s, bank) {
     if (h.lit && !(h.t & 4)) for (const [x, y] of h.lit) { g.fillStyle = 'rgba(255,240,80,.6)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
     const d = h.draw; if (!d) continue;
     const [ax, ay] = anchor(d.x, d.y);
-    draw.push({ y: d.y + 0.06, fn: () => sprite(g, bank, d.key, d.seq, d.t ?? h.t, ax + (d.dx || 0), ay - (d.z || 0), () => {}, d.pal || 0, !!d.flip, !!d.vflip) });
+    draw.push({ y: d.y + 0.06, fn: () => { SHADE.v = d.shade; sprite(g, bank, d.key, d.seq, d.t ?? h.t, ax + (d.dx || 0), ay - (d.z || 0), () => {}, d.pal || 0, !!d.flip, !!d.vflip); SHADE.v = undefined; } }); // d.shade: a colour shader (afterimages)
   }
   for (const h of s.hazards) if (h.kind === 'bx' && h.lit && !((s.tick - h.start) & 4)) for (const [x, y] of h.lit) { g.fillStyle = 'rgba(255,240,80,.8)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } // object_highlightPanel
   for (const h of s.hazards) if (h.kind === 'bx' && h.draw && s.tick >= h.start) {

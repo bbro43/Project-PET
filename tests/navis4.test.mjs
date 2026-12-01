@@ -231,3 +231,19 @@ test('BN4 LaserMan: fading moves, laser with cracks, row laser, DarkLaser hole t
   for (const st of ['move', 'beam', 'row', 'dark', 'sky']) assert.ok(seen.has(st), st);
   assert.ok(hurt); assert.ok(hole); assert.ok(healed); assert.ok(cracked); assert.ok(freezes.has('DarkLase') && freezes.has('row')); assert.equal(e.palette, 10);
 });
+
+test('BN4 KendoMan: steps, chip-punishing dash-slash, wide slash, charge, Training strikes', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('KendoMan', 3), seed: 56 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(); let hurt = false, training = false, strikes = 0, lastSt = null;
+  for (let i = 0; i < 30000; i++) {
+    if (i % 300 === 0) { t.player.x = 1 + (i / 300) % 2; t.player.y = (t.player.y + 1) % 3; }
+    if (i % 97 === 0 && t.player.state === 'idle') { t.player.state = 'chip'; t.player.stateT = 0; t.player.chip = { name: 'Cannon', lock: 30 }; } // a chip in use
+    if (t.player.state === 'chip' && t.player.stateT >= 30) { t.player.state = 'idle'; t.player.chip = null; }
+    const hp = t.player.hp; step(t, {}); seen.add(e.state); t.player.invuln = 0; if (t.player.hp < hp) hurt = true;
+    if (t.efreeze?.name === 'Training') training = true;
+    if (e.mem.strike && e.mem.strike !== lastSt) strikes++; lastSt = e.mem.strike;
+  }
+  for (const st of ['step', 'watch', 'dash', 'wide', 'charge', 'training']) assert.ok(seen.has(st), st);
+  assert.ok(hurt); assert.ok(training); assert.ok(strikes >= 15, String(strikes)); assert.equal(e.palette, 3);
+});

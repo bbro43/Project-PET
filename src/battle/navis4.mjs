@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan', 'LaserMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman', SparkMan: 'sparkman', LaserMan: 'laserman' };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan', 'LaserMan', 'KendoMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman', SparkMan: 'sparkman', LaserMan: 'laserman', KendoMan: 'kendoman' };
 // 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA, AquaMan k = 0xB, WoodMan k = 0xC
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0), SparkMan: v => (v === 3 ? 3 : 0), LaserMan: v => (v === 3 ? 10 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0), SparkMan: v => (v === 3 ? 3 : 0), LaserMan: v => (v === 3 ? 10 : 0), KendoMan: v => (v === 3 ? 3 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1827,4 +1827,133 @@ function laserman(e, api) {
   function skyFx(seq, life) { const me = {}; obj(api, e, { step(h) { if (h.t >= life || (seq !== 'sky2' && m.skyFx !== me)) return false; h.draw = { key: 'laserman', seq, t: h.t, x: e.x, y: e.y, z: 24, flip: true, pal: 0 }; return true; } }); return me; }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman, SparkMan: sparkman, LaserMan: laserman };
+// ======================= KendoMan =======================
+// t1 0x2D, AI list 0x80C1BE4: 9 watch and dash-slash, 0xA step, 0xB wide slash, 0xC charge, 0xD "Training" strikes.
+function kendoman(e, api) {
+  const P = NAVI_AI.KendoMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value, vi = Math.min(v, 3);
+  m.a ??= 0; m.b ??= 0;
+  const contact = () => BN4.navis.KendoMan.variants[vi].damage;
+  const flags = () => e.blind > 0 || e.confused > 0; // 0xA000
+  const fxAt = (seq, x, y, z) => obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn4warp', seq, x, y, z }; return h.t < 8; } });
+  const afterimage = n => { const x = e.drawX ?? e.x, y = e.drawY ?? e.y, anim = e.anim, t = e.animT, pal = e.palette; obj(api, e, { step(h) { h.draw = { key: 'kendoman', seq: anim, t, x, y, z: 0, flip: !e.faceBack, pal, shade: { sub: [10, 10, 0] } }; return h.t < n; } }); }; // t4 0x28 (0x80C20D0): shader 0x814A
+  const usingChip = () => p.state === 'chip' && p.chip && !String(p.chip.name).startsWith('#'); // MegaMan's AI flag 0x40: set by the chip code (0x80EECDA), cleared when it ends (0x80EEB96) or he is hit (0x7F)
+  const hold = (dest, after) => { m.home = [e.x, e.y]; m.dest = dest; m.after = after; fxAt('e14', dest[0], dest[1], 16); e.airborne = true; go(e, 'tele', null); }; // 8: effect 0x14 at the target, 3, effect 0x13, the move, 3
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'tele':
+      if (e.stateT === 3) { fxAt('e13', e.x, e.y, 16); [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; e.hidden = false; setAnim(e, 'idle'); }
+      if (e.stateT >= 6) { e.airborne = false; if (m.after) { const a = m.after; m.after = null; return go(e, a, null); } return decide(); }
+      return;
+    case 'step': { // 0xA (0x80C1FF8): 10 frames to the next panel, 4 px a frame across, 2.4 down; an afterimage every 4
+      const t = e.stateT;
+      if (t === 0) { m.from = [e.x, e.y]; e.airborne = true; }
+      const k = Math.min(1, (t + 1) / 10); e.drawX = m.from[0] + (m.dest[0] - m.from[0]) * k; e.drawY = m.from[1] + (m.dest[1] - m.from[1]) * k;
+      if (t % 4 === 3) afterimage(8);
+      if (t === 9) { [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; e.airborne = false; go(e, 'idle', null); e.think = D.afterStep; }
+      return;
+    }
+    case 'watch': { // 9 (0x80C2100)
+      const W = P.dashSlash.value, t = e.stateT;
+      if (t === 0 && rnd(api, 2) === 0) { go(e, 'idle', null); e.think = D.skip; return; }
+      if (!flags() && !(e.immobile > 0) && p.y === e.y && usingChip()) { s.events.push({ type: 'sound', id: 0xBE }); return go(e, 'dash', 'ready'); }
+      if (t >= W.watch) return decide();
+      return;
+    }
+    case 'dash': { // 0x80C21A0: to the panel in front of MegaMan in 6 frames, then the slash
+      const W = P.dashSlash.value, t = e.stateT;
+      if (t === 0) { m.home = [e.x, e.y]; m.from = [e.x, e.y]; m.dest = [p.x + 1, p.y]; e.airborne = true; }
+      if (t < W.dash) { const k = (t + 1) / W.dash; e.drawX = m.from[0] + (m.dest[0] - m.from[0]) * k; e.drawY = m.from[1] + (m.dest[1] - m.from[1]) * k; if (t % 2 === 1) afterimage(6);
+        const cx = Math.round(e.drawX), cy = Math.round(e.drawY); if (!(cx >= 0 && cx <= 5 && standable(s, cx, cy) && !fieldObject(api, cx, cy))) return goHome(); return; } // 0x80C1DC8
+      if (t === W.dash) { [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'slash'); counter(e, W.counter); api.hitPlayerCells([[e.x - 1, e.y]].filter(([x]) => x >= 0), pv(W.damage, v)); }
+      if (t >= W.dash + W.slash) { setAnim(e, 'idle'); return goHome(); }
+      return;
+    }
+    case 'home': // 0x80C22AE → 8 from 4
+      if (e.stateT === 0) fxAt('e14', m.home[0], m.home[1], 16);
+      if (e.stateT === 3) { fxAt('e13', e.x, e.y, 16); [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'idle'); }
+      if (e.stateT >= 6) { e.airborne = false; return decide(); }
+      return;
+    case 'wide': { // 0xB (0x80C22DE): 4 px back, 8 frames, then a WideSword hit on the column ahead
+      const B = P.wideSlash.value, t = e.stateT;
+      if (t === 0) e.drawX = e.x + 4 / PANEL;
+      if (t === B.wind) { e.drawX = e.x; setAnim(e, 'wide'); const fx = e.x - 1; api.hitPlayerCells([[fx, e.y - 1], [fx, e.y], [fx, e.y + 1]].filter(([x, y]) => x >= 0 && y >= 0 && y <= 2), pv(B.damage, v));
+        obj(api, e, { step(h) { h.draw = { key: 'bn4slash', seq: 'wide', t: h.t, x: fx, y: e.y, z: 0, flip: true }; return h.t < 15; } }); }
+      if (t >= B.wind + B.anim) { setAnim(e, 'idle'); go(e, 'idle', null); e.think = B.after; }
+      return;
+    }
+    case 'charge': { // 0xC (0x80C23AA): animation 5, then 8 px a frame along his row with contact hits, until a panel he can't cross; then home
+      const C = P.charge.value, t = e.stateT;
+      if (t === 0) { if (e.immobile > 0) { go(e, 'idle', null); e.think = 20; return; } if (flags()) { m.sub = 4; return decide(); } setAnim(e, 'chargeWind'); }
+      if (t === C.wind) { setAnim(e, 'charge'); counter(e, C.counter); m.home = [e.x, e.y]; m.fx = e.x; m.cell = null; e.airborne = true; m.aura = true; const me = m; obj(api, e, { step(h) { if (!me.aura) return false; h.draw = { key: 'kendoman', seq: 'aura', t: h.t, x: e.drawX ?? e.x, y: e.y, z: 0, flip: true, pal: e.palette }; return true; } }); }
+      if (t > C.wind) {
+        if ((t - C.wind) % 8 === 0) afterimage(12);
+        m.fx -= C.speed / PANEL; e.drawX = m.fx;
+        const cx = Math.round(m.fx);
+        if (!(cx >= 0 && standable(s, cx, e.y) && !fieldObject(api, cx, e.y))) { m.aura = false; return goHome(); }
+        const key = cx + '|' + p.x + ',' + p.y; if (key !== m.cell) { m.cell = key; if (p.x === cx && p.y === e.y && p.state !== 'vanish' && !(p.invuln > 0)) api.hitPlayerCells([[cx, e.y]], contact()); }
+      }
+      return;
+    }
+    case 'training': { // 0xD (0x80C24B4)
+      const T = P.training.value, t = e.stateT;
+      if (t === T.wait) { // 0x80C250E: no flinch (0x20000), t4 0x61 "Training"
+        e.superArmor = true;
+        const len = T.fade + T.name + T.copies + T.fadeOut;
+        s.effects.push({ kind: 'dim', t: 0, life: len });
+        const cx = e.x, cy = e.y;
+        let j = -T.fade - T.name; // t4 0x62 runs through the time stop and past it (0x80E8F00 doesn't check it)
+        const copies = [-1, 1].map(dy => { const h = { kind: 'fn', owner: e.id, t: 0, step: () => { if (dy < 0 && !s.efreeze) move(); return !h.done; } }; s.hazards.push(h); return [h, dy]; });
+        const move = () => { j++; for (const [h, dy] of copies) { if (j < 0) continue; if (j >= T.copies + T.linger) { if (!h.done) fxAt('e13', h.draw?.x ?? cx, h.draw?.y ?? cy, 16); h.done = true; h.draw = null; continue; } const f = Math.min(1, j / T.copies); h.draw = { key: 'kendoman', seq: 'idle', t: j, x: cx - f, y: cy + dy * f, z: 0, flip: true, pal: e.palette, shade: { sub: [10, 10, 10] } }; } };
+        s.efreeze = { t: 0, len, name: 'Training', nameAt: T.fade, tick: () => { move();
+        } };
+      }
+      if (t === T.wait + 1) { fxAt('e13', e.x, e.y, 16); e.hidden = true; e.airborne = true; m.n = T.strikes[vi]; m.k = 0; m.strike = null; }
+      if (t > T.wait + 1) { // a strike every 25 frames (the 0x80C25BC counter at +0x64 never moves past 0, so its other branch never runs)
+        if (m.n > 0 && m.k % T.every === 0) { m.n--; startStrike(); }
+        m.k++; stepStrike();
+        if (m.n === 0 && !m.strike) { if (!m.endT) m.endT = 0; if (++m.endT >= T.end) { m.endT = 0; e.superArmor = false; e.hidden = false; e.airborne = false; return goHomeTo([4, 1]); } }
+      }
+      return;
+    }
+  }
+  function decide() { // 0x80C1C8C (+0x80 A, +0x81 B)
+    if (m.sub === 4) { m.sub = 0; return step(); }
+    if (m.b >= D.trainingAfter && free5_2()) { m.b = 0; return hold([4, 1], 'training'); }
+    if (m.a >= 2) {
+      if (p.x === e.x - 1 && Math.abs(p.y - e.y) <= 1) { m.b++; m.a = 0; return go(e, 'wide', null); } // 0x80B5770: region 4 on the panel ahead
+      if (p.y === e.y) { m.b++; m.a = 0; return go(e, 'charge', null); }
+    }
+    m.a++; m.sub = 4; return go(e, 'watch', null);
+  }
+  function free5_2() { return (free(api, 4, 1) || (e.x === 4 && e.y === 1)) && api.side(4, 1) === 'e'; } // 0x80C1DEA(5, 2): 0x30, not 0xF880080
+  function step() { // 0x80C1D28: one panel; immobilised → 60
+    if (e.immobile > 0) { go(e, 'idle', null); e.think = 60; return; }
+    const ok = ([dx, dy]) => { const x = e.x - dx, y = e.y + dy; return x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && free(api, x, y) ? [x, y] : null; }; // x × his direction (−1)
+    const tryList = l => pick(l.map(ok).filter(Boolean), api);
+    let dest = flags() ? tryList(D.dazedSteps) : (tryList(D.steps) || tryList([[1, 0]]) || tryList([[-1, 0]]));
+    if (!dest) { go(e, 'idle', null); e.think = 60; return; }
+    m.dest = dest; go(e, 'step', null);
+  }
+  function goHome() { e.airborne = true; go(e, 'home', null); }
+  function goHomeTo(h) { m.home = h; goHome(); }
+  function strikeSpot() { // 0x80C1DF6: next to MegaMan — behind him (facing him), else behind-diagonal, else in front (flipped)
+    if (flags()) { const r = pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api); return r ? { x: r[0], y: r[1], face: 0 } : null; }
+    const ok = ([dx, dy]) => { const x = p.x - dx, y = p.y + dy; return x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && !api.at(x, y) && !(x === p.x && y === p.y) ? [x, y] : null; };
+    for (const [list, face] of [[[[1, 0]], 0], [[[1, -1], [1, 1]], 0], [[[-1, -1], [-1, 0], [-1, 1]], 1]]) { const c = pick(list.map(ok).filter(Boolean), api); if (c) return { x: c[0], y: c[1], face }; }
+    return null;
+  }
+  function startStrike() { // 0x80C268C state 1
+    const T = P.training.value, sp = strikeSpot(); if (!sp) { m.strike = null; return; }
+    m.strike = { ...sp, t: 0 }; [e.x, e.y] = [sp.x, sp.y]; e.drawX = e.x; e.drawY = e.y; e.hidden = false; e.airborne = false; e.faceBack = sp.face === 0; setAnim(e, 'ready');
+  }
+  function stepStrike() {
+    const T = P.training.value, st = m.strike; if (!st) return;
+    const tx = st.x + (st.face === 0 ? 1 : -1), ty = st.y;
+    if (st.t < T.warn) { if (!(st.t & 4) && tx >= 0 && tx <= 5) obj(api, e, { lit: [[tx, ty]], step(h) { h.n = (h.n || 0) + 1; return h.n < 2; } }); } // 0x8009DA0 while timer bit 2 is clear
+    if (st.t === T.warn) { setAnim(e, 'slash'); if (tx >= 0 && tx <= 5) api.hitPlayerCells([[tx, ty]], pv(T.damage, v)); }
+    if (st.t === T.warn + T.after) { fxAt('e13', e.x, e.y, 16); e.hidden = true; e.airborne = true; e.faceBack = false; m.strike = null; return; }
+    st.t++;
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman, SparkMan: sparkman, LaserMan: laserman, KendoMan: kendoman };
