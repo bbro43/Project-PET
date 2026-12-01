@@ -1699,3 +1699,17 @@ test('BN4 viruses: Spikey warps about, then into MegaMan\'s row and breathes a f
   for (let i = 0; i < 1500 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'move' && e.stateT === 1 && !e.breath) moves++; }
   assert.ok(moves >= 4); assert.equal(e.y, 1); assert.equal(hp0 - s.player.hp, 30);
 });
+
+test('BN4 viruses: Shrimpy bobs and blows a bubble that bounces into MegaMan', () => {
+  const s = createBattle({ seed: 24, enemies: formation('Shrimpy', 1, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 1; const hp0 = s.player.hp;
+  for (let i = 0; i < 1500 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.bubble) s.player.y = e.y; }
+  assert.equal(hp0 - s.player.hp, 60);
+});
+
+test('BN4 viruses: Boomer throws its boomerang round MegaMan\'s area from an edge row', () => {
+  const s = createBattle({ seed: 25, enemies: formation('Boomer', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 0; s.player.y = 1; const hp0 = s.player.hp; let thrown = false;
+  for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'throw') thrown = true; }
+  assert.ok(thrown); assert.ok(e.y !== 1 || thrown); assert.equal(hp0 - s.player.hp, 15);
+});

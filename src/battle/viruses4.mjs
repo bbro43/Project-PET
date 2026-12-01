@@ -6,9 +6,9 @@ import BN4 from '../../data/bn4-viruses.mjs';
 import { AI } from '../../data/rules.mjs';
 import { standable, crackPanel, setPanel } from './panels.mjs';
 
-export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey'];
+export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey', 'Shrimpy', 'Boomer'];
 export const BN4_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN4.families).map(f => [f, 'bn4' + f.toLowerCase()]));
-const PAL = { VolGear: v => v, Gaia: v => v, Spikey: v => v }; // sprite_setPalette in each family's set-up
+const PAL = { VolGear: v => v, Gaia: v => v, Spikey: v => v, Shrimpy: v => v, Boomer: v => v }; // sprite_setPalette in each family's set-up
 export const bn4Palette = (family, v) => (PAL[family] ? PAL[family](v) : v);
 
 const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; };
@@ -19,9 +19,93 @@ const pick = (api, l) => l.length ? l[Math.floor(api.rng() * l.length)] : null;
 // BN4 warp effects t4 0 types 0x13–0x16 (sprite 0x14/0x0D animations 0–3), 4 frames
 const warp = (api, e, seq, x, y, z = 8) => (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn4warp', seq, x, y, z }; return h.t < 4; } });
 const lit = (api, e, cells) => (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = cells; return h.t < 1; } });
+// a splash after a hit (t3 0x3 record 0x0405FF01 for 22 frames on each panel of the list, along its direction)
+const splash = (api, e, list, x, y, d, opts) => { const p = api.s.player;
+  for (const [cx, cy] of list.map(([dx, dy]) => [x - dx, y + dy]).filter(([cx, cy]) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2)) { let hit = false;
+    (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(g) { if (!hit && p.x === cx && p.y === cy && p.invuln <= 0) { hit = true; api.hitPlayerCells([[cx, cy]], d, opts); } return g.t < 22; } }); } };
 const attacking = (s, e, fam) => s.enemies.some(o => o !== e && o.hp > 0 && o.family === fam && o.attacking);
 
 export const BN4_VIRUS_BEHAVIOUR = {
+  // Boomer (t1 0x18, 0x80BA7F4): guarded; slides up and down its column and, at the top or bottom row, throws its boomerang: it
+  // flies down the row to MegaMan's back column, across to the other edge row and back along it, hitting each panel it enters.
+  // When only Boomers are left, the EX and higher versions chase MegaMan's row faster and throw straight down it.
+  Boomer(e, api) {
+    const P = AI.Boomer, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.dir = 0; e.guard = true; e.think = 1; }
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT, n = e.moveN, f = Math.min(1, t / n); e.drawY = e.from + (e.dest - e.from) * f;
+        if (t === Math.ceil(n / 2)) e.y = e.dest;
+        if (t >= n) { e.y = e.dest; e.drawY = e.y; go(e, 'idle', null); // 0x80BABD8: then at an edge row (normal mode, not Blind / Confused) it throws
+          if (!dazed(e) && !chase() && e.y !== 1) return throwIt(); e.think = 1; } return; }
+      case 'throw': return throwing();
+    }
+    function chase() { return v > 0 && s.enemies.filter(o => o.hp > 0 && o.kind !== 'coil').every(o => o.family === 'Boomer'); } // 0x80BA984 mode 4
+    function decide() {
+      if (dazed(e)) { e.think = 1; return; }
+      if (chase()) { if (p.y === e.y) return throwIt(); e.dir = e.y > p.y ? 1 : 0; } // 0x80BA9C2
+      const y = e.y + (e.dir ? -1 : 1); // 0x80BA9FC: guard on; a slide by +7, else (blocked, after 120) turn round in the middle row or throw
+      if (!(y >= 0 && y <= 2 && api.side(e.x, y) === 'e' && standable(s, e.x, y) && !api.at(e.x, y))) { if (e.y === 1) e.dir ^= 1; else return throwIt(); e.think = 16; return; }
+      e.from = e.y; e.dest = y; e.moveN = P.slide.value[v + (chase() ? 6 : 0)]; go(e, 'move', null);
+    }
+    function throwIt() { e.dir ^= 1; go(e, 'throw', null); } // 0x80BAA78: animation 1, 19 frames, +7 flipped
+    function throwing() { // attack 9 0x80BAC48
+      const t = e.stateT - 1, c = chase();
+      if (t === 0) setAnim(e, 'throw');
+      if (t === 19) { e.guard = false; e.counterT = 16; e.rang = boomerang(c); e.back = P.back.value[v + (c ? 6 : 0)]; }
+      if (t === 21) setAnim(e, 'wait');
+      if (t <= 19 || (e.rang !== 'done' && t < 19 + e.back)) return;
+      if (!e.caught) { e.caught = t; setAnim(e, 'catch'); }
+      if (t === e.caught + 2) e.guard = true;
+      if (t >= e.caught + 9) { e.caught = 0; setAnim(e, 'idle'); go(e, 'idle', null); e.think = Math.max(1, pv(P.after, v)); }
+    }
+    function boomerang(straight) { // t3 0x32 (0x80D3430 → 0x80D3234, sprite 0x10/0x14) from the panel ahead 16 px up, records 0x80D31EC, sound 0xAB
+      const d = pv(P.damage, v), vx = P.speed.value[v] / 40, vy = (e.y === 2 ? -1 : 1) * P.across.value[v] / 24; let fx0 = e.x - 1, fy = e.y, ph = 0, last = null;
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
+        if (ph === 0) { fx0 -= vx; if (!straight && fx0 <= 0) { fx0 = 0; ph = 1; } }
+        else if (ph === 1) { fy += vy; if (fy <= 0 || fy >= 2) { fy = Math.max(0, Math.min(2, fy)); ph = 2; } }
+        else fx0 += vx;
+        const x = Math.round(fx0), y = Math.round(fy); if (x < 0 || x > 5) { e.rang = 'done'; return false; }
+        h.draw = { key: 'bn4boomerang', seq: 'spin', x: fx0, y: fy, z: 16, pal: v, flip: ph < 2 };
+        const k = x + ',' + y; if (k !== last) { last = k; if (p.x === x && p.y === y) api.hitPlayerCells([[x, y]], d); } // each new panel
+        return true; } });
+      return 'out';
+    }
+  },
+  // Shrimpy (t1 0x16, 0x80BA0AC; aqua): bobs up and down its column; the longer since its last shot the likelier (by version)
+  // it blows a bubble that bounces down the row; a bubble that hits splashes like Spikey's fire (one bubble out at a time).
+  Shrimpy(e, api) {
+    const P = AI.Shrimpy, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.count = 0; e.dir = 0; e.think = 1; }
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT, n = e.moveN, f = Math.min(1, t / n); e.drawY = e.from + (e.dest - e.from) * f; // state 8 0x80BA2B8
+        if (t === Math.ceil(n / 2)) e.y = e.dest;
+        if (t >= n) { e.y = e.dest; e.drawY = e.y; go(e, 'idle', null); e.think = 1; } return; }
+      case 'shoot': { const t = e.stateT - 1; // attack 9 0x80BA390: animation 1, the bubble from the panel ahead, counter window 10; 12 frames
+        if (t === 0) { setAnim(e, 'shoot'); e.counterT = 10; bubble(); }
+        if (t >= 12) { go(e, 'idle', null); e.think = 1; } return; }
+    }
+    function decide() { // decision 0x80BA1B4: no bubble out and RNG & 7 below its table's value for the count → shoot, else a move
+      if (!e.bubble && Math.floor(api.rng() * 8) < P.odds.value[v * 9 + Math.min(8, e.count)]) { e.count = 0; return go(e, 'shoot', null); }
+      const dy = e.dir ? -1 : 1, y = e.y + dy; // 0x80BA21E: up or down by +7, turning (16 frames) when blocked
+      if (!(y >= 0 && y <= 2 && api.side(e.x, y) === 'e' && standable(s, e.x, y) && !api.at(e.x, y))) { e.dir ^= 1; e.think = 16; return; }
+      if (!dazed(e) || (api.rng() < 0.5 && !e.bubble)) e.count++;
+      e.from = e.y; e.dest = y; e.moveN = pv(P.slide, v); go(e, 'move', null);
+    }
+    function bubble() { // t3 0x2F (0x80D2D58 → 0x80D2B28, sprite 0x10/0x0B), sound 0xC9: animation 0, then bounces down the row
+      const d = pv(P.damage, v), sp = P.speed.value[v] / 40, per = pv(P.bounce, v), g = P.gravity.value[v], y = e.y; let fx0 = e.x - 1, z = 0, vz = 3.5, k = -1;
+      const b = e.bubble = {};
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
+        if (k < 0) { h.draw = { key: 'bn4bubble', seq: 'bubble', x: fx0, y, z: 0, flip: true }; if (h.t >= 12) k = 0; return true; }
+        fx0 -= sp; z += vz; vz -= g; k++;
+        if (k >= per) { k = 0; z = 0; vz = 3.5; const x = Math.round(fx0); if (x < 0 || x > 5 || !standable(s, x, y)) { e.bubble = null; return false; } } // sound 0xCA
+        const x = Math.round(fx0); if (x < 0) { e.bubble = null; return false; }
+        h.draw = { key: 'bn4bubble', seq: 'bounce', x: fx0, y, z: Math.max(0, z), flip: true };
+        if (p.x === x && p.y === y && p.invuln <= 0) { api.hitPlayerCells([[x, y]], d, { element: 'aqua' }); splash(api, e, P.splash.value[v >> 1], x, y, d, { element: 'aqua' }); e.bubble = null; return false; } // sound 0x9F, effect 0x25
+        void b; return true; } });
+    }
+  },
   // Spikey (t1 0x17, 0x80BA404; fire): warps about its area 4–7 times, then warps to a panel of its area in MegaMan's row and
   // breathes a fireball down the row; a fireball that hits splashes onto more panels (behind him, the diagonals behind, or
   // above and below, by version).

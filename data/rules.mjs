@@ -2122,6 +2122,27 @@ export const AI = {
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   // ---- BN4 virus families (src/battle/viruses4.mjs; Red Sun ROM, t1 objects) ----
+  Boomer: { // t1 0x18 0x80BA7F4 (sprite 4/7, palette = version)
+    decision: v('decision 0x80BA984: versions above the first with only Boomers left (0x80B6568 ids 0x25–0x2A against the enemy count) → mode 4 (0x80BA9C2): in MegaMan\'s row throw, else slide toward it with the faster table; otherwise 0x80BA9FC: guard flag 1 on and a slide by +7 (blocked: after 120 frames turn round in the middle row, else throw); after a slide in the top or bottom row (not Blind / Confused, not mode 4) it throws (0x80BAA78: animation 1, 19 frames, +7 flipped)', 'rom-verified', 'state list 0x80BA8B4; its chip check (0x80BAAB8) is not modelled'),
+    slide: v([60, 48, 40, 34, 30, 24, 24, 24, 17, 13, 11, 9], 'rom-verified', 'table 0x80BABCC (mode 4 the second six; speeds 0x80BAB98)'),
+    damage: v([15, 30, 60, 100, 150, 200], 'rom-verified', 'table 0x80BACD0 (with 30 in the high half)'),
+    back: v([120, 100, 90, 80, 70, 60, 60, 54, 48, 42, 36, 30], 'rom-verified', 'table 0x80BACDC: the longest it waits for the boomerang'),
+    after: v([20, 10, 0, 0, 0, 0], 'rom-verified', 'table 0x80BAD68 (0: straight on)'),
+    speed: v([4, 4.5, 5, 6, 7, 8], 'rom-verified', 'records 0x80D31EC +4 (px a frame along)'),
+    across: v([2.4, 2.7, 3, 3.6, 4.2, 4.8], 'rom-verified', 'records 0x80D31EC +8 (px a frame across)'),
+    boomerang: v('attack 9 0x80BAC48: guard off, t3 0x32 from the panel ahead 16 px up (0x80D3430 → 0x80D3234: sprite 0x10/0x14, palette = version, sound 0xAB): along the row to MegaMan\'s back column (0x80D340C), across toward the other edge row (up from the bottom, else down) to 4 / 52 px, then back along that row until off the field; mode 4: straight on; it hits on each new panel (region 1 re-armed when its panel changes); counter window 16; animation 2 until it is gone or the back wait runs out; animation 3, guard on after 2', 'rom-verified', ''),
+  },
+  Shrimpy: { // t1 0x16 0x80BA0AC (sprite 4/6, palette = version; aqua)
+    decision: v('decision 0x80BA1B4: no bubble out (+0x60) and RNG & 7 below the odds for its version and count → attack 9 and the count to 0 (0x80BA294); else 0x80BA21E: a slide up or down (+7; blocked → the other way and 16 frames), the count + 1 (Blind / Confused: RNG & 1 with no bubble out)', 'rom-verified', 'state list 0x80BA158'),
+    odds: v([0, 0, 0, 2, 4, 6, 7, 8, 8, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 1, 2, 3, 4, 5, 6, 7, 8], 'rom-verified', 'table 0x80BA1E8 (9 a version, by count)'),
+    slide: v([30, 24, 20, 17, 15, 15], 'rom-verified', 'table 0x80BA344: frames a slide takes (speeds 0x80BA328)'),
+    damage: v([30, 60, 90, 120, 150, 200], 'rom-verified', 'table 0x80BA3E8 (with 30 in the high half)'),
+    speed: v([2, 2.5, 3.33, 4, 5, 5], 'rom-verified', 'table 0x80D2BFC (0x20000 … 0x50000 px a frame)'),
+    bounce: v([20, 16, 12, 10, 8, 8], 'rom-verified', 'table 0x80D2C18: frames a bounce'),
+    gravity: v([0.375, 0.469, 0.625, 0.75, 0.938, 0.938], 'rom-verified', 'table 0x80D2D3C (0x6000 … 0xF000), from 3.5 px a frame up each bounce'),
+    splash: v([[[1, 0]], [[1, 1], [1, -1]], [[0, 1], [0, -1]]], 'rom-verified', 'lists 0x80D2CB8 / 0x80D2CBB / 0x80D2CC0 by version / 2 (0x80D2D78)'),
+    shot: v('attack 9 0x80BA390: animation 1, the bubble t3 0x2F from the panel ahead (0x80D2D58 → 0x80D2B28: sprite 0x10/0x0B, sound 0xC9; animation 0 to its end, then bouncing (animation 1) at its speed; at each bounce\'s end a panel without flag 0x10 pops it (0x80D2DC4), sound 0xCA; hitting a character: sound 0x9F, animation 2, effect 0x25 and the splash), counter window 10; 12 frames', 'rom-verified', ''),
+  },
   Spikey: { // t1 0x17 0x80BA404 (sprite 4/5, palette = version; fire)
     decision: v('set-up: a limit of 4–7 (0x80BA5BC: RNG & 3 + 4). Decision 0x80BA500: moves below the limit → 0x80BA516: the warp (state 8 0x80BA638: effect 0x14 at the target, 3 frames, 0x13 where it was, animation 2, 3 frames, then a wait from one of three lists by RNG % 3) to a free panel of its area (0x80B552A; flag 0x4000: none), the count + 1 (Blind / Confused: RNG & 1); at the limit → 0x80BA562: a free panel of its area in MegaMan\'s row (0x80BA5D4; Blind / Confused: any, 0x80B56A4); in his row → attack 9, else a move', 'rom-verified', 'state list 0x80BA4A4'),
     waits: v([[60, 50, 45, 40, 30, 22], [50, 40, 30, 25, 24, 16], [30, 30, 20, 16, 12, 10]], 'rom-verified', 'lists 0x80BA728 / 0x80BA72E / 0x80BA734 (0x80BA71C)'),

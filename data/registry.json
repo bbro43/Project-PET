@@ -22862,6 +22862,130 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4shrimpy": {
+   "label": "BN4 Shrimpy (sprite 4/6; t1 0x16 0x80BA0AC)",
+   "sources": {
+    "bn4rs": {
+     "offset": "292A40",
+     "compression": "lz77",
+     "bytes": 4908,
+     "sha256": "58f6bbae49622e3fd6c86fad1dc162e5bd941eb2b0163c2dd9c1aa587c8784f5",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "292A40",
+     "compression": "lz77",
+     "bytes": 4908,
+     "sha256": "58f6bbae49622e3fd6c86fad1dc162e5bd941eb2b0163c2dd9c1aa587c8784f5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "shoot": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4bubble": {
+   "label": "BN4 Shrimpy's bubble (t3 0x2F, 0x80D2B28: sprite 0x10/0x0B)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3A9320",
+     "compression": "none",
+     "bytes": 3480,
+     "sha256": "427d80d95fd7b8b1ca7c7bfc80efa54f046936ff9b2ad62d65eaa84bb0fffc4b",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3A9320",
+     "compression": "none",
+     "bytes": 3480,
+     "sha256": "427d80d95fd7b8b1ca7c7bfc80efa54f046936ff9b2ad62d65eaa84bb0fffc4b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "bubble": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "bounce": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "pop": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4boomer": {
+   "label": "BN4 Boomer (sprite 4/7; t1 0x18 0x80BA7F4)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2932B0",
+     "compression": "none",
+     "bytes": 5108,
+     "sha256": "cfe2585127915400af222b77df2ac74d34179bc6aa888b645c0a91fc7657964b",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2932B0",
+     "compression": "none",
+     "bytes": 5108,
+     "sha256": "cfe2585127915400af222b77df2ac74d34179bc6aa888b645c0a91fc7657964b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "wait": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "catch": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4boomerang": {
+   "label": "BN4 Boomer's boomerang (t3 0x32, 0x80D3234: sprite 0x10/0x14)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3AF854",
+     "compression": "none",
+     "bytes": 3680,
+     "sha256": "b47ba7d40aedd50fa219a7decb08b91f134cbbd7d3732041e0d308c07eadb75b",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3AF854",
+     "compression": "none",
+     "bytes": 3680,
+     "sha256": "b47ba7d40aedd50fa219a7decb08b91f134cbbd7d3732041e0d308c07eadb75b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
