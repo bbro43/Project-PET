@@ -486,9 +486,10 @@ export function hitPlayer(s, damage, opts = {}) {
     return;
   }
   p.paralyzed = 0; p.frozen = false;
-  if (s.navi?.superArmor) { p.invuln = val('invincibleTicks'); s.events.push({ type: 'playerHit', damage }); return; } // SuperArmor: no flinch
-  p.state = 'flinch'; p.stateT = 0; setAnim(p, 'flinch');
-  p.invuln = val('invincibleTicks'); p.holdT = 0; p.charge = 0; p.dest = null;
+  const hf = opts.hitFlags ?? 3; // the hit's flags (collision +0xC → +0xD): bit 0 asks for a flinch, bit 1 for the 120-frame invincibility (BN4 0x80135EE / 0x8013500; BN6 the same)
+  if (s.navi?.superArmor) { if (hf & 2) p.invuln = val('invincibleTicks'); s.events.push({ type: 'playerHit', damage }); return; } // SuperArmor: no flinch
+  if (hf & 1) { p.state = 'flinch'; p.stateT = 0; setAnim(p, 'flinch'); p.holdT = 0; p.charge = 0; p.dest = null; }
+  if (hf & 2) p.invuln = val('invincibleTicks');
   s.events.push({ type: 'playerHit', damage });
 }
 
@@ -688,6 +689,7 @@ function useChipBody(s, chip) {
     p.state = 'lockjump'; p.stateT = p.lockSeq ? BEAST_LOCK.value.jump - BEAST_LOCK.value.chain : 0; p.lockChip = chip; setAnim(p, 'idle');
     p.lockSeq = p.lockSeq || { t: 0, chain: false }; p.lockSeq.window = BEAST_LOCK.value.window; return;
   }
+  if (!String(chip.name).startsWith('#')) p.chipFlag = true; // set as the chip starts (BN4 0x80EECD6), before its effect runs
   s.events.push({ type: 'chip', name: chip.name, ready: !!def });
   if (!def) { s.effects.push({ kind: 'note', x: p.x, y: p.y, t: 0 }); return; } // effect not implemented yet
   if (def.kind === 'plus' || def.kind === 'puff') { // used on its own: the capsule pops (t4 0x14 via 0x8010488)
@@ -2119,6 +2121,7 @@ function stepArea(s) {
 
 // ---------- player ----------
 function stepPlayer(s, input) {
+  if (s.player.chipFlag && s.player.state !== 'chip' && s.player.state !== 'lockjump') s.player.chipFlag = false; // AIData +0x4C flag 0x40 ("using a chip"): cleared on re-entering the control state (BN4 0x80EEB96) or by a flinch (0x7F, 0x8010982)
   const p = s.player;
   p.animT++; p.stateT++;
   if (p.animPlan) { if (p.state !== 'chip') p.animPlan = null; else for (const [k, a] of p.animPlan) if (k === p.stateT) setAnim(p, a); } // a Beast attack's animation changes

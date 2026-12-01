@@ -238,7 +238,7 @@ test('BN4 KendoMan: steps, chip-punishing dash-slash, wide slash, charge, Traini
   const seen = new Set(); let hurt = false, training = false, strikes = 0, lastSt = null;
   for (let i = 0; i < 30000; i++) {
     if (i % 300 === 0) { t.player.x = 1 + (i / 300) % 2; t.player.y = (t.player.y + 1) % 3; }
-    if (i % 97 === 0 && t.player.state === 'idle') { t.player.state = 'chip'; t.player.stateT = 0; t.player.chip = { name: 'Cannon', lock: 30 }; } // a chip in use
+    if (i % 97 === 0 && t.player.state === 'idle') { t.player.state = 'chip'; t.player.stateT = 0; t.player.chip = { name: 'Cannon', lock: 30 }; t.player.chipFlag = true; } // a chip in use
     if (t.player.state === 'chip' && t.player.stateT >= 30) { t.player.state = 'idle'; t.player.chip = null; }
     const hp = t.player.hp; step(t, {}); seen.add(e.state); t.player.invuln = 0; if (t.player.hp < hp) hurt = true;
     if (t.efreeze?.name === 'Training') training = true;

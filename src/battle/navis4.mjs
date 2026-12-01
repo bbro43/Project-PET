@@ -70,7 +70,7 @@ function roll(e, api) {
       if (t === w) { setAnim(e, 'strike'); counter(e, S.counter); }
       const k = (t - w - S.wind) / S.gap;
       if (t === w + S.wind) whip();
-      if (Number.isInteger(k) && k >= 0 && k < 3) api.hitPlayerCells([[e.x - 1, e.y]], pv(S.damage, v)); // t3 3 region 1, one frame (hit flags 1, 1, 3)
+      if (Number.isInteger(k) && k >= 0 && k < 3) api.hitPlayerCells([[e.x - 1, e.y]], pv(S.damage, v), { hitFlags: S.hitFlags[k] }); // t3 3 region 1, one frame (hit flags 1, 1, 3: the first two flinch without invincibility)
       if (t === w + S.wind + 2 * S.gap + 1) { m.whip = false; setAnim(e, 'idle'); warp(m.home, 'back'); }
       return;
     }
@@ -202,7 +202,7 @@ function gutsman(e, api) {
   }
   function slam() { // t3 3 on the panel ahead + t3 0x1C
     const S = P.slam.value, d = pv(S.damage, v), [fx, fy] = front();
-    if (fx >= 0) api.hitPlayerCells([[fx, fy]], d);
+    if (fx >= 0) api.hitPlayerCells([[fx, fy]], d, { hitFlags: 1 }); // 0x80F0576: t3 3 with r7 = 1 (a flinch, no invincibility)
     if (!(fx >= 0 && standable(s, fx, fy))) return;
     s.effects.push({ kind: 'shake', t: 0, life: S.shake });
     const side = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(s, x, y) && !(x === fx && y === fy)) side.push([x, y]);
@@ -1836,7 +1836,7 @@ function kendoman(e, api) {
   const flags = () => e.blind > 0 || e.confused > 0; // 0xA000
   const fxAt = (seq, x, y, z) => obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn4warp', seq, x, y, z }; return h.t < 8; } });
   const afterimage = n => { const x = e.drawX ?? e.x, y = e.drawY ?? e.y, anim = e.anim, t = e.animT, pal = e.palette; obj(api, e, { step(h) { h.draw = { key: 'kendoman', seq: anim, t, x, y, z: 0, flip: !e.faceBack, pal, shade: { sub: [10, 10, 0] } }; return h.t < n; } }); }; // t4 0x28 (0x80C20D0): shader 0x814A
-  const usingChip = () => p.state === 'chip' && p.chip && !String(p.chip.name).startsWith('#'); // MegaMan's AI flag 0x40: set by the chip code (0x80EECDA), cleared when it ends (0x80EEB96) or he is hit (0x7F)
+  const usingChip = () => !!p.chipFlag; // MegaMan's AI flag 0x40 (engine: p.chipFlag)
   const hold = (dest, after) => { m.home = [e.x, e.y]; m.dest = dest; m.after = after; fxAt('e14', dest[0], dest[1], 16); e.airborne = true; go(e, 'tele', null); }; // 8: effect 0x14 at the target, 3, effect 0x13, the move, 3
   switch (e.state) {
     case 'idle': if (--e.think > 0) return; return decide();
@@ -1864,7 +1864,7 @@ function kendoman(e, api) {
       if (t === 0) { m.home = [e.x, e.y]; m.from = [e.x, e.y]; m.dest = [p.x + 1, p.y]; e.airborne = true; }
       if (t < W.dash) { const k = (t + 1) / W.dash; e.drawX = m.from[0] + (m.dest[0] - m.from[0]) * k; e.drawY = m.from[1] + (m.dest[1] - m.from[1]) * k; if (t % 2 === 1) afterimage(6);
         const cx = Math.round(e.drawX), cy = Math.round(e.drawY); if (!(cx >= 0 && cx <= 5 && standable(s, cx, cy) && !fieldObject(api, cx, cy))) return goHome(); return; } // 0x80C1DC8
-      if (t === W.dash) { [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'slash'); counter(e, W.counter); api.hitPlayerCells([[e.x - 1, e.y]].filter(([x]) => x >= 0), pv(W.damage, v)); }
+      if (t === W.dash) { [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'slash'); counter(e, W.counter); api.hitPlayerCells([[e.x - 1, e.y]].filter(([x]) => x >= 0), pv(W.damage, v), { hitFlags: 1 }); } // r7 = 1: a flinch, no invincibility
       if (t >= W.dash + W.slash) { setAnim(e, 'idle'); return goHome(); }
       return;
     }
@@ -1876,7 +1876,7 @@ function kendoman(e, api) {
     case 'wide': { // 0xB (0x80C22DE): 4 px back, 8 frames, then a WideSword hit on the column ahead
       const B = P.wideSlash.value, t = e.stateT;
       if (t === 0) e.drawX = e.x + 4 / PANEL;
-      if (t === B.wind) { e.drawX = e.x; setAnim(e, 'wide'); const fx = e.x - 1; api.hitPlayerCells([[fx, e.y - 1], [fx, e.y], [fx, e.y + 1]].filter(([x, y]) => x >= 0 && y >= 0 && y <= 2), pv(B.damage, v));
+      if (t === B.wind) { e.drawX = e.x; setAnim(e, 'wide'); const fx = e.x - 1; api.hitPlayerCells([[fx, e.y - 1], [fx, e.y], [fx, e.y + 1]].filter(([x, y]) => x >= 0 && y >= 0 && y <= 2), pv(B.damage, v), { hitFlags: 1 });
         obj(api, e, { step(h) { h.draw = { key: 'bn4slash', seq: 'wide', t: h.t, x: fx, y: e.y, z: 0, flip: true }; return h.t < 15; } }); }
       if (t >= B.wind + B.anim) { setAnim(e, 'idle'); go(e, 'idle', null); e.think = B.after; }
       return;
@@ -1950,7 +1950,7 @@ function kendoman(e, api) {
     const T = P.training.value, st = m.strike; if (!st) return;
     const tx = st.x + (st.face === 0 ? 1 : -1), ty = st.y;
     if (st.t < T.warn) { if (!(st.t & 4) && tx >= 0 && tx <= 5) obj(api, e, { lit: [[tx, ty]], step(h) { h.n = (h.n || 0) + 1; return h.n < 2; } }); } // 0x8009DA0 while timer bit 2 is clear
-    if (st.t === T.warn) { setAnim(e, 'slash'); if (tx >= 0 && tx <= 5) api.hitPlayerCells([[tx, ty]], pv(T.damage, v)); }
+    if (st.t === T.warn) { setAnim(e, 'slash'); if (tx >= 0 && tx <= 5) api.hitPlayerCells([[tx, ty]], pv(T.damage, v), { hitFlags: 1 }); } // r7 = 1
     if (st.t === T.warn + T.after) { fxAt('e13', e.x, e.y, 16); e.hidden = true; e.airborne = true; e.faceBack = false; m.strike = null; return; }
     st.t++;
   }
