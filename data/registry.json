@@ -14896,7 +14896,7 @@
    }
   },
   "bn4twister": {
-   "label": "BN4 WoodSoul twister (t3 0x31 → 0x0C/0x17, palette 1)",
+   "label": "BN4 Tornado (t3 0x31 0x80D2FEC: sprite 0x0C/0x17, palette 1, 2 on sand)",
    "sources": {
     "bn4rs": {
      "offset": "3666FC",
@@ -19413,7 +19413,7 @@
    }
   },
   "bn4megaman": {
-   "label": "BN4 MegaMan body (sprite 0/0); SparkMan's copy t3 0x26 (0x80D173C) draws it with palette 1, facing the other way",
+   "label": "BN4 MegaMan body (sprite 0/0); SparkMan's copy t3 0x26 (0x80D173C) draws it with palette 1, facing the other way; VideoMan's replay t3 0x88 with colour shader 0x28A5",
    "sources": {
     "bn4rs": {
      "offset": "214000",
@@ -19437,6 +19437,14 @@
     },
     "sword": {
      "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "fan": {
+     "seq": 13,
      "confidence": "rom-verified"
     }
    }
@@ -19698,6 +19706,153 @@
     },
     "aura": {
      "seq": 8,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "videoman": {
+   "label": "VideoMan (BN4 sprite 8/0x17; palette 5 for SP (0x80C2AE0), 3 in FastFwd, 4 in Rewind (t4 0x57)); his screens t3 0x5B (0xB / 0xC, appear 0xE, break 0xD), target block t3 0x5D (0xF–0x11) and projector attachment (0x12) use the same sprite",
+   "sources": {
+    "bn4rs": {
+     "offset": "33D4C8",
+     "compression": "lz77",
+     "bytes": 30776,
+     "sha256": "e13cc6ff0ddae6377685a10d57ec9f7ee430241a6c7ec63feeeece899123ef79",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "33D4C8",
+     "compression": "lz77",
+     "bytes": 30776,
+     "sha256": "e13cc6ff0ddae6377685a10d57ec9f7ee430241a6c7ec63feeeece899123ef79",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "warp": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "castHold": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "castEnd": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "project": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "projectHold": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "projectEnd": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "screen3": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "screen4": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "screenBreak": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "screenIn": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "block0": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "block1": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "block2": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "projector": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4bomb": {
+   "label": "BN4 thrown bomb (t3 8 0x80CE0A4: sprite 0x0C/0x02; held: t3 2 record 4, animation 0; thrown MiniBomb animation 3)",
+   "sources": {
+    "bn4rs": {
+     "offset": "352380",
+     "compression": "none",
+     "bytes": 3828,
+     "sha256": "54179225eef62a96667e72581b9cc266f120af76d2f09f4be86ab7733b07cd3c",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "352380",
+     "compression": "none",
+     "bytes": 3828,
+     "sha256": "54179225eef62a96667e72581b9cc266f120af76d2f09f4be86ab7733b07cd3c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "bomb": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "hold": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4fan": {
+   "label": "BN4 Tornado arm (t3 2 record 0xF: sprite 0x0C/0x16)",
+   "sources": {
+    "bn4rs": {
+     "offset": "364C4C",
+     "compression": "none",
+     "bytes": 6832,
+     "sha256": "8fa5eaaeeb50a379571cc09c93a627c9fb7926c36743a05461f1df4ebbff8d4d",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "364C4C",
+     "compression": "none",
+     "bytes": 6832,
+     "sha256": "8fa5eaaeeb50a379571cc09c93a627c9fb7926c36743a05461f1df4ebbff8d4d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fan": {
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }

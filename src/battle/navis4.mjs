@@ -4,13 +4,13 @@
 import BN4 from '../../data/bn4-navis.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
 import { NAVI_AI } from '../../data/rules.mjs';
-import { standable, crackPanel } from './panels.mjs';
+import { standable, crackPanel, panelType } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan', 'LaserMan', 'KendoMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman', SparkMan: 'sparkman', LaserMan: 'laserman', KendoMan: 'kendoman' };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan', 'LaserMan', 'KendoMan', 'VideoMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman', SparkMan: 'sparkman', LaserMan: 'laserman', KendoMan: 'kendoman', VideoMan: 'videoman' };
 // 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA, AquaMan k = 0xB, WoodMan k = 0xC
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0), SparkMan: v => (v === 3 ? 3 : 0), LaserMan: v => (v === 3 ? 10 : 0), KendoMan: v => (v === 3 ? 3 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0), SparkMan: v => (v === 3 ? 3 : 0), LaserMan: v => (v === 3 ? 10 : 0), KendoMan: v => (v === 3 ? 3 : 0), VideoMan: v => (v === 3 ? 5 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1956,4 +1956,169 @@ function kendoman(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman, SparkMan: sparkman, LaserMan: laserman, KendoMan: kendoman };
+// ======================= VideoMan =======================
+// t1 0x2F, AI list 0x80C2B54: 8 move, 9 target block, 0xA FastFwd / 0xB Rewind, 0xC replay; two screens on the middle columns.
+function videoman(e, api) {
+  const P = NAVI_AI.VideoMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value, vi = Math.min(v, 3);
+  m.a ??= 0; m.b ??= 0; m.c ??= 0; m.d ??= 0; m.ff ??= 0; m.rw ??= 0; m.slots ??= [null, null]; m.wait ??= [0, 0];
+  const sh = n => n >> m.ff; // FastFwd: +0x60 = 1 halves his timers (lsr)
+  const flags = () => e.blind > 0 || e.confused > 0;
+  const basePal = () => (v === 3 ? 5 : 0);
+  e.floats = true; // body collision 0x10 and flag 0x20 from the start (0x80C2B0E)
+  screens(); passive();
+  if (e.flinched) { e.flinched = false; m.ff = 0; m.rw = 0; e.palette = basePal(); m.moved = undefined; m.proj = false; } // list entry 3 0x80C2B88: both end, palette back
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'move': case 'block': case 'ffrw': case 'replay': { // 0x80C2E64 / 0x80C2E9E: animation 3 for 3, an afterimage (16 frames), the move, animation 4 for 3
+      const t = e.stateT;
+      if (m.moved === undefined) {
+        if (t === 0) { if (e.immobile > 0 && !(m.dest[0] === e.x && m.dest[1] === e.y)) { go(e, 'idle', 'idle'); e.think = 20; return; } setAnim(e, 'warp'); e.airborne = true; }
+        if (t === 3) { afterimage(16); [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'appear'); }
+        if (t === 6) { e.airborne = false; setAnim(e, 'idle'); m.moved = t; }
+        return;
+      }
+      return act(t - m.moved);
+    }
+  }
+  function act(k) {
+    if (e.state === 'move') { if (k >= sh(D.waits[vi])) { m.moved = undefined; decide(); } return; } // 0x80C2ED0: 0x80C2F04 >> +0x60
+    if (e.state === 'block') { // 9 (0x80C2F4C …)
+      const B = P.block.value, w = sh(B.wait), c = sh(B.cast);
+      if (k === w) { setAnim(e, 'cast'); counter(e, B.counter); }
+      if (k === w + 9) setAnim(e, 'castHold');
+      if (k === w + c) { targetBlock(); m.endAt = k + (B.hold - 10 * m.ff); }
+      if (m.endAt !== undefined && k === m.endAt - B.endAnim) setAnim(e, 'castEnd');
+      if (m.endAt !== undefined && k === m.endAt - B.endAnim + 4) setAnim(e, 'idle');
+      if (m.endAt !== undefined && k >= m.endAt) { m.endAt = undefined; m.moved = undefined; decide(); }
+      return;
+    }
+    if (e.state === 'ffrw') { // 0xA / 0xB (0x80C3084): 30, then t4 0x57 (0x80E83E0)
+      const F = P.ffrw.value;
+      if (k === F.wait) {
+        const rw = m.which === 1, len = F.fade + F.name + F.blink + F.fadeOut;
+        s.effects.push({ kind: 'dim', t: 0, life: len });
+        s.efreeze = { t: 0, len, name: rw ? 'Rewind' : 'FastFwd', nameAt: F.fade, tick: t => { // 0x80E8358: 50 frames his palette 3 + kind, shown on odd frames
+          const j = t - F.fade - F.name; if (j < 0) return;
+          if (j === 0) e.palette = 3 + (rw ? 1 : 0);
+          e.hidden = j < F.blink && !(j & 1);
+          if (j === F.blink) e.hidden = false;
+        } };
+      }
+      if (k === F.wait + 1) { e.hidden = false; if (m.which === 1) { m.rw = 1; m.healT = 1; } else m.ff = 1; m.moved = undefined; decide(); } // 0x80C30D0: +0x60 or +0x64 = 1, +0x70 = 1
+      return;
+    }
+    if (e.state === 'replay') { // 0xC (0x80C318C …)
+      const R = P.replay.value;
+      if (k === sh(D.waits[vi])) setAnim(e, 'project');
+      if (k === sh(D.waits[vi]) + 3) { setAnim(e, 'projectHold'); m.proj = true; m.rp = replay(); s.events.push({ type: 'sound', id: 0xE1 }); const me = m; obj(api, e, { step(h) { if (!me.proj) return false; h.draw = { key: 'videoman', seq: 'projector', t: h.t, x: e.x, y: e.y, z: 0, flip: true, pal: e.palette }; return true; } }); }
+      if (m.rp && m.rp.done && m.proj) { m.proj = false; setAnim(e, 'projectEnd'); m.after = k; }
+      if (m.after !== undefined && k >= m.after + sh(R.after)) { m.after = undefined; m.rp = null; m.moved = undefined; decide(); }
+      return;
+    }
+  }
+  function moveTo(dest, state) { m.dest = dest || [e.x, e.y]; m.moved = undefined; go(e, state, null); }
+  function plainDest() { // 0x80C2C52: 0x80B552A, Blind / Confused his own row (0x80C2CF0)
+    if (flags()) return pick(own(api, e, (x, y) => y === e.y && x !== e.x), api);
+    const off = own(api, e, (x, y) => y !== e.y), on = own(api, e, (x, y) => y === e.y && x !== e.x);
+    return pick(off.length ? off : on, api);
+  }
+  function decide() { // 0x80C2BDC (+0x80 A, +0x81 B, +0x82 C, +0x83 D)
+    if (m.b >= 4) {
+      m.b = 0;
+      if (!m.ff && !m.rw) { m.which = m.d; m.d ^= 1; return moveTo(plainDest(), 'ffrw'); }
+      return go(e, 'idle', null), void (e.think = 1);
+    }
+    if (m.a >= D.moves) {
+      if (m.c >= 2) { m.c = 0; m.a = 0; m.b++; // 0x80C2C82: his side of MegaMan's row, from 2 in front of him
+        let dest = null;
+        if (flags()) dest = pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api);
+        else for (let x = p.x + 2; x <= 5 && !dest; x++) if (api.side(x, p.y) === 'e' && (free(api, x, p.y) || (x === e.x && p.y === e.y))) dest = [x, p.y];
+        if (!dest) { go(e, 'idle', null); e.think = 20; return; }
+        return moveTo(dest, 'replay');
+      }
+      const dest = plainDest();
+      if (flags()) return moveTo(dest, 'move');
+      m.c++; m.a = 0; m.b++; return moveTo(dest, 'block');
+    }
+    m.a++; return moveTo(plainDest(), 'move');
+  }
+  function afterimage(n) { const x = e.x, y = e.y, pal = e.palette; obj(api, e, { step(h) { h.draw = { key: 'videoman', seq: 'warp', t: 0, x, y, z: 0, flip: true, pal, shade: { sub: [10, 10, 0] } }; return h.t < n; } }); } // 0x80C2CC2: t4 0x28, shader 0x814A
+  function passive() { // 0x80C2DF4: Rewind heals 1 HP every 12 / 10 / 8 / 6 frames
+    if (s.efreeze || !m.rw) return;
+    if (--m.healT <= 0) { e.hp = Math.min(e.maxHp, e.hp + 1); m.healT = D.heal[vi]; }
+  }
+  function targetBlock() { // 0x80C3024 → t3 0x5D (0x80D924C): a 2 × 2 block holding MegaMan, its top-left corner picked at random
+    const B = P.block.value, d = pv(B.damage, v), s2 = m.ff;
+    let gx = p.x + 1 - rnd(api, 2), gy = p.y + 1 - rnd(api, 2); gx = Math.max(1, Math.min(5, gx)); gy = Math.max(1, Math.min(2, gy)); // game columns 1–5, rows 1–2
+    const x0 = gx - 1, y0 = gy - 1, cells = [[x0, y0], [x0 + 1, y0], [x0 + 1, y0 + 1], [x0, y0 + 1]];
+    const warn = B.warn - 10 * s2, gap = 15 >> s2;
+    obj(api, e, { step(h) {
+      const t = h.t, k = t - warn;
+      if (k < 0 || (k % gap === 0 && k / gap >= 1 && k / gap <= 3)) h.lit = cells.filter(([x, y]) => x <= 5 && y <= 2); else h.lit = null;
+      if (k > 0 && k % gap === 0 && k / gap <= 3) for (const [x, y] of cells) if (p.x === x && p.y === y && p.state !== 'vanish' && !(p.invuln > 0)) api.hitPlayerCells([[x, y]], d, { hitFlags: 1 });
+      const seq = k < 0 ? 'block0' : k <= 3 * gap ? 'block1' : 'block2';
+      h.draw = { key: 'videoman', seq, t: k < 0 ? t : k <= 3 * gap ? k : k - 3 * gap, x: x0 + 0.5, y: y0 + 1, z: 24, flip: true, pal: 0 };
+      return k < 3 * gap + 7;
+    } });
+  }
+  function replay() { // t3 0x88 (0x80DE5F0 → 0x80DE2D0): MegaMan's sprite (0/0) with colour shader 0x28A5 (add 5, 5, 10), shown 2 frames in 3
+    const R = P.replay.value, x = e.x - 1, y = e.y, s2 = m.ff, st = { done: false };
+    if (x < 0 || (p.x === x && p.y === y) || s.enemies.some(o => o.hp > 0 && o.kind === 'navi' && o.x === x && o.y === y) || fieldObject(api, x, y)) /* 0xF800000: characters and support objects (not his screens) */ { obj(api, e, { step(h) { if (h.t >= sh(R.after)) { st.done = true; return false; } return true; } }); return st; }
+    let mode = null, k0 = 0;
+    obj(api, e, { step(h) {
+      const t = h.t, show = (t % 3) !== 2;
+      if (t === (20 >> s2)) { const dist = x - p.x; mode = dist === 2 ? 'fan' : dist > 2 ? 'throw' : 'sword'; k0 = t; }
+      const k = mode ? t - k0 : -1;
+      let seq = 'idle', kk = t;
+      if (mode === 'sword') { seq = 'sword'; kk = k; if (k === 9) { const c = [[x - 1, y - 1], [x - 1, y], [x - 1, y + 1]].filter(([cx, cy]) => cx >= 0 && cy >= 0 && cy <= 2); api.hitPlayerCells(c, pv(R.sword, v)); obj(api, e, { step(g) { g.draw = { key: 'bn4slash', seq: 'wide', t: g.t, x: x - 1, y, z: 0, flip: true }; return g.t < 15; } }); } if (k >= 22) { mode = 'end'; k0 = t; } }
+      else if (mode === 'fan') { seq = 'fan'; kk = k; if (k === 10) tornado(x - 2, y, s2); if (k >= 43) { mode = 'end'; k0 = t; } }
+      else if (mode === 'throw') { seq = 'throw'; kk = k; if (k === 9) bomb(x, y); if (k >= 21 + 5) { mode = 'end'; k0 = t; } }
+      else if (mode === 'end') { if (k >= sh(R.after)) { st.done = true; return false; } }
+      if (mode && mode !== 'end' && k === 0) { const att = { sword: ['bn4sword', 'swing', 22], fan: ['bn4fan', 'fan', 43], throw: ['bn4bomb', 'hold', 9] }[mode]; obj(api, e, { step(g) { g.draw = { key: att[0], seq: att[1], t: g.t, x, y, z: 0.1, flip: true }; return g.t < att[2]; } }); } // t3 2 records 3 / 0xF / 4
+      h.draw = show ? { key: 'bn4megaman', seq, t: kk, x, y, z: 0, flip: true, pal: 0, shade: { add: [5, 5, 10] } } : null;
+      return true;
+    } });
+    return st;
+  }
+  function tornado(x, y, s2) { // t3 0x31 (0x80D3130, Param 0xC0001): 12 frames, a hit every 4 (hit flags 1); on sand doubled, palette 2
+    const R = P.replay.value; if (x < 0 || !standable(s, x, y)) return;
+    const sand = panelType(s, x, y) === 'sand', d = pv(R.tornado, v) * (sand ? 2 : 1);
+    obj(api, e, { step(h) { if (h.t % 4 === 0 && h.t < 12 && p.x === x && p.y === y && p.state !== 'vanish' && !(p.invuln > 0)) api.hitPlayerCells([[x, y]], d, { hitFlags: 1 }); h.draw = { key: 'bn4twister', seq: 'spin', t: h.t, x, y, z: 0, pal: sand ? 2 : 1 }; return h.t < 12; } });
+  }
+  function bomb(x, y) { // t3 8 kind 2 (0x80CE2B8): 4 px ahead, 48 up; 2.9 px a frame across, up 0x20666 less 0x2800 a frame; 40 frames; lands 3 panels on
+    const R = P.replay.value, d = pv(R.bomb, v);
+    let fx = x - 4 / PANEL, z = 48, vz = 2.025;
+    obj(api, e, { step(h) { fx -= 2.9 / PANEL; vz -= 0.15625; z += vz;
+      h.draw = { key: 'bn4bomb', seq: 'bomb', t: h.t, x: fx, y, z: Math.max(0, z), flip: true };
+      if (h.t >= 39) { const cx = Math.round(fx); if (cx >= 0 && standable(s, cx, y)) { s.effects.push({ kind: 'blast', x: cx, y, t: 0 }); if (p.x === cx && p.y === y && p.state !== 'vanish') api.hitPlayerCells([[cx, y]], d); } return false; }
+      return true; } });
+  }
+  function screens() { // t3 0x5B on game (3, 2) and (4, 2): column 3 pushes MegaMan back a panel (hit flags 0x20, region 4)
+    if (s.efreeze) return;
+    const S = P.screens.value;
+    for (const k of [0, 1]) {
+      const o = m.slots[k];
+      if (o && o.hp > 0 && s.enemies.includes(o)) continue;
+      if (o) { m.slots[k] = null; m.wait[k] = S.respawn[vi]; }
+      if (m.started && --m.wait[k] > 0) continue;
+      m.slots[k] = screen(k, !m.started);
+    }
+    m.started = true;
+  }
+  function screen(k, first) {
+    const S = P.screens.value, x = 2 + k, y = 1;
+    if ([0, 1, 2].some(r => (p.x === x && p.y === r) || s.enemies.some(o => o.hp > 0 && o.kind === 'navi' && o.x === x && o.y === r))) return null; // 0x80D8EDC: a character in its column → gone at once (and the respawn timer runs again)
+    let t = 0, near = 0;
+    return body(api, e, { sprite: 'videoman', anim: first ? (k ? 'screen4' : 'screen3') : 'screenIn', hp: 1, noHp: true, x, y, drawX: x, drawY: y, palette: 0, cells: [[x, 0], [x, 1], [x, 2]], stepFn(h) { // its collision region 4 is the whole column
+      t++;
+      if (h.anim === 'screenIn' && h.animT >= 7) { h.anim = k ? 'screen4' : 'screen3'; h.animT = 0; }
+      const live = h.anim !== 'screenIn';
+      const there = [0, 1, 2].some(r => (p.x === x && p.y === r) || s.enemies.some(o => o.hp > 0 && o.kind === 'navi' && o.x === x && o.y === r));
+      if (live && there) { if (++near >= S.stay) return false; } // 0x80D8E80: a character in its column for 30 frames breaks it
+      if (live && p.x === x && api.side(x, p.y) === 'p' && !p.slide && (p.state === 'idle' || p.state === 'appear')) { const bx = x - 1; if (bx >= 0 && standable(s, bx, p.y) && !api.at(bx, p.y)) p.slide = [-1, 0]; } // hit flags 0x20 → 0x800ACDC entry 3: one panel back
+      return true;
+    } });
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman, SparkMan: sparkman, LaserMan: laserman, KendoMan: kendoman, VideoMan: videoman };

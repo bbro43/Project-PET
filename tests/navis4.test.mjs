@@ -247,3 +247,19 @@ test('BN4 KendoMan: steps, chip-punishing dash-slash, wide slash, charge, Traini
   for (const st of ['step', 'watch', 'dash', 'wide', 'charge', 'training']) assert.ok(seen.has(st), st);
   assert.ok(hurt); assert.ok(training); assert.ok(strikes >= 15, String(strikes)); assert.equal(e.palette, 3);
 });
+
+test('BN4 VideoMan: moves, target blocks, FastFwd / Rewind, replays, screens', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('VideoMan', 3), seed: 57 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(), names = new Set(); let hurt = false, healed = false, ff = false, screens = 0;
+  for (let i = 0; i < 30000; i++) {
+    if (i % 300 === 0) { t.player.x = (i / 300) % 2; t.player.y = (t.player.y + 1) % 3; }
+    if (i === 15000) e.hp = Math.floor(e.maxHp / 2);
+    if (i % 2500 === 2499 && !t.efreeze) e.flinchT = 0x18; // a flinch ends FastFwd / Rewind
+    const hp = t.player.hp, ehp = e.hp; step(t, {}); seen.add(e.state); t.player.invuln = 0; if (t.player.hp < hp) hurt = true;
+    if (t.efreeze?.name) names.add(t.efreeze.name); if (e.mem.ff) ff = true; if (e.hp > ehp && !t.efreeze) healed = true;
+    screens = Math.max(screens, t.enemies.filter(o => o.sprite === 'videoman' && o !== e && o.hp > 0 && /screen/.test(o.anim)).length);
+  }
+  for (const st of ['move', 'block', 'ffrw', 'replay']) assert.ok(seen.has(st), st);
+  assert.ok(names.has('FastFwd') && names.has('Rewind')); assert.ok(ff); assert.ok(healed); assert.ok(hurt); assert.equal(screens, 2); assert.equal(e.palette === 5 || e.palette === 3 || e.palette === 4, true);
+});
