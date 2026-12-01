@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman', SparkMan: 'sparkman' };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan', 'LaserMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman', SparkMan: 'sparkman', LaserMan: 'laserman' };
 // 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA, AquaMan k = 0xB, WoodMan k = 0xC
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0), SparkMan: v => (v === 3 ? 3 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0), SparkMan: v => (v === 3 ? 3 : 0), LaserMan: v => (v === 3 ? 10 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -682,8 +682,12 @@ function metalman(e, api) {
       return;
     }
     case 'reset': // attack 0xB
-      if (e.stateT === 0) { s.effects.push({ kind: 'dim', t: 0, life: 20 }); relayout(); } // the dim is the attack-name window (0x8016454: "GearChng")
-      if (e.stateT >= 20) done(1);
+      if (e.stateT === 0) { // t4 0x65 (0x80E9200): time stop, fade 16, the name window 49 ("GearChng"), gears off, gears on, fade back 18
+        const R = P.reset.value, len = R.fade + R.name + 2 + R.fadeOut;
+        s.effects.push({ kind: 'dim', t: 0, life: len });
+        s.efreeze = { t: 0, len, name: 'GearChng', nameAt: R.fade, tick: t => { if (t === R.fade + R.name) { for (const g of m.gears) g.hp = 0; m.gears = []; } if (t === R.fade + R.name + 1) relayout(); } };
+      }
+      if (e.stateT >= P.reset.value.after) done(1);
       return;
   }
   function decide() { // 0x80C79E0
@@ -1663,4 +1667,159 @@ function sparkman(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman, SparkMan: sparkman };
+// ======================= LaserMan =======================
+// t1 0x29, AI list 0x80BFB94: 8 move, 9 laser, 0xA DarkLaser, 0xB row laser, 0xC sky laser (falling rocks).
+function laserman(e, api) {
+  const P = NAVI_AI.LaserMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value, vi = Math.min(v, 3);
+  m.a ??= 0; m.b ??= 0; m.healT ??= 0; m.quake ??= 0;
+  const dazed2 = () => e.blind > 0 || e.confused > 0; // flag2 0xA000
+  const anyOwn = () => pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api); // 0x80B56A4
+  if (!m.passive) { m.passive = true; obj(api, e, { step() { passive(); return e.hp > 0; } }); } // 0x80BFC30 / 0x80BFC70 run every frame outside time stops, flinching or not
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'move': { // 8 (0x80BFFCC): fade out 5 (0x80C00D0 shades), the move, fade in 5, then 10 before 9 or 20 / 18 / 16 / 14
+      const t = e.stateT;
+      if (t === 0) { e.airborne = true; m.shade = 0; }
+      if (t < 5) { e.fade = [31, 24, 18, 12, 0][t] / 31; return; }
+      if (t === 5) { [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'idle'); }
+      if (t < 10) { e.fade = [0, 12, 18, 24, 31][t - 5] / 31; return; }
+      if (t === 10) { e.fade = undefined; e.airborne = false; m.wait = m.next === 'beam' ? D.beforeBeam : D.waits[vi]; }
+      if (t >= 10 + m.wait) { if (m.next) { const n = m.next; m.next = null; return go(e, n, null); } return decide(); }
+      return;
+    }
+    case 'beam': { // 9 (0x80C00EC)
+      const B = P.beam.value, t = e.stateT, tx = e.x - 2, ty = e.y;
+      if (t === 0) setAnim(e, 'aim');
+      if (t < B.warn) { if (!((B.warn - t) & 4)) warn(region9(tx, ty)); return; }
+      if (t === B.warn) { setAnim(e, 'fire'); counter(e, B.counter); beam(tx, ty, 0); }
+      if (t >= B.warn + B.hold + B.after) moveOn();
+      return;
+    }
+    case 'dark': { // 0xA (0x80C01B0 → t4 0x1A 0x80E3C94): time stop, fade, "DarkLase", a laser that leaves a dark hole, fade back
+      const K = P.darkLaser.value;
+      if (e.stateT === 0) {
+        setAnim(e, 'aim'); const len = K.fade + K.name + K.hold + K.fadeOut;
+        s.effects.push({ kind: 'dim', t: 0, life: len });
+        s.efreeze = { t: 0, len, name: 'DarkLase', nameAt: K.fade, tick: t => {
+          if (t === K.fade + K.name) { beam(e.x - 2, e.y, 1); setAnim(e, 'fire'); }
+          if (t === K.fade + K.name + K.hold) setAnim(e, 'aim');
+          stepOwn(t > K.fade + K.name); e.animT++;
+        } };
+      }
+      if (e.stateT >= 1 + K.after) moveOn();
+      return;
+    }
+    case 'row': { // 0xB (0x80C0224 → t4 0x1B 0x80E3E04): wind-up, then in a time stop a laser down the whole row
+      const R = P.rowLaser.value, t = e.stateT;
+      if (t === 0) setAnim(e, 'rowWind');
+      if (t === R.wind - R.aimAt) setAnim(e, 'rowAim');
+      if (t === R.wind) {
+        const len = R.fade + R.hold + R.fadeOut;
+        s.effects.push({ kind: 'dim', t: 0, life: len });
+        s.efreeze = { t: 0, len, tick: k => {
+          if (k === R.fade) { rowLaser(e.x - 1, e.y); setAnim(e, 'rowHold'); }
+          stepOwn(k > R.fade); e.animT++;
+        } };
+      }
+      if (t === R.wind + 1) setAnim(e, 'rowEnd');
+      if (t >= R.wind + 1 + R.after) moveOn();
+      return;
+    }
+    case 'sky': { // 0xC (0x80C02C4)
+      const Q = P.sky.value, t = e.stateT;
+      if (t === Q.wait) setAnim(e, 'skyWind');
+      if (t === Q.wait + Q.charge) { counter(e, Q.counter); m.skyFx = skyFx('sky0', Q.fx[0]); }
+      const k = t - Q.wait - Q.charge;
+      if (k === Q.fire) { setAnim(e, 'skyHold'); s.effects.push({ kind: 'shake', t: 0, life: Q.shake }); m.skyFx = skyFx('sky1', Q.fx[1]); }
+      if (k === Q.release) { m.skyFx = skyFx('sky2', Q.fx[2]); m.quake = Q.quake[vi]; m.rockT = pick(Q.rockGaps, api); }
+      if (k === Q.total) setAnim(e, 'skyEnd');
+      if (k >= Q.total + Q.after) moveOn();
+      return;
+    }
+  }
+  function moveOn() { m.next = null; m.dest = anyOwn() || [e.x, e.y]; go(e, 'move', null); } // 0x80BFDD4 after an attack
+  function decide() { // 0x80BFD5C (+0x80 A, +0x81 B)
+    if (m.a < 5) {
+      if (m.b < 1) { if (!dazed2() || rnd(api, 2)) m.b++; return plainMove(); } // 0x80BFDB2
+      if (e.hp <= e.maxHp * 3 / 4 && rnd(api, 16) < D.row) { // 0x80BFEB8
+        let dest = null;
+        if (dazed2()) dest = anyOwn(); else if (e.immobile > 0) dest = [e.x, e.y];
+        else { const l = own(api, e, (x, y) => y === p.y).sort((a, b) => b[0] - a[0]); dest = l[0] || null; } // 0x80BDD2C
+        if (!dest) return plainMove();
+        m.b = 0; m.a++; return moveThen(dest, 'row');
+      }
+      let dest = null; // 0x80BFDEE: MegaMan's row, the first free panel of his side from 2 in front of MegaMan, else 1
+      if (dazed2()) dest = anyOwn();
+      else { for (let x = p.x + 2; x <= 5 && !dest; x++) if (api.side(x, p.y) === 'e' && free(api, x, p.y)) dest = [x, p.y];
+        if (!dest && p.x + 1 <= 5 && api.side(p.x + 1, p.y) === 'e' && free(api, p.x + 1, p.y)) dest = [p.x + 1, p.y]; }
+      m.b = 0; m.a++; return moveThen(dest || [e.x, e.y], 'beam');
+    }
+    if (e.hp <= e.maxHp / 2 && !darkHoles()) { // 0x80BFE68: to game (6, 2)
+      if (dazed2()) return plainMove();
+      const here = e.x === 5 && e.y === 1;
+      if (e.immobile > 0) { if (!here) return plainMove(); m.a = 0; return moveThen([5, 1], 'dark'); }
+      if (!(free(api, 5, 1) || here)) return plainMove();
+      m.a = 0; return moveThen([5, 1], 'dark');
+    }
+    if (m.quake > 0) return plainMove(); // 0x80BFEFC
+    m.a = 0;
+    return moveThen(e.immobile > 0 && !dazed2() ? [e.x, e.y] : (anyOwn() || [e.x, e.y]), 'sky');
+  }
+  function plainMove() { m.next = null; m.dest = anyOwn() || [e.x, e.y]; go(e, 'move', null); }
+  function moveThen(dest, next) { m.dest = dest; m.next = next; go(e, 'move', null); }
+  function darkHoles() { let n = 0; for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) if (s.panels?.[y]?.[x]?.type === 'darkhole') n++; return n; } // 0x8009F40(0xB, side 0 / 1)
+  function passive() {
+    if (darkHoles()) { if (++m.healT >= P.decision.value.heal[vi]) { m.healT = 0; e.hp = Math.min(e.maxHp, e.hp + 1); } } // 0x80BFC30: +1 HP every 10 / 8 / 6 / 4 frames
+    if (m.quake > 0) { // 0x80BFC70
+      m.quake--; s.effects.push({ kind: 'shake', t: 0, life: 1 });
+      if (--m.rockT <= 0) { const Q = P.sky.value; m.rockT = pick(Q.rockGaps, api); rock(); }
+    }
+  }
+  function rock() { // t3 0x1D on MegaMan's panel (RNG & 15 < 6 / 8 / 10 / 10) or one beside it of his area
+    const Q = P.sky.value, G = NAVI_AI.GutsMan.slam.value.rock, d = pv(Q.rockDamage, v);
+    let at = [p.x, p.y];
+    if (rnd(api, 16) >= Q.onHim[vi]) { const l = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy]) => [p.x + dx, p.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && api.side(x, y) === 'p'); if (l.length) at = pick(l, api); }
+    const [x, y] = at;
+    obj(api, e, { z: G.from, vz: 0, step(r) { r.vz += G.gravity; r.z -= r.vz; r.draw = { key: 'bn4rock', seq: 'rock', x, y, z: Math.max(0, r.z) };
+      if (r.z < G.hitBelow && p.x === x && p.y === y && p.state !== 'vanish' && !(p.invuln > 0)) { api.hitPlayerCells([[x, y]], d); return false; }
+      return r.z > 0; } });
+  }
+  function stepOwn(go) { if (!go) return; for (const h of [...s.hazards]) if (h.kind === 'fn' && h.owner === e.id && h.inFreeze) { const keep = h.step(h, o => s.hazards.push({ kind: 'fn', t: 0, owner: e.id, inFreeze: true, ...o })); h.t++; if (!keep) s.hazards.splice(s.hazards.indexOf(h), 1); } } // his t3 lasers don't check the time stop
+  function region9(x, y) { return [[x, y], [x, y - 1], [x, y + 1], [x + 1, y], [x - 1, y]].filter(([cx, cy]) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2); }
+  function warn(cells) { obj(api, e, { lit: cells, step(h) { h.n = (h.n || 0) + 1; return h.n < 2; } }); }
+  function hitOnce(h, cells, d) { if (h.hit) return; if (cells.some(([x, y]) => p.x === x && p.y === y) && p.state !== 'vanish' && !(p.invuln > 0)) { h.hit = true; api.hitPlayerCells([[p.x, p.y]], d); } }
+  function beam(tx, ty, kind) { // t3 0x3F (0x80D5596 → 0x80D53C0): drawn from him, its panel 2 ahead; kind 0: 9, kind 1: DarkLaser
+    const B = P.beam.value, d = pv(kind ? P.darkLaser.value.damage : B.damage, v), a = kind ? ['dark0', 'dark1', 'dark2'] : ['beam0', 'beam1', 'beam2'], x0 = e.x, y0 = e.y;
+    s.hazards.push({ kind: 'fn', owner: e.id, t: 0, inFreeze: !!kind, ph: 0, step(h) {
+      if (h.ph === 0 && h.t >= B.start) { h.ph = 1;
+        if (tx >= 0 && standable(s, tx, ty)) { if (!kind) { const c = s.panels?.[ty]?.[tx]; if (c) { c.type = 'cracked'; c.t = 0; } impact(tx, ty, d); } else h.hole = true; } } // 0x8009DC4(3) / at the end 0x8009DC4(0xB)
+      if (h.ph === 1) { hitOnce(h, tx >= 0 ? [[tx, ty]] : [], d); if (h.t >= B.life) { h.ph = 2; h.endT = h.t; if (h.hole) { const c = s.panels?.[ty]?.[tx]; if (c) { c.type = 'darkhole'; c.t = 0; } } } }
+      const seq = a[h.ph], k = h.ph === 2 ? h.t - h.endT : h.ph === 1 ? h.t - B.start : h.t;
+      h.draw = { key: 'laserman', seq, t: k, x: x0, y: y0, z: 0, flip: true, pal: 0 };
+      return !(h.ph === 2 && k >= B.end);
+    } });
+  }
+  function impact(x, y, d) { // t3 0x40 (0x80D571C → 0x80D55D8): animation 0xE, then the plus shape (region 9) until 45 frames
+    const B = P.beam.value;
+    obj(api, e, { ph: 0, step(h) {
+      if (h.ph === 0 && h.t >= B.start) h.ph = 1;
+      if (h.ph === 1) { hitOnce(h, region9(x, y), d); if (h.t >= B.life) { h.ph = 2; h.endT = h.t; } }
+      const k = h.ph === 2 ? h.t - h.endT : h.ph === 1 ? h.t - B.start : h.t;
+      h.draw = { key: 'laserman', seq: ['impact0', 'impact1', 'impact2'][h.ph], t: k, x, y, z: 0, flip: true, pal: 0 }; // its own panel (0x3F's x + 2 panels)
+      return !(h.ph === 2 && k >= B.end);
+    } });
+  }
+  function rowLaser(x, y) { // t3 0x41 (0x80D58A6 → 0x80D5750): animation 0x11, then region 8 (his row ahead) and 10 more no-damage hits 6 apart, animation 0x13
+    const R = P.rowLaser.value, d = pv(R.damage, v);
+    s.hazards.push({ kind: 'fn', owner: e.id, t: 0, inFreeze: true, ph: 0, step(h) {
+      if (h.ph === 0 && h.t >= R.start) { h.ph = 1; h.t1 = h.t; }
+      if (h.ph === 1) { const cells = []; for (let cx = x; cx >= 0; cx--) cells.push([cx, y]); hitOnce(h, cells, d); if (h.t - h.t1 >= R.every * (R.extra + 1)) { h.ph = 2; h.endT = h.t; } }
+      const k = h.ph === 2 ? h.t - h.endT : h.ph === 1 ? h.t - h.t1 : h.t;
+      h.draw = { key: 'laserman', seq: ['row0', 'row1', 'row2'][h.ph], t: k, x: x - R.ahead / PANEL, y, z: 0, flip: true, pal: 0 }; // its panel + 64 px ahead (0x80D5774)
+      return !(h.ph === 2 && k >= R.end);
+    } });
+  }
+  function skyFx(seq, life) { const me = {}; obj(api, e, { step(h) { if (h.t >= life || (seq !== 'sky2' && m.skyFx !== me)) return false; h.draw = { key: 'laserman', seq, t: h.t, x: e.x, y: e.y, z: 24, flip: true, pal: 0 }; return true; } }); return me; }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman, SparkMan: sparkman, LaserMan: laserman };

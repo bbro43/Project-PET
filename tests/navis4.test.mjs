@@ -215,3 +215,19 @@ test('BN4 SparkMan: vanishing moves, spark ball, spark column, the sword copy', 
   for (const st of ['vanish', 'moved', 'ball', 'column', 'copy']) assert.ok(seen.has(st), st);
   assert.ok(balls >= 1); assert.ok(white); assert.equal(copies, 1); assert.ok(hurt); assert.equal(e.palette, 3);
 });
+
+test('BN4 LaserMan: fading moves, laser with cracks, row laser, DarkLaser hole that heals him, sky laser rocks', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('LaserMan', 3), seed: 55 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(); let hurt = false, hole = false, healed = false, cracked = false, freezes = new Set();
+  for (let i = 0; i < 30000; i++) {
+    if (i % 400 === 0) { t.player.x = 1; t.player.y = (t.player.y + 1) % 3; }
+    if (i === 6000) e.hp = Math.floor(e.maxHp / 3);
+    const hp = t.player.hp, ehp = e.hp; step(t, {}); seen.add(e.state); t.player.invuln = 0; if (t.player.hp < hp) hurt = true;
+    if (e.hp > ehp && !t.efreeze) healed = true;
+    if (t.efreeze?.name) freezes.add(t.efreeze.name); else if (t.efreeze) freezes.add('row');
+    for (const r of t.panels) for (const c of r) { if (c.type === 'darkhole') hole = true; if (c.type === 'cracked') cracked = true; }
+  }
+  for (const st of ['move', 'beam', 'row', 'dark', 'sky']) assert.ok(seen.has(st), st);
+  assert.ok(hurt); assert.ok(hole); assert.ok(healed); assert.ok(cracked); assert.ok(freezes.has('DarkLase') && freezes.has('row')); assert.equal(e.palette, 10);
+});

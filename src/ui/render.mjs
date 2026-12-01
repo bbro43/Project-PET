@@ -32,7 +32,7 @@ const SURFACE = { lava: '#d84818', metal: '#a0b0c8', sand: '#d8b060', magnet: '#
 // ROM panel graphics (BG tiles + tilemaps + animated palettes): the type number is the game's panel type.
 const TYPE_NUMBER = { none: 0, broken: 1, normal: 2, cracked: 3, poison: 4, holy: 5, grass: 6, ice: 7, volcano: 8, 'road-up': 9, 'road-down': 10, 'road-left': 11, 'road-right': 12 };
 const BN5_TYPE = { magnet: 5, sea: 10 }; // BN5 panel types BN6 doesn't have
-const BN4_TYPE = { metal: 5, sand: 10, lava: 8 }; // BN4 panel types BN6 / BN5 don't have
+const BN4_TYPE = { metal: 5, sand: 10, lava: 8, darkhole: 11 }; // BN4 panel types BN6 / BN5 don't have (0xB dark hole: LaserMan's DarkLaser)
 function panels(g, s, bank) {
   for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) {
     if (s.panels?.[y]?.[x]?.hidden) continue; // object_hidePanel (Cybeast Falzar's area)
@@ -48,6 +48,7 @@ function panels(g, s, bank) {
     g.fillStyle = red ? '#c8486a' : '#4870c8'; g.fillRect(px, py, PANEL_W, PANEL_H);
     g.fillStyle = red ? '#7a1f3a' : '#1f3a7a'; g.fillRect(px, py + PANEL_H - 4, PANEL_W, 4);
     const ix = px + 3, iy = py + 3, iw = PANEL_W - 6, ih = PANEL_H - 9;
+    if (type === 'darkhole') { g.fillStyle = '#201030'; g.fillRect(ix, iy, iw, ih); } // without a BN4 ROM: an app-drawn dark hole
     if (type === 'broken') { // a hole; it blinks back in during its last second (0x800C3F2)
       const left = 600 - c.t, back = left <= 60 && (left >> 2) & 1;
       g.fillStyle = back ? (red ? '#f0a8b8' : '#a8c4f0') : '#0c0c18'; g.fillRect(ix, iy, iw, ih);
@@ -697,7 +698,9 @@ export function render(g, s, bank) {
       draw.push({ y: e.fist.y + 0.01, fn: () => sprite(g, bank, 'craggerarm', 'catch', 0, fx + 20 * (1 - k), fy - 40 * (1 - k), (g, x, y) => { g.fillStyle = '#999'; g.beginPath(); g.arc(x, y - 12, 10, 0, 7); g.fill(); }, e.palette, true) });
     }
     draw.push({ y: e.drawY ?? e.y, fn: () => {
-      if (!(e.flashInv > 0 && (s.tick >> 1) & 1)) sprite(g, bank, e.sprite, e.anim, e.animT, ax, ay, fallback, e.palette, flip); // ROM sprites face right; Navis and viruses face MegaMan; flashing after a flinching hit: every other 2 frames
+      if (e.fade !== undefined) { g.save(); g.globalAlpha = e.fade; } // BN4 LaserMan's move fade (colour shader steps 0x80C00D0; drawn as see-through, app approximation)
+      if (!(e.flashInv > 0 && (s.tick >> 1) & 1)) sprite(g, bank, e.sprite, e.anim, e.animT, ax, ay, fallback, e.palette, flip);
+      if (e.fade !== undefined) g.restore(); // ROM sprites face right; Navis and viruses face MegaMan; flashing after a flinching hit: every other 2 frames
       if (e.bubble > 0) sprite(g, bank, 'bubblefx', 'bubble', s.tick, ax, ay - 16, () => { g.strokeStyle = 'rgba(200,230,255,.8)'; g.beginPath(); g.arc(ax, ay - 16, 16, 0, 7); g.stroke(); }); // bubbled (BubbleStar)
       else if (e.paralyzed > 0 && (s.tick >> 1) & 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6; sprite(g, bank, e.sprite, e.anim, e.animT, ax, ay, () => {}, e.palette, flip); g.restore(); } // paralysed: flicker bright (app-drawn)
       if (e.family === 'Cragger' && !e.fist) sprite(g, bank, 'craggerarm', e.anim, e.animT, ax, ay, () => {}, e.palette, flip);

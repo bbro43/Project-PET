@@ -19523,6 +19523,131 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "laserman": {
+   "label": "LaserMan (BN4 sprite 8/0x16; palette 0xA for SP (0x80BFB30)); his lasers t3 0x3F (8–0xA, DarkLaser 0xB–0xD), 0x40 (0xE–0x10), 0x41 (0x11–0x13) and effects 0x42–0x44 (0x14–0x16) use the same sprite",
+   "sources": {
+    "bn4rs": {
+     "offset": "339B6C",
+     "compression": "lz77",
+     "bytes": 43700,
+     "sha256": "dfb02728834d5563854374c13521e15fc68cc06604f32a105100a96375b4e2a3",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "339B6C",
+     "compression": "lz77",
+     "bytes": 43700,
+     "sha256": "dfb02728834d5563854374c13521e15fc68cc06604f32a105100a96375b4e2a3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "fire": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "rowWind": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "rowHold": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "rowEnd": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "skyWind": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "skyHold": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "skyEnd": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "beam0": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "beam1": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "beam2": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "dark0": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "dark1": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "dark2": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "impact0": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "impact1": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "impact2": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "row0": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "row1": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "row2": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "sky0": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "sky1": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    },
+    "sky2": {
+     "seq": 22,
+     "confidence": "rom-verified"
+    },
+    "aim": {
+     "seq": 23,
+     "confidence": "rom-verified"
+    },
+    "rowAim": {
+     "seq": 24,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

@@ -3,7 +3,7 @@
 import { PANELS } from '../../data/rules.mjs';
 
 const P = PANELS;
-export const PANEL_TYPES = ['normal', 'cracked', 'broken', 'poison', 'holy', 'grass', 'ice', 'volcano', 'magnet', 'sea', 'metal', 'sand', 'lava']; // magnet, sea: BN5; metal, sand, lava: BN4
+export const PANEL_TYPES = ['normal', 'cracked', 'broken', 'poison', 'holy', 'grass', 'ice', 'volcano', 'magnet', 'sea', 'metal', 'sand', 'lava', 'darkhole']; // magnet, sea: BN5; metal, sand, lava, darkhole (type 0xB, flags 0x10010 like a normal panel): BN4
 export const FIELDS = ['normal', 'cracked', 'grass', 'ice', 'holy', 'poison', 'volcano', 'sea', 'magnet', 'metal', 'sand', 'lava', 'mixed'];
 
 // Field presets for the battle menu (not canonical stage layouts).
