@@ -1355,3 +1355,19 @@ test('BN5 Meddy chip: two capsules land beside enemies and burst across them', (
   s.queue = [{ name: 'Meddy', code: 'M' }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
   const d = s.enemies.map(e => 3000 - e.hp); assert.ok(d.filter(v => v > 0).length >= 2 && d.every(v => v % 80 === 0), d.join());
 });
+
+test('BN5 NumberMan chip: a die three ahead, 3×3 burst for its number × 30', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[3, 0], [4, 1], [5, 2]][k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+  s.queue = [{ name: 'NumbrMan', code: 'N' }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+  const d = s.enemies.map(e => 3000 - e.hp); assert.ok(d[1] >= 60 && (d[1] - 30) % 30 === 0, d.join()); assert.equal(d[0], d[2]); assert.equal(d[0], d[1] - 30);
+});
+
+test('BN5 ShadowMan chip: three ShadowMen, one shuriken each on a different enemy', () => {
+  const run = (pos, n = 3) => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, n) }); confirmCustom(s);
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000 + k; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+    s.queue = [{ name: 'ShadoMan', code: 'S' }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+    return s.enemies.map((e, k) => 3000 + k - e.hp); };
+  assert.deepEqual(run([[3, 0], [4, 1], [5, 2]]), [40, 40, 40]);
+  assert.deepEqual(run([[3, 0], [5, 2]], 2), [40, 80]); // the third goes to the one with more HP
+});

@@ -2087,6 +2087,58 @@ const NAVI_SCRIPTS = {
       return false;
     };
   },
+  NumberMan(s, sp, A) { // BN5 t1 0xF (0x80BB34C): on MegaMan's panel (animation 3, 4; no floor: gone), idle 0x28, animation 6 for 10,
+    // then a die (t3 5, NumberSoul's, sprite 0x0C/0x0A) three columns ahead, its number from 0x80BB4D8 by RNG & 15 (1 1 2 2 3 3 3
+    // 4 4 4 4 5 5 5 6 6): it hits on landing, bounces, shows the number 0x3C and bursts 3×3 for the number × the chip's power; 0x1E, 4
+    const p = s.player; A.sprite = 'numberman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const ok = standable(s, p.x, p.y), T = 4 + 0x28 + 10, n = [1, 1, 2, 2, 3, 3, 3, 4, 4, 4, 4, 5, 5, 5, 6, 6][Math.floor(rng(s) * 16)];
+    const tx = p.x + 3, fl = 49, bo = 31, show = 0x3C, boom = T + fl + bo + show; let die = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (!ok) { if (j === 4) A.visible = false; return j >= 4; }
+      if (j === 4) A.anim = 'idle';
+      if (j === 4 + 0x28) A.anim = 'kick';
+      if (j === T) { die = { key: 'bn5die', seq: 'fly', x: tx, y: A.y, fx: A.x, z: 24, t: 0, life: 1e6 }; sp.fx.push(die); }
+      if (die) { const t = j - T;
+        if (t < fl) { die.fx = A.x + (Math.min(5.5, tx) - A.x) * t / fl; die.z = Math.max(0, 24 + 4 * t - 0.09375 * t * t); }
+        else if (t < fl + bo) { const b = t - fl; die.fx = Math.min(5.5, tx); die.z = Math.max(0, 3 * b - 0.09375 * b * b); }
+        else { die.seq = 'n' + n; die.z = 0; }
+        if (t === fl) { if (tx > 5 || !standable(s, tx, A.y)) { die.life = 0; die = null; } else { const e = at(s, tx, A.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } }
+        if (die && j === boom) { for (const [dx, dy] of REGIONS[0xF]) { const x = tx + dx, y = A.y + dy; if (x < 0 || x > 5 || y < 0 || y > 2) continue; const o = at(s, x, y); if (o && o.owner !== 'player') hitEnemy(s, o, sp.damage * n, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x, y, t: 0 }); } die.life = 0; die = null; }
+      }
+      if (j === T + 10) A.anim = 'idle';
+      if (!die && j > T) { A.doneAt ??= j; if (j === A.doneAt + 0x1E) A.anim = 'vanish'; if (j >= A.doneAt + 0x1E + 4) { A.visible = false; return true; } }
+      return false;
+    };
+  },
+  ShadowMan(s, sp, A) { // BN5 t1 7 (0x80B9E98), controller 0x80BA0C6: a ShadowMan in each row (bottom first, 15 frames apart) on its
+    // first panel from the back column that is not the enemy's (0x800B6C6); each picks an enemy ahead not yet taken, else the one with
+    // the most HP (0x80BA168); appears (4), waits 0x14 + its delay, leaps (15, then animation 3 for 3, 32 px up), throws (animation
+    // 0xC): a shuriken (t3 0x5C, 0x80D14F0, sprite 0x0C/0x2F) drops on the target's panel from 180 px in 15 frames and hits; 0x14, then
+    // it blinks out over 0x1E
+    const p = s.player; A.visible = false; sp.fx ??= []; const taken = new Set(), clones = [];
+    [2, 1, 0].forEach((y, i) => {
+      let x = 0; while (x <= 5 && (sideAt(s, x, y) === 'e' || (x === p.x && y === p.y))) x++; if (x > 5 || sideAt(s, x, y) === 'e') return;
+      const foes = foesOf(s).filter(e => e.x > x); let tgt = foes.find(e => !taken.has(e.id)); if (!tgt && foes.length) tgt = foes.reduce((a, b) => b.hp > a.hp ? b : a); if (tgt) taken.add(tgt.id);
+      const f = { key: 'shadowman', seq: 'appear', x, y, t: 0, life: 1e6, z: 0, d: 15 * i, tgt: tgt ? [tgt.x, tgt.y] : null };
+      sp.fx.push(f); clones.push(f);
+    });
+    return j => {
+      for (const c of clones) {
+        const k = j, L = 4 + 0x14 + c.d, T = L + 15 + 3;
+        if (k === 4) c.seq = 'idle';
+        if (k === L) { c.z = 32; }
+        if (k === L + 15) c.seq = 'appear';
+        if (k === T && c.tgt) { c.seq = 'throw'; sp.fx.push({ key: 'bn5shuriken', seq: 'spin', x: c.tgt[0], y: c.tgt[1], fx: c.tgt[0] - 180 / 40, z: 180, t: 0, life: 16 + 0x1E, star: c.tgt }); }
+        if (k === T + 15 + 0x14) c.blink = true;
+        if (c.blink) c.hidden = (k >> 2) & 1;
+        if (k === T + 15 + 0x14 + 0x1E) c.life = 0;
+      }
+      for (const f of sp.fx) if (f.star) { if (f.t <= 15) { f.fx = f.star[0] - (180 - 12 * f.t) / 40; f.z = Math.max(0, 180 - 12 * f.t); } if (f.t === 16) { const e = at(s, f.star[0], f.star[1]); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } }
+      const last = Math.max(0, ...clones.map(c => 4 + 0x14 + c.d + 18 + 15 + 0x14 + 0x1E));
+      return j >= last && !sp.fx.some(f => f.star);
+    };
+  },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
     const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
     const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;
