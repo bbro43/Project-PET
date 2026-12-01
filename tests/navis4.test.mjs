@@ -122,3 +122,18 @@ test('BN4 JunkMan: junk drops in free rows, back-column moves, junk throws, junk
   for (const k of ['bn4junkthrow', 'bn4junkpress']) assert.ok(keys.has(k), k);
   assert.ok(most >= 2 && most <= 3); assert.ok(broke);
 });
+
+test('BN4 AquaMan: neighbour moves, small and big water bombs, faucets that spray in turn', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('AquaMan', 2), seed: 31 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(), keys = new Set(); let faucets = 0;
+  for (let i = 0; i < 20000; i++) {
+    if (i % 400 === 0) { t.player.x = 1; t.player.y = (t.player.y + 1) % 3; }
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) if (h.draw?.key) keys.add(h.draw.key);
+    faucets = Math.max(faucets, t.enemies.filter(o => o.sprite === 'bn4faucet' && o.hp > 0).length);
+  }
+  for (const st of ['moved', 'small', 'big', 'faucet']) assert.ok(seen.has(st), st);
+  for (const k of ['bn4waterbomb', 'bn4firebomb', 'aquamanhead']) assert.ok(keys.has(k), k);
+  assert.ok(faucets >= 1 && faucets <= 2); assert.equal(e.palette, 0);
+});

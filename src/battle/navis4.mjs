@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman' };
-// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2 };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman' };
+// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA, AquaMan k = 0xB
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1 };
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -887,4 +887,118 @@ function junkman(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman };
+// ======================= AquaMan =======================
+// t1 0xD, AI list 0x80B82A8: 7 move, 8 small water bomb, 9 big water bomb, 0xA faucets.
+function aquaman(e, api) {
+  const P = NAVI_AI.AquaMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value, MV = P.move.value;
+  m.a ??= 0; m.b ??= 0; m.faucets ??= []; m.prev ??= [e.x, e.y];
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const warp = (dest, after, wait = 0) => { if (!dest || e.immobile > 0 || (dest[0] === e.x && dest[1] === e.y)) return after === 'moved' ? done(wait) : go(e, after, null); m.prev = [e.x, e.y]; e.dest = dest; e.after = after; m.wait = wait; e.airborne = true; go(e, 'vanish', 'vanish'); };
+  const randomOwn = () => pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api);
+  head();
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= MV.vanish) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < MV.appear) return; e.airborne = false; setAnim(e, 'idle'); return go(e, 'settle', null);
+    case 'settle': if (e.stateT < m.wait) return; return go(e, e.after, null);
+    case 'moved': return done(1);
+    case 'small': { // attack 8
+      const S = P.small.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'aim'); counter(e, S.counter); }
+      if (t === S.aim) { setAnim(e, 'throw'); smallBomb(); }
+      if (t === S.aim + S.throwAnim) setAnim(e, 'idle');
+      if (t >= S.aim + S.throwAnim + S.idle) done(1);
+      return;
+    }
+    case 'big': { // attack 9
+      const B = P.big.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'big'); counter(e, B.counter); }
+      if (t === B.throwAt) bigBomb();
+      if (t === B.anim) setAnim(e, 'idle');
+      if (t >= B.anim + B.idle) done(1);
+      return;
+    }
+    case 'faucet': { // attack 0xA
+      const F = P.faucets.value, t = e.stateT;
+      if (t === 0) setAnim(e, 'faucet');
+      if (t === F.at) placeFaucets();
+      if (t === F.anim) setAnim(e, 'idle');
+      if (t >= F.anim + F.idle) done(1);
+      return;
+    }
+  }
+  function decide() { // 0x80B82FC
+    m.faucets = m.faucets.filter(f => f.hp > 0 && s.enemies.includes(f));
+    if (m.b >= 5) { m.b = 0; return go(e, 'big', null); }
+    if (m.a >= D.limit) {
+      m.a = 0;
+      if (m.faucets.length) return done(1);
+      return warp(dazed(e) ? randomOwn() : pick(own(api, e, (x) => x === 5), api), 'faucet'); // 0x80F1D4C
+    }
+    if (rnd(api, 2) === 0) { // RNG bit 1 clear
+      m.b++;
+      let dest = null; if (dazed(e)) dest = randomOwn(); else for (let x = p.x + 2; x <= 5 && !dest; x++) if (api.side(x, p.y) === 'e' && (free(api, x, p.y) || api.at(x, p.y) === e)) dest = [x, p.y]; // 0x80F484C
+      return warp(dest, 'small');
+    }
+    const wait = pv(D.wait, v) + (dazed(e) ? D.dazedWait : 0);
+    if (rnd(api, 2)) m.a++;
+    let dest;
+    if (dazed(e)) dest = randomOwn();
+    else { // 0x80F478A: a neighbour that isn't where he came from; else back; else stay
+      const n = [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => [e.x + dx, e.y + dy]).filter(([x, y]) => !(x === m.prev[0] && y === m.prev[1]) && x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && free(api, x, y));
+      dest = pick(n, api) || (free(api, m.prev[0], m.prev[1]) && api.side(m.prev[0], m.prev[1]) === 'e' ? m.prev : null);
+    }
+    return warp(dest, 'moved', wait);
+  }
+  function head() { // t1 0x5C Param 1: shown while he idles
+    if (m.head) return; m.head = true;
+    obj(api, e, { step(h) { if (e.hp <= 0 || !s.enemies.includes(e)) return false; h.draw = e.anim === 'idle' && !e.hidden ? { key: 'aquamanhead', seq: 'spout', x: e.drawX ?? e.x, y: e.drawY ?? e.y, z: e.z || 0, flip: true, pal: e.palette } : null; return true; } });
+  }
+  function smallBomb() { // t3 0x23: 21 frames to 2 panels ahead; region 2 on landing
+    const S = P.small.value, d = pv(S.damage, v), x0 = e.x - S.ahead / PANEL, y = e.y, tx = e.x - 2;
+    let z = S.z, vz = 0;
+    obj(api, e, { t: 0, step(h) {
+      const k = h.t / S.flight; vz -= 0x0F5C / 65536; z = Math.max(0, z + vz);
+      h.draw = { key: 'bn4waterbomb', seq: 'fly', x: x0 + (tx - x0) * k, y, z, flip: true };
+      if (h.t < S.flight) return true;
+      if (tx >= 0 && standable(s, tx, y)) { const cells = S.region.map(([dx, dy]) => [tx - dx, y + dy]).filter(([x]) => x >= 0); api.hitPlayerCells(cells, d, { element: 'aqua' }); for (const [x, yy] of cells) s.effects.push({ kind: 'puff', x, y: yy, t: 0 }); }
+      return false;
+    } });
+  }
+  function bigBomb() { // t3 0x24: 60 frames at MegaMan; hit + crack; 10 frames later the splash
+    const B = P.big.value, d = pv(B.damage, v), lvl = pv(B.level, v), [tx, ty] = [p.x, p.y], x0 = e.x, y0 = e.y, T = B.flight, g = 0.1875, vz0 = g * T / 2 - B.z / T;
+    obj(api, e, { t: 0, step(h) {
+      if (h.t < T) { const k = h.t / T; h.draw = { key: 'bn4firebomb', seq: 'fly', x: x0 + (tx - x0) * k, y: y0 + (ty - y0) * k, z: Math.max(0, B.z + vz0 * h.t - g * h.t * h.t / 2), flip: true }; return true; }
+      h.draw = null;
+      if (h.t === T) { if (!standable(s, tx, ty)) return false; api.hitPlayerCells([[tx, ty]], d, { element: 'aqua' }); crackPanel(s, tx, ty); s.effects.push({ kind: 'puff', x: tx, y: ty, t: 0 }); }
+      if (h.t === T + B.second) { const cells = B.splash[lvl].map(([dx, dy]) => [tx - dx, ty + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2); if (cells.length) { api.hitPlayerCells(cells, d, { element: 'aqua' }); for (const [x, y] of cells) s.effects.push({ kind: 'puff', x, y, t: 0 }); } return false; }
+      return true;
+    } });
+  }
+  function placeFaucets() { // 0x80F48C8
+    const F = P.faucets.value;
+    if (m.faucets.some(f => f.hp > 0 && s.enemies.includes(f))) return;
+    if (rnd(api, 16) < F.single[Math.min(v, 3)]) { let x = null; for (let k = 5; k >= 0 && x === null; k--) if (api.side(k, 1) === 'p') x = k; if (x !== null && free(api, x, 1)) faucet(x, 1, F.one); return; }
+    for (const [y, prm] of [[0, F.two[0]], [2, F.two[1]]]) { let x = null; for (let k = 0; k <= 5 && x === null; k++) if (api.side(k, y) === 'e') x = k; if (x !== null && free(api, x, y)) faucet(x, y, prm); }
+  }
+  function faucet(x, y, [wait, start, end]) { // t3 0x27: 3 sprays of 2 panels
+    const F = P.faucets.value, d = pv(F.damage, v), cycle = wait + F.charge + F.spray + F.stop;
+    m.faucets.push(body(api, e, { sprite: 'bn4faucet', anim: 'appear', hp: F.hp, noHp: true, x, y, drawX: x, drawY: y, t: 0, stepFn(h) {
+      const t = h.t++ - start;
+      if (t < 0) return true;
+      const k = Math.floor(t / cycle), r = t % cycle;
+      if (k >= F.loops) { if (t - F.loops * cycle >= end) { s.effects.push({ kind: 'puff', x, y, t: 0 }); return false; } h.anim = 'wait'; return true; }
+      h.anim = r < wait ? 'wait' : r < wait + F.charge ? 'charge' : r < wait + F.charge + F.spray ? (r < wait + F.charge + F.second ? 'spray1' : 'spray2') : 'stop';
+      const sp = r - wait - F.charge;
+      if (sp >= 0 && sp < F.spray) {
+        const cells = [[x - 1, y]]; if (sp >= F.second) cells.push([x - 2, y]);
+        const live = cells.filter(([cx]) => cx >= 0);
+        if (live.some(([cx, cy]) => p.x === cx && p.y === cy) && !(p.invuln > 0)) api.hitPlayerCells(live, d, { element: 'aqua' });
+        if (sp === 0) for (const [cx, cy] of live) s.effects.push({ kind: 'puff', x: cx, y: cy, t: 0 });
+      }
+      return true;
+    } }));
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman };

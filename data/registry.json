@@ -18760,6 +18760,154 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "aquaman": {
+   "label": "AquaMan (BN4 sprite 8/0xB; palette 2 for SP via 0x800B950 k = 0xB; animations set by his attacks 0x80F4434…)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3124B8",
+     "compression": "none",
+     "bytes": 33744,
+     "sha256": "3e903ee9335c047372ebf29576a459c316eb1625846daed3f4a1feeb78f31b4b",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3124B8",
+     "compression": "none",
+     "bytes": 33744,
+     "sha256": "3e903ee9335c047372ebf29576a459c316eb1625846daed3f4a1feeb78f31b4b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "big": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "faucet": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "aim": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "aquamanhead": {
+   "label": "AquaMan's head water (t1 0x5C Param 1: sprite 0x10/0x0C), shown while he idles",
+   "sources": {
+    "bn4rs": {
+     "offset": "3AA0B8",
+     "compression": "none",
+     "bytes": 1116,
+     "sha256": "78fa5e7fd99692522a84a5befae282163de6f445d5d2b278302b19379819a518",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3AA0B8",
+     "compression": "none",
+     "bytes": 1116,
+     "sha256": "78fa5e7fd99692522a84a5befae282163de6f445d5d2b278302b19379819a518",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spout": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4waterbomb": {
+   "label": "AquaMan's small water bomb (t3 0x23 0x80D12BC: sprite 0x10/0x0F animation 1)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3AAF9C",
+     "compression": "none",
+     "bytes": 1336,
+     "sha256": "e14a2415810615ad09a84d9828c23a7744005d03e0612278994bbb2a86977b03",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3AAF9C",
+     "compression": "none",
+     "bytes": 1336,
+     "sha256": "e14a2415810615ad09a84d9828c23a7744005d03e0612278994bbb2a86977b03",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4faucet": {
+   "label": "AquaMan's faucet (t3 0x27 0x80D1944: sprite 0x10/0x10, 50 HP)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3AB4D4",
+     "compression": "none",
+     "bytes": 12428,
+     "sha256": "67abcfe70cce48d4da12af8ceb2b8676cf6eee2a07b26256fd0e5c2fe074da1d",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3AB4D4",
+     "compression": "none",
+     "bytes": 12428,
+     "sha256": "67abcfe70cce48d4da12af8ceb2b8676cf6eee2a07b26256fd0e5c2fe074da1d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "appear": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "wait": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "spray1": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "spray2": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "stop": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
