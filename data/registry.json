@@ -21708,6 +21708,26 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "sink": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "rise": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "collapse": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "rebuild": {
+     "seq": 5,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -21733,6 +21753,14 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "inhale": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "breathe": {
+     "seq": 2,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -21757,6 +21785,14 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "sink": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "rise": {
+     "seq": 2,
      "confidence": "rom-verified"
     }
    }
@@ -22272,6 +22308,89 @@
    },
    "sequences": {
     "burst": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5skarabbug": {
+   "label": "BN5 Skarab's bone (t3 0xC1, 0x80DECF4: sprite 0x10/0x50, palette = version)",
+   "sources": {
+    "bn5tp": {
+     "offset": "375F6C",
+     "compression": "none",
+     "bytes": 1536,
+     "sha256": "7a9b12767c0f9d703ecddcdc10f64bcc66b9384b922d7458b03b7e001e93d8fd",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "375F6C",
+     "compression": "none",
+     "bytes": 1536,
+     "sha256": "7a9b12767c0f9d703ecddcdc10f64bcc66b9384b922d7458b03b7e001e93d8fd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "crawl": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5dragfire": {
+   "label": "BN5 Draggin's flame (t3 0x87, 0x80D7188: sprite 0x10/0x40)",
+   "sources": {
+    "bn5tp": {
+     "offset": "368864",
+     "compression": "none",
+     "bytes": 6340,
+     "sha256": "64fea98b9614c75466e59c38ff7a847c18648e4cb365830bc464d5a928716bb6",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "368864",
+     "compression": "none",
+     "bytes": 6340,
+     "sha256": "64fea98b9614c75466e59c38ff7a847c18648e4cb365830bc464d5a928716bb6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rise": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "burn": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "fall": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5whirlpool": {
+   "label": "BN5 Whirly's whirlpool form (0x810B462 table 0x810B4A0 entry 1: sprite 0x10/0x08)",
+   "sources": {
+    "bn5tp": {
+     "offset": "33D3FC",
+     "compression": "none",
+     "bytes": 3312,
+     "sha256": "71ce8ce6093b38726d57159a866b2f7ae76f00172da33a82cf05fea3917965fc",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "33D3FC",
+     "compression": "none",
+     "bytes": 3312,
+     "sha256": "71ce8ce6093b38726d57159a866b2f7ae76f00172da33a82cf05fea3917965fc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
      "seq": 0,
      "confidence": "rom-verified"
     }

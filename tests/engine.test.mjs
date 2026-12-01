@@ -1586,3 +1586,25 @@ test('BN5 viruses: Batty flies out of reach and cries a wave down the row when i
   for (let i = 0; i < 600; i++) { const h = s.player.hp; step(s, {}); if (s.phase === 'custom') confirmCustom(s); s.player.y = e.y; if (e.airborne) air = true; if (s.player.hp < h) hits.push(h - s.player.hp); }
   assert.ok(air); assert.ok(hits.length >= 1); assert.equal(hits[0], 20);
 });
+
+test('BN5 viruses: Skarab\'s crawler creeps to MegaMan, and a big hit makes Skarab fall apart', () => {
+  const s = createBattle({ seed: 8, enemies: formation('Skarab', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 1; s.player.y = 0; const hp0 = s.player.hp;
+  for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
+  assert.equal(hp0 - s.player.hp, 40);
+  e.hp -= 20; step(s, {}); assert.equal(e.state, 'collapse'); assert.ok(e.airborne || e.stateT <= 1);
+});
+
+test('BN5 viruses: Draggin flames the panel beside MegaMan, then his panel', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Draggin', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 1; s.player.y = 1; const hp0 = s.player.hp; let side = null;
+  for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.side) side = e.side; }
+  assert.deepEqual(side, [1, 0]); assert.equal(hp0 - s.player.hp, 30);
+});
+
+test('BN5 viruses: Whirly spins out of its area along a row and across MegaMan\'s column', () => {
+  const s = createBattle({ seed: 10, enemies: formation('Whirly', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 1; s.player.y = 1; const hp0 = s.player.hp; let out = false;
+  for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'whirl' && e.x <= 2) out = true; }
+  assert.ok(out); assert.equal(hp0 - s.player.hp, 20);
+});
