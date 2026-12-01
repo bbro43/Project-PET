@@ -19203,6 +19203,124 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "coldman": {
+   "label": "ColdMan (BN4 sprite 8/0xE; palette 2 for SP (0x80C9B30); his penguins t3 0x9D use the same sprite, animations 0xE–0x10)",
+   "sources": {
+    "bn4rs": {
+     "offset": "326EAC",
+     "compression": "lz77",
+     "bytes": 25964,
+     "sha256": "091d4d1520a4cc3ec1ba04a6444f0d8dfd746b5825e634a1193ab5aed445eb60",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "326EAC",
+     "compression": "lz77",
+     "bytes": 25964,
+     "sha256": "091d4d1520a4cc3ec1ba04a6444f0d8dfd746b5825e634a1193ab5aed445eb60",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "warp": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "kickWind": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "kick": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "kickEnd": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "breathStart": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "breath": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "breathEnd": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "jump": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "rise": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "penguin": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "slide": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "pop": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4cube": {
+   "label": "BN4 support cube (sprite 0x10/2, t3 0x59 0x80D89D8): animation 0 to appear, then byte 0 of its kind record 0x80D89C0 — rock 1, ice 2",
+   "sources": {
+    "bn4rs": {
+     "offset": "39F5B8",
+     "compression": "none",
+     "bytes": 4680,
+     "sha256": "800c0e3663a57d0b6ee98adf92fea5ce84377478a6c11d4bd8a12aea23e1637c",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "39F5B8",
+     "compression": "none",
+     "bytes": 4680,
+     "sha256": "800c0e3663a57d0b6ee98adf92fea5ce84377478a6c11d4bd8a12aea23e1637c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rock": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "ice": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

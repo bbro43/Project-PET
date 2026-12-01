@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman' };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman' };
 // 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA, AquaMan k = 0xB, WoodMan k = 0xC
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1381,4 +1381,159 @@ function burnerman(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman };
+// ======================= ColdMan =======================
+// t1 0x4A, AI list 0x80C9B90: 8 move, 9 jump, 0xA penguins, 0xB IceCube (time stop), 0xC cube kick.
+function coldman(e, api) {
+  const P = NAVI_AI.ColdMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value, vi = Math.min(v, 3);
+  m.a ??= 0; m.b ??= D.startB; m.sub ??= 0; m.n ??= 0; m.pat ??= 0; m.cubes ??= [];
+  m.cubes = m.cubes.filter(c => c.hp > 0 && s.enemies.includes(c));
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const tele = (dest, after, wait) => { m.dest = dest; m.after = after; m.wait = wait; e.airborne = true; go(e, 'vanish', 'warp'); }; // 0x80C9F28: animation 3, 3 frames, the move, animation 4, 3 frames
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= 3) { [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < 3) return; e.airborne = false; setAnim(e, 'idle'); if (m.after === 'moved') return done(m.wait); return go(e, m.after, null);
+    case 'jump': { // 9 (0x80C9FE0)
+      const J = P.jump.value, t = e.stateT;
+      if (t === 0) { m.home = [e.x, e.y]; m.target = target(); setAnim(e, 'jump'); counter(e, J.counter); }
+      if (t === J.lift) { m.from = [e.x, e.y]; m.vz = J.rise; e.z = 0; e.airborne = true; }
+      if (t > J.lift && t <= J.lift + J.air) {
+        const k = (t - J.lift) / J.air; e.drawX = m.from[0] + (m.target[0] - m.from[0]) * k; e.drawY = m.from[1] + (m.target[1] - m.from[1]) * k;
+        e.z += m.vz; m.vz -= J.gravity;
+        if (t === J.lift + J.air) { [e.x, e.y] = m.target; e.drawX = e.x; e.drawY = e.y; e.z = 0; e.airborne = false;
+          if (!standable(s, e.x, e.y)) { m.fell = true; m.landT = 0; e.hidden = true; obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn4warp', seq: 'e13', x: e.x, y: e.y, z: 16 }; return h.t < 8; } }); return; }
+          crackPanel(s, e.x, e.y); s.effects.push({ kind: 'shake', t: 0, life: J.shake }); setAnim(e, 'land'); m.landT = 0; }
+        return;
+      }
+      if (m.fell) { if (++m.landT >= 3) { m.fell = false; m.landT = undefined; e.hidden = false; return homeAgain(J.after); } return; }
+      if (m.landT !== undefined) {
+        const k = m.landT++;
+        if (k < J.stay && p.x === e.x && p.y === e.y && p.state !== 'vanish' && !(p.invuln > 0)) api.hitPlayerCells([[e.x, e.y]], contact());
+        if (k === J.stay) setAnim(e, 'rise');
+        if (k === J.stay + J.rise2) { m.landT = undefined; homeAgain(J.after); }
+      }
+      return;
+    }
+    case 'penguins': { // 0xA (0x80CA21A)
+      const G = P.penguins.value, t = e.stateT;
+      if (t === 0) setAnim(e, 'breathStart');
+      if (t === G.start) setAnim(e, 'breath');
+      if (t === G.start + G.spawnAt) { counter(e, G.counter); for (const y of [0, 1, 2]) if (!fieldObject(api, e.x - 1, y)) penguin(e.x - 1, y); }
+      if (t === G.start + G.blow) setAnim(e, 'breathEnd');
+      if (t === G.start + G.blow + G.end) { setAnim(e, 'idle'); done(G.after); }
+      return;
+    }
+    case 'kick': { // 0xC (0x80CA360) after the teleport behind the cube
+      const K = P.kick.value, t = e.stateT;
+      if (t === 0) setAnim(e, 'kickWind');
+      if (t === K.wind) { setAnim(e, 'kick'); counter(e, K.counter); const c = api.at(e.x - 1, e.y); if (c && m.cubes.includes(c)) c.push = -1; }
+      if (t === K.wind + K.anim) setAnim(e, 'kickEnd');
+      if (t === K.wind + K.anim + K.end) { const [hx, hy] = m.home; tele(free(api, hx, hy) ? [hx, hy] : [e.x, e.y], 'moved', K.after); }
+      return;
+    }
+  }
+  function contact() { return BN4.navis.ColdMan.variants[vi].damage; }
+  function homeAgain(wait) { const [hx, hy] = m.home; setAnim(e, 'idle'); tele(free(api, hx, hy) || (hx === e.x && hy === e.y) ? [hx, hy] : [e.x, e.y], 'moved', wait); }
+  function target() { // 0x80C9DAC: MegaMan's panel; Blind / Confused a random standable panel but his own
+    if (!dazed(e)) return [p.x, p.y];
+    const l = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (standable(s, x, y) && !fieldObject(api, x, y) && !(x === e.x && y === e.y)) l.push([x, y]);
+    return pick(l, api) || [e.x, e.y];
+  }
+  function move(wait) { // 0x80C9D20: A + 1 (Blind / Confused: A = 0); immobilised: stays
+    const a = dazed(e) ? 0 : m.a + 1;
+    const dest = e.immobile > 0 ? null : pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api);
+    m.a = a;
+    return tele(dest || [e.x, e.y], 'moved', wait);
+  }
+  function moveWait() { return m.sub === 8 && m.n === 0 ? D.lastWait : D.waits[vi]; } // 0x80C9F8A
+  function decide() { // 0x80C9C34 (+0x79 sub-step, +0x80 A, +0x81 B, +0x82 count)
+    if (m.sub === 0) {
+      if (m.a >= 3 && m.b >= 1) {
+        if (e.immobile > 0) return done(1);
+        if (e.x === 5) { m.a = 0; m.b = 0; return go(e, 'icecube', null); }
+        return move(moveWait());
+      }
+      const k = kickSpot();
+      if (k) { m.home = [e.x, e.y]; return tele(k, 'kick', 0); }
+      if (m.a >= 3) { m.sub = 4; return toBack(); }
+      return move(moveWait());
+    }
+    if (m.sub === 8) {
+      if (m.n > 0) { m.n--; return move(moveWait()); }
+      if (e.immobile > 0) return move(moveWait());
+      m.a = 0; m.sub = 0; return go(e, 'jump', null);
+    }
+  }
+  function toBack() { // 0x80C9D5A then 0x80C9CAC: to game (6, 2); there → 0xA
+    const there = !dazed(e) && !(e.immobile > 0) && (free(api, 5, 1) || (e.x === 5 && e.y === 1));
+    m.a = 0; m.b++; m.n = 3; m.sub = 8;
+    if (!there) return done(1);
+    return tele([5, 1], 'penguins', 0);
+  }
+  function kickSpot() { // 0x80C9E70: one of his cubes in MegaMan's row, ahead of him, with the panel behind it free and none in front
+    for (const c of m.cubes) {
+      if (c.y !== p.y || c.x <= p.x || c.push) continue;
+      const bx = c.x + 1; if (bx > 5 || !standable(s, bx, c.y) || api.at(bx, c.y)) continue;
+      if (fieldObject(api, c.x - 1, c.y)) continue;
+      return [bx, c.y];
+    }
+    return null;
+  }
+  function penguin(x, y) { // t3 0x9D (0x80E0B18 → 0x80E085C)
+    const G = P.penguins.value, sp = pv(G.speed, v) / PANEL, n = pv(G.step, v), d = pv(G.damage, v);
+    const o = { fx: x, fy: y, mode: 'appear', k: 0, life: G.life, touch: null };
+    body(api, e, { sprite: 'coldman', anim: 'penguin', hp: pv(G.hp, v), noHp: true, x, y, drawX: x, drawY: y, palette: 0, stepFn(h) {
+      if (--o.life <= 0) return false;
+      if (o.mode === 'appear') { if (h.animT >= G.appear) { o.mode = 'h0'; h.anim = 'slide'; h.animT = 0; } }
+      else if (o.mode === 'h0') { // panel ahead: a support object → go up or down (0x80E09E0)
+        const ax = Math.round(o.fx) - 1;
+        if (fieldObject(api, ax, Math.round(o.fy))) {
+          const opts = [-1, 1].map(dy => [Math.round(o.fx), Math.round(o.fy) + dy]).filter(([cx, cy]) => cy >= 0 && cy <= 2 && standable(s, cx, cy) && !fieldObject(api, cx, cy));
+          const to = pick(opts, api); if (to) { o.mode = 'v'; o.dy = to[1] - Math.round(o.fy); o.k = n; }
+        } else { o.mode = 'h'; o.k = n; }
+      }
+      if (o.mode === 'h') { const nx = o.fx - sp, cx = Math.round(nx), cy = Math.round(o.fy); if (!(cx !== Math.round(o.fx) && fieldObject(api, cx, cy))) o.fx = nx; if (--o.k <= 0) { o.fx = Math.round(o.fx); o.mode = 'h0'; } }
+      else if (o.mode === 'v') { o.fy += o.dy * pv(G.vy, v) / ROW_H; if (--o.k <= 0) { o.fy = Math.round(o.fy); o.mode = 'h0'; } }
+      if (o.fx < -0.5) return false;
+      h.drawX = o.fx; h.drawY = o.fy; h.x = Math.max(0, Math.min(5, Math.round(o.fx))); h.y = Math.round(o.fy);
+      const key = h.x + ',' + h.y + '|' + p.x + ',' + p.y;
+      if (o.mode !== 'appear' && key !== o.touch) { o.touch = key; if (p.x === h.x && p.y === h.y && p.state !== 'vanish' && !(p.invuln > 0)) { api.hitPlayerCells([[h.x, h.y]], d, { element: 'aqua' }); return false; } } // breaks on touching him (0xA800000)
+      return true;
+    } });
+  }
+  function cube(x, y) { // t3 0x59 kind 3 (0x80D8B9E → 0x80D89D8): an ice cube, 100 HP, aqua
+    const C = P.icecube.value, d = pv(C.damage, v);
+    const c = body(api, e, { sprite: 'bn4cube', anim: 'appear', family: 'Cube', hp: C.hp, noHp: true, x, y, drawX: x, drawY: y, life: C.life, stepFn(h) {
+      if (h.anim === 'appear' && h.animT >= 10) { h.anim = 'ice'; h.animT = 0; }
+      if (--h.life <= 0) return false;
+      if (h.push && !h.slide) { h.slide = { left: C.slide.panels, fx: h.x, hit: false, k: 0 }; }
+      if (h.slide && h.slide.left > 0) { // 0x80114D2: 10 px a frame, up to 6 panels; stops before a hole, a support object or the edge
+        const S = h.slide, nx = h.x + h.push;
+        if (S.k === 0 && !(nx >= 0 && nx <= 5 && standable(s, nx, h.y) && !fieldObject(api, nx, h.y))) { S.left = 0; S.rest = C.slide.rest; }
+        else {
+          S.fx += h.push * C.slide.speed / PANEL; S.k++;
+          if (S.k >= PANEL / C.slide.speed) { S.k = 0; h.x = nx; S.fx = nx; S.left--; if (!S.left) S.rest = C.slide.rest; }
+          h.drawX = S.fx;
+          const cx = Math.round(S.fx);
+          if (!S.hit && p.x === cx && p.y === h.y && p.state !== 'vanish' && !(p.invuln > 0)) { S.hit = true; api.hitPlayerCells([[cx, h.y]], d, { element: 'aqua' }); }
+        }
+      } else if (h.slide && --h.slide.rest <= 0) { h.slide = null; h.push = 0; h.drawX = h.x; }
+      return true;
+    } });
+    m.cubes.push(c);
+  }
+  function icecube() { // 0xB (0x80CA2FE → t4 0x71 0x80E9EAC): time stop, fade, name "IceCube", his old cubes go, up to three new ones
+    const C = P.icecube.value, list = C.patterns[m.pat].filter(([x, y]) => standable(s, x, y) && !api.at(x, y) && !(p.x === x && p.y === y));
+    if (!list.length) return done(1);
+    m.pat = (m.pat + 1) & 3;
+    const len = C.fade + C.name + C.hold + C.fade;
+    s.effects.push({ kind: 'dim', t: 0, life: len });
+    s.efreeze = { t: 0, len, name: 'IceCube', tick: t => {
+      if (t === C.fade + C.name) { for (const c of m.cubes) c.hp = 0; m.cubes = []; for (const [x, y] of list) cube(x, y); }
+    } };
+    done(1);
+  }
+  if (e.state === 'icecube') return icecube();
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman };

@@ -184,3 +184,18 @@ test('BN4 BurnerMan: teleports, flamethrower, flame dash, two burners that take 
   for (const a of ['b0', 'b0wind', 'b0fire', 'b1', 'b1fire']) assert.ok(bst.has(a), a);
   assert.equal(both, 1); assert.ok(hurt); assert.ok(burnerHurt); assert.ok(back); assert.equal(e.palette, 2);
 });
+
+test('BN4 ColdMan: moves, jump, penguins, IceCube time stop, cube kick', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('ColdMan', 3), seed: 53 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(); let penguins = 0, cubes = 0, freeze = false, slid = false, hurt = false;
+  for (let i = 0; i < 20000; i++) {
+    if (i % 500 === 0) { t.player.x = 1; t.player.y = (t.player.y + 1) % 3; }
+    const hp = t.player.hp; step(t, {}); seen.add(e.state); t.player.invuln = 0; if (t.player.hp < hp) hurt = true;
+    if (t.efreeze?.name === 'IceCube') freeze = true;
+    penguins = Math.max(penguins, t.enemies.filter(o => o.anim === 'slide' && o.hp > 0).length);
+    const cs = t.enemies.filter(o => o.family === 'Cube' && o.hp > 0); cubes = Math.max(cubes, cs.length); if (cs.some(c => c.slide && c.slide.left > 0)) slid = true;
+  }
+  for (const st of ['jump', 'penguins', 'kick']) assert.ok(seen.has(st), st);
+  assert.equal(penguins, 3); assert.ok(cubes >= 1 && cubes <= 3, String(cubes)); assert.ok(freeze); assert.ok(slid); assert.ok(hurt); assert.equal(e.palette, 2);
+});
