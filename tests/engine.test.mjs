@@ -1296,3 +1296,18 @@ test('BN5 recipes for the PAs BN6 shares form the BN6 PA (owner, 1 Dec 2026)', (
   assert.deepEqual(pa([['Spreader', 'C'], ['Spreader', 'D'], ['Spreader', 'E']]), ['H-Burst']);
   assert.deepEqual(pa([['Sword', 'A'], ['WideSwrd', 'B'], ['LongSwrd', 'C']]), ['LifeSrd']);
 });
+
+test('BN5 Navi chips: in the chip data with SP / DS tiers; SP needs light, DS needs Chaos; NetBattle powers', async () => {
+  const C = CHIP_DATA;
+  for (const n of ['GyroMan', 'GyroManSP', 'GyroManDS', 'RollSP', 'RollDS', 'ProtoMnDS', 'ColonelDS', 'TmhwkMan', 'CsmoPris']) assert.ok(C[n], n);
+  assert.equal(C.ProtoMan.game, 'bn6'); assert.equal(C.ProtoMnSP.game, 'bn6'); assert.equal(C.GyroManSP.damage, 1003); assert.equal(C.GyroManDS.damage, 1025);
+  const ev = (name, chaos) => { const s = createBattle({ seed: 4, enemies: formation('Mettaur', 0, 1), navi: chaos ? { cross: 'TomahawkSoul', chaos: true } : {} }); confirmCustom(s); s.queue = [{ name, code: C[name].codes[0] }]; step(s, { b: true }); return s.events.find(e => e.type === 'chip' && e.ready === false)?.dark; };
+  assert.equal(ev('GyroManDS', false), 'noChaos'); assert.equal(ev('GyroManSP', true), 'noLight'); assert.equal(ev('GyroManSP', false), undefined);
+});
+
+test('BN5 GyroMan chip: flies down MegaMan\'s row and bombs every enemy panel', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[3, 1], [5, 1], [4, 0]][k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+  s.queue = [{ name: 'GyroMan', code: 'G' }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+  assert.deepEqual(s.enemies.map(e => 3000 - e.hp), [80, 80, 0]); assert.ok(!s.timestop); assert.ok(!s.player.away);
+});

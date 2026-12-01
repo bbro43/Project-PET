@@ -9,7 +9,8 @@ Record layout (as BN6's chip_data_struct where the code agrees): +0 codes (4), +
 +0x18 alphabetical position, +0x1A damage, +0x1C chip number.
 
 Only the chips the app adds (owner rules, 1 Dec 2026) are written: BN5 chips whose names BN6 doesn't have, numbered
-variants included; not the Navi chips (family 0x41, a later step), the Liberation Mission ability chips (0x119-0x121),
+variants included; the Navi chips (family 0x41) whose names BN6 lacks (from 1 Dec 2026: the SP / DS tiers, BN5's own
+Navis, and the Navi Program Advances); not the Liberation Mission ability chips (0x119-0x121),
 renames identical to a BN6 chip (Attck+10 / Attck+30 = Atk+10 / Atk+30), or the unnamed / secret records. Program
 Advances (class 4) are listed with `pa: true` (formed in the custom screen, never in a folder).
 Usage: python3 tools/extract_bn5_chips.py TP.gba TC.gba data/bn6-chips.mjs > data/bn5-chips.mjs
@@ -23,7 +24,7 @@ ELEMENTS = ['none', 'fire', 'aqua', 'elec', 'wood']
 ICONS = ['fire', 'aqua', 'elec', 'wood', 'recovery', 'plus', 'sword', 'invisible', 'cursor', 'obstacle', 'wind', 'break', 'none']
 CLASSES = ['standard', 'mega', 'giga', 'secret', 'pa']
 CODES = [chr(65 + i) for i in range(26)] + ['*']
-TEXT = {0: ' ', 0x25: '*', 0x93: '-', 0x99: '+', 0x9E: '+'}
+TEXT = {0: ' ', 0x25: '*', 0x93: '-', 0x99: '+', 0x9E: 'SP', 0x9F: 'DS'}  # 0x9E / 0x9F: the SP / DS Navi chip glyphs
 for i in range(10): TEXT[0x01 + i] = str(i)
 for i in range(26): TEXT[0x0B + i] = chr(65 + i); TEXT[0x26 + i] = chr(97 + i)
 LIBERATION = range(0x119, 0x122)
@@ -64,7 +65,7 @@ def main():
         name = nm[i]
         if not name or name in bn6 or name in RENAMES or i in LIBERATION: continue
         a, c = record(tp, TABLE['tp'], i), record(tc, TABLE['tc'], i)
-        if a['family'] == 0x41 or a['class'] == 'secret': continue
+        if a['class'] == 'secret': continue
         versions = [v for v, r in (('tp', a), ('tc', c)) if r['sold']]
         a.pop('sold')
         out.append({'id': 1000 + i, 'bn5': i, 'name': name, **a, 'versions': versions or ['tp', 'tc'], 'pa': a['class'] == 'pa'})

@@ -1499,6 +1499,11 @@ export const BN5_CHIP_BEHAVIOUR = {
   CacDanc1: { kind: 'cacdanc', pal: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the dancing cactus object (type 0xD2) is not drawn; the drop bounce is not simulated' },
   CacDanc2: { kind: 'cacdanc', pal: 2, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   CacDanc3: { kind: 'cacdanc', pal: 4, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // BN5 Navi chips (family 0x41 → time stop t4 0x10, 0x80E1894: 0x1E, MegaMan leaves, the Navi from table 0x80298C4 [sub],
+  // 0x1E after it is done, MegaMan back). SP needs light and DS dark (Chaos Unison here); powers: the game's NetBattle values.
+  GyroMan: { kind: 'navichip', navi: 'GyroMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the L + R stop-and-drop mode is not available' },
+  GyroManSP: { kind: 'navichip', navi: 'GyroMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GyroManDS: { kind: 'navichip', navi: 'GyroMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Jealousy: { kind: 'jealousy', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'no enemy in the app holds chips' },
   Poltrgst: { kind: 'poltrgst', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'which object types 0xD2 0xD3 0xDA 0xE4 0xE5 0xE7 are is not traced; every app object is thrown' },
   WavePit: { kind: 'wavepit', wave: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },

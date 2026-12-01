@@ -752,6 +752,9 @@ function formChipBonus(s, d, chip) {
 }
 function useChip(s, chip) {
   const d5 = CHIP_DATA[chip.name];
+  if (d5?.game === 'bn5' && d5.family === 0x41 && d5.damage >= 1001 && d5.damage <= 1044 && !!s.chaos !== d5.damage >= 1023) { // BN5 SP chips need light, DS chips dark (Chaos Unison stands in for the dark side)
+    s.events.push({ type: 'chip', name: chip.name, ready: false, dark: s.chaos ? 'noLight' : 'noChaos' }); s.effects.push({ kind: 'note', x: s.player.x, y: s.player.y, t: 0 }); return;
+  }
   if (d5?.game === 'bn5' && CHAOS.value.chips[chip.name] && !chip.chaos) { // a BN5 Dark Chip from the folder (owner rule, 1 Dec 2026): it works only in Chaos Unison
     if (!s.chaos) { s.events.push({ type: 'chip', name: chip.name, ready: false, dark: 'noChaos' }); s.effects.push({ kind: 'note', x: s.player.x, y: s.player.y, t: 0 }); return; }
     const d = CHAOS.value.chips[chip.name];
@@ -780,7 +783,7 @@ function useChipBody(s, chip) {
     const h = Math.floor(p.maxHp / SP4.chipHeal); if (h > 0) { p.hp = Math.min(p.maxHp, p.hp + h); s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); }
   }
   if (SP4.paralyzeChips && (data.flags & 2) && !(data.flags & 1) && SP4.paralyzeChips.includes(data.icon)) chip = { ...chip, paralyze: true }; // BN4 0x800C4C4: ThunderSoul's elec / no-icon attack chips, flag 0x4000
-  let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage === 1045 && data.game === 'bn5' ? custSwordDamage(s) : data.damage >= 1073 && data.damage <= 1075 && data.game === 'bn5' ? cusVoltDamage(s, [10, 30, 50][data.damage - 1073]) : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
+  let damage = (chip.damage ?? (data.game === 'bn5' && data.damage >= 1001 && data.damage <= 1044 ? BN5_NAVI_DAMAGE(data.damage) : data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage === 1045 && data.game === 'bn5' ? custSwordDamage(s) : data.damage >= 1073 && data.damage <= 1075 && data.game === 'bn5' ? cusVoltDamage(s, [10, 30, 50][data.damage - 1073]) : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
   const formBonus = damage > 0 && chip.name?.[0] !== '#' && !chip.buster && !chip.chaos ? formChipBonus(s, data, chip) : 0; // a Chaos attack: 0x800FE78 sets Unk_06 = 0, and none of 0x800FF48's doubles // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
   const mood = emotionOf(s);
   if (chip.charged && s.form?.a === 0x11 && (data.family === 0x53 || data.family === 0x54)) damage += 40; // sub_8012C7C: SlashCross charged (VarSwrd / NeoVari keep their attack)
@@ -1243,6 +1246,11 @@ function startSpecial(s, name, def, damage, element) {
   s.timestop = { name, t: 0, start, special: { name, def, damage, element, cells, order, cursor, ...sp0 }, end: start + hold + GRAB.dim.value, beams: [], cells: [] };
 }
 // Navi chips (t4 0x10): MegaMan leaves for 0x1E frames, the Navi's script runs, 0x1E frames, undim.
+// BN5 Navi chip SP (1001–1022) / DS (1023–1044) power (0x800E730): in the story it grows with a save counter (SP: 0x203E560
+// against 0x800E93C; DS: 0x800931C) through 0x801D27E; the app uses the game's fixed NetBattle values (SP 0x800E964 / Roll SP
+// 0x800E8DA 50 / Django SP 0x800E9AC 200; DS 0x800E9F4), as no save exists here.
+const BN5_SP = [50, 220, 80, 45, 200, 150, 120, 230, 85, 70, 250, 300, 140, 190, 200, 80, 80, 220, 230], BN5_DS = [40, 180, 70, 35, 180, 120, 100, 200, 70, 50, 200, 250, 120, 160, 160, 60, 70, 180, 180, 180, 180, 150];
+const BN5_NAVI_DAMAGE = d => d <= 1022 ? (d === 1022 ? 200 : BN5_SP[d - 1001] ?? 0) : BN5_DS[d - 1023] ?? 0;
 const SP_DAMAGE = [[260], [210], [220], [210], [130], [120], [280], [160], [130], [200], [290], [250], [270], [55], [190], [240], [50], [300]]; // byte_8020E54[code − 1001][0] (no saved time)
 function stepNaviChip(s, ts, sp, t, input = {}) {
   sp.input = input; sp.pressA = !!input.b && sp.prevA === false; sp.prevA = !!input.b; // AIData +0x2C: keys newly pressed in the time stop (bit 0 = the game's A, the chip button)
@@ -1956,6 +1964,26 @@ const NAVI_SCRIPTS = {
       if (j === B + 0x78) A.anim = 'vanish';
       if (j === end) A.visible = false;
       return j >= end;
+    };
+  },
+  GyroMan(s, sp, A) { // BN5 t1 0xC (0x80BAA80), chip mode (+7 = 0)
+    // appears on column 1 of MegaMan's row (animation 3, 4 frames), idle 0x28, the gunship (animation 0x14) 0xF, then flies at
+    // 3 px a frame; on each new panel of the enemy's side a bomb (t3 0x1B, 0x80C7C6C: 64 px at 4 a frame, then a blast) until it
+    // leaves the field, then 0x1E. (Holding L + R in the game makes him stop over the first enemy and drop one bomb per enemy panel
+    // of the row; the app has no L / R.)
+    const p = s.player; A.sprite = 'gyroman'; A.x = 0; A.y = p.y; A.fx = gamePx(0) - 4; sp.fx ??= [];
+    let col = 0, flyFrom = 4 + 0x28 + 0xF, out = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 4) A.anim = 'idle';
+      if (j === 4 + 0x28) A.anim = 'heli';
+      if (j >= flyFrom && out === null) {
+        A.fx += 3; const c = pxPanel(A.fx);
+        if (c !== col) { col = c; if (c < 0 || c > 5) { out = j; A.visible = false; } else if (sideAt(s, c, A.y) === 'e') sp.fx.push({ key: 'bn5bomb', seq: 'fall', x: c, y: A.y, z: 64, t: 0, life: 16 + 4, bomb: true }); }
+      }
+      A.x = Math.max(0, Math.min(5, pxPanel(A.fx))); A.drawFx = (A.fx + 0x8C) / 0x28 - 1;
+      for (const f of sp.fx) if (f.bomb) { f.z = Math.max(0, 64 - 4 * f.t); if (f.t === 16) { const e = at(s, f.x, f.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x: f.x, y: f.y, t: 0 }); } }
+      return out !== null && j >= out + 0x1E && !sp.fx.some(f => f.bomb);
     };
   },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
