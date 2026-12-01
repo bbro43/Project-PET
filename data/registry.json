@@ -19321,6 +19321,208 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "sparkman": {
+   "label": "SparkMan (BN4 sprite 8/0x13; palette 3 for SP (0x80B7770); his spark column t3 0x22 and the ball's burst (effect 0x24) are animation 8)",
+   "sources": {
+    "bn4rs": {
+     "offset": "331984",
+     "compression": "lz77",
+     "bytes": 20936,
+     "sha256": "ded80f8ae06ff8f789260a5c72910c0d9140cd57b52a888e94bc47554db395b5",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "331984",
+     "compression": "lz77",
+     "bytes": 20936,
+     "sha256": "ded80f8ae06ff8f789260a5c72910c0d9140cd57b52a888e94bc47554db395b5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "castAppear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "castHold": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "swing": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "swingHold": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "spark": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4sparkball": {
+   "label": "SparkMan's spark ball (BN4 t3 0x20 0x80D0D64: sprite 0x10/0x2C)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BD71C",
+     "compression": "none",
+     "bytes": 1356,
+     "sha256": "8a799356e41e88979d478af725f666445d5f15593983f795b0825789d3441bc5",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BD71C",
+     "compression": "none",
+     "bytes": 1356,
+     "sha256": "8a799356e41e88979d478af725f666445d5f15593983f795b0825789d3441bc5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "stop": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4megaman": {
+   "label": "BN4 MegaMan body (sprite 0/0); SparkMan's copy t3 0x26 (0x80D173C) draws it with palette 1, facing the other way",
+   "sources": {
+    "bn4rs": {
+     "offset": "214000",
+     "compression": "none",
+     "bytes": 35688,
+     "sha256": "70609d3d0418614ecded9fad0172f6a92f6d3dd44449ce41368818c5b2282c36",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "214000",
+     "compression": "none",
+     "bytes": 35688,
+     "sha256": "70609d3d0418614ecded9fad0172f6a92f6d3dd44449ce41368818c5b2282c36",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "sword": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4sword": {
+   "label": "BN4 sword attachment (t3 2 record 3, 0x80CD524: sprite 0x0C/0x00)",
+   "sources": {
+    "bn4rs": {
+     "offset": "34A1CC",
+     "compression": "none",
+     "bytes": 10880,
+     "sha256": "74b53ef851006d6fbfa342ec0a64d49498d0b2ab2c9e33a0c715fc65dd78c275",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "34A1CC",
+     "compression": "none",
+     "bytes": 10880,
+     "sha256": "74b53ef851006d6fbfa342ec0a64d49498d0b2ab2c9e33a0c715fc65dd78c275",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "swing": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4slash": {
+   "label": "BN4 sword slashes (effects 0x17 / 0x18 / 0x19: sprite 0x0C/0x14 animations 0 / 1 / 2)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3616EC",
+     "compression": "none",
+     "bytes": 9316,
+     "sha256": "04d8c698e107d27f7437feae62e1d73403c4a3541df5bb41504fd173cf9ec054",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3616EC",
+     "compression": "none",
+     "bytes": 9316,
+     "sha256": "04d8c698e107d27f7437feae62e1d73403c4a3541df5bb41504fd173cf9ec054",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "wide": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "long": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "sword": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4zap": {
+   "label": "BN4 effect 1 (sprite 0x14/0x02): SparkMan's sparks before the ball",
+   "sources": {
+    "bn4rs": {
+     "offset": "3CD2C4",
+     "compression": "none",
+     "bytes": 4748,
+     "sha256": "b3ccf00194e2240370272e1e2030085e083af3c11120a6e1234ccfa7ddc2798d",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3CD2C4",
+     "compression": "none",
+     "bytes": 4748,
+     "sha256": "b3ccf00194e2240370272e1e2030085e083af3c11120a6e1234ccfa7ddc2798d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "zap": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

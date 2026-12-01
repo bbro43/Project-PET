@@ -199,3 +199,19 @@ test('BN4 ColdMan: moves, jump, penguins, IceCube time stop, cube kick', () => {
   for (const st of ['jump', 'penguins', 'kick']) assert.ok(seen.has(st), st);
   assert.equal(penguins, 3); assert.ok(cubes >= 1 && cubes <= 3, String(cubes)); assert.ok(freeze); assert.ok(slid); assert.ok(hurt); assert.equal(e.palette, 2);
 });
+
+test('BN4 SparkMan: vanishing moves, spark ball, spark column, the sword copy', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('SparkMan', 3), seed: 54 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(); let balls = 0, hurt = false, white = false, copies = 0;
+  for (let i = 0; i < 20000; i++) {
+    if (i % 400 === 0) { t.player.x = 1 + (i / 400) % 2; t.player.y = (t.player.y + 1) % 3; }
+    if (i === 10000) e.hp = Math.floor(e.maxHp / 3);
+    const hp = t.player.hp; step(t, {}); seen.add(e.state); t.player.invuln = 0; if (t.player.hp < hp) hurt = true;
+    balls = Math.max(balls, t.enemies.filter(o => o.sprite === 'bn4sparkball' && o.hp > 0).length);
+    if (t.effects.some(f => f.kind === 'whiteout')) white = true;
+    copies = Math.max(copies, t.hazards.filter(h => h.draw?.key === 'bn4megaman').length);
+  }
+  for (const st of ['vanish', 'moved', 'ball', 'column', 'copy']) assert.ok(seen.has(st), st);
+  assert.ok(balls >= 1); assert.ok(white); assert.equal(copies, 1); assert.ok(hurt); assert.equal(e.palette, 3);
+});

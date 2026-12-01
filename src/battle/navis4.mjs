@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman' };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman', SparkMan: 'sparkman' };
 // 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA, AquaMan k = 0xB, WoodMan k = 0xC
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0), SparkMan: v => (v === 3 ? 3 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1536,4 +1536,131 @@ function coldman(e, api) {
   if (e.state === 'icecube') return icecube();
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman };
+// ======================= SparkMan =======================
+// t1 0xB, AI list 0x80B77C4: 7 vanish (decision), 8 appear, 9 spark ball, 0xA spark column, 0xB copy with a sword.
+function sparkman(e, api) {
+  const P = NAVI_AI.SparkMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value, vi = Math.min(v, 3);
+  m.b ??= 0;
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const blind = () => e.blind > 0; // 0x80B79D8 tests his flags with 0x80B7A18 — the table's address, not 0xA000: Blind (0x2000) is in it, Confused (0x8000) isn't
+  const fxAt = (seq, x, y, z) => obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn4warp', seq, x, y, z }; return h.t < 8; } });
+  if (e.state === 'idle' && e.think === undefined) e.think = 0;
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return go(e, 'vanish', null);
+    case 'vanish': { // 7 (0x80B7A28): effect 0x13 22 up, gone 40 frames, the next action chosen now
+      const t = e.stateT;
+      if (t === 0) { decide(); fxAt('e13', e.x, e.y, 22); e.hidden = true; e.airborne = true; }
+      if (t >= D.gone) { if (m.next === 'vanish') return go(e, 'vanish', null); fxAt('e13', m.dest[0], m.dest[1], 16); [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; e.hidden = false; e.airborne = false; return go(e, m.next, m.next === 'column' || m.next === 'copy' ? 'castAppear' : 'appear'); }
+      return;
+    }
+    case 'moved': { // 8: animation 9, then 60 / 35 / 27 / 20
+      const t = e.stateT;
+      if (t === 0) m.wait = D.waits[vi];
+      if (e.anim === 'appear' && e.animT >= 7) setAnim(e, 'idle');
+      if (t >= 3 + m.wait) go(e, 'vanish', null);
+      return;
+    }
+    case 'ball': { // 9: as 8, with the ball 8 frames after the move settles
+      const B = P.ball.value, t = e.stateT;
+      if (t === 0) m.wait = D.waits[vi];
+      if (e.anim === 'appear' && e.animT >= 7) setAnim(e, 'idle');
+      if (t === 3 + B.at - 1) { ball(); counter(e, B.counter); for (const [dx, dz] of B.zaps) zap(dx, dz); }
+      if (t >= 3 + m.wait) go(e, 'vanish', null);
+      return;
+    }
+    case 'column': { // 0xA (0x80B7BCC)
+      const C = P.column.value, t = e.stateT;
+      if (t === 3 + C.wait - 13) counter(e, C.counter);
+      if (t === 3 + C.wait) setAnim(e, 'cast');
+      if (t === 3 + C.wait + C.cast) { setAnim(e, 'castHold'); column(e.x - 1, e.y, 1, 0); }
+      if (t === 3 + C.wait + C.hold) setAnim(e, 'idle');
+      if (t >= 3 + C.wait + C.hold + C.after) go(e, 'vanish', null);
+      return;
+    }
+    case 'copy': { // 0xB (0x80B7CC0): no counter window (its check wants 13 with the timer at 10)
+      const K = P.copy.value, t = e.stateT;
+      if (t === 3 + K.wait) setAnim(e, 'swing');
+      if (t === 3 + K.wait + K.swing) setAnim(e, 'swingHold');
+      if (t === 3 + K.wait + K.swing + K.at) { s.effects.push({ kind: 'whiteout', t: 0, life: K.flash }); copy(); }
+      if (t === 3 + K.wait + K.swing + K.hold) setAnim(e, 'idle');
+      if (t >= 3 + K.wait + K.swing + K.hold + K.after) go(e, 'vanish', null);
+      return;
+    }
+  }
+  function moveTo() { // 0x80B552A: a random free panel of his side off his row, else in it
+    if (e.immobile > 0) return [e.x, e.y];
+    const off = own(api, e, (x, y) => y !== e.y), on = own(api, e, (x, y) => y === e.y && x !== e.x);
+    return pick(off.length ? off : on, api) || [e.x, e.y];
+  }
+  function decide() { // 0x80B7994 (+0x81 B)
+    if (m.b < D.limit) {
+      if (rnd(api, 16) < D.ball[vi]) { m.b++; m.dest = moveTo(); m.next = 'ball'; return; }
+      if (e.immobile > 0) { m.b++; m.dest = [e.x, e.y]; m.next = 'moved'; return; }
+      if (blind()) { if (!rnd(api, 4)) m.b++; }
+      else m.b++;
+      m.dest = moveTo(); m.next = 'moved'; return;
+    }
+    m.b = 0;
+    if (e.hp > e.maxHp / 2 || p.x < 1) { m.dest = back(); m.next = 'column'; return; }
+    m.dest = moveTo(); m.next = 'copy';
+  }
+  function back() { // 0x80B7904: a random free panel of game column 6, else 5, else 4 (his own panel counts)
+    if (e.immobile > 0) return [e.x, e.y];
+    for (const x of [5, 4, 3]) { const l = own(api, e, (cx) => cx === x); if (l.length) return pick(l, api); }
+    return [e.x, e.y];
+  }
+  function zap(dx, dz) { const x0 = e.x, y0 = e.y; obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn4zap', seq: 'zap', t: h.t, x: x0 - dx / PANEL, y: y0, z: dz }; return h.t < 16; } }); } // effect 1 (0x80B7B96)
+  function ball() { // t3 0x20 (0x80D0F1A → 0x80D0D64)
+    const B = P.ball.value, d = pv(B.damage, v), y = e.y;
+    const o = { fx: e.x - B.ahead / PANEL, sp: B.speed, next: e.x - 1, stop: -1, mode: 'fly' };
+    const near = () => (p.x - Math.round(o.fx)) ** 2 + (p.y - y) ** 2 <= 2;
+    body(api, e, { sprite: 'bn4sparkball', anim: 'appear', hp: B.hp, noHp: true, x: Math.max(0, Math.round(o.fx)), y, drawX: o.fx, drawY: y, stepFn(h) {
+      if (h.anim === 'appear' && h.animT >= 8) { h.anim = 'fly'; h.animT = 0; }
+      if (o.mode === 'fly') {
+        o.fx -= o.sp / PANEL; o.sp = Math.min(B.max, o.sp + B.accel);
+        if (o.fx <= o.next) { o.fx = o.next; if (near()) { o.mode = 'stop'; o.stop = B.wait; h.anim = 'stop'; h.animT = 0; } else o.next--; }
+        if (o.fx < -0.5) return false;
+      } else if (--o.stop <= 0) { // the X of five hits (0x80D0F10), each 12 frames, with effect 0x24
+        const cx = Math.round(o.fx);
+        for (const [dx, dy] of B.burst) { const x = cx + dx, yy = y + dy; if (x < 0 || x > 5 || yy < 0 || yy > 2) continue;
+          let k = 0; obj(api, e, { t: 0, step(g) { g.draw = { key: 'sparkman', seq: 'spark', t: g.t, x, y: yy, z: 0, pal: 0 }; if (k++ < B.hitFor && p.x === x && p.y === yy && p.state !== 'vanish' && !(p.invuln > 0)) api.hitPlayerCells([[x, yy]], d, { element: 'elec' }); return g.t < 13; } }); }
+        return false;
+      }
+      h.drawX = o.fx; h.x = Math.max(0, Math.min(5, Math.round(o.fx)));
+      if (p.x === h.x && p.y === y && p.state !== 'vanish' && !(p.invuln > 0)) { api.hitPlayerCells([[h.x, y]], d, { element: 'elec' }); return false; } // contact hit; it breaks on his body (0xA800000)
+      return true;
+    } });
+  }
+  function column(x, y, up, flag) { // t3 0x22 (0x80D1252 → 0x80D10D0): a link of sparks that climbs to the top row, steps on, comes down to the bottom, steps on...
+    const C = P.column.value, d = pv(C.damage, v);
+    if (x < 0 || x > 5 || y < 0 || y > 2) return;
+    let nx = x, ny = y, nup = up; // 0x80D1286
+    if (up) { if (y === 0) { nx = x - 1; nup = 0; } else ny = y - 1; } else { if (y === 2) { nx = x - 1; nup = 1; } else ny = y + 1; }
+    const delay = C.delay[vi] * (nx !== x ? 2 : 1);
+    obj(api, e, { t: 0, hit: false, step(h) {
+      if (h.t < C.life - 7 && !h.hit && p.x === x && p.y === y && p.state !== 'vanish' && !(p.invuln > 0)) { h.hit = true; api.hitPlayerCells([[x, y]], d, { element: 'elec' }); }
+      if (h.t === delay) column(nx, ny, nup);
+      h.draw = { key: 'sparkman', seq: 'spark', t: h.t, x, y, z: 0, pal: 0 };
+      return h.t < C.life;
+    } });
+  }
+  function copy() { // t3 0x25 probe on MegaMan's panel; touching his body it makes t3 0x26 on the panel behind him (0x80D1920)
+    const K = P.copy.value, d = pv(K.damage, v), cx = p.x - 1, cy = p.y;
+    if (cx < 0 || !standable(s, cx, cy) || p.state === 'vanish') return;
+    let kind = vi;
+    obj(api, e, { t: 0, step(h) { // 0x80D173C: his body, palette 1, facing him; 60 frames, then the sword (animation 5, t3 2 record 3)
+      const k = h.t - K.stand;
+      h.draw = { key: 'bn4megaman', seq: k < 0 ? 'idle' : 'sword', t: Math.max(0, k), x: cx, y: cy, z: 0, flip: false, pal: 1 };
+      if (k === 0) obj(api, e, { t: 0, step(g) { g.draw = { key: 'bn4sword', seq: 'swing', t: g.t, x: cx, y: cy, z: 0.1, flip: false }; return g.t < K.swingLen; } });
+      if (k === K.hitAt) {
+        const cells = kind < 2 ? (kind === 1 ? [[cx + 1, cy - 1], [cx + 1, cy], [cx + 1, cy + 1]] : [[cx + 1, cy]]) : [[cx + 2, cy], [cx + 1, cy]]; // regions 1 / 4 / 2 from 0x80D1908
+        api.hitPlayerCells(cells.filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2), d);
+        const seq = ['sword', 'wide', 'long', 'long'][kind]; obj(api, e, { t: 0, step(g) { g.draw = { key: 'bn4slash', seq, t: g.t, x: cx + 1, y: cy, z: 0, flip: false }; return g.t < 15; } });
+      }
+      if (k === K.swingLen) { if (kind === 3) { kind = 1; h.t = K.stand - 1; return true; } return false; } // SP: a second swing, WideSword
+      return true;
+    } });
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman, SparkMan: sparkman };

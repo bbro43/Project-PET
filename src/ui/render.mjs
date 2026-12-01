@@ -1021,6 +1021,7 @@ export function render(g, s, bank) {
       if (z > 0) sprite(g, bank, 'grabbeam', 'fall', ts.t, bx, by - z, (g, x, y) => { g.fillStyle = '#fff8a0'; g.fillRect(x - 3, y - 40, 6, 40); });
     }
   }
+  for (const f of s.effects) if (f.kind === 'whiteout' && f.t < f.life) { g.fillStyle = 'rgba(255,255,255,0.94)'; g.fillRect(0, 0, 240, 160); } // BN4 t4 0xA mode 1: BG and OBJ blended to white, level 15 of 16, for Param2 frames
   for (const f of s.effects) if (f.kind === 'flash' && f.t < 12) { g.fillStyle = `rgba(255,255,255,${0.8 * (1 - f.t / 12)})`; g.fillRect(0, 0, 240, 160); } // FlshBom's flash (app-drawn)
   for (const f of s.effects) if (f.kind === 'grabland') { const [bx, by] = anchor(f.x, f.y); sprite(g, bank, 'grabbeam', 'land', f.t, bx, by, (g, x, y) => { g.fillStyle = `rgba(255,250,180,${1 - f.t / 24})`; g.fillRect(x - 16, y - 12, 32, 16); }); }
   // Banners in the game's battle message font: BATTLE START! before the first turn; after the last deletion,
