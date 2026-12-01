@@ -1151,10 +1151,10 @@ function topman(e, api) {
     }
     case 'dash': { // 9: straight there and back, or a zigzag out past his edge
       const A = P.dash.value, t = e.stateT;
-      if (t === 0) { m.home = [e.x, e.y]; m.fx = e.x; m.fy = e.y; m.lastCell = null; m.zig = rnd(api, 16) < pv(A.straight, v) ? null : zigVel(pv(A.frames, v), rnd(api, 2) ? 1 : -1); m.vx = m.zig ? m.zig.vx : -pv(A.speed, v) / PANEL; m.back = false; }
+      if (t === 0) { m.home = [e.x, e.y]; m.fx = e.x; m.fy = e.y; m.rx = e.x; m.ry = e.y; m.lastCell = null; m.zig = rnd(api, 16) < pv(A.straight, v) ? null : zigVel(pv(A.frames, v), rnd(api, 2) ? 1 : -1); m.c7 = m.zig ? m.zig.n : 0; m.vx = m.zig ? m.zig.vx : -pv(A.speed, v) / PANEL; m.vy = m.zig ? m.zig.vy : 0; m.back = false; }
       if (m.stopT !== undefined) { if (++m.stopT >= A.stop) { m.stopT = undefined; done(1); } return; }
       stepSpin(m, m.zig);
-      e.drawX = m.fx; e.drawY = m.fy; e.x = Math.max(0, Math.min(5, Math.round(m.fx))); e.y = Math.round(m.fy);
+      e.drawX = m.fx; e.drawY = m.fy; e.x = Math.max(0, Math.min(5, m.rx)); e.y = m.ry;
       touch(m, contact());
       if (!m.zig && m.vx > 0 && m.fx >= m.home[0]) { m.fx = m.home[0]; e.drawX = e.x = m.home[0]; setAnim(e, 'stop'); m.stopT = 0; return; }
       if (m.fx > 6.5) { e.hidden = true; const [hx, hy] = m.home; return tele(free(api, hx, hy) || (hx === e.x && hy === e.y) ? [hx, hy] : (pick(own(api, e), api) || [hx, hy]), 'moved', A.back); }
@@ -1203,12 +1203,18 @@ function topman(e, api) {
     for (const y of rows) { const l = own(api, e, (x, yy) => yy === y && !(x === e.x && yy === e.y)); if (l.length) return pick(l, api); }
     return [e.x, e.y];
   }
-  function zigVel(n, dir) { return { vx: -(40 / n + 0.75) / PANEL, vy: dir * (24 / n + 0.5) / ROW_H }; } // 0x80B6BA4
-  function stepSpin(o, zig) { // 0x80B6C90 / 0x80B6C2C: bounce off the outer rows and the far column
-    o.fx += o.vx; if (zig) { o.fy += o.vy; if (o.fy >= 2 && o.vy > 0) { o.fy = 2; o.vy = -o.vy; } if (o.fy <= 0 && o.vy < 0) { o.fy = 0; o.vy = -o.vy; } zig.vy = o.vy; }
-    if (o.fx <= 0 && o.vx < 0) { o.fx = 0; o.vx = -o.vx; }
+  function zigVel(n, dir) { return { vx: -(40 / n + 0.75) / PANEL, vy: dir * (24 / n + 0.5) / ROW_H, n }; } // 0x80B6BA4: +5 = +7 = n, +6 = n / 2
+  function stepSpin(o, zig) { // 0x80B6C90 then 0x80B6C2C
+    o.fx += o.vx;
+    if (zig) {
+      const oldY = o.fy; o.fy += o.vy;
+      if (oldY !== o.ry && ((oldY - o.ry) * (o.fy - o.ry) <= 0)) { o.fx = o.rx; o.fy = o.ry; o.c7 = zig.n; } // crossing his panel's row centre: snap to that panel (setCoordinatesFromPanels), +7 = n
+      else if (--o.c7 === Math.floor(zig.n / 2)) { o.rx = Math.round(o.fx); o.ry = Math.round(o.fy); } // the panel he counts as on moves n / 2 frames later
+      if ((o.vy > 0 && o.fy >= 2) || (o.vy < 0 && o.fy <= 0)) o.vy = -o.vy; // y 52 / 4: the outer rows' centres
+    } else { o.rx = Math.round(o.fx); o.ry = Math.round(o.fy); }
+    if (o.vx < 0 && o.fx <= 0) { o.vx = -o.vx; o.fx = o.rx; o.fy = o.ry; } // x −100: the far column; snapped to his panel
   }
-  function touch(o, d) { const cx = Math.round(o.fx), cy = Math.round(o.fy), cell = cx + ',' + cy; if (cell !== o.lastCell) { o.lastCell = cell; if (p.x === cx && p.y === cy && p.state !== 'vanish') api.hitPlayerCells([[cx, cy]], d); } }
+  function touch(o, d) { const cx = Math.max(0, Math.min(5, o.rx)), cy = o.ry, cell = cx + ',' + cy; if (cell !== o.lastCell) { o.lastCell = cell; if (p.x === cx && p.y === cy && p.state !== 'vanish') api.hitPlayerCells([[cx, cy]], d); } }
   function placeTops() { // 0x80B70FE: shuffled free panels of his front two columns, one a row
     const T = P.tops.value, n = pv(T.count, v), spots = []; for (const x of [3, 4]) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && free(api, x, y)) spots.push([x, y]);
     for (let i = spots.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [spots[i], spots[j]] = [spots[j], spots[i]]; }
@@ -1217,12 +1223,12 @@ function topman(e, api) {
   }
   function top(x, y) { // t3 0x1B: 60 frames, then a zigzag out past his edge
     const T = P.tops.value, n = pv(P.dash.value.frames, v) + pv(T.extra, v), z = zigVel(n, rnd(api, 2) ? 1 : -1);
-    const o = { fx: x, fy: y, vx: z.vx, vy: z.vy, lastCell: null };
+    const o = { fx: x, fy: y, vx: z.vx, vy: z.vy, rx: x, ry: y, c7: z.n, lastCell: null };
     m.tops.push(body(api, e, { sprite: 'topman', anim: 'top', hp: T.hp, noHp: true, x, y, drawX: x, drawY: y, t: 0, palette: e.palette, stepFn(h) {
       if (h.t++ < T.still) return true;
       stepSpin(o, z); touch(o, contact());
       if (o.fx > 6.5) return false;
-      h.drawX = o.fx; h.drawY = o.fy; h.x = Math.max(0, Math.min(5, Math.round(o.fx))); h.y = Math.round(o.fy); return true;
+      h.drawX = o.fx; h.drawY = o.fy; h.x = Math.max(0, Math.min(5, o.rx)); h.y = o.ry; return true;
     } }));
   }
 }
