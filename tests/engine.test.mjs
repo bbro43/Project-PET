@@ -1067,7 +1067,7 @@ test('BN5 Chaos attacks: DarkMetr counts flinches, DarkTorn spreads, DrkSonic pa
 test('BN5 chips: in the chip data after BN6; a BN5 Dark Chip from the folder works only in Chaos Unison', () => {
   const C = CHIP_DATA;
   assert.equal(C.WideSht1.game, 'bn5'); assert.equal(C.WideSht1.id, 1009); assert.equal(C.WideSht1.damage, 70);
-  assert.equal(C.Cannon.game, 'bn6'); assert.equal(C.InfVulc1, undefined, 'Program Advances are not folder chips');
+  assert.equal(C.Cannon.game, 'bn6'); assert.equal(C.InfVulc1.class, 'pa', 'Program Advances are formed, not folder chips');
   const mk = chaos => { const s = createBattle({ seed: 4, enemies: formation('Mettaur', 0, 1), navi: { cross: 'TomahawkSoul', chaos } }); confirmCustom(s);
     const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 2000; e.x = 5; s.player.invuln = 1e9; s.queue = [{ name: 'DrkLance', code: 'W' }]; step(s, { b: true }); for (let i = 0; i < 40; i++) step(s, {}); return 2000 - e.hp; };
   assert.equal(mk(false), 0); assert.equal(mk(true), 400);
@@ -1268,4 +1268,22 @@ test('BN5 Phoenix: 18 fireballs on columns 2–5, then MegaMan heals 30%', () =>
   s.queue = [{ name: 'Phoenix', code: CHIP_DATA.Phoenix.codes[0] }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
   const d = s.enemies.map(e => 9000 - e.hp); assert.ok(d.reduce((a, b) => a + b, 0) >= 150 * 3, d.join()); assert.ok(d.every(v => v % 150 === 0));
   assert.equal(s.player.hp, Math.min(s.player.maxHp, 10 + Math.floor((s.player.maxHp * 3 + 9) / 10)));
+});
+
+test('BN5 Program Advances: recipes, and what each does', () => {
+  const pa = l => programAdvance(l.map(([name, code]) => ({ name, code }))).map(c => c.name);
+  assert.deepEqual(pa([['WideSht1', 'L'], ['WideSht1', 'M'], ['WideSht1', 'N']]), ['SuprSpr1']);
+  assert.deepEqual(pa([['Vulcan3', 'A'], ['Vulcan3', 'B'], ['Vulcan3', '*']]), ['InfVulc3']);
+  assert.deepEqual(pa([['AirHoc', 'Q'], ['AirHoc', 'R'], ['AirHoc', 'S']]), ['PitHoky']);
+  assert.deepEqual(pa([['CactBal1', 'H'], ['CactBal1', 'I'], ['CactBal1', 'K']]), ['CactBal1', 'CactBal1', 'CactBal1']);
+  const run = (name, pos, n = 9000) => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = n; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+    s.queue = [{ name, code: '*' }]; step(s, { b: true }); for (let i = 0; i < 1200 && (s.timestop || s.player.state !== 'idle' || s.hazards.some(h => h.owner === 'player')); i++) step(s, {});
+    return s.enemies.map(e => n - e.hp); };
+  assert.deepEqual(run('SuprSpr1', [[3, 1], [4, 0], [5, 2]]), [300, 300, 300]);
+  assert.deepEqual(run('InfVulc1', [[3, 1], [4, 0], [5, 2]]), [400, 0, 0]);
+  assert.deepEqual(run('Boxer1', [[3, 1], [4, 0], [5, 2]]), [300, 300, 300]);
+  assert.deepEqual(run('ShakPar1', [[3, 0], [4, 1], [5, 2]]).map(v => v > 0), [true, true, true]);
+  const c = run('CacDanc1', [[3, 1], [4, 0], [5, 2]]); assert.ok(c.reduce((a, b) => a + b, 0) > 0 && c.every(v => v % 30 === 0), c.join());
+  const ph = run('PitHoky', [[3, 2], [4, 1], [5, 0]]); assert.ok(ph.some(v => v > 0), ph.join()); assert.deepEqual(ph, run('PitHocky', [[3, 2], [4, 1], [5, 0]])); // BN6 PitHocky's code and table (0x80CA3AA = byte_80C9818)
 });

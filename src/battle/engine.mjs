@@ -11,7 +11,7 @@ export { hitEnemy as hitEnemyForTest }; // tests only
 
 // ROM chip data by name; the default folder is the game's starting folder (FolderTable entry 0).
 export const CHIP_DATA = {};
-for (const c of ALL_CHIPS) if (c.name && !CHIP_DATA[c.name] && !c.pa) CHIP_DATA[c.name] = c; // BN6, then BN5's own chips (src/battle/chiplist.mjs)
+for (const c of ALL_CHIPS) if (c.name && !CHIP_DATA[c.name]) CHIP_DATA[c.name] = c; // BN5 PAs too (formed in the custom screen; chiplist keeps them out of folders) // BN6, then BN5's own chips (src/battle/chiplist.mjs)
 export const DEFAULT_FOLDER = FOLDERS[0].map(([id, code]) => [ALL_CHIPS[id].name, code]);
 const RECOV_HEAL = [10, 30, 50, 80, 120, 150, 200, 300, 1000]; // byte_80EC870 by subfamily
 export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || BN5_CHIP_BEHAVIOUR[name] || (name?.[0] === '#' ? FORMS.value[name.slice(1)]?.shot?.def : null) || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
@@ -440,6 +440,7 @@ function custSwordDamage(s) {
   if (g <= 0x70) return 0x20 + Math.floor(0x60 * (g - 0x40) / 0x30);
   return 0x80 + Math.floor(0x80 * (g - 0x70) / 0xF);
 }
+const CACT_FALL = (() => { let z = 0xA00000, v = 0, t = 0; while (z > 0) { z += v; v -= 0x4000; t++; } return t; })(); // t3 0xB1 (0x80DC6AC): z from 0xA00000, the speed falls 0x4000 a frame
 function cusVoltDamage(s, base) { // BN5 0x800EB0E / 14 / 1A: the gauge (>> 7) up to 0x5F adds 100 × g / 0x5F; to 0x7E, 100; full, nothing
   const g = Math.floor(Math.min(0x4000, Math.round(s.gauge * 0x4000 / val('customGaugeTicks'))) / 0x80);
   return base + (g < 0x60 ? Math.floor(100 * g / 0x5F) : g <= 0x7E ? 100 : 0);
@@ -962,6 +963,10 @@ function useChipBody(s, chip) {
     const y = Math.min(2, Math.max(0, p.y + dy)), dir = y === 2 ? -1 : y === 0 ? 1 : side === 1 ? -1 : 1;
     s.hazards.push({ kind: 'sidebub', owner: 'player', start: s.tick + 1, fx: p.x + 1, fy: y, x: p.x + 1, y, dir, per: def.per, moving: -1, damage, element, srcChip: s.srcChip });
   }
+  else if (def.kind === 'suprspr') for (let i = 0; i < 3; i++) s.hazards.push({ kind: 'widewave', owner: 'player', fx: p.x, x: p.x, y: p.y, speed: def.speed / 40, damage, element, start: s.tick + 5 + 0xE * i, hit: [], stop: false }); // BN5 family 0x25 sub 1: 3 waves (0x80ED008), params[0] ≥ 6 pierce
+  else if (def.kind === 'boxer') s.hazards.push({ kind: 'boxer', owner: 'player', start: s.tick + 1, n: 0, damage, element, srcChip: s.srcChip });
+  else if (def.kind === 'shakpar') for (let i = 0; i < 3; i++) { const N = Math.trunc(0x500000 / def.speed); s.hazards.push({ kind: 'shakey', owner: 'player', fx: gamePx(0) * 0x10000, row: [2, 0, 1][i], ang: 0x8000, step: Math.trunc(0x10000 / N), v: def.speed, start: s.tick + 1 + 0xF * i, pal: def.pal, pierce: true, damage, element, srcChip: s.srcChip }); }
+  else if (def.kind === 'cacdanc') s.hazards.push({ kind: 'cacdanc', owner: 'player', x: p.x, y: p.y, start: s.tick + 1, n: 0, pal: def.pal, drops: [], damage, element, srcChip: s.srcChip });
   else if (def.kind === 'wavepit') for (let y = 0; y < 3; y++) { // BN5 family 0x1A sub 19 (0x80DAF18): in each row the first panel from MegaMan's back edge with sea (0x20000) / lava (0x1000) / no floor (not 0x10)
     const want = [t => t === 'sea', t => t === 'lava' || t === 'volcano', t => t === 'broken'][def.wave];
     for (let x = 0; x <= 5; x++) if (want(panelType(s, x, y))) {
@@ -3639,6 +3644,24 @@ function stepHazards(s) {
       }
       return true;
     }
+    if (h.kind === 'boxer') { // BN5 t4 0x64 (0x80E7CE0): 3 rounds over rows 2, 1, 3 (game), a fist every 12 frames; 0x80E7D86: the first enemy body ahead in the row, else a random panel of the row ahead
+      if (s.tick < h.start || (s.tick - h.start) % 12) return true;
+      const y = [1, 0, 2][h.n % 3], seen = []; let tx = null;
+      for (let x = s.player.x + 1; x <= 5; x++) { seen.push(x); const e = at(s, x, y); if (e && e.owner !== 'player' && e.kind !== 'coil') { tx = x; break; } }
+      if (tx === null && seen.length) tx = seen[Math.floor(rng(s) * seen.length)];
+      if (tx !== null) spawned.push({ kind: 'firefist', owner: 'player', x: tx, y, hit: s.tick + 10, until: s.tick + 10 + 0x26, damage: h.damage, element: h.element });
+      return ++h.n < 9;
+    }
+    if (h.kind === 'cacdanc') { // BN5 t4 0x65 (0x80E7E30): a cactus every 0xF frames, 12 in all, on a random enemy body panel or (half the time) a floor panel beside it (0x80E7EAC); t3 0xB1 drops from 160 px (0x4000 a frame²) and hits where it lands
+      const k = s.tick - h.start;
+      if (k >= 0 && k % 0xF === 0 && h.n < 12) {
+        h.n++;
+        const c = []; for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil' && sideAt(s, e.x, e.y) === 'e') c.push([e.x, e.y]);
+        if (c.length) { let [x, y] = c[Math.floor(rng(s) * c.length)]; if (rng(s) < 0.5) { const nb = [[x + 1, y], [x - 1, y]].filter(([a, b]) => a >= 0 && a <= 5 && standable(s, a, b)); if (nb.length) [x, y] = nb[Math.floor(rng(s) * nb.length)]; } h.drops.push({ x, y, t: 0 }); }
+      }
+      for (const d of h.drops) if (!d.done) { d.t++; if (d.t === CACT_FALL) { const e = at(s, d.x, d.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); d.done = true; s.effects.push({ kind: 'puff', x: d.x, y: d.y, t: 0 }); } }
+      return h.n < 12 || h.drops.some(d => !d.done);
+    }
     if (h.kind === 'wavepit') { // BN5 t3 0xA5 (0x80DADBC): hits its panel, and 0x15 frames later the next one starts on the panel ahead if that panel has a floor; each lasts its 27-frame animation
       if (s.tick < h.start) return true;
       const k = s.tick - h.start;
@@ -3782,7 +3805,9 @@ function stepHazards(s) {
       if (s.tick < h.start) return true;
       const x0 = pxPanel(h.fx / 0x10000), y0 = h.row + (h.dy ?? 0);
       if (y0 < 0 || y0 > 2 || x0 < 0 || x0 > 5) return false;
-      const e = at(s, x0, y0); if (e) { if (e.owner !== 'player' && e.kind !== 'coil') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); return false; }
+      const e = at(s, x0, y0);
+      if (h.pierce) { const k = x0 * 3 + y0; if (e && e.owner !== 'player' && h.last !== k) { hitEnemy(s, e, h.damage, { element: h.element, chip: true }); h.last = k; } } // ShakPar (params[1] 1): re-armed on each new panel (0x80D30FA), never stops
+      else if (e) { if (e.owner !== 'player' && e.kind !== 'coil') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); return false; }
       h.ang = (h.ang + h.step) & 0xFFFF; h.fx += h.v;
       const off = Math.floor(SIN256(h.ang >> 8) * 0x18 * 256 / 0x10000); h.off = off;
       h.dy = Math.trunc((0x0C + off + 0x18 * 8) / 0x18) - 8; // the row from the height (0x800C660)

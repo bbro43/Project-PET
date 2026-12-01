@@ -122,6 +122,25 @@ export const PROGRAM_ADVANCES = [ // off_802BCB0 (sub_8029520, both versions): [
   ["StreamHd", "codes", 3, ["AuraHed1"]],
   ["StreamHd", "codes", 3, ["AuraHed2"]],
   ["StreamHd", "codes", 3, ["AuraHed3"]],
+  // BN5 (TP 0x802801C / TC 0x8028020, both alike; sub_80251DC): only the PAs BN6 lacks, after BN6's. PileDrvr, CsmoPris, WildBird,
+  // Football and BigNoise need a Navi chip (later step); LifeSrd, TimeBom+, PoisPhar, BodyGrd, GigaCan1-3, H-Burst and GreatYo keep
+  // BN6's recipes (owner rule: newest game first).
+  ["SuprSpr1", "codes", 3, ["WideSht1"]],
+  ["SuprSpr2", "codes", 3, ["WideSht2"]],
+  ["SuprSpr3", "codes", 3, ["WideSht3"]],
+  ["InfVulc1", "codes", 3, ["Vulcan1"]],
+  ["InfVulc2", "codes", 3, ["Vulcan2"]],
+  ["InfVulc3", "codes", 3, ["Vulcan3"]],
+  ["Boxer1", "codes", 3, ["FireHit1"]],
+  ["Boxer2", "codes", 3, ["FireHit2"]],
+  ["Boxer3", "codes", 3, ["FireHit3"]],
+  ["ShakPar1", "codes", 3, ["SpShake1"]],
+  ["ShakPar2", "codes", 3, ["SpShake2"]],
+  ["ShakPar3", "codes", 3, ["SpShake3"]],
+  ["CacDanc1", "codes", 3, ["CactBal1"]],
+  ["CacDanc2", "codes", 3, ["CactBal2"]],
+  ["CacDanc3", "codes", 3, ["CactBal3"]],
+  ["PitHoky", "codes", 3, ["AirHoc"]],
 ];
 // Counter hits (bn6f): an attack whose collision byte 7 (StaminaDamageCounterDisabler) has a value in its low 7 bits and not
 // 0x80 hits during the target's counter window (object_setCounterTime) → collision flag 0x40 (0x3007360). sub_800EB26 then
@@ -1449,6 +1468,33 @@ export const BN5_CHIP_BEHAVIOUR = {
   HolyDrem: { kind: 'holydrem', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   OmegaRkt: { kind: 'omegarkt', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   BlakWing: { kind: 'blakwing', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // BN5 Program Advances (their own codes; recipes in PROGRAM_ADVANCES):
+  // InfVulc1–3 (family 0x19 sub 4–6, 0x80EC5D0): BN6 Vulcan's code with t1 0x5 entry 0x1F (the Vulcan gun, palette 3); shots
+  //   0x80EC6B4 [sub] = 20 / 24 / 28, 11 frames apart (t3 0x12), as Vulcan.
+  // SuprSpr1–3 (family 0x25 sub 1): 3 WideShot waves (0x80ED008 [1]), 5 frames then one every 0xE; speed 0x80CC880 [params[0]
+  //   6 / 7 / 8] = 6 / 6.5 / 7 px a frame; params[0] ≥ 6 → they go through. 0x14 after.
+  // Boxer1–3 (family 0x1A sub 21 → t4 0x64, 0x80E7CE0): 3 rounds over rows 2, 1, 3, a FireHit fist (t3 0x5B, 0x80D1420) every
+  //   12 frames: on the first enemy body ahead in the row (0x05800000), else on a random panel of the row ahead.
+  // ShakPar1–3 (sub 22 → t4 0x66, 0x80E7F60): three SpShakes (t3 0x68) from column 1 in rows 3, 1, 2, 0xF apart; params[1] = 1
+  //   makes them go on through (no body hit; each new panel re-arms the hit, 0x80D30FA). Speed 3 px a frame (params[0] 2).
+  // CacDanc1–3 (sub 23 → t4 0x65, 0x80E7E30; an object of type 0xD2 with 1 HP): 12 cacti 0xF apart, each on a random enemy body
+  //   panel or, half the time, a floor panel left or right of it (0x80E7EAC); t3 0xB1 (0x80DC60C, sprite 0x10/0x30, palette
+  //   version × 2) drops from 160 px and hits there (its bounce to another panel afterwards is not simulated).
+  InfVulc1: { kind: 'vulcan', hits: 20, gap: 11, lead: 2, anim: 'vulcan', lock: 2 + 19 * 11 + 11, confidence: 'rom-verified', note: 'gun palette 3 (t1 0x5 entry 0x1F) not drawn' },
+  InfVulc2: { kind: 'vulcan', hits: 24, gap: 11, lead: 2, anim: 'vulcan', lock: 2 + 23 * 11 + 11, confidence: 'rom-verified' },
+  InfVulc3: { kind: 'vulcan', hits: 28, gap: 11, lead: 2, anim: 'vulcan', lock: 2 + 27 * 11 + 11, confidence: 'rom-verified' },
+  SuprSpr1: { kind: 'suprspr', speed: 6, anim: 'buster', lock: 5 + 0xE * 2 + 0x14 + 1, confidence: 'rom-verified' },
+  SuprSpr2: { kind: 'suprspr', speed: 6.5, anim: 'buster', lock: 5 + 0xE * 2 + 0x14 + 1, confidence: 'rom-verified' },
+  SuprSpr3: { kind: 'suprspr', speed: 7, anim: 'buster', lock: 5 + 0xE * 2 + 0x14 + 1, confidence: 'rom-verified' },
+  Boxer1: { kind: 'boxer', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Boxer2: { kind: 'boxer', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Boxer3: { kind: 'boxer', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ShakPar1: { kind: 'shakpar', speed: 0x30000, pal: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ShakPar2: { kind: 'shakpar', speed: 0x30000, pal: 6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ShakPar3: { kind: 'shakpar', speed: 0x30000, pal: 12, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  CacDanc1: { kind: 'cacdanc', pal: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the dancing cactus object (type 0xD2) is not drawn; the drop bounce is not simulated' },
+  CacDanc2: { kind: 'cacdanc', pal: 2, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  CacDanc3: { kind: 'cacdanc', pal: 4, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Jealousy: { kind: 'jealousy', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'no enemy in the app holds chips' },
   Poltrgst: { kind: 'poltrgst', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'which object types 0xD2 0xD3 0xDA 0xE4 0xE5 0xE7 are is not traced; every app object is thrown' },
   WavePit: { kind: 'wavepit', wave: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
@@ -1491,7 +1537,7 @@ export const BN5_CHIP_BEHAVIOUR = {
   LavaSeed: { kind: 'throw', range: 3, flight: 40, release: 9, seed: 'lava', anim: 'throw', lock: 22, confidence: 'rom-verified' },
 };
 for (const [bn5, bn6] of [['AirHoc', 'AirHocky'], ['MoonBld1', 'MoonBld'], ['MoonBld2', 'MoonBld'], ['MoonBld3', 'MoonBld'], ['DrilArm1', 'DrilArm'],
-  ['DrilArm2', 'DrilArm'], ['DrilArm3', 'DrilArm'], ['Guard1', 'Rflectr1'], ['Guard2', 'Rflectr2'], ['Guard3', 'Rflectr3']]) BN5_CHIP_BEHAVIOUR[bn5] = { ...CHIP_BEHAVIOUR[bn6], as: bn6 };
+  ['DrilArm2', 'DrilArm'], ['DrilArm3', 'DrilArm'], ['PitHoky', 'PitHocky'], ['Guard1', 'Rflectr1'], ['Guard2', 'Rflectr2'], ['Guard3', 'Rflectr3']]) BN5_CHIP_BEHAVIOUR[bn5] = { ...CHIP_BEHAVIOUR[bn6], as: bn6 };
 
 // BN5 Chaos Unison (Team ProtoMan). The game enters it from Soul Unison with a Dark Chip; here a Navi Customizer part does
 // (navicust.mjs CHAOS). In Chaos (AIData +0x12, set 10 frames into the unison, 0x8012170, which also zeroes the use count
