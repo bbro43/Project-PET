@@ -17,9 +17,8 @@ const INNER = (x, y) => x >= 1 && x <= 5 && y >= 1 && y <= 5;
 // (1 white 2 yellow 3 pink 4 red 5 blue 6 green), so the colour rules apply to them like any program. Only the
 // first one on the command line counts. `transformation` is the game's TF_ number.
 const ONE = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 1, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]];
-// Beast Out and Chaos Unison parts (owner rule, 1 Dec 2026): 2×6, wider than the board's 5×5, so they always reach the frame
-// (sub_813C584: +1 of their bug type), and their bug type is 9, the HP bug.
-const SIX = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [1, 1, 1, 1, 1, 1, 0], [1, 1, 1, 1, 1, 1, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]];
+// Beast Out and Chaos Unison parts (owner rule, 1 Dec 2026): bug type 9, the HP bug, on the frame or the command line.
+// Planned after testing (owner): make them 2×6, wider than the 5×5 board, so they always reach the frame.
 const HP_BUG = 9;
 export const CROSSES = [
   ['HeatCross', 'HeatCros', 4, 1], ['ElecCross', 'ElecCros', 2, 2], ['SlashCross', 'SlshCros', 1, 3], ['EraseCross', 'ErasCros', 3, 4],
@@ -42,18 +41,18 @@ export const SOULS = [
   // BassCross MegaMan (BN5 Patch Card; owner decision 29 Nov 2026): a Soul part each, Gold yellow, Silver white.
   .concat([['GoldBassCross', 'GBassCrs', 2, 'Gold'], ['SilverBassCross', 'SBassCrs', 1, 'Silver']].map(([name, short, color, kind]) => ({ id: `soul:${name}`, name, short, cross: true,
     form: 'soul', bass: true, plus: false, group: 0, bug: 0, variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Fight as', `${kind} Bass`, 'Cross'] })));
-// Beast Out parts (app-made, owner decision, 28 Nov 2026): Gregar and Falzar, Plus Parts (2×6 since 1 Dec 2026) (owner decision, 28 Nov 2026:
+// Beast Out parts (app-made, owner decision, 28 Nov 2026): Gregar and Falzar, 1×1 Plus Parts (owner decision, 28 Nov 2026:
 // placed off the command line like other Plus Parts; on it they still work but add a bug, like any Plus Part). With a Cross of the same
 // side (Heat / Elec / Slash / Erase / Charge with Gregar, Spout / Tomahawk / Tengu / Ground / Dust with Falzar) they make
 // that Beast Cross (TF 0xD–0x16 in the game's order).
 export const BEASTS = [['GregarBeast', 'GregBst', 4, 11, 'Gregar'], ['FalzarBeast', 'FalzBst', 5, 12, 'Falzar']]
   .map(([name, short, color, tf, side]) => ({ id: `beast:${name}`, name, short, transformation: tf, cross: true, form: 'beast', side, plus: true, group: 0, bug: HP_BUG,
-    variants: [{ variant: 0, color }], shape: SIX, compressed: SIX, info: ['Beast Out', side, ''] }));
+    variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Beast Out', side, ''] }));
 // Chaos Unison part (app-made, owner decision 30 Nov 2026): BN5's Chaos Unison (a Soul Unison made with a Dark Chip) as
 // a Plus Part like the Beast parts. It works only with one of BN5's twelve Double Soul parts; on the grid with no
 // Soul, or with a Cross, a Beast, BassCross or a BN4 Soul, it cannot be executed.
 export const CHAOS_PARTS = [{ id: 'chaos:ChaosUnison', name: 'ChaosUnison', short: 'Chaos', form: 'chaos', cross: true, plus: true, group: 0, bug: HP_BUG,
-  variants: [{ variant: 0, color: 3 }], shape: SIX, compressed: SIX, info: ['Chaos', 'Unison', ''] }];
+  variants: [{ variant: 0, color: 3 }], shape: ONE, compressed: ONE, info: ['Chaos', 'Unison', ''] }];
 const BN5_SOULS = new Set(['ProtoSoul', 'GyroSoul', 'SearchSoul', 'NapalmSoul', 'MagnetSoul', 'MeddySoul', 'ColonelSoul', 'ShadowSoul', 'NumberSoul', 'TomahawkSoul', 'KnightSoul', 'ToadSoul']);
 // The form the programs on the command line make (owner rules, 28 Nov 2026): at most one Cross or Soul and at most one
 // Beast; a Beast with a Cross of its own side makes the Beast Cross; a Soul with a Beast, a Cross with the other side's

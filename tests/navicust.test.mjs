@@ -192,18 +192,12 @@ test('Chaos Unison part (owner rule): only with one BN5 Soul; alone, with a Cros
   assert.equal(formOf([S('ToadSoul')]).chaos, undefined);
 });
 
-test('Beast and Chaos parts are 2×6 (owner rule): they always reach the frame, so the HP bug is always on', async () => {
-  const { stats, canPlace, BEASTS, CHAOS_PARTS, LAYOUTS } = await import('../src/battle/navicust.mjs');
-  for (const P of [...BEASTS, ...CHAOS_PARTS]) {
-    let placed = 0;
-    for (const layout of LAYOUTS) for (let rot = 0; rot < 4; rot++) for (let y = -3; y < 10; y++) for (let x = -3; x < 10; x++) {
-      const part = { id: P.id, variant: 0, x, y, rot };
-      if (!canPlace([], part, layout)) continue;
-      placed++;
-      assert.ok(stats([part]).bugs[9] >= 1, `${P.name} at ${x},${y} rot ${rot}`);
-    }
-    assert.ok(placed > 0, P.name);
-  }
-  const s = stats([{ id: 'soul:ToadSoul', variant: 0, x: 1, y: 3, rot: 0 }, { id: 'chaos:ChaosUnison', variant: 0, x: 3, y: 0, rot: 0 }]);
-  assert.equal(s.cross, 'ToadSoul'); assert.ok(s.chaos); assert.equal(s.bugs[9], 1);
+test('Beast and Chaos parts carry the HP bug (owner rule): none inside the board, one on the frame or the command line', async () => {
+  const { stats, BEASTS, CHAOS_PARTS } = await import('../src/battle/navicust.mjs');
+  for (const P of [...BEASTS, ...CHAOS_PARTS]) assert.equal(P.bug, 9, P.name);
+  const soul = { id: 'soul:ToadSoul', variant: 0, x: 1, y: 3, rot: 0 }, at = (x, y) => ({ id: 'chaos:ChaosUnison', variant: 0, x, y, rot: 0 });
+  assert.equal(stats([soul, at(3, 1)]).bugs[9], 0);
+  assert.equal(stats([soul, at(3, 0)]).bugs[9], 1);   // the frame
+  assert.equal(stats([soul, at(4, 3)]).bugs[9], 1);   // the command line
+  assert.ok(stats([soul, at(3, 1)]).chaos);
 });
