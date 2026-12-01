@@ -2122,6 +2122,22 @@ export const AI = {
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   // ---- BN4 virus families (src/battle/viruses4.mjs; Red Sun ROM, t1 objects) ----
+  Weather: { // t1 0x1F 0x80BCA20 (sprite 4/13, palette = version)
+    decision: v('it rises (attack 7 0x80BCD1A: animation 3, 1 px a frame up, + 0.5 each, at 180 px out of sight; 30 frames) and decides (0x80BCBA6): its count + 1; at 3 with no other Weather casting or diving (states 9 / 0xB, mode 8) → mode 8: drop onto a free panel of its area in MegaMan\'s row from 2 ahead of him (0x80BCC8A; Blind / Confused or none: a random one, 0x80BCC60) and cast; else drop onto a random free panel of its area and watch (state 0xA 0x80BCD80: MegaMan in region 0x15 ahead → cast; else the watch, then rise). The drop (0x80BCE42 / 0x80BCE8A): animation 1, 20 frames, down from 180 px (+1 px a frame each frame) to 16, animation 2', 'rom-verified', 'state list 0x80BCB0C'),
+    watch: v([60, 54, 48, 42, 38, 32], 'rom-verified', 'table 0x80BCEE8'),
+    damage: v([20, 40, 80, 120, 160, 200], 'rom-verified', 'table 0x80BD034 (with 30 in the high half)'),
+    kinds: v([[5, 5, 6], [4, 5, 6], [5, 5, 7], [7, 7, 6], [6, 4, 5, 7], [6, 4, 5, 7]], 'rom-verified', 'lists 0x80BD058 … (0x80BD040), in turn; kind = value & 3'),
+    kind: v({ element: ['fire', 'aqua', 'wood', 'elec'], status: [0, 0, 0x20, 0] }, 'rom-verified', '0x80D3B6C: element codes 0x80D3C0C [1, 2, 4, 3], records 0x80D3BE4 (region 1), status words 0x80D3C00 (kind 2: 0x2001, status 0x20 confusion), visuals 0x80D3BF8: effects 0x38 / 0x3A / 0x3D / 0x3E (sprites 0x10/0x18, 0x10/0x19, 0x0C/0x0C, 0x10/0x1A; drawn with animation 0 here)'),
+    cast: v('attack 9 0x80BCF60: animation 4, 30 frames marking region 0x15 ahead (every other 4); animation 5, counter window 10, the weather t3 0x36 on the panel ahead (0x80D3B42 → 0x80D3A7C: 55 frames; that panel at once, at 40 left the panel beyond and the two beside it, each a 40-frame hit if standable; effect 0x2F at 26 left); 55 frames, animation 6, then it rises', 'rom-verified', ''),
+  },
+  Kilby: { // t1 0x1E 0x80BC3FC (sprite 4/12, palette = version; wood)
+    decision: v('set-up: a limit (0x80BC594: table 0x80BC5B8, + RNG & 1 for the first two versions). Decision 0x80BC4FC: count at the limit, no other Kilby in state 9 (0x80B6568 ids 0x43–0x48), not flag 0x4000 → attack 9 (its target from 0x80BC60C; none → a move); else 0x80BC544: count + 1 (Blind / Confused: RNG & 1), a slide (0x80BC5BE: up / down when in MegaMan\'s row, else sideways; lists 0x80BC5F8 / 0x80BC5FD), 20 frames; none → 60', 'rom-verified', 'state list 0x80BC490'),
+    limit: v([3, 3, 3, 3, 2, 2], 'rom-verified', 'table 0x80BC5B8'),
+    slide: v([20, 20, 16, 16, 13, 10], 'rom-verified', 'table 0x80BC778 (speeds 0x80BC740 / 0x80BC75C, slowing by 0x80BC678 / 0x80BC694)'),
+    charge: v([33, 29, 29, 25, 25, 19], 'rom-verified', 'table 0x80BC8E0'),
+    damage: v([30, 50, 70, 100, 150, 200], 'rom-verified', 'table 0x80BC97C (with 30 in the high half)'),
+    thrust: v('attack 9 0x80BC7E0: the target (0x80BC60C: a free panel of MegaMan\'s column two rows above him, else one; Blind / Confused: random, 0x80B56A4), effects 0x14 / 0x13 over 3 frames; animation 1, effect 0x2D (sprite 0x10/0x16, palette = version) now and every 5 frames for the charge; animation 2, sound 0xCD, counter window 10, 31 frames: at 27 left a hit on the panel below, at 25 left the one below that (0x80CD7E2, record 0x04050401, 20 frames each); animation 3 to its end, 15 frames; home (effects 0x14 / 0x13), 3 frames, 30 frames', 'rom-verified', ''),
+  },
   Dharma: { // t1 0x15 0x80B9B44 (sprite 4/11, palette = version)
     decision: v('decision 0x80B9C80: count 5 or more and no Dharma with a ball out (0x80B6568 ids 0x3D–0x42, +0x64) → attack 9 and the count to 0; else state 0xC (0x80B9D1E): count + 1 (Blind / Confused: RNG & 1), a roll to a free neighbour (0x80B9DFC: lists 0x80B9E78 … by where it came from, via 0x800F83C), else 90 frames', 'rom-verified', 'state list 0x80B9BE8; its chip check (0x80B9D84) is not modelled'),
     slide: v([40, 28, 22, 18, 15, 12], 'rom-verified', 'table 0x80B9F70: frames a roll takes (speeds 0x80B9F38 / 0x80B9F54)'),

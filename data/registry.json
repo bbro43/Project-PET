@@ -23077,6 +23077,217 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4kilby": {
+   "label": "BN4 Kilby (sprite 4/12; t1 0x1E 0x80BC3FC)",
+   "sources": {
+    "bn4rs": {
+     "offset": "299AD8",
+     "compression": "none",
+     "bytes": 12984,
+     "sha256": "4d65b0c72a619596bcfae61069d475257d15ec398b889a2a827af9059cf8d7fd",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "299AD8",
+     "compression": "none",
+     "bytes": 12984,
+     "sha256": "4d65b0c72a619596bcfae61069d475257d15ec398b889a2a827af9059cf8d7fd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "strike": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "after": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4kilbyfx": {
+   "label": "BN4 effect 0x2D (t4 0, table 0x80E1698: sprite 0x10/0x16 animation 0; palette = version): Kilby's charge",
+   "sources": {
+    "bn4rs": {
+     "offset": "3B0E8C",
+     "compression": "none",
+     "bytes": 760,
+     "sha256": "86fca6749cbf4989b28528945464bf6cdd07cab23db2099cc3401e942c009576",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3B0E8C",
+     "compression": "none",
+     "bytes": 760,
+     "sha256": "86fca6749cbf4989b28528945464bf6cdd07cab23db2099cc3401e942c009576",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spark": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4weather": {
+   "label": "BN4 Weather (sprite 4/13; t1 0x1F 0x80BCA20)",
+   "sources": {
+    "bn4rs": {
+     "offset": "29CD90",
+     "compression": "lz77",
+     "bytes": 10080,
+     "sha256": "5e8f14587572e0be371addd604c0c1c5ddd42a010f7ee408d78235dab52c9ff7",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "29CD90",
+     "compression": "lz77",
+     "bytes": 10080,
+     "sha256": "5e8f14587572e0be371addd604c0c1c5ddd42a010f7ee408d78235dab52c9ff7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "landed": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "rise": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "casting": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "settle": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4wx0": {
+   "label": "BN4 Weather's weather type 0 (effect 0x38 via 0x80D3EDC, table 0x80E1698: sprite 0x10/0x18 animation 0)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3B1968",
+     "compression": "none",
+     "bytes": 4156,
+     "sha256": "1315f2f8968476473275f80ba3264a114a785c1a1416a07510d10a22dec6f949",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3B1968",
+     "compression": "none",
+     "bytes": 4156,
+     "sha256": "1315f2f8968476473275f80ba3264a114a785c1a1416a07510d10a22dec6f949",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fx": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4wx1": {
+   "label": "BN4 Weather's weather type 1 (effect 0x3A via 0x80D3EDC, table 0x80E1698: sprite 0x10/0x19 animation 0)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3B29A4",
+     "compression": "none",
+     "bytes": 3996,
+     "sha256": "563a35990621fff6b94d9c3b4a01dca272794361b43a67b2b26b64b40b7cc377",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3B29A4",
+     "compression": "none",
+     "bytes": 3996,
+     "sha256": "563a35990621fff6b94d9c3b4a01dca272794361b43a67b2b26b64b40b7cc377",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fx": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4wx2": {
+   "label": "BN4 Weather's weather type 2 (effect 0x3D via 0x80D3EDC, table 0x80E1698: sprite 0x0C/0x0C animation 0)",
+   "sources": {
+    "bn4rs": {
+     "offset": "35A0E4",
+     "compression": "none",
+     "bytes": 3448,
+     "sha256": "8becaeee5750e5da630698dc37eb7f057a3bcf73a97e031dfc5ec1f525e29b96",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "35A0E4",
+     "compression": "none",
+     "bytes": 3448,
+     "sha256": "8becaeee5750e5da630698dc37eb7f057a3bcf73a97e031dfc5ec1f525e29b96",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fx": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4wx3": {
+   "label": "BN4 Weather's weather type 3 (effect 0x3E via 0x80D3EDC, table 0x80E1698: sprite 0x10/0x1A animation 0)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3B3940",
+     "compression": "none",
+     "bytes": 2744,
+     "sha256": "73f0271e62040a39aed67df574311635b3215af49be70789aa681a7f8f0e2bd0",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3B3940",
+     "compression": "none",
+     "bytes": 2744,
+     "sha256": "73f0271e62040a39aed67df574311635b3215af49be70789aa681a7f8f0e2bd0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fx": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

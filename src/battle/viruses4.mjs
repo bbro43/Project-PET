@@ -6,9 +6,9 @@ import BN4 from '../../data/bn4-viruses.mjs';
 import { AI } from '../../data/rules.mjs';
 import { standable, crackPanel, setPanel } from './panels.mjs';
 
-export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey', 'Shrimpy', 'Boomer', 'MagTect', 'Dharma'];
+export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey', 'Shrimpy', 'Boomer', 'MagTect', 'Dharma', 'Kilby', 'Weather'];
 export const BN4_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN4.families).map(f => [f, 'bn4' + f.toLowerCase()]));
-const PAL = { VolGear: v => v, Gaia: v => v, Spikey: v => v, Shrimpy: v => v, Boomer: v => v, MagTect: v => v, Dharma: v => v }; // sprite_setPalette in each family's set-up
+const PAL = { VolGear: v => v, Gaia: v => v, Spikey: v => v, Shrimpy: v => v, Boomer: v => v, MagTect: v => v, Dharma: v => v, Kilby: v => v, Weather: v => v }; // sprite_setPalette in each family's set-up
 export const bn4Palette = (family, v) => (PAL[family] ? PAL[family](v) : v);
 
 const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; };
@@ -26,6 +26,96 @@ const splash = (api, e, list, x, y, d, opts) => { const p = api.s.player;
 const attacking = (s, e, fam) => s.enemies.some(o => o !== e && o.hp > 0 && o.family === fam && o.attacking);
 
 export const BN4_VIRUS_BEHAVIOUR = {
+  // Weather (t1 0x1F, 0x80BCA20): flies up out of sight and drops onto a panel of its area; landed, it watches the panels ahead
+  // and, with MegaMan there, calls weather onto the panel ahead and then the column beyond it. Every third trip it drops into
+  // his row. The kind of weather cycles by version: fire, rain, a confusing wood gust or thunder.
+  Weather(e, api) {
+    const P = AI.Weather, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.count = 0; e.k = 0; e.z = 0; rise(); }
+    switch (e.state) {
+      case 'rise': { const t = e.stateT; // attack 7 0x80BCD1A: animation 3, up from 1 px a frame, + 0.5 each; 180 px at 5 left
+        if (t < 25) { e.z += e.vz; e.vz += 0.5; } if (t === 25) { e.z = 180; e.airborne = true; e.hidden = true; }
+        if (t >= 30) decide(); return; }
+      case 'drop': { const t = e.stateT; // 0x80BCE42 / 0x80BCE8A: there, animation 1, 20 frames, then down (+1 px a frame each frame) to 16 px
+        if (t === 1) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; e.hidden = false; setAnim(e, 'land'); e.vz = 1; }
+        if (t > 20) { e.z = Math.max(16, e.z - e.vz); e.vz += 1; if (e.z === 16) { e.airborne = false; setAnim(e, 'landed'); go(e, 'watch', null); e.wait = pv(P.watch, v); } } return; }
+      case 'watch': { // state 0xA 0x80BCD80: MegaMan on the panels ahead (0x800F902, region 0x15) → attack 9; else the watch, then up
+        if (e.attack || ahead()) { e.attack = false; return go(e, 'cast', null); }
+        if (--e.wait < 0) rise(); return; }
+      case 'cast': return cast();
+    }
+    function rise() { setAnim(e, 'rise'); e.vz = 1; go(e, 'rise', null); }
+    function ahead() { const x0 = e.x - 1; return [[x0, e.y], [x0 - 1, e.y - 1], [x0 - 1, e.y + 1], [x0 - 1, e.y]].some(([x, y]) => p.x === x && p.y === y); }
+    function own(x, y) { return x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y); }
+    function decide() { // decision 0x80BCBA6
+      e.count++;
+      if (e.count >= 3 && !s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Weather' && (o.state === 'cast' || o.mode8))) { e.count = 0; e.mode8 = true;
+        let d = null; if (!dazed(e)) { for (let x = Math.max(0, p.x + 2); x <= 5 && !d; x++) if (own(x, p.y)) d = [x, p.y]; } // 0x80BCC8A: his row from 2 ahead of him
+        if (!d) { const l = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (own(x, y)) l.push([x, y]); d = pick(api, l) || [e.x, e.y]; }
+        e.dest = d; e.attack = true; return go(e, 'drop', null); }
+      e.mode8 = false; const l = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (own(x, y)) l.push([x, y]); // 0x80BCC60
+      e.dest = pick(api, l) || [e.x, e.y]; go(e, 'drop', null);
+    }
+    function cast() { // attack 9 0x80BCF60
+      const t = e.stateT - 1;
+      if (t === 0) setAnim(e, 'cast');
+      if (t < 30 && !((30 - t) & 4)) lit(api, e, [[e.x - 1, e.y], [e.x - 2, e.y - 1], [e.x - 2, e.y], [e.x - 2, e.y + 1]].filter(([x, y]) => x >= 0 && y >= 0 && y <= 2)); // region 0x15
+      if (t === 30) { setAnim(e, 'casting'); e.counterT = 10; const list = P.kinds.value[v]; const kind = list[e.k % list.length] & 3; e.k++; weather(kind); }
+      if (t >= 30 + 55) { e.mode8 = false; setAnim(e, 'settle'); rise(); }
+    }
+    function weather(kind) { // t3 0x36 (0x80D3B42 → 0x80D3A7C): 55 frames; the panel ahead now, the column beyond at 40 left; each hit 40 frames
+      const d = pv(P.damage, v), K = P.kind.value, el = K.element[kind], st = K.status[kind], x0 = e.x - 1, y0 = e.y;
+      const spot = (x, y) => { if (x < 0 || x > 5 || y < 0 || y > 2 || !standable(s, x, y)) return; let hit = false; // 0x80D3B6C: a panel with flag 0x10
+        (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn4wx' + kind, seq: 'fx', x, y, z: 0 };
+          if (!hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d, { element: el, ...(st ? { status: st } : {}) }); } return h.t < 40; } }); };
+      spot(x0, y0);
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { if (h.t === 15) for (const dy of [0, -1, 1]) spot(x0 - 1, y0 + dy); return h.t < 15; } });
+    }
+  },
+  // Kilby (t1 0x1E, 0x80BC3FC; wood): slides about its area (up / down while in MegaMan's row, else sideways); after 2–4 slides
+  // (one Kilby at a time) it warps into MegaMan's area onto a free panel above him in his column, charges, and thrusts down
+  // through the two panels below it; then it warps home.
+  Kilby(e, api) {
+    const P = AI.Kilby, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.count = 0; e.limit = limit(); e.think = 1; }
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT, n = e.moveN, f = Math.min(1, t / n); e.drawX = e.from[0] + (e.dest[0] - e.from[0]) * f; e.drawY = e.from[1] + (e.dest[1] - e.from[1]) * f;
+        if (t === Math.ceil(n / 2)) [e.x, e.y] = e.dest;
+        if (t >= n) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'idle', null); e.think = 20; } return; }
+      case 'thrust': return thrust();
+    }
+    function limit() { return P.limit.value[v] + (v <= 1 ? Math.floor(api.rng() * 2) : 0); } // 0x80BC594
+    function decide() { // decision 0x80BC4FC
+      if (e.count >= e.limit && !s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Kilby' && o.state === 'thrust')) {
+        const tg = target(); if (tg) { e.tgt = tg; e.home = [e.x, e.y]; e.count = 0; e.limit = limit(); return go(e, 'thrust', null); } }
+      if (!dazed(e) || api.rng() < 0.5) e.count++; // 0x80BC544
+      const offs = p.y === e.y ? [[0, 1], [0, -1]] : [[1, 0], [-1, 0]]; // 0x80BC5BE: lists 0x80BC5F8 / 0x80BC5FD
+      const d = pick(api, offs.map(([dx, dy]) => [e.x + dx, e.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y)));
+      if (!d) { e.think = 60; return; } e.from = [e.x, e.y]; e.dest = d; e.moveN = pv(P.slide, v); go(e, 'move', null);
+    }
+    function target() { // 0x80BC60C: in MegaMan's column, two rows above him, else one (Blind / Confused: a random panel, 0x80B56A4)
+      if (dazed(e)) { const l = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (standable(s, x, y) && !api.at(x, y) && !(x === p.x && y === p.y)) l.push([x, y]); return pick(api, l); }
+      for (const y of [p.y - 2, p.y - 1]) if (y >= 0 && standable(s, p.x, y) && !api.at(p.x, y)) return [p.x, y];
+      return null;
+    }
+    function thrust() { // attack 9 0x80BC7E0
+      const t = e.stateT - 1, C = pv(P.charge, v), d = pv(P.damage, v);
+      if (t === 0) warp(api, e, 'e14', e.tgt[0], e.tgt[1], 16);
+      if (t === 3) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.tgt; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'charge'); }
+      if (t >= 3 && t < 3 + C && (t - 3) % 5 === 0) { const x = e.x, y = e.y; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn4kilbyfx', seq: 'spark', x, y, z: 16, pal: v }; return h.t < 12; } }); } // effect 0x2D
+      const S = 3 + C;
+      if (t === S) { setAnim(e, 'strike'); e.counterT = 10; } // sound 0xCD
+      if (t === S + 4) stab(e.x, e.y + 1, d);
+      if (t === S + 6) stab(e.x, e.y + 2, d);
+      if (t === S + 31) setAnim(e, 'after');
+      if (t === S + 31 + 15) warp(api, e, 'e14', e.home[0], e.home[1], 16);
+      if (t === S + 31 + 18) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'idle'); }
+      if (t >= S + 31 + 21 + 30) { go(e, 'idle', null); e.think = 1; }
+    }
+    function stab(x, y, d) { if (y > 2) return; let hit = false; // 0x80CD7E2 record 0x04050401 (region 1) for 20 frames
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { if (!hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d, { element: 'wood' }); } return h.t < 20; } }); }
+  },
   // Dharma (t1 0x15, 0x80B9B44): rolls about its area panel by panel (not straight back where it came from); after 5 rolls (one
   // ball out for the family) it sends a ball bouncing diagonally across the field, off the top and bottom rows and MegaMan's back
   // wall, hitting each panel it enters, until it leaves the field.
