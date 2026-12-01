@@ -423,7 +423,7 @@ test('sprites come from imported ROMs in order Gregar, Falzar, Colonel, ProtoMan
     { megaman: 'bn6f', falzar: 'bn6f', bn5only: 'bn5tp', bn4only: 'bn4bm' });
 });
 
-import { DEFAULT_FOLDER, CHIP_DATA } from '../src/battle/engine.mjs';
+import { DEFAULT_FOLDER, CHIP_DATA, chipBehaviour as chipBehaviourOf } from '../src/battle/engine.mjs';
 
 test('default folder is the game\'s starting folder, chips carry ROM damage', () => {
   assert.equal(DEFAULT_FOLDER.length, 30);
@@ -1071,4 +1071,14 @@ test('BN5 chips: in the chip data after BN6; a BN5 Dark Chip from the folder wor
   const mk = chaos => { const s = createBattle({ seed: 4, enemies: formation('Mettaur', 0, 1), navi: { cross: 'TomahawkSoul', chaos } }); confirmCustom(s);
     const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 2000; e.x = 5; s.player.invuln = 1e9; s.queue = [{ name: 'DrkLance', code: 'W' }]; step(s, { b: true }); for (let i = 0; i < 40; i++) step(s, {}); return 2000 - e.hp; };
   assert.equal(mk(false), 0); assert.equal(mk(true), 400);
+});
+
+test('BN5 chips, batch 1: WideSht1 ends at its first hit; Geddon3 poisons the panels; Guard1 is BN6 Rflectr', () => {
+  const mk = () => { const s = createBattle({ seed: 6, enemies: formation('Mettaur', 0, 2) }); confirmCustom(s); for (const e of s.enemies) { e.think = 1e9; e.hp = e.maxHp = 1000; } s.player.invuln = 1e9; return s; };
+  let s = mk(); const [a, b] = s.enemies; a.x = 3; a.y = 1; b.x = 5; b.y = 1; s.player.x = 1; s.player.y = 1;
+  s.queue = [{ name: 'WideSht1', code: 'L' }]; step(s, { b: true }); for (let i = 0; i < 60; i++) step(s, {});
+  assert.equal(1000 - a.hp, 70); assert.equal(b.hp, 1000, 'stopped by the first enemy');
+  s = mk(); s.queue = [{ name: 'Geddon3', code: 'A' }]; step(s, { b: true }); for (let i = 0; i < 400 && (s.timestop || i < 5); i++) step(s, {});
+  assert.ok(s.panels.flat().filter(p => p.type === 'poison').length >= 10);
+  assert.equal(chipBehaviourOf('Guard1').kind, 'reflector');
 });

@@ -1236,6 +1236,28 @@ export const SOUL_BLEFT = v({
   ShadowSoul: { state: 'antidmg', ticks: 30, cool: 0x32, counter: 'shuriken', at: 4, lock: 4 + 31 + 6, damage: 50 },
 }, 'rom-verified', '0x800F370, families 0x1F / 0x1A / 0x3D / 0x2C, t3 0x3F (BN5); the clearing of the hit and the B+Left wait from bn6f sub_802CF30 / sub_801171C / 0x8013130, which the matched BN5 functions share');
 
+// BN5 chips the app adds (data/bn5-chips.mjs), by attack family, read from the BN5 Team ProtoMan code (jump table
+// 0x80EB42C) and compared with the bn6f code the app already follows. Damage, element, codes and params come from each chip.
+//   WideSht1–3: family 0x25 sub 0 → t3 0x3B (BN6 WideShot's code): X speed 0x80CC880 [params[0] 3 / 4 / 5] = 6 / 6.5 / 7 px
+//     a frame, its column; params[0] < 6 → it ends at its first hit. 5 frames, one wave, 0xE, then 0x14.
+//   Spreader: family 0x18 → t3 0x12 (BN6 Spreadr's shot), params[0] 3: the 3×3 burst.
+//   AirHoc: family 0x21 = BN6 AirHocky (family 0x26), params 2, 1.
+//   MoonBld1–3: family 0x53 = BN6 MoonBld (family 0x40). DrilArm1–3: family 0x4F sub 0 = BN6 DrilArm (Unk_0D = params[1] 24).
+//   Guard1–3: family 0x1F sub 0–2 = BN6 Rflectr (sub_80C6CE4), params 60 / 7 / 8.
+//   Geddon1–3: family 0x15 sub 4 → t4 0x1D / 0x1E (BN6 Geddon's code), row 0x80E27A8 [params[0]] +0x14: 0x800B058 cracks
+//     (type 3), 0x800B1A8 breaks (type 1; a panel someone stands on cracks), 0x800B260 turns it to poison (type 4).
+export const BN5_CHIP_BEHAVIOUR = {
+  WideSht1: { kind: 'widewave', speed: 6, stop: true, anim: 'buster', lock: 34, confidence: 'rom-verified' },
+  WideSht2: { kind: 'widewave', speed: 6.5, stop: true, anim: 'buster', lock: 34, confidence: 'rom-verified' },
+  WideSht3: { kind: 'widewave', speed: 7, stop: true, anim: 'buster', lock: 34, confidence: 'rom-verified' },
+  Spreader: { kind: 'shot', fx: 'buster', impact: 0xF, anim: 'buster', lock: 20, confidence: 'rom-verified' },
+  Geddon1: { kind: 'geddon', panel: 'crack', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Geddon2: { kind: 'geddon', panel: 'break', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Geddon3: { kind: 'geddon', panel: 'poison', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+};
+for (const [bn5, bn6] of [['AirHoc', 'AirHocky'], ['MoonBld1', 'MoonBld'], ['MoonBld2', 'MoonBld'], ['MoonBld3', 'MoonBld'], ['DrilArm1', 'DrilArm'],
+  ['DrilArm2', 'DrilArm'], ['DrilArm3', 'DrilArm'], ['Guard1', 'Rflectr1'], ['Guard2', 'Rflectr2'], ['Guard3', 'Rflectr3']]) BN5_CHIP_BEHAVIOUR[bn5] = { ...CHIP_BEHAVIOUR[bn6], as: bn6 };
+
 // BN5 Chaos Unison (Team ProtoMan). The game enters it from Soul Unison with a Dark Chip; here a Navi Customizer part does
 // (navicust.mjs CHAOS). In Chaos (AIData +0x12, set 10 frames into the unison, 0x8012170, which also zeroes the use count
 // +0x6C) the charge shot is replaced:

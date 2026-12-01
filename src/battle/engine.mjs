@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -14,7 +14,7 @@ export const CHIP_DATA = {};
 for (const c of ALL_CHIPS) if (c.name && !CHIP_DATA[c.name] && !c.pa) CHIP_DATA[c.name] = c; // BN6, then BN5's own chips (src/battle/chiplist.mjs)
 export const DEFAULT_FOLDER = FOLDERS[0].map(([id, code]) => [ALL_CHIPS[id].name, code]);
 const RECOV_HEAL = [10, 30, 50, 80, 120, 150, 200, 300, 1000]; // byte_80EC870 by subfamily
-export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || (name?.[0] === '#' ? FORMS.value[name.slice(1)]?.shot?.def : null) || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
+export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || BN5_CHIP_BEHAVIOUR[name] || (name?.[0] === '#' ? FORMS.value[name.slice(1)]?.shot?.def : null) || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
 export { PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants };
 
 // Single CPU Navi battle (Navi starts on the middle panel of the enemy area).
@@ -914,7 +914,7 @@ function useChipBody(s, chip) {
     if (x <= 5 && standable(s, x, y)) s.hazards.push({ kind: 'shell', owner: 'player', fx: x, x, y, speed: def.speed / 40, pal: def.pal, sprite: def.sprite, seq: def.seq, toX: def.range ? x + def.range : 5, damage, element, start, hit: [] });
   }
   else if (def.kind === 'pulse') s.hazards.push({ kind: 'pulse', owner: 'player', x: p.x + 1, y: p.y, start: s.tick, hold: def.hold, region: def.region, pal: def.pal, pull: def.pull, paralyze: def.status === 'paralyze' ? STATUS_FRAMES[def.statusCode] : paralyze, damage, element, hit: [] });
-  else if (def.kind === 'widewave') s.hazards.push({ kind: 'widewave', owner: 'player', fx: p.x, x: p.x, y: p.y, speed: def.speed / 40, damage, element, start: s.tick, hit: [] });
+  else if (def.kind === 'widewave') s.hazards.push({ kind: 'widewave', owner: 'player', fx: p.x, x: p.x, y: p.y, speed: def.speed / 40, damage, element, start: s.tick, hit: [], stop: !!def.stop }); // BN5 WideSht1–3: params[0] < 6 → ends at its first hit
   else if (def.kind === 'tankcan') {
     const target = rowTarget(s, p.x, p.y);
     if (target) hitEnemy(s, target, damage, { element, fx: 'explosion', chip: true });
@@ -1996,7 +1996,7 @@ function stepTimestop(s, input = {}) {
       }
     }
     else if (sp.def.kind === 'mine') { if (t === ts.start + sp.def.hold && sp.order.length) { const [x, y] = sp.order[59 % sp.order.length]; s.hazards.push({ kind: 'chipmine', owner: 'player', x, y, damage: sp.damage, element: sp.element }); } }
-    else if (sp.def.kind === 'geddon') { const k = (t - ts.start) / 8 - 1; if (Number.isInteger(k) && k >= 0 && sp.order[k]) { const [x, y] = sp.order[k]; breakPanel(s, x, y); s.effects.push({ kind: 'puff', x, y, t: 0 }); } }
+    else if (sp.def.kind === 'geddon') { const k = (t - ts.start) / 8 - 1; if (Number.isInteger(k) && k >= 0 && sp.order[k]) { const [x, y] = sp.order[k]; const P = sp.def.panel; if (P === 'crack') crackPanel(s, x, y); else if (P === 'poison') setPanel(s, x, y, 'poison'); else breakPanel(s, x, y); s.effects.push({ kind: 'puff', x, y, t: 0 }); } } // BN5 Geddon1–3: 0x80E27A8 crack / break / poison
     else if (t === ts.start) applySpecial(s, sp);
     s.effects = s.effects.filter(f => ++f.t < Math.max(24, f.life || 0));
     if (t >= ts.end) s.timestop = null;
