@@ -21593,6 +21593,18 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "close": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "open": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "fire": {
+     "seq": 3,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -21618,6 +21630,18 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "drill": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "down": {
+     "seq": 3,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -21642,6 +21666,22 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "hold": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "cry": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "after": {
+     "seq": 4,
      "confidence": "rom-verified"
     }
    }
@@ -22103,6 +22143,135 @@
    },
    "sequences": {
     "bomb": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5canshell": {
+   "label": "BN5 CanGard target (t3 0x25, 0x80C9430: sprite 0x10/0x24; animation 0 the moving yellow sight, 1 the red lock)",
+   "sources": {
+    "bn5tp": {
+     "offset": "358E28",
+     "compression": "none",
+     "bytes": 1728,
+     "sha256": "5c7e7af3a75f97acc1375d687c1684f6a81b19643aa8a79ddef80e96305796cd",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "358E28",
+     "compression": "none",
+     "bytes": 1728,
+     "sha256": "5c7e7af3a75f97acc1375d687c1684f6a81b19643aa8a79ddef80e96305796cd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5fx1": {
+   "label": "BN5 effect 0xE (t4 0x0, table 0x80DFC94: sprite 0x14/0x01 animation 0): a small explosion",
+   "sources": {
+    "bn5tp": {
+     "offset": "377AAC",
+     "compression": "none",
+     "bytes": 3848,
+     "sha256": "1363c1656100007c57a0e9aea261f91d084cee6c79cfffb50fe598e4c0b9f332",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "377AAC",
+     "compression": "none",
+     "bytes": 3848,
+     "sha256": "1363c1656100007c57a0e9aea261f91d084cee6c79cfffb50fe598e4c0b9f332",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "boom": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5cansmoke": {
+   "label": "BN5 effect 0x57 (t4 0x0, table 0x80DFC94: sprite 0x10/0x3D animation 0): CanGard's muzzle smoke",
+   "sources": {
+    "bn5tp": {
+     "offset": "36684C",
+     "compression": "none",
+     "bytes": 2952,
+     "sha256": "fad70a4c243fc9a280ee7794391d4316a3286cf1990e9ae0dd1de9435eb3f198",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36684C",
+     "compression": "none",
+     "bytes": 2952,
+     "sha256": "fad70a4c243fc9a280ee7794391d4316a3286cf1990e9ae0dd1de9435eb3f198",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "smoke": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5battywave": {
+   "label": "BN5 Batty's sound wave (t3 0x6A, 0x80D32D0: sprite 0x10/0x3A)",
+   "sources": {
+    "bn5tp": {
+     "offset": "364A0C",
+     "compression": "none",
+     "bytes": 1072,
+     "sha256": "6e5a4efa45be6c380937017b193b7909f89a2aef147c57027ba85fb51a4d08bb",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "364A0C",
+     "compression": "none",
+     "bytes": 1072,
+     "sha256": "6e5a4efa45be6c380937017b193b7909f89a2aef147c57027ba85fb51a4d08bb",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "wave": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5battyburst": {
+   "label": "BN5 effect 0x56 (t4 0x0, table 0x80DFC94: sprite 0x10/0x3B animation 0): Batty's wave bursting",
+   "sources": {
+    "bn5tp": {
+     "offset": "364E3C",
+     "compression": "none",
+     "bytes": 3496,
+     "sha256": "5163457e074a76f8b08bb55e1bd9a16046f5f34865d754228ad50974deceb5f1",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "364E3C",
+     "compression": "none",
+     "bytes": 3496,
+     "sha256": "5163457e074a76f8b08bb55e1bd9a16046f5f34865d754228ad50974deceb5f1",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "burst": {
      "seq": 0,
      "confidence": "rom-verified"
     }

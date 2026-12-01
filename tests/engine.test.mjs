@@ -1564,3 +1564,25 @@ test('BN5 viruses: Zomon dashes up its row and cuts LongSword then WideSword', (
   for (let i = 0; i < 1500 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); s.player.x = 2; s.player.y = e.state === 'slash' ? e.y : s.player.y; if (e.state === 'slash') slashed = true; }
   assert.ok(slashed); assert.equal(hp0 - s.player.hp, 30); assert.equal(e.x, 3);
 });
+
+test('BN5 viruses: CanGard opens when MegaMan is in its row and its later shells land on his panel', () => {
+  const s = createBattle({ seed: 2, enemies: formation('CanGard', 2, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; assert.ok(e.guard === undefined || e.guard);
+  s.player.x = 1; s.player.y = e.y; const hits = [];
+  for (let i = 0; i < 900; i++) { const h = s.player.hp; step(s, {}); if (s.phase === 'custom') confirmCustom(s); s.player.x = 1; s.player.y = e.y; if (s.player.hp < h) hits.push(h - s.player.hp); }
+  assert.ok(hits.length >= 1); assert.equal(hits[0], 70); assert.equal(e.guard, false);
+});
+
+test('BN5 viruses: Drixol drills down MegaMan\'s row, then down his column, then goes home', () => {
+  const s = createBattle({ seed: 4, enemies: formation('Drixol', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0], home = [e.x, e.y]; s.player.x = 1; s.player.y = e.y; const hits = []; let wentUnder = false;
+  for (let i = 0; i < 600; i++) { const h = s.player.hp; step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.phase === 'under') { wentUnder = true; s.player.y = 2; s.player.invuln = 0; } if (s.player.hp < h) hits.push(h - s.player.hp); }
+  assert.ok(wentUnder); assert.deepEqual(hits, [30, 30]); assert.deepEqual([e.x, e.y], home);
+});
+
+test('BN5 viruses: Batty flies out of reach and cries a wave down the row when it lands', () => {
+  const s = createBattle({ seed: 6, enemies: formation('Batty', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 2; s.player.y = e.y; let air = false; const hits = [];
+  for (let i = 0; i < 600; i++) { const h = s.player.hp; step(s, {}); if (s.phase === 'custom') confirmCustom(s); s.player.y = e.y; if (e.airborne) air = true; if (s.player.hp < h) hits.push(h - s.player.hp); }
+  assert.ok(air); assert.ok(hits.length >= 1); assert.equal(hits[0], 20);
+});
