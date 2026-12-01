@@ -1380,3 +1380,18 @@ test('BN5 TomahawkMan and KnightMan chips', () => {
   assert.deepEqual(run('TmhwkMan', [[3, 0], [4, 2], [5, 1]])[0], [140, 140, 0]);
   const [d, s] = run('KnightMn', [[3, 0], [3, 2], [5, 1]]); assert.deepEqual(d, [170, 170, 0]); assert.ok(!s.timestop);
 });
+
+test('BN5 ToadMan and ShadeMan chips', () => {
+  const run = (name, pos, keys = []) => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 2; s.player.y = 1; s.player.invuln = 1e9;
+    s.queue = [{ name, code: CHIP_DATA[name].codes[0] }]; step(s, { b: true }); step(s, {});
+    if (keys.length) for (let i = 0; i < 300 && !s.timestop?.special?.script; i++) step(s, {}); // to ShadeMan's arrival
+    for (const k of keys) { step(s, k); step(s, {}); }
+    for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+    return [s.enemies.map(e => 3000 - e.hp), s]; };
+  // target: the enemy ahead nearest the wave's start column, (3,0); the wave runs (3,1) → (4,0) and stops on that hit
+  const [t] = run('ToadMan', [[5, 2], [4, 0], [3, 0]]); assert.deepEqual(t, [0, 80, 0]);
+  const [d0, s0] = run('ShadeMan', [[3, 1], [4, 0], [5, 1]]); assert.deepEqual(d0, [120, 120, 0]); assert.ok(!s0.enemies[0].confused);
+  const [, s1] = run('ShadeMan', [[3, 1], [4, 0], [5, 1]], [{ down: true }, { down: true, left: true }, { left: true, b: true }]);
+  assert.ok(s1.enemies[0].confused > 0 && s1.enemies[1].confused > 0);
+});

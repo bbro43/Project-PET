@@ -2175,6 +2175,56 @@ const NAVI_SCRIPTS = {
       return false;
     };
   },
+  ToadMan5(s, sp, A) { // BN5 t1 0x17 (0x80BC748): on MegaMan's panel (animation 3 for 4, sound 0x94), idle 10; panel flag 0x10 clear
+    // (0x800B370: no floor) → leaves; else animation 0x14 for 10, 0x15 for 0x1E: a wave (t3 0x81, 0x80D66A0, sprite 0x10/0x44) on the
+    // panel ahead aimed at the nearest enemy ahead with |dy| ≤ dx (0x80BC92C / 0x80BC9AA); each wave stays 20 frames, after 12 puts the
+    // next a column on and a row nearer its target, ends at the edge or on a hit; paralysis (0x801705C(0x10)); idle 0x1E, vanish 4
+    const p = s.player; A.sprite = 'toadman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const ok = standable(s, p.x, p.y), S = 4 + 10, W = S + 10, end = W + 0x1E + 0x1E + 4; let tgt = null;
+    const wave = (x, y) => { if (x < 0 || x > 5 || y < 0 || y > 2) return; sp.fx.push({ key: 'bn5toadwave', seq: 'wave', x, y, z: 0, t: 0, life: 20, toad: true, hit: false }); };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 4) A.anim = 'idle';
+      if (j === S && !ok) A.anim = 'vanish';
+      if (!ok) { if (j >= S + 4) { A.visible = false; return true; } return false; }
+      if (j === S) A.anim = 'sing';
+      if (j === W) { A.anim = 'sing2';
+        const ahead = foesOf(s).filter(e => e.x > A.x && Math.abs(e.y - A.y) <= e.x - A.x);
+        const dx = e => Math.abs(e.x - (A.x + 1)); tgt = ahead.reduce((a, b) => !a || dx(b) < dx(a) || (dx(b) === dx(a) && b.y < a.y) ? b : a, null); // ties: the upper row
+        wave(A.x + 1, A.y); }
+      for (const f of sp.fx) if (f.toad && f.life > 0) {
+        if (!f.hit) { const e = at(s, f.x, f.y); if (e && e.owner !== 'player') { f.hit = true; f.stop = true; hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, paralyze: STATUS_FRAMES[0x10] }); } }
+        if (f.t === 12 && !f.stop) { f.stop = true; wave(f.x + 1, tgt && tgt.hp > 0 && tgt.y !== f.y ? f.y + Math.sign(tgt.y - f.y) : f.y); }
+      }
+      if (j === W + 0x1E) A.anim = 'idle';
+      if (j === W + 0x3C) A.anim = 'vanish';
+      if (j >= end) A.visible = false;
+      return j >= end && !sp.fx.some(f => f.toad && f.t < f.life);
+    };
+  },
+  ShadeMan5(s, sp, A) { // BN5 t1 0x19 (0x80BD0E8): on MegaMan's panel (animation 3, sound 0x94); for 0x1E reads keys newly pressed
+    // (AIData +0x2C) against two commands (0x80BD194 ↓ ↓→ →A, 0x80BD1A0 ↓ ↓← ←A; any key of a step counts, 10 frames to the next,
+    // 0x80BD2B6): the first gives paralysis (status 0x12), the second confusion (0x22); animation 5 (sound 0xDE) for 20, then the noise
+    // (t3 0x34, 0x80CB4AC, ShadeMan sprite animation 0xB) on the panel ahead for 0x3C: at once a hit there, 10 frames in the column beyond
+    // (region 4); 0x3C, vanish 5
+    const p = s.player; A.sprite = 'shademan'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const CMD = [[0x80, 0x90, 0x11], [0x80, 0xA0, 0x21]], st = CMD.map(() => ({ i: 0, t: 0 }));
+    let status = 0, prev = 0, nx = null; const C = 0x1E, N = C + 20, end = N + 0x3C + 5;
+    const hit = cells => { for (const [x, y] of cells) { if (x < 0 || x > 5 || y < 0 || y > 2) continue; const e = at(s, x, y);
+      if (e && e.owner !== 'player') { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, ...(status === 0x12 ? { paralyze: STATUS_FRAMES[0x12] } : {}) }); if (status === 0x22 && e.hp > 0) e.confused = Math.max(e.confused || 0, STATUS_FRAMES[0x22]); } } };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 4) A.anim = 'idle';
+      if (j < C) { const inp = sp.input || {}, held = (inp.b ? 1 : 0) | (inp.a ? 2 : 0) | (inp.right ? 0x10 : 0) | (inp.left ? 0x20 : 0) | (inp.up ? 0x40 : 0) | (inp.down ? 0x80 : 0), keys = held & ~prev; prev = held;
+        if (!status) CMD.forEach((c, k) => { const q = st[k]; if (keys & c[q.i]) { q.t = 10; if (++q.i === c.length) status = k ? 0x22 : 0x12; } else if (q.i && !--q.t) q.i = 0; }); }
+      if (j === C) A.anim = 'cast';
+      if (j === N) { nx = A.x + 1; sp.fx.push({ key: 'shademan', seq: 'noise', x: nx + 1, y: A.y, z: 0, t: 0, life: 0x3C }); hit([[nx, A.y]]); }
+      if (j === N + 10) hit(REGIONS[4].map(([dx, dy]) => [nx + 1 + dx, A.y + dy]));
+      if (j === N + 0x3C) A.anim = 'vanish';
+      if (j >= end) { A.visible = false; return true; }
+      return false;
+    };
+  },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
     const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
     const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;
