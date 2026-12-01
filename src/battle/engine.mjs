@@ -1262,9 +1262,10 @@ function stepNaviChip(s, ts, sp, t, input = {}) {
   sp.input = input; sp.pressA = !!input.b && sp.prevA === false; sp.prevA = !!input.b; // AIData +0x2C: keys newly pressed in the time stop (bit 0 = the game's A, the chip button)
   const k = t - ts.start, p = s.player, A = sp.actor ??= { anim: 'idle', z: 0, visible: false, x: p.x, y: p.y, t: 0 };
   A.t++;
-  if (k === 0) p.away = true; // sub_80E1332(MegaMan, 1)
+  if (k === 0 && !sp.def.stay) p.away = true; // sub_80E1332(MegaMan, 1)
   if (k < 0x1E) return;
   const j = k - 0x1E, sc = sp.script ??= NAVI_SCRIPTS[sp.def.navi](s, sp, A);
+  if (j === 0) { const c = CHIP_DATA[sp.name]; if (c?.game === 'bn5' && c.family === 0x41 && !c.pa) s.lastNaviChip = { name: sp.name, damage: sp.damage, element: sp.element }; } // 0x80E192C: 0x203C430 keeps the last Navi chip (ids 0xDD–0x118)
   if (j === 0 && CHIP_DATA[sp.name]?.game === 'bn5') A.pal = bn5NaviPal(sp.def.navi, CHIP_DATA[sp.name].params?.[0] ?? 0);
   const done = sc(j);
   if (A.anim !== A.shown) { A.shown = A.anim; A.t = 0; } // each animation plays from its first frame
@@ -2482,6 +2483,42 @@ const NAVI_SCRIPTS = {
       if (j === N + 0x28 + 11) A.anim = 'idle';
       if (j === N + 0x28 + 11 + 20) A.anim = 'vanish';
       if (j >= N + 0x28 + 11 + 20 + 4) { A.visible = false; return true; }
+      return false;
+    };
+  },
+  DethPhnx(s, sp, A) { // BN5 Giga (sub 2 → t4 0x15, 0x80E1E9C → t1 0x28, 0x80BFD98): MegaMan stays. The dark bird (sprite 0x0C/0x57,
+    // palette 1) on game column 1, bottom row; fades in over 0x10 (sound 0x94), 0x1E; then 12 dark flames one each 12 frames: for each
+    // row (0x80C0162) the standable panels ahead of it, shuffled and chained to 4; each 3 flames take the rows in an order picked from
+    // (1 2 3) (1 3 2) (2 1 3) (table 0x80BFF50), the k-th 3 the k-th panel of each. A flame (t4 0x89, 0x80EA5E4: sprite 0x10/0x49
+    // palette 1, sound 0x145): animation 0 to its end (9), animation 1 for 10, then a hit on its panel (0x0A050001) and 16 frames later
+    // one on the next panel (forward if the bird is within 2 columns, back from 4, either at 3: 0x80C0128), flames for 40. Then 0x28,
+    // the bird fades out over 0x10; with MegaMan alive and a Navi chip used this battle (0x203C430), he leaves, 0x1E, that chip runs
+    // again with its power (0x80C0026), 0x1E, and he comes back (not after Roll)
+    const p = s.player; sp.fx ??= []; A.sprite = 'bn5phoenixfx'; A.anim = 'bird'; A.x = 0; A.y = 2; A.z = 3;
+    const rows = [0, 1, 2].map(y => { const l = []; for (let x = 1; x <= 5; x++) if (standable(s, x, y)) l.push(x); if (!l.length) return [];
+      const out = []; while (out.length < 4) { const c = [...l]; for (let i = c.length - 1; i > 0; i--) { const k = Math.floor(rng(s) * (i + 1)); [c[i], c[k]] = [c[k], c[i]]; } out.push(...c); } return out.slice(0, 4); });
+    const PAT = [[1, 2, 3], [1, 3, 2], [2, 1, 3]], C = 0x10 + 0x1E, flames = []; let pat = null, sub = null, subJ = 0, back = null;
+    const hitAt = (x, y) => { if (x < 0 || x > 5) return; const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); };
+    return j => {
+      if (j === 0) { p.away = false; A.visible = true; A.pal = 1; A.alpha = 0; }
+      if (j <= 0x10) A.alpha = j / 0x10;
+      const n = (j - C) / 12;
+      if (n >= 0 && n < 12 && Number.isInteger(n)) { if (n % 3 === 0) pat = PAT[Math.floor(rng(s) * 3)];
+        const y = pat[n % 3] - 1, x = rows[y][Math.floor(n / 3)];
+        if (x !== undefined) { const d = Math.abs(A.x - x); const fwd = d <= 2 ? true : d >= 4 ? false : rng(s) < 0.5;
+          const f = { key: 'bn5darkfire', seq: 'rise', x, y, z: 0, t: 0, life: 9 + 10 + 40, pal: 1, dir: fwd ? 1 : -1 }; flames.push(f); sp.fx.push(f); } }
+      for (const f of flames) { if (f.t === 9) f.seq = 'burn'; if (f.t === 19) hitAt(f.x, f.y); if (f.t === 35) hitAt(f.x + f.dir, f.y); }
+      const E = C + 11 * 12 + 1 + 0x28;
+      if (j > E && j <= E + 0x10) A.alpha = 1 - (j - E) / 0x10;
+      if (j === E + 0x10) { A.visible = false; A.alpha = 1; const L = s.lastNaviChip;
+        if (!L || p.hp <= 0) return true;
+        back = { L }; p.away = true; }
+      if (back && !sub && j === E + 0x10 + 0x1E) { const L = back.L, def = BN5_CHIP_BEHAVIOUR[L.name] || CHIP_DATA[L.name];
+        const sp2 = { name: L.name, def, damage: L.damage, element: L.element, fx: sp.fx, get input() { return sp.input; }, get pressA() { return sp.pressA; } };
+        Object.assign(A, { anim: 'idle', z: 0, visible: false, x: p.x, y: p.y, fx: undefined, fy: undefined, drawFx: undefined, arm: null, alpha: 1, flicker: 0 });
+        sub = NAVI_SCRIPTS[def.navi](s, sp2, A); A.pal = bn5NaviPal(def.navi, CHIP_DATA[L.name]?.params?.[0] ?? 0); back.sp2 = sp2; subJ = 0; }
+      if (sub && !back.done) { if (sub(subJ++)) { back.done = j; } }
+      if (back?.done && j >= back.done + 0x1E) { if (back.L.name.indexOf('Roll') !== 0) p.away = false; return true; }
       return false;
     };
   },

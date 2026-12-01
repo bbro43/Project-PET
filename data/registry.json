@@ -21179,6 +21179,35 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5darkfire": {
+   "label": "DethPhnx dark flame (BN5 t4 0x89, 0x80EA5E4: sprite 0x10/0x49, palette 1; animation 0 rises, then 1)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36F074",
+     "compression": "none",
+     "bytes": 1864,
+     "sha256": "f9a682ebfd66c97073f640cb975e612461f0471e4e6f748853c0396d14ac150b",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36F074",
+     "compression": "none",
+     "bytes": 1864,
+     "sha256": "f9a682ebfd66c97073f640cb975e612461f0471e4e6f748853c0396d14ac150b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rise": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "burn": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

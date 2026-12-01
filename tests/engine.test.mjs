@@ -1482,3 +1482,13 @@ test('BN5 Navi PA recipes form', () => {
   assert.deepEqual(pa([['MrkCan2', 'D'], ['MrkCan2', 'D'], ['GridManDS', 'D']]), ['Football']);
   assert.deepEqual(pa([['Pulsar3', 'C'], ['Pulsar3', 'C'], ['ShadeMnSP', 'C']]), ['BigNoise']);
 });
+
+test('BN5 DethPhnx: dark flames, then the last Navi chip again', () => {
+  const setup = () => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[3, 0], [4, 1], [5, 2]][k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; return s; };
+  const use = (s, name) => { s.queue = [{ name, code: CHIP_DATA[name].codes[0] }]; step(s, { b: true }); for (let i = 0; i < 1500 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {}); };
+  const a = setup(); use(a, 'DethPhnx'); const flames = a.enemies.map(e => 3000 - e.hp);
+  assert.ok(flames.every(d => d % 150 === 0) && flames.some(d => d > 0), String(flames)); assert.ok(!a.player.away);
+  const b = setup(); use(b, 'TmhwkMan'); const t = b.enemies.map(e => 3000 - e.hp); use(b, 'DethPhnx');
+  const after = b.enemies.map((e, k) => 3000 - e.hp - t[k]); assert.ok(after[0] >= 140, String(after)); assert.ok(!b.player.away);
+});

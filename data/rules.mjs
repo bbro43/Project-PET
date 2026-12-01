@@ -1473,8 +1473,9 @@ export const BN5_CHIP_BEHAVIOUR = {
   //   (0x10), 0x1E, then 18 fireballs (t3 0xC5, 0x80DF490, sprite 0x0C/0x31) 8 frames apart, each 8 frames to its panel and a hit
   //   there; the panels are a shuffled list of 12 picks from columns 3–4 and 6 from columns 2 / 5, any row (0x80BFD3A, tables
   //   0x80BFD80 / 0x80BFD86). Then 0xF + 0x10 (fade) + 0x1E + 0x1E and MegaMan heals (max HP × 3 + 9) / 10 (0x80BFCEA), 0xA after.
-  // DethPhnx (sub 2 → t4 0x15 → t1 0x28, 0x80BFD98): the dark bird, then it replays the last Navi chip used (0x203C430 through
-  //   the Navi chip table 0x80298C4) — waits for the Navi chips.
+  // DethPhnx (sub 2 → t4 0x15 → t1 0x28, 0x80BFD98): the dark bird and its flames, then it replays the last Navi chip used
+  //   (0x203C430 through the Navi chip table 0x80298C4); see the DethPhnx Navi script.
+  DethPhnx: { kind: 'navichip', navi: 'DethPhnx', stay: true, freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the opening 0x2705FF80 region (no damage) and the flame sparks (0x80E8BF4) are not drawn; a flame\'s hit is applied as it appears (its hit objects live 0x19 / 0x1F)' },
   Phoenix: { kind: 'phoenix', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'fireball hit area read as one panel (0x8016768 0xA,5,3)' },
   BugCharg: { kind: 'bugcharg', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   BugCurse: { kind: 'bugcurse', freeze: true, hold: 0x3C, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'NetBattle only: no opposing player Navi in the app' },
