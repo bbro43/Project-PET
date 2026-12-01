@@ -29,6 +29,7 @@ for i in range(10): TEXT[0x01 + i] = str(i)
 for i in range(26): TEXT[0x0B + i] = chr(65 + i); TEXT[0x26 + i] = chr(97 + i)
 LIBERATION = range(0x119, 0x122)
 RENAMES = {'Attck+10': 'Atk+10', 'Attck+30': 'Atk+30'}
+SKIP = {'Django', 'DjangoSP', 'DjangoDS', 'PileDrvr'}  # owner, 1 Dec 2026: Django skipped entirely (PileDrvr needs Django+)
 
 
 def names(b, bases):
@@ -63,7 +64,7 @@ def main():
     out = []
     for i in range(1, COUNT):
         name = nm[i]
-        if not name or name in bn6 or name in RENAMES or i in LIBERATION: continue
+        if not name or name in bn6 or name in RENAMES or name in SKIP or i in LIBERATION: continue
         a, c = record(tp, TABLE['tp'], i), record(tc, TABLE['tc'], i)
         if a['class'] == 'secret': continue
         versions = [v for v, r in (('tp', a), ('tc', c)) if r['sold']]

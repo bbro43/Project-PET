@@ -122,7 +122,7 @@ export const PROGRAM_ADVANCES = [ // off_802BCB0 (sub_8029520, both versions): [
   ["StreamHd", "codes", 3, ["AuraHed1"]],
   ["StreamHd", "codes", 3, ["AuraHed2"]],
   ["StreamHd", "codes", 3, ["AuraHed3"]],
-  // BN5 (TP 0x802801C / TC 0x8028020, both alike; sub_80251DC), after BN6's. PileDrvr, CsmoPris, WildBird, Football and BigNoise
+  // BN5 (TP 0x802801C / TC 0x8028020, both alike; sub_80251DC), after BN6's. PileDrvr is skipped with Django (owner); CsmoPris, WildBird, Football and BigNoise
   // need a Navi chip (later step). LifeSrd, GigaCan1-3 and GreatYo have BN6's recipes already. Owner (1 Dec 2026): BN5's own
   // recipes for TimeBom+, PoisPhar, BodyGrd and H-Burst also form those (BN6) PAs.
   ["TimeBom+", "chips", 3, ["TimeBom1", "TimeBom2", "TimeBom3"]],

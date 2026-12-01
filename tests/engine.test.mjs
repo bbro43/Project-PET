@@ -1311,3 +1311,9 @@ test('BN5 GyroMan chip: flies down MegaMan\'s row and bombs every enemy panel', 
   s.queue = [{ name: 'GyroMan', code: 'G' }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
   assert.deepEqual(s.enemies.map(e => 3000 - e.hp), [80, 80, 0]); assert.ok(!s.timestop); assert.ok(!s.player.away);
 });
+
+test('Django is skipped entirely (owner, 1 Dec 2026)', async () => {
+  const { ALL_CHIPS } = await import('../src/battle/chiplist.mjs');
+  assert.ok(ALL_CHIPS.filter(c => /^Django/.test(c.name)).every(c => c.hidden && c.game === 'bn6'));
+  assert.equal(CHIP_DATA.DjangoSP, undefined); assert.equal(CHIP_DATA.PileDrvr, undefined);
+});

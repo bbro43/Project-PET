@@ -10,7 +10,7 @@ import { ALL_CHIPS } from '../battle/chiplist.mjs';
 const STORE = 'pet.folders.v1';
 export const FOLDER_SIZE = 30;
 export const MEGA_CAP = 5, GIGA_CAP = 1, REG_MEMORY = 4; // starting Navi stats (rom-verified, 0x8013438)
-const CHIPS = ALL_CHIPS.filter(c => !c.pa);
+const CHIPS = ALL_CHIPS.filter(c => !c.pa && !c.hidden);
 const byName = new Map(CHIPS.filter(c => c.name).map(c => [c.name, c]));
 
 export const copyLimit = mb => mb <= 19 ? 5 : mb <= 29 ? 4 : mb <= 39 ? 3 : mb <= 49 ? 2 : 1;
