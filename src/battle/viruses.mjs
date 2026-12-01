@@ -47,6 +47,8 @@ const BEHAVIOUR = {
     switch (e.state) {
       case 'idle':
         if (--e.think > 0) return;
+        if ((e.flights || 0) >= 2 && e.blind > 0 && !(e.confused > 0)) { e.flights = 0; e.think = 0x3C; return; } // 0x811368A: Blind → a 0x3C pause (attack 9) instead
+        if ((e.flights || 0) >= 2 && e.confused > 0) e.flights = 0; // Confused → the count starts again, no attack
         if ((e.flights || 0) < 2) { e.flights = (e.flights || 0) + 1; e.fx = e.x; e.wrapped = false; e.passHit = -1; return go(e, 'fly', 'idle'); }
         if (!api.turnFree(e)) { e.think = pv(P.wait, v); return; }
         e.flights = 0; api.takeTurn(e); return go(e, 'windup', 'bank');
@@ -154,7 +156,7 @@ const BEHAVIOUR = {
         if (e.anim !== 'hole') setAnim(e, 'hole');
         if (--e.think > 0) return;
         const tx = p.x + 2;
-        if (api.turnFree(e) && tx <= 5 && (tx >= 3 || p.x === 0) && (!api.at(tx, p.y) || api.at(tx, p.y) === e)) {
+        if (!isDazed(e) && api.turnFree(e) && tx <= 5 && (tx >= 3 || p.x === 0) && (!api.at(tx, p.y) || api.at(tx, p.y) === e)) { // 0x8114AF0 (Blind) / 0x8114CF2 (Confused): no strike, it moves holes
           api.takeTurn(e); e.home = [e.x, e.y]; e.holes = [[e.x, e.y]];
           e.x = tx; e.y = p.y; e.dest = [tx - 2, p.y];
           e.highlight = [[[tx - 1, p.y], [tx - 2, p.y]].filter(([x]) => x <= 2)];
@@ -249,7 +251,10 @@ const BEHAVIOUR = {
           e.think = P.moveWait.value; return;
         }
         e.moved = false;
-        e.tgt = [p.x, p.y]; e.cells = [-1, 0, 1].map(dy => [p.x, p.y + dy]).filter(([, y]) => y >= 0 && y <= 2);
+        if (e.confused > 0) { e.think = 1; return; } // 0x8115A02: Confused → its AI doesn't run
+        e.tgt = [p.x, p.y];
+        if (e.blind > 0) { const t = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p') t.push([x, y]); e.tgt = pickOne(api, t) || e.tgt; } // 0x811581C → sub_811592A: Blind → any panel of MegaMan's
+        e.cells = [-1, 0, 1].map(dy => [e.tgt[0], e.tgt[1] + dy]).filter(([, y]) => y >= 0 && y <= 2);
         e.highlight = [e.cells];
         return go(e, 'lift', 'lift');
       case 'lift':
@@ -268,7 +273,7 @@ const BEHAVIOUR = {
       }
       case 'catch':
         if (e.stateT === 8) setAnim(e, 'settle');
-        if (e.stateT >= 11) { e.fist = null; setAnim(e, 'idle'); e.think = P.after.value; go(e, 'idle', null); }
+        if (e.stateT >= 11) { e.fist = null; setAnim(e, 'idle'); e.think = P.after.value + (e.blind > 0 ? 0x3C : 0); go(e, 'idle', null); } // 0x81158DC: Blind → 0x3C longer
         return;
     }
   },
@@ -539,7 +544,7 @@ const BEHAVIOUR = {
           if (isDazed(e)) { const own = []; for (let x = 3; x <= 5; x++) for (let y = 0; y < 3; y++) own.push([x, y]); targets = targets.map(() => pickOne(api, own)); } // 0x8111BFE → sub_8111D28: region 0x23 round game (6, 2), its own area
           for (const [x, y] of targets) s.hazards.push({ kind: 'lob', x0: e.x, y0: e.y, tx: x, y, start: s.tick, land: s.tick + P.flight.value, lit: true, damage: pv(P.damage, v), owner: e.id });
         }
-        if (t >= pv(P.after, v)) { e.think = 30; go(e, 'idle', 'idle'); }
+        if (t >= pv(P.after, v) + (e.confused > 0 ? 0x3C : 0)) { e.think = 30; go(e, 'idle', 'idle'); } // 0x8111E14: Confused → 0x3C longer
         return;
       }
     }
@@ -586,7 +591,7 @@ const BEHAVIOUR = {
     switch (e.state) {
       case 'idle':
         if (--e.think > 0) return;
-        if (s.hazards.some(h => h.kind === 'bee' && h.owner === e.id) || !api.turnFree(e)) { e.think = 20; return; }
+        if (s.hazards.some(h => h.kind === 'bee' && h.owner === e.id) || !api.turnFree(e) || e.confused > 0) { e.think = 20; return; } // 0x8112A78: no bees while Confused
         api.takeTurn(e); return go(e, 'open', 'open');
       case 'open': {
         const T = pv(P.open, v), t = e.stateT - T;
@@ -667,13 +672,13 @@ const BEHAVIOUR = {
       case 'idle':
         if (--e.think > 0) return;
         if (s.hazards.some(h => h.owner === e.id)) { e.think = 10; return; }
-        e.left = P.count.value; go(e, 'release', 'open'); e.counterT = 16; /* counter window: 0x810F310 */ return;
+        e.left = e.confused > 0 ? 1 : P.count.value; e.nRel = e.left; go(e, 'release', 'open'); e.counterT = 16; /* counter window: 0x810F310 */ return; // 0x810F44C: Confused (0x8000) → one bubble
       case 'release':
         if ((e.stateT - 16) % P.gap.value === 0 && e.stateT >= 16 && e.left > 0) {
           e.left--; setAnim(e, 'shoot');
           s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -pv(P.speed, v) / 40, turn: pv(P.speed, v), bubble: true, damage: pv(P.damage, v), sprite: 'starbubble', seq: 'bubble', owner: e.id });
         }
-        if (e.left === 0 && e.stateT >= 16 + P.gap.value * P.count.value) { e.think = P.after.value; go(e, 'idle', 'idle'); }
+        if (e.left === 0 && e.stateT >= 16 + P.gap.value * (e.nRel ?? P.count.value)) { e.think = P.after.value + (e.blind > 0 ? 0x3C : 0); go(e, 'idle', 'idle'); } // Blind (0x2000): 0x3C longer
         return;
     }
   },
@@ -688,7 +693,7 @@ const BEHAVIOUR = {
         if (e.turns < 3 || !api.turnFree(e)) {
           const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y)) free.push([x, y]);
           if (free.length) [e.x, e.y] = free[Math.floor(api.rng() * free.length)];
-          e.think = pv(P.after, v); return;
+          e.think = pv(P.after, v) + (e.confused > 0 ? 0x3C : 0); return;
         }
         e.turns = 0; api.takeTurn(e); e.home = [e.x, e.y]; e.passes = pv(P.passes, v);
         return go(e, 'rise', 'rise');
@@ -699,7 +704,8 @@ const BEHAVIOUR = {
       case 'under': // 0xA state 4: hidden, then the head drops in above the column behind MegaMan's (sub_810F9F6)
         if (e.stateT >= pv(P.under, v)) {
           if (p.hp <= 0) return finish();
-          e.col = Math.min(5, p.x + 1); e.fx = e.col; e.fy = -1; e.dir = 1; e.turns = pv(P.passes, v); e.hitDone = false;
+          e.col = Math.min(5, p.x + 1); if (isDazed(e)) e.col = pickOne(api, [0, 1, 2, 3, 4, 5].filter(x => api.side(x, 0) === 'e')) ?? e.col; e.fx = e.col; e.fy = -1; // 0x810F660 → sub_810FA2C: Blind / Confused → random column
+          e.dir = 1; e.turns = pv(P.passes, v); e.hitDone = false;
           e.hidden = false; e.drawX = e.col; e.drawY = e.fy; go(e, 'fly', 'rise'); e.counterT = 16; /* counter window: 0x810F6C4 */
         }
         return;
@@ -732,7 +738,7 @@ const BEHAVIOUR = {
     function finish() {
       e.highlight = null; e.hidden = false;
       const [hx, hy] = e.home; if (!api.at(hx, hy)) { e.x = hx; e.y = hy; }
-      e.drawX = e.x; e.drawY = e.y; e.airborne = false; api.endTurn(e); e.think = pv(P.after, v); go(e, 'idle', 'idle');
+      e.drawX = e.x; e.drawY = e.y; e.airborne = false; api.endTurn(e); e.think = pv(P.after, v) + (e.confused > 0 ? 0x3C : 0); go(e, 'idle', 'idle'); // 0x810FF1C: Confused → 0x3C longer
     }
   },
 
@@ -924,7 +930,7 @@ const BEHAVIOUR = {
         if (e.moves < 5 || isDazed(e)) { // 0x810AC38: no drop while Blind / Confused, only moves (0x810ACC4 → sub_810AD9E)
           const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y)) free.push([x, y]);
           if (free.length) [e.x, e.y] = free[Math.floor(api.rng() * free.length)];
-          e.think = pv(P.moveWait, v); return;
+          e.think = pv(P.moveWait, v) + (e.confused > 0 ? 0x3C : 0); return; // 0x810AB40: Confused → 0x3C longer
         }
         e.moves = 0; e.highlight = [[[e.x - 1, e.y]]]; return go(e, 'warn', 'drop');
       case 'warn':

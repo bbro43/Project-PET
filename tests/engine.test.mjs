@@ -1173,3 +1173,20 @@ test('BN5 chips, batch 7: Anti-element traps spring on their element only; HotBo
   s = mk([[3, 0], [3, 2], [5, 0]]); use(s, 'HotBody1'); assert.deepEqual(d(s), [0, 0, 0]);
   s = mk([[4, 0], [3, 2], [5, 1]]); use(s, 'AqWhirl1'); assert.deepEqual(d(s), [0, 70, 0]); assert.equal(panelType(s, 3, 2), 'sea');
 });
+
+test('Blind / Confused viruses (BN6 single-flag checks)', () => {
+  // StarFish 0x810F44C: Confused → one bubble per attack.
+  let s = start({ seed: 7, enemies: formation('StarFish', 0, 1) }); s.player.invuln = 1e9;
+  let e = s.enemies[0], counted = null;
+  for (let i = 0; i < 3000 && counted === null; i++) { e.confused = 999; step(s, {}); if (e.state === 'release' && e.stateT === 0) counted = e.left; }
+  assert.equal(counted, 1);
+  // Cragger 0x8115A02: Confused → no punch at all.
+  s = start({ seed: 9, enemies: formation('Cragger', 0, 1) }); e = s.enemies[0];
+  for (let i = 0; i < 1500; i++) { e.confused = 999; step(s, {}); assert.notEqual(e.state, 'throw'); }
+  // HoneyBomber 0x8112A78: Confused → no bees.
+  s = start({ seed: 11, enemies: formation('HoneyBomber', 0, 1) }); e = s.enemies[0];
+  for (let i = 0; i < 1500; i++) { e.confused = 999; step(s, {}); assert.ok(!s.hazards.some(h => h.kind === 'bee')); }
+  // SnakeArm 0x8114AF0: Blind → it only moves holes, never strikes.
+  s = start({ seed: 13, enemies: formation('SnakeArm', 0, 1) }); e = s.enemies[0]; s.player.x = 1;
+  for (let i = 0; i < 1500; i++) { e.blind = 999; step(s, {}); assert.notEqual(e.state, 'warn'); }
+});
