@@ -83,7 +83,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     s.formShot = true;
   }
   if (navi.chaos && s.form?.soul?.game === 'bn5' && CHAOS.value.souls[s.form.name]) { // Chaos Unison (AIData +0x12): the charge shot becomes the Chaos charge
-    s.chaos = { chip: CHAOS.value.souls[s.form.name], uses: 0, c: 0, win: false };
+    s.chaos = { chip: CHAOS.value.souls[s.form.name], uses: 0 }; // kept for the whole battle (owner rule, as the Beast forms)
     s.chargeTime = chaosChargeTime(s);
   }
   s.panels = createPanels(field, () => rng(s));
@@ -96,7 +96,6 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
 
 // Chaos Unison (BN5): charge time by uses (0x801065C), the release window (0x80105F8), the Dark Chip attack (0x800FE78).
 function chaosChargeTime(s) { const C = CHAOS.value; return (C.charge[s.chaos.chip] || C.charge.default)[Math.min(4, s.chaos.uses)]; }
-function chaosLevel(s) { return s.form.name === 'MeddySoul' ? 2 : Math.min(2, s.chaos.uses); } // 0x80106BC: TF 6 always level 2
 function chaosChip(s) {
   const name = s.chaos.chip, d = CHAOS.value.chips[name];
   return { id: -1, name, code: '*', damage: d.damage, element: d.element, chaos: true, data: { ...(CHIP_DATA[name] || {}), ...d, name }, def: CHAOS_BEHAVIOUR[name] || chipBehaviour(name) };
@@ -501,7 +500,6 @@ export function hitPlayer(s, damage, opts = {}) {
   p.paralyzed = 0; p.frozen = false;
   const hf = opts.hitFlags ?? 3; // the hit's flags (collision +0xC → +0xD): bit 0 asks for a flinch, bit 1 for the 120-frame invincibility (BN4 0x80135EE / 0x8013500; BN6 the same)
   if (s.navi?.superArmor) { if (hf & 2) p.invuln = val('invincibleTicks'); s.events.push({ type: 'playerHit', damage }); return; } // SuperArmor: no flinch
-  if (p.state === 'chip' && p.chip?.unbreakable) { s.events.push({ type: 'playerHit', damage }); return; } // BN5 Chaos failure: AIData +0x48 0x20000 skips the hit reactions (0x8017C44)
   if (hf & 1) p.flinches = (p.flinches || 0) + 1; // BN5 battle byte 3 of his side (0x203E540): +1 in each hit-reaction state (0x80141B4 / 0x8014272 / 0x8014376)
   if (hf & 1) { p.state = 'flinch'; p.stateT = 0; setAnim(p, 'flinch'); p.holdT = 0; p.charge = 0; p.dest = null; }
   if (hf & 2) p.invuln = val('invincibleTicks');
@@ -2243,10 +2241,6 @@ function stepPlayer(s, input) {
   // Charge accumulates while A is held in any non-flinch state.
   // Charge counts every held tick (sub_8012EBC): the aura shows from chargeDelay, full at chargeTime.
   if (input.a && s.form?.b !== 0xFF) { p.holdT++; p.charge = Math.min(s.chargeTime, p.charge + 1); } // Beasts: no charge shot (B power attack 0xFF)
-  if (s.chaos) { // 0x80105F8: while fully charged, +0x1C counts modulo T; +0x1F = 2 (the window) while it is under the second byte
-    if (input.a && p.charge >= s.chargeTime) { const [T, w] = CHAOS.value.windows[chaosLevel(s)]; s.chaos.c = (s.chaos.c + 1) % T; s.chaos.win = s.chaos.c < w; }
-    else s.chaos.c = 0; // the window byte keeps its last value; the release reads it
-  }
   if (p.state === 'appear' && p.stateT >= val('moveAppearTicks')) { p.state = 'idle'; setAnim(p, 'idle'); }
   if (p.dark) { // DarkInvs: MegaMan acts on his own (sub_802D4C6) until the timer runs out
     const D = p.dark;
@@ -2303,15 +2297,9 @@ function stepPlayer(s, input) {
   if (releasedA) {
     const full = p.charge >= s.chargeTime;
     p.holdT = 0; p.charge = 0;
-    if (full && s.chaos) { // 0x8010858: flag 0x8000 (in the window) or 0x10000 (outside it)
-      if (s.chaos.win) { // 0x80F034E: uses + 1 (at most 4), then the Soul's Dark Chip (0x800F338 → 0x800FE78)
-        s.chaos.uses = Math.min(4, s.chaos.uses + 1); s.chargeTime = chaosChargeTime(s); s.chaos.win = false;
-        s.events.push({ type: 'chaosAttack', name: s.chaos.chip, soul: s.form.name }); useChip(s, chaosChip(s)); return;
-      }
-      const F = CHAOS.value.fail; // family 0x39 (0x80EF188): animation 1, unbreakable; the Soul's copy leaves him; Chaos ends
-      p.state = 'chip'; p.stateT = 0; p.chip = { name: '#ChaosFail', lock: F.frames, unbreakable: true, chaosFail: true }; setAnim(p, 'flinch');
-      s.hazards.push({ kind: 'chaosfail', owner: 'player', start: s.tick, ghostAt: s.tick + F.ghostAt, end: s.tick + F.frames, x: p.x, y: p.y });
-      s.events.push({ type: 'chaosFail', soul: s.form.name }); return;
+    if (full && s.chaos) { // owner rule (1 Dec 2026): no release window — a full Chaos charge always fires the Soul's Dark Chip (the game's 0x80F034E path)
+      s.chaos.uses = Math.min(4, s.chaos.uses + 1); s.chargeTime = chaosChargeTime(s); // 0x801065C: the next charge takes longer
+      s.events.push({ type: 'chaosAttack', name: s.chaos.chip, soul: s.form.name }); useChip(s, chaosChip(s)); return;
     }
     if (full && s.chargeShot) { useChip(s, { ...s.chargeShot, charge: true }); s.events.push({ type: 'chargeShot' }); return; } // a charge-shot chip's attack (sub_80117BA)
     if (full && s.formShot) { // the form's B power attack: damage base + step × min(5, buster level) (sub_8012642)
@@ -3283,13 +3271,6 @@ function stepHazards(s) {
       if (h.x < 0 || h.x > 5) return false;
       const e = at(s, h.x, h.y); if (e && e.owner !== 'player') { hitEnemy(s, e, h.damage, { element: h.element, chip: true, fx: 'buster' }); return false; }
       if (++h.n % 2 === 0) h.x++; return true;
-    }
-    if (h.kind === 'chaosfail') { // family 0x39: the Soul's copy (t1 0xA) leaves at ghostAt; at the end invincibility, Chaos gone (0x800F2D6)
-      const F = CHAOS.value.fail;
-      if (s.tick === h.ghostAt && s.form?.soul) s.effects.push({ kind: 'chaosghost', key: 'soul' + s.form.name.toLowerCase(), x: p.x, y: p.y, t: 0, life: F.ghostMove + F.ghostWait + F.ghostLast });
-      if (s.tick < h.end) return true;
-      p.invuln = Math.max(p.invuln || 0, F.invuln); s.chaos = null; s.chargeTime = s.formShot ? s.form.shot.times[s.navi.charge] : CHARGE_TIMES[s.navi.charge];
-      s.events.push({ type: 'chaosEnd' }); return false;
     }
     if (h.kind === 'darkmetr') { // DarkMetr (t4 0x46, not a time stop): a meteor on a random living enemy at once, then every 10 frames
       if (s.tick < h.next) return true;

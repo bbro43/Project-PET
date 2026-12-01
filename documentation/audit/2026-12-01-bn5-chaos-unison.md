@@ -63,3 +63,8 @@ params / damage, and records no use. No form bonus and none of 0x800FF48's doubl
 (Chaos) is set; with AIData +0x48 flag 0x200 (DarkInvs's auto mode) it is 1. The sprite itself stays category 0, index TF
 (0x800DA3A). The HUD's emotion-window palette also moves by 0x160 in Chaos (0x801970C); the app has no emotion window in
 Souls, so that part is not drawn.
+
+## Owner rule (0.179.0)
+
+The app leaves out the release window (0x80105F8) and the failure (family 0x39): a full Chaos charge always takes the
+0x80F034E path. Chaos lasts the whole battle, as the Beast forms do. The game's values above stay as the record.

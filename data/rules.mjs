@@ -1251,12 +1251,12 @@ export const SOUL_BLEFT = v({
 //   +0x48 0x20000 skips the hit reactions, 0x8017C44); 0x17 − 9 frames in t1 0xA (0x80BA71C) — a copy of his Soul
 //   sprite — moves 10 px a frame forward for 4 frames, stays 10, then 4 more with animation 4; at the end sound 0x8E,
 //   invincible 120 frames (0x8017432), and attack kind 6 clears +0x12 (0x800F2D6): Chaos is gone, the Soul stays.
+// App (owner rule, 1 Dec 2026): no release window and no failure — a full Chaos charge always fires, and Chaos, like the
+// Beast forms, lasts the whole battle. The window and failure above are the game's, kept here as the record.
 // Chaos attacks = the Dark Chips (ChipData ids 0xBB–0xC6, names from text archive 0x734DC8):
 const BN5_DARK = (id, damage, element, family, sub, params) => ({ id, damage, element, family, subfamily: sub, params, flags: 2, icon: element });
 export const CHAOS = v({
-  windows: [[42, 21], [36, 12], [27, 9]],
   charge: { default: [40, 60, 90, 120, 150], DrkRecov: [70, 90, 110, 130, 150], DarkMetr: [70, 90, 110, 130, 150] },
-  fail: { frames: 0x17, ghostAt: 0x17 - 9, invuln: 120, ghostSpeed: 10, ghostMove: 4, ghostWait: 10, ghostLast: 4 },
   souls: { ProtoSoul: 'DrkSword', GyroSoul: 'DarkTorn', SearchSoul: 'DarkCirc', NapalmSoul: 'DarkMetr', MagnetSoul: 'DarkThnd', MeddySoul: 'DrkRecov',
     ColonelSoul: 'DrkSonic', ShadowSoul: 'DarkInvs', NumberSoul: 'DarkPlus', TomahawkSoul: 'DrkLance', KnightSoul: 'DarkDril', ToadSoul: 'DarkWide' },
   chips: {

@@ -1034,34 +1034,19 @@ test('BN4 Melody hops its rows, then hops onto MegaMan and back', () => {
   assert.ok(onHim); assert.ok(s.player.hp < 9999);
 });
 
-test('BN5 Chaos Unison: charge 40 → 150 by uses, release window by level, success uses the Dark Chip, failure ends Chaos', async () => {
-  const { CHAOS } = await import('../data/rules.mjs');
-  const mk = (cross, seed = 3) => { const s = createBattle({ seed, enemies: formation('Mettaur', 0, 1), navi: { cross, chaos: true } }); confirmCustom(s);
-    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 2000; e.element = 'none'; s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; return [s, e]; };
-  let [s, e] = mk('TomahawkSoul'); e.x = 5;
+test('BN5 Chaos Unison (owner rule): no release window — a full charge always fires; charge 40 → 60 after a use; Chaos stays', () => {
+  const s = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { cross: 'TomahawkSoul', chaos: true } }); confirmCustom(s);
+  const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 2000; e.element = 'none'; e.x = 5; s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
   assert.equal(s.chargeTime, 40);
-  const hold = n => { for (let i = 0; i < n; i++) step(s, { a: true }); };
-  hold(40); assert.ok(s.player.charge >= 40 && s.chaos.win, 'the window opens as the charge fills');
-  hold(20); assert.ok(!s.chaos.win, 'level 0: 21 frames in, 21 out');
-  hold(22); assert.ok(s.chaos.win);
-  step(s, {}); assert.equal(s.chaos.uses, 1); assert.equal(s.chargeTime, 60);
-  for (let i = 0; i < 40; i++) step(s, {});
-  assert.equal(2000 - e.hp, 400 + 1, 'DrkLance: 400 on the back column (+1: the buster shot as the button went down)');
-  // outside the window: family 0x39, then Chaos is gone
-  [s, e] = mk('TomahawkSoul'); s.player.invuln = 0;
-  hold(40 + 25); assert.ok(!s.chaos.win); step(s, {});
-  assert.equal(s.player.chip?.name, '#ChaosFail');
-  for (let i = 0; i < CHAOS.value.fail.frames + 1; i++) step(s, {});
-  assert.equal(s.chaos, null); assert.ok(s.player.invuln >= 100);
-  // MeddySoul is always level 2: a 9-frame window in 27
-  [s] = mk('MeddySoul'); assert.equal(s.chargeTime, 70);
-  hold(70 + 9); assert.ok(!s.chaos.win);
+  for (let k = 0; k < 2; k++) { for (let i = 0; i < 40 + 25 + k * 20; i++) step(s, { a: true }); step(s, {}); for (let i = 0; i < 40; i++) step(s, {}); }
+  assert.equal(s.chaos.uses, 2); assert.equal(s.chargeTime, 90);
+  assert.equal(2000 - e.hp, 2 * (400 + 1), 'two DrkLances, released at any moment once full (+1: each buster shot as B went down)');
 });
 
 test('BN5 Chaos attacks: DarkMetr counts flinches, DarkTorn spreads, DrkSonic paralyses, DarkCirc marks 7', async () => {
   const mk = (cross, flinches = 0) => { const s = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { cross, chaos: true } }); confirmCustom(s);
     const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 5000; e.element = 'none'; s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; s.player.flinches = flinches;
-    s.player.charge = s.chargeTime; s.player.holdT = 999; s.player.prevA = true; s.chaos.win = true; return [s, e]; };
+    s.player.charge = s.chargeTime; s.player.holdT = 999; s.player.prevA = true; return [s, e]; };
   let [s, e] = mk('NapalmSoul', 2); e.x = 4; e.y = 1; step(s, {});
   const m = s.hazards.find(h => h.kind === 'darkmetr'); assert.equal(m.left + 1, 14, 'the first meteor goes at once');
   for (let i = 0; i < 200; i++) step(s, {});

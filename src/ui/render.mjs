@@ -644,10 +644,6 @@ export function render(g, s, bank) {
     const [ax, ay] = anchor(fx, fy), seq = h.fading && d.end ? d.end : d.seq;
     draw.push({ y: fy + (d.z ? -0.4 : 0.05), fn: () => sprite(g, bank, d.key, seq, h.fading && d.end ? s.tick - h.until + (h.fade || 0) : t, ax + (d.dx || 0), ay - z - (d.z || 0), () => {}, d.pal || 0, !!d.flip) });
   }
-  for (const f of s.effects) if (f.kind === 'chaosghost' && f.t < f.life) { // BN5 Chaos failure, t1 0xA (0x80BA71C): his Soul sprite (palette 1 by navi stat 0x29 = 0) 10 px a frame forward for 4 frames, 10 still, 4 with animation 4
-    const [ax, ay] = anchor(f.x, f.y), dx = 10 * Math.min(4, f.t + 1), last = f.t >= f.life - 4;
-    draw.push({ y: f.y + 0.05, fn: () => sprite(g, bank, f.key, last ? 'vanish' : 'idle', last ? f.t - (f.life - 4) : f.t, ax + dx, ay, () => {}, 1) });
-  }
   for (const f of s.effects) if (f.kind === 'bfx' && f.t < f.life && f.t >= 0) {
     const o = f.follow !== undefined ? s.enemies.find(e => e.id === f.follow) : null;
     if (f.follow !== undefined && (!o || o.hp <= 0 || o.hidden)) continue;
@@ -683,7 +679,7 @@ export function render(g, s, bank) {
       if (p.state === 'antidmg' && (s.tick >> 1) & 1) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(ax, ay - 16, 13, 18, 0, 0, 7); g.stroke(); }
       if (p.charge >= val('chargeDelay')) { // the charge aura (t4 0x8): charging from 10 held ticks, charged at full; palette 2, arm offset (2, 0)
         const full = p.charge >= (s.chargeTime ?? val('chargeTime'));
-        if (s.chaos && bank?.has('chaosfx')) sprite(g, bank, 'chaosfx', full ? (s.chaos.win ? 'window' : 'charged') : 'charging', full ? s.chaos.c : p.holdT - val('chargeDelay'), ax + 2, ay, () => {}, 0); // BN5 Chaos: sprite 0x14/0x1C, animation +0x1F + 2 at full charge (4 in the window)
+        if (s.chaos && bank?.has('chaosfx')) sprite(g, bank, 'chaosfx', full ? 'window' : 'charging', p.holdT - (full ? s.chargeTime : val('chargeDelay')), ax + 2, ay, () => {}, 0); // BN5 Chaos: sprite 0x14/0x1C; at full charge animation 4 (the game's release window, always open here by owner rule)
         else sprite(g, bank, 'chargefx', full ? 'charged' : 'charging', p.holdT - (full ? (s.chargeTime ?? val('chargeTime')) : val('chargeDelay')), ax + 2, ay, () => {}, 2);
       }
       if (p.bubble > 0) sprite(g, bank, 'bubblefx', 'bubble', s.tick, ax, ay - 16, () => { g.strokeStyle = 'rgba(200,230,255,.8)'; g.beginPath(); g.arc(ax, ay - 16, 16, 0, 7); g.stroke(); }); // bubble (colour bug)
@@ -979,7 +975,7 @@ export function render(g, s, bank) {
     text(g, full ? 'CUSTOM  L/R' : 'CUSTOM', 120, 22, '#cfe4ff', 'center');
   }
   if (p.charge > 0 && !bank?.get('chargefx')) { // no ROM: a plain charge bar
-    g.fillStyle = p.charge >= (s.chargeTime ?? val('chargeTime')) ? (s.chaos ? (s.chaos.win ? '#ffffff' : '#6020a0') : (s.tick >> 2) & 1 ? '#ff60c0' : '#60ffff') : '#3aa0ff';
+    g.fillStyle = p.charge >= (s.chargeTime ?? val('chargeTime')) ? (s.chaos ? '#c060ff' : (s.tick >> 2) & 1 ? '#ff60c0' : '#60ffff') : '#3aa0ff';
     const [ax, ay] = anchor(p.x, p.y);
     g.fillRect(ax - 12, ay + 3, 24 * p.charge / (s.chargeTime ?? val('chargeTime')), 2);
   }
