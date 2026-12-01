@@ -390,6 +390,14 @@ function navyFlinch(s, e) {
   e.state = 'idle'; e.stateT = 0; e.anim = 'idle'; e.animT = 0; e.think = 1; e.counterT = 0;
   return true;
 }
+// BN5 CustSwrd (ChipData damage 1045 → 0x800EA20): the custom gauge sets the power; a full gauge gives 10.
+function custSwordDamage(s) {
+  const g = Math.floor(Math.min(0x4000, Math.round(s.gauge * 0x4000 / val('customGaugeTicks'))) / 0x80);
+  if (g >= 0x80) return 10;
+  if (g <= 0x40) return 10 + Math.floor(0x16 * g / 0x40);
+  if (g <= 0x70) return 0x20 + Math.floor(0x60 * (g - 0x40) / 0x30);
+  return 0x80 + Math.floor(0x80 * (g - 0x70) / 0xF);
+}
 function hitEnemy(s, e, damage, extra = {}) {
   if (!e || e.hp <= 0 || e.airborne || e.invuln > 0 || e.flashInv > 0) return; // invuln: e.g. Trumpy's song; flashInv: a Navi's flashing after a flinching hit
   if (e.owner === 'player') return hitPlacedBomb(s, e, damage, extra);
@@ -406,7 +414,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   let countered = false;
   const src = extra.chip ? CHIP_DATA[s.srcChip] : null, ctr = src ? src.counter : null; // ChipData +0xA: counters when its low 7 bits are set and 0x80 isn't (0x3007360); a form's charge shot ('#…') has no chip data here (theirs carry 0x80 or more)
   const canCounter = extra.chip && (ctr == null ? !String(s.srcChip ?? '').startsWith('#') : (ctr & 0x7F) && !(ctr & 0x80));
-  const hm = extra.chip ? (CHIP_HIT_MOD.value[s.srcChip] ?? 3) : 0; // hit modifier: bit 1 flinch, bit 2 flash
+  const hm = extra.chip ? (extra.hitFlags ?? CHIP_HIT_MOD.value[s.srcChip] ?? 3) : 0; // hit modifier: bit 1 flinch, bit 2 flash
   if (canCounter && e.counterT > 0) { // counter hit: Full Synchro (sub_801A45C) and the target is paralysed (sub_800EB26: status 0x12, not over a bubble; no flinch or flash)
     e.counterT = 0; setMood(s, 0xFF); countered = true;
     if (e.hp > 0 && e.kind !== 'coil' && !(e.bubble > 0)) e.paralyzed = Math.max(e.paralyzed || 0, STATUS_FRAMES[COUNTER_HIT.value.status]);
@@ -722,7 +730,7 @@ function useChipBody(s, chip) {
     const h = Math.floor(p.maxHp / SP4.chipHeal); if (h > 0) { p.hp = Math.min(p.maxHp, p.hp + h); s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); }
   }
   if (SP4.paralyzeChips && (data.flags & 2) && !(data.flags & 1) && SP4.paralyzeChips.includes(data.icon)) chip = { ...chip, paralyze: true }; // BN4 0x800C4C4: ThunderSoul's elec / no-icon attack chips, flag 0x4000
-  let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
+  let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage === 1045 && data.game === 'bn5' ? custSwordDamage(s) : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
   const formBonus = damage > 0 && chip.name?.[0] !== '#' && !chip.buster && !chip.chaos ? formChipBonus(s, data, chip) : 0; // a Chaos attack: 0x800FE78 sets Unk_06 = 0, and none of 0x800FF48's doubles // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
   const mood = emotionOf(s);
   if (chip.charged && s.form?.a === 0x11 && (data.family === 0x53 || data.family === 0x54)) damage += 40; // sub_8012C7C: SlashCross charged (VarSwrd / NeoVari keep their attack)
@@ -897,6 +905,12 @@ function useChipBody(s, chip) {
   else if (def.kind === 'windrack') s.hazards.push({ kind: 'windrack', owner: 'player', at: s.tick + def.hit, damage, element });
   else if (def.kind === 'elemsword') s.hazards.push({ kind: 'elemsword', owner: 'player', at: s.tick + 9, when: def.when, damage, element });
   else if (def.kind === 'sonic') s.hazards.push({ kind: 'widewave', owner: 'player', fx: p.x + 1, x: p.x + 1, y: p.y, speed: 8 / 40, damage, element, start: s.tick + 9, hit: [], sprite: 'swordwavefx', stop: !def.pierce }); // sub_80EF9A2 → t3 0x58
+  else if (def.kind === 'slasher') p.slasher = { first: true, damage, element, def };
+  else if (def.kind === 'katana') { // BN5 family 0x54: the column now, 2 ahead one slash (0x16 frames) later
+    for (const dy of [-1, 0, 1]) hitEnemy(s, at(s, p.x + 1, p.y + dy), damage, { element, chip: true, hitFlags: 1 });
+    s.effects.push({ kind: 'slash', x: p.x, y: p.y, t: 0, area: 'wide', flip: true });
+    s.hazards.push({ kind: 'pslash', owner: 'player', at: s.tick + 0x16, x: p.x, y: p.y, cells: [[1, 0], [2, 0]], fx: 'long', damage, element, hitFlags: 3, srcChip: s.srcChip });
+  }
   else if (def.kind === 'vari') p.vari = { t: 0x30, prog: def.commands.map(() => 0), commands: def.commands, damage, bonus: chip.bonus || 0, code: chip.code }; // sub_80EF6FC
   else if (def.kind === 'moonblade') s.hazards.push({ kind: 'moonblade', owner: 'player', start: s.tick + 3, hit: [], damage, element });
   else if (def.kind === 'magcoil') s.hazards.push({ kind: 'magcoil', owner: 'player', x: p.x + 1, y: p.y, start: s.tick + 1, life: data.params?.[0] || 60, every: def.every });
@@ -2267,6 +2281,17 @@ function stepPlayer(s, input) {
       D.move = true; useChip(s, { id: -1, name, code: '*', damage: name === 'LifeSrd' ? CHIP_DATA.VarSwrd.damage : undefined }); return;
     }
   }
+  if (p.state === 'chip' && p.slasher) { // BN5 Slasher (0x80ED328): wait while the chip button is held, slash when an enemy is on MegaMan's side
+    const S = p.slasher;
+    if (!S.first && !input.b) { p.slasher = null; p.chip.lock = p.stateT; return; }
+    S.first = false;
+    let col = -1;
+    find: for (let x = 0; x <= 5; x++) for (const y of [2, 1, 0]) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.hp > 0 && sideAt(s, x, y) === 'p') { col = x; break find; } }
+    if (col < 0) return;
+    p.slasher = null; p.chip.lock = p.stateT + S.def.slash; p.invuln = Math.max(p.invuln || 0, S.def.slash); setAnim(p, 'slash');
+    s.hazards.push({ kind: 'pslash', owner: 'player', at: s.tick + 9, x: col - 1, y: 1, cells: [[1, -1], [1, 0], [1, 1]], fx: 'wide', damage: S.damage, element: S.element, srcChip: s.srcChip });
+    return;
+  }
   if (p.state === 'chip' && p.vari) { // VarSwrd / NeoVari: match the held keys against the command lists (sub_8012792)
     const V = p.vari, keys = (input.b ? 1 : 0) | (input.a ? 2 : 0) | (input.right ? 0x10 : 0) | (input.left ? 0x20 : 0) | (input.up ? 0x40 : 0) | (input.down ? 0x80 : 0);
     let pick = null;
@@ -3320,6 +3345,12 @@ function stepHazards(s) {
         s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 }, { kind: 'shake', t: 0, life: 15 });
       }
       breakPanel(s, h.x, h.y); return false;
+    }
+    if (h.kind === 'pslash') { // a slash later in a chip's action (BN5 Katana's second, Slasher's)
+      if (s.tick < h.at) return true;
+      for (const [dx, dy] of h.cells) { const x = h.x + dx, y = h.y + dy; if (x >= 0 && x <= 5 && y >= 0 && y <= 2) hitEnemy(s, at(s, x, y), h.damage, { element: h.element, chip: true, hitFlags: h.hitFlags }); }
+      s.effects.push({ kind: 'slash', x: h.x, y: h.y, t: 0, area: h.fx, flip: true });
+      return false;
     }
     if (h.kind === 'quake') { // BN5 t3 0x51: lands, cracks a standing panel, hits its region (1 over a hole)
       if (s.tick < h.hit) return true;

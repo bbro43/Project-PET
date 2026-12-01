@@ -1092,3 +1092,13 @@ test('BN5 chips, batch 2 (bombs and seeds): CrakBom hits and cracks the column; 
   s = mk([[4, 0], [5, 1], [3, 2]]); setPanelT(s, 4, 1, 'broken'); assert.deepEqual(go(s, 'Geyser'), [200, 200, 200]);
   s = mk([[5, 1], [5, 0], [5, 2]]); go(s, 'SeaSeed'); assert.equal(panelType(s, 4, 1), 'sea');
 });
+
+test('BN5 chips, batch 3 (swords): CustSwrd power follows the custom gauge; Katana slashes the column then 2 ahead; Slasher waits for an enemy on MegaMan\'s side', () => {
+  const mk = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s); s.enemies.forEach((e, k) => { e.think = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; return s; };
+  const go = (s, name, n = 80, input = {}) => { s.queue = [{ name, code: CHIP_DATA[name].codes[0] }]; step(s, { b: true }); for (let i = 0; i < n; i++) step(s, typeof input === 'function' ? input(i) : input); return s.enemies.map(e => 3000 - e.hp); };
+  const cs = g => { const s = mk([[2, 1], [3, 0], [4, 1]]); s.gauge = g; return go(s, 'CustSwrd')[0]; };
+  assert.equal(cs(0), 10); assert.equal(cs(255), 32); assert.equal(cs(400), 104); assert.equal(cs(600), 10, 'a full gauge gives 10');
+  assert.deepEqual(go(mk([[2, 1], [2, 0], [3, 1]]), 'Katana1'), [120, 60, 60]);
+  let s = mk([[4, 1], [5, 0], [5, 2]]); assert.deepEqual(go(s, 'Slasher', 3), [0, 0, 0]); assert.equal(s.player.state, 'idle', 'let go: the chip ends');
+  s = mk([[4, 1], [5, 0], [5, 2]]); assert.deepEqual(go(s, 'Slasher', 60, i => { if (i === 20) s.enemies[0].x = 2; return { b: true }; }), [240, 0, 0]);
+});

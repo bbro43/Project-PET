@@ -1276,6 +1276,21 @@ export const BN5_CHIP_BEHAVIOUR = {
   Quake3: { kind: 'throw', range: 3, flight: 30, release: 9, special: 'quake', region: 9, pal: 12, anim: 'throw', lock: 22, confidence: 'rom-verified' },
   CannBall: { kind: 'throw', range: 3, flight: 0x32, release: 9, special: 'cannball', pal: 4, anim: 'throw', lock: 22, confidence: 'rom-verified' },
   Geyser: { kind: 'throw', range: 3, flight: 41, release: 9, special: 'geyser', anim: 'throw', lock: 22, confidence: 'rom-verified', note: 'flight frames worked out from the speed and the 3-panel distance' },
+  // Swords. CustSwrd (family 0x13 sub 7): the sword slash, area byte table 0x80EBF8C [7] = 0x705FF11 (region 0x11, 2 columns),
+  //   hit 9 frames in (counter 0x15 → 0xC). Its damage 1045 is a formula (0x800E6F8: ChipData damage ≥ 1000 → 0x800E730 [45] =
+  //   0x800EA20): g = the custom gauge (0x4000 full) >> 7; g ≤ 0x40: 10 + 22g/64; g ≤ 0x70: 32 + 96(g − 0x40)/48;
+  //   below full: 128 + 128(g − 0x70)/15 (up to 247); a full gauge gives 10.
+  // Slasher (family 0x29, 0x80ED328): 0x800FEC4 looks for a panel of MegaMan's side (no flag 0x20) holding an enemy
+  //   (flag 0x200000), x 1→6, rows from the bottom. Found: the slash (state 8), invincible until it ends. None: MegaMan waits
+  //   while the chip button is held (AIData +0x22 bit 0) and slashes when one steps in; let go, the chip ends. The slash hits the
+  //   column of that panel (0x705FF04 at the middle row), 9 frames in, effect 0x16; the action 0x15 + 5 frames.
+  // Katana1–3 (family 0x54, 0x80EF98A): two slashes, 0x16 frames each, hit 9 frames into each: first 0x80EFBCC (region 4, the
+  //   column; hit flags 1: flinch, no flashing; effect 0x16), then 0x80EFBC4 (region 2, 2 ahead; hit flags 3; effect 0x17).
+  CustSwrd: { ...sword(7), custGauge: true, confidence: 'rom-verified', note: 'area 0x11 from 0x80EBF8C [7]; damage 0x800EA20' },
+  Slasher: { kind: 'slasher', lock: 1e9, slash: 0x15 + 5, anim: 'idle', confidence: 'rom-verified', note: 'panel flag 0x200000 read as "an enemy stands here" (side 1 looks for 0x400000)' },
+  Katana1: { kind: 'katana', lock: 0x16 * 2 + 5, anim: 'slash', confidence: 'rom-verified' },
+  Katana2: { kind: 'katana', lock: 0x16 * 2 + 5, anim: 'slash', confidence: 'rom-verified' },
+  Katana3: { kind: 'katana', lock: 0x16 * 2 + 5, anim: 'slash', confidence: 'rom-verified' },
   SeaSeed: { kind: 'throw', range: 3, flight: 40, release: 9, seed: 'sea', anim: 'throw', lock: 22, confidence: 'rom-verified' },
   LavaSeed: { kind: 'throw', range: 3, flight: 40, release: 9, seed: 'lava', anim: 'throw', lock: 22, confidence: 'rom-verified' },
 };
