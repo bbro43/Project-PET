@@ -80,14 +80,15 @@ function panels(g, s, bank) {
 // a Beast is its own sprite (byte_800FCBC); the Falzar Beasts add wings (t1 0x57, sprite 0x0C/0x0A, palette by form, behind).
 const CROSS_PAL = [0, 2, 7, 9, 13, 19, 5, 17, 11, 15, 21], CROSS_ATT = [null, 4, 8, 0xA, 0xC, 0x11, 5, 0xE, 9, 0xD, 0x12];
 const BEAST_SPRITE = { 11: 11, 12: 12, 13: 1, 14: 2, 15: 3, 16: 4, 17: 5, 18: 6, 19: 7, 20: 8, 21: 9, 22: 10 }, WING_PAL = { 12: 0, 18: 2, 19: 4, 20: 6, 21: 8, 22: 0xA };
-function formLook(s, bank) { return lookOf(s.form, bank); }
+function formLook(s, bank) { return lookOf(s.form?.soul && (s.chaos || s.player?.dark) ? { ...s.form, chaos: !!s.chaos, dark: !!s.player?.dark && s.form.soul.game === 'bn5' } : s.form, bank); }
 // BN4 Soul overlays (0x800B7E8: table 0x8018068 by Soul → t1 0x57, a sprite drawn over MegaMan playing his animation):
 // FireSoul's head flame (0x10/0x00). NumberSoul's (0x10/0x01) belongs to BN4's NumberSoul, which BN5's replaces here.
 const SOUL_OVERLAY = { FireSoul: 'bn4fireflame' };
 // A Double Soul / Soul Unison is its own sprite from its game's ROM (category 0, index TF; data/rules.mjs SOULS).
 function lookOf(form, bank) {
   if (form?.bass) return bank?.has('bn5megaman') ? { key: 'bn5megaman', pal: form.bass.pal, soul: true, att: bank.has('bn5basscape') ? 'bn5basscape' : undefined, attPal: form.bass.pal } : { key: 'megaman', pal: 0 }; // BassCross: MegaMan's BN5 sprite in palette 25 / 30, helmet and cape over him in the same palette (t1 0x56 record 5)
-  if (form?.soul) { const key = 'soul' + form.name.toLowerCase(); return bank?.has(key) ? { key, pal: 0, soul: true, att: SOUL_OVERLAY[form.name] && bank.has(SOUL_OVERLAY[form.name]) ? SOUL_OVERLAY[form.name] : undefined } : { key: 'megaman', pal: 0 }; }
+  // BN5 0x800DD94 (MegaMan's palette): in a Soul 0, in Chaos (AIData +0x12) 2, under DarkInvs's auto flag (+0x48 0x200) 1.
+  if (form?.soul) { const key = 'soul' + form.name.toLowerCase(); return bank?.has(key) ? { key, pal: form.dark ? 1 : form.chaos ? 2 : 0, soul: true, att: SOUL_OVERLAY[form.name] && bank.has(SOUL_OVERLAY[form.name]) ? SOUL_OVERLAY[form.name] : undefined } : { key: 'megaman', pal: 0 }; }
   const tf = form?.tf ?? 0;
   if (tf >= 1 && tf <= 10) return { key: 'megaman', pal: CROSS_PAL[tf], att: 'crossatt' + CROSS_ATT[tf], layers: bank?.crossLayers?.[CROSS_ATT[tf]] };
   if (BEAST_SPRITE[tf] && bank?.has('beastform' + BEAST_SPRITE[tf])) return { key: 'beastform' + BEAST_SPRITE[tf], pal: 0, wing: WING_PAL[tf] };

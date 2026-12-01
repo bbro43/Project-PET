@@ -56,3 +56,10 @@ params / damage, and records no use. No form bonus and none of 0x800FF48's doubl
   step — here he uses a random attack chip of his folder each time (inferred).
 - DarkPlus: AttackVars Unk_0D is whatever the attack before left; taken as set (the boost) (inferred).
 - The failure copy's palette assumes navi stat 0x29 = 0 in a Soul (palette 1).
+
+## Look (0.178.1)
+
+0x800DD94 picks MegaMan's palette: with navi stat 0x29 = 0 and a Soul (stat 0x2C ≠ 0) it is 0, or 2 when AIData +0x12
+(Chaos) is set; with AIData +0x48 flag 0x200 (DarkInvs's auto mode) it is 1. The sprite itself stays category 0, index TF
+(0x800DA3A). The HUD's emotion-window palette also moves by 0x160 in Chaos (0x801970C); the app has no emotion window in
+Souls, so that part is not drawn.

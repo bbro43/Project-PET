@@ -162,7 +162,7 @@ async function loadBank() {
 // The main screen shows MegaMan in the form his Navi Customizer makes, and its name.
 function showForm() {
   const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null;
-  preview($('#navi-preview').getContext('2d'), bank, $('#navi').value, f);
+  preview($('#navi-preview').getContext('2d'), bank, $('#navi').value, f && st.chaos && !st.formError ? { ...f, chaos: true } : f);
   renderGameText($('#navi-form'), st.formError ? 'Form: ERROR' : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
   const hp = 100 + (st.hpPlus || 0); renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
   drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
