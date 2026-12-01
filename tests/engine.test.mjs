@@ -1395,3 +1395,20 @@ test('BN5 ToadMan and ShadeMan chips', () => {
   const [, s1] = run('ShadeMan', [[3, 1], [4, 0], [5, 1]], [{ down: true }, { down: true, left: true }, { left: true, b: true }]);
   assert.ok(s1.enemies[0].confused > 0 && s1.enemies[1].confused > 0);
 });
+
+test('BN5 BlizMan chip', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[3, 1], [5, 1], [4, 0]][k]; }); s.player.x = 2; s.player.y = 1; s.player.invuln = 1e9;
+  s.queue = [{ name: 'BlizMan', code: CHIP_DATA.BlizMan.codes[0] }]; step(s, { b: true });
+  for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle' || s.hazards.some(h => h.kind === 'snowball')); i++) step(s, {});
+  assert.deepEqual(s.enemies.map(e => 3000 - e.hp), [100, 100, 0]);
+});
+
+test('BN5 CloudMan chip', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[3, 1], [5, 1], [4, 0]][k]; }); s.player.x = 2; s.player.y = 1; s.player.invuln = 1e9;
+  s.queue = [{ name: 'CloudMan', code: CHIP_DATA.CloudMan.codes[0] }]; step(s, { b: true });
+  let clouds = 0; for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) { step(s, {}); clouds = Math.max(clouds, (s.timestop?.special?.fx || []).filter(f => f.seq === 'cloud' || f.seq === 'cloudfire').length); }
+  assert.equal(clouds, 2); // behind (3,1): (4,1), then (5,1) is taken; behind (4,0): (5,0); (5,1) has no panel behind it
+  assert.deepEqual(s.enemies.map(e => 3000 - e.hp), [50, 0, 50]);
+});

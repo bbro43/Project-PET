@@ -2225,6 +2225,52 @@ const NAVI_SCRIPTS = {
       return false;
     };
   },
+  BlizMan(s, sp, A) { // BN5 t1 0x14 (0x80BC100): on MegaMan's panel (animation 3 for 6, sound 0x94); no floor (0x800B350 flag 0x10)
+    // → vanish 12; idle 0x14, animation 9 for 0x46: 6 frames in (sound 0x132) the snowball (t3 0xB2 via 0x80DC9DC, BlzrdBal's) 20 px
+    // ahead, rolling 3 px a frame and hitting each panel it enters; each field object it swallows adds 100 (0x80DC972); idle at 0x22
+    // left; vanish 12. The ball rolls on after he leaves (the chip waits only for him)
+    const p = s.player; A.sprite = 'blizzardman'; A.x = p.x; A.y = p.y;
+    const ok = standable(s, p.x, p.y), K = 6 + 0x14, end = K + 0x46 + 12; let ball = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 6) A.anim = ok ? 'idle' : 'vanish';
+      if (!ok) { if (j >= 6 + 12) { A.visible = false; return true; } return false; }
+      if (j === K) A.anim = 'kick';
+      if (j === K + 6) { ball = { kind: 'snowball', owner: 'player', fx: A.x * 40 + 20, y: A.y, x: A.x, damage: sp.damage, base: sp.damage, add: 100, element: sp.element, size: 0 }; s.hazards.push(ball); }
+      if (ball && j > K + 6 && !stepSnowball(s, ball)) { s.hazards = s.hazards.filter(h => h !== ball); ball = null; }
+      if (j === K + 0x46 - 0x22) A.anim = 'idle';
+      if (j === K + 0x46) A.anim = 'vanish';
+      if (j >= end) { A.visible = false; return true; }
+      return false;
+    };
+  },
+  CloudMan5(s, sp, A) { // BN5 t1 0x15 (0x80BC304): on MegaMan's panel (sound 0x94), idle 10; then for each enemy (0x80BC574) a cloud
+    // (t3 0xB3, 0x80DCA10, his sprite animation 6) on every panel behind it up to the first one that is taken or off the field; none →
+    // he leaves. Idle 0x1E, animation 3 for 0x1E, 4 for 0xC8 (0 from 110 in), gone 10. Each cloud: hidden 0x50, shown (sound 0x90)
+    // 0x1E, animation 7 (sound 0xBA) 0x3C, then a shot toward its enemy (t3 0xB record 0xB, 0x80C5D0C: sprite 0x10/0x11, 4 px a
+    // frame, 8 panels, paralysis 0x10) from 16 px ahead, animation 6 for 0x5A
+    const p = s.player; A.sprite = 'cloudman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const clouds = [], shots = [];
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; }
+      if (j === 10) {
+        for (const e of foesOf(s)) for (let x = e.x + 1; x <= 5 && !at(s, x, e.y) && !clouds.some(c => c.x === x && c.y === e.y); x++) {
+          const c = { key: 'cloudman', seq: 'cloud', x, y: e.y, z: 16, t: 0, life: 0x50 + 0x1E + 0x3C + 0x5A, hidden: true, flip: true }; clouds.push(c); sp.fx.push(c); }
+        if (!clouds.length) A.visible = false;
+      }
+      if (!clouds.length) return j >= 20;
+      for (const c of clouds) { if (c.t === 0x50) c.hidden = false; if (c.t === 0x50 + 0x1E) c.seq = 'cloudfire';
+        if (c.t === 0x50 + 0x1E + 0x3C) { c.seq = 'cloud'; const f = { key: 'bn5cloudshot', seq: 'shot', x: c.x, y: c.y, fx: c.x - 16 / 40, z: 16, t: 0, life: 1e6, flip: true, cell: c.x, n: 0 }; shots.push(f); sp.fx.push(f); } }
+      for (const f of shots) if (f.life > 0) { f.fx -= 4 / 40; const cx = Math.round(f.fx);
+        if (cx !== f.cell) { f.cell = cx; if (++f.n > 8 || cx < 0) { f.life = 0; continue; } }
+        const e = at(s, cx, f.y); if (e && e.owner !== 'player') { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, paralyze: STATUS_FRAMES[0x10] }); f.life = 0; } }
+      if (j === 0x28) A.anim = 'raise';
+      if (j === 0x46) A.anim = 'vanish';
+      if (j === 0x46 + 110) A.anim = 'idle';
+      if (j === 0x46 + 0xC8) A.visible = false;
+      return j >= 0x46 + 0xC8 + 10 && !shots.some(f => f.life > 0);
+    };
+  },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
     const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
     const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;
@@ -3000,6 +3046,13 @@ function landBN5(s, h, spawned) {
   }
   return false;
 }
+function stepSnowball(s, h) { // BlzrdBal / BN5 BlizMan (t3 0xB2 / 0xB7): 3 px a frame, hits each panel it enters, swallows field objects
+  const ahead = Math.round((h.fx + 20) / 40), o = at(s, ahead, h.y);
+  if (o && o.owner === 'player' && o.kind === 'coil') { o.hp = 0; s.effects.push({ kind: 'puff', x: o.x, y: o.y, t: 0 }); h.damage += h.add ?? h.base; h.size++; }
+  h.fx += 3; const x = Math.round(h.fx / 40);
+  if (x !== h.x) { h.x = x; if (x > 5 || !standable(s, x, h.y)) return false; const e = at(s, x, h.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }
+  return true;
+}
 function stepHazards(s) {
   const p = s.player, spawned = []; // hazards started this frame are added after the pass
   s.spawning = spawned; // BN5 / BN4 Navi objects started by another object during the pass land here (else filter() drops them)
@@ -3555,13 +3608,7 @@ function stepHazards(s) {
       return s.tick < h.until;
     }
     if (h.kind === 'numball') return stepNumberBall(s, h);
-    if (h.kind === 'snowball') { // BlzrdBal (t3 0xB2 / 0xB7): 3 px a frame, hits each panel it enters, swallows field objects
-      const ahead = Math.round((h.fx + 20) / 40), o = at(s, ahead, h.y);
-      if (o && o.owner === 'player' && o.kind === 'coil') { o.hp = 0; s.effects.push({ kind: 'puff', x: o.x, y: o.y, t: 0 }); h.damage += h.base; h.size++; }
-      h.fx += 3; const x = Math.round(h.fx / 40);
-      if (x !== h.x) { h.x = x; if (x > 5 || !standable(s, x, h.y)) return false; const e = at(s, x, h.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }
-      return true;
-    }
+    if (h.kind === 'snowball') return stepSnowball(s, h);
     if (h.kind === 'sandworm') { // t3 0xCB: one panel forward over 0x10 frames, a hit on entering a new panel
       const k = s.tick - h.start + 1; h.fx = h.bx - Math.min(1, k / 0x10);
       const x = Math.round(h.fx); if (x !== h.last) { h.last = x; const e = at(s, x, h.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }
