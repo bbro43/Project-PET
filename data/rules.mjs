@@ -1254,6 +1254,30 @@ export const BN5_CHIP_BEHAVIOUR = {
   Geddon1: { kind: 'geddon', panel: 'crack', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Geddon2: { kind: 'geddon', panel: 'break', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Geddon3: { kind: 'geddon', panel: 'poison', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // Bombs and seeds (family 0x12, 0x80EBBA8: throw animation 6, the object on frame 9, the action 0x15 frames; table 0x80EBC64 by subfamily):
+  // CrakBom / ParaBom / ResetBom (sub 10 → t3 0x24, 0x80C91A4): a ball to 3 ahead in 0x23 frames (math_getThrowSpeeds); on a
+  //   standing panel a t3 3 hit (0xA05FF04: region 4, the column) with r7 0x80C93C8 [params[0]]: 3 (flinch + flash), 0x1000
+  //   (status 0x10, paralysis 90, no flinch), 0xFB0003 (flinch + flash, byte 0xFB — "Reduces power": not traced, labelled);
+  //   params[0] 1 also cracks the column's 3 panels (sub_80C8A60). Sounds 0x80C932C.
+  // Quake1–3 (sub 11 → t3 0x51, 0x80CFE0C): the ball arcs to 3 ahead at 4 px a frame (0x40000, gravity −0x3C00: 30 frames), then
+  //   the quake (sprite 0x04/0x02 animation 3, palette 0x80CFFE4 [params[0]]) waits 0x19 frames 48 px up, drops 8 px a frame,
+  //   shakes 0x23, cracks a standing panel and hits region 0x80D0060 [params[0]] = 1 / 4 / 9 (panel / column / cross; 1 over a hole).
+  // CannBall (sub 4 → t3 0x35, 0x80CB5C8): the ball (palette 4) to 3 ahead in 0x32 frames; on a standing panel region 1 hit,
+  //   the panel breaks (object_breakPanel_dup2), explosion 0x11, sound 0x97.
+  // Geyser (sub 5 → t3 0x42, 0x80CD992): the seed arcs to 3 ahead at 0x2E666 (about 2.9 px a frame, gravity −0x2800: 41 frames).
+  //   On a standing panel: 10 damage there (0x4050201). Over a hole: the geyser (sprite 0x0C/0x25) rises; 2 frames in t3 0x43
+  //   hits the 8 panels round it, the four sides then the corners (each group shuffled), one every 3 frames (0x80CDCC8), aqua.
+  // SeaSeed / LavaSeed (sub 12 / 14 → t3 0x4A, BN6's seed code): panel type 0x80CEDD0 [params[0]] = 10 sea / 8 lava.
+  CrakBom: { kind: 'throw', range: 3, flight: 0x23, release: 9, special: 'colbomb', crack: true, hitFlags: 3, anim: 'throw', lock: 22, confidence: 'rom-verified' },
+  ParaBom: { kind: 'throw', range: 3, flight: 0x23, release: 9, special: 'colbomb', status: 0x10, hitFlags: 0, anim: 'throw', lock: 22, confidence: 'rom-verified' },
+  ResetBom: { kind: 'throw', range: 3, flight: 0x23, release: 9, special: 'colbomb', hitFlags: 3, anim: 'throw', lock: 22, confidence: 'inferred', note: 'the column hit is ROM; its 0xFB byte (the power cut) is not traced and not applied' },
+  Quake1: { kind: 'throw', range: 3, flight: 30, release: 9, special: 'quake', region: 1, pal: 0, anim: 'throw', lock: 22, confidence: 'rom-verified' },
+  Quake2: { kind: 'throw', range: 3, flight: 30, release: 9, special: 'quake', region: 4, pal: 6, anim: 'throw', lock: 22, confidence: 'rom-verified' },
+  Quake3: { kind: 'throw', range: 3, flight: 30, release: 9, special: 'quake', region: 9, pal: 12, anim: 'throw', lock: 22, confidence: 'rom-verified' },
+  CannBall: { kind: 'throw', range: 3, flight: 0x32, release: 9, special: 'cannball', pal: 4, anim: 'throw', lock: 22, confidence: 'rom-verified' },
+  Geyser: { kind: 'throw', range: 3, flight: 41, release: 9, special: 'geyser', anim: 'throw', lock: 22, confidence: 'rom-verified', note: 'flight frames worked out from the speed and the 3-panel distance' },
+  SeaSeed: { kind: 'throw', range: 3, flight: 40, release: 9, seed: 'sea', anim: 'throw', lock: 22, confidence: 'rom-verified' },
+  LavaSeed: { kind: 'throw', range: 3, flight: 40, release: 9, seed: 'lava', anim: 'throw', lock: 22, confidence: 'rom-verified' },
 };
 for (const [bn5, bn6] of [['AirHoc', 'AirHocky'], ['MoonBld1', 'MoonBld'], ['MoonBld2', 'MoonBld'], ['MoonBld3', 'MoonBld'], ['DrilArm1', 'DrilArm'],
   ['DrilArm2', 'DrilArm'], ['DrilArm3', 'DrilArm'], ['Guard1', 'Rflectr1'], ['Guard2', 'Rflectr2'], ['Guard3', 'Rflectr3']]) BN5_CHIP_BEHAVIOUR[bn5] = { ...CHIP_BEHAVIOUR[bn6], as: bn6 };

@@ -347,9 +347,18 @@ export function render(g, s, bank) {
   if (s.copyDmg) { const e = s.enemies.find(e => e.id === s.copyDmg.target); if (e) { const [ax, ay] = anchor(e.drawX ?? e.x, e.drawY ?? e.y); sprite(g, bank, 'hitfx', 'copymark', s.tick, ax, ay - 16, (g, x, y) => { g.strokeStyle = '#80ffff'; g.strokeRect(x - 10, y - 10, 20, 20); }, 0, false); } } // CopyDmg mark (sprite 0x14/0x05 animation 0xB)
   for (const h of s.hazards) if (h.kind === 'darkmeteor') { // t3 0x56 Param1 4 (sprite 0x0C/0x31): 0x1E frames high up, then 0x10 frames down from behind
     const k = s.tick - h.start, f = k - 0x1E; if (f < 0) continue; const [ax, ay] = anchor(h.x, h.y);
-    const z = 256 - 16 * f; sprite(g, bank, 'meteorfx', 'fall', f, ax - z, ay - z, (g, x, y) => { g.fillStyle = '#a040ff'; g.beginPath(); g.arc(x, y - 8, 7, 0, 7); g.fill(); }, 0, false);
+    const z = 256 - 16 * f; sprite(g, bank, bank?.has('bn5meteorfx') ? 'bn5meteorfx' : 'meteorfx', 'fall', f, ax - z, ay - z, (g, x, y) => { g.fillStyle = '#a040ff'; g.beginPath(); g.arc(x, y - 8, 7, 0, 7); g.fill(); }, 0, false);
   }
   for (const h of s.hazards) if (h.kind === 'lance') { const k = s.tick - h.start; if (k >= 8 && k + 1 < h.until - h.start && (h.until - s.tick) & 4) continue; const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'lancefx', 'thrust', k, ax + 0x40 - 8 * Math.min(k + 1, 8), ay, (g, x, y) => { g.fillStyle = '#60c040'; g.fillRect(x - 20, y - 14, 30, 4); }, 0, true); } // Lance (sprite 0x0C/0x44): 0x40 px back, 8 px a frame, flickers at the end
+  for (const h of s.hazards) if (h.kind === 'quake') { // BN5 Quake (t3 0x51): the panel lit (0x80E9FA4), the quake 48 px up for 0x19 frames, then down 8 px a frame
+    const k = s.tick - h.start, z = Math.max(0, 48 - 8 * Math.max(0, k - 0x19)), [ax, ay] = anchor(h.x, h.y);
+    if (k & 4) { g.fillStyle = 'rgba(255,240,80,.5)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
+    sprite(g, bank, 'bn5quakefx', 'drop', k, ax, ay - z, (g, x, y) => { g.fillStyle = '#c08040'; g.fillRect(x - 10, y - 20, 20, 16); }, h.pal || 0);
+  }
+  for (const h of s.hazards) if (h.kind === 'geyser') { // BN5 Geyser (t3 0x42, sprite 0x0C/0x25): rises (anim 0), spouts 0xF frames (1), falls (2)
+    const k = s.tick - h.start, [ax, ay] = anchor(h.x, h.y), [a, t] = k < 11 ? ['rise', k] : k < 26 ? ['spout', k - 11] : ['fall', k - 26];
+    sprite(g, bank, 'bn5geyserfx', a, t, ax, ay, (g, x, y) => { g.fillStyle = 'rgba(80,160,255,.8)'; g.fillRect(x - 6, y - 40, 12, 40); });
+  }
   for (const h of s.hazards) if (h.kind === 'firefist') { if (s.tick < h.hit) { if ((h.hit - s.tick) & 4) { g.fillStyle = 'rgba(255,240,80,.6)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } continue; } const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'firehitfx', 'hit', s.tick - h.hit, ax, ay, (g, x, y) => { g.fillStyle = '#ff7030'; g.fillRect(x - 8, y - 20, 16, 16); }, 0, false); } // FireHit: panel flashes (timer bit 2), then the fist (sprite 0x14/0x1A)
   for (const h of s.hazards) if (h.kind === 'boomer') { const [ax, ay] = anchor(h.fx, h.fy); sprite(g, bank, 'boomerfx', 'fly', s.tick, ax, ay - 10, (g, x, y) => { g.fillStyle = '#80d040'; g.beginPath(); g.arc(x, y - 6, 7, 0, 7); g.fill(); }, 0, false); } // Boomer (sprite 0x10/0x07)
   for (const h of s.hazards) if (h.kind === 'numball') { // NumbrBl's ball (sprite 0x10/0x46)
@@ -878,7 +887,7 @@ export function render(g, s, bank) {
     if (s.tick < h.start) continue; // still in MegaMan's hand
     g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(Math.round(sx + (tx - sx) * k), Math.round(sy + (ty - sy) * k) - 2, 6, 2, 0, 0, 7); g.fill(); // shadow (app-drawn)
     if (h.sprite) sprite(g, bank, h.sprite, 'air', s.tick - h.start, x, y + 12, (g, x, y) => { g.fillStyle = '#303030'; g.beginPath(); g.arc(x, y - 6, 6, 0, 7); g.fill(); }, 0, false); // a placed bomb in the air (its own sprite)
-    else sprite(g, bank, 'throwball', 'fly', s.tick - h.start, x, y, (g, x, y) => { g.fillStyle = '#3aa0e0'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }); // t3 0x8, sprite 0x0C/0x02 animation 1
+    else sprite(g, bank, 'throwball', 'fly', s.tick - h.start, x, y, (g, x, y) => { g.fillStyle = '#3aa0e0'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }, h.special === 'cannball' ? h.pal : 0); // t3 0x8, sprite 0x0C/0x02 animation 1 (BN5 CannBall palette 4)
   }
   // Volcano eruption (object type3 0x07, sprite 0x10/0x24): bubbles, then a flame column
   for (const h of s.hazards) if (h.kind === 'volcano') {

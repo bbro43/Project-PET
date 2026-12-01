@@ -1082,3 +1082,13 @@ test('BN5 chips, batch 1: WideSht1 ends at its first hit; Geddon3 poisons the pa
   assert.ok(s.panels.flat().filter(p => p.type === 'poison').length >= 10);
   assert.equal(chipBehaviourOf('Guard1').kind, 'reflector');
 });
+
+test('BN5 chips, batch 2 (bombs and seeds): CrakBom hits and cracks the column; ParaBom paralyzes; Quake3 hits the cross; Geyser over a hole hits the 8 panels round it; SeaSeed sets sea', () => {
+  const mk = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s); s.enemies.forEach((e, k) => { e.think = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.invuln = 1e9; s.player.x = 1; s.player.y = 1; return s; };
+  const go = (s, name) => { s.queue = [{ name, code: CHIP_DATA[name].codes[0] }]; step(s, { b: true }); for (let i = 0; i < 300 && (s.timestop || s.player.state !== 'idle' || s.hazards.some(h => h.owner === 'player')); i++) step(s, {}); return s.enemies.map(e => 3000 - e.hp); };
+  let s = mk([[4, 1], [4, 0], [5, 1]]); assert.deepEqual(go(s, 'CrakBom'), [80, 80, 0]); assert.equal(s.panels.flat().filter(p => p.type === 'cracked').length, 3);
+  s = mk([[4, 1], [4, 0], [5, 1]]); go(s, 'ParaBom'); assert.ok(s.enemies[0].paralyzed > 0);
+  s = mk([[4, 1], [4, 0], [5, 1]]); assert.deepEqual(go(s, 'Quake3'), [200, 200, 200]);
+  s = mk([[4, 0], [5, 1], [3, 2]]); setPanelT(s, 4, 1, 'broken'); assert.deepEqual(go(s, 'Geyser'), [200, 200, 200]);
+  s = mk([[5, 1], [5, 0], [5, 2]]); go(s, 'SeaSeed'); assert.equal(panelType(s, 4, 1), 'sea');
+});

@@ -19914,6 +19914,89 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5meteorfx": {
+   "label": "BN5 meteor (t3 0x56, 0x80D0B24 row 4: sprite 0x0C/0x31) — DarkMetr",
+   "sources": {
+    "bn5tp": {
+     "offset": "316BF8",
+     "compression": "none",
+     "bytes": 608,
+     "sha256": "2aec58b9e795c7d6d87833edf4e9d2729c08d4aacf5424b2e1024771ab64f28f",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "316BF8",
+     "compression": "none",
+     "bytes": 608,
+     "sha256": "2aec58b9e795c7d6d87833edf4e9d2729c08d4aacf5424b2e1024771ab64f28f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fall": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5quakefx": {
+   "label": "BN5 Quake (t3 0x51 state 4: sprite 0x04/0x02 animation 3, palette 0x80CFFE4 [params[0]] = 0 / 6 / 12)",
+   "sources": {
+    "bn5tp": {
+     "offset": "224F94",
+     "compression": "none",
+     "bytes": 6920,
+     "sha256": "7a1be7c3098a69aebeb39440d7e994a10f09dfde00758730be4b3a5be2189168",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "224F94",
+     "compression": "none",
+     "bytes": 6920,
+     "sha256": "7a1be7c3098a69aebeb39440d7e994a10f09dfde00758730be4b3a5be2189168",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "drop": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5geyserfx": {
+   "label": "BN5 Geyser eruption (t3 0x42: sprite 0x0C/0x25, animation 0 rising, 1 spouting 0xF frames, 2 falling)",
+   "sources": {
+    "bn5tp": {
+     "offset": "30FBE8",
+     "compression": "none",
+     "bytes": 6236,
+     "sha256": "2de8dc29f0b2783f10cea4064b43dcbfa48f09f30f453de72cf0668b3c53859b",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "30FBE8",
+     "compression": "none",
+     "bytes": 6236,
+     "sha256": "2de8dc29f0b2783f10cea4064b43dcbfa48f09f30f453de72cf0668b3c53859b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rise": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "spout": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "fall": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

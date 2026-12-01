@@ -800,7 +800,7 @@ function useChipBody(s, chip) {
   else if (def.kind === 'dragon') { const col = s.enemies.some(e => e.hp > 0 && e.owner !== 'player' && e.x > p.x) ? nearestEnemyColumn(s, p.x) : p.x + 1; s.hazards.push({ kind: 'dragon', owner: 'player', col, t: -2, pal: def.pal, damage, element, last: null }); }
   else if (def.freeze) startSpecial(s, chip.name, def, damage, element); // family 0x15: time stops, the name shows, then the effect
   else if (def.kind === 'place') { const r = def.release || 0; s.hazards.push({ kind: 'bomb', owner: 'player', x: p.x, y: p.y, tx: p.x + 3, land: s.tick + r + def.flight, start: s.tick + r, damage, element, place: def, sprite: def.sprite }); }
-  else if (def.kind === 'throw') { const r = def.release || 0; s.hazards.push({ kind: 'bomb', owner: 'player', x: p.x, y: p.y, tx: p.x + def.range, land: s.tick + r + def.flight, start: s.tick + r, damage, paralyze, element, region: def.region, hits: def.hits, seed: def.seed }); } // the ball leaves the hand on frame 9 (0x80EB69A)
+  else if (def.kind === 'throw') { const r = def.release || 0; s.hazards.push({ kind: 'bomb', owner: 'player', x: p.x, y: p.y, tx: p.x + def.range, land: s.tick + r + def.flight, start: s.tick + r, damage, paralyze, element, region: def.region, hits: def.hits, seed: def.seed, special: def.special, def, pal: def.pal }); } // the ball leaves the hand on frame 9 (0x80EB69A)
   else if (def.kind === 'heal') { p.hp = Math.min(p.maxHp, p.hp + def.heal); s.events.push({ type: 'heal', amount: def.heal }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); } // effect object 6 (0x800E2FC): sprite 0x0C/0x12
   else if (def.kind === 'vulcan') for (let k = 0; k < def.hits; k++) s.hazards.push({ kind: 'pvulcan', owner: 'player', y: p.y, from: p.x, at: s.tick + (def.lead || 0) + k * def.gap, damage, element, paralyze });
   else if (def.kind === 'grab') startGrab(s, def, damage, element);
@@ -2436,6 +2436,33 @@ function virusApi(s) {
   };
 }
 
+// BN5 bombs (family 0x12, data/rules.mjs BN5_CHIP_BEHAVIOUR): what happens where the ball comes down. True when handled.
+function landBN5(s, h, spawned) {
+  const D = h.def, x = h.tx, y = h.y, inField = x >= 0 && x <= 5;
+  const hit = (cx, cy, dmg, opts = {}) => { if (cx < 0 || cx > 5 || cy < 0 || cy > 2) return; const e = at(s, cx, cy); if (e && e.owner !== 'player') hitEnemy(s, e, dmg, { element: h.element, chip: true, ...opts }); };
+  if (h.special === 'geyser') { // t3 0x42: over a hole the geyser; on a standing panel 10 damage
+    if (!inField) return true;
+    if (standable(s, x, y)) { hit(x, y, 10); s.effects.push({ kind: 'blast', x, y, t: 0 }); return true; }
+    const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+    const order = [...shuffle([[-1, 0], [0, -1], [1, 0], [0, 1]]), ...shuffle([[-1, -1], [1, -1], [-1, 1], [1, 1]])];
+    spawned.push({ kind: 'geyser', owner: 'player', x, y, start: s.tick, order, damage: h.damage, element: h.element, srcChip: h.srcChip });
+    return true;
+  }
+  if (h.special === 'quake') { // t3 0x51: hovers 0x19 frames, drops 6
+    if (!inField) return true;
+    spawned.push({ kind: 'quake', owner: 'player', x, y, start: s.tick, hit: s.tick + 0x19 + 6, region: D.region, pal: D.pal, damage: h.damage, element: h.element, srcChip: h.srcChip });
+    return true;
+  }
+  if (!inField || !standable(s, x, y)) { s.effects.push({ kind: 'puff', x: Math.min(5, x), y, t: 0 }); return true; }
+  if (h.special === 'cannball') { hit(x, y, h.damage); breakPanel(s, x, y); s.effects.push({ kind: 'blast', x, y, t: 0 }); return true; }
+  if (h.special === 'colbomb') { // t3 0x24 → a t3 3 hit on the column (region 4)
+    for (const dy of [0, -1, 1]) hit(x, y + dy, h.damage, { hitFlags: D.hitFlags, ...(D.status ? { paralyze: STATUS_FRAMES[D.status] } : {}) });
+    if (D.crack) for (const dy of [0, 1, -1]) if (y + dy >= 0 && y + dy <= 2) crackPanel(s, x, y + dy);
+    for (const dy of [0, -1, 1]) if (y + dy >= 0 && y + dy <= 2) s.effects.push({ kind: 'blast', x, y: y + dy, t: 0 });
+    return true;
+  }
+  return false;
+}
 function stepHazards(s) {
   const p = s.player, spawned = []; // hazards started this frame are added after the pass
   s.spawning = spawned; // BN5 / BN4 Navi objects started by another object during the pass land here (else filter() drops them)
@@ -2832,6 +2859,7 @@ function stepHazards(s) {
     }
     if (h.kind === 'bomb') {
       if (s.tick < h.land) return true;
+      if (h.special && landBN5(s, h, spawned)) return false;
       const solid = h.tx <= 5 && standable(s, h.tx, h.y);
       if (!solid) { s.effects.push({ kind: 'puff', x: h.tx, y: h.y, t: 0 }); return false; } // fell in a hole (t1 effect 1)
       const target = at(s, h.tx, h.y);
@@ -3292,6 +3320,19 @@ function stepHazards(s) {
         s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 }, { kind: 'shake', t: 0, life: 15 });
       }
       breakPanel(s, h.x, h.y); return false;
+    }
+    if (h.kind === 'quake') { // BN5 t3 0x51: lands, cracks a standing panel, hits its region (1 over a hole)
+      if (s.tick < h.hit) return true;
+      const solid = standable(s, h.x, h.y);
+      if (solid) { s.effects.push({ kind: 'shake', t: 0, life: 0x23 }); crackPanel(s, h.x, h.y); }
+      for (const [dx, dy] of REGIONS[solid ? h.region : 1]) { const x = h.x + dx, y = h.y + dy, e = x >= 0 && x <= 5 && y >= 0 && y <= 2 ? at(s, x, y) : null; if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }
+      s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 });
+      return false;
+    }
+    if (h.kind === 'geyser') { // BN5 t3 0x42 / 0x43: 2 frames in, the 8 panels round it, one every 3 frames
+      const k = s.tick - h.start - 2;
+      if (k >= 0 && k % 3 === 0 && h.order[k / 3]) { const [dx, dy] = h.order[k / 3], x = h.x + dx, y = h.y + dy; if (x >= 0 && x <= 5 && y >= 0 && y <= 2) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); s.effects.push({ kind: 'splash', x, y, t: 0 }); } }
+      return s.tick < h.start + 2 + 3 * 8 + 0xF;
     }
     if (h.kind === 'lance') { // t3 0x6F: hits on frame 6, then stays 0x14 frames
       if (s.tick === h.hit) { const e = at(s, h.x, h.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }
