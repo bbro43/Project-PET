@@ -1327,7 +1327,7 @@ function burnerman(e, api) {
     const passable = x => x >= 0 && x <= 5 && !fieldObject(api, x, row) && !(api.at(x, row) && api.at(x, row) !== h && api.at(x, row).kind !== 'player');
     const h = body(api, e, { sprite: 'burnerman', anim: base, hp: B.hp, noHp: true, x: Math.round(o.fx) > 5 ? 5 : Math.round(o.fx), y: row, drawX: o.fx, drawY: o.fy, palette: e.palette, hidden: false, stepFn(g) {
       o.t++;
-      const stop = e.paralyzed > 0; // bit 4: his flags 0xA000 (0x80BDD8C)
+      const stop = dazed(e); // bit 4: his object flags 0xA000 = Blind | Confused (0x80BDD8C)
       switch (o.st) {
         case 'fly': { // 0x80D42D4
           o.fx -= B.flyIn.vx / PANEL; o.fy += (row > o.fy ? 1 : -1) * B.flyIn.vy / ROW_H;
@@ -1372,6 +1372,8 @@ function burnerman(e, api) {
         }
       }
       if (o.st !== 'fire') g.lit = null;
+      { const cx = Math.max(0, Math.min(5, Math.round(o.fx))), key = cx + ',' + Math.round(o.fy) + '|' + p.x + ',' + p.y; // its body hit (collision 0x3B like a top's 0xC, damage +0x2C)
+        if (key !== o.touch) { o.touch = key; if (!g.hidden && o.st !== 'fly' && p.x === cx && p.y === Math.round(o.fy) && p.state !== 'vanish' && !(p.invuln > 0)) api.hitPlayerCells([[cx, p.y]], d, { element: 'fire' }); } }
       g.drawX = o.fx; g.drawY = o.fy; g.x = Math.max(0, Math.min(5, Math.round(o.fx))); g.y = Math.round(o.fy);
       return true;
     } });
