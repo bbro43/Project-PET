@@ -18937,6 +18937,138 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "woodman": {
+   "label": "WoodMan (BN4 sprite 8/0xC; palette 4 for SP via 0x800B950 k = 0xC; animations set by his attacks 0x80F4C00…)",
+   "sources": {
+    "bn4rs": {
+     "offset": "31A888",
+     "compression": "none",
+     "bytes": 41288,
+     "sha256": "e159390fc4d52d2079756f89e5e8247285206c7889d98e41f443e76016663645",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "31A888",
+     "compression": "none",
+     "bytes": 41288,
+     "sha256": "e159390fc4d52d2079756f89e5e8247285206c7889d98e41f443e76016663645",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "crouch": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "stomp": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "slam": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "air": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "shoot": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4log": {
+   "label": "WoodMan's rolling log (t3 0x95 0x80DFA78: sprite 0x10/0x20, 50 HP, two rows tall)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3B9A08",
+     "compression": "none",
+     "bytes": 2392,
+     "sha256": "8965b006c010157e7d9aa107cf653ae1368f131af30471ef832037869af4034b",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3B9A08",
+     "compression": "none",
+     "bytes": 2392,
+     "sha256": "8965b006c010157e7d9aa107cf653ae1368f131af30471ef832037869af4034b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "roll": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4woodspike": {
+   "label": "WoodMan's wood spike (t3 7 0x80CDEB8: sprite 0x0C/0x0B, animation 0 up, 1 down)",
+   "sources": {
+    "bn4rs": {
+     "offset": "358970",
+     "compression": "none",
+     "bytes": 6004,
+     "sha256": "06fbf0f1484fb74130902439371674c4973639726cf9e06a607a2483ca4ed7c4",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "358970",
+     "compression": "none",
+     "bytes": 6004,
+     "sha256": "06fbf0f1484fb74130902439371674c4973639726cf9e06a607a2483ca4ed7c4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "up": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "down": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4leaf": {
+   "label": "WoodMan's leaf shot (t3 0xB records 16–18 at 0x80CE5B0: sprite 0x10/0x3D)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3C969C",
+     "compression": "none",
+     "bytes": 292,
+     "sha256": "e3e27711c6a9707fde4daf6137fa5329aa1380243bf5fba0864e43d99ffe2431",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3C969C",
+     "compression": "none",
+     "bytes": 292,
+     "sha256": "e3e27711c6a9707fde4daf6137fa5329aa1380243bf5fba0864e43d99ffe2431",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

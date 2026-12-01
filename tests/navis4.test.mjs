@@ -137,3 +137,18 @@ test('BN4 AquaMan: neighbour moves, small and big water bombs, faucets that spra
   for (const k of ['bn4waterbomb', 'bn4firebomb', 'aquamanhead']) assert.ok(keys.has(k), k);
   assert.ok(faucets >= 1 && faucets <= 2); assert.equal(e.palette, 0);
 });
+
+test('BN4 WoodMan: jumps that send logs, big jump with wood spikes, leaf shots', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('WoodMan', 2), seed: 41 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(), keys = new Set(); let logs = 0;
+  for (let i = 0; i < 20000; i++) {
+    if (i % 400 === 0) { t.player.x = 1; t.player.y = (t.player.y + 1) % 3; }
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) if (h.draw?.key) keys.add(h.draw.key);
+    logs = Math.max(logs, t.enemies.filter(o => o.sprite === 'bn4log' && o.hp > 0).length);
+  }
+  for (const st of ['jump', 'spikes', 'leaves']) assert.ok(seen.has(st), st);
+  for (const k of ['bn4woodspike', 'bn4leaf']) assert.ok(keys.has(k), k);
+  assert.ok(logs >= 1 && logs <= 2, String(logs)); assert.equal(e.palette, 0);
+});

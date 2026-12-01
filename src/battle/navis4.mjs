@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman' };
-// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA, AquaMan k = 0xB
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1 };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman' };
+// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA, AquaMan k = 0xB, WoodMan k = 0xC
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2 };
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1001,4 +1001,123 @@ function aquaman(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman };
+// ======================= WoodMan =======================
+// t1 0x46, AI list 0x80C8F54: 7 stand, 8 jump (+ logs), 9 big jump + wood spikes, 0xA leaf shots.
+function woodman(e, api) {
+  const P = NAVI_AI.WoodMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value;
+  m.a ??= 0; m.b ??= 0; m.step ??= 0; m.logs ??= [];
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const randomOwn = () => pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api);
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'jump': { // attack 8 / 9: crouch, arc, land
+      const J = m.big ? P.bigJump.value : P.jump.value, t = e.stateT;
+      if (t === 0) setAnim(e, 'crouch');
+      if (t === J.crouch) { m.from = [e.x, e.y]; e.airborne = true; if (m.big) setAnim(e, 'air'); }
+      if (t > J.crouch && t <= J.crouch + J.air) {
+        const k = (t - J.crouch) / J.air, [fx, fy] = m.from, [tx, ty] = m.to;
+        e.drawX = fx + (tx - fx) * k; e.drawY = fy + (ty - fy) * k;
+        e.z = m.big ? Math.max(0, 27 * (t - J.crouch) - (t - J.crouch) ** 2 / 2) : Math.max(0, 8.5 * (t - J.crouch) - 0.25 * (t - J.crouch) ** 2);
+      }
+      if (t === J.crouch + J.air) {
+        [e.x, e.y] = m.to; e.drawX = e.x; e.drawY = e.y; e.z = 0; e.airborne = false;
+        s.effects.push({ kind: 'shake', t: 0, life: 15 });
+        if (m.big) { setAnim(e, 'stomp'); return go(e, 'spikes', null); }
+        setAnim(e, 'land');
+        m.logs = m.logs.filter(l => l.hp > 0 && s.enemies.includes(l)); if (!m.logs.length && !m.spawning) logSpawner();
+      }
+      if (!m.big && t === J.crouch + J.air + P.jump.value.land) { setAnim(e, 'idle'); return go(e, 'settle', null); }
+      return;
+    }
+    case 'settle': if (e.stateT < m.wait) return; if (m.after) { const a = m.after; m.after = null; return go(e, a, null); } return done(1);
+    case 'spikes': { // attack 9 after landing
+      const B = P.bigJump.value, t = e.stateT;
+      if (t === 6) setAnim(e, 'slam');
+      const per = B.prep + B.between, r = t - 6;
+      if (r >= 0) {
+        const k = Math.floor(r / per), q = r % per;
+        if (k < m.rounds) { if (k === 0 && q === 0) counter(e, B.counter); if (q === B.prep) spikes(); }
+        if (r >= per * (m.rounds - 1) + B.prep + B.after) { setAnim(e, 'idle'); done(1); }
+      }
+      return;
+    }
+    case 'leaves': { // attack 0xA
+      const L = P.leaves.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'shoot'); counter(e, L.counter); }
+      if (t >= L.prep && (t - L.prep) % L.every === 0 && (t - L.prep) / L.every < L.shots) leaf();
+      if (t === L.prep + L.every * (L.shots - 1) + 12) setAnim(e, 'idle');
+      if (t >= L.prep + L.every * (L.shots - 1) + 30) done(1);
+      return;
+    }
+    case 'stand': if (e.stateT >= 60) done(1); return; // attack 7
+  }
+  function jumpTo(dest, wait, after) { // attack 8
+    if (e.immobile > 0) return go(e, 'stand', null);
+    if (!dest) return done(1);
+    m.big = false; m.to = dest; m.wait = wait; m.after = after; go(e, 'jump', null);
+  }
+  function decide() { // 0x80C8FA0
+    if (m.step === 4) {
+      m.step = 0;
+      if (rnd(api, 16) < D.shoot) { // 0x80C90DC: into MegaMan's row
+        const dest = dazed(e) ? randomOwn() : pick(own(api, e, (x, y) => y === p.y && !(x === e.x && y === e.y)), api) || [e.x, e.y];
+        return jumpTo(dest, 20, 'leaves');
+      }
+    }
+    if (m.a < D.limit) {
+      m.a += dazed(e) ? rnd(api, 2) : 1; m.step = 4;
+      return jumpTo(randomOwn(), pv(D.wait, v) + (dazed(e) ? D.dazedWait : 0));
+    }
+    m.a = 0; m.rounds = D.rounds[m.b]; m.b = (m.b + 1) % 3;
+    if (e.immobile > 0) return go(e, 'stand', null);
+    const dest = randomOwn(); if (!dest) return done(1);
+    m.big = true; m.to = dest; go(e, 'jump', null);
+  }
+  function logSpawner() { // t3 0x94: a log on game row 2 or 3, maybe a second on the other
+    const L = P.logs.value, first = 1 + rnd(api, 2), gap = L.gap[rnd(api, 3)], again = rnd(api, 16) < L.second;
+    m.spawning = true; log(first);
+    obj(api, e, { t: 0, step(h) { if (h.t < gap) return true; if (again) log(3 - first); m.spawning = false; return false; } });
+  }
+  function log(y) { // t3 0x95: rows y−1 and y; falls to 20 up, then rolls at MegaMan
+    const L = P.logs.value, d = pv(L.damage, v), sp = pv(L.speed, v) / PANEL;
+    let z = L.from, pause = 0, still = 0, lastCell = null;
+    m.logs.push(body(api, e, { sprite: 'bn4log', anim: 'roll', hp: L.hp, noHp: true, x: 5, y, drawX: 6, drawY: y, fx: 6, z, t: 0, stepFn(h) {
+      if (h.hp < h.lastHp) pause = L.pause; h.lastHp = h.hp;
+      if (z > L.settle) { z -= 2; h.z = z; return true; }
+      if (pause > 0) pause--;
+      else { const nx = h.fx - sp, c = Math.round(nx - 0.5); if (c >= 0 && c <= 5 && (fieldObject(api, c, y) || fieldObject(api, c, y - 1))) still++; else { h.fx = nx; still = 0; } }
+      if (still >= L.stuck) return false;
+      const cx = Math.round(h.fx);
+      if (h.fx < -0.5) { s.effects.push({ kind: 'puff', x: 0, y, t: 0 }); return false; }
+      if (cx !== lastCell) { lastCell = cx; if (p.x === cx && (p.y === y || p.y === y - 1) && p.state !== 'vanish') api.hitPlayerCells([[cx, y], [cx, y - 1]], d); }
+      h.drawX = h.fx; h.x = Math.max(0, Math.min(5, cx)); return true;
+    } }));
+    m.logs[m.logs.length - 1].lastHp = L.hp;
+  }
+  function spikes() { // t3 7 × 3 or 4 on MegaMan's area, his panel always among them
+    const B = P.bigJump.value, d = pv(B.damage, v), n = B.spikes[rnd(api, 2)];
+    const area = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && !(x === p.x && y === p.y)) area.push([x, y]);
+    for (let i = area.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [area[i], area[j]] = [area[j], area[i]]; }
+    for (const [x, y] of [[p.x, p.y], ...area].slice(0, n)) obj(api, e, { t: 0, hit: false, step(h) {
+      if (h.t < B.warn) { h.lit = (h.t >> 3) & 1 ? [[x, y]] : null; return true; }
+      if (h.t === B.warn && (!standable(s, x, y) || api.at(x, y))) return false;
+      h.lit = null; const k = h.t - B.warn;
+      h.draw = { key: 'bn4woodspike', seq: k < B.up + B.stay ? 'up' : 'down', t: k < B.up + B.stay ? k : k - B.up - B.stay, x, y, z: 0, flip: true };
+      if (!h.hit && k < B.up + B.stay && p.x === x && p.y === y && p.state !== 'vanish' && !(p.invuln > 0)) { h.hit = true; api.hitPlayerCells([[x, y]], d, { element: 'wood' }); }
+      return k < B.up + B.stay + B.down;
+    } });
+  }
+  function leaf() { // t3 0xB records 16–18
+    const L = P.leaves.value, d = pv(L.damage, v), sp = pv(L.speed, v) / PANEL, y = e.y;
+    let fx = e.x - L.ahead / PANEL;
+    obj(api, e, { step(h) {
+      fx -= sp; const c = Math.round(fx);
+      if (fx < -0.5) return false;
+      if (c === p.x && y === p.y && p.state !== 'vanish' && !(p.invuln > 0)) { api.hitPlayerCells([[c, y]], d, { element: 'wood' }); return false; }
+      h.draw = { key: 'bn4leaf', seq: 'fly', x: fx, y, z: L.z, flip: true };
+      return true;
+    } });
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman };
