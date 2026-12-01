@@ -21947,6 +21947,38 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "summon": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "summoning": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "statueIn": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "statue": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "strike": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "back": {
+     "seq": 9,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -21971,6 +22003,26 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "hop": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "hold": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "after": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 7,
      "confidence": "rom-verified"
     }
    }
@@ -22490,6 +22542,31 @@
     },
     "bolt2": {
      "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5apple": {
+   "label": "BN5 Appley's apple (t3 0xAC, 0x80DBA0C: sprite 0x10/0x39)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36491C",
+     "compression": "none",
+     "bytes": 240,
+     "sha256": "492e67bef5394bd9017b71c447195a5bc0659f80906b9c974a6c8e120811085c",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36491C",
+     "compression": "none",
+     "bytes": 240,
+     "sha256": "492e67bef5394bd9017b71c447195a5bc0659f80906b9c974a6c8e120811085c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "roll": {
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }

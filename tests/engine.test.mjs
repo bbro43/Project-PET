@@ -1636,3 +1636,19 @@ test('BN5 viruses: Cactikil bounces down its row and drops back home', () => {
   for (let i = 0; i < 900; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); s.player.y = e.y; if (e.H?.phase === 'home') dropped = true; if (dropped && e.state === 'idle') break; }
   assert.ok(dropped); assert.equal(hp0 - s.player.hp, 20); assert.deepEqual([e.x, e.y], home);
 });
+
+test('BN5 viruses: WuNote raises statues in MegaMan\'s front column and strikes from his row\'s', () => {
+  const s = createBattle({ seed: 15, enemies: formation('WuNote', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 0; s.player.y = 1; const hp0 = s.player.hp;
+  for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
+  const statues = s.enemies.filter(o => o.family === 'WuNoteStatue' && o.hp > 0);
+  assert.equal(statues.length, 3); assert.ok(statues.every(o => o.x === 2)); assert.equal(hp0 - s.player.hp, 20);
+});
+
+test('BN5 viruses: Appley hops, then rolls an apple that hits MegaMan or leaves grass', () => {
+  const s = createBattle({ seed: 16, enemies: formation('Appley', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 0; s.player.y = 0; let thrown = false;
+  for (let i = 0; i < 900 && !thrown; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'throw' && e.stateT === 51) thrown = true; }
+  const y = e.y; for (let i = 0; i < 30; i++) step(s, {});
+  assert.ok(thrown); assert.ok([0, 1, 2, 3, 4, 5].some(x => panelType(s, x, y) === 'grass'));
+});

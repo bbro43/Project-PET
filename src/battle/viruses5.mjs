@@ -4,9 +4,9 @@
 // Champy) stay BN6's.
 import BN5V from '../../data/bn5-viruses.mjs';
 import { AI, GRAB } from '../../data/rules.mjs';
-import { standable } from './panels.mjs';
+import { standable, setPanel } from './panels.mjs';
 
-export const BN5_VIRUS_FAMILIES = ['Powie', 'Bugtank', 'Handi', 'Dominerd', 'MetFire', 'Shakey', 'NinJoy', 'Lark', 'BomBoy', 'Zomon', 'CanGard', 'Drixol', 'Batty', 'Skarab', 'Draggin', 'Whirly', 'Marina', 'Flashy', 'Eleogre', 'Cactikil'];
+export const BN5_VIRUS_FAMILIES = ['Powie', 'Bugtank', 'Handi', 'Dominerd', 'MetFire', 'Shakey', 'NinJoy', 'Lark', 'BomBoy', 'Zomon', 'CanGard', 'Drixol', 'Batty', 'Skarab', 'Draggin', 'Whirly', 'Marina', 'Flashy', 'Eleogre', 'Cactikil', 'WuNote', 'Appley'];
 export const BN5_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN5V.families).map(f => [f, 'bn5' + f.toLowerCase()]));
 const PAL_STEP = { Powie: 3, Bugtank: 1, Handi: 1, Dominerd: 1, MetFire: 2, Shakey: 3, NinJoy: 1, Lark: 1, BomBoy: 1, Zomon: 1, CanGard: 1, Drixol: 1, Batty: 1, Skarab: 1, Draggin: 3, Whirly: 1, Marina: 1, Flashy: 2, Eleogre: 1, Cactikil: 1, WuNote: 1, Appley: 1, BigBrute: 1, TinHawk: 1, Bladia: 1 }; // enemy_getStruct1 byte 2
 export const bn5Palette = (family, v) => v * (PAL_STEP[family] ?? 1);
@@ -22,6 +22,106 @@ const pick = (api, l) => l.length ? l[Math.floor(api.rng() * l.length)] : null;
 const OFF = { 0: [], 5: [[0, -1], [0, 1]], 30: [[1, 0], [-1, 0]], 10: [[0, -1], [0, 1], [1, 0], [-1, 0]] }; // hit regions (data/rules.mjs REGIONS)
 
 export const BN5_VIRUS_BEHAVIOUR = {
+  // Appley (AI 27, attack list 0x810D35C): hops to a panel beside it 3–5 times (next to another virus if it can), with short and
+  // long rests, then rolls an apple fast down its row; an apple that hits nothing leaves grass where it stops.
+  Appley(e, api) {
+    const P = AI.Appley, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.left = 3 + Math.floor(api.rng() * 3); e.think = 1; } // state 0 0x810D490
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT - 1; // generic move 0x8104CC0: animation 1 for 8 (effect 0x15 at the target 3 before), effect 0x14, animation 0 for 3
+        if (t === 0) setAnim(e, 'hop'); if (t === 5) fx(api, e, 'warp', e.dest[0], e.dest[1]);
+        if (t === 8) { fx(api, e, 'boom', e.x, e.y); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'idle'); }
+        if (t >= 11) { go(e, 'idle', null); e.think = 2; } return; }
+      case 'throw': return roll();
+    }
+    function decide() { // state 4 0x810D4A4
+      if (e.moved) { e.moved = false; return hop(); }
+      if (e.left <= 0) { e.left = 3 + Math.floor(api.rng() * 3); return go(e, 'throw', null); }
+      e.left--; let r = 1; if (e.left & 1) { r = 0; if ((e.left & 3) !== 3) r = Math.floor(api.rng() * 2); } // short (1) or long (0) rest
+      e.think = P.rest.value[r + v * 2]; e.moved = true; // state 8 next: the move
+    }
+    function hop() { // 0x810D568: a free panel of the 4 round it; next to another virus if any, else not the back column
+      const n = [[0, -1], [0, 1], [1, 0], [-1, 0]].map(([dx, dy]) => [e.x + dx, e.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y));
+      const near = n.filter(([x, y]) => s.enemies.some(o => o !== e && o.hp > 0 && o.kind !== 'coil' && Math.abs(o.x - x) <= 1 && Math.abs(o.y - y) <= 1));
+      const d = pick(api, near.length ? near : n.filter(([x]) => x !== 5).length ? n.filter(([x]) => x !== 5) : n);
+      if (!d) { e.think = 1; return; } e.dest = d; go(e, 'move', null);
+    }
+    function roll() { // attack 9 0x810D294
+      const t = e.stateT - 1, W = 12 + 30, after = pv(P.after, v);
+      if (t === 0) { setAnim(e, 'ready'); e.attacking = true; }
+      if (t === 12) setAnim(e, 'hold');
+      if (t === W - 5) e.counterT = 20;
+      if (t === W) setAnim(e, 'throw');
+      if (t === W + 8) apple();
+      if (t === W + after + 12) setAnim(e, 'after');
+      if (t >= W + after + 12 + 9) { e.attacking = false; setAnim(e, 'idle'); go(e, 'idle', null); e.think = 1; }
+    }
+    function apple() { // t3 0xAC (0x80DBB64 → 0x80DBA0C, sprite 0x10/0x39): from 16 px ahead, 104 px in (count × 3) frames, region 1; sound 0x126
+      const n = pv(P.count, v) * 3, d = pv(P.damage, v), y = e.y; let fx0 = e.x - 0.4, k = 0;
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { k++; fx0 -= 2.6 / n; const x = Math.round(fx0);
+        h.draw = { key: 'bn5apple', seq: 'roll', x: fx0, y, z: 0, flip: true };
+        if (x >= 0 && x <= 5 && p.x === x && p.y === y && p.invuln <= 0) { api.hitPlayerCells([[x, y]], d, { element: 'wood' }); return false; }
+        if (x >= 0 && x <= 5 && api.at(x, y) && api.at(x, y).kind === 'coil') return false;
+        if (k < n) return x >= 0;
+        fx(api, e, 'boom', x, y); if (x >= 0 && x <= 5 && standable(s, x, y)) setPanel(s, x, y, 'grass'); // effect 0x14; standable → effect 6, panel type 6 (grass), sound 0x11B
+        return false; } });
+    }
+  },
+  // WuNote (AI 26, attack list 0x810CFDC): raises a statue of itself (HP 1) on the front panel of MegaMan's area in each row,
+  // then swaps into the statue in MegaMan's row and strikes the panel ahead, then the one after; then it goes home, waits and
+  // warps to another panel of its area in his row. Statues that are broken are raised again.
+  WuNote(e, api) {
+    const P = AI.WuNote, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.posts = [null, null, null]; e.phase = 4; e.think = 40; } // state 0: 40 frames
+    if (e.hp <= 0) { for (const c of e.posts) if (c) c.hp = 0; return; } // hook 0x810D008: deleted → the statues go
+    for (let r = 0; r < 3; r++) if (e.posts[r] && e.posts[r].hp <= 0) e.posts[r] = null;
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'raise': { const t = e.stateT - 1; // attack 8 0x810CC90: animation 1, then 2 for 20 frames; the statues 10 before the end
+        if (t === 0) setAnim(e, 'summon'); if (t === 12) setAnim(e, 'summoning');
+        if (t === 22) for (let r = 0; r < 3; r++) if (!e.posts[r]) post(r);
+        if (t >= 32) { setAnim(e, 'idle'); e.phase = 0xc; go(e, 'idle', null); e.think = 7; } return; }
+      case 'strike': return strike();
+      case 'move': { const t = e.stateT - 1;
+        if (t === 0) fx(api, e, 'warp', e.dest[0], e.dest[1]);
+        if (t === 3) { fx(api, e, 'boom', e.x, e.y); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; }
+        if (t >= 6) { e.phase = 4; go(e, 'idle', null); e.think = 5; } return; }
+    }
+    function decide() { // decision 0x810D028
+      if (e.phase === 4) return go(e, 'raise', null);
+      if (e.phase === 0xc) { if (dazed(e)) { e.phase = 0x10; e.think = pv(P.wait, v); return; } return go(e, 'strike', null); }
+      if (e.phase === 0x10) { e.phase = 0x14; e.think = 1; return; } // after the wait (state 0x10)
+      if (e.phase === 0x14) { // attack 10 0x810D0F4: the generic move to a random free panel of its area in MegaMan's row (0x810D12A)
+        const l = []; for (let x = 0; x <= 5; x++) if (api.side(x, p.y) === 'e' && standable(s, x, p.y) && !api.at(x, p.y)) l.push([x, p.y]);
+        e.dest = pick(api, l) || [e.x, e.y]; return go(e, 'move', null); }
+    }
+    function post(r) { // 0x810CD32: the first panel from it that is not its area, in row r, if free; else the one behind it; t3 0x84
+      let x = e.x; while (x >= 0 && api.side(x, r) === 'e') x--;
+      const ok = (cx) => cx >= 0 && cx <= 5 && standable(s, cx, r) && !api.at(cx, r) && !(p.x === cx && p.y === r);
+      const cx = ok(x) ? x : ok(x + 1) ? x + 1 : -1; if (cx < 0) return;
+      e.posts[r] = api.addEnemy({ kind: 'coil', family: 'WuNoteStatue', name: '', owner: e.id, sprite: e.sprite, anim: 'statueIn', palette: e.palette, state: 'idle', stateT: 0, animT: 0, flip: true, z: 0,
+        x: cx, y: r, drawX: cx, drawY: r, hp: 1, maxHp: 1, stepFn(c) { if (e.hp <= 0) { c.hp = 0; return false; } if (c.stateT === 21) { c.anim = 'statue'; c.animT = 0; } return c.hp > 0; } }); // sprite 4/0x1A animation 4, then 5; sound 0x11B
+    }
+    function strike() { // attack 9 0x810CD88
+      const t = e.stateT - 1, d = pv(P.damage, v);
+      if (t === 0) setAnim(e, 'vanish');
+      if (t === 23) { // the statue in MegaMan's row, else row 2's, else one at random; none → out
+        const have = [0, 1, 2].filter(r => e.posts[r]); let r = e.posts[p.y] ? p.y : null;
+        if (r === null) { if (!have.length) { setAnim(e, 'idle'); e.phase = 0x10; go(e, 'idle', null); e.think = pv(P.wait, v); return; } r = e.posts[1] ? 1 : pick(api, have); }
+        e.used = e.posts[r]; e.used.hidden = true; e.used.airborne = true; e.home = [e.x, e.y]; [e.x, e.y] = [e.used.x, e.used.y]; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'ready'); }
+      const S = 23 + 1;
+      if (t >= S && t < S + 40 && !((S + 40 - t) & 4)) (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = [[e.x - 1, e.y], [e.x - 2, e.y]].filter(([x]) => x >= 0); return h.t < 1; } }); // region 2 (0x8104A64)
+      if (t === S + 35) e.counterT = 20;
+      if (t === S + 40) { setAnim(e, 'strike'); hit(e.x - 1, e.y, 40, d); } // sound 0x125
+      if (t === S + 48) hit(e.x - 2, e.y, 31, d);
+      if (t === S + 80) setAnim(e, 'ready');
+      if (t === S + 86) { setAnim(e, 'back'); [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; if (e.used && e.used.hp > 0) { e.used.hidden = false; e.used.airborne = false; } e.used = null; }
+      if (t >= S + 86 + 16) { setAnim(e, 'idle'); e.phase = 0x10; go(e, 'idle', null); e.think = pv(P.wait, v); }
+    }
+    function hit(x, y, n, d) { if (x < 0) return; let done = false; // 0x810CFA0: t3 0x3 record 0x04050401 (region 1) staying n frames
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { if (!done && p.x === x && p.y === y && p.invuln <= 0) { done = true; api.hitPlayerCells([[x, y]], d, { element: 'wood' }); } return h.t < n; } }); }
+  },
   // Cactikil (AI 25, attack list 0x810C9E8): waits, then crouches and bounces down its row a panel a hop, hitting what it lands
   // on, until the next panel is off the field or blocked; then it drops back onto its home panel from above.
   Cactikil(e, api) {

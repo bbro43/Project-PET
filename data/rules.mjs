@@ -2122,6 +2122,21 @@ export const AI = {
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   // ---- BN5 virus families (src/battle/viruses5.mjs) ----
+  Appley: { // AI 27, attack list 0x810D35C (sprite 4/27: 0 idle, 1 hopping, 4 readying, 5 holding, 6 after, 7 throwing; wood)
+    decision: v('state 0 (0x810D490): 3–5 moves (RNG % 3 + 3). State 4 (0x810D4A4): none left → attack 9 and state 0; else one fewer and a rest (table 0x810D52A by version: the short one after an even count, the long one when the count & 3 is 3, else RNG & 1), then state 8 (0x810D536): the generic move (animation 1 for 8 frames, effects 0x15 / 0x14, animation 0 for 3) to a free panel of the 4 round it (0x810D568: next to another virus when it can, 0x810D648; else not its back column, 0x810D6B0)', 'rom-verified', 'decision 0x810D46A; what its delete hook (0x810D384 → 0x80EAD20) leaves behind is not modelled'),
+    rest: v([40, 6, 32, 5, 24, 4, 18, 4, 14, 3, 10, 3], 'rom-verified', 'table 0x810D52A (long, short a version)'),
+    damage: v([30, 60, 90, 120, 160, 200], 'rom-verified', 'table 0x810D518'),
+    count: v([4, 4, 3, 3, 2, 2], 'rom-verified', 'table 0x810D51E: the apple\'s time in thirds'),
+    after: v([40, 35, 30, 25, 25, 20], 'rom-verified', 'table 0x810D524'),
+    apple: v('attack 9 0x810D294: animation 4 to its end, then 5 and 30 frames (counter window 20 at 5 left); animation 7 and after + 12 frames, the apple 8 in: t3 0xAC (0x80DBA0C, sprite 0x10/0x39) from 16 px ahead covering 104 px in count × 3 frames (sound 0x126), region 1; a hit ends it; else at its end effect 0x14 and, on a standable panel, effect 6 and grass (panel type 6, sound 0x11B); then animation 6 to its end', 'rom-verified', ''),
+  },
+  WuNote: { // AI 26, attack list 0x810CFDC (sprite 4/26: 0 idle, 1–2 raising, 3 vanishing, 4–5 statue, 6 ready, 7 striking, 9 back; wood)
+    decision: v('state 0: 40 frames; state 4 → attack 8 (0x810CC90: animation 1, then 2 for 20 frames; 10 before the end a statue t3 0x84 for each row without one, 0x810CD0A); state 8: 7 frames; state 0xC → attack 9 (not while Blind / Confused); state 0x10: the wait; state 0x14 → attack 10, the generic move (effects 0x14 / 0x15, 3 frames each) to a random free panel of its area in MegaMan\'s row (0x810D12A), 5 frames, state 4', 'rom-verified', 'decision 0x810D028'),
+    damage: v([20, 50, 80, 120, 160, 200], 'rom-verified', 'table 0x810D0C4'),
+    wait: v([193, 163, 143, 123, 103, 83], 'rom-verified', 'table 0x810D0E8'),
+    statue: v('t3 0x84 (0x80D6BA8: its own sprite 4/0x1A, animation 4 then 5, palette = version, HP 1, sound 0x11B) on the first panel from WuNote in the row that is not its area (0x810CD32 → 0x800B6C6, filter 0x810CFC4), if free (0x10 / 0xF880080), else the panel behind; while WuNote stands in for it, it is off the field; when WuNote is deleted they go (hook 0x810D008)', 'rom-verified', ''),
+    strike: v('attack 9 0x810CD88: animation 3 to its end; the statue in MegaMan\'s row (none → row 2\'s, else one at random; none at all → out); WuNote takes its place (a t1 0x16 stays at home), animation 6; 40 frames marking region 2 ahead (every other 4; counter window 20 at 5 left); animation 7, a hit on the panel ahead lasting 40 frames (0x810CFA0: t3 0x3 record 0x04050401), sound 0x125; 8 frames on, a hit on the next panel lasting 31; at 6 left animation 6; then animation 9, home, the statue back', 'rom-verified', 'the strike\'s t1 0x5 visual is not drawn'),
+  },
   Cactikil: { // AI 25, attack list 0x810C9E8 (sprite 4/25: 0 idle, 1 crouching, 2 jumping, 3 dropping, 4 spinning; wood)
     decision: v('state 0 (0x810CAE0): its start count, then state 4 (0x810CAF4): a wait by version and RNG & 1 (table 0x810CB1C), state 8 (0x810CB28): attack 7 with its speed and gravity (halved while Blind / Confused)', 'rom-verified', 'decision 0x810CABC'),
     wait: v([130, 180, 110, 160, 90, 140, 70, 120, 50, 110, 30, 100], 'rom-verified', 'table 0x810CB1C (two a version)'),
