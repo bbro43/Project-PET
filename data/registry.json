@@ -18134,6 +18134,203 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "fireman": {
+   "label": "FireMan (BN4 sprite 8/5; palette 2 for SP via 0x800B950 k = 5; animations set by his AI 0x80B7EC8 and attacks 0x80F1810…)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2D3A24",
+     "compression": "none",
+     "bytes": 44136,
+     "sha256": "03b1a34306ac99a35e034af988a3ad773f3f713d0cef7e300bd7b92c4eec5470",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2D3A24",
+     "compression": "none",
+     "bytes": 44136,
+     "sha256": "03b1a34306ac99a35e034af988a3ad773f3f713d0cef7e300bd7b92c4eec5470",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "tower": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "blaze": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "aim": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "ring": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "firemanhead": {
+   "label": "FireMan's head flame (t1 0x57 0x80CC3D8, Param 0x810: sprite 0x10/0x08, his animation number + 0, his palette)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3A5B64",
+     "compression": "none",
+     "bytes": 5424,
+     "sha256": "756000d47a21bc7d6bce2435516ee4a8560ed6685273852628472e892f1db070",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3A5B64",
+     "compression": "none",
+     "bytes": 5424,
+     "sha256": "756000d47a21bc7d6bce2435516ee4a8560ed6685273852628472e892f1db070",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "tower": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "blaze": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "aim": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "ring": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4firetower": {
+   "label": "FireMan's fire towers and ring flames (t3 0x1A 0x80D014E / t3 0x19 0x80CFF80: sprite 0x10/0x0A)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3A744C",
+     "compression": "none",
+     "bytes": 7892,
+     "sha256": "0695cc638c536ccf2c91309973c49302682f53168e9da0389f4730ece798e766",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3A744C",
+     "compression": "none",
+     "bytes": 7892,
+     "sha256": "0695cc638c536ccf2c91309973c49302682f53168e9da0389f4730ece798e766",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rise": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "burn": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "sink": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4firebomb": {
+   "label": "FireMan's fire bomb (t3 0x1F 0x80D0BBC: sprite 0x0C/0x02 animation 1, palette 1)",
+   "sources": {
+    "bn4rs": {
+     "offset": "352380",
+     "compression": "none",
+     "bytes": 3828,
+     "sha256": "54179225eef62a96667e72581b9cc266f120af76d2f09f4be86ab7733b07cd3c",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "352380",
+     "compression": "none",
+     "bytes": 3828,
+     "sha256": "54179225eef62a96667e72581b9cc266f120af76d2f09f4be86ab7733b07cd3c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4bombflame": {
+   "label": "FireMan's bomb flame (t3 0xA 0x80CE4D0: sprite 0x0C/0x11)",
+   "sources": {
+    "bn4rs": {
+     "offset": "35E720",
+     "compression": "none",
+     "bytes": 3204,
+     "sha256": "17a0fc651ade4d3610acc5b3a95c52112507123ce99a0107603d10e2111f5b96",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "35E720",
+     "compression": "none",
+     "bytes": 3204,
+     "sha256": "17a0fc651ade4d3610acc5b3a95c52112507123ce99a0107603d10e2111f5b96",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "burn": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

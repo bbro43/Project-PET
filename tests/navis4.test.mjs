@@ -59,3 +59,17 @@ test('BN4 WindMan: wind pushes MegaMan back, whirlwinds, hook winds, loop winds'
   assert.ok(pushed, 'pushed back');
   assert.equal(e.palette, 4);
 });
+
+test('BN4 FireMan: moves, fire bombs, flamethrower, fire towers, fire ring; head flame', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('FireMan', 3), seed: 4 }); t.phase = 'battle';
+  const e = t.enemies[0]; e.hp = Math.floor(e.maxHp / 3); t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(), keys = new Set();
+  for (let i = 0; i < 20000; i++) {
+    if (i % 300 === 0) { t.player.x = i % 600 ? 1 : 0; t.player.y = (t.player.y + 1) % 3; }
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) if (h.draw?.key) keys.add(h.draw.key);
+  }
+  for (const st of ['moved', 'bombs', 'flamethrower', 'towers', 'ring']) assert.ok(seen.has(st), st);
+  for (const k of ['firemanhead', 'bn4firebomb', 'bn4bombflame', 'bn4flame', 'bn4firetower']) assert.ok(keys.has(k), k);
+  assert.equal(e.palette, 2);
+});

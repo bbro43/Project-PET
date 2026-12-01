@@ -620,7 +620,7 @@ export function render(g, s, bank) {
     if (h.lit && !(h.t & 4)) for (const [x, y] of h.lit) { g.fillStyle = 'rgba(255,240,80,.6)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
     const d = h.draw; if (!d) continue;
     const [ax, ay] = anchor(d.x, d.y);
-    draw.push({ y: d.y + 0.06, fn: () => sprite(g, bank, d.key, d.seq, h.t, ax + (d.dx || 0), ay - (d.z || 0), () => {}, d.pal || 0, !!d.flip, !!d.vflip) });
+    draw.push({ y: d.y + 0.06, fn: () => sprite(g, bank, d.key, d.seq, d.t ?? h.t, ax + (d.dx || 0), ay - (d.z || 0), () => {}, d.pal || 0, !!d.flip, !!d.vflip) });
   }
   for (const h of s.hazards) if (h.kind === 'bx' && h.lit && !((s.tick - h.start) & 4)) for (const [x, y] of h.lit) { g.fillStyle = 'rgba(255,240,80,.8)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } // object_highlightPanel
   for (const h of s.hazards) if (h.kind === 'bx' && h.draw && s.tick >= h.start) {
