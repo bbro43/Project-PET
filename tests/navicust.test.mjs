@@ -178,3 +178,16 @@ test('BassCross parts: Gold yellow / Silver white Soul parts; the card\'s effect
   const two = stats([{ id: 'soul:GoldBassCross', variant: 0, x: 3, y: 3, rot: 0 }, { id: 'soul:NapalmSoul', variant: 0, x: 2, y: 3, rot: 0 }]);
   assert.equal(two.formError?.error, 'two');
 });
+
+test('Chaos Unison part (owner rule): only with one BN5 Soul; alone, with a Cross, a Beast, BassCross or a BN4 Soul it cannot be executed', async () => {
+  const { formOf, CROSSES, BEASTS, SOULS, CHAOS_PARTS } = await import('../src/battle/navicust.mjs');
+  const S = n => SOULS.find(c => c.name === n), [X] = CHAOS_PARTS;
+  assert.deepEqual(formOf([S('ProtoSoul'), X]), { form: 'ProtoSoul', cross: 'ProtoSoul', beast: null, chaos: true });
+  assert.equal(formOf([X]).error, 'chaos');
+  assert.equal(formOf([S('RollSoul'), X]).error, 'chaos');
+  assert.equal(formOf([S('GoldBassCross'), X]).error, 'chaos');
+  assert.equal(formOf([CROSSES[0], X]).error, 'chaos');
+  assert.equal(formOf([S('ProtoSoul'), BEASTS[0], X]).error, 'chaos');
+  assert.equal(formOf([S('ProtoSoul'), X, X]).error, 'chaos');
+  assert.equal(formOf([S('ToadSoul')]).chaos, undefined);
+});

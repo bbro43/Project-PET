@@ -1235,6 +1235,74 @@ export const SOUL_BLEFT = v({
   MagnetSoul: { state: 'magnethold', status: 0x42, lock: 1, cool: 0x78 },
   ShadowSoul: { state: 'antidmg', ticks: 30, cool: 0x32, counter: 'shuriken', at: 4, lock: 4 + 31 + 6, damage: 50 },
 }, 'rom-verified', '0x800F370, families 0x1F / 0x1A / 0x3D / 0x2C, t3 0x3F (BN5); the clearing of the hit and the B+Left wait from bn6f sub_802CF30 / sub_801171C / 0x8013130, which the matched BN5 functions share');
+
+// BN5 Chaos Unison (Team ProtoMan). The game enters it from Soul Unison with a Dark Chip; here a Navi Customizer part does
+// (navicust.mjs CHAOS). In Chaos (AIData +0x12, set 10 frames into the unison, 0x8012170, which also zeroes the use count
+// +0x6C) the charge shot is replaced:
+// - charge time 0x801065C: table 0x801CA6C by the Chaos attack id (ability table byte 5, +0x11), column min(uses, 4):
+//   40 / 60 / 90 / 120 / 150 frames (DrkRecov and DarkMetr 70 / 90 / 110 / 130 / 150); the Charge level is not used.
+// - once full (+0x1D = 2 and +0x1E = 2) 0x80105F8 counts +0x1C each frame modulo T of table 0x8010650 [level]
+//   ([42, 21, 12, 42], [36, 12, 9, 36], [27, 9, 9, 27]; level 0x80106BC = min(uses, 2), always 2 for TF 6 MeddySoul);
+//   +0x1F = 2 while the count is under the second byte, else 0. The aura (t4 0x8) shows sprite 0x14/0x1C animation
+//   +0x1F + 2: 4 in the window, 2 outside it.
+// - release (0x8010858): full and +0x1F = 2 → flag 0x8000 → 0x80F034E: uses + 1 (at most 4), init table 0x800F370 [+0x11]
+//   → 0x800FE78(chip): the chip's own attack (ChipData 0x801E214: family, subfamily, params, damage), no use recorded.
+//   Full outside the window → flag 0x10000 → family 0x39 (0x80EF188): animation 1 for 0x17 frames, unbreakable (AIData
+//   +0x48 0x20000 skips the hit reactions, 0x8017C44); 0x17 − 9 frames in t1 0xA (0x80BA71C) — a copy of his Soul
+//   sprite — moves 10 px a frame forward for 4 frames, stays 10, then 4 more with animation 4; at the end sound 0x8E,
+//   invincible 120 frames (0x8017432), and attack kind 6 clears +0x12 (0x800F2D6): Chaos is gone, the Soul stays.
+// Chaos attacks = the Dark Chips (ChipData ids 0xBB–0xC6, names from text archive 0x734DC8):
+const BN5_DARK = (id, damage, element, family, sub, params) => ({ id, damage, element, family, subfamily: sub, params, flags: 2, icon: element });
+export const CHAOS = v({
+  windows: [[42, 21], [36, 12], [27, 9]],
+  charge: { default: [40, 60, 90, 120, 150], DrkRecov: [70, 90, 110, 130, 150], DarkMetr: [70, 90, 110, 130, 150] },
+  fail: { frames: 0x17, ghostAt: 0x17 - 9, invuln: 120, ghostSpeed: 10, ghostMove: 4, ghostWait: 10, ghostLast: 4 },
+  souls: { ProtoSoul: 'DrkSword', GyroSoul: 'DarkTorn', SearchSoul: 'DarkCirc', NapalmSoul: 'DarkMetr', MagnetSoul: 'DarkThnd', MeddySoul: 'DrkRecov',
+    ColonelSoul: 'DrkSonic', ShadowSoul: 'DarkInvs', NumberSoul: 'DarkPlus', TomahawkSoul: 'DrkLance', KnightSoul: 'DarkDril', ToadSoul: 'DarkWide' },
+  chips: {
+    DarkCirc: BN5_DARK(0xBB, 300, 'none', 0x15, 0x2A, [2, 7, 1, 0]), DrkSword: BN5_DARK(0xBC, 400, 'none', 0x13, 6, [0, 0, 0, 0]),
+    DarkInvs: BN5_DARK(0xBD, 0, 'none', 0x15, 0x3B, [0, 0, 0, 0]), DarkPlus: BN5_DARK(0xBE, 50, 'none', 0x1A, 3, [0, 0, 1, 0]),
+    DrkLance: BN5_DARK(0xBF, 400, 'wood', 0x1A, 4, [1, 0, 0, 0]), DarkWide: BN5_DARK(0xC0, 300, 'aqua', 0x25, 2, [9, 0, 0, 0]),
+    DarkThnd: BN5_DARK(0xC1, 200, 'elec', 0x20, 0, [1, 0xC, 0x10, 0x19]), DrkRecov: BN5_DARK(0xC2, 0, 'none', 0x17, 8, [0, 0, 0, 0]),
+    DarkMetr: BN5_DARK(0xC3, 100, 'fire', 0x1A, 0x11, [1, 0, 0, 0]), DarkDril: BN5_DARK(0xC4, 100, 'none', 0x4F, 1, [0, 0x18, 1, 0]),
+    DarkTorn: BN5_DARK(0xC5, 50, 'none', 0x22, 3, [3, 0, 0x20, 0]), DrkSonic: BN5_DARK(0xC6, 0, 'none', 0x15, 0x1B, [4, 0, 0, 0]),
+  },
+}, 'rom-verified', 'BN5 Team ProtoMan: 0x80105F8, 0x8010650, 0x80106BC, 0x801065C / 0x801CA6C, 0x8010858, 0x80F034E, 0x800F338 / 0x800F370, 0x800FE78, 0x80EF188, 0x80BA71C, 0x800F2A6, ChipData 0x801E214');
+// How each Dark Chip runs (BN5 code compared function by function with the bn6f code the app already follows):
+// - DrkSword: family 0x13 sub 6 with Unk_04 = 0 (0x800FE78 clears it) — the plain DrkSword slash, as BN6.
+// - DarkThnd: family 0x20 — BN6's Thunder family with params 1, 0xC, 0x10 (the last byte 0x19 only sets the hit sound).
+// - DrkRecov: family 0x17 sub 8 → 0x80EC4B8 [8] = 1000 HP, as BN6.
+// - DarkCirc: t4 0x5E → t3 0x89 / 0x8A — BN6 CircGun's code (only the sprite 0x10/0x22 and a Z reset differ): params
+//   [2, 7, 1]: a step every 3 frames, 7 marks, palette 1; each mark hits 0x14 + 4 × 2 frames after it is left.
+// - DrkLance: family 0x1A sub 4 → t3 0x4F — BN6 Lance's code; Param1 1 only changes the collision type (0x25) and sound.
+// - DarkWide: family 0x25 sub 2 → t3 0x3B (BN6 WideShot, same code): one wave, X velocity 0x80CC880[9] = 7 px a frame,
+//   region 4 (its column), param ≥ 6 → it does not stop at a hit; palette 1.
+// - DarkDril: family 0x4F sub 1 (BN6 DrilArm): MegaMan holds Unk_0D = 3 × 12 + 24 = 60 frames + 10 (DrilArm: 24 + 10);
+//   the drill (t3 0x71) still hits every 12 frames for Param2 = 24 frames.
+// - DarkTorn: family 0x22 sub 3 → 0x80CAE7E: tornadoes (t3 0x31, kind 3: palette 3, a hit every 4 frames for 0x20, no
+//   panel element) on the panel 2 ahead plus offsets 0x80CAED8 [min(flinches, 3)] — flinches = battle byte 3 of his side
+//   (0x203E540), +1 in each of his three hit-reaction states (0x80141B4, 0x8014272, 0x8014376).
+// - DarkMetr: family 0x1A sub 0x11 → t4 0x46 (0x80E5888), not a time stop: 10 + 2 × min(flinches, 3) meteors, the first at
+//   once and then every 10 frames, each on a random living enemy (0x80E596A: the enemy table, 4 slots) — t3 0x56 Param1 4
+//   (0x80D0B24 [4]: sprite 0x0C/0x31, collision 0x2B, shake 15): 0x1E frames up, 0x10 down, region 1, then the panel breaks.
+// - DrkSonic: family 0x15 sub 0x1B → t4 0x4A (BN6's instrument code) → t3 0x78 kind 4: a box on the panel ahead, 100 HP
+//   (BN5 0x80D5224), 0x960 frames; 0x1E ready, plays 0x3C × 2 frames (sound 0x14A), at the start of each play every enemy
+//   gets a 0-damage hit with status 0x11 (paralysis 120, 0x80D5502: Param 0x605FF01, r7 0x1100), rests 120, again.
+// - DarkInvs: t4 0x18 (0x80E22EC): in the time stop AIData +0x36 = 600 (0x802C110) and the auto flag 0x200 → 0x802B4AC
+//   runs MegaMan with the folder AI (folder 0x2034C20: chips shuffled to the front, used in turn) for 600 frames.
+// - DarkPlus: family 0x1A sub 3 (0x800E198): with AttackVars Unk_0D set, +50 to the next chip waiting in his hand when it
+//   has ChipData flag 2; else only the pop (0x80E1E8E, sound 0x90).
+export const CHAOS_BEHAVIOUR = {
+  DarkCirc: { kind: 'cursor', cursor: 'circgun', freeze: true, params: [2, 7, 1], sprite: 'darkcircfx', pal: 1, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  DrkLance: { kind: 'lance', anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  DarkWide: { kind: 'widewave', speed: 7, anim: 'buster', lock: 34, confidence: 'rom-verified', note: 'pierces (param 9 ≥ 6)' },
+  DarkDril: { kind: 'drill', lead: 10, every: 12, hold: 60, anim: 'idle', lock: 10 + 70 + 10, confidence: 'rom-verified' },
+  DarkTorn: { kind: 'tornado', every: 4, life: 32, pal: 3, byFlinches: [[[0, 0]], [[0, 0], [-1, 0]], [[0, 0], [-1, 0], [0, -1], [0, 1]], [[0, 0], [-1, 0], [0, -1], [0, 1], [1, 0]]], anim: 'buster', lock: 42, confidence: 'rom-verified' },
+  DarkMetr: { kind: 'darkmetr', base: 10, perFlinch: 2, every: 10, up: 0x1E, down: 0x10, anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  DrkSonic: { kind: 'place', obj: 'MusicBox', sprite: 'musicboxfx', seq: 'idle', hp: 100, life: 0x960, ahead: true, freeze: true, hold: 60, music: 'darksonic', play: 120, rest: 120, every: 120, status: 0x11, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  DarkInvs: { kind: 'darkinvs', freeze: true, hold: 30, ticks: 600, fromFolder: true, anim: 'idle', lock: 20, confidence: 'inferred', note: 'the 600 frames and the auto flag are ROM; the folder AI 0x802B4AC is not followed step by step: here a random attack chip of his folder each time' },
+  DarkPlus: { kind: 'chaosplus', bonus: 50, anim: 'idle', lock: 1, confidence: 'inferred', note: 'Unk_0D is left by the attack before; taken as set, so the next attack chip in his hand gets +50' },
+};
 // A Soul as a form: its element, and the charge shots simulated so far.
 for (const S of SOULS.value) {
   const sh = SOUL_SHOTS[S.name];

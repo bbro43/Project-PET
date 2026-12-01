@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import CHIPDATA from '../../data/bn6-chips.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -82,6 +82,10 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     s.chargeTime = s.form.shot.times[s.navi.charge];
     s.formShot = true;
   }
+  if (navi.chaos && s.form?.soul?.game === 'bn5' && CHAOS.value.souls[s.form.name]) { // Chaos Unison (AIData +0x12): the charge shot becomes the Chaos charge
+    s.chaos = { chip: CHAOS.value.souls[s.form.name], uses: 0, c: 0, win: false };
+    s.chargeTime = chaosChargeTime(s);
+  }
   s.panels = createPanels(field, () => rng(s));
   if (SP?.grassPanels) for (const [x, y] of SP.grassPanels) setPanel(s, x, y, 'grass'); // BN4 FireSoul: t4 0x12 (0x80E3552) turns the middle row and 4 more panels to grass (type 6; at once here, 10 frames in the game)
   s.draw = deal(s, s.folder, regular, tag);
@@ -90,6 +94,13 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   return s;
 }
 
+// Chaos Unison (BN5): charge time by uses (0x801065C), the release window (0x80105F8), the Dark Chip attack (0x800FE78).
+function chaosChargeTime(s) { const C = CHAOS.value; return (C.charge[s.chaos.chip] || C.charge.default)[Math.min(4, s.chaos.uses)]; }
+function chaosLevel(s) { return s.form.name === 'MeddySoul' ? 2 : Math.min(2, s.chaos.uses); } // 0x80106BC: TF 6 always level 2
+function chaosChip(s) {
+  const name = s.chaos.chip, d = CHAOS.value.chips[name];
+  return { id: -1, name, code: '*', damage: d.damage, element: d.element, chaos: true, data: { ...(CHIP_DATA[name] || {}), ...d, name }, def: CHAOS_BEHAVIOUR[name] || chipBehaviour(name) };
+}
 // Battle folder order (sub_800A350 / sub_800A570): the Regular chip is swapped to the front and left out of the
 // shuffle, so it is always in the first hand; GigaChips are shuffled apart and each inserted at index
 // 10 + rnd % (count − 12) of the main list, so they never come in the first hand. Tag chips (sub_800A318):
@@ -308,10 +319,11 @@ function stepPlacedBomb(o, api) {
   if (o.music) { // the instrument box (t3 0x78): ready 0x1E frames, play, rest, again
     const c = o.cycle++ % (30 + o.play + o.rest), playing = c >= 30 && c < 30 + o.play;
     o.anim = playing ? 'play' : 'idle';
-    if (playing && (c - 30) % 3 === 0) {
+    if (playing && (c - 30) % (o.every || 3) === 0) { // the effect every byte 1 of its row (BN5 0x80D5158: 3; DrkSonic 0x78, once a play)
       const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
       if (o.music === 'fanfare') s.player.invuln = Math.max(s.player.invuln, 4);                     // object_setInvulnerableTime(4)
       else if (o.music === 'timpani') for (const e of foes) e.paralyzed = Math.max(e.paralyzed || 0, 4); // status 0x43: held still
+      else if (o.music === 'darksonic') for (const e of foes) hitEnemy(s, e, 0, { paralyze: STATUS_FRAMES[o.status] }); // BN5 0x80D5502: a 0-damage hit on each enemy, status 0x11
     }
   }
   if (o.wind && o.stateT >= 1 && (o.stateT - 1) % 12 === 0) { // Wind / Fan: a gust down rows 2, 1, 3 (game) in turn
@@ -489,6 +501,8 @@ export function hitPlayer(s, damage, opts = {}) {
   p.paralyzed = 0; p.frozen = false;
   const hf = opts.hitFlags ?? 3; // the hit's flags (collision +0xC → +0xD): bit 0 asks for a flinch, bit 1 for the 120-frame invincibility (BN4 0x80135EE / 0x8013500; BN6 the same)
   if (s.navi?.superArmor) { if (hf & 2) p.invuln = val('invincibleTicks'); s.events.push({ type: 'playerHit', damage }); return; } // SuperArmor: no flinch
+  if (p.state === 'chip' && p.chip?.unbreakable) { s.events.push({ type: 'playerHit', damage }); return; } // BN5 Chaos failure: AIData +0x48 0x20000 skips the hit reactions (0x8017C44)
+  if (hf & 1) p.flinches = (p.flinches || 0) + 1; // BN5 battle byte 3 of his side (0x203E540): +1 in each hit-reaction state (0x80141B4 / 0x8014272 / 0x8014376)
   if (hf & 1) { p.state = 'flinch'; p.stateT = 0; setAnim(p, 'flinch'); p.holdT = 0; p.charge = 0; p.dest = null; }
   if (hf & 2) p.invuln = val('invincibleTicks');
   s.events.push({ type: 'playerHit', damage });
@@ -685,7 +699,7 @@ function useChip(s, chip) {
   try { return useChipBody(s, chip); } finally { for (let i = n0; i < s.hazards.length; i++) s.hazards[i].srcChip ??= chip.name; s.srcChip = prev; }
 }
 function useChipBody(s, chip) {
-  const p = s.player, def = chipBehaviour(chip.name), data = CHIP_DATA[chip.name] || { damage: 0, element: 'none' };
+  const p = s.player, def = chip.def || chipBehaviour(chip.name), data = chip.data || CHIP_DATA[chip.name] || { damage: 0, element: 'none' }; // a Chaos attack brings its BN5 Dark Chip's data and behaviour
   if (isBeast(s) && !chip.lockedOn && !chip.charge && data.beastLock != null && def) { // sub_80EAD9C: the lock-on sequence
     p.state = 'lockjump'; p.stateT = p.lockSeq ? BEAST_LOCK.value.jump - BEAST_LOCK.value.chain : 0; p.lockChip = chip; setAnim(p, 'idle');
     p.lockSeq = p.lockSeq || { t: 0, chain: false }; p.lockSeq.window = BEAST_LOCK.value.window; return;
@@ -705,12 +719,12 @@ function useChipBody(s, chip) {
   }
   if (SP4.paralyzeChips && (data.flags & 2) && !(data.flags & 1) && SP4.paralyzeChips.includes(data.icon)) chip = { ...chip, paralyze: true }; // BN4 0x800C4C4: ThunderSoul's elec / no-icon attack chips, flag 0x4000
   let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
-  const formBonus = damage > 0 && chip.name?.[0] !== '#' && !chip.buster ? formChipBonus(s, data, chip) : 0; // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
+  const formBonus = damage > 0 && chip.name?.[0] !== '#' && !chip.buster && !chip.chaos ? formChipBonus(s, data, chip) : 0; // a Chaos attack: 0x800FE78 sets Unk_06 = 0, and none of 0x800FF48's doubles // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
   const mood = emotionOf(s);
   if (chip.charged && s.form?.a === 0x11 && (data.family === 0x53 || data.family === 0x54)) damage += 40; // sub_8012C7C: SlashCross charged (VarSwrd / NeoVari keep their attack)
   const formDouble = chip.charged && damage > 0 && ((s.form?.a === 0x1F && data.element === 'aqua') || (s.form?.a === 0x20 && data.element === 'wood')); // sub_8012B4E / sub_8012AFA
   if ((data.flags & 2) && damage > 0 && formDouble && !(mood === 'synchro' || mood === 'angry')) { damage *= 2; s.events.push({ type: 'chargedChip', name: chip.name }); }
-  const soulC = chip.charged && s.form?.soul ? SOUL_CHIP.value[s.form.name] : null, real = chip.name?.[0] !== '#';
+  const soulC = chip.charged && s.form?.soul ? SOUL_CHIP.value[s.form.name] : null, real = chip.name?.[0] !== '#' && !chip.chaos;
   const atk = real && (data.flags & 2) && !(data.flags & 1); // an attack chip, not flag 1
   if (s.form?.soul) { // BN5 order (0x800FF48): charged double, then 0x801026C's one DAMAGE_DOUBLE (0x8000), then the Gyro flag
     if (soulC?.double && damage > 0) { damage *= 2; s.events.push({ type: 'chargedChip', name: chip.name }); } // 0x80103D0 (sound 0x87)
@@ -812,7 +826,13 @@ function useChipBody(s, chip) {
     for (const [n, dx, a0, da] of [[0, 1, 0x16, -0x380], [1, 2, 0xF5, 0x380]]) s.hazards.push({ kind: 'flmhook', owner: 'player', n, col: p.x + 1 + dx, a: a0 << 8, da, start: s.tick + n * 0x14, life: 0x1E, last: null, hit: [], damage, element });
   }
   else if (def.kind === 'colforce') s.hazards.push({ kind: 'colforce', owner: 'player', col: 5, next: s.tick, damage, element }); // t4 0x80: app column 5 = ROM 6
-  else if (def.kind === 'drill') s.hazards.push({ kind: 'drill', owner: 'player', start: s.tick, lead: def.lead, every: def.every, span: data.params?.[1] || 24, damage, element }); // sub_80ED374
+  else if (def.kind === 'drill') s.hazards.push({ kind: 'drill', owner: 'player', start: s.tick, lead: def.lead, every: def.every, span: data.params?.[1] || 24, hold: def.hold, damage, element }); // sub_80ED374 (DarkDril: MegaMan holds Unk_0D = 60)
+  else if (def.kind === 'darkmetr') s.hazards.push({ kind: 'darkmetr', owner: 'player', next: s.tick, every: def.every, left: def.base + def.perFlinch * Math.min(3, p.flinches || 0), up: def.up, down: def.down, damage, element }); // t4 0x46
+  else if (def.kind === 'chaosplus') { // 0x800E198: +50 to the next attack chip in his hand (ChipData flag 2), else the pop
+    const next = s.queue[0];
+    if (next && (CHIP_DATA[next.name]?.flags & 2)) { next.bonus = (next.bonus || 0) + def.bonus; s.events.push({ type: 'chipBoost', name: next.name, bonus: def.bonus }); }
+    s.effects.push({ kind: 'capsule', x: p.x, y: p.y, t: 0, life: 16 });
+  }
   else if (def.kind === 'formdash') { s.hazards.push({ kind: 'formdash', owner: 'player', at: s.tick + def.at, frames: def.frames, x0: p.x, y: p.y, speed: def.speed / 40, last: null, damage, element }); p.invuln = Math.max(p.invuln || 0, def.lock); } // ChargeCross (family 0x56)
   else if (def.kind === 'formcrush') s.hazards.push({ kind: 'formcrush', owner: 'player', fx: p.x + 1, y: p.y, speed: def.speed / 40, stop: null, damage, element }); // DustCross: t3 0xB0
   else if (def.kind === 'formdrill') { // GroundCross (family 0x4D): leap in front of the nearest enemy in the row, drill 3 times 12 frames apart, back
@@ -909,11 +929,11 @@ function useChipBody(s, chip) {
   }
   else if (def.kind === 'tornado') {
     const bugsOn = [1, 2, 3, 7].filter(t => bug(s, t)).length + (bug(s, 9) ? 2 : 0); // stats set by the bug table, as sub_800FE52 counts them
-    const spots = def.byBugs ? def.byBugs[Math.min(3, bugsOn)] : [[0, 0]];
+    const spots = def.byBugs ? def.byBugs[Math.min(3, bugsOn)] : def.byFlinches ? def.byFlinches[Math.min(3, p.flinches || 0)] : [[0, 0]]; // DarkTorn: 0x80CAED8 by his flinches (battle byte 3)
     for (const [dx, dy] of spots) {
       const x = p.x + 2 + dx, y = p.y + dy;
       if (x > 5 || y < 0 || y > 2 || !standable(s, x, y)) continue;
-      let el = element, dmg = damage, pal = def.byBugs ? 3 : 0; // palettes byte_80CA064: kind 1 → 0, Static → 3, fire 4, wood 1, aqua 5
+      let el = element, dmg = damage, pal = def.pal ?? (def.byBugs ? 3 : 0); // palettes byte_80CA064: kind 1 → 0, Static → 3, fire 4, wood 1, aqua 5
       if (def.panelElement) { const k = { volcano: ['fire', 4], grass: ['wood', 1], ice: ['aqua', 5] }[panelType(s, x, y)]; if (k) { [el, pal] = k; dmg *= 2; setPanel(s, x, y, 'normal'); } }
       else if (def.panelElement && panelType(s, x, y) === 'sand') { dmg *= PANELS.sandStorm.value; s.events.push({ type: 'sandStorm' }); } // BN4: a sandstorm (0x80D305C)
       s.hazards.push({ kind: 'chiptwister', owner: 'player', x, y, start: s.tick, every: def.every, life: def.life, damage: dmg, element: el, pal });
@@ -1840,7 +1860,7 @@ function applySpecial(s, sp) {
   const p = s.player, def = sp.def;
   if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; }
   else if (def.kind === 'invis') { p.invis = def.ticks; }
-  else if (def.kind === 'darkinvs') { p.dark = { until: s.tick + def.ticks, move: true, table: def.table }; p.invuln = Math.max(p.invuln, def.ticks); p.invis = def.ticks; } // sub_802E4E4
+  else if (def.kind === 'darkinvs') { p.dark = { until: s.tick + def.ticks, move: true, table: def.table, fromFolder: def.fromFolder }; p.invuln = Math.max(p.invuln, def.ticks); p.invis = def.ticks; } // sub_802E4E4
   else if (def.kind === 'panels') for (const [x, y] of sp.cells) setPanel(s, x, y, def.type);
   else if (def.kind === 'gauge') s.gaugeMod = { rate: def.rate, t: def.ticks };
   else if (def.kind === 'hubbatch') { // sub_80E95D8
@@ -1853,7 +1873,7 @@ function applySpecial(s, sp) {
   else if (def.kind === 'place' && (def.ahead || def.inRow)) {
     let x = p.x + 1;
     if (def.inRow) while (x <= 5 && !(standable(s, x, p.y) && sideAt(s, x, p.y) === 'e' && !at(s, x, p.y))) x++; // sub_80E3264: the first free enemy panel ahead
-    if (x <= 5 && standable(s, x, p.y) && !at(s, x, p.y)) s.enemies.push({ id: s.nextId++, kind: 'coil', family: def.obj, name: def.obj, owner: 'player', sprite: def.sprite, palette: def.pal || 0, flip: true, x, y: p.y, drawX: x, drawY: p.y, hp: def.hp, maxHp: def.hp, noHp: true, anim: def.seq, animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: def.life, damage: sp.damage, element: sp.element, music: def.music, play: def.play, rest: def.rest, wind: def.wind, raid: def.raid, sensor: def.sensor, anubis: def.anubis, every: def.every, otenko: def.otenko, z: def.anubis ? 160 : 0, cycle: 0 });
+    if (x <= 5 && standable(s, x, p.y) && !at(s, x, p.y)) s.enemies.push({ id: s.nextId++, kind: 'coil', family: def.obj, name: def.obj, owner: 'player', sprite: def.sprite, palette: def.pal || 0, flip: true, x, y: p.y, drawX: x, drawY: p.y, hp: def.hp, maxHp: def.hp, noHp: true, anim: def.seq, animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: def.life, damage: sp.damage, element: sp.element, music: def.music, play: def.play, rest: def.rest, every: def.every, status: def.status, wind: def.wind, raid: def.raid, sensor: def.sensor, anubis: def.anubis, every: def.every, otenko: def.otenko, z: def.anubis ? 160 : 0, cycle: 0 });
   }
   else if (def.apply) def.apply(s, sp);
 }
@@ -2035,12 +2055,13 @@ function stepSnakes(s, ts, sp, t) {
 }
 // CircGun (t3 0x89): the cursor bounces round the enemy area; armed, it marks the next 4 panels it leaves (t3 0x8A).
 function stepCircGun(s, ts, sp, c, k, input) {
-  if (c.left === null && (input.b || --c.life < 0)) c.left = CHIP_DATA.CircGun?.params?.[1] ?? 4;
+  const P = sp.def.params || CHIP_DATA.CircGun?.params || [2, 4], w = P[0]; // params[0]: frames a step − 1, params[1]: marks (DarkCirc 2, 7)
+  if (c.left === null && (input.b || --c.life < 0)) c.left = P[1];
   if (c.left !== 0 && --c.wait < 0) {
     const ox = c.x, oy = c.y;
-    if (c.phase === 0) { const y = c.y + c.vy; if (y >= 0 && y <= 2) { c.y = y; c.wait = 2; } else { c.vy = -c.vy; c.phase = 1; c.wait = 0; } } // sub_80D6694
-    else { const x = c.x + c.vx; if (x >= 0 && x <= 5 && [0, 1, 2].some(y => sideAt(s, x, y) === 'e')) { c.x = x; c.wait = 2; } else { c.vx = -c.vx; c.phase = 0; c.wait = 0; } } // sub_80D66E2
-    if ((c.x !== ox || c.y !== oy) && c.left > 0) { c.shots.push({ x: ox, y: oy, at: k + 0x14 + 4 * 2 }); c.left--; }
+    if (c.phase === 0) { const y = c.y + c.vy; if (y >= 0 && y <= 2) { c.y = y; c.wait = w; } else { c.vy = -c.vy; c.phase = 1; c.wait = 0; } } // sub_80D6694
+    else { const x = c.x + c.vx; if (x >= 0 && x <= 5 && [0, 1, 2].some(y => sideAt(s, x, y) === 'e')) { c.x = x; c.wait = w; } else { c.vx = -c.vx; c.phase = 0; c.wait = 0; } } // sub_80D66E2
+    if ((c.x !== ox || c.y !== oy) && c.left > 0) { c.shots.push({ x: ox, y: oy, at: k + 0x14 + 4 * w }); c.left--; }
   }
   for (const m of c.shots) if (k === m.at) { // sub_80D688C
     if (standable(s, m.x, m.y)) { const e = at(s, m.x, m.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x: m.x, y: m.y, t: 0 }); }
@@ -2222,6 +2243,10 @@ function stepPlayer(s, input) {
   // Charge accumulates while A is held in any non-flinch state.
   // Charge counts every held tick (sub_8012EBC): the aura shows from chargeDelay, full at chargeTime.
   if (input.a && s.form?.b !== 0xFF) { p.holdT++; p.charge = Math.min(s.chargeTime, p.charge + 1); } // Beasts: no charge shot (B power attack 0xFF)
+  if (s.chaos) { // 0x80105F8: while fully charged, +0x1C counts modulo T; +0x1F = 2 (the window) while it is under the second byte
+    if (input.a && p.charge >= s.chargeTime) { const [T, w] = CHAOS.value.windows[chaosLevel(s)]; s.chaos.c = (s.chaos.c + 1) % T; s.chaos.win = s.chaos.c < w; }
+    else s.chaos.c = 0; // the window byte keeps its last value; the release reads it
+  }
   if (p.state === 'appear' && p.stateT >= val('moveAppearTicks')) { p.state = 'idle'; setAnim(p, 'idle'); }
   if (p.dark) { // DarkInvs: MegaMan acts on his own (sub_802D4C6) until the timer runs out
     const D = p.dark;
@@ -2235,7 +2260,10 @@ function stepPlayer(s, input) {
         if (spots.length) { [p.x, p.y] = spots[Math.floor(rng(s) * spots.length)]; p.drawX = p.x; p.drawY = p.y; }
         D.move = false; p.state = 'appear'; p.stateT = 0; setAnim(p, 'appear'); return;
       }
-      const row = D.table[Math.max(0, Math.min(9, Math.floor(p.maxHp / 100) - 1))], name = row[Math.floor(rng(s) * row.length)];
+      const row = D.fromFolder ? s.folder.map(c => c.name).filter(n => chipBehaviour(n) && (CHIP_DATA[n]?.flags & 2) && !(CHIP_DATA[n]?.flags & 1)) // BN5 DarkInvs: chips of his folder (0x802B4AC, approximated)
+        : D.table[Math.max(0, Math.min(9, Math.floor(p.maxHp / 100) - 1))];
+      if (!row.length) { D.move = true; return; }
+      const name = row[Math.floor(rng(s) * row.length)];
       D.move = true; useChip(s, { id: -1, name, code: '*', damage: name === 'LifeSrd' ? CHIP_DATA.VarSwrd.damage : undefined }); return;
     }
   }
@@ -2275,6 +2303,16 @@ function stepPlayer(s, input) {
   if (releasedA) {
     const full = p.charge >= s.chargeTime;
     p.holdT = 0; p.charge = 0;
+    if (full && s.chaos) { // 0x8010858: flag 0x8000 (in the window) or 0x10000 (outside it)
+      if (s.chaos.win) { // 0x80F034E: uses + 1 (at most 4), then the Soul's Dark Chip (0x800F338 → 0x800FE78)
+        s.chaos.uses = Math.min(4, s.chaos.uses + 1); s.chargeTime = chaosChargeTime(s); s.chaos.win = false;
+        s.events.push({ type: 'chaosAttack', name: s.chaos.chip, soul: s.form.name }); useChip(s, chaosChip(s)); return;
+      }
+      const F = CHAOS.value.fail; // family 0x39 (0x80EF188): animation 1, unbreakable; the Soul's copy leaves him; Chaos ends
+      p.state = 'chip'; p.stateT = 0; p.chip = { name: '#ChaosFail', lock: F.frames, unbreakable: true, chaosFail: true }; setAnim(p, 'flinch');
+      s.hazards.push({ kind: 'chaosfail', owner: 'player', start: s.tick, ghostAt: s.tick + F.ghostAt, end: s.tick + F.frames, x: p.x, y: p.y });
+      s.events.push({ type: 'chaosFail', soul: s.form.name }); return;
+    }
     if (full && s.chargeShot) { useChip(s, { ...s.chargeShot, charge: true }); s.events.push({ type: 'chargeShot' }); return; } // a charge-shot chip's attack (sub_80117BA)
     if (full && s.formShot) { // the form's B power attack: damage base + step × min(5, buster level) (sub_8012642)
       const F = s.form.shot, lvl = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form.bonus || 0)));
@@ -3021,8 +3059,8 @@ function stepHazards(s) {
       const k = s.tick - h.start - h.lead;
       if (k === 0 && p.state === 'chip') setAnim(p, 'drill');
       if (k >= 0 && k <= h.span && k % h.every === 0) for (const dx of [1, 2]) { const e = at(s, p.x + dx, p.y); if (e && e.owner !== 'player') { hitEnemy(s, e, h.damage, { element: h.element, chip: true }); s.effects.push({ kind: 'shake', t: 0, life: 0xC }); } }
-      if (k === h.span + 10 && p.state === 'chip') p.drillAway = s.tick;
-      return k < h.span + 20;
+      if (k === (h.hold ?? h.span) + 10 && p.state === 'chip') p.drillAway = s.tick;
+      return k < (h.hold ?? h.span) + 20;
     }
     if (h.kind === 'formdash') { // 12 px a frame for 11 frames; the body region (t3 0xAF, Param2 1) hits once per new panel
       if (s.tick < h.at) return true;
@@ -3245,6 +3283,28 @@ function stepHazards(s) {
       if (h.x < 0 || h.x > 5) return false;
       const e = at(s, h.x, h.y); if (e && e.owner !== 'player') { hitEnemy(s, e, h.damage, { element: h.element, chip: true, fx: 'buster' }); return false; }
       if (++h.n % 2 === 0) h.x++; return true;
+    }
+    if (h.kind === 'chaosfail') { // family 0x39: the Soul's copy (t1 0xA) leaves at ghostAt; at the end invincibility, Chaos gone (0x800F2D6)
+      const F = CHAOS.value.fail;
+      if (s.tick === h.ghostAt && s.form?.soul) s.effects.push({ kind: 'chaosghost', key: 'soul' + s.form.name.toLowerCase(), x: p.x, y: p.y, t: 0, life: F.ghostMove + F.ghostWait + F.ghostLast });
+      if (s.tick < h.end) return true;
+      p.invuln = Math.max(p.invuln || 0, F.invuln); s.chaos = null; s.chargeTime = s.formShot ? s.form.shot.times[s.navi.charge] : CHARGE_TIMES[s.navi.charge];
+      s.events.push({ type: 'chaosEnd' }); return false;
+    }
+    if (h.kind === 'darkmetr') { // DarkMetr (t4 0x46, not a time stop): a meteor on a random living enemy at once, then every 10 frames
+      if (s.tick < h.next) return true;
+      const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
+      if (foes.length) { const e = foes[Math.floor(rng(s) * foes.length)]; spawned.push({ kind: 'darkmeteor', owner: 'player', x: e.x, y: e.y, start: s.tick, land: s.tick + h.up + h.down, damage: h.damage, element: h.element }); }
+      h.next = s.tick + h.every;
+      return --h.left > 0;
+    }
+    if (h.kind === 'darkmeteor') { // t3 0x56 Param1 4: 0x1E frames up high, 0x10 frames down, region 1 on a standing panel, shake 15, the panel breaks
+      if (s.tick < h.land) return true;
+      if (standable(s, h.x, h.y)) {
+        const e = at(s, h.x, h.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true });
+        s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 }, { kind: 'shake', t: 0, life: 15 });
+      }
+      breakPanel(s, h.x, h.y); return false;
     }
     if (h.kind === 'lance') { // t3 0x6F: hits on frame 6, then stays 0x14 frames
       if (s.tick === h.hit) { const e = at(s, h.x, h.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }

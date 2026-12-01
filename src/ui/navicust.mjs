@@ -3,7 +3,7 @@
 // INFORMATION: the game's descriptions. List: Up/Down pick, A take, Left to the board. Every program uses the game's
 // compressed shape (owner, 30 Nov 2026), so there are no compression codes to enter. Holding a part: D-pad move, L/R turn, A place, B put back.
 // Board: A on a part → Move / Remove; Right (at the edge) or B back to the list. Start: RUN (checks, saves).
-import { SOULS, PROGRAMS, CROSSES, BEASTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
+import { SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
 const STORE = 'pet.navicust.v1';
 export function loadNaviCust() {
@@ -21,6 +21,7 @@ const ALL = [
   ...CROSSES.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true })),
   ...SOULS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true })),
   ...BEASTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, plus: true })),
+  ...CHAOS_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, plus: true })),
   ...REGUPS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true })),
 ];
 // Bug types by the Navi stat their effect sets (byte_813CC18): 1 ProcessingBug (0x31), 2 EmotionBug (0x24),

@@ -163,7 +163,7 @@ async function loadBank() {
 function showForm() {
   const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null;
   preview($('#navi-preview').getContext('2d'), bank, $('#navi').value, f);
-  renderGameText($('#navi-form'), st.formError ? 'Form: ERROR' : `Form: ${f ? formTitle(f.name) : 'Normal'}`);
+  renderGameText($('#navi-form'), st.formError ? 'Form: ERROR' : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
   const hp = 100 + (st.hpPlus || 0); renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
   drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
   petcust?.suggest($('#navi-preview'), f && !st.formError ? formTitle(f.name) : 'MegaMan');

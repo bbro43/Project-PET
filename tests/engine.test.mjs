@@ -1033,3 +1033,48 @@ test('BN4 Melody hops its rows, then hops onto MegaMan and back', () => {
   for (let i = 0; i < 4000; i++) { step(s, {}); if (e.state === 'landed' && e.x === s.player.x && e.y === s.player.y) onHim = true; s.player.invuln = 0; }
   assert.ok(onHim); assert.ok(s.player.hp < 9999);
 });
+
+test('BN5 Chaos Unison: charge 40 → 150 by uses, release window by level, success uses the Dark Chip, failure ends Chaos', async () => {
+  const { CHAOS } = await import('../data/rules.mjs');
+  const mk = (cross, seed = 3) => { const s = createBattle({ seed, enemies: formation('Mettaur', 0, 1), navi: { cross, chaos: true } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 2000; e.element = 'none'; s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; return [s, e]; };
+  let [s, e] = mk('TomahawkSoul'); e.x = 5;
+  assert.equal(s.chargeTime, 40);
+  const hold = n => { for (let i = 0; i < n; i++) step(s, { a: true }); };
+  hold(40); assert.ok(s.player.charge >= 40 && s.chaos.win, 'the window opens as the charge fills');
+  hold(20); assert.ok(!s.chaos.win, 'level 0: 21 frames in, 21 out');
+  hold(22); assert.ok(s.chaos.win);
+  step(s, {}); assert.equal(s.chaos.uses, 1); assert.equal(s.chargeTime, 60);
+  for (let i = 0; i < 40; i++) step(s, {});
+  assert.equal(2000 - e.hp, 400 + 1, 'DrkLance: 400 on the back column (+1: the buster shot as the button went down)');
+  // outside the window: family 0x39, then Chaos is gone
+  [s, e] = mk('TomahawkSoul'); s.player.invuln = 0;
+  hold(40 + 25); assert.ok(!s.chaos.win); step(s, {});
+  assert.equal(s.player.chip?.name, '#ChaosFail');
+  for (let i = 0; i < CHAOS.value.fail.frames + 1; i++) step(s, {});
+  assert.equal(s.chaos, null); assert.ok(s.player.invuln >= 100);
+  // MeddySoul is always level 2: a 9-frame window in 27
+  [s] = mk('MeddySoul'); assert.equal(s.chargeTime, 70);
+  hold(70 + 9); assert.ok(!s.chaos.win);
+});
+
+test('BN5 Chaos attacks: DarkMetr counts flinches, DarkTorn spreads, DrkSonic paralyses, DarkCirc marks 7', async () => {
+  const mk = (cross, flinches = 0) => { const s = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { cross, chaos: true } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 5000; e.element = 'none'; s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; s.player.flinches = flinches;
+    s.player.charge = s.chargeTime; s.player.holdT = 999; s.player.prevA = true; s.chaos.win = true; return [s, e]; };
+  let [s, e] = mk('NapalmSoul', 2); e.x = 4; e.y = 1; step(s, {});
+  const m = s.hazards.find(h => h.kind === 'darkmetr'); assert.equal(m.left + 1, 14, 'the first meteor goes at once');
+  for (let i = 0; i < 200; i++) step(s, {});
+  assert.equal(5000 - e.hp, 14 * 100 * 1, '14 fire meteors (Mettaur is not weak to fire)');
+  [s, e] = mk('GyroSoul', 3); e.x = 3; e.y = 1; step(s, {});
+  let most = 0; for (let i = 0; i < 60; i++) { step(s, {}); most = Math.max(most, s.hazards.filter(h => h.kind === 'chiptwister').length); }
+  assert.equal(most, 5, 'five tornadoes in a cross (3 flinches)');
+  [s, e] = mk('ColonelSoul'); e.x = 4; e.y = 1;
+  step(s, {}); for (let i = 0; i < 400 && !s.enemies.some(o => o.music === 'darksonic' && o.stateT > 31); i++) step(s, {});
+  for (let i = 0; i < 3; i++) step(s, {});
+  assert.ok(e.paralyzed > 100, 'status 0x11: paralysis 120');
+  [s, e] = mk('SearchSoul'); e.x = 4; e.y = 1; step(s, {});
+  let marks = 0; for (let i = 0; i < 2000 && s.timestop; i++) { step(s, { b: i === 100 }); marks = Math.max(marks, s.timestop?.special?.cursor?.shots.length ?? 0); }
+  assert.equal(marks, 7, 'params[1] = 7 marks');
+  assert.equal((5000 - e.hp) % 300, 0);
+});

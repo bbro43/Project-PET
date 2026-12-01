@@ -19856,6 +19856,64 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "chaosfx": {
+   "label": "Chaos Unison charge aura (BN5 t4 0x8, 0x80E0DD4: sprite 0x14/0x1C while AIData +0x12 is set; animation = charge state, at full charge +0x1F + 2)",
+   "sources": {
+    "bn5tp": {
+     "offset": "398024",
+     "compression": "none",
+     "bytes": 6252,
+     "sha256": "619701037e493e55bfe00994010bb071d0ef5d76fdede1440d541327db5ceb0f",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "398024",
+     "compression": "none",
+     "bytes": 6252,
+     "sha256": "619701037e493e55bfe00994010bb071d0ef5d76fdede1440d541327db5ceb0f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "charging": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "charged": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "window": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "darkcircfx": {
+   "label": "DarkCirc cursor and markers (BN5 t3 0x89 / 0x8A: sprite 0x10/0x22, palette 1)",
+   "sources": {
+    "bn5tp": {
+     "offset": "358410",
+     "compression": "none",
+     "bytes": 1464,
+     "sha256": "d4344f08468810faa369a6550fbf9bbd3eade10d493fb320dd8ccf6ef9805c98",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "358410",
+     "compression": "none",
+     "bytes": 1464,
+     "sha256": "d4344f08468810faa369a6550fbf9bbd3eade10d493fb320dd8ccf6ef9805c98",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "cursor": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

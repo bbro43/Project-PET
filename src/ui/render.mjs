@@ -344,6 +344,10 @@ export function render(g, s, bank) {
   for (const h of s.hazards) if (h.kind === 'moonblade' && s.tick >= h.start) { const p = s.player, [ax, ay] = anchor(p.drawX ?? p.x, p.drawY ?? p.y); sprite(g, bank, 'moonbladefx', 'spin', s.tick - h.start, ax, ay, () => {}, 0, false); } // MoonBld (sprite 0x10/0x3C) on MegaMan
   for (const h of s.hazards) if (h.kind === 'magcoil' && s.tick >= h.start) { const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'magcoilfx', 'pull', s.tick - h.start, ax - 40 + 64, ay - 16, (g, x, y) => { g.strokeStyle = '#ffe040'; g.lineWidth = 2; g.strokeRect(x - 6, y - 10, 12, 20); }, 0, false); } // MagCoil coil (sprite 0x10/0x43): −0x28 px, then arm position 0x1F (64, 16)
   if (s.copyDmg) { const e = s.enemies.find(e => e.id === s.copyDmg.target); if (e) { const [ax, ay] = anchor(e.drawX ?? e.x, e.drawY ?? e.y); sprite(g, bank, 'hitfx', 'copymark', s.tick, ax, ay - 16, (g, x, y) => { g.strokeStyle = '#80ffff'; g.strokeRect(x - 10, y - 10, 20, 20); }, 0, false); } } // CopyDmg mark (sprite 0x14/0x05 animation 0xB)
+  for (const h of s.hazards) if (h.kind === 'darkmeteor') { // t3 0x56 Param1 4 (sprite 0x0C/0x31): 0x1E frames high up, then 0x10 frames down from behind
+    const k = s.tick - h.start, f = k - 0x1E; if (f < 0) continue; const [ax, ay] = anchor(h.x, h.y);
+    const z = 256 - 16 * f; sprite(g, bank, 'meteorfx', 'fall', f, ax - z, ay - z, (g, x, y) => { g.fillStyle = '#a040ff'; g.beginPath(); g.arc(x, y - 8, 7, 0, 7); g.fill(); }, 0, false);
+  }
   for (const h of s.hazards) if (h.kind === 'lance') { const k = s.tick - h.start; if (k >= 8 && k + 1 < h.until - h.start && (h.until - s.tick) & 4) continue; const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'lancefx', 'thrust', k, ax + 0x40 - 8 * Math.min(k + 1, 8), ay, (g, x, y) => { g.fillStyle = '#60c040'; g.fillRect(x - 20, y - 14, 30, 4); }, 0, true); } // Lance (sprite 0x0C/0x44): 0x40 px back, 8 px a frame, flickers at the end
   for (const h of s.hazards) if (h.kind === 'firefist') { if (s.tick < h.hit) { if ((h.hit - s.tick) & 4) { g.fillStyle = 'rgba(255,240,80,.6)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); } continue; } const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'firehitfx', 'hit', s.tick - h.hit, ax, ay, (g, x, y) => { g.fillStyle = '#ff7030'; g.fillRect(x - 8, y - 20, 16, 16); }, 0, false); } // FireHit: panel flashes (timer bit 2), then the fist (sprite 0x14/0x1A)
   for (const h of s.hazards) if (h.kind === 'boomer') { const [ax, ay] = anchor(h.fx, h.fy); sprite(g, bank, 'boomerfx', 'fly', s.tick, ax, ay - 10, (g, x, y) => { g.fillStyle = '#80d040'; g.beginPath(); g.arc(x, y - 6, 7, 0, 7); g.fill(); }, 0, false); } // Boomer (sprite 0x10/0x07)
@@ -639,6 +643,10 @@ export function render(g, s, bank) {
     const [ax, ay] = anchor(fx, fy), seq = h.fading && d.end ? d.end : d.seq;
     draw.push({ y: fy + (d.z ? -0.4 : 0.05), fn: () => sprite(g, bank, d.key, seq, h.fading && d.end ? s.tick - h.until + (h.fade || 0) : t, ax + (d.dx || 0), ay - z - (d.z || 0), () => {}, d.pal || 0, !!d.flip) });
   }
+  for (const f of s.effects) if (f.kind === 'chaosghost' && f.t < f.life) { // BN5 Chaos failure, t1 0xA (0x80BA71C): his Soul sprite (palette 1 by navi stat 0x29 = 0) 10 px a frame forward for 4 frames, 10 still, 4 with animation 4
+    const [ax, ay] = anchor(f.x, f.y), dx = 10 * Math.min(4, f.t + 1), last = f.t >= f.life - 4;
+    draw.push({ y: f.y + 0.05, fn: () => sprite(g, bank, f.key, last ? 'vanish' : 'idle', last ? f.t - (f.life - 4) : f.t, ax + dx, ay, () => {}, 1) });
+  }
   for (const f of s.effects) if (f.kind === 'bfx' && f.t < f.life && f.t >= 0) {
     const o = f.follow !== undefined ? s.enemies.find(e => e.id === f.follow) : null;
     if (f.follow !== undefined && (!o || o.hp <= 0 || o.hidden)) continue;
@@ -674,7 +682,8 @@ export function render(g, s, bank) {
       if (p.state === 'antidmg' && (s.tick >> 1) & 1) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(ax, ay - 16, 13, 18, 0, 0, 7); g.stroke(); }
       if (p.charge >= val('chargeDelay')) { // the charge aura (t4 0x8): charging from 10 held ticks, charged at full; palette 2, arm offset (2, 0)
         const full = p.charge >= (s.chargeTime ?? val('chargeTime'));
-        sprite(g, bank, 'chargefx', full ? 'charged' : 'charging', p.holdT - (full ? (s.chargeTime ?? val('chargeTime')) : val('chargeDelay')), ax + 2, ay, () => {}, 2);
+        if (s.chaos && bank?.has('chaosfx')) sprite(g, bank, 'chaosfx', full ? (s.chaos.win ? 'window' : 'charged') : 'charging', full ? s.chaos.c : p.holdT - val('chargeDelay'), ax + 2, ay, () => {}, 0); // BN5 Chaos: sprite 0x14/0x1C, animation +0x1F + 2 at full charge (4 in the window)
+        else sprite(g, bank, 'chargefx', full ? 'charged' : 'charging', p.holdT - (full ? (s.chargeTime ?? val('chargeTime')) : val('chargeDelay')), ax + 2, ay, () => {}, 2);
       }
       if (p.bubble > 0) sprite(g, bank, 'bubblefx', 'bubble', s.tick, ax, ay - 16, () => { g.strokeStyle = 'rgba(200,230,255,.8)'; g.beginPath(); g.arc(ax, ay - 16, 16, 0, 7); g.stroke(); }); // bubble (colour bug)
       if (p.frozen && p.paralyzed > 0) { g.fillStyle = 'rgba(180,230,255,.55)'; g.fillRect(ax - 12, ay - 34, 24, 34); } // frozen on ice
@@ -969,7 +978,7 @@ export function render(g, s, bank) {
     text(g, full ? 'CUSTOM  L/R' : 'CUSTOM', 120, 22, '#cfe4ff', 'center');
   }
   if (p.charge > 0 && !bank?.get('chargefx')) { // no ROM: a plain charge bar
-    g.fillStyle = p.charge >= (s.chargeTime ?? val('chargeTime')) ? ((s.tick >> 2) & 1 ? '#ff60c0' : '#60ffff') : '#3aa0ff';
+    g.fillStyle = p.charge >= (s.chargeTime ?? val('chargeTime')) ? (s.chaos ? (s.chaos.win ? '#ffffff' : '#6020a0') : (s.tick >> 2) & 1 ? '#ff60c0' : '#60ffff') : '#3aa0ff';
     const [ax, ay] = anchor(p.x, p.y);
     g.fillRect(ax - 12, ay + 3, 24 * p.charge / (s.chargeTime ?? val('chargeTime')), 2);
   }
@@ -992,7 +1001,7 @@ export function render(g, s, bank) {
     if (sp?.cells.length && ts.t >= ts.start && ts.t < ts.start + sp.def.hold && ((ts.t - ts.start) >> 2) & 1) // panel chips: the panels blink (object_setPanelTypeBlink, every 4 frames)
       for (const [x, y] of sp.cells) { const [ax, ay] = anchor(x, y); g.fillStyle = sp.def.type === 'holy' ? 'rgba(255,240,160,.55)' : 'rgba(255,255,255,.45)'; g.fillRect(ax - 20, ay - 14, 40, 24); }
     if (sp?.def.cursor === 'circgun' && ts.t >= ts.start) { // CircGun: cursor and markers (sprite 0x10/0x45)
-      for (const q of [sp.cursor, ...sp.cursor.shots]) { const [ax, ay] = anchor(q.x, q.y); sprite(g, bank, 'circgunfx', 'cursor', ts.t, ax, ay - 8, (g, x, y) => { g.strokeStyle = '#ff5050'; g.lineWidth = 2; g.strokeRect(x - 12, y - 10, 24, 18); }, 0, false); }
+      for (const q of [sp.cursor, ...sp.cursor.shots]) { const [ax, ay] = anchor(q.x, q.y); sprite(g, bank, sp.def.sprite || 'circgunfx', 'cursor', ts.t, ax, ay - 8, (g, x, y) => { g.strokeStyle = '#ff5050'; g.lineWidth = 2; g.strokeRect(x - 12, y - 10, 24, 18); }, sp.def.pal || 0, false); } // DarkCirc: BN5 sprite 0x10/0x22, palette 1
     }
     else     if (sp?.cursor && ts.t >= ts.start && sp.cursor.fireAt === undefined && !((ts.t - ts.start) & 4)) // BurnSqr / Magnum cursor: highlighted panels (highlightPanelIfSomeCondition_8109660, Timer2 & 4)
       for (const [x, y] of cursorCells(sp.cursor, sp.def.cursor)) if (x >= 0 && x <= 5 && y >= 0 && y <= 2) { g.fillStyle = 'rgba(255,240,80,.85)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }

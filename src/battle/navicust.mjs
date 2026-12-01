@@ -45,14 +45,22 @@ export const SOULS = [
 export const BEASTS = [['GregarBeast', 'GregBst', 4, 11, 'Gregar'], ['FalzarBeast', 'FalzBst', 5, 12, 'Falzar']]
   .map(([name, short, color, tf, side]) => ({ id: `beast:${name}`, name, short, transformation: tf, cross: true, form: 'beast', side, plus: true, group: 0, bug: 0,
     variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Beast Out', side, ''] }));
+// Chaos Unison part (app-made, owner decision 30 Nov 2026): BN5's Chaos Unison (a Soul Unison made with a Dark Chip) as
+// a 1×1 Plus Part like the Beast parts. It works only with one of BN5's twelve Double Soul parts; on the grid with no
+// Soul, or with a Cross, a Beast, BassCross or a BN4 Soul, it cannot be executed.
+export const CHAOS_PARTS = [{ id: 'chaos:ChaosUnison', name: 'ChaosUnison', short: 'Chaos', form: 'chaos', cross: true, plus: true, group: 0, bug: 0,
+  variants: [{ variant: 0, color: 3 }], shape: ONE, compressed: ONE, info: ['Chaos', 'Unison', ''] }];
+const BN5_SOULS = new Set(['ProtoSoul', 'GyroSoul', 'SearchSoul', 'NapalmSoul', 'MagnetSoul', 'MeddySoul', 'ColonelSoul', 'ShadowSoul', 'NumberSoul', 'TomahawkSoul', 'KnightSoul', 'ToadSoul']);
 // The form the programs on the command line make (owner rules, 28 Nov 2026): at most one Cross or Soul and at most one
 // Beast; a Beast with a Cross of its own side makes the Beast Cross; a Soul with a Beast, a Cross with the other side's
-// Beast, two Beasts, or two Crosses / Souls cannot be executed.
+// Beast, two Beasts, or two Crosses / Souls cannot be executed. Chaos (owner rule, 30 Nov 2026): only with a BN5 Soul.
 export function formOf(list) {
-  const crosses = list.filter(P => P.form === 'cross' || P.form === 'soul'), beasts = list.filter(P => P.form === 'beast');
-  if (!crosses.length && !beasts.length) return { form: null };
-  if (crosses.length > 1 || beasts.length > 1) return { form: null, error: crosses.length > 1 ? 'two' : 'beasts', parts: [...crosses, ...beasts].map(P => P.name) };
+  const crosses = list.filter(P => P.form === 'cross' || P.form === 'soul'), beasts = list.filter(P => P.form === 'beast'), chaos = list.filter(P => P.form === 'chaos');
+  if (!crosses.length && !beasts.length && !chaos.length) return { form: null };
+  if (crosses.length > 1 || beasts.length > 1 || chaos.length > 1) return { form: null, error: crosses.length > 1 ? 'two' : beasts.length > 1 ? 'beasts' : 'chaos', parts: [...crosses, ...beasts, ...chaos].map(P => P.name) };
   const [c] = crosses, [b] = beasts;
+  if (chaos.length && (!c || b || !BN5_SOULS.has(c.name))) return { form: null, error: 'chaos', parts: [...crosses, ...beasts, ...chaos].map(P => P.name) };
+  if (chaos.length) return { form: c.name, cross: c.name, beast: null, chaos: true };
   if (c && b && (c.form === 'soul' || c.side !== b.side)) return { form: null, error: c.form === 'soul' ? 'soul' : 'side', parts: [c.name, b.name] };
   if (c && b) return { form: c.name.replace('Cross', 'Beast'), cross: c.name, beast: b.name };
   return { form: (c || b).name, cross: c?.name ?? null, beast: b?.name ?? null };
@@ -64,7 +72,7 @@ export const REGUPS = [1, 2, 3].map(n => ({ id: `regup:${n}`, name: `RegUP${n}`,
   variants: [{ variant: 0, color: 1 }], shape: ONE, compressed: ONE, info: ['Regular', 'memory', `+${n}MB`] }));
 export const REG_MAX = 99;
 
-const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c])]);
+const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c])]);
 export const programOf = id => byId.get(id);
 
 // The shape of an installed part: 7×7, always the game's compressed shape (owner, 30 Nov 2026: no codes to enter), turned 90° clockwise `rot` times
@@ -170,8 +178,8 @@ export function stats(parts, layout = LAYOUTS[2]) {
     if (P.group) { if (groups.has(P.group)) continue; groups.add(P.group); }
     fx[P.name]?.();
   }
-  for (const i of r.plus) { const P = byId.get(parts[i].id); if (P.form === 'beast') forms.push(P); else fx[P.name]?.(); }
-  const f = formOf(forms); s.cross = f.form; s.formError = f.error ? f : null;
+  for (const i of r.plus) { const P = byId.get(parts[i].id); if (P.form === 'beast' || P.form === 'chaos') forms.push(P); else fx[P.name]?.(); }
+  const f = formOf(forms); s.cross = f.form; s.chaos = !!f.chaos; s.formError = f.error ? f : null;
   const B = BASS_CROSS.value[s.cross]; // the Patch Card's effects, after the programs (TREZ: Patch Cards apply after NaviCust changes)
   if (B) { s.hpPlus += B.hpPlus || 0; s.hpPct = B.hpPct || 0; for (const k of B.flags) s.flags.add(k); s.mega = Math.max(0, s.mega - B.megaMinus); }
   if (s.bugStop) s.bugs = Array(16).fill(0); // BugStop: bug effects are skipped (sub_813CBCC → sub_813C490)
