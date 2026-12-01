@@ -22,6 +22,7 @@ function go(e, state, anim) { e.state = state; e.stateT = -1; if (anim) setAnim(
 const counter = (e, n) => { e.counterT = n; };
 const dazed = e => e.blind > 0 || e.confused > 0;
 function obj(api, e, o) { (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, ...o }); } // during the hazard pass: after it
+const fieldObject = (api, x, y) => { const o = api.at(x, y); return !!o && o.kind === 'coil' && o.hp > 0 && (o.owner === 'player' || o.family !== 'NaviObject'); }; // panel flags 0x3800000: a support object (rock cube and the like) stands there
 const free = (api, x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(api.s, x, y) && !api.at(x, y);
 function own(api, e, test = () => true) { const out = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && test(x, y) && (free(api, x, y) || api.at(x, y) === e)) out.push([x, y]); return out; }
 
@@ -328,9 +329,8 @@ function windman(e, api) {
     if (w.t++ % W.every) return;
     w.row = w.row <= 1 ? 3 : w.row - 1; const y = w.row - 1, dir = w.mode ? 1 : -1;
     let x = 5; while (x >= 0 && api.side(x, y) !== 'p') x--; // the front panel of MegaMan's area in that row
-    if (x < 0) return;
-    if (w.mode) x--; // Fan: one panel further back (0x80E6950)
-    if (x < 0) return;
+    if (x < 0 || fieldObject(api, x, y)) return; // flag 0x800000 on that panel: no gust
+    if (w.mode && x - 1 >= 0 && !fieldObject(api, x - 1, y)) x--; // Fan: one panel further back unless an object stands there (0x80E6950)
     const pal = w.mode * 2, mode = w.mode;
     obj(api, e, { fx: x, hit: false, step(h) { // t3 0x49: 10 px a frame along MegaMan's area
       const c = Math.round(h.fx);
@@ -605,8 +605,8 @@ function thunderman(e, api) {
   function cloud() { // t1 0x33 / t3 0x6A: round the panels of game columns 1–5
     if (m.cloud) return;
     const C = P.cloud.value, path = C.path, n = path.length, sp = pv(C.speed, v), d = pv(C.damage, v);
-    const blocked = k => { const [x, y] = path[k]; return !standable(s, x, y); };
-    const c = m.cloud = { node: C.start, dir: 1, fx: path[C.start][0], fy: path[C.start][1], cell: path[C.start].join(), shot: false, flash: 0 };
+    const blocked = k => { const [x, y] = path[k]; return fieldObject(api, x, y); }; // panel flags 0x3800000 (0x80C3D1E): a support object there
+    const c = m.cloud = { node: C.start, dir: 1, fx: path[C.start][0], fy: path[C.start][1], cell: path[C.start].join(), shot: false, flash: 0, still: 0 };
     obj(api, e, { step(h) {
       if (e.hp <= 0 || !s.enemies.includes(e)) return false;
       const nk = (c.node + c.dir + n) % n;
@@ -618,6 +618,7 @@ function thunderman(e, api) {
         if (c.fx === tx && c.fy === ty) c.node = tk;
       }
       const cx = Math.round(c.fx), cy = Math.round(c.fy), cell = cx + ',' + cy;
+      if (cell === c.cell) { if (++c.still >= 60) { h.draw = null; return false; } } else c.still = 0; // 60 frames on one panel: it's gone (0x80DAB24)
       if (cell !== c.cell) { c.cell = cell; if (p.x === cx && p.y === cy && p.state !== 'vanish') api.hitPlayerCells([[cx, cy]], d); } // its hit on entering a panel
       if (c.flash > 0) c.flash--;
       if (!c.shot && !c.flash && (p.x === cx || p.y === cy)) shoot(cx, cy);
