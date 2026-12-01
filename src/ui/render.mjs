@@ -166,7 +166,9 @@ const ARMS = {
 // Cross charge shots that hold something (by the charge shot and MegaMan's animation): HeatCross's burner (t1 0x5 entry 0x16,
 // Param2 1, sub_80ECD44), GroundCross's drill (entry 0x20, sub_80EF0E2).
 const FORM_ARMS = { '#HeatCross': { s0a: [{ key: 'burnerarm', seq: 'arm', pos: 0x14 }] }, '#GroundCross': { s0a: [{ key: 'drillarm', seq: 'arm', pos: 0x13 }] },
-  '#SpoutCross': { s0b: [{ key: 'spoutarmfx', seq: 'arm', pos: 0x19 }] } }; // SpoutCross's water gun: t1 0x5 entry 0x2F (byte_80ECC54[2])
+  '#SpoutCross': { s0b: [{ key: 'spoutarmfx', seq: 'arm', pos: 0x19 }] },
+  MrkCan1: { cannon: [{ key: 'bn5markarm', seq: 'arm', pos: 0x12, pal: 0 }] }, MrkCan2: { cannon: [{ key: 'bn5markarm', seq: 'arm', pos: 0x12, pal: 3 }] }, // BN5 t1 0x5 entries 0x2C–0x2E
+  MrkCan3: { cannon: [{ key: 'bn5markarm', seq: 'arm', pos: 0x12, pal: 6 }] } }; // SpoutCross's water gun: t1 0x5 entry 0x2F (byte_80ECC54[2])
 const CANNON_PAL = { Cannon: 0, HiCannon: 1, 'M-Cannon': 2, GigaCan1: 0, GigaCan2: 1, GigaCan3: 2, TankCan1: 0, TankCan2: 1, TankCan3: 2 }; // byte_80EBD2C
 // The buster arm in a form (sub_80EB572): animation = the form's TF, palette + 5…9 for Heat / Elec / Slash / Erase / Charge Beast.
 // The Falzar-side Beasts fire feathers (family 0x1E), so no buster flash for them.
@@ -179,7 +181,7 @@ function armParts(p, tf = 0) {
   if (!list) return [];
   return list.filter(a => p.animT >= (a.from || 0) && p.animT < (a.until ?? 1e9) && !(a.key === 'busterflash' && FEATHERS.has(tf))).map(at)
     .map(a => a.key === 'busterarm' ? { ...a, seq: 'f' + tf, dx: 0, dz: 0, t: p.animT, pal: ARM_PAL[tf] || 0 }
-      : ({ ...a, dx: a.dx || 0, dz: a.dz || 0, t: p.animT - (a.from || 0), pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : 0 }));
+      : ({ ...a, dx: a.dx || 0, dz: a.dz || 0, t: p.animT - (a.from || 0), pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : a.pal || 0 }));
 }
 
 // A BN5 Soul's arms (0x80EBABE / 0x80EC038): the buster arm's animation is the Soul (BN5 sprite 0x0C/0x03), Proto / Colonel /
@@ -350,6 +352,11 @@ export function render(g, s, bank) {
     const z = 256 - 16 * f; sprite(g, bank, bank?.has('bn5meteorfx') ? 'bn5meteorfx' : 'meteorfx', 'fall', f, ax - z, ay - z, (g, x, y) => { g.fillStyle = '#a040ff'; g.beginPath(); g.arc(x, y - 8, 7, 0, 7); g.fill(); }, 0, false);
   }
   for (const h of s.hazards) if (h.kind === 'lance') { const k = s.tick - h.start; if (k >= 8 && k + 1 < h.until - h.start && (h.until - s.tick) & 4) continue; const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'lancefx', 'thrust', k, ax + 0x40 - 8 * Math.min(k + 1, 8), ay, (g, x, y) => { g.fillStyle = '#60c040'; g.fillRect(x - 20, y - 14, 30, 4); }, 0, true); } // Lance (sprite 0x0C/0x44): 0x40 px back, 8 px a frame, flickers at the end
+  // BN5 objects placed in the game's pixels (0x800C660): x px → panel (px + 0x8C) / 0x28 − 1, y px → (py + 0x14) / 0x18 − 1
+  const gp = (px, py) => anchor((px + 0x8C) / 0x28 - 1, (py + 0x14) / 0x18 - 1);
+  for (const h of s.hazards) if (h.kind === 'markcursor' && !h.lock && h.timer >= 0) { const [ax, ay] = gp(h.fx, h.fy); sprite(g, bank, 'bn5markcanfx', 'sweep', s.tick, ax, ay - 16, (g, x, y) => { g.strokeStyle = '#ff4040'; g.strokeRect(x - 8, y - 8, 16, 16); }); } // MrkCan's cursor (0x10/0x24), 0x10 px up
+  for (const h of s.hazards) if (h.kind === 'pulsar' && s.tick >= h.start) { const [ax, ay] = gp(h.px, (h.y + 1) * 0x18 - 0x14); sprite(g, bank, 'bn5pulsarfx', 'fly', s.tick - h.start, ax, ay, (g, x, y) => { g.fillStyle = '#c0e0ff'; g.beginPath(); g.arc(x, y - 16, 6, 0, 7); g.fill(); }); } // Pulsar (0x10/0x3A)
+  for (const h of s.hazards) if (h.kind === 'shakey' && s.tick >= h.start) { const [ax, ay] = gp(h.fx / 0x10000, (h.row + 1) * 0x18 - 0x14 + (h.off || 0)); sprite(g, bank, 'bn5shakeyfx', 'walk', s.tick - h.start, ax, ay, (g, x, y) => { g.fillStyle = '#f0e040'; g.fillRect(x - 6, y - 14, 12, 14); }, h.pal); } // SpShake's Shakey (0x04/0x07)
   for (const h of s.hazards) if (h.kind === 'quake') { // BN5 Quake (t3 0x51): the panel lit (0x80E9FA4), the quake 48 px up for 0x19 frames, then down 8 px a frame
     const k = s.tick - h.start, z = Math.max(0, 48 - 8 * Math.max(0, k - 0x19)), [ax, ay] = anchor(h.x, h.y);
     if (k & 4) { g.fillStyle = 'rgba(255,240,80,.5)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
@@ -1020,6 +1027,11 @@ export function render(g, s, bank) {
       const f = ts.t - ts.start - 2 - 10 * k - 30; if (f < 0 || f >= 16) continue;
       const [x, y] = sp.order[k % sp.order.length], [ax, ay] = anchor(x, y), z = 256 - 16 * f;
       sprite(g, bank, 'meteorfx', 'fall', f, ax - z, ay - z, (g, x, y) => { g.fillStyle = '#ff9040'; g.beginPath(); g.arc(x, y - 8, 8, 0, 7); g.fill(); }, 0, false);
+    }
+    if (sp?.def.kind === 'rainyday' && sp.order.length && ts.t >= ts.start) { // RainyDay's cloud (0x0C/0x36), 0x3C px up: forms 0x1B, rains, leaves 0x19
+      const k = ts.t - ts.start, n = sp.order.length, rainEnd = 0x1B + 0xA * n + 0x14, [ax, ay] = anchor(sp.order[0][0], sp.order[0][1]);
+      const [seq, f] = k < 0x1B ? ['form', k] : k < rainEnd ? ['rain', k - 0x1B] : ['leave', k - rainEnd];
+      if (k < rainEnd + 0x19) sprite(g, bank, 'bn5cloudfx', seq, f, ax, ay - 0x3C, (g, x, y) => { g.fillStyle = '#d0d8e8'; g.beginPath(); g.ellipse(x, y - 8, 16, 8, 0, 0, 7); g.fill(); });
     }
     if (sp?.def.kind === 'lifesync' && sp.order.length && ts.t >= ts.start + 0x14) { // LifeSync: links from the target to the others
       const [x0, y0] = anchor(sp.order[0].x, sp.order[0].y); g.strokeStyle = 'rgba(120,255,160,.8)'; g.lineWidth = 2;

@@ -1286,8 +1286,37 @@ export const BN5_CHIP_BEHAVIOUR = {
   //   column of that panel (0x705FF04 at the middle row), 9 frames in, effect 0x16; the action 0x15 + 5 frames.
   // Katana1–3 (family 0x54, 0x80EF98A): two slashes, 0x16 frames each, hit 9 frames into each: first 0x80EFBCC (region 4, the
   //   column; hit flags 1: flinch, no flashing; effect 0x16), then 0x80EFBC4 (region 2, 2 ahead; hit flags 3; effect 0x17).
+  // MrkCan1–3 (family 0x4E, 0x80EF358): t4 0x44 (0x80E5498, sprite 0x10/0x24) sweeps a cursor on an arc: radius 0x78 px round
+  //   a centre 0x50 px behind MegaMan on the middle row; the angle moves 8 a frame (0x8005D50 cos / 0x8005CD0 sin, 256 a turn) for
+  //   0x10 frames, then the centre moves 0x28 px on, the sweep turns round (angle + 0x17F) — 3 sweeps (the columns 1, 2 and 3
+  //   ahead). It locks on the first panel holding an enemy body (flag 0x200000, table 0x80E5520); none, or the arc's far point
+  //   off the field (0x800B33C), and the chip ends. Locked: the cannon (animation 8, arm t1 0x5 entry 0x2C + subfamily = sprite
+  //   0x0C/0x1C palette 0 / 3 / 6), the hit on that panel at 0xF (0x4050701: region 1, flags 3), the action 0x1D + 4 frames.
+  MrkCan1: { kind: 'markcan', pal: 0, anim: 'idle', lock: 1e9, confidence: 'rom-verified' },
+  MrkCan2: { kind: 'markcan', pal: 3, anim: 'idle', lock: 1e9, confidence: 'rom-verified' },
+  MrkCan3: { kind: 'markcan', pal: 6, anim: 'idle', lock: 1e9, confidence: 'rom-verified' },
+  // Pulsar1–3 (family 0x52 → t3 0x6A, 0x80D32D0, sprite 0x10/0x3A): MegaMan's animation 0xE; one frame in, the shot from the
+  //   panel ahead at 8 px a frame (0x80000). Its body hits the first enemy (flags 1: flinch, no flashing; params[3] 1). Then it
+  //   slows to 2 px a frame; 8 frames on, effect 0x56 and the 8 panels round the panel it hit (0x405FF10: region 0x10) are hit,
+  //   params bytes 0–1 0x1000: status 0x10 (paralysis 90), no flinch. Sound 0xF2 / 0xF3. The spawn record (0x8003178) puts
+  //   the chip's params at object +4.
+  Pulsar1: { kind: 'pulsar', anim: 's0e', lock: 11, confidence: 'rom-verified' },
+  Pulsar2: { kind: 'pulsar', anim: 's0e', lock: 11, confidence: 'rom-verified' },
+  Pulsar3: { kind: 'pulsar', anim: 's0e', lock: 11, confidence: 'rom-verified' },
+  // SpShake1–3 (family 0x51 → t3 0x68, 0x80D2FF8, sprite 0x04/0x07, palette params[2] = 0 / 6 / 12): from the panel ahead,
+  //   0x80D30D4 [params[0]] = 1.5 / 2.25 / 3 px a frame; its height follows sin × 0x18 px, one turn every 0x50 px (starting
+  //   at half a turn, so up first). It ends off the field (x 1–6, rows 1–3) or on a panel holding anyone or any object
+  //   (flags 0x0F800000); its body hits (flags 3) whoever it meets. Sound 0xC5.
+  SpShake1: { kind: 'shakey', speed: 0x18000, pal: 0, anim: 's0e', lock: 11, confidence: 'rom-verified' },
+  SpShake2: { kind: 'shakey', speed: 0x24000, pal: 6, anim: 's0e', lock: 11, confidence: 'rom-verified' },
+  SpShake3: { kind: 'shakey', speed: 0x30000, pal: 12, anim: 's0e', lock: 11, confidence: 'rom-verified' },
+  // RainyDay (family 0x15 sub 61 → t4 0x75, 0x80E908C): time stops; the first column ahead with an enemy body, the top-most
+  //   such panel (0x80E9128); none, nothing. t3 0x97 (sprite 0x0C/0x36, 0x3C px up) forms 0x1B frames, then rains: a hit on
+  //   its panel at once (0x4050201: region 1, flags 3), then every 0xA frames the next sea panel of MegaMan's own side (x 6→1,
+  //   rows 1→3) turns normal (0x800B2AE type 2, effect 0x29) with another hit. No sea panel left: 0x14 frames, it leaves 0x19.
+  RainyDay: { kind: 'rainyday', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   CustSwrd: { ...sword(7), custGauge: true, confidence: 'rom-verified', note: 'area 0x11 from 0x80EBF8C [7]; damage 0x800EA20' },
-  Slasher: { kind: 'slasher', lock: 1e9, slash: 0x15 + 5, anim: 'idle', confidence: 'rom-verified', note: 'panel flag 0x200000 read as "an enemy stands here" (side 1 looks for 0x400000)' },
+  Slasher: { kind: 'slasher', lock: 1e9, slash: 0x15 + 5, anim: 'idle', confidence: 'rom-verified', note: 'panel flag 0x200000 confirmed: 0x800BCAC ORs in each collision\'s +0x30 high half (0x800BD40); type 1 (a Navi or virus body) of alliance 1 is 0x04210000 (0x801636C), and no other type sets 0x200000' },
   Katana1: { kind: 'katana', lock: 0x16 * 2 + 5, anim: 'slash', confidence: 'rom-verified' },
   Katana2: { kind: 'katana', lock: 0x16 * 2 + 5, anim: 'slash', confidence: 'rom-verified' },
   Katana3: { kind: 'katana', lock: 0x16 * 2 + 5, anim: 'slash', confidence: 'rom-verified' },

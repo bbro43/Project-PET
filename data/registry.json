@@ -19997,6 +19997,139 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5markcanfx": {
+   "label": "BN5 MrkCan cursor (t4 0x44: sprite 0x10/0x24, animation 0)",
+   "sources": {
+    "bn5tp": {
+     "offset": "358E28",
+     "compression": "none",
+     "bytes": 1728,
+     "sha256": "5c7e7af3a75f97acc1375d687c1684f6a81b19643aa8a79ddef80e96305796cd",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "358E28",
+     "compression": "none",
+     "bytes": 1728,
+     "sha256": "5c7e7af3a75f97acc1375d687c1684f6a81b19643aa8a79ddef80e96305796cd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "sweep": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5pulsarfx": {
+   "label": "BN5 Pulsar shot (t3 0x6A: sprite 0x10/0x3A, animation 0)",
+   "sources": {
+    "bn5tp": {
+     "offset": "364A0C",
+     "compression": "none",
+     "bytes": 1072,
+     "sha256": "6e5a4efa45be6c380937017b193b7909f89a2aef147c57027ba85fb51a4d08bb",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "364A0C",
+     "compression": "none",
+     "bytes": 1072,
+     "sha256": "6e5a4efa45be6c380937017b193b7909f89a2aef147c57027ba85fb51a4d08bb",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5shakeyfx": {
+   "label": "BN5 SpShake's Shakey (t3 0x68: sprite 0x04/0x07, animation 0, palette params[2] = 0 / 6 / 12)",
+   "sources": {
+    "bn5tp": {
+     "offset": "22A80C",
+     "compression": "none",
+     "bytes": 3292,
+     "sha256": "b19e8279174c8ec9201f56ce0e5bee9d41a22e22e43ba4e4c23214445fb8b010",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "22A80C",
+     "compression": "none",
+     "bytes": 3292,
+     "sha256": "b19e8279174c8ec9201f56ce0e5bee9d41a22e22e43ba4e4c23214445fb8b010",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "walk": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5cloudfx": {
+   "label": "BN5 RainyDay cloud (t3 0x97: sprite 0x0C/0x36, animation 0 forming, 1 raining, 2 leaving)",
+   "sources": {
+    "bn5tp": {
+     "offset": "318A7C",
+     "compression": "none",
+     "bytes": 2228,
+     "sha256": "44cc91e68e318b05afa05f9040878b5e40a0b6dc201134a9fa96be398f0e68c1",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "318A7C",
+     "compression": "none",
+     "bytes": 2228,
+     "sha256": "44cc91e68e318b05afa05f9040878b5e40a0b6dc201134a9fa96be398f0e68c1",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "form": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "rain": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "leave": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5markarm": {
+   "label": "BN5 MrkCan arm (t1 0x5 entry 0x2C + subfamily: sprite 0x0C/0x1C animation 0, palette 0 / 3 / 6, position 0x12)",
+   "sources": {
+    "bn5tp": {
+     "offset": "30B674",
+     "compression": "none",
+     "bytes": 5512,
+     "sha256": "5e6052e22a68dd1de8934f7729491d1721a8d948599a308b8342dce4eb45662a",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "30B674",
+     "compression": "none",
+     "bytes": 5512,
+     "sha256": "5e6052e22a68dd1de8934f7729491d1721a8d948599a308b8342dce4eb45662a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

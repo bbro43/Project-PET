@@ -1102,3 +1102,14 @@ test('BN5 chips, batch 3 (swords): CustSwrd power follows the custom gauge; Kata
   let s = mk([[4, 1], [5, 0], [5, 2]]); assert.deepEqual(go(s, 'Slasher', 3), [0, 0, 0]); assert.equal(s.player.state, 'idle', 'let go: the chip ends');
   s = mk([[4, 1], [5, 0], [5, 2]]); assert.deepEqual(go(s, 'Slasher', 60, i => { if (i === 20) s.enemies[0].x = 2; return { b: true }; }), [240, 0, 0]);
 });
+
+test('BN5 chips, batch 4: MrkCan locks on as its cursor sweeps 1–3 columns ahead; Pulsar spreads to the 8 panels round its hit; SpShake hits the first enemy it meets; RainyDay adds a hit for each of MegaMan\'s sea panels', () => {
+  const mk = (pos, px = 1) => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s); s.enemies.forEach((e, k) => { e.think = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.invuln = 1e9; s.player.x = px; s.player.y = 1; return s; };
+  const go = (s, name) => { s.queue = [{ name, code: CHIP_DATA[name].codes[0] }]; step(s, { b: true }); for (let i = 0; i < 600 && (s.timestop || s.player.state !== 'idle' || s.hazards.some(h => h.owner === 'player')); i++) step(s, {}); return s.enemies.map(e => 3000 - e.hp); };
+  assert.deepEqual(go(mk([[5, 2], [5, 0], [5, 1]]), 'MrkCan1'), [0, 0, 0], 'nothing within 3 columns: the chip ends');
+  assert.equal(go(mk([[5, 2], [5, 0], [5, 1]], 2), 'MrkCan3').reduce((a, b) => a + b), 130);
+  const p = mk([[4, 1], [4, 0], [5, 2]]); assert.deepEqual(go(p, 'Pulsar1'), [70, 70, 70]); assert.equal(p.enemies[0].paralyzed || 0, 0); assert.equal(p.enemies[1].paralyzed, 90);
+  assert.deepEqual(go(mk([[4, 1], [4, 0], [5, 2]]), 'SpShake1').reduce((a, b) => a + b), 60);
+  const r = mk([[4, 1], [4, 0], [5, 2]]); setPanelT(r, 0, 0, 'sea'); setPanelT(r, 2, 2, 'sea');
+  assert.deepEqual(go(r, 'RainyDay'), [0, 120, 0]); assert.equal(panelType(r, 0, 0), 'normal');
+});
