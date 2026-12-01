@@ -1252,6 +1252,12 @@ function startSpecial(s, name, def, damage, element) {
 const BN5_SP = [50, 220, 80, 45, 200, 150, 120, 230, 85, 70, 250, 300, 140, 190, 200, 80, 80, 220, 230], BN5_DS = [40, 180, 70, 35, 180, 120, 100, 200, 70, 50, 200, 250, 120, 160, 160, 60, 70, 180, 180, 180, 180, 150];
 const BN5_NAVI_DAMAGE = d => d <= 1022 ? (d === 1022 ? 200 : BN5_SP[d - 1001] ?? 0) : BN5_DS[d - 1023] ?? 0;
 const SP_DAMAGE = [[260], [210], [220], [210], [130], [120], [280], [160], [130], [200], [290], [250], [270], [55], [190], [240], [50], [300]]; // byte_8020E54[code − 1001][0] (no saved time)
+// BN5 Navi chip palettes: most Navis call 0x800DA8A(n) = byte_801D737[n] × byte_800DAE8[ChipData params[0]] (×2 for 3, ×3 for 4:
+// the SP / DS tiers); ShadeMan, KnightMan, BlizMan and CloudMan read their own table or test (DS only). SP chips with params[0] = 0
+// keep the normal colours.
+const BN5_NAVI_PAL = { NumberMan: 1, SearchMan: 1, GyroMan: 1, NapalmMan: 3, MagnetMan: 2, Meddy: 2, ShadowMan: 1, TomahawkMan5: 2, ToadMan5: 1 };
+const BN5_NAVI_DS_PAL = { ShadeMan5: 6, KnightMan: 3, BlizMan: 3, CloudMan5: 6 };
+const bn5NaviPal = (navi, p0) => navi in BN5_NAVI_DS_PAL ? (p0 === 4 ? BN5_NAVI_DS_PAL[navi] : 0) : (BN5_NAVI_PAL[navi] ?? 0) * ([0, 0, 0, 2, 3, 0][p0] ?? 0);
 function stepNaviChip(s, ts, sp, t, input = {}) {
   sp.input = input; sp.pressA = !!input.b && sp.prevA === false; sp.prevA = !!input.b; // AIData +0x2C: keys newly pressed in the time stop (bit 0 = the game's A, the chip button)
   const k = t - ts.start, p = s.player, A = sp.actor ??= { anim: 'idle', z: 0, visible: false, x: p.x, y: p.y, t: 0 };
@@ -1259,6 +1265,7 @@ function stepNaviChip(s, ts, sp, t, input = {}) {
   if (k === 0) p.away = true; // sub_80E1332(MegaMan, 1)
   if (k < 0x1E) return;
   const j = k - 0x1E, sc = sp.script ??= NAVI_SCRIPTS[sp.def.navi](s, sp, A);
+  if (j === 0 && CHIP_DATA[sp.name]?.game === 'bn5') A.pal = bn5NaviPal(sp.def.navi, CHIP_DATA[sp.name].params?.[0] ?? 0);
   const done = sc(j);
   if (A.anim !== A.shown) { A.shown = A.anim; A.t = 0; } // each animation plays from its first frame
   for (const f of sp.fx || []) f.t++;
@@ -2116,7 +2123,7 @@ const NAVI_SCRIPTS = {
     // the most HP (0x80BA168); appears (4), waits 0x14 + its delay, leaps (15, then animation 3 for 3, 32 px up), throws (animation
     // 0xC): a shuriken (t3 0x5C, 0x80D14F0, sprite 0x0C/0x2F) drops on the target's panel from 180 px in 15 frames and hits; 0x14, then
     // it blinks out over 0x1E
-    const p = s.player; A.visible = false; sp.fx ??= []; const taken = new Set(), clones = [];
+    const p = s.player; A.sprite = 'shadowman'; A.visible = false; sp.fx ??= []; const taken = new Set(), clones = [];
     [2, 1, 0].forEach((y, i) => {
       let x = 0; while (x <= 5 && (sideAt(s, x, y) === 'e' || (x === p.x && y === p.y))) x++; if (x > 5 || sideAt(s, x, y) === 'e') return;
       const foes = foesOf(s).filter(e => e.x > x); let tgt = foes.find(e => !taken.has(e.id)); if (!tgt && foes.length) tgt = foes.reduce((a, b) => b.hp > a.hp ? b : a); if (tgt) taken.add(tgt.id);
@@ -2218,7 +2225,7 @@ const NAVI_SCRIPTS = {
       if (j < C) { const inp = sp.input || {}, held = (inp.b ? 1 : 0) | (inp.a ? 2 : 0) | (inp.right ? 0x10 : 0) | (inp.left ? 0x20 : 0) | (inp.up ? 0x40 : 0) | (inp.down ? 0x80 : 0), keys = held & ~prev; prev = held;
         if (!status) CMD.forEach((c, k) => { const q = st[k]; if (keys & c[q.i]) { q.t = 10; if (++q.i === c.length) status = k ? 0x22 : 0x12; } else if (q.i && !--q.t) q.i = 0; }); }
       if (j === C) A.anim = 'cast';
-      if (j === N) { nx = A.x + 1; sp.fx.push({ key: 'shademan', seq: 'noise', x: nx + 1, y: A.y, z: 0, t: 0, life: 0x3C }); hit([[nx, A.y]]); }
+      if (j === N) { nx = A.x + 1; sp.fx.push({ key: 'shademan', seq: 'noise', x: nx + 1, y: A.y, z: 0, t: 0, life: 0x3C, pal: status === 0x12 ? 1 : status === 0x22 ? 9 : 0 }); /* the noise's palette = its param byte (0x80CB4F6) */ hit([[nx, A.y]]); }
       if (j === N + 10) hit(REGIONS[4].map(([dx, dy]) => [nx + 1 + dx, A.y + dy]));
       if (j === N + 0x3C) A.anim = 'vanish';
       if (j >= end) { A.visible = false; return true; }

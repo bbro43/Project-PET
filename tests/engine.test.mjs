@@ -1412,3 +1412,10 @@ test('BN5 CloudMan chip', () => {
   assert.equal(clouds, 2); // behind (3,1): (4,1), then (5,1) is taken; behind (4,0): (5,0); (5,1) has no panel behind it
   assert.deepEqual(s.enemies.map(e => 3000 - e.hp), [50, 0, 50]);
 });
+
+test('BN5 Navi chip palettes by tier', () => {
+  const pal = name => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s); s.player.invuln = 1e9;
+    s.chaos = CHIP_DATA[name].damage >= 1023; s.queue = [{ name, code: CHIP_DATA[name].codes[0] }]; step(s, { b: true });
+    for (let i = 0; i < 300 && !s.timestop?.special?.script; i++) step(s, {}); step(s, {}); return s.timestop?.special?.actor?.pal; };
+  assert.deepEqual(['NaplmMnSP', 'NaplmMnDS', 'NapalmMn', 'TmhwkMnDS', 'ToadManSP', 'ToadManDS', 'CloudMnDS', 'ShadeMnSP'].map(pal), [6, 9, 0, 6, 0, 3, 6, 0]);
+});
