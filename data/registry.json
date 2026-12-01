@@ -18620,6 +18620,146 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "junkman": {
+   "label": "JunkMan (BN4 sprite 8/0xA; palette 4 for SP via 0x800B950 k = 0xA; animations set by his attacks 0x80F401C…)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3091D4",
+     "compression": "none",
+     "bytes": 37604,
+     "sha256": "bffb87d58f58db79473752a7dc9e8024049a4831e4a19403215e16f7356ae522",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3091D4",
+     "compression": "none",
+     "bytes": 37604,
+     "sha256": "bffb87d58f58db79473752a7dc9e8024049a4831e4a19403215e16f7356ae522",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "lift": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "press": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4junk": {
+   "label": "JunkMan's junk (t3 0x96 0x80DFD54: sprite 0x10/0x3C, random flip; animation 2 once hit)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3C8EE8",
+     "compression": "none",
+     "bytes": 1972,
+     "sha256": "56a2560516fdb7679af858f9f8d2cb70baa69483ed989e58fab1cc08a83ef502",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3C8EE8",
+     "compression": "none",
+     "bytes": 1972,
+     "sha256": "56a2560516fdb7679af858f9f8d2cb70baa69483ed989e58fab1cc08a83ef502",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "appear": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "fly": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "broken": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4junkthrow": {
+   "label": "JunkMan's thrown junk (t3 0x97 0x80DFF8C: sprite 0x10/0x3B)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3C86FC",
+     "compression": "none",
+     "bytes": 2028,
+     "sha256": "a860a576ba7eebc84163b8851e02d1353e2c3c3c0b56a9e64fc36d6c37fd0567",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3C86FC",
+     "compression": "none",
+     "bytes": 2028,
+     "sha256": "a860a576ba7eebc84163b8851e02d1353e2c3c3c0b56a9e64fc36d6c37fd0567",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "appear": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "fly": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4junkpress": {
+   "label": "JunkMan's junk press (t3 0x98 0x80E018C: sprite 0x10/0x3A, 80 px ahead)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3C7944",
+     "compression": "none",
+     "bytes": 3512,
+     "sha256": "3a3e6bc30aaac9e3debb85b91cdd03e2a30bcd29e479f1986964915e1f9966c0",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3C7944",
+     "compression": "none",
+     "bytes": 3512,
+     "sha256": "3a3e6bc30aaac9e3debb85b91cdd03e2a30bcd29e479f1986964915e1f9966c0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "press": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

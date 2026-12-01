@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman' };
-// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2 };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman' };
+// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2 };
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -682,7 +682,7 @@ function metalman(e, api) {
       return;
     }
     case 'reset': // attack 0xB
-      if (e.stateT === 0) { s.effects.push({ kind: 'dim', t: 0, life: 20 }); relayout(); }
+      if (e.stateT === 0) { s.effects.push({ kind: 'dim', t: 0, life: 20 }); relayout(); } // the dim is the attack-name window (0x8016454: "GearChng")
       if (e.stateT >= 20) done(1);
       return;
   }
@@ -775,8 +775,116 @@ function metalman(e, api) {
   function quake() { // 0x80C7C98: status 0x40 (held 2 frames) on MegaMan's area each frame
     if (!(m.quake > 0)) return;
     m.quake--;
-    if (api.side(p.x, p.y) === 'p' && !p.airborne) p.immobile = Math.max(p.immobile || 0, 2);
+    if (api.side(p.x, p.y) === 'p') p.immobile = Math.max(p.immobile || 0, 2); // region 0x81 for his side: entry 1 of 0x8012618 (panels without flag 0x20) — MegaMan's whole area
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman };
+// ======================= JunkMan =======================
+// t1 0x47, AI list 0x80C9248: 7 move, 8 junk throws, 9 junk press; junk drops all battle (0x80C94AE).
+function junkman(e, api) {
+  const P = NAVI_AI.JunkMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value, MV = P.move.value, J = P.junk.value;
+  m.a ??= 0; m.dir ??= rnd(api, 2) ? 1 : -1; m.timer ??= 1; m.junks ??= []; m.hist ??= [0, 0, 0];
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const warp = (dest, after, wait = 0) => { if (!dest || e.immobile > 0 || (dest[0] === e.x && dest[1] === e.y)) return after === 'moved' ? done(wait) : go(e, after, null); e.dest = dest; e.after = after; m.wait = wait; e.airborne = true; go(e, 'vanish', 'vanish'); };
+  junkTick();
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= MV.vanish) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < MV.appear) return; e.airborne = false; setAnim(e, 'idle'); return go(e, 'settle', null);
+    case 'settle': if (e.stateT < m.wait) return; return go(e, e.after, null);
+    case 'moved': return done(1);
+    case 'throws': { // attack 8 after its move
+      const T = P.throws.value, n = T.base + v, t = e.stateT - T.idle;
+      if (e.stateT === 0) m.timer = J.pause;
+      if (t >= 0 && t % T.every === 0 && t / T.every < n) { setAnim(e, 'throw'); counter(e, T.counter); throwJunk(); }
+      if (t === T.every * (n - 1) + T.every) setAnim(e, 'idle');
+      if (t >= T.every * n + T.after) done(1);
+      return;
+    }
+    case 'press': { // attack 9 after its move into MegaMan's row
+      const R = P.press.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'charge'); m.timer = J.pause; }
+      if (t === R.charge) setAnim(e, 'lift');
+      if (t === R.charge + R.lift) { setAnim(e, 'press'); counter(e, R.counter); press(); }
+      if (t === R.charge + R.lift + R.shakeAt) s.effects.push({ kind: 'shake', t: 0, life: R.shake });
+      if (t >= R.charge + R.lift + R.anim) { m.pressing = false; done(1); }
+      return;
+    }
+  }
+  function decide() { // 0x80C92C8
+    if (m.a >= D.limit) {
+      m.a = 0;
+      if (e.hp <= e.maxHp / 2 && rnd(api, 2) === 0) { // 0x80C9438: MegaMan's row in his back column
+        const dest = dazed(e) ? pick(own(api, e, (x) => x === e.x), api) : (api.side(5, p.y) === 'e' && (free(api, 5, p.y) || api.at(5, p.y) === e) ? [5, p.y] : null);
+        if (dest) return warp(dest, 'press');
+        return warp(nextRow(), 'moved', moveWait());
+      }
+      return warp(nextRow(), 'throws');
+    }
+    if (!dazed(e) || rnd(api, 2)) m.a++;
+    return warp(nextRow(), 'moved', moveWait());
+  }
+  function moveWait() { return pv(D.wait, v) + (dazed(e) ? D.dazedWait : 0); } // 0x80C9408
+  function nextRow() { // 0x80C934C: a row up or down in his back column, turning at the edges
+    if (e.x !== 5) return pick(own(api, e, (x) => x === 5), api) || [e.x, e.y];
+    for (let k = 0; k < 2; k++) { if ((e.y === 0 || e.y === 2) && k === 0) m.dir = e.y === 0 ? 1 : -1; const y = e.y + m.dir; if (y >= 0 && y <= 2 && free(api, 5, y)) return [5, y]; m.dir = -m.dir; }
+    return [e.x, e.y];
+  }
+  function junkTick() { // 0x80C94AE: a junk every 30 frames into a row without one
+    m.junks = m.junks.filter(j => j.hp > 0 && s.enemies.includes(j));
+    if (--m.timer > 0) return;
+    m.timer = J.every;
+    const used = new Set(m.junks.map(j => j.y)), freeRows = [0, 1, 2].filter(y => !used.has(y));
+    let y = null;
+    const old = m.hist[2];
+    if (old && !used.has(old - 1) && J.reuse[rnd(api, 16)]) y = old - 1;
+    else if (freeRows.length) y = freeRows.length === 1 ? freeRows[0] : pick(freeRows, api);
+    if (y === null) return;
+    m.hist = [y + 1, m.hist[0], m.hist[1]];
+    junk(4, y);
+  }
+  function junk(x, y) { // t3 0x96: 21 frames, then at MegaMan; shot → broken, 10 HP, slow (1 HP in the game: the first hit breaks it, so it starts with a sentinel here)
+    const d = [40, 80, 120, 200][Math.min(v, 3)], sp = J.speeds[rnd(api, 3)] / PANEL;
+    m.junks.push(body(api, e, { sprite: 'bn4junk', anim: 'appear', hp: 10000, noHp: true, x, y, drawX: x, drawY: y, fx: x, t: 0, flip: !!rnd(api, 2), broken: false, stepFn(h) {
+      h.t++;
+      if (h.hp < 10000 && !h.broken) { h.broken = true; h.hp = h.maxHp = J.brokenHp; h.anim = 'broken'; } // 0x80DFDF2: the first hit breaks it
+      if (h.t === 12 && !h.broken) h.anim = 'fly';
+      if (h.t > J.appear) h.fx -= h.broken ? J.brokenSpeed / PANEL : sp;
+      const c = Math.round(h.fx);
+      if (h.fx < -0.5) return false;
+      if (c === p.x && y === p.y && p.state !== 'vanish' && !(p.invuln > 0)) { api.hitPlayerCells([[c, y]], d); return false; }
+      h.drawX = h.fx; h.x = Math.max(0, c); h.y = y; return true;
+    } }));
+  }
+  function throwJunk() { // t3 0x97: 48 px ahead, drifts to MegaMan's row, then flies
+    const T = P.throws.value, d = [40, 80, 120, 200][Math.min(v, 3)];
+    let fx = e.x - T.ahead / PANEL, fy = e.y, ph = 0, ty = null;
+    obj(api, e, { t: 0, step(h) {
+      if (ph === 0) { if (h.t >= 7) { ph = p.y === Math.round(fy) ? 2 : 1; } }
+      else if (ph === 1) { const dir = p.y > fy ? 1 : -1; fy += dir * T.vy / ROW_H; const ry = Math.round(fy); if (Math.abs(fy - ry) < T.vy / ROW_H && (ry === p.y || ry === 0 || ry === 2)) { fy = ry; ph = 2; } }
+      else fx -= T.vx / PANEL;
+      const cx = Math.round(fx), cy = Math.round(fy);
+      if (fx < -0.5) return false;
+      if (cx === p.x && cy === p.y && p.state !== 'vanish' && !(p.invuln > 0)) { api.hitPlayerCells([[cx, cy]], d); return false; }
+      h.draw = { key: 'bn4junkthrow', seq: ph === 0 ? 'appear' : 'fly', x: fx, y: fy, z: T.z, flip: true };
+      return true;
+    } });
+  }
+  function press() { // t3 0x98 sweeping the row; t3 0x9B keeps each passed panel hitting until the attack ends
+    const R = P.press.value, d = pv(R.damage, v), y = e.y;
+    let fx = e.x - R.ahead / PANEL, last = null; m.pressing = true;
+    obj(api, e, { t: 0, step(h) {
+      fx -= R.speed / PANEL; const c = Math.round(fx);
+      if (c !== last && c >= 0) {
+        h.lit = [[c, y]];
+        if (p.x === c && p.y === y && !(p.invuln > 0) && p.state !== 'vanish') api.hitPlayerCells([[c, y]], d);
+        if (last !== null) { const lx = last; obj(api, e, { step() { if (!m.pressing || e.hp <= 0) return false; if (p.x === lx && p.y === y && !(p.invuln > 0) && p.state !== 'vanish') api.hitPlayerCells([[lx, y]], d); return true; } }); }
+        last = c;
+      }
+      h.draw = { key: 'bn4junkpress', seq: 'press', x: e.x, y, z: 0, dx: -80, flip: true };
+      return h.t < 26 && m.pressing !== false;
+    } });
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman };

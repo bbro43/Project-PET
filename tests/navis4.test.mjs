@@ -104,3 +104,21 @@ test('BN4 MetalMan: MetalGears, moves, metal blade, rocket fists, punch and quak
   for (const k of ['bn4metalblade', 'bn4rocketfist']) assert.ok(keys.has(k), k);
   assert.equal(gears, 2); assert.ok(held, 'quake'); assert.ok(e.superArmor);
 });
+
+test('BN4 JunkMan: junk drops in free rows, back-column moves, junk throws, junk press; junk breaks when shot', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('JunkMan', 1), seed: 21 }); t.phase = 'battle';
+  const e = t.enemies[0]; e.hp = Math.floor(e.maxHp / 3); t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(), keys = new Set(); let most = 0, broke = false;
+  for (let i = 0; i < 20000; i++) {
+    if (i % 400 === 0) { t.player.x = 1; t.player.y = (t.player.y + 1) % 3; }
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) if (h.draw?.key) keys.add(h.draw.key);
+    const junk = t.enemies.filter(o => o.sprite === 'bn4junk' && o.hp > 0);
+    most = Math.max(most, junk.length); assert.ok(new Set(junk.map(j => j.y)).size === junk.length, 'one a row');
+    if (i === 5000 && junk[0]) junk[0].hp -= 1;
+    if (junk.some(j => j.broken)) broke = true;
+  }
+  for (const st of ['moved', 'throws', 'press']) assert.ok(seen.has(st), st);
+  for (const k of ['bn4junkthrow', 'bn4junkpress']) assert.ok(keys.has(k), k);
+  assert.ok(most >= 2 && most <= 3); assert.ok(broke);
+});
