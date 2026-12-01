@@ -440,6 +440,10 @@ function custSwordDamage(s) {
   if (g <= 0x70) return 0x20 + Math.floor(0x60 * (g - 0x40) / 0x30);
   return 0x80 + Math.floor(0x80 * (g - 0x70) / 0xF);
 }
+function cusVoltDamage(s, base) { // BN5 0x800EB0E / 14 / 1A: the gauge (>> 7) up to 0x5F adds 100 × g / 0x5F; to 0x7E, 100; full, nothing
+  const g = Math.floor(Math.min(0x4000, Math.round(s.gauge * 0x4000 / val('customGaugeTicks'))) / 0x80);
+  return base + (g < 0x60 ? Math.floor(100 * g / 0x5F) : g <= 0x7E ? 100 : 0);
+}
 function hitEnemy(s, e, damage, extra = {}) {
   if (!e || e.hp <= 0 || e.airborne || e.invuln > 0 || e.flashInv > 0 || e.fruitInv > 0) return; // invuln: e.g. Trumpy's song; flashInv: a Navi's flashing after a flinching hit
   if (e.owner === 'player') return hitPlacedBomb(s, e, damage, extra);
@@ -489,7 +493,10 @@ export function hitPlayer(s, damage, opts = {}) {
   const element = opts.element ?? s.attacker?.element;
   if (p.state === 'guard') { // Shield / Reflect (attack family 0x2B): the hit is blocked; Reflect answers with a 50-damage shot
     s.events.push({ type: 'guard' }); s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); p.guardHitT = 12; // the guard's hit animation
-    if (p.guardReflect && !p.reflected) { p.reflected = true; hitEnemy(s, rowTarget(s, p.x, p.y), p.reflectDamage ?? 50, { fx: 'buster', chip: p.reflectDamage != null }); } // B+Left: sub_80C4FFE, 0x32; Rflectr: the chip's damage (sub_80C9CDA)
+    if (p.guardReflect && !p.reflected && p.crsShld != null) { // CrsShld1–3 (BN5 family 0x1F sub 5–7): t3 0xA8 from the panel ahead, and the guard ends
+      p.reflected = true; s.hazards.push({ kind: 'crsshot', owner: 'player', fx: p.x + 1, x: p.x + 1, y: p.y, start: s.tick, pal: p.crsShld * 2, damage: p.reflectDamage, srcChip: true }); p.abilityTicks = p.stateT;
+    }
+    else if (p.guardReflect && !p.reflected) { p.reflected = true; hitEnemy(s, rowTarget(s, p.x, p.y), p.reflectDamage ?? 50, { fx: 'buster', chip: p.reflectDamage != null }); } // B+Left: sub_80C4FFE, 0x32; Rflectr: the chip's damage (sub_80C9CDA)
     return;
   }
   if (p.state === 'antidmg') { // AntiDmg (family 0x5A): hit inside the window → no damage, a 50-damage star at the attacker
@@ -772,7 +779,7 @@ function useChipBody(s, chip) {
     const h = Math.floor(p.maxHp / SP4.chipHeal); if (h > 0) { p.hp = Math.min(p.maxHp, p.hp + h); s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); }
   }
   if (SP4.paralyzeChips && (data.flags & 2) && !(data.flags & 1) && SP4.paralyzeChips.includes(data.icon)) chip = { ...chip, paralyze: true }; // BN4 0x800C4C4: ThunderSoul's elec / no-icon attack chips, flag 0x4000
-  let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage === 1045 && data.game === 'bn5' ? custSwordDamage(s) : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
+  let damage = (chip.damage ?? (data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage === 1045 && data.game === 'bn5' ? custSwordDamage(s) : data.damage >= 1073 && data.damage <= 1075 && data.game === 'bn5' ? cusVoltDamage(s, [10, 30, 50][data.damage - 1073]) : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
   const formBonus = damage > 0 && chip.name?.[0] !== '#' && !chip.buster && !chip.chaos ? formChipBonus(s, data, chip) : 0; // a Chaos attack: 0x800FE78 sets Unk_06 = 0, and none of 0x800FF48's doubles // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
   const mood = emotionOf(s);
   if (chip.charged && s.form?.a === 0x11 && (data.family === 0x53 || data.family === 0x54)) damage += 40; // sub_8012C7C: SlashCross charged (VarSwrd / NeoVari keep their attack)
@@ -951,6 +958,15 @@ function useChipBody(s, chip) {
   else if (def.kind === 'voltz') { const x = p.x + 3; if (x <= 5) s.hazards.push({ kind: 'voltz', owner: 'player', x, y: p.y, start: s.tick, pal: def.pal, every: def.every, damage, element, srcChip: s.srcChip }); }
   else if (def.kind === 'skully') s.hazards.push({ kind: 'skull', owner: 'player', x: p.x + 1, y: p.y, start: s.tick + 4, left: def.count - 1, every: def.every, pal: def.pal, hit: [], damage, element, srcChip: s.srcChip });
   else if (def.kind === 'hotbody') { s.hazards.push({ kind: 'hotbody', owner: 'player', start: s.tick, every: def.every, left: def.waves, lit: [[p.x, p.y]], done: [[p.x, p.y]], damage, element, srcChip: s.srcChip }); s.effects.push({ kind: 'hotflame', x: p.x, y: p.y, t: 0 }); }
+  else if (def.kind === 'sidebub') for (const [dy, side] of [[-1, 1], [1, 2]]) { // BN5 t3 0x8F ×2 at frame 1: the panels ahead and above / below
+    const y = Math.min(2, Math.max(0, p.y + dy)), dir = y === 2 ? -1 : y === 0 ? 1 : side === 1 ? -1 : 1;
+    s.hazards.push({ kind: 'sidebub', owner: 'player', start: s.tick + 1, fx: p.x + 1, fy: y, x: p.x + 1, y, dir, per: def.per, moving: -1, damage, element, srcChip: s.srcChip });
+  }
+  else if (def.kind === 'elcreel') s.hazards.push({ kind: 'elcreel', owner: 'player', start: s.tick + 1, fx: p.x + 1, x: p.x + 1, y: p.y, phase: 'fly', damage, element, srcChip: s.srcChip });
+  else if (def.kind === 'cusvolt') { // BN5 family 0x27: the custom gauge drops 0x2000 (of 0x4000) at once; t3 0xB8 sits on the panel ahead from frame 5
+    s.gauge = Math.max(0, s.gauge - val('customGaugeTicks') / 2);
+    s.hazards.push({ kind: 'cusvolt', owner: 'player', start: s.tick + 5, end: s.tick + def.lock, last: null, damage, element, srcChip: s.srcChip });
+  }
   else if (def.kind === 'aqwhirl') s.hazards.push({ kind: 'aqwhirl', owner: 'player', start: s.tick + def.at, fx: p.x + 1, fy: p.y, x: p.x + 1, y: p.y, leg: 0, v: def.speed, pal: def.pal, last: null, damage, element, srcChip: s.srcChip });
   else if (def.kind === 'markcan') s.hazards.push({ kind: 'markcursor', owner: 'player', ...markCursor(p), damage, element, def, srcChip: s.srcChip });
   else if (def.kind === 'pulsar') s.hazards.push({ kind: 'pulsar', owner: 'player', px: gamePx(p.x + 1), y: p.y, start: s.tick + 1, v: 8, damage, element, srcChip: s.srcChip });
@@ -1008,7 +1024,7 @@ function useChipBody(s, chip) {
     }
   }
   else if (def.kind === 'reflector') { // Rflectr (family 0x2B, subfamily 0–2): the guard for params[0] frames; the first hit blocked is sent back
-    p.state = 'guard'; p.stateT = 0; p.abilityTicks = def.ticks; p.guardReflect = true; p.reflected = false; p.reflectDamage = damage; setAnim(p, 'idle');
+    p.state = 'guard'; p.stateT = 0; p.abilityTicks = def.ticks; p.guardReflect = true; p.reflected = false; p.reflectDamage = damage; p.crsShld = def.crs ?? null; setAnim(p, 'idle');
     return;
   }
   else if (def.kind === 'bubblestar') s.hazards.push({ kind: 'shell', owner: 'player', fx: p.x + 1, x: p.x + 1, y: p.y, speed: def.speed / 40, pal: 0, sprite: 'starfish', seq: 'idle', toX: 5, stopOnHit: true, bubble: true, damage, element, start: s.tick, hit: [] });
@@ -3460,6 +3476,60 @@ function stepHazards(s) {
         hitEnemy(s, e, h.damage, { element: h.element, chip: true });
       }
       h.lit = next; return next.length ? true : end();
+    }
+    if (h.kind === 'sidebub') { // BN5 t3 0x8F (0x80D8484): 0xF frames in place, then a panel every params[1] frames, forward and up / down; the row turns at the top and bottom rows; it goes at the first body it touches
+      if (s.tick < h.start) return true;
+      const k = s.tick - h.start, foe = at(s, h.x, h.y);
+      if (foe && foe.owner !== 'player' && foe.kind !== 'coil') { hitEnemy(s, foe, h.damage, { element: h.element, chip: true }); return false; }
+      if (k < 0xF) return true;
+      const t = (k - 0xF) % h.per, n = Math.floor((k - 0xF) / h.per);
+      if (t === 0) { if (n > 0) { h.x = h.x0 + 1; h.y = h.y0 + h.dir; if (h.y !== 1) h.dir = -h.dir; } h.x0 = h.x; h.y0 = h.y; h.dx0 = h.dir; }
+      const f = (t + 1) / h.per; h.fx = h.x0 + f; h.fy = h.y0 + h.dx0 * f;
+      if (t + 1 === h.per >> 1) { h.x = h.x0 + 1; h.y = h.y0 + h.dx0; } // the panel changes halfway (0x800C6B4)
+      return h.x <= 5 && h.fx < 6 && h.y >= 0 && h.y <= 2;
+    }
+    if (h.kind === 'elcreel') { // BN5 t3 0xA4 (0x80DABBC): 8 px a frame down the row; on its first body: 5 frames, then wires to the bodies above, below, behind and ahead of it (0x80DACF4), each hit once, and the target hit again once per wire, every 5 frames
+      if (s.tick < h.start) return true;
+      if (h.phase === 'fly') {
+        h.fx += 8 / 40; h.x = Math.round(h.fx);
+        const foe = h.x <= 5 ? at(s, h.x, h.y) : null;
+        if (foe && foe.owner !== 'player' && foe.kind !== 'coil') { hitEnemy(s, foe, h.damage, { element: h.element, chip: true }); h.phase = 'hold'; h.at = s.tick + 5; h.target = foe.id; h.fx = h.x; }
+        return h.fx < 6.5;
+      }
+      if (h.phase === 'hold' && s.tick >= h.at) {
+        h.left = 0;
+        for (const [dx, dy, a] of [[0, -1, 'wirev'], [1, 0, 'wireh'], [0, 1, 'wirev'], [-1, 0, 'wireh']]) {
+          const x = h.x + dx, y = h.y + dy, foe = x >= 0 && x <= 5 && y >= 0 && y <= 2 ? at(s, x, y) : null;
+          if (!foe || foe.owner === 'player' || foe.kind === 'coil') continue;
+          hitEnemy(s, foe, h.damage, { element: h.element, chip: true }); h.left++;
+          s.effects.push({ kind: 'elcwire', x: h.x + dx / 2, y: h.y + dy / 2, anim: a, t: 0 });
+        }
+        h.phase = 'zap'; h.at = s.tick + 1;
+      }
+      if (h.phase === 'zap' && s.tick >= h.at) {
+        if (h.left-- <= 0) return false;
+        const foe = s.enemies.find(e => e.id === h.target && e.hp > 0 && e.x === h.x && e.y === h.y);
+        if (foe) hitEnemy(s, foe, h.damage, { element: h.element, chip: true });
+        h.at = s.tick + 5;
+      }
+      return true;
+    }
+    if (h.kind === 'cusvolt') { // BN5 t3 0xB8 (0x80DD3D0): 40 px ahead of MegaMan, following him; one hit, re-armed when its panel changes
+      if (s.tick < h.start) return true;
+      const p = s.player, x = p.x + 1, y = p.y, key = x + ',' + y;
+      h.x = x; h.y = y;
+      if (h.last !== key && x <= 5) { const foe = at(s, x, y); if (foe && foe.owner !== 'player' && foe.kind !== 'coil') { hitEnemy(s, foe, h.damage, { element: h.element, chip: true }); h.last = key; } }
+      return s.tick < h.end;
+    }
+    if (h.kind === 'crsshot') { // BN5 t3 0xA8 (0x80DB258): 20 px a frame down the row; on a body it stops, bursts 8 frames later (0x8016B9E) and is gone 4 after
+      if (h.hitAt != null) {
+        if (s.tick === h.hitAt) { const foe = at(s, h.x, h.y); if (foe && foe.owner !== 'player' && foe.kind !== 'coil') hitEnemy(s, foe, h.damage, { chip: true }); }
+        return s.tick < h.hitAt + 4;
+      }
+      const foe = h.x <= 5 ? at(s, h.x, h.y) : null;
+      if (foe && foe.owner !== 'player' && foe.kind !== 'coil') { h.hitAt = s.tick + 8; h.burstT = s.tick; h.fx = h.x; return true; }
+      h.fx += 20 / 40; h.x = Math.round(h.fx);
+      return h.fx < 6.5;
     }
     if (h.kind === 'aqwhirl') { // BN5 t3 0x5D: down, forward to a column with an enemy, up, back, down — each to the edge
       if (s.tick < h.start) return true;

@@ -1385,6 +1385,35 @@ export const BN5_CHIP_BEHAVIOUR = {
   //   the panel ahead; params[1] << 12 px a frame (2 / 3 / 5). It goes down to the edge, forward until a column holding an
   //   enemy body (0x80D1A4A) or the edge, up to the edge, back to the edge, down to the edge, and is gone. Its body hits each
   //   panel it enters (flags 3), and a panel where it hit someone turns to sea (0x800B2AE type 0xA). The action 0xF + 5 frames.
+  // SideBub1–3 (family 0x1C, 0x80EC832): MegaMan's animation 0xE; at frame 1 two t3 0x8F bubbles (0x80D8484, sprite 0x10/0x41)
+  //   on the panel ahead one row up and one row down (kept on the field). Each waits 0xF frames, then crosses a panel every
+  //   params[1] = 30 frames: 40 px forward and 24 px up or down a panel; at each panel's end the row turns unless it is the
+  //   middle one (so it zigzags top–bottom); the middle row starts up for the upper one and down for the lower. Its body goes
+  //   at the first Navi, virus or object it touches (0x0F800000, sound 0x125). 0xF + 5 frames.
+  // ElcReel1–3 (family 0x23, 0x80ECE4C): animation 0xA with t1 0x5 entry 0x35 (0x0C/0x38, arm offset 0x17), sound 0xBA; at
+  //   frame 1 t3 0xA4 (0x80DABBC, sprite 0x10/0x3E) from the panel ahead at 8 px a frame. On its first body: 5 frames, then
+  //   0x80DACF4 checks the 4 panels around the target (up, ahead, down, behind) for a body of the other side (0x05800000),
+  //   hits each once (0xA050301) and draws a wire there (t4 0 types 0x64 / 0x65, animations 1 / 2, 0x14 frames); the target
+  //   is hit again once per wire, every 5 frames. 0xF + 5 frames.
+  // CusVolt1–3 (family 0x27, 0x80ED1A2): animation 0xA with t1 0x5 entry 0x36 (0x0C/0x39, offset 0x19), sound 0xC6; the custom
+  //   gauge drops 0x2000 of 0x4000 at once (sub_801DFD0). At frame 5 t3 0xB8 (0x80DD3D0, sprite 0x0C/0x40) sits 40 px ahead of
+  //   MegaMan until the action ends at frame 0x1F; it hits once per panel. Damage 1073–1075 (0x800EB0E / 14 / 1A): 10 / 30 / 50
+  //   plus 100 × (gauge >> 7) / 0x5F below 0x60, plus 100 to 0x7E, plus nothing when the gauge is full.
+  // CrsShld1–3 (family 0x1F sub 5–7, 0x80ECAFC): the guard for params[0] = 60 frames; the first blocked hit sends t3 0xA8
+  //   (0x80DB258, sprite 0x04/0x05, palette (sub − 5) × 2) from the panel ahead at 20 px a frame, and the guard ends. On a body it
+  //   stops (sound 0x122), bursts 8 frames later (animation 2) and is gone 4 frames after.
+  SideBub1: { kind: 'sidebub', per: 30, anim: 's0e', lock: 0xF + 5, confidence: 'rom-verified' },
+  SideBub2: { kind: 'sidebub', per: 30, anim: 's0e', lock: 0xF + 5, confidence: 'rom-verified' },
+  SideBub3: { kind: 'sidebub', per: 30, anim: 's0e', lock: 0xF + 5, confidence: 'rom-verified' },
+  ElcReel1: { kind: 'elcreel', anim: 's0a', lock: 0xF + 5, confidence: 'rom-verified' },
+  ElcReel2: { kind: 'elcreel', anim: 's0a', lock: 0xF + 5, confidence: 'rom-verified' },
+  ElcReel3: { kind: 'elcreel', anim: 's0a', lock: 0xF + 5, confidence: 'rom-verified' },
+  CusVolt1: { kind: 'cusvolt', anim: 's0a', lock: 0x1F, confidence: 'rom-verified' },
+  CusVolt2: { kind: 'cusvolt', anim: 's0a', lock: 0x1F, confidence: 'rom-verified' },
+  CusVolt3: { kind: 'cusvolt', anim: 's0a', lock: 0x1F, confidence: 'rom-verified' },
+  CrsShld1: { kind: 'reflector', ticks: 60, crs: 0, confidence: 'rom-verified' },
+  CrsShld2: { kind: 'reflector', ticks: 60, crs: 1, confidence: 'rom-verified' },
+  CrsShld3: { kind: 'reflector', ticks: 60, crs: 2, confidence: 'rom-verified' },
   AntiFire: { kind: 'trap', freeze: true, hold: 60, trap: 'element', only: 'fire', anim: 'idle', lock: 20, confidence: 'rom-verified' },
   AntiWatr: { kind: 'trap', freeze: true, hold: 60, trap: 'element', only: 'aqua', anim: 'idle', lock: 20, confidence: 'rom-verified' },
   AntiElec: { kind: 'trap', freeze: true, hold: 60, trap: 'element', only: 'elec', anim: 'idle', lock: 20, confidence: 'rom-verified' },

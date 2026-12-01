@@ -20388,6 +20388,176 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5sidebubfx": {
+   "label": "BN5 SideBub bubble (t3 0x8F: sprite 0x10/0x41)",
+   "sources": {
+    "bn5tp": {
+     "offset": "36A128",
+     "compression": "none",
+     "bytes": 3308,
+     "sha256": "9a1ca518e21dce10586a92b9e0c51b786fd8965b77b9bc9f03143a84860d6b4c",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36A128",
+     "compression": "none",
+     "bytes": 3308,
+     "sha256": "9a1ca518e21dce10586a92b9e0c51b786fd8965b77b9bc9f03143a84860d6b4c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "pop": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "start": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5elcreelfx": {
+   "label": "BN5 ElcReel (t3 0xA4 / t4 0 types 0x64-0x65: sprite 0x10/0x3E)",
+   "sources": {
+    "bn5tp": {
+     "offset": "3673D4",
+     "compression": "none",
+     "bytes": 2736,
+     "sha256": "0f005517c17cd61c9ae30ffd2de47fe41a526c13cfd628570cbaa5842ddbd4e1",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "3673D4",
+     "compression": "none",
+     "bytes": 2736,
+     "sha256": "0f005517c17cd61c9ae30ffd2de47fe41a526c13cfd628570cbaa5842ddbd4e1",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "reel": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "wirev": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "wireh": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5elcreelarm": {
+   "label": "BN5 ElcReel arm (t1 0x5 entry 0x35)",
+   "sources": {
+    "bn5tp": {
+     "offset": "319EE4",
+     "compression": "none",
+     "bytes": 1956,
+     "sha256": "4d4d75de7fd188bd98e141e9e9975293e0e1b854b2a92e0f2e5c2bd8c72c4b23",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "319EE4",
+     "compression": "none",
+     "bytes": 1956,
+     "sha256": "4d4d75de7fd188bd98e141e9e9975293e0e1b854b2a92e0f2e5c2bd8c72c4b23",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5cusvoltfx": {
+   "label": "BN5 CusVolt field (t3 0xB8: sprite 0x0C/0x40)",
+   "sources": {
+    "bn5tp": {
+     "offset": "31E9B4",
+     "compression": "none",
+     "bytes": 2076,
+     "sha256": "3c15921385da4200362913ba54e99c8d81a02e57a23d3ba19befe87e77d2d8e4",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "31E9B4",
+     "compression": "none",
+     "bytes": 2076,
+     "sha256": "3c15921385da4200362913ba54e99c8d81a02e57a23d3ba19befe87e77d2d8e4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5cusvoltarm": {
+   "label": "BN5 CusVolt arm (t1 0x5 entry 0x36)",
+   "sources": {
+    "bn5tp": {
+     "offset": "31A688",
+     "compression": "none",
+     "bytes": 1328,
+     "sha256": "c4764128a57b84f14b0f4b2dfb440df4bfd4d3d7507915444037ca071cff4f88",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "31A688",
+     "compression": "none",
+     "bytes": 1328,
+     "sha256": "c4764128a57b84f14b0f4b2dfb440df4bfd4d3d7507915444037ca071cff4f88",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5crsshldfx": {
+   "label": "BN5 CrsShld shot (t3 0xA8: sprite 0x04/0x05, animation version × 2)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2288A0",
+     "compression": "none",
+     "bytes": 5200,
+     "sha256": "6dcae5e943cf7f664b1efefa3c4bf539ea62d54515a52a139f5740e29c1e2cc9",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2288A0",
+     "compression": "none",
+     "bytes": 5200,
+     "sha256": "6dcae5e943cf7f664b1efefa3c4bf539ea62d54515a52a139f5740e29c1e2cc9",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "burst": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

@@ -1190,3 +1190,17 @@ test('Blind / Confused viruses (BN6 single-flag checks)', () => {
   s = start({ seed: 13, enemies: formation('SnakeArm', 0, 1) }); e = s.enemies[0]; s.player.x = 1;
   for (let i = 0; i < 1500; i++) { e.blind = 999; step(s, {}); assert.notEqual(e.state, 'warn'); }
 });
+
+test('BN5 chips, batch 8: SideBub zigzags, ElcReel wires to neighbours, CusVolt drains the gauge, CrsShld answers a blocked hit', () => {
+  const mk = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s); s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; return s; };
+  const use = (s, n) => { s.queue = [{ name: n, code: CHIP_DATA[n].codes[0] }]; step(s, { b: true }); for (let i = 0; i < 600 && (s.timestop || s.player.state !== 'idle' || s.hazards.some(h => h.owner === 'player')); i++) step(s, {}); };
+  const d = s => s.enemies.filter(e => e.kind !== 'coil').map(e => 3000 - e.hp);
+  let s = mk([[4, 2], [4, 0], [5, 1]]); use(s, 'SideBub1'); assert.deepEqual(d(s), [90, 90, 0]);
+  s = mk([[3, 1], [3, 0], [4, 1]]); use(s, 'ElcReel1'); assert.deepEqual(d(s), [240, 80, 80]);
+  s = mk([[3, 2], [5, 0], [5, 2]]); use(s, 'ElcReel1'); assert.deepEqual(d(s), [0, 0, 0]);
+  s = mk([[2, 1], [5, 0], [5, 2]]); s.gauge = val('customGaugeTicks') / 2; use(s, 'CusVolt1'); assert.deepEqual(d(s), [77, 0, 0]); assert.ok(s.gauge < 40); // half of 256, refilling one a frame
+  s = mk([[4, 1], [5, 0], [5, 2]]); s.queue = [{ name: 'CrsShld1', code: 'B' }]; step(s, { b: true }); step(s, {});
+  assert.equal(s.player.state, 'guard'); s.player.invuln = 0; hitPlayer(s, 10);
+  for (let i = 0; i < 40; i++) step(s, {});
+  assert.deepEqual(d(s), [130, 0, 0]); assert.equal(s.player.state, 'idle');
+});
