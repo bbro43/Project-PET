@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman' };
-// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1 };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman' };
+// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2 };
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -534,4 +534,109 @@ function fireman(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman };
+// ======================= ThunderMan =======================
+// t1 0x32, AI list 0x80C38A4: 7 move, 8 thunderbolts, 9 charge beam; his cloud (t1 0x33 → t3 0x6A) circles all battle.
+function thunderman(e, api) {
+  const P = NAVI_AI.ThunderMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value, MV = P.move.value;
+  m.a ??= 0; m.b ??= 0;
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const rowWait = y => (y === 1 ? D.wait.middle : D.wait.edge) + (dazed(e) ? D.wait.dazed : 0); // 0x80C3966
+  const warp = (dest, after, wait) => { e.dest = dest; e.after = after; m.wait = wait; e.airborne = true; go(e, 'vanish', 'vanish'); };
+  cloud();
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= MV.vanish) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < MV.appear) return; e.airborne = false; setAnim(e, 'idle'); return go(e, 'settle', null);
+    case 'settle': if (e.stateT < m.wait) return; return go(e, e.after, null);
+    case 'moved': return done(1);
+    case 'bolts': { // attack 8 after its move
+      const B = P.bolts.value, t = e.stateT - B.lead;
+      if (t === 0) { setAnim(e, 'call'); counter(e, B.counter); }
+      if (t >= 0 && t % B.every === 0 && t / B.every < B.count) bolt();
+      if (t === B.every * (B.count - 1) + B.after) setAnim(e, 'idle');
+      if (t >= B.every * (B.count - 1) + B.after + B.end) done(1);
+      return;
+    }
+    case 'charge': { // attack 9 after its move
+      const C = P.charge.value, t = e.stateT, len = C.cycles * C.cycle + 1;
+      if (t === 0) setAnim(e, 'charge');
+      if (t > 0 && t < len) { const k = (t - 1) % C.cycle; if (k < 4) flashAhead(); if (k === C.cycle - 1 && Math.floor((t - 1) / C.cycle) === C.cycles - 2) counter(e, C.counter); }
+      if (t === len) beam();
+      if (t === len + C.end) setAnim(e, 'idle');
+      if (t === len + C.end + C.idle) { const [hx, hy] = m.home; return warp(free(api, hx, hy) || (hx === e.x && hy === e.y) ? [hx, hy] : [e.x, e.y], 'moved', rowWait(hy)); }
+      return;
+    }
+  }
+  function decide() { // 0x80C38F0
+    if (m.a >= D.chargesBeforeBolts && !(e.immobile > 0)) { m.a = 0; return warp(nextPanel(), 'bolts', 0); }
+    if (m.b >= D.movesBeforeCharge) {
+      const fr = frontInRow(p.y);
+      if (!dazed(e) && !(e.immobile > 0) && fr) { m.a++; m.b = 0; m.home = [e.x, e.y]; return warp(fr, 'charge', 0); }
+    } else m.b++;
+    if (e.immobile > 0) return done(rowWait(e.y));
+    const to = nextPanel(); return warp(to, 'moved', rowWait(to[1]));
+  }
+  function nextPanel() { // 0x80C398C: his back column; a row by table, then the other, else stay
+    const x = 5, a = D.rows[e.y][rnd(api, 8)], b = 3 - e.y - a;
+    for (const y of [a, b]) if (api.side(x, y) === 'e' && free(api, x, y)) return [x, y];
+    return [e.x, e.y];
+  }
+  function frontInRow(y) { for (let x = 0; x <= 5; x++) if (api.side(x, y) === 'e' && (free(api, x, y) || api.at(x, y) === e)) return [x, y]; return null; } // 0x80C3A44
+  function flashAhead() { const cells = []; for (let k = 1; k <= 5; k++) if (e.x - k >= 0) cells.push([e.x - k, e.y]); obj(api, e, { lit: cells, step(h) { h.n = (h.n || 0) + 1; return h.n < 2; } }); } // 0x80DB4CC
+  function bolt() { // t3 0x71: 33 frames of flashing, then a bolt for 20 until it hits
+    const B = P.bolts.value, d = pv(B.damage, v);
+    const [x, y] = dazed(e) ? [rnd(api, 6), rnd(api, 3)] : [p.x, p.y];
+    const flip = !!rnd(api, 2);
+    obj(api, e, { t: 0, step(h) {
+      if (h.t < B.warn) { h.lit = ((h.t % 8) >= 1 && (h.t % 8) <= 4) ? [[x, y]] : null; h.draw = null; return true; }
+      h.lit = null; h.draw = { key: 'bn4bolt', seq: 'bolt', t: h.t - B.warn, x, y, z: 0, flip };
+      if (p.x === x && p.y === y && !(p.invuln > 0) && p.state !== 'vanish') { api.hitPlayerCells([[x, y]], d, { element: 'elec' }); return false; }
+      return h.t < B.warn + B.life;
+    } });
+  }
+  function beam() { // t3 0x70: hits on every panel ahead in his row for 12 frames
+    const C = P.charge.value, d = pv(C.damage, v), y = e.y, x0 = e.x;
+    obj(api, e, { t: 0, hit: false, step(h) {
+      h.draw = { key: 'bn4thunderbeam', seq: 'beam', x: x0, y, z: 0, dx: -92, flip: true };
+      if (!h.hit && p.y === y && p.x < x0 && !(p.invuln > 0) && p.state !== 'vanish') { h.hit = true; api.hitPlayerCells([[p.x, y]], d, { element: 'elec' }); }
+      return h.t < C.beam;
+    } });
+  }
+  function cloud() { // t1 0x33 / t3 0x6A: round the panels of game columns 1–5
+    if (m.cloud) return;
+    const C = P.cloud.value, path = C.path, n = path.length, sp = pv(C.speed, v), d = pv(C.damage, v);
+    const blocked = k => { const [x, y] = path[k]; return !standable(s, x, y); };
+    const c = m.cloud = { node: C.start, dir: 1, fx: path[C.start][0], fy: path[C.start][1], cell: path[C.start].join(), shot: false, flash: 0 };
+    obj(api, e, { step(h) {
+      if (e.hp <= 0 || !s.enemies.includes(e)) return false;
+      const nk = (c.node + c.dir + n) % n;
+      if (blocked(nk)) { const bk = (c.node - c.dir + n) % n; if (!blocked(bk)) c.dir = -c.dir; }
+      const tk = (c.node + c.dir + n) % n, [tx, ty] = path[tk];
+      if (!blocked(tk)) {
+        const dx = tx - c.fx, dy = ty - c.fy, sx = sp / PANEL, sy = sp / ROW_H;
+        c.fx += Math.sign(dx) * Math.min(Math.abs(dx), sx); c.fy += Math.sign(dy) * Math.min(Math.abs(dy), sy);
+        if (c.fx === tx && c.fy === ty) c.node = tk;
+      }
+      const cx = Math.round(c.fx), cy = Math.round(c.fy), cell = cx + ',' + cy;
+      if (cell !== c.cell) { c.cell = cell; if (p.x === cx && p.y === cy && p.state !== 'vanish') api.hitPlayerCells([[cx, cy]], d); } // its hit on entering a panel
+      if (c.flash > 0) c.flash--;
+      if (!c.shot && !c.flash && (p.x === cx || p.y === cy)) shoot(cx, cy);
+      h.draw = { key: 'bn4thundercloud', seq: c.flash ? 'flash' : 'float', x: c.fx, y: c.fy, z: 0, flip: true };
+      return true;
+    } });
+    function shoot(x, y) { // t3 0x6F: waits, then flies at MegaMan along the row or column
+      c.shot = true; c.flash = C.flash;
+      const vert = p.x === x, dir = vert ? (p.y >= y ? 1 : -1) : (p.x >= x ? 1 : -1), wait = pv(C.shotWait, v), ss = pv(C.shotSpeed, v);
+      obj(api, e, { t: 0, fx: x, fy: y, step(h) {
+        if (h.t >= wait) { if (vert) h.fy += dir * ss / ROW_H; else h.fx += dir * ss / PANEL; }
+        const hx = Math.round(h.fx), hy = Math.round(h.fy);
+        if (hx < 0 || hx > 5 || hy < 0 || hy > 2) { c.shot = false; return false; }
+        if (hx === p.x && hy === p.y && p.state !== 'vanish' && !(p.invuln > 0)) { api.hitPlayerCells([[hx, hy]], d, { element: 'elec' }); c.shot = false; return false; }
+        h.draw = { key: 'bn4cloudshot', seq: 'ball', x: h.fx, y: h.fy, z: 4, flip: true };
+        return true;
+      } });
+    }
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman };

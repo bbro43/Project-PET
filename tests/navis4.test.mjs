@@ -73,3 +73,18 @@ test('BN4 FireMan: moves, fire bombs, flamethrower, fire towers, fire ring; head
   for (const k of ['firemanhead', 'bn4firebomb', 'bn4bombflame', 'bn4flame', 'bn4firetower']) assert.ok(keys.has(k), k);
   assert.equal(e.palette, 2);
 });
+
+test('BN4 ThunderMan: back-column moves, charge beam, thunderbolts, his circling cloud and its shots', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('ThunderMan', 2), seed: 8 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(), keys = new Set(); let lit = false;
+  for (let i = 0; i < 15000; i++) {
+    if (i % 350 === 0) { t.player.x = 1; t.player.y = (t.player.y + 1) % 3; }
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) { if (h.draw?.key) keys.add(h.draw.key); if (h.lit) lit = true; }
+    if (e.state === 'moved') assert.equal(e.x, 5);
+  }
+  for (const st of ['moved', 'bolts', 'charge']) assert.ok(seen.has(st), st);
+  for (const k of ['bn4thundercloud', 'bn4cloudshot', 'bn4bolt', 'bn4thunderbeam']) assert.ok(keys.has(k), k);
+  assert.ok(lit); assert.equal(e.palette, 0);
+});

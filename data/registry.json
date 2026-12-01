@@ -18331,6 +18331,159 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "thunderman": {
+   "label": "ThunderMan (BN4 sprite 8/6; palette 4 for SP via 0x800B950 k = 6; animations set by his attacks 0x80F20FC…)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2DE68C",
+     "compression": "none",
+     "bytes": 36392,
+     "sha256": "c07b4d08c62703daeedd2e241fda76c0c980e289b69e87044280970f3243a742",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2DE68C",
+     "compression": "none",
+     "bytes": 36392,
+     "sha256": "c07b4d08c62703daeedd2e241fda76c0c980e289b69e87044280970f3243a742",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "call": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4thundercloud": {
+   "label": "ThunderMan's cloud (t3 0x6A 0x80DAA90: sprite 0x10/0x2D; animation 1 for 30 after a shot)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BDC68",
+     "compression": "none",
+     "bytes": 7692,
+     "sha256": "61286d8e55337fc817df7cd043409da283c600fd83914fa76c1eb88b47c4d907",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BDC68",
+     "compression": "none",
+     "bytes": 7692,
+     "sha256": "61286d8e55337fc817df7cd043409da283c600fd83914fa76c1eb88b47c4d907",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "float": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flash": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4cloudshot": {
+   "label": "ThunderMan's cloud shot (t3 0x6F 0x80DB284: sprite 0x10/0x11)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3AE560",
+     "compression": "none",
+     "bytes": 2592,
+     "sha256": "bac451fad269bfb5d1e5cc2b25068763ed8ec5af0e15563a4443cac0b4d455a3",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3AE560",
+     "compression": "none",
+     "bytes": 2592,
+     "sha256": "bac451fad269bfb5d1e5cc2b25068763ed8ec5af0e15563a4443cac0b4d455a3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4bolt": {
+   "label": "ThunderMan's thunderbolt (t3 0x71 0x80DB540: sprite 0x14/0x14, random horizontal flip)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3E7800",
+     "compression": "none",
+     "bytes": 1720,
+     "sha256": "8696b9f99ab3727ddf3fe9e72bd84cd8e90de2214d33d7918a7a3c7746a2bf09",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3E7800",
+     "compression": "none",
+     "bytes": 1720,
+     "sha256": "8696b9f99ab3727ddf3fe9e72bd84cd8e90de2214d33d7918a7a3c7746a2bf09",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "bolt": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4thunderbeam": {
+   "label": "ThunderMan's charge beam (t3 0x70 0x80DB3F8: sprite 0x10/0x2E, drawn 92 px ahead)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BFA74",
+     "compression": "none",
+     "bytes": 1944,
+     "sha256": "d49ac4ecb70a2d81616e771cd5959a1588374f6f0d2f6ac502d171be0e3df25c",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BFA74",
+     "compression": "none",
+     "bytes": 1944,
+     "sha256": "d49ac4ecb70a2d81616e771cd5959a1588374f6f0d2f6ac502d171be0e3df25c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "still": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "beam": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
