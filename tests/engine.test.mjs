@@ -1543,3 +1543,24 @@ test('BN5 viruses: NinJoy ambushes MegaMan after 210 frames', () => {
   for (let i = 0; i < 400; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'strike' && e.x === s.player.x + 1) seen = true; }
   assert.ok(seen);
 });
+
+test('BN5 viruses: Lark sends a column wave from a top or bottom row', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Lark', 4, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const hp0 = s.player.hp; let shot = false; const e = s.enemies[0];
+  for (let i = 0; i < 1500 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'shoot') { shot = true; s.player.y = e.y; } }
+  assert.ok(shot); assert.equal(hp0 - s.player.hp, 160);
+});
+
+test('BN5 viruses: BomBoy sets a bomb ahead and its blast hits MegaMan anywhere in his area', () => {
+  const s = createBattle({ seed: 3, enemies: formation('BomBoy', 4, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  s.player.x = 0; s.player.y = 0; const hp0 = s.player.hp; let bomb = null;
+  for (let i = 0; i < 600 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); bomb = bomb || s.enemies.find(o => o.family === 'BomBoyBomb'); }
+  assert.ok(bomb); assert.equal(bomb.x, 2); assert.equal(hp0 - s.player.hp, 160);
+});
+
+test('BN5 viruses: Zomon dashes up its row and cuts LongSword then WideSword', () => {
+  const s = createBattle({ seed: 5, enemies: formation('Zomon', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0], hp0 = s.player.hp; let slashed = false;
+  for (let i = 0; i < 1500 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); s.player.x = 2; s.player.y = e.state === 'slash' ? e.y : s.player.y; if (e.state === 'slash') slashed = true; }
+  assert.ok(slashed); assert.equal(hp0 - s.player.hp, 30); assert.equal(e.x, 3);
+});

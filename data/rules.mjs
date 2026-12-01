@@ -2122,6 +2122,31 @@ export const AI = {
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   // ---- BN5 virus families (src/battle/viruses5.mjs) ----
+  Zomon: { // AI 13, attack list 0x810881C (sprite 4/13)
+    decision: v('state 4 (0x81088D0): its chip timer (+0x60) out and MegaMan holding more than 2 panels of its row (0x8108B7E) → its chip (0x800D018 → 0x800FE72) and the whole family (t1 ids 0x49–0x4E) waits again (0x8108B9E); else RNG & 1 with MegaMan in its row and the way to the front of its area clear (0x8108B4A) → sound 0xEF, state 8; else a slide up / down (direction +0x64, the other way when blocked, 0x81089D8) and state 0xC: the wait, cut short when MegaMan lines up (attack 7 with 0x8108BDC). State 8 (0x8108A06): one-panel dashes to the front, then attack 9 and state 0x10. State 0x10 (0x8108A74): dashes back, then the wait (attack 0xA)', 'rom-verified', 'decision 0x8108878; the chip timer counting down every frame and the chip being AreaGrab (wiki: "an invisible AreaGrab") are interpretations'),
+    grab: v({ first: 240, again: [2100, 2040] }, 'rom-verified', 'tables 0x81088C4 (first) and 0x8108BD0 (Zomon, then the other versions)'),
+    speed: v([1.5, 1.625, 1.75, 1.875, 2, 2.125], 'rom-verified', 'table 0x81089C0 (0x18000 … 0x22000 px a frame)'),
+    dash: v([10, 11.5, 12, 13, 14, 15], 'rom-verified', 'table 0x8108AD8 (0xA0000 … 0xF0000 px a frame)'),
+    wait: v([60, 55, 50, 45, 40, 35], 'rom-verified', 'table 0x8108B44'),
+    windup: v([30, 26, 24, 22, 20, 16], 'rom-verified', 'table 0x8108AF0'),
+    damage: v([30, 60, 90, 120, 160, 200], 'rom-verified', 'table 0x8108AF6'),
+    slash: v({ wait: 30 }, 'rom-verified', 'attack 9 0x81086F0: animation 1 for the windup (counter window 20 from 15 before its end, 0x800CCDA), then animation 2 and the cut (0x81087A4: MegaMan off its row → wide; effect 0x17 / 0x16 (sprite 0x0C/0x14 animation 1 / 0) 12 px up on the panel ahead, t3 0x3 there with record 0x0705FF02 / 0x0705FF04: region 2 (LongSword) / 4 (WideSword), sound 0xB0); 30 frames; animation 3, the windup, animation 4 and the other cut (flipped); 30 frames'),
+  },
+  BomBoy: { // AI 12, attack list 0x8108444 (sprite 4/12)
+    decision: v('state 0 (0x81084B8): not at the first free panel of its own area from the front in its row (0x81085D0 → 0x800B690) → the generic move there (0x8104CC0, effects 0x14 / 0x15, 3 frames each, then the wait); else attack 9 and state 4. State 4 (0x81084FA): its bomb still beside it (0x81085A6, within 3 px of 40) → attack 10 and state 8; else (the bomb is destroyed) back to the front, or wait half the wait. State 8: the move again (in place when it is already there)', 'rom-verified', 'decision 0x8108492; its own panel counted free by 0x800B690 is an interpretation (otherwise it could never stand still)'),
+    damage: v([30, 60, 90, 120, 160, 200], 'rom-verified', 'table 0x81084F4'),
+    wait: v([120, 110, 100, 90, 80, 70], 'rom-verified', 'table 0x81085A0 (after a move; half of it in state 4)'),
+    speed: v([0.3, 0.4, 0.5, 0.6, 0.7, 0.8], 'rom-verified', 'table 0x810854C (0x4CCD … 0xCCCD px a frame): the push'),
+    bomb: v({ hp: 50, fuse: 60, flash: 18 }, 'rom-verified', 'attack 9 0x8108274: t3 0x3E (0x80CCDF4: sprite 0x10/0x36, HP 50 for type 0, sound 0x113, effect 6) on the panel ahead if standable and free (0x10 / 0xF880080), then 30 frames. Attack 10 0x81082C4: animation 1; the panel ahead free in its own area (0x8108410) → move 40 px pushing the bomb (0x80CD118); not its own area → light it (0x80CD1EA): 60 frames flashing (shader 0x00 / 0x12 every 4 frames, 0x80CCFDA), then sound 0xC3, a hit (t3 0x3 at the bomb, record 0x0005FF8x: region 0x81 / 0x82, the area it is on), explosions there (0x80E3204) and a 30-frame shake. Shot to 0: a small explosion (effect 0xE, sound 0x70), no hit. An unlit bomb stays when BomBoy is deleted'),
+  },
+  Lark: { // AI 11, attack list 0x8107F44 (sprite 4/11; aqua)
+    decision: v('a frame counter (0x8107FF2, not while moving or attacking); state 4 (0x8107F82): counter ≥ table and not in the middle row, not rare-swapped, no wave of its family out (0x8104A34 on +0x60) → attack 9; else (Blind / Confused: as blocked) a vertical direction after a sideways step (down from the top, up from the bottom, else random), a new sideways direction when the last move was blocked (0x810802C), and a one-panel move (direction table 0x81080B4)', 'rom-verified', 'decision 0x8107F4C'),
+    every: v([240, 220, 200, 180, 160, 160], 'rom-verified', 'table 0x8107FEC'),
+    speed: v([0.5, 0.6, 0.7, 0.8, 0.9, 1], 'rom-verified', 'table 0x81080C0 (0x8000 … 0x10000 px a frame, generic slide)'),
+    damage: v([20, 50, 80, 120, 160, 200], 'rom-verified', 'table 0x8108108'),
+    type: v([0, 0, 1, 1, 2, 2], 'rom-verified', 'table 0x810810E: t3 0x3B type'),
+    wave: v({ speed: [3, 3.5, 4] }, 'rom-verified', 'attack 9 0x8107EA4: animation 1, counter window 20; 6 frames in the wave t3 0x3B (0x80CC790: sprite 0x10/0x1D; types below 3 rise (animation 0, 9 frames), wait 15, then move 3 / 3.5 / 4 px a frame (0x80CC880), region 4 (the column) on each new panel, sound 0xA7); 15 after'),
+  },
   NinJoy: { // AI 9, attack list 0x8107B2C (sprite 4/9)
     decision: v('every frame (0x8107B54) a counter + 1; at 210, or with MegaMan in its row and his flag 0x400000 (attacking) set, attack 7 and the counter back to 0', 'rom-verified', 'decision 0x8107B38; MegaMan\'s flag read here as any state other than idle / move'),
     hold: v([40, 35, 32, 30, 28, 25], 'rom-verified', 'table 0x8107BD0'),

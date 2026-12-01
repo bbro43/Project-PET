@@ -21106,7 +21106,7 @@
    }
   },
   "bn5protoslash": {
-   "label": "ProtoMan's slash (BN5 effect 0x33, table 0x80DFC94: sprite 0x0C/0x14 animation 0)",
+   "label": "BN5 slashes (table 0x80DFC94: sprite 0x0C/0x14; ProtoMan effect 0x33 animation 0; Zomon effects 0x16 / 0x17 animations 0 / 1)",
    "sources": {
     "bn5tp": {
      "offset": "30105C",
@@ -21126,6 +21126,10 @@
    "sequences": {
     "slash": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "long": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }
@@ -21490,6 +21494,10 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "shoot": {
+     "seq": 1,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -21515,6 +21523,10 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "kick": {
+     "seq": 1,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -21539,6 +21551,22 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "slash": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "ready2": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "slash2": {
+     "seq": 4,
      "confidence": "rom-verified"
     }
    }
@@ -22021,6 +22049,60 @@
    },
    "sequences": {
     "slash": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5larkwave": {
+   "label": "BN5 Lark's wave (t3 0x3B, 0x80CC790: sprite 0x10/0x1D)",
+   "sources": {
+    "bn5tp": {
+     "offset": "350D5C",
+     "compression": "none",
+     "bytes": 3436,
+     "sha256": "456266da242d7b1ffc1b834f172433eddfa45d01559272cac6feaff3c61734bd",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "350D5C",
+     "compression": "none",
+     "bytes": 3436,
+     "sha256": "456266da242d7b1ffc1b834f172433eddfa45d01559272cac6feaff3c61734bd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "wave": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "go": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5bbomb": {
+   "label": "BN5 BomBoy bomb (t3 0x3E, 0x80CCDF4: sprite 0x10/0x36 animation 0)",
+   "sources": {
+    "bn5tp": {
+     "offset": "361C94",
+     "compression": "none",
+     "bytes": 1136,
+     "sha256": "bbbfa76100d873c67319a19f37fa537a39fc920b7bff14d6feaff6762724f0e8",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "361C94",
+     "compression": "none",
+     "bytes": 1136,
+     "sha256": "bbbfa76100d873c67319a19f37fa537a39fc920b7bff14d6feaff6762724f0e8",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "bomb": {
      "seq": 0,
      "confidence": "rom-verified"
     }
