@@ -410,7 +410,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   s.events.push({ type: 'hit', target: e.id, damage });
   if (extra.push && e.hp > 0) {
     const nx = e.x + 1;
-    if (nx <= 5 && !at(s, nx, e.y)) e.x = nx;
+    if (nx <= 5 && !at(s, nx, e.y)) { e.x = nx; e.pushed = true; } // pushed: list entry 5 (BN4 LaserMan overrides it)
   }
   if (e.hp === 0) {
     if (e.kind !== 'coil') s.deleted++;

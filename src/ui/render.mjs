@@ -93,11 +93,21 @@ function lookOf(form, bank) {
   if (BEAST_SPRITE[tf] && bank?.has('beastform' + BEAST_SPRITE[tf])) return { key: 'beastform' + BEAST_SPRITE[tf], pal: 0, wing: WING_PAL[tf] };
   return { key: 'megaman', pal: 0 };
 }
+const SHADE = { v: undefined, cache: new WeakMap() };
+function shaded(img, sh) { // a saturating add / subtract of (c, c, c) in 5-bit colour, as the GBA routine does it to the palette
+  const key = (sh.sub != null ? 's' : 'a') + (sh.sub ?? sh.add); let m = SHADE.cache.get(img); if (!m) SHADE.cache.set(img, m = new Map());
+  if (m.has(key)) return m.get(key);
+  const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const cx = c.getContext('2d'); cx.drawImage(img, 0, 0);
+  const d = cx.getImageData(0, 0, c.width, c.height), a = d.data, k = (sh.sub ?? sh.add) * 8;
+  for (let i = 0; i < a.length; i += 4) for (let j = 0; j < 3; j++) a[i + j] = sh.sub != null ? Math.max(0, a[i + j] - k) : Math.min(255, a[i + j] + k);
+  cx.putImageData(d, 0, 0); m.set(key, c); return c;
+}
 function sprite(g, bank, key, anim, t, x, y, fallback, palette = 0, flip = false, vflip = false) {
   const seqs = bank?.get(key, palette);
   const frames = seqs?.[anim] || seqs?.idle;
   if (frames) {
-    const f = frameAt(frames, t);
+    let f = frameAt(frames, t);
+    if (SHADE.v && (SHADE.v.sub ?? SHADE.v.add)) f = { ...f, image: shaded(f.image, SHADE.v) };
     if (vflip) { // OAM vertical flip: the whole sprite mirrored about its origin (sprite_setFlip bit 1)
       g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(flip ? -1 : 1, -1);
       g.drawImage(f.image, -f.originX, -f.originY);
@@ -698,9 +708,9 @@ export function render(g, s, bank) {
       draw.push({ y: e.fist.y + 0.01, fn: () => sprite(g, bank, 'craggerarm', 'catch', 0, fx + 20 * (1 - k), fy - 40 * (1 - k), (g, x, y) => { g.fillStyle = '#999'; g.beginPath(); g.arc(x, y - 12, 10, 0, 7); g.fill(); }, e.palette, true) });
     }
     draw.push({ y: e.drawY ?? e.y, fn: () => {
-      if (e.fade !== undefined) { g.save(); g.globalAlpha = e.fade; } // BN4 LaserMan's move fade (colour shader steps 0x80C00D0; drawn as see-through, app approximation)
+      SHADE.v = e.shade; // BN4 colour shader (sprite_setColorShader 0x8002F22 → IWRAM 0x3005AC8): mode 0 adds, mode 1 subtracts (c, c, c), saturating per channel
       if (!(e.flashInv > 0 && (s.tick >> 1) & 1)) sprite(g, bank, e.sprite, e.anim, e.animT, ax, ay, fallback, e.palette, flip);
-      if (e.fade !== undefined) g.restore(); // ROM sprites face right; Navis and viruses face MegaMan; flashing after a flinching hit: every other 2 frames
+      SHADE.v = undefined; // ROM sprites face right; Navis and viruses face MegaMan; flashing after a flinching hit: every other 2 frames
       if (e.bubble > 0) sprite(g, bank, 'bubblefx', 'bubble', s.tick, ax, ay - 16, () => { g.strokeStyle = 'rgba(200,230,255,.8)'; g.beginPath(); g.arc(ax, ay - 16, 16, 0, 7); g.stroke(); }); // bubbled (BubbleStar)
       else if (e.paralyzed > 0 && (s.tick >> 1) & 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6; sprite(g, bank, e.sprite, e.anim, e.animT, ax, ay, () => {}, e.palette, flip); g.restore(); } // paralysed: flicker bright (app-drawn)
       if (e.family === 'Cragger' && !e.fist) sprite(g, bank, 'craggerarm', e.anim, e.animT, ax, ay, () => {}, e.palette, flip);

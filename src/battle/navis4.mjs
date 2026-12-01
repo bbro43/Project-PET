@@ -1674,16 +1674,19 @@ function laserman(e, api) {
   m.a ??= 0; m.b ??= 0; m.healT ??= 0; m.quake ??= 0;
   const dazed2 = () => e.blind > 0 || e.confused > 0; // flag2 0xA000
   const anyOwn = () => pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api); // 0x80B56A4
+  e.superArmor = true; // flag 0x20000 (0x80BFB5A): 0x80135EE skips the flinch request (flag2 4) for hits with flag bit 1
+  if (e.pushed) { e.pushed = false; m.skyFx = null; m.next = null; e.shade = undefined; e.airborne = false; go(e, 'idle', 'idle'); e.think = D.afterPush; } // list entry 5 0x80BFBC8: his effect ends; 50 after the push
   if (!m.passive) { m.passive = true; obj(api, e, { step() { passive(); return e.hp > 0; } }); } // 0x80BFC30 / 0x80BFC70 run every frame outside time stops, flinching or not
   switch (e.state) {
     case 'idle': if (--e.think > 0) return; return decide();
     case 'move': { // 8 (0x80BFFCC): fade out 5 (0x80C00D0 shades), the move, fade in 5, then 10 before 9 or 20 / 18 / 16 / 14
       const t = e.stateT;
-      if (t === 0) { e.airborne = true; m.shade = 0; }
-      if (t < 5) { e.fade = [31, 24, 18, 12, 0][t] / 31; return; }
+      const SH = D.shades; // 0x80C00D0 [31, 24, 18, 12, 0, 0]: out table[timer 5..1], in table[5 − timer]; mode 1 (bit 15) subtracts it from every colour
+      if (t === 0) e.airborne = true;
+      if (t < 5) { e.shade = { sub: SH[5 - t] }; return; }
       if (t === 5) { [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'idle'); }
-      if (t < 10) { e.fade = [0, 12, 18, 24, 31][t - 5] / 31; return; }
-      if (t === 10) { e.fade = undefined; e.airborne = false; m.wait = m.next === 'beam' ? D.beforeBeam : D.waits[vi]; }
+      if (t < 10) { e.shade = { sub: SH[t - 5] }; return; }
+      if (t === 10) { e.shade = undefined; e.airborne = false; m.wait = m.next === 'beam' ? D.beforeBeam : D.waits[vi]; }
       if (t >= 10 + m.wait) { if (m.next) { const n = m.next; m.next = null; return go(e, n, null); } return decide(); }
       return;
     }
@@ -1813,7 +1816,9 @@ function laserman(e, api) {
     const R = P.rowLaser.value, d = pv(R.damage, v);
     s.hazards.push({ kind: 'fn', owner: e.id, t: 0, inFreeze: true, ph: 0, step(h) {
       if (h.ph === 0 && h.t >= R.start) { h.ph = 1; h.t1 = h.t; }
-      if (h.ph === 1) { const cells = []; for (let cx = x; cx >= 0; cx--) cells.push([cx, y]); hitOnce(h, cells, d); if (h.t - h.t1 >= R.every * (R.extra + 1)) { h.ph = 2; h.endT = h.t; } }
+      if (h.ph === 1) { const cells = []; for (let cx = x; cx >= 0; cx--) cells.push([cx, y]); hitOnce(h, cells, d); const k = h.t - h.t1;
+        if (k > 0 && k % R.every === 0 && k / R.every <= R.extra && cells.some(([cx, cy]) => p.x === cx && p.y === cy) && p.state !== 'vanish' && !(p.invuln > 0)) api.hitPlayerCells([[p.x, p.y]], 0); // 0x80D58CC: no damage, but its hit flags 3 still land (0x8012C40 ORs them in whatever the damage)
+        if (k >= R.every * (R.extra + 1)) { h.ph = 2; h.endT = h.t; } }
       const k = h.ph === 2 ? h.t - h.endT : h.ph === 1 ? h.t - h.t1 : h.t;
       h.draw = { key: 'laserman', seq: ['row0', 'row1', 'row2'][h.ph], t: k, x: x - R.ahead / PANEL, y, z: 0, flip: true, pal: 0 }; // its panel + 64 px ahead (0x80D5774)
       return !(h.ph === 2 && k >= R.end);
