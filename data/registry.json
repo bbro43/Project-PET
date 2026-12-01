@@ -17886,7 +17886,7 @@
    }
   },
   "bn4rock": {
-   "label": "GutsMan's falling rock (t3 0x1D 0x80D08BC: sprite 0x10/0x0E)",
+   "label": "BN4 falling rock (t3 0x1D, 0x80D08BC: sprite 0x10/0x0E)",
    "sources": {
     "bn4rs": {
      "offset": "3AAA34",
@@ -22685,6 +22685,179 @@
    },
    "sequences": {
     "slam": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4volfire": {
+   "label": "BN4 VolGear's fire tower (t3 0x1A / 0x19: sprite 0x10/0x0A)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3A744C",
+     "compression": "none",
+     "bytes": 7892,
+     "sha256": "0695cc638c536ccf2c91309973c49302682f53168e9da0389f4730ece798e766",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3A744C",
+     "compression": "none",
+     "bytes": 7892,
+     "sha256": "0695cc638c536ccf2c91309973c49302682f53168e9da0389f4730ece798e766",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rise": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "burn": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "fall": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4volgear": {
+   "label": "BN4 VolGear (sprite 4/2; t1 8 0x80B6208)",
+   "sources": {
+    "bn4rs": {
+     "offset": "28A784",
+     "compression": "none",
+     "bytes": 10680,
+     "sha256": "de0e5e975d167ab7608641b4e27ba05c3374f3c593b8ffa5a23988d9bead0825",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "28A784",
+     "compression": "none",
+     "bytes": 10680,
+     "sha256": "de0e5e975d167ab7608641b4e27ba05c3374f3c593b8ffa5a23988d9bead0825",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "sink": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "rise": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "fire": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "after": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4gaia": {
+   "label": "BN4 Gaia (sprite 4/4; t1 0x1B 0x80BB158)",
+   "sources": {
+    "bn4rs": {
+     "offset": "28F1D0",
+     "compression": "none",
+     "bytes": 10064,
+     "sha256": "a3a1e37fb8b25a0fd438c2d6a43393fbdb6386138bc21b7c402ce493a02d8f8f",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "28F1D0",
+     "compression": "none",
+     "bytes": 10064,
+     "sha256": "a3a1e37fb8b25a0fd438c2d6a43393fbdb6386138bc21b7c402ce493a02d8f8f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "guard": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "slam": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "recover": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4spikey": {
+   "label": "BN4 Spikey (sprite 4/5; t1 0x17 0x80BA404)",
+   "sources": {
+    "bn4rs": {
+     "offset": "291920",
+     "compression": "lz77",
+     "bytes": 11944,
+     "sha256": "e09949136a338a50f879262719b5699128b899ee5ad46a291017026dab939e8c",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "291920",
+     "compression": "lz77",
+     "bytes": 11944,
+     "sha256": "e09949136a338a50f879262719b5699128b899ee5ad46a291017026dab939e8c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "breathe": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "after": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4spikeyfire": {
+   "label": "BN4 Spikey's fireball (t3 0x30, 0x80D2DE8: sprite 0x10/0x13)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3AF204",
+     "compression": "none",
+     "bytes": 1616,
+     "sha256": "c5ea07c1399a3e11bede76b226c060c2cfe36b465793bd1781b93a249d54d8d7",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3AF204",
+     "compression": "none",
+     "bytes": 1616,
+     "sha256": "c5ea07c1399a3e11bede76b226c060c2cfe36b465793bd1781b93a249d54d8d7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
      "seq": 0,
      "confidence": "rom-verified"
     }

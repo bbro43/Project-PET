@@ -2121,6 +2121,29 @@ export const AI = {
     hideTicks: v([34, 53], 'rom-verified', 'state 0xA 0x80B3B32: animation 2 for 0x22, 3 guarded until its turn, 4 for 0x35'),
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
+  // ---- BN4 virus families (src/battle/viruses4.mjs; Red Sun ROM, t1 objects) ----
+  Spikey: { // t1 0x17 0x80BA404 (sprite 4/5, palette = version; fire)
+    decision: v('set-up: a limit of 4–7 (0x80BA5BC: RNG & 3 + 4). Decision 0x80BA500: moves below the limit → 0x80BA516: the warp (state 8 0x80BA638: effect 0x14 at the target, 3 frames, 0x13 where it was, animation 2, 3 frames, then a wait from one of three lists by RNG % 3) to a free panel of its area (0x80B552A; flag 0x4000: none), the count + 1 (Blind / Confused: RNG & 1); at the limit → 0x80BA562: a free panel of its area in MegaMan\'s row (0x80BA5D4; Blind / Confused: any, 0x80B56A4); in his row → attack 9, else a move', 'rom-verified', 'state list 0x80BA4A4'),
+    waits: v([[60, 50, 45, 40, 30, 22], [50, 40, 30, 25, 24, 16], [30, 30, 20, 16, 12, 10]], 'rom-verified', 'lists 0x80BA728 / 0x80BA72E / 0x80BA734 (0x80BA71C)'),
+    damage: v([30, 60, 90, 120, 150, 200], 'rom-verified', 'table 0x80BA7EC (with 30 in the high half)'),
+    speed: v([2, 2.8, 3.6, 4.4, 5.2, 6], 'rom-verified', 'table 0x80D2E94 (0x20000 … 0x60000 px a frame)'),
+    splash: v([[[1, 0]], [[1, 1], [1, -1]], [[0, 1], [0, -1]]], 'rom-verified', 'lists 0x80D2F4C / 0x80D2F4F / 0x80D2F54 by version / 2, along its direction'),
+    breath: v('attack 9 0x80BA74E: the warp to the target with animation 1; 3 frames; 99 frames: at 60 left the fireball t3 0x30 from the panel ahead 23 px up (0x80D2F70, region 1, sound 0xC4) and counter window 10; at the end animation 2 and a new limit. The fireball hitting a character: effect 0x2A, the splash (0x80D2F8E: t3 0x3 record 0x0405FF01 for 22 frames on each listed panel), sound 0xBC', 'rom-verified', ''),
+  },
+  Gaia: { // t1 0x1B 0x80BB158 (sprite 4/4, palette = version)
+    decision: v('decision 0x80BB27C: its count below 4 → attack 7 (0x80BB3E0: count + 1, animation 1, guard flag 1, the version\'s frames); else no other Gaia attacking (0x80B6568 ids 0x13–0x18 in state 8) → its chip check (0x80BB35C, not modelled) or attack 8 and the count to 0', 'rom-verified', 'state list 0x80BB1EC'),
+    guard: v([50, 50, 40, 40, 30, 30], 'rom-verified', 'table 0x80BB424'),
+    damage: v([20, 40, 70, 100, 150, 200], 'rom-verified', 'table 0x80BB594 (with 50 in the high half, 0x80BB588)'),
+    cracks: v([0, 1, 2, 2, 3, 3], 'rom-verified', 'table 0x80BB610'),
+    slam: v('attack 8 0x80BB42A: 30 frames switching animations 0 / 1 with the guard off; 30 frames (counter window 14 at 8 left); animation 2, sound 0x123, 90 frames: 6 in, t3 0x7C (0x80DCD3A, record 0x1505FF01, region 1) on the panel ahead for the rest; if that panel has flag 0x10, a 40-frame shake, the cracks (0x80BB5BE: shuffled panels of MegaMan\'s area, 0x8009AEC) and sound 0xA2; 30 frames on, two rocks t3 0x1D (0x80D06BE; Blind / Confused 0x80D0740) on shuffled panels of his area but his own (sprite 0x10/0x0E, from 160 px, speeding up 0x1000 a frame, hitting below 30 px; debris and sound 0xA3); the EX and higher versions, from 90 to 50 left, t3 0x3 (0x80CD7E2, region 0x84, status 0x43: held); then animation 3', 'rom-verified', 'region 0x84 read as MegaMan wherever he stands'),
+  },
+  VolGear: { // t1 8 0x80B6208 (sprite 4/2, palette = version; fire)
+    decision: v('decision 0x80B62FC: none of its family attacking (states 9 / 10, 0x80B6568 ids 7–0xC) and MegaMan in its row or its count at 8 → its chip check (0x80B63AA: an encounter\'s chip after 300 frames, not modelled), else attack 9 (base versions) or 0xA (EX versions, 0x80B6410) and the count to 0; else count + 1–2 and state 8 (0x80B65A8): the wait, then a move in its column (0x80B642C: two picks, the one in MegaMan\'s row if either; Blind / Confused: any, 0x80B649E): animation 1 for 6, effect 0x15 8 px up, animation 2 for 5, the after wait', 'rom-verified', 'state list 0x80B629C'),
+    wait: v([15, 15, 12, 12, 8, 8], 'rom-verified', 'table 0x80B65E4'),
+    after: v([20, 20, 16, 16, 12, 12], 'rom-verified', 'table 0x80B66C8'),
+    damage: v([20, 50, 100, 150, 200, 250], 'rom-verified', 'table 0x80B68A4 (with 30 in the high half, 0x80B6898)'),
+    tower: v({ life: 80, next: [24, 22, 20] }, 'rom-verified', 'attack 9 0x80B67F8: animation 3 then 4, 20 frames, then (not while Blind / Confused) t3 0x1A from the panel ahead (0x80D02DA → 0x80D014E, records 0x80D013C by version / 2: sprite 0x10/0x0A, 80 frames, the next tower a panel on and a row toward MegaMan\'s row at 56 / 58 / 60 left), counter window 20, region 1, sound 0x9D; it stops at a panel without flag 0x10; 30 frames, then animation 5 and 20. Attack 0xA 0x80B66E2: 20 frames, then 3 panels (0x80B64FC: MegaMan\'s and two shuffled others of his area; Blind / Confused: three shuffled) marked every other 4 for 40 frames; t3 0x19 on each (0x80D00B8 → 0x80CFF80: 3 frames, 60 burning with region 1), sound 0x9D; 10 frames, animation 5, 20'),
+  },
   // ---- BN5 virus families (src/battle/viruses5.mjs) ----
   Bladia: { // AI 30, attack list 0x810E998 (sprite 4/30: 0 idle, 1 guarding, 2 raising, 3 slamming)
     decision: v('state 0 (0x810E9EC) → attack 7 (0x810E714) for the watch: MegaMan in its row with his attacking flag (0x400000) → 10 frames, then animation 1 and guard (flag 1) for 60 frames; at the watch\'s end state 4 (0x810EA1A) → attack 9 and state 8 (0x810EA82) → attack 8 (0x810E890): effect 0x12, collision off and hidden 43 frames, effect 0x13 at the target 3 before, there, the wait (table 0x810EAAC) to a random free panel of its back column (0x810EAB2)', 'rom-verified', 'decision 0x810E9C8'),

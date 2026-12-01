@@ -1,0 +1,164 @@
+// BN4 virus families (data/bn4-viruses.mjs; AI read from the Red Sun ROM: each family is its own t1 object (its number in the
+// data), whose step runs a state list through 0x8013C48 — entries 0–5 shared, 6 the decision, 7 on its attacks; sprite group 4,
+// index from the data). Values and their sources are in data/rules.mjs AI (BN4 families). Families a newer game also has
+// (Mettaur, Trumpy, Lark, BomBoy, WindBox) use the newer game's.
+import BN4 from '../../data/bn4-viruses.mjs';
+import { AI } from '../../data/rules.mjs';
+import { standable, crackPanel, setPanel } from './panels.mjs';
+
+export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey'];
+export const BN4_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN4.families).map(f => [f, 'bn4' + f.toLowerCase()]));
+const PAL = { VolGear: v => v, Gaia: v => v, Spikey: v => v }; // sprite_setPalette in each family's set-up
+export const bn4Palette = (family, v) => (PAL[family] ? PAL[family](v) : v);
+
+const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; };
+const go = (e, state, anim) => { e.state = state; e.stateT = 0; if (anim) setAnim(e, anim); };
+const dazed = e => e.blind > 0 || e.confused > 0;
+const pv = (param, v) => Array.isArray(param.value) ? param.value[v] : param.value;
+const pick = (api, l) => l.length ? l[Math.floor(api.rng() * l.length)] : null;
+// BN4 warp effects t4 0 types 0x13–0x16 (sprite 0x14/0x0D animations 0–3), 4 frames
+const warp = (api, e, seq, x, y, z = 8) => (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn4warp', seq, x, y, z }; return h.t < 4; } });
+const lit = (api, e, cells) => (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = cells; return h.t < 1; } });
+const attacking = (s, e, fam) => s.enemies.some(o => o !== e && o.hp > 0 && o.family === fam && o.attacking);
+
+export const BN4_VIRUS_BEHAVIOUR = {
+  // Spikey (t1 0x17, 0x80BA404; fire): warps about its area 4–7 times, then warps to a panel of its area in MegaMan's row and
+  // breathes a fireball down the row; a fireball that hits splashes onto more panels (behind him, the diagonals behind, or
+  // above and below, by version).
+  Spikey(e, api) {
+    const P = AI.Spikey, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.limit = 4 + Math.floor(api.rng() * 4); e.count = 0; e.think = 1; } // 0x80BA5BC
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT - 1; // state 8 0x80BA638: effect 0x14 at the target, 3 frames, effect 0x13 where it was, animation 2, 3 frames, a wait
+        if (t === 0) warp(api, e, 'e14', e.dest[0], e.dest[1], 16);
+        if (t === 3) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, e.breath ? 'breathe' : 'after'); }
+        if (t === 6) { if (e.breath) { e.breath = false; return go(e, 'breathe', null); } go(e, 'idle', null); e.think = P.waits.value[Math.floor(api.rng() * 3)][v]; } return; }
+      case 'breathe': { const t = e.stateT - 1; // attack 9: 3 frames, then 99: at 60 left the fireball (counter window 10), at the end animation 2
+        if (t === 3 + 39) { e.counterT = 10; fireball(); }
+        if (t >= 3 + 99) { setAnim(e, 'after'); e.limit = 4 + Math.floor(api.rng() * 4); e.count = 0; go(e, 'idle', null); e.think = 1; } return; }
+    }
+    function freeOwn(test = () => true) { const l = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y) && test(x, y)) l.push([x, y]); return l; }
+    function decide() { // decision 0x80BA500
+      if (e.count >= e.limit) { // 0x80BA562: a free panel of its area in MegaMan's row (0x80BA5D4; Blind / Confused: any, 0x80B56A4)
+        const d = pick(api, dazed(e) ? freeOwn() : freeOwn((x, y) => y === p.y));
+        if (d && d[1] === p.y) { e.dest = d; e.breath = true; return go(e, 'move', null); } }
+      const d = pick(api, freeOwn()); // 0x80BA516 (0x80B552A)
+      if (!dazed(e) || api.rng() < 0.5) e.count++;
+      if (!d) { e.think = 20; return; } e.dest = d; go(e, 'move', null);
+    }
+    function fireball() { // t3 0x30 (0x80D2F70 → 0x80D2DE8, sprite 0x10/0x13) from the panel ahead 23 px up, sound 0xC4
+      const d = pv(P.damage, v), sp = P.speed.value[v] / 40, y = e.y, splash = P.splash.value[v >> 1]; let fx0 = e.x - 1;
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { fx0 -= sp; const x = Math.round(fx0); if (x < 0) return false;
+        h.draw = { key: 'bn4spikeyfire', seq: 'ball', x: fx0, y, z: 23, flip: true };
+        if (p.x === x && p.y === y && p.invuln <= 0) { api.hitPlayerCells([[x, y]], d, { element: 'fire' }); // effect 0x2A, sound 0xBC, the splash (t3 0x3 region 1, 22 frames)
+          const cells = splash.map(([dx, dy]) => [x - dx, y + dy]).filter(([cx, cy]) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2);
+          for (const [cx, cy] of cells) { let hit = false; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(g) { if (!hit && p.x === cx && p.y === cy && p.invuln <= 0) { hit = true; api.hitPlayerCells([[cx, cy]], d, { element: 'fire' }); } return g.t < 22; } }); }
+          return false; }
+        return true; } });
+    }
+  },
+  // Gaia (t1 0x1B, 0x80BB158): guards (no damage) for 50–30 frames at a time; after 4 of those (one Gaia at a time) it
+  // drops its guard, blinks, and slams its hammer on the panel ahead: the ground shakes, the EX and higher versions crack 1–3
+  // panels of MegaMan's area and hold him still, and 30 frames later two rocks fall on other panels of his area.
+  Gaia(e, api) {
+    const P = AI.Gaia, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.count = 0; e.think = 1; }
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'guard': if (e.stateT >= pv(P.guard, v)) { go(e, 'idle', null); e.think = 1; } return; // attack 7 0x80BB3E0
+      case 'slam': return slam();
+    }
+    function decide() { // decision 0x80BB27C
+      if (e.count < 4) { e.count++; setAnim(e, 'guard'); e.guard = true; return go(e, 'guard', null); }
+      if (attacking(s, e, 'Gaia')) { e.think = 1; return; } // 0x80B6568 ids 0x13–0x18 in state 8
+      e.count = 0; e.attacking = true; go(e, 'slam', null);
+    }
+    function slam() { // attack 8 0x80BB42A
+      const t = e.stateT - 1, d = pv(P.damage, v);
+      if (t < 30) { e.guard = false; setAnim(e, (t >> 1) & 1 ? 'guard' : 'idle'); return; } // 30 frames, animations 0 / 1 by turns, flag 1 off
+      if (t === 30) setAnim(e, 'idle');
+      if (t === 30 + 22) e.counterT = 14;
+      if (t === 60) setAnim(e, 'slam'); // sound 0x123
+      const S = 66; // 6 frames on: the hammer's hit on the panel ahead (t3 0x7C record 0x1505FF01, region 1) for 90 − 6 frames
+      if (t === S) { e.hx = e.x - 1; e.ground = e.hx >= 0 && standable(s, e.hx, e.y);
+        if (e.ground) { s.effects.push({ kind: 'shake', t: 0, life: 40 }); cracks(); } } // sound 0xA2
+      if (t >= S && t < 60 + 90 && e.hx >= 0 && p.x === e.hx && p.y === e.y && !e.hit) { e.hit = true; api.hitPlayerCells([[e.hx, e.y]], d); }
+      if (e.ground && t >= S && t <= 60 + 40 && v > 0 && p.hp > 0) p.immobile = Math.max(p.immobile || 0, 4); // t3 0x3 region 0x84, status 0x43 (held), while 90 → 50
+      if (e.ground && t === 60 + 30) rocks(d);
+      if (t === 60 + 90) setAnim(e, 'recover');
+      if (t >= 60 + 90 + 14) { e.hit = false; e.attacking = false; setAnim(e, 'idle'); go(e, 'idle', null); e.think = 1; }
+    }
+    function mine() { const l = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(s, x, y) && !(x === p.x && y === p.y)) l.push([x, y]);
+      for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(api.rng() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; }
+    function cracks() { for (const [x, y] of mine().slice(0, P.cracks.value[v])) crackPanel(s, x, y); } // 0x80BB5BE: 0x8009AEC on shuffled panels
+    function rocks(d) { // 0x80D06BE: 2 shuffled panels of his area (Blind / Confused: 0x80D0740); t3 0x1D from 160 px, 1/16 px a frame² more
+      for (const [x, y] of mine().slice(0, 2)) { let z = 160, vz = 0, hit = false;
+        (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { vz += 1 / 16; z -= vz;
+          h.draw = { key: 'bn4rock', seq: 'rock', x, y, z: Math.max(0, z) };
+          if (z < 30 && !hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d); }
+          if (z <= 0) { warp(api, e, 'e15', x, y, 0); return false; } return true; } }); } // landing: debris, sound 0xA3
+    }
+  },
+  // VolGear (t1 8, 0x80B6208; fire): moves up and down its column, toward MegaMan's row when it can. In his row, or after 8 or
+  // so moves, it fires: the base versions send a fire tower down the row that steps toward his row; the EX versions mark his
+  // panel and 2 others of his area and raise fire pillars on them. One VolGear fires at a time.
+  VolGear(e, api) {
+    const P = AI.VolGear, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.count = 0; e.think = 1; }
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; if (e.waited) { e.waited = false; return moveTo(); } return decide();
+      case 'move': { const t = e.stateT - 1; // state 8 0x80B65A8: the wait, animation 1 for 6, effect 0x15 8 px up, there, animation 2 for 5, the after wait
+        if (t === 0) setAnim(e, 'sink');
+        if (t === 6) { warp(api, e, 'e15', e.x, e.y); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'rise'); }
+        if (t === 11) setAnim(e, 'idle');
+        if (t >= 11 + pv(P.after, v)) { go(e, 'idle', null); e.think = 1; } return; }
+      case 'tower': case 'pillars': return fire();
+    }
+    function decide() { // decision 0x80B62FC
+      if (!attacking(s, e, 'VolGear') && (p.y === e.y || e.count >= 8)) { e.count = 0; e.attacking = true; return go(e, v & 1 ? 'pillars' : 'tower', null); } // 0x80B6410: odd versions attack 0xA
+      e.count += 1 + Math.floor(api.rng() * 2);
+      e.waited = true; e.think = pv(P.wait, v); // state 8 0x80B65D0: the wait first (flag 0x4000: 80)
+    }
+    function moveTo() { // 0x80B642C: a panel of its column, MegaMan's row first; Blind / Confused: any (0x80B649E)
+      const l = [0, 1, 2].filter(y => y !== e.y && api.side(e.x, y) === 'e' && standable(s, e.x, y) && !api.at(e.x, y)).map(y => [e.x, y]);
+      let d = null; if (dazed(e)) d = pick(api, l); else if (l.length === 1) d = l[0]; else if (l.length > 1) { const r = Math.floor(api.rng() * l.length); d = l[r][1] === p.y ? l[r] : l[r ^ 1] || l[r]; }
+      if (!d) { e.think = 1; return; } e.dest = d; go(e, 'move', null);
+    }
+    function fire() {
+      const t = e.stateT - 1, d = pv(P.damage, v);
+      if (t === 0) setAnim(e, 'ready');
+      if (t === 6) setAnim(e, 'fire');
+      if (e.state === 'tower') { // attack 9 0x80B67F8: 20 frames, then (not while Blind / Confused) the tower from the panel ahead, counter window 20; 30 frames
+        if (t === 20) { e.counterT = 20; if (!dazed(e)) tower(e.x - 1, e.y, d, P.tower.value); }
+        if (t === 50 + 10) setAnim(e, 'after');
+        if (t >= 50 + 10 + 20) done(); return; }
+      if (t === 20) { e.marks = targets(); e.counterT = 20; } // attack 0xA 0x80B66E2
+      if (t > 20 && t < 60 && !((60 - t) & 4)) lit(api, e, e.marks);
+      if (t === 60) for (const [x, y] of e.marks) pillar(x, y, d); // sound 0x9D
+      if (t === 70) setAnim(e, 'after');
+      if (t >= 90) done();
+    }
+    function done() { e.attacking = false; setAnim(e, 'idle'); go(e, 'idle', null); e.think = 1; }
+    function targets() { // 0x80B64FC: MegaMan's panel (Blind / Confused: a random one) and two more panels of his area, shuffled
+      const l = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(s, x, y) && !(x === p.x && y === p.y)) l.push([x, y]);
+      for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(api.rng() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+      return dazed(e) ? l.slice(0, 3) : [[p.x, p.y], ...l.slice(0, 2)];
+    }
+    function tower(x, y, d, T) { // t3 0x1A (0x80D014E, record 0x80D013C by version / 2: sprite 0x10/0x0A, 80 frames; the next tower a panel on,
+      if (x < 0 || x > 5 || !standable(s, x, y)) return; //   a row toward MegaMan's row, after 24 / 22 / 20 frames), region 1, sound 0x9D
+      const next = T.next[v >> 1]; let hit = false;
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
+        h.draw = { key: 'bn4volfire', seq: h.t < 3 ? 'rise' : h.t < T.life - 3 ? 'burn' : 'fall', t: h.t < 3 ? h.t : h.t < T.life - 3 ? h.t - 3 : h.t - T.life + 3, x, y, z: 0 };
+        if (h.t === next) tower(x - 1, y + Math.sign(p.y - y), d, T);
+        if (!hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d, { element: 'fire' }); }
+        return h.t < T.life; } });
+    }
+    function pillar(x, y, d) { // t3 0x19 (0x80D00B8 → 0x80CFF80, sprite 0x10/0x0A): 3 frames, then 60 burning (region 1), then gone
+      let hit = false; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
+        h.draw = { key: 'bn4volfire', seq: h.t < 3 ? 'rise' : h.t < 63 ? 'burn' : 'fall', t: h.t < 3 ? h.t : h.t < 63 ? h.t - 3 : h.t - 63, x, y, z: 0 };
+        if (h.t >= 3 && h.t < 63 && !hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d, { element: 'fire' }); }
+        return h.t < 66; } });
+    }
+  },
+};

@@ -1673,3 +1673,29 @@ test('BN5 viruses: Bladia slams MegaMan\'s column and cracks its panels', () => 
   for (let i = 0; i < 600 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
   assert.equal(hp0 - s.player.hp, 50); assert.equal(panelType(s, 1, 0), 'cracked'); assert.equal(panelType(s, 1, 2), 'cracked');
 });
+
+test('BN4 viruses: VolGear sends a fire tower down MegaMan\'s row; VolGearEX raises pillars on his panel', () => {
+  const s = createBattle({ seed: 20, enemies: formation('VolGear', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  s.player.x = 1; const e = s.enemies[0]; const hp0 = s.player.hp;
+  for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'tower') s.player.y = e.y; }
+  assert.equal(hp0 - s.player.hp, 20);
+  const s2 = createBattle({ seed: 21, enemies: formation('VolGear', 1, 1) }); confirmCustom(s2); s2.player.hp = s2.player.maxHp = 1000;
+  const h2 = s2.player.hp; let pil = false;
+  for (let i = 0; i < 900 && s2.player.hp === h2; i++) { step(s2, {}); if (s2.phase === 'custom') confirmCustom(s2); if (s2.enemies[0].state === 'pillars') pil = true; }
+  assert.ok(pil); assert.equal(h2 - s2.player.hp, 50);
+});
+
+test('BN4 viruses: Gaia guards, then slams the panel ahead and drops rocks; GaiaEX cracks panels', () => {
+  const s = createBattle({ seed: 22, enemies: formation('Gaia', 1, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; let guarded = false, slam = false;
+  for (let i = 0; i < 600 && !(slam && e.state === 'idle'); i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.guard) guarded = true; if (e.state === 'slam' && e.stateT > 70) slam = true; }
+  let cracked = 0; for (let x = 0; x <= 2; x++) for (let y = 0; y < 3; y++) if (panelType(s, x, y) === 'cracked') cracked++;
+  assert.ok(guarded); assert.ok(slam); assert.equal(cracked, 1);
+});
+
+test('BN4 viruses: Spikey warps about, then into MegaMan\'s row and breathes a fireball', () => {
+  const s = createBattle({ seed: 23, enemies: formation('Spikey', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 1; s.player.y = 1; const hp0 = s.player.hp; let moves = 0;
+  for (let i = 0; i < 1500 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'move' && e.stateT === 1 && !e.breath) moves++; }
+  assert.ok(moves >= 4); assert.equal(e.y, 1); assert.equal(hp0 - s.player.hp, 30);
+});
