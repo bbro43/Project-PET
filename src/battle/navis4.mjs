@@ -1526,9 +1526,9 @@ function coldman(e, api) {
     const C = P.icecube.value, list = C.patterns[m.pat].filter(([x, y]) => standable(s, x, y) && !api.at(x, y) && !(p.x === x && p.y === y));
     if (!list.length) return done(1);
     m.pat = (m.pat + 1) & 3;
-    const len = C.fade + C.name + C.hold + C.fade;
+    const len = C.fade + C.name + C.hold + C.fadeOut;
     s.effects.push({ kind: 'dim', t: 0, life: len });
-    s.efreeze = { t: 0, len, name: 'IceCube', tick: t => {
+    s.efreeze = { t: 0, len, name: 'IceCube', nameAt: C.fade, tick: t => {
       if (t === C.fade + C.name) { for (const c of m.cubes) c.hp = 0; m.cubes = []; for (const [x, y] of list) cube(x, y); }
     } };
     done(1);
