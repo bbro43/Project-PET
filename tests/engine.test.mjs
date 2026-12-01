@@ -1509,3 +1509,37 @@ test('BN5 viruses: Bugtank slides in its column, then lobs a column bomb at Mega
   for (let i = 0; i < 1500; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); ys.add(e.y); if (e.state === 'fire') fired = true; if (fired && s.player.hp < hp0) break; }
   assert.ok(ys.size > 1); assert.ok(fired); assert.equal(hp0 - s.player.hp, 100); assert.ok(s.player.paralyzed > 0 || true);
 });
+
+test('BN5 viruses: Handi sets a time bomb that blasts MegaMan\'s area', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Handi', 0, 1) }); confirmCustom(s);
+  const e = s.enemies[0]; let bomb = null, hp0 = s.player.hp;
+  for (let i = 0; i < 1500 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); bomb ||= s.enemies.find(o => o.family === 'TimeBomb5'); }
+  assert.ok(bomb); assert.equal(hp0 - s.player.hp, 50);
+});
+
+test('BN5 viruses: Dominerd slides to MegaMan\'s row and bites his panel', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Dominerd', 0, 1) }); confirmCustom(s); s.player.y = 0;
+  const hp0 = s.player.hp; for (let i = 0; i < 1500 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
+  assert.equal(hp0 - s.player.hp, 60);
+});
+
+test('BN5 viruses: MetFire warps four times, then rains meteors', () => {
+  const s = createBattle({ seed: 7, enemies: formation('MetFire', 0, 1) }); confirmCustom(s); s.player.invuln = 0;
+  const e = s.enemies[0]; let rained = false; const hp0 = s.player.hp;
+  for (let i = 0; i < 1500 && !(rained && s.player.hp < hp0); i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'rain') rained = true; }
+  assert.ok(rained); assert.ok(s.player.hp < hp0);
+});
+
+test('BN5 viruses: Shakey charges across in a wave and comes back', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Shakey', 0, 1) }); confirmCustom(s);
+  const e = s.enemies[0], rows = new Set(); let away = false;
+  for (let i = 0; i < 600; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'charge') rows.add(e.y); if (e.state === 'away') away = true; }
+  assert.ok(rows.size >= 2); assert.ok(away);
+});
+
+test('BN5 viruses: NinJoy ambushes MegaMan after 210 frames', () => {
+  const s = createBattle({ seed: 7, enemies: formation('NinJoy', 0, 1) }); confirmCustom(s); s.player.y = 0;
+  const e = s.enemies[0]; let seen = false;
+  for (let i = 0; i < 400; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'strike' && e.x === s.player.x + 1) seen = true; }
+  assert.ok(seen);
+});

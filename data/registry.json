@@ -21309,6 +21309,22 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "hold": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "place": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 6,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -21334,6 +21350,22 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "open": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "bite": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "shut": {
+     "seq": 4,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -21358,6 +21390,18 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "firing": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "shoot": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "end": {
+     "seq": 3,
      "confidence": "rom-verified"
     }
    }
@@ -21408,6 +21452,18 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "slash": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "after": {
+     "seq": 3,
      "confidence": "rom-verified"
     }
    }
@@ -21883,6 +21939,89 @@
    "sequences": {
     "ball": {
      "seq": 7,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5timebomb": {
+   "label": "BN5 time bomb (t3 0x4B, 0x80CEF24: sprite 0x0C/0x23; records 0x80CEEE4: Handi's bomb animation 4, its decoy 5 → 6)",
+   "sources": {
+    "bn5tp": {
+     "offset": "30E938",
+     "compression": "none",
+     "bytes": 4164,
+     "sha256": "8de39f38a2ee9db4e449729961a967b0a86be19b905edef8f6b8bd85929b4bff",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "30E938",
+     "compression": "none",
+     "bytes": 4164,
+     "sha256": "8de39f38a2ee9db4e449729961a967b0a86be19b905edef8f6b8bd85929b4bff",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "bomb": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "decoy": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "decoy2": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5smoke": {
+   "label": "BN5 effect 0x4E (t4 0x0, table 0x80DFC94: sprite 0x10/0x37): NinJoy's smoke",
+   "sources": {
+    "bn5tp": {
+     "offset": "362104",
+     "compression": "none",
+     "bytes": 2908,
+     "sha256": "a472cec1fa4722bffa218098ab273e382c7f59cfeedb952e5cbfee7ac356be57",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "362104",
+     "compression": "none",
+     "bytes": 2908,
+     "sha256": "a472cec1fa4722bffa218098ab273e382c7f59cfeedb952e5cbfee7ac356be57",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "puff": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5ninslash": {
+   "label": "BN5 effect 0x4F (t4 0x0, table 0x80DFC94: sprite 0x10/0x38): NinJoy's slash",
+   "sources": {
+    "bn5tp": {
+     "offset": "362C60",
+     "compression": "none",
+     "bytes": 7356,
+     "sha256": "df1d17f812df6983419bdab81e41d1213654e800fb5750b62f12e701309f1c60",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "362C60",
+     "compression": "none",
+     "bytes": 7356,
+     "sha256": "df1d17f812df6983419bdab81e41d1213654e800fb5750b62f12e701309f1c60",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "slash": {
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }

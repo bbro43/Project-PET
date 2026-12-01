@@ -2122,6 +2122,41 @@ export const AI = {
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   // ---- BN5 virus families (src/battle/viruses5.mjs) ----
+  NinJoy: { // AI 9, attack list 0x8107B2C (sprite 4/9)
+    decision: v('every frame (0x8107B54) a counter + 1; at 210, or with MegaMan in its row and his flag 0x400000 (attacking) set, attack 7 and the counter back to 0', 'rom-verified', 'decision 0x8107B38; MegaMan\'s flag read here as any state other than idle / move'),
+    hold: v([40, 35, 32, 30, 28, 25], 'rom-verified', 'table 0x8107BD0'),
+    after: v([45, 40, 35, 30, 25, 20], 'rom-verified', 'table 0x8107BDC'),
+    damage: v([30, 60, 90, 120, 160, 200], 'rom-verified', 'table 0x8107BD6'),
+    strike: v({ offset: [1, -1] }, 'rom-verified', 'attack 7 0x81077F4: hidden, smoke effect 0x4E (sprite 0x10/0x37), sound 0x108, 10 frames: target 0x8107BE2 (the column in front of MegaMan, a row above or below his middle row at random, else the middle row; then the other end row, then further columns) with effect 0x15 at 3 left; animation 1 for hold (counter window 15 at 15 left), animation 2 with the slash effect 0x4F (0x10/0x38) for 8, animation 3, sound 0xC7, a hit on the panel 1 ahead and 1 up (table 0x8107AE8, 0x0705FF01); after + 30: at 30 left smoke, at 3 left effect 0x15 at a new panel of its area (0x8107AA2); there'),
+  },
+  Shakey: { // AI 7, attack list 0x8107124 (sprite 4/7, palette version × 3; elec)
+    decision: v('state 0: 20 frames; state 4 (0x8107166): attack 8 each time', 'rom-verified', 'decision 0x8107132'),
+    speed: v([1.5, 1.8, 2.1, 2.4, 2.7, 3], 'rom-verified', 'table 0x81071B0 (0x18000 … 0x30000 px a frame toward MegaMan)'),
+    circle: v([150, 130, 110, 90, 70, 60], 'rom-verified', 'table 0x81071CC: frames a turn round an object (support-object flags 0x03800000 on the next panel, 0x810708A), 3 turns (0x30000 / speed)'),
+    charge: v('attack 8 0x8106DD8: body collision 0x39, sound 0xC5, counter window 20; Y = middle row + 24 × sin(phase), phase + speed / 0x50 of a turn a frame (from the middle row 0 or ½ at random; from the top / bottom row ½ / 0, straight until it leaves its panel); off the field effect 0x14, 60 frames away, home with effect 0x15', 'rom-verified', 'the 10-frame lead-in before moving is not modelled'),
+  },
+  MetFire: { // AI 6, attack list 0x8106A04 (sprite 4/6, palette version × 2)
+    decision: v('state 0 (0x8106B4C): counter < 4 → attack 8 (warp to a panel of its area, 0x8106C20; none when immobilized, Blind / Confused half the time) and counter + 1; else unless rare-swapped (0x8106BEA) attack 9, counter 0', 'rom-verified', 'decision 0x8106B30'),
+    wait: v([30, 24, 18, 14, 12, 10], 'rom-verified', 'table 0x8106BD8: wait after a warp (generic move: effect 0x15 at the target, 3 frames, effect 0x14, 3 frames)'),
+    shots: v([7, 8, 9, 10, 11, 12], 'rom-verified', 'table 0x8106BDE'),
+    damage: v([30, 50, 70, 100, 120, 150], 'rom-verified', 'table 0x8106BE4 (fire)'),
+    rain: v({ every: 30, high: 30, fall: 16 }, 'rom-verified', 'attack 9 0x8106A0C: counter window 20; per meteor animation 2 then 1 for 0x1D + 1 frames; target 0x8106A9C (half the time a panel in region 10 round MegaMan via 0x8012C26, else his panel); meteor t3 0x56 record 0 (0x80D0B24: sprite 0x0C/0x31, collision 0x0A, shake, no crack) 0x1E up high, 0x10 down; after the last animation 3 to its end, wait 30'),
+  },
+  Dominerd: { // AI 5, attack list 0x81065FC (sprite 4/5)
+    decision: v('state 0 (0x81066A0): even versions state 4, odd versions state 8. State 4 (0x81066C0): MegaMan in another row → a slide one row toward him (speed 0x8106754); in his row with no other of its family attacking (0x8104A34) → attack 9. State 8 (0x810677E): attack 10 — hidden, to a free panel in front of an opponent (0x8106870 over the opposing objects 0–0x18 / 0x1F–0x190; read here as MegaMan only), 20 frames; state 0xC (0x81067D4): MegaMan in its row and free → attack 9, else after 30 frames state 8', 'rom-verified', 'decision 0x8106676'),
+    speed: v([0.4, 0.5, 0.6, 0.7, 0.8, 0.9], 'rom-verified', 'table 0x8106754 (0x6666 … 0xE666 px a frame)'),
+    bite: v({ hold: [35, 30, 30], wait: [20, 17, 17], close: [20, 18, 15] }, 'rom-verified', 'even versions: tables 0x810676C / 0x8106772 / 0x8106778 (by version: 35 / 35 / 30 / 30 / 30 / 20, 20 / 20 / 17 / 17 / 17 / 15, 20 / 20 / 18 / 18 / 15 / 15)'),
+    biteEx: v({ hold: [20, 16, 16], wait: [20, 17, 17], close: [20, 18, 15] }, 'rom-verified', 'odd versions: tables 0x810683C / 0x8106842 / 0x8106848'),
+    attack: v('attack 9 0x81063E4: animation 3 for hold; at 3 left the target (MegaMan\'s column, its row) with effect 0x15; effect 0x14, onto the target (its contact damage held back), animation 1 for wait; animation 2 for close + 10: counter window 20 at close + 3 left, body collision 0x35 with its damage at close (sound 0x123), hit region at close − 5; effect 0x15 at home at 3 left; animation 4, home, 30', 'rom-verified', 'frames counted from the start of animation 2 as 7 (counter) and 15 (hit)'),
+  },
+  Handi: { // AI 4, attack list 0x81061A0 (sprite 4/4)
+    decision: v('state 0 (0x81061E4): a start wait from table 0x8106220 by RNG and slot; a decoy turn n = 1–2. State 4 (0x8106228): with fewer than 2 of its family setting bombs (0x81062B0), attack 8 with type (version & ~1) + 2, or + 3 (decoy) on the n-th of every 3 for versions above the first; after 3, n = RNG % 3', 'rom-verified', 'decision 0x81061C4'),
+    start: v([1, 33, 65, 98, 16, 49], 'rom-verified', 'table 0x8106220 (index (RNG & 1) × 4 + slot)'),
+    move: v({ vanish: 25, appear: 24 }, 'rom-verified', 'attack 8 0x81060EC (generic 0x8104CC0): to a panel of its front column (0x8012DD4 → 0x800B90A; read as a free panel of its area\'s front column), animation 6 for 0x19, there animation 5 for 0x18 with counter window 0x19 at 8 in'),
+    after: v([40, 30, 17, 17, 14, 14], 'rom-verified', 'table 0x81062A4: wait after its bomb is gone'),
+    damage: v([50, 70, 90, 120, 160, 200], 'rom-verified', 'table 0x81062AA'),
+    bomb: v({ hp: [0, 3, 5, 10], count: 210 }, 'rom-verified', 'animation 4: 16 in the bomb (t3 0x4B 0x80CEF24 via 0x80CF296, record 0x80CEEE4: types 2 / 4 / 6 HP 3 / 5 / 10, odd types are decoys with HP 1) on the panel ahead; it ticks 0x3C, 0x3C, 0x3C, 0x1E (sounds 0xC1, 0xC2) and blasts the opposing area (0x80CF2D6: 0x81 / 0x82, sound 0xC3, shake 0x1E); a decoy never goes off by itself but blasts when destroyed; Handi holds animation 2 until its bomb is gone'),
+  },
   Bugtank: { // AI 3, attack list 0x8105DBC (sprite 4/3)
     decision: v('state 0 (0x8105E0C): direction down from the top row, up from the bottom, else random; 40 frames. State 4: 3–5 moves (3 + RNG % 3), each to the panel above / below by its direction (0x8105FC6), else the other way, else a 60-frame wait; then state 8: unless rare-swapped (0x8105F64) or Blind / Confused half the time, attack 9 at MegaMan; state 0xC: wait, back to 4', 'rom-verified', 'decision 0x8105DE4'),
     speed: v([0.8, 1, 1.2, 1.4, 1.6, 1.8], 'rom-verified', 'table 0x8105EB0 (0xCCCD … 0x1CCCD px a frame; a 24 px row step)'),
