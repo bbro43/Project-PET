@@ -2109,7 +2109,7 @@ function videoman(e, api) {
     const S = P.screens.value, x = 2 + k, y = 1;
     if ([0, 1, 2].some(r => (p.x === x && p.y === r) || s.enemies.some(o => o.hp > 0 && o.kind === 'navi' && o.x === x && o.y === r))) return null; // 0x80D8EDC: a character in its column → gone at once (and the respawn timer runs again)
     let t = 0, near = 0;
-    return body(api, e, { sprite: 'videoman', anim: first ? (k ? 'screen4' : 'screen3') : 'screenIn', hp: 1, noHp: true, x, y, drawX: x, drawY: y, palette: 0, cells: [[x, 0], [x, 1], [x, 2]], stepFn(h) { // its collision region 4 is the whole column
+    return body(api, e, { sprite: 'videoman', anim: first ? (k ? 'screen4' : 'screen3') : 'screenIn', hp: 1, noHp: true, x, y, drawX: x, drawY: y, palette: 0, cells: [[x, 0], [x, 1], [x, 2]], passable: true, stepFn(h) { // its collision region 4 is the whole column; it doesn't block (no panel flags), it pushes
       t++;
       if (h.anim === 'screenIn' && h.animT >= 7) { h.anim = k ? 'screen4' : 'screen3'; h.animT = 0; }
       const live = h.anim !== 'screenIn';

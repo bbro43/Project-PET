@@ -246,6 +246,7 @@ function openCustom(s) {
 // Big bosses (the Cybeasts) fill several panels: e.cells lists the ones they can be hit on.
 const covers = (e, x, y) => e.cells ? e.cells.some(c => c[0] === x && c[1] === y) : e.x === x && e.y === y;
 const at = (s, x, y) => s.enemies.find(e => e.hp > 0 && !e.airborne && covers(e, x, y));
+const atSolid = (s, x, y) => s.enemies.find(e => e.hp > 0 && !e.airborne && !e.passable && covers(e, x, y)); // what MegaMan can't step onto (a passable object, e.g. VideoMan's screen, only hits)
 
 export function elementMultiplier(attack, defend) {
   return attack && WEAKNESS[attack] === defend ? 2 : 1;
@@ -2368,7 +2369,7 @@ function stepPlayer(s, input) {
   if (p.immobile > 0) { p.immobile--; return; } // held (status flag 0x4000): no moving
   const d0 = DIRS[input.dir], d = d0 && p.confused > 0 ? [-d0[0], -d0[1]] : d0; // Confused: the D-pad is reversed
   if (d) {
-    const ok = (x, y) => x >= 0 && x <= 5 && y >= 0 && y < 3 && sideAt(s, x, y) === 'p' && !at(s, x, y)
+    const ok = (x, y) => x >= 0 && x <= 5 && y >= 0 && y < 3 && sideAt(s, x, y) === 'p' && !atSolid(s, x, y)
       && (standable(s, x, y) || (s.navi.airShoes && panelType(s, x, y) === 'broken')); // AirShoes: "Move ovr hole"
     let x = p.x + d[0], y = p.y + d[1];
     if (bug(s, 1)) while (ok(x + d[0], y + d[1])) { x += d[0]; y += d[1]; } // processing bug: slide to the last free panel
