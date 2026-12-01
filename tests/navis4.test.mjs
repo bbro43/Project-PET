@@ -166,3 +166,21 @@ test('BN4 TopMan: teleports, spin dash, spin jump, tops that zigzag', () => {
   for (const st of ['moved', 'windup', 'dash', 'leap', 'summon']) assert.ok(seen.has(st), st);
   assert.ok(tops >= 2 && tops <= 3, String(tops)); assert.ok(hurt); assert.equal(e.palette, 3);
 });
+
+test('BN4 BurnerMan: teleports, flamethrower, flame dash, two burners that take turns and come back', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('BurnerMan', 3), seed: 52 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(), bst = new Set(); let both = 0, burnerHurt = false, killed = false, back = false, hurt = false;
+  for (let i = 0; i < 12000; i++) {
+    if (i % 300 === 0) { t.player.x = 1; t.player.y = (t.player.y + 1) % 3; }
+    const bs = t.enemies.filter(o => o.sprite === 'burnerman' && o !== e && o.hp > 0);
+    const active = bs.filter(o => /wind|fire/.test(o.anim)).length; both = Math.max(both, active);
+    if (i === 3000 && bs[0]) { bs[0].hp = 0; killed = true; }
+    if (killed && i > 3000 + 1440 + 80 && bs.length === 2) back = true;
+    const hp = t.player.hp; step(t, {}); seen.add(e.state); for (const o of bs) bst.add(o.anim); t.player.invuln = 0;
+    if (t.player.hp < hp) { hurt = true; if (bs.some(o => /fire/.test(o.anim))) burnerHurt = true; }
+  }
+  for (const st of ['moved', 'flame', 'dash']) assert.ok(seen.has(st), st);
+  for (const a of ['b0', 'b0wind', 'b0fire', 'b1', 'b1fire']) assert.ok(bst.has(a), a);
+  assert.equal(both, 1); assert.ok(hurt); assert.ok(burnerHurt); assert.ok(back); assert.equal(e.palette, 2);
+});

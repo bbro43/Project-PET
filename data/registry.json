@@ -19126,6 +19126,83 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "burnerman": {
+   "label": "BurnerMan (BN4 sprite 8/0x15; palette 2 for SP (0x80BDA10); his flamethrower is animation 8; burner 1 uses animations 9–0xB, burner 2 0xC–0xE (0x80D4660: + 3 × index))",
+   "sources": {
+    "bn4rs": {
+     "offset": "3367A0",
+     "compression": "lz77",
+     "bytes": 31832,
+     "sha256": "50dae8bf109af33a83d5ecd6eac3b64e7b852eb9e50d3f2d8b5e4bf58278b803",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3367A0",
+     "compression": "lz77",
+     "bytes": 31832,
+     "sha256": "50dae8bf109af33a83d5ecd6eac3b64e7b852eb9e50d3f2d8b5e4bf58278b803",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "warp": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "flameWind": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "flame": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "dashWind": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "dash": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "fire": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "b0": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "b0wind": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "b0fire": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "b1": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "b1wind": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "b1fire": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
