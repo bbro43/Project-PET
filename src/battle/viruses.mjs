@@ -32,6 +32,10 @@ const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; };
 // Counter window (object_setDefaultCounterTime, 16 frames): opened when an attack state starts (the app's reading).
 // Counter windows come from each family's own object_setCounterTime call (set where it happens below); Catack, Champy, WindBox,
 // Trumpy, OldStove, Kettle and HoneyBomber never call it, so they can't be countered.
+// Blind or Confused (object flags 0xA000): each BN6 virus AI has its own reaction, read from its code (0x810A004 and on).
+const isDazed = e => e.blind > 0 || e.confused > 0;
+const freeOwn = (api, e, test = () => true) => { const out = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && standable(api.s, x, y) && !api.at(x, y) && test(x, y)) out.push([x, y]); return out; };
+const pickOne = (api, list) => list.length ? list[Math.floor(api.rng() * list.length)] : null;
 const go = (e, state, anim) => { e.state = state; e.stateT = 0; if (anim) setAnim(e, anim); };
 
 // api: { s, at(x,y), hitPlayerAt(x,y,damage,element), spawnWave(e,x,y,stepTicks), turnFree(e), takeTurn(e), endTurn(e) }
@@ -84,6 +88,7 @@ const BEHAVIOUR = {
     switch (e.state) {
       case 'idle': {
         if (--e.think > 0) return;
+        if (isDazed(e)) { e.think = 1; return; } // 0x8113DFC: no decisions while Blind / Confused
         if (p.paralyzed > 0 && !(p.invuln > 0) && api.turnFree(e)) {
           const spot = [[p.x + 1, p.y], [p.x - 1, p.y]].find(([x, y]) => x >= 0 && x <= 5 && !api.at(x, y));
           if (spot) { api.takeTurn(e); e.home = [e.x, e.y]; e.dest = spot; return go(e, 'charge', 'dash'); }
@@ -184,6 +189,7 @@ const BEHAVIOUR = {
     switch (e.state) {
       case 'idle': {
         if (--e.think > 0) return;
+        if (isDazed(e)) { const ny = pickOne(api, [e.y - 1, e.y + 1].filter(y => y >= 0 && y <= 2 && !api.at(e.x, y) && standable(s, e.x, y))); if (ny !== null) { e.from = e.y; e.dest = ny; return go(e, 'slide', 'walk'); } e.think = 20; return; } // 0x8115598 → sub_81156AC: up or down at random, no roll
         if (e.y !== p.y) {
           const ny = e.y + Math.sign(p.y - e.y);
           if (!api.at(e.x, ny)) { e.from = e.y; e.dest = ny; return go(e, 'slide', 'walk'); }
@@ -419,8 +425,8 @@ const BEHAVIOUR = {
       case 'idle':
         if (!e.shown) { e.airborne = true; if (e.anim !== 'hidden') setAnim(e, 'hidden'); if (s.tick >= P.hiddenTicks.value) { e.shown = true; e.airborne = false; go(e, 'rise', 'appear'); } return; }
         if (--e.think > 0) return;
-        e.moves = (e.moves || 0) + 1;
-        if (e.moves <= pv(P.moves, v) || !api.turnFree(e)) {
+        e.moves = isDazed(e) ? 0 : (e.moves || 0) + 1; // 0x8115EF4: Blind / Confused → the count resets, it only moves
+        if (isDazed(e) || e.moves <= pv(P.moves, v) || !api.turnFree(e)) {
           // picker 0x8115FCE: a free panel diagonal to MegaMan other than its corner, else beside him, else any of the six
           // (lists byte_8116100… by var 0x68, filter off_8116190: free on either side); then it faces him (sub_81161B0)
           const p = s.player, ok = ([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && (!api.at(x, y) || api.at(x, y) === e) && !(x === p.x && y === p.y);
@@ -429,14 +435,14 @@ const BEHAVIOUR = {
           const side = [[[-1, 0], [1, 0]], [[-1, 0], [1, 0]], [[-1, 0], [1, 0]], [[-1, 0], [1, 0]], [[-1, 0]], [[1, 0]]];
           const all = [[-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 0], [1, 0]];
           const k = e.corner ?? 0, one = l => { const c = l.map(at).filter(ok); return c.length ? c[Math.floor(api.rng() * c.length)] : null; };
-          const pick = one(lists[k]) || one(side[k]) || one(all);
+          const pick = isDazed(e) ? pickOne(api, (() => { const o = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (ok([x, y]) && !(x === e.x && y === e.y)) o.push([x, y]); return o; })()) : one(lists[k]) || one(side[k]) || one(all); // sub_81160B0: anywhere free
           if (pick) {
             [e.x, e.y] = pick;
             const dx = p.x - e.x, dy = e.y - p.y; // (his X − MegaMan's) × enemy direction, and the row difference (sub_8116210)
             e.corner = dy === 0 ? (dx < 1 ? 4 : 5) : dx < 1 ? (dy < 1 ? 0 : 2) : (dy < 1 ? 1 : 3);
             e.faceBack = p.x > e.x;
           }
-          e.think = pv(P.moveWait, v); return;
+          e.think = pv(P.moveWait, v) + (isDazed(e) ? 0x3C : 0); return; // sub_8115F74
         }
         e.moves = 0; api.takeTurn(e);
         e.cells = [-1, 0, 1].map(dy => [e.x + (e.faceBack ? 1 : -1), e.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2); // list 4 at the panel it faces
@@ -461,6 +467,7 @@ const BEHAVIOUR = {
 
   PulseBulb(e, api) {
     const P = AI.PulseBulb, s = api.s, p = s.player, v = e.variant;
+    if (isDazed(e)) return; // 0x8110E90: its AI doesn't run while Blind / Confused
     switch (e.state) {
       case 'idle':
         e.guard = true;
@@ -501,7 +508,8 @@ const BEHAVIOUR = {
           else if (free.length) [e.x, e.y] = free[Math.floor(api.rng() * free.length)];
           if (e.moves < 4 || !api.turnFree(e)) { if (e.moves > 4) e.moves = 3; e.think = pv(P.moveTicks, v) + 20; return; }
         }
-        e.moves = 0; api.takeTurn(e); e.target = [e.x - 3, e.y]; e.highlight = [[e.target]]; return go(e, 'aim', 'aim'); // sub_811170C: 3 panels ahead in its row
+        e.moves = 0; api.takeTurn(e); e.target = [e.x - 3, e.y];
+        if (isDazed(e)) { const t = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(s, x, y) && !api.at(x, y) && !(p.x === x && p.y === y)) t.push([x, y]); e.target = pickOne(api, t) || e.target; } // 0x81116D2 → sub_8111726: a random free panel of MegaMan's e.highlight = [[e.target]]; return go(e, 'aim', 'aim'); // sub_811170C: 3 panels ahead in its row
       case 'aim':
         if (e.stateT >= P.mark.value) { e.highlight = null; setAnim(e, 'throw'); e.counterT = 24; /* counter window: 0x811123C */  go(e, 'throw', null); }
         return;
@@ -527,7 +535,8 @@ const BEHAVIOUR = {
         if (t === 0) { // sub_8111BDE: all the bombs at once — MegaMan's panel, a random panel of his back column, one of his middle column (each skipped when he stands in that column)
           setAnim(e, 'shoot');
           const pick = x => { const ys = [0, 1, 2].filter(y => y !== p.y || x !== p.x); return [x, ys[Math.floor(api.rng() * ys.length)]]; };
-          const targets = [[p.x, p.y], p.x !== 0 ? pick(0) : null, p.x !== 1 ? pick(1) : null].filter(Boolean).slice(0, n);
+          let targets = [[p.x, p.y], p.x !== 0 ? pick(0) : null, p.x !== 1 ? pick(1) : null].filter(Boolean).slice(0, n);
+          if (isDazed(e)) { const own = []; for (let x = 3; x <= 5; x++) for (let y = 0; y < 3; y++) own.push([x, y]); targets = targets.map(() => pickOne(api, own)); } // 0x8111BFE → sub_8111D28: region 0x23 round game (6, 2), its own area
           for (const [x, y] of targets) s.hazards.push({ kind: 'lob', x0: e.x, y0: e.y, tx: x, y, start: s.tick, land: s.tick + P.flight.value, lit: true, damage: pv(P.damage, v), owner: e.id });
         }
         if (t >= pv(P.after, v)) { e.think = 30; go(e, 'idle', 'idle'); }
@@ -543,6 +552,7 @@ const BEHAVIOUR = {
       case 'idle':
         if (--e.think > 0) return;
         e.steps = (e.steps || 0) + 1;
+        if (isDazed(e)) { const f = freeOwn(api, e, (x, y) => !(x === e.x && y === e.y)); const d = pickOne(api, f); if (d) [e.x, e.y] = d; e.steps = 0; e.think = 0x3C; return; } // 0x81122A0: Blind / Confused → off_8112688, a move with a 0x3C wait, no thorns
         if (e.steps <= 3 || !api.turnFree(e)) {
           const ny = e.y + Math.sign(p.y - e.y);
           if (ny !== e.y && !api.at(e.x, ny)) e.y = ny;
@@ -824,6 +834,7 @@ const BEHAVIOUR = {
       case 'idle':
         if (--e.think > 0) return;
         if (p.y === e.y && p.x < e.x && p.x >= e.x - 3) { e.highlight = null; return go(e, 'open', 'open'); } // 0x810DA00: MegaMan in list 6 (3 panels) from the panel ahead
+        if (isDazed(e)) { const n = [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => [e.x + dx, e.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y)); const d = pickOne(api, n); if (d) { e.from = [e.x, e.y]; e.dest = d; e.span = d[0] !== e.x ? 40 : 24; return go(e, 'slide', null); } e.think = 30; return; } // 0x810DAAA → sub_810DB72: a random panel beside it
         if (p.y === e.y) { e.from = [e.x, e.y]; e.dest = [e.x - 1, e.y]; e.span = 40; return go(e, 'slide', null); } // close in along the row
         { const ny = e.y + Math.sign(p.y - e.y); if (!api.at(e.x, ny)) { e.from = [e.x, e.y]; e.dest = [e.x, ny]; e.span = 24; return go(e, 'slide', null); } }
         e.think = 30; return;
@@ -857,9 +868,11 @@ const BEHAVIOUR = {
       case 'idle':
         if (--e.think > 0) return;
         if (!api.turnFree(e)) { e.think = 10; return; }
-        api.takeTurn(e); e.target = [p.x, p.y]; e.highlight = [[e.target]]; return go(e, 'aim', 'aim');
+        api.takeTurn(e); e.target = [p.x, p.y]; e.dazedMark = 0;
+        if (isDazed(e)) { const t = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p') t.push([x, y]); e.target = pickOne(api, t) || e.target; e.dazedMark = 0x3C; } // 0x810E1F0 → sub_810E3A0: any panel of MegaMan's, 0x3C longer
+        e.highlight = [[e.target]]; return go(e, 'aim', 'aim');
       case 'aim':
-        if (e.stateT >= pv(P.mark, v)) {
+        if (e.stateT >= pv(P.mark, v) + (e.dazedMark || 0)) {
           e.highlight = null; setAnim(e, 'strike'); e.counterT = 16; /* counter window: 0x810DE3C */ 
           s.hazards.push({ kind: 'estrike', x: e.target[0], y: e.target[1], hit: s.tick + 1, damage: pv(P.damage, v), elem: 'fire', owner: e.id });
           go(e, 'after', null);
@@ -908,7 +921,7 @@ const BEHAVIOUR = {
       case 'idle':
         if (--e.think > 0) return;
         e.moves = (e.moves || 0) + 1;
-        if (e.moves < 5) {
+        if (e.moves < 5 || isDazed(e)) { // 0x810AC38: no drop while Blind / Confused, only moves (0x810ACC4 → sub_810AD9E)
           const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y)) free.push([x, y]);
           if (free.length) [e.x, e.y] = free[Math.floor(api.rng() * free.length)];
           e.think = pv(P.moveWait, v); return;
@@ -937,12 +950,14 @@ const BEHAVIOUR = {
     const slash = type => { e.type = type; e.highlight = [shapeCells(type, e.x, e.y).filter(([x, y]) => y >= 0 && y <= 2 && x >= 0)]; go(e, 'windup', type === 'wide' ? 'ready' : 'ready2'); };
     const free = (x, y) => x >= 3 && x <= 5 && y >= 0 && y <= 2 && !api.at(x, y);
     const walk = (x, y) => { e.from = [e.x, e.y]; e.dest = [x, y]; e.walkT = Math.floor((x !== e.x ? 0x280000 : 0x180000) / P.walkSpeed.value[v]); go(e, 'walk', null); }; // sub_81098C4: 40 / 24 px at Unk_30
+    const dazedStep = then => { const n = [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => [e.x + dx, e.y + dy]).filter(([x, y]) => free(x, y)); const t = pickOne(api, n); if (t) return then(...t); e.think = 1; }; // Blind / Confused: a random free panel beside it (0x810B6D4)
     const bounce = () => { e.dir = e.dir || 1; if (!free(e.x, e.y + e.dir)) e.dir = -e.dir; if (free(e.x, e.y + e.dir)) return walk(e.x, e.y + e.dir); e.think = 1; }; // sub_810B62E
     switch (e.state) {
       case 'idle': {
         if (--e.think > 0) return;
         if (kind === 0) { // Swordy / SP (0x810B3E4): slash when MegaMan is in reach, else walk forward, else up and down
           const r = reach(e.x); if (r) return slash(pickType(r));
+          if (isDazed(e)) return dazedStep(walk); // sub_810B6B4
           if (free(e.x - 1, e.y)) return walk(e.x - 1, e.y); // sub_810B60C
           return bounce();
         }
@@ -950,10 +965,12 @@ const BEHAVIOUR = {
           let x = e.x; while (free(x - 1, e.y)) x--;
           const r = reach(x);
           if (r) { e.type = pickType(r); e.home = [e.x, e.y]; e.slideTo = x; return go(e, 'slide', 'idle'); }
+          if (isDazed(e)) return dazedStep(walk);
           return bounce();
         }
         e.turns = (e.turns || 0) + 1; // Swordy3 / Rare2 (0x810B49C): every 4th turn warps in front of MegaMan and slashes
         if (e.turns >= 4 && p.x + 1 <= 5 && !api.at(p.x + 1, p.y)) { e.turns = 0; e.home = [e.x, e.y]; e.x = p.x + 1; e.y = p.y; return slash(pickType(0)); }
+        if (isDazed(e)) return dazedStep((x, y) => { e.warpTo = [x, y]; go(e, 'warp', 'idle'); });
         const spots = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (x !== e.x && free(x, y)) spots.push([x, y]); // sub_810B65E
         if (!spots.length) { e.think = 0x50; return; } // attack 9: wait 80
         e.warpTo = spots[Math.floor(api.rng() * spots.length)]; return go(e, 'warp', 'idle');
@@ -992,6 +1009,10 @@ const BEHAVIOUR = {
   // 0x810BB94: scan a line, then a long beam if MegaMan was caught.
   KillerEye(e, api) {
     const P = AI.KillerEye, s = api.s, p = s.player, v = e.variant;
+    if (isDazed(e)) { // 0x810BC44 / 0x810B878: Blind / Confused → it stops looking (state 8, the dizzy animations) and drops a beam
+      if (e.state !== 'idle' || e.scan || e.beam) { e.scan = null; e.beam = null; go(e, 'idle', 'idle'); }
+      e.think = Math.max(e.think || 0, 1); return;
+    }
     const line = dir => { const dy = dir - 1, cells = []; for (let k = 1; k <= 5; k++) { const x = e.x - k, y = e.y + dy * k; if (x < 0 || y < 0 || y > 2) break; cells.push([x, y]); } return cells; };
     switch (e.state) {
       case 'idle':
@@ -1023,10 +1044,11 @@ const BEHAVIOUR = {
         {
           const row = [3, 4, 5].filter(x => !api.at(x, p.y) || api.at(x, p.y) === e);
           e.from = [e.x, e.y]; e.dest = row.length ? [row[Math.floor(api.rng() * row.length)], p.y] : [e.x, e.y];
+          e.dazedHop = isDazed(e); if (e.dazedHop) e.dest = pickOne(api, freeOwn(api, e, (x, y) => !(x === e.x && y === e.y))) || [e.x, e.y]; // 0x810C212: Blind / Confused → sub_8015C48 (any free panel of its own), 0x50 frames up
         }
         e.airborne = true; go(e, 'hop', 'jump'); e.counterT = 10; /* counter window: 0x810BFE0, at the jump */ return;
       case 'hop': {
-        const T = pv(P.hop, v), k = Math.min(1, e.stateT / T);
+        const T = e.dazedHop ? 0x50 : pv(P.hop, v), k = Math.min(1, e.stateT / T);
         e.drawX = e.from[0] + (e.dest[0] - e.from[0]) * k; e.drawY = e.from[1] + (e.dest[1] - e.from[1]) * k; e.z = Math.round(40 * Math.sin(Math.PI * k));
         if (k >= 1) {
           const o = api.at(...e.dest); if (!o || o === e) [e.x, e.y] = e.dest;
@@ -1052,13 +1074,18 @@ const BEHAVIOUR = {
         if (!api.turnFree(e)) { if (v > 0) go(e, 'hide', 'hide'); return; }
         api.takeTurn(e);
         if (!e.waited) { e.waited = true; e.think = P.firstWait.value; return go(e, 'wait', 'idle'); }
+        if (isDazed(e)) { // 0x810A004 → state 8 (sub_810A0D4 / sub_810A254): up or down, the first free in RNG order; then 2 in 16 the swing, else 50 and decide again
+          const ny = (api.rng() < 0.5 ? [1, -1] : [-1, 1]).map(d => e.y + d).find(y => y >= 0 && y <= 2 && !api.at(e.x, y) && standable(s, e.x, y));
+          e.dazedRoll = true; if (ny !== undefined) { e.ny = ny; return go(e, 'step', null); }
+          e.dazedRoll = false; if (api.rng() * 16 < 2) return go(e, 'attack', 'attack'); e.think = 50; return go(e, 'wait', 'idle');
+        }
         if (e.y !== p.y) {
           const ny = e.y + Math.sign(p.y - e.y);
           if (!api.at(e.x, ny)) { e.ny = ny; return go(e, 'step', null); }
         }
         return go(e, 'attack', 'attack');
       case 'wait':
-        if (--e.think <= 0) go(e, 'idle', 'idle');
+        if (--e.think <= 0) { if (e.dazedRoll) { e.dazedRoll = false; if (api.rng() * 16 < 2) return go(e, 'attack', 'attack'); e.think = 50; return; } go(e, 'idle', 'idle'); }
         return;
       case 'step': { // 0xA: vanish 3, move, appear 3, then wait
         const [a, b] = P.moveTicks.value;
@@ -1140,6 +1167,7 @@ const BEHAVIOUR = {
   // ForGunner 0x8113078: crosshair search (even versions) or sweep (odd versions), then a burst.
   Gunner(e, api) {
     const P = AI.Gunner, s = api.s, p = s.player, v = e.variant, sweep = v % 2 === 1;
+    if (isDazed(e) && e.state === 'idle') return; // 0x8113124: no decisions while Blind / Confused
     const per = 40 / pv(P.crossSpeed, v);
     switch (e.state) {
       case 'idle':

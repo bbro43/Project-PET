@@ -1229,3 +1229,17 @@ test('each chip\'s own counter byte and hit modifier: Vulcan neither flinches no
   { const [s, e] = mk(); s.srcChip = 'Cannon'; e.counterT = 10; hitEnemyForTest(s, e, 10, { chip: true }); assert.equal(e.paralyzed, 150); } // 0x1E
   { const [s, e] = mk(); s.srcChip = '#HeatCross'; e.counterT = 10; hitEnemyForTest(s, e, 10, { chip: true }); assert.ok(!(e.paralyzed > 0)); } // a charge shot
 });
+
+test('Blind / Confused (flag 0xA000): BN6 Navis wait 0x3C longer; KillerEye, Gunner and DarkMech stop deciding', () => {
+  const s = start('HeatMan'); const e = s.enemies[0];
+  let a, b;
+  for (let i = 0; i < 3000 && a === undefined; i++) { step(s, {}); if (e.state === 'idle' && e.stateT === 0 && e.think > 0) a = e.think; }
+  const d = start('HeatMan'); const f = d.enemies[0];
+  for (let i = 0; i < 3000 && b === undefined; i++) { f.confused = 999; step(d, {}); if (f.state === 'idle' && f.stateT === 0 && f.think > 0) b = f.think; }
+  assert.ok(a !== undefined && b === a + 0x3C, `wait ${a} → ${b}`);
+  for (const fam of ['KillerEye', 'Gunner', 'DarkMech']) {
+    const v = createBattle({ seed: 3, enemies: __engine.formation(fam, 0, 1) }); confirmCustom(v); v.player.hp = v.player.maxHp = 5000;
+    for (let t = 0; t < 1200; t++) { for (const x of v.enemies) x.confused = 999; step(v, {}); }
+    assert.equal(v.player.hp, 5000, fam);
+  }
+});

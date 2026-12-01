@@ -56,6 +56,10 @@ const COUNTER = {
   JudgeMan: [['whip', 'windup', 0xC], ['press', 'summon', 0x12], ['book', 'summon', 0x12]],      // 0x80FFDAC, 0x80FFE72, 0x80FFF24
   ElementMan: [['fire', null, 0x12], ['aqua', 'push', 0x12], ['wood', null, 0x12], ['elec', null, 0x12]], // 0x8100968, 0x8100B72, 0x8100CFE, 0x8100DF8
 };
+// Blind or Confused (object flags 0xA000): the BN6 Navis' wait routines add to the wait (0x3C for most, 0x1E for SlashMan,
+// EraseMan and TenguMan), e.g. sub_80F2CC2 (HeatMan), sub_80F49A2 (SlashMan), sub_80FD27A (BlastMan).
+const dazed = e => e.blind > 0 || e.confused > 0;
+const dz = (e, n, add) => n + (dazed(e) ? add : 0);
 function counterAt(e, anim) { const r = COUNTER[e.family]?.find(([st, an]) => st === e.state && an === anim); if (r && !(anim === null && e.prevGo === e.state)) e.counterT = r[2]; }
 const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; if (e.kind === 'navi') counterAt(e, anim); };
 const go = (e, state, anim) => { e.state = state; e.stateT = 0; if (e.kind === 'navi') counterAt(e, null); if (anim) setAnim(e, anim); e.prevGo = state; };
@@ -97,7 +101,7 @@ function elecman(e, api) {
     case 'coilswap': {
       const [explode, place] = P.coilSwapTicks.value;
       if (e.stateT === explode) for (const c of api.coils(e)) api.removeEnemy(c, 'explode');
-      if (e.stateT === explode + place) { placeCoil(e); done(pv(P.attackWait, v)); }
+      if (e.stateT === explode + place) { placeCoil(e); done(dz(e, pv(P.attackWait, v), 0x3C)); }
       return;
     }
     // ---- 0xB: aura, then lightning along his row; coils in his row discharge down their column
@@ -110,15 +114,15 @@ function elecman(e, api) {
           s.hazards.push({ kind: 'colbolt', owner: c.id, x: c.x, start: s.tick, until: s.tick + P.coilDischarge.value, damage: pv(P.boltDamage, v) });
         }
       }
-      if (e.stateT >= P.boltCharge.value + P.boltActive.value) done(pv(P.attackWait, v));
+      if (e.stateT >= P.boltCharge.value + P.boltActive.value) done(dz(e, pv(P.attackWait, v), 0x3C));
       return;
     // ---- 0xC: panel storm — groups of panels light up, then are struck in order
     case 'storm': {
       const st = e.storm, period = pv(P.stormPeriod, v);
       if (st.picked < st.rounds && e.stateT >= st.picked * period) {
-        const n = P.stormGroup.value[st.rounds][Math.floor(api.rng() * 8)];
+        const n = st.dazed ? 1 : P.stormGroup.value[st.rounds][Math.floor(api.rng() * 8)]; // loc_80C7B04: one panel MegaMan isn't on
         const panels = [];
-        for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) panels.push([x, y]);
+        for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) if (!(st.dazed && p.x === x && p.y === y)) panels.push([x, y]);
         for (let i = panels.length - 1; i > 0; i--) { const j = Math.floor(api.rng() * (i + 1)); [panels[i], panels[j]] = [panels[j], panels[i]]; }
         st.groups.push(panels.slice(0, n)); st.picked++;
       }
@@ -131,7 +135,7 @@ function elecman(e, api) {
         st.struck = k + 1;
       }
       e.highlight = st.groups.slice(st.struck);
-      if (st.struck >= st.rounds) { e.highlight = null; e.storm = null; done(pv(P.attackWait, v)); }
+      if (st.struck >= st.rounds) { e.highlight = null; e.storm = null; done(dz(e, pv(P.attackWait, v), 0x3C)); }
       return;
     }
     // ---- 0xD: line up with MegaMan's row, aura, dash, strike, warp back
@@ -143,7 +147,7 @@ function elecman(e, api) {
       }
       if (!e.dashHome) e.dashHome = [e.x, e.y];
       const ny = e.y + Math.sign(p.y - e.y);
-      if (api.at(e.x, ny)) { e.dashHome = null; return done(pv(P.attackWait, v)); }
+      if (api.at(e.x, ny)) { e.dashHome = null; return done(dz(e, pv(P.attackWait, v), 0x3C)); }
       return glideTo(e, [e.x, ny], 'dashalign', axisTicks(e, [e.x, ny], P.alignSpeed.value[Math.min(3, v)]));
     }
     case 'dashaura':
@@ -176,7 +180,7 @@ function elecman(e, api) {
       }
       return;
     case 'return':
-      if (e.stateT >= 3) done(pv(P.dashWait, v));
+      if (e.stateT >= 3) done(dz(e, pv(P.dashWait, v), 0x3C));
   }
 
   function axisTicks(n, d, speed) { return Math.max(1, Math.floor((d[0] !== n.x ? 40 : 24) / speed)); } // sub_80F46A4: one panel's time along the axis that changes
@@ -185,16 +189,22 @@ function elecman(e, api) {
     go(n, 'glide', 'idle');
   }
   function startStorm(n) {
-    const rounds = n.hp <= n.maxHp / 2 ? P.stormRounds.value.halfHp : P.stormRounds.value.normal;
-    n.storm = { rounds, picked: 0, groups: [], struck: 0 };
+    const rounds = dazed(n) ? 1 : n.hp <= n.maxHp / 2 ? P.stormRounds.value.halfHp : P.stormRounds.value.normal; // sub_80F4108: Blind / Confused → 1
+    n.storm = { rounds, picked: 0, groups: [], struck: 0, dazed: dazed(n) };
     go(n, 'storm', 'charge');
   }
   function placeCoil(n) {
-    const cols = n.hp <= n.maxHp / 4 ? P.coilColumns.value.lowHp : P.coilColumns.value.normal;
-    const col = cols[Math.floor(api.rng() * 8)];
-    const rows = [0, 1, 2].filter(y => !api.at(col, y) && !(p.x === col && p.y === y));
-    if (!rows.length) return;
-    const y = rows.includes(p.y) ? p.y : pick(rows, api);
+    let col, y;
+    if (dazed(n)) { // sub_80C758E: Blind / Confused → any free standing panel of MegaMan's side (0x80C760C)
+      const opts = []; for (let x = 0; x <= 5; x++) for (let yy = 0; yy < 3; yy++) if (api.side(x, yy) === 'p' && standable(s, x, yy) && !api.at(x, yy) && !(p.x === x && p.y === yy)) opts.push([x, yy]);
+      if (!opts.length) return; [col, y] = pick(opts, api);
+    } else {
+      const cols = n.hp <= n.maxHp / 4 ? P.coilColumns.value.lowHp : P.coilColumns.value.normal;
+      col = cols[Math.floor(api.rng() * 8)];
+      const rows = [0, 1, 2].filter(y => !api.at(col, y) && !(p.x === col && p.y === y));
+      if (!rows.length) return;
+      y = rows.includes(p.y) ? p.y : pick(rows, api);
+    }
     const hp = pv(P.coilHp, v);
     api.addEnemy({ kind: 'coil', family: 'Coil', name: 'Coil', owner: n.id, sprite: 'eleccoil', palette: 0,
       x: col, y, drawX: col, drawY: y, hp, maxHp: hp, anim: 'appear', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0 });
@@ -222,7 +232,7 @@ function heatman(e, api) {
     case 'appear':
       if (e.stateT >= APP) {
         if (e.after) { const a = e.after; e.after = null; return go(e, a, 'aim'); }
-        done(pv(P.moveWait, v));
+        done(dz(e, pv(P.moveWait, v), 0x3C));
       }
       return;
     // ---- 0xA: aim, fire, three pillars in the column in front
@@ -302,7 +312,7 @@ function heatman(e, api) {
     const blocked = api.at(e.homeX, e.homeY) && api.at(e.homeX, e.homeY) !== e;
     const home = blocked || e.homeX < 3 ? (pick(freeEnemyPanels(e, api), api) || [e.homeX, e.homeY]) : [e.homeX, e.homeY];
     [e.x, e.y] = home; e.drawX = e.x; e.drawY = e.y; e.z = 0;
-    e.homeWait = kind === 'column' ? P.columnWait.value : pv(P.attackWait, v);
+    e.homeWait = dz(e, (kind === 'column' ? P.columnWait.value : pv(P.attackWait, v)), 0x3C);
     go(e, 'home', 'appear');
   }
 }
@@ -327,7 +337,7 @@ function slashman(e, api) {
         if (a === 'roll') return go(e, 'roll', 'crouch');
         if (a === 'kunai') return go(e, 'kunai', 'up');
         if (a === 'home') return done(e.homeWait);
-        done(m.moves >= 2 ? pv({ value: P.moveWait.value.chained }, v) : pv({ value: P.moveWait.value.first }, v));
+        done(dz(e, (m.moves >= 2 ? pv({ value: P.moveWait.value.chained }, v) : pv({ value: P.moveWait.value.first }, v)), 0x1E));
       }
       return;
     // ---- 0xA: down swipe (column in front), short gap, side swipe (two ahead)
@@ -340,7 +350,7 @@ function slashman(e, api) {
       };
       if (t === ready) swipe('down', 'down');
       if (t === ready + sw + gap) swipe('side', 'side');
-      if (t >= ready + 2 * sw + gap) goHome(pv(P.comboWait, v));
+      if (t >= ready + 2 * sw + gap) goHome(dz(e, pv(P.comboWait, v), 0x1E));
       return;
     }
     // ---- 0xB: crouch, spin, roll along the row
@@ -351,7 +361,7 @@ function slashman(e, api) {
       e.drawX = e.rollFrom - (e.stateT * pv(P.rollSpeed, v)) / 40;
       const px = Math.round(e.drawX);
       if (px >= 0 && px <= 5) { e.x = px; api.hitPlayerCells([[px, e.y]], pv(P.rollDamage, v), { sword: true }); } // body type 0x53 (0x80F50E2)
-      if (e.drawX < -1) { setAnim(e, 'recover'); goHome(pv(P.rollWait, v)); }
+      if (e.drawX < -1) { setAnim(e, 'recover'); goHome(dz(e, pv(P.rollWait, v), 0x1E)); }
       return;
     }
     // ---- 0xC: three rounds — warp, claws up, two kunai fly across their rows
@@ -365,7 +375,7 @@ function slashman(e, api) {
       }
       if (e.stateT >= raise + 12) {
         if (++e.kunaiRound < P.kunaiRounds.value) return warpTo(pick(freeEnemyPanels(e, api), api) || [e.x, e.y], 'kunai');
-        goHome(pv(P.kunaiWait, v));
+        goHome(dz(e, pv(P.kunaiWait, v), 0x1E));
       }
       return;
     }
@@ -417,7 +427,7 @@ function eraseman(e, api) {
       if (e.stateT >= W) {
         if (e.after) { const a = e.after; e.after = null; return go(e, a, a === 'strike' ? 'windup' : a === 'burstfire' ? 'fire' : 'idle'); }
         const half = P.moveWait.value[api.rng() < 0.5 ? 'slow' : 'fast'];
-        done(half[Math.min(v, half.length - 1)]);
+        done(dz(e, half[Math.min(v, half.length - 1)], 0x1E));
       }
       return;
     // ---- 0xA: scythe wind-up, then a swing over the two panels ahead
@@ -492,6 +502,7 @@ function eraseman(e, api) {
     warp([x, 1], 'markwait');
   }
   function strikePanel() { // two panels ahead of MegaMan if that is EraseMan's side, else his row nearest the front
+    if (dazed(e)) return pick(freeEnemyPanels(e, api), api) || [e.x, e.y]; // sub_80F6154: Blind / Confused → a random panel of his
     const want = [p.x + 2, p.y];
     if (want[0] >= 3 && want[0] <= 5 && (!api.at(...want) || api.at(...want) === e)) return want;
     return frontPanel(p.y);
@@ -577,7 +588,8 @@ function chargeman(e, api) {
   function big() { e.rushes = 0; bigWarp(); }
   function bigWarp() { // chooser sub_80F6FEC: game column 6 in MegaMan's row, else a free row beside it
     const free = y => y >= 0 && y <= 2 && standable(s, 5, y) && (!api.at(5, y) || api.at(5, y) === e);
-    const ys = free(row()) ? [row()] : [row() - 1, row() + 1].filter(free);
+    let ys = dazed(e) ? [] : free(row()) ? [row()] : [row() - 1, row() + 1].filter(free);
+    if (!ys.length) ys = [0, 1, 2].filter(free); // loc_80F7056: Blind / Confused, or no row near MegaMan's: any free panel of that column
     if (!ys.length) { clearCars(); return home(); }
     warp([5, ys[Math.floor(api.rng() * ys.length)]], () => {
       if (e.rushes === 0) { // state 8 → 0xC: cars (sub_80F73CA), forward to game column 5 at 2 px, then the whistle
@@ -633,7 +645,7 @@ function spoutman(e, api) {
       if (e.stateT === aim + hold) {
         s.hazards.push({ kind: 'lob', x0: e.x, y: p.y, tx: p.x, start: s.tick, land: s.tick + P.bombFlight.value, damage: pv(P.bombDamage, v), owner: e.id });
       }
-      if (e.stateT >= aim + hold + 8) wait(pv(P.attackWait, v));
+      if (e.stateT >= aim + hold + 8) wait(dz(e, pv(P.attackWait, v), 0x3C));
       return;
     }
     // ---- 0xB: hose along his row, repeated from panels in the same column
@@ -654,7 +666,7 @@ function spoutman(e, api) {
       if (e.stateT === aim + spray) setAnim(e, 'hold');
       if (e.stateT >= aim + spray + pv(P.hoseGap, v)) {
         if (--e.rounds > 0) return warp(hoseRepeat(), () => go(e, 'hose', 'windup'));
-        wait(pv(P.attackWait, v));
+        wait(dz(e, pv(P.attackWait, v), 0x3C));
       }
       return;
     }
@@ -677,7 +689,7 @@ function spoutman(e, api) {
         s.effects.push({ kind: 'sprinkle', x: e.x, y: e.y, dir, t: 0 });
         api.hitPlayerCells(d.map(([dx, dy]) => [e.x + dx, e.y + dy]), pv(P.sprinklerDamage, v));
       }
-      if (e.stateT >= e.turns * st) warp(e.homeSet, null, pv(P.attackWait, v));
+      if (e.stateT >= e.turns * st) warp(e.homeSet, null, dz(e, pv(P.attackWait, v), 0x3C));
       return;
     }
   }
@@ -734,7 +746,7 @@ function tomahawkman(e, api) {
       if (e.stateT >= VAN) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); }
       return;
     case 'appear':
-      if (e.stateT >= APP + 8) { const a = e.after; e.after = null; if (a) return a(); wait(pv(P.moveWait, v)); }
+      if (e.stateT >= APP + 8) { const a = e.after; e.after = null; if (a) return a(); wait(dz(e, pv(P.moveWait, v), 0x3C)); }
       return;
     // ---- 0xA: mark MegaMan's column, then throw the axe onto it
     case 'throw':
@@ -829,7 +841,7 @@ function tenguman(e, api) {
           { const k = Math.min(3, v); s.hazards.push({ kind: 'tornado', fx: gx - 1, fy: gy - 1, dx, dy, start: s.tick, lit: P.tornadoLit.value[k], move: P.tornadoLife.value, speed: P.tornadoSpeed.value[k], damage: pv(P.tornadoDamage, v), owner: e.id }); }
         }
       }
-      if (e.stateT >= wind + 12) wait(pv(P.moveWait.value.normal, v));
+      if (e.stateT >= wind + 12) wait(dz(e, pv(P.moveWait.value.normal, v), 0x1E));
       return;
     }
     // ---- 0xC: arms up, vanish, path lights up, then he flies across it
@@ -865,7 +877,7 @@ function tenguman(e, api) {
       if (k >= cols) {
         e.airborne = false;
         const home = free(e.homeX, e.homeY) ? [e.homeX, e.homeY] : (pick(freeEnemyPanels(e, api), api) || [5, 1]);
-        [e.x, e.y] = home; e.drawX = e.x; e.drawY = e.y; e.moveWait = pv(P.moveWait.value.normal, v); go(e, 'appear', 'appear');
+        [e.x, e.y] = home; e.drawX = e.x; e.drawY = e.y; e.moveWait = dz(e, pv(P.moveWait.value.normal, v), 0x1E); go(e, 'appear', 'appear');
       }
       return;
     }
@@ -875,8 +887,8 @@ function tenguman(e, api) {
     if (m.c4 < (low ? P.moveCount.value.lowHp : P.moveCount.value.normal)) {
       if (rnd16(api) < 14) m.c4++;
       // 0x80F90BA: a chained move follows with a 1-frame pause
-      if (m.c7 >= 1) { m.c7 = 0; e.moveWait = P.moveWait.value.chained; }
-      else { if (rnd16(api) <= 8) m.c7++; e.moveWait = pv(P.moveWait.value.normal, v); }
+      if (m.c7 >= 1) { m.c7 = 0; e.moveWait = dz(e, P.moveWait.value.chained, 0x1E); }
+      else { if (rnd16(api) <= 8) m.c7++; e.moveWait = dz(e, pv(P.moveWait.value.normal, v), 0x1E); }
       return warp(pick(freeEnemyPanels(e, api), api) || [e.x, e.y], null);
     }
     m.c4 = 0;
@@ -916,7 +928,7 @@ function groundman(e, api) {
       if (e.stateT >= VAN) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); }
       return;
     case 'appear':
-      if (e.stateT >= APP) { const a = e.after; e.after = null; if (a) return a(); wait(pv(P.moveWait, v)); }
+      if (e.stateT >= APP) { const a = e.after; e.after = null; if (a) return a(); wait(dz(e, pv(P.moveWait, v), 0x3C)); }
       return;
     // ---- 0xA: burrow, MegaMan's panel lights up, drills burst out of it
     case 'burrow':
@@ -932,7 +944,7 @@ function groundman(e, api) {
     case 'popped':
       if (e.stateT <= 14) api.hitPlayerCells([[e.x, e.y]], pv(P.popDamage, v));
       if (e.stateT === P.popHold.value) setAnim(e, 'drills');
-      if (e.stateT >= P.popHold.value + 20) return goHome(pv(P.popWait, v));
+      if (e.stateT >= P.popHold.value + 20) return goHome(dz(e, pv(P.popWait, v), 0x3C));
       return;
     // ---- 0xB: GroundMan and two drill clones line up, then fly down their rows
     case 'missiles':
@@ -949,7 +961,7 @@ function groundman(e, api) {
       const dmg = e.state === 'fly' ? pv(P.missileDamage, v) : pv(P.tankDamage, v);
       if (e.x >= 0) api.hitPlayerCells([[e.x, e.y]], dmg);
       if (e.fx <= -1.5) {
-        if (e.state === 'fly') { clearClones(); return goHome(pv(P.missileWait, v)); }
+        if (e.state === 'fly') { clearClones(); return goHome(dz(e, pv(P.missileWait, v), 0x3C)); }
         e.rounds = pv(P.rockRounds, v); e.hidden = true; return go(e, 'rocks', null);
       }
       return;
@@ -971,7 +983,7 @@ function groundman(e, api) {
         for (const [x, y] of cells) s.hazards.push({ kind: 'rock', x, y, start: s.tick, lit: s.tick + pv(P.rockLit, v), land: s.tick + pv(P.rockLit, v) + P.rockFall.value, damage: pv(P.rockDamage, v), owner: e.id });
         if (--e.rounds <= 0) e.rocksDone = s.tick + pv(P.rockLit, v) + P.rockFall.value;
       }
-      if (e.rocksDone && s.tick >= e.rocksDone) { e.rocksDone = null; e.hidden = false; return goHome(pv(P.tankWait, v)); }
+      if (e.rocksDone && s.tick >= e.rocksDone) { e.rocksDone = null; e.hidden = false; return goHome(dz(e, pv(P.tankWait, v), 0x3C)); }
       return;
   }
 
@@ -1020,7 +1032,7 @@ function dustman(e, api) {
       if (e.stateT >= VAN) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); }
       return;
     case 'appear':
-      if (e.stateT >= APP) { const a = e.after; e.after = null; if (a) return a(); wait(pv(P.moveWait, v)); }
+      if (e.stateT >= APP) { const a = e.after; e.after = null; if (a) return a(); wait(dz(e, pv(P.moveWait, v), 0x3C)); }
       return;
     // ---- 0xA: open up and suck MegaMan toward the front of his row, then punch the panel in front
     case 'vacuum': {
@@ -1041,7 +1053,7 @@ function dustman(e, api) {
         api.hitPlayerCells([[e.x - 1, e.y]], pv(P.vacuumDamage, v));
         s.effects.push({ kind: 'spark', x: e.x - 1, y: e.y, t: 0 }, { kind: 'shake', t: 0 });
       }
-      if (e.stateT >= open + pull + 22) wait(pv(P.vacuumWait, v));
+      if (e.stateT >= open + pull + 22) wait(dz(e, pv(P.vacuumWait, v), 0x3C));
       return;
     }
     // ---- 0xB: transform, light MegaMan's panel, throw a junk cube onto it
@@ -1053,7 +1065,7 @@ function dustman(e, api) {
         e.junkT = Math.max(1, Math.ceil(Math.abs(e.x * PX - 18 - e.junkAt[0] * PX) / P.junkFlight.value[Math.min(3, v)])) + 5; // flight, then 5 frames to the hit
         s.hazards.push({ kind: 'junk', x0: e.x, y0: e.y, x: e.junkAt[0], y: e.junkAt[1], start: s.tick, land: s.tick + e.junkT, crack: true, damage: pv(P.junkDamage, v), owner: e.id });
       }
-      if (e.stateT >= wind + mark + (e.junkT || 0) + 10) wait(pv(P.junkWait, v));
+      if (e.stateT >= wind + mark + (e.junkT || 0) + 10) wait(dz(e, pv(P.junkWait, v), 0x3C));
       return;
     }
     // ---- 0xC: scrap shots down his row
@@ -1063,7 +1075,7 @@ function dustman(e, api) {
       if (e.stateT >= lead && (e.stateT - lead) % gap === 0 && (e.stateT - lead) / gap < n) {
         s.hazards.push({ kind: 'scrap', fx: e.x - 0.5, y: e.y, speed: P.shotSpeed.value[Math.min(3, v)] / PX, start: s.tick, damage: pv(P.shotDamage, v), owner: e.id });
       }
-      if (e.stateT >= lead + gap * n + 10) wait(pv(P.shotWait, v));
+      if (e.stateT >= lead + gap * n + 10) wait(dz(e, pv(P.shotWait, v), 0x3C));
       return;
     }
   }
@@ -1105,7 +1117,7 @@ function blastman(e, api) {
       if (e.stateT >= VAN) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); }
       return;
     case 'appear':
-      if (e.stateT >= APP + 8) { const a = e.after; e.after = null; if (a) return a(); wait(pv(P.moveWait, v)); }
+      if (e.stateT >= APP + 8) { const a = e.after; e.after = null; if (a) return a(); wait(dz(e, pv(P.moveWait, v), 0x3C)); }
       return;
     // ---- 0xA: fire punch, a blast on the panel in front
     case 'punch':
@@ -1113,7 +1125,7 @@ function blastman(e, api) {
       if (e.stateT === P.punchWindup.value + P.punchHit.value) {
         s.hazards.push({ kind: 'blast', x: e.x - 1, y: e.y, start: s.tick, step: P.blastStep.value[Math.min(3, v)], damage: pv(P.punchDamage, v), owner: e.id }); // t3 0x1F (sub_80FD6A6)
       }
-      if (e.stateT >= P.punchWindup.value + P.punchHit.value + 24) wait(pv(P.punchWait, v));
+      if (e.stateT >= P.punchWindup.value + P.punchHit.value + 24) wait(dz(e, pv(P.punchWait, v), 0x3C));
       return;
     // ---- 0xB: light the panels ahead, burn up, kick a fireball across them
     case 'fireball': {
@@ -1123,7 +1135,7 @@ function blastman(e, api) {
         e.highlight = null; setAnim(e, 'kick');
         for (let k = 1; k <= range && e.x - k >= 0; k++) s.hazards.push({ kind: 'blast', x: e.x - k, y: e.y, start: s.tick, until: s.tick + P.fireLife.value, damage: pv(P.fireballDamage, v), owner: e.id }); // t3 0x20: every panel at once (sub_80C82D0)
       }
-      if (e.stateT >= mark + P.fireLife.value) wait(pv(P.fireballWait, v));
+      if (e.stateT >= mark + P.fireLife.value) wait(dz(e, pv(P.fireballWait, v), 0x3C));
       return;
     }
     // ---- 0xC: two-second charge, then fire sweeps the whole field from one edge
@@ -1139,7 +1151,7 @@ function blastman(e, api) {
         if (k === 2) for (let x = 0; x < 6; x++) add(x, 3, 0, -1, 'fireup');
         if (k === 3) for (let x = 0; x < 6; x++) add(x, -1, 0, 1, 'fireup');
       }
-      if (e.stateT >= charge + 9 + Math.ceil(8 * 40 / pv(P.stormSpeed, v))) wait(pv(P.stormWait, v));
+      if (e.stateT >= charge + 9 + Math.ceil(8 * 40 / pv(P.stormSpeed, v))) wait(dz(e, pv(P.stormWait, v), 0x3C));
       return;
     }
   }
@@ -1194,7 +1206,7 @@ function diveman(e, api) {
         setAnim(e, 'launch');
         s.hazards.push({ kind: 'torpedo', x0: e.x, y0: e.y, x: p.x, y: p.y, start: s.tick, land: s.tick + P.torpedoFlight.value, damage: pv(P.torpedoDamage, v), owner: e.id });
       }
-      if (t >= each * n) wait(pv(P.torpedoWait, v));
+      if (t >= each * n) wait(dz(e, pv(P.torpedoWait, v), 0x3C));
       return;
     }
     // ---- 0xB: leap with the rows lit, slam, a wave rolls down every row
@@ -1214,7 +1226,7 @@ function diveman(e, api) {
           for (const [k, c] of [[0x19, next[0]], [0x20, next[1]]]) if (c) s.hazards.push({ kind: 'bxlater', at: s.tick + k, fx: { key: 'diveman', seq: 'splash', x: c[0], y, life: 16, flip: true } }); // effect 0x2B at Timer 7 and 0
         }
       }
-      if (e.stateT >= P.waveHit.value + 0x20 + 6) wait(P.waveWait.value);
+      if (e.stateT >= P.waveHit.value + 0x20 + 6) wait(dz(e, P.waveWait.value, 0x3C));
       return;
   }
 
@@ -1258,7 +1270,7 @@ function circusman(e, api) {
     case 'clap': {
       const mark = pv(P.clapMark, v), cyc = mark + P.clapHit.value + 6;
       const t = e.stateT % cyc, n = Math.floor(e.stateT / cyc);
-      if (n >= pv(P.clapCount, v)) { setAnim(e, 'bow'); return wait(P.attackWait.value + 23); }
+      if (n >= pv(P.clapCount, v)) { setAnim(e, 'bow'); return wait(dz(e, P.attackWait.value, 0x3C) + 23); }
       if (t === 1) { setAnim(e, 'raise'); e.clapCells = [0, 1, 2].map(y => [p.x, y]); e.highlight = [e.clapCells]; }
       if (t === mark) {
         e.highlight = null; setAnim(e, 'clap');
@@ -1272,7 +1284,7 @@ function circusman(e, api) {
       if (e.stateT === lead) { setAnim(e, 'present'); e.hoop = { kind: 'hoop', x: 3, y: p.y, start: s.tick, until: s.tick + lead + gap * n + 40, owner: e.id }; s.hazards.push(e.hoop); }
       const t = e.stateT - lead;
       if (t >= 0 && t % gap === 0 && t / gap < n) s.hazards.push({ kind: 'lion', x0: 3, y: e.hoop.y, start: s.tick, step: 40 / P.lionSpeed.value[Math.min(3, v)], damage: pv(P.lionDamage, v), owner: e.id });
-      if (t >= gap * n + 30) { s.hazards = s.hazards.filter(h => h !== e.hoop); wait(P.attackWait.value); }
+      if (t >= gap * n + 30) { s.hazards = s.hazards.filter(h => h !== e.hoop); wait(dz(e, P.attackWait.value, 0x3C)); }
       return;
     }
     // ---- 0xC: lights MegaMan's panel, leaps and drops the tent on it
@@ -1323,7 +1335,7 @@ function circusman(e, api) {
   }
   function tentDone() {
     const home = (!api.at(e.homeX, e.homeY) || api.at(e.homeX, e.homeY) === e) ? [e.homeX, e.homeY] : (pick(freeEnemyPanels(e, api), api) || [5, 1]);
-    const t = pv(P.tentWait.value.base, v) + (m.alt ? P.tentWait.value.alternate : 0);
+    const t = dz(e, pv(P.tentWait.value.base, v) + (m.alt ? P.tentWait.value.alternate : 0), 0x3C);
     hop(() => wait(t), home);
   }
   function hop(after, dest) {
@@ -1348,7 +1360,7 @@ function judgeman(e, api) {
       if (e.stateT >= VAN) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); }
       return;
     case 'appear':
-      if (e.stateT >= APP + 8) { const a = e.after; e.after = null; if (a) return a(); wait(pv(P.moveWait, v)); }
+      if (e.stateT >= APP + 8) { const a = e.after; e.after = null; if (a) return a(); wait(dz(e, pv(P.moveWait, v), 0x3C)); }
       return;
     // ---- 0xA: row ahead lit, wind up, the whip cracks over 3 panels
     case 'whip': {
@@ -1360,7 +1372,7 @@ function judgeman(e, api) {
         setAnim(e, 'whip'); api.hitPlayerCells(cells, pv(P.whipDamage, v));
         s.effects.push({ kind: 'lash', x: e.x, y: e.y, t: 0 });
       }
-      if (e.stateT >= hit + 40) wait(pv(P.moveWait, v));
+      if (e.stateT >= hit + 40) wait(dz(e, pv(P.moveWait, v), 0x3C));
       return;
     }
     // ---- 0xB (sub_80FFE72 / sub_80FFEC0): the top and bottom panels of his front column blink, then two books walk out
@@ -1378,7 +1390,7 @@ function judgeman(e, api) {
           s.hazards.push({ kind: 'pressbook', x, y, fx: x, fy: y, vx: 0, vy: 0, start: s.tick, go: s.tick + 31, speed: pv(P.bookSpeed, v), hp: pv(P.bookHp, v), damage: pv(P.pressDamage, v), owner: e.id });
         if (bookUp()) e.book.anim = 'idle';
       }
-      if (e.stateT >= t0 + mark + 1 + 30) wait(pv(P.pressWait, v));
+      if (e.stateT >= t0 + mark + 1 + 30) wait(dz(e, pv(P.pressWait, v), 0x3C));
       return;
     }
     // ---- 0xC: raise his arms and summon the law book in front of himself, in MegaMan's row
@@ -1391,7 +1403,7 @@ function judgeman(e, api) {
             x, y, drawX: x, drawY: y, hp, maxHp: hp, anim: 'appear', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0 });
         }
       }
-      if (e.stateT >= pv(P.bookMark, v) + 30) wait(pv(P.moveWait, v));
+      if (e.stateT >= pv(P.bookMark, v) + 30) wait(dz(e, pv(P.moveWait, v), 0x3C));
       return;
   }
 
@@ -1439,7 +1451,7 @@ function elementman(e, api) {
       if (e.stateT >= VAN) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); }
       return;
     case 'appear':
-      if (e.stateT >= APP + 8) { const a = e.after; e.after = null; if (a) return a(); wait(pv(P.moveWait, v)); }
+      if (e.stateT >= APP + 8) { const a = e.after; e.after = null; if (a) return a(); wait(dz(e, pv(P.moveWait, v), 0x3C)); }
       return;
     case 'change': { // 0xA: charge, element ring, white flash, then the next element in the cycle and its palette
       const [a, b, c, d] = P.changeTicks.value;
@@ -1452,7 +1464,7 @@ function elementman(e, api) {
         e.palette = P.elementPalette.value[e.element];
         setAnim(e, 'idle');
       }
-      if (e.stateT >= a + b + c + d) wait(pv(P.moveWait, v));
+      if (e.stateT >= a + b + c + d) wait(dz(e, pv(P.moveWait, v), 0x3C));
       return;
     }
     case 'tower': // 0xF: a tornado from his back column sweeps out and back (type3 0x90)
@@ -1467,7 +1479,7 @@ function elementman(e, api) {
     case 'fire': { // 0xB: meteors onto MegaMan's panel, one after another
       const n = e.hp < e.maxHp / 2 ? pv(P.fireCount.value.lowHp, v) : pv(P.fireCount.value.normal, v), gap = P.fireMark.value;
       if (e.stateT % gap === 1 && Math.floor(e.stateT / gap) < n) strike(p.x, p.y, gap, pv(P.fireDamage, v), 'fire');
-      if (e.stateT >= n * gap + 12) wait(pv(P.fireWait, v));
+      if (e.stateT >= n * gap + 12) wait(dz(e, pv(P.fireWait, v), 0x3C));
       return;
     }
     case 'aqua': { // 0xC (sub_8100A2C): beside MegaMan, the column ahead blinks, three ice bursts, then back home
@@ -1476,18 +1488,18 @@ function elementman(e, api) {
       if (e.stateT > cast && e.stateT <= cast + mark) e.highlight = (e.stateT - cast) & 4 ? null : [cells]; // list 4, lit 4 frames of every 8
       if (e.stateT === cast + mark + 1) { e.highlight = null; setAnim(e, 'push'); for (const [x, y] of cells) strike(x, y, 1, pv(P.aquaDamage, v), 'aqua'); }
       if (e.stateT === cast + mark + 1 + 30) setAnim(e, 'idle');
-      if (e.stateT >= cast + mark + 1 + 30 + pv(P.elementWait, v)) { const h = e.home; e.home = null; return warp(h, () => wait(1)); }
+      if (e.stateT >= cast + mark + 1 + 30 + dz(e, pv(P.elementWait, v), 0x3C)) { const h = e.home; e.home = null; return warp(h, () => wait(1)); }
       return;
     }
     case 'wood': { // 0xD: five wood towers on MegaMan's panel, leaving grass
       const lead = P.woodLead.value, gap = pv(P.woodGap, v), t = e.stateT - lead;
       if (t >= 0 && t % gap === 0 && t / gap < P.woodCount.value) strike(p.x, p.y, 8, pv(P.woodDamage, v), 'wood');
-      if (t >= gap * P.woodCount.value + 10) wait(pv(P.elementWait, v));
+      if (t >= gap * P.woodCount.value + 10) wait(dz(e, pv(P.elementWait, v), 0x3C));
       return;
     }
     case 'elec': // 0xE: lightning runs down his row
       if (e.stateT === P.elecLead.value) for (let x = e.x - 1; x >= 0; x--) strike(x, e.y, 2, pv(P.elecDamage, v), 'elec');
-      if (e.stateT >= P.elecLead.value + 24) wait(pv(P.elementWait, v));
+      if (e.stateT >= P.elecLead.value + 24) wait(dz(e, pv(P.elementWait, v), 0x3C));
       return;
   }
 
@@ -2163,6 +2175,7 @@ function startObjects(e, api) {
   if (e.family === 'EraseMan') { // type4 0x88: a dark ghost in each row of his area, which then dashes down its row
     const P = NAVI_AI.EraseMan;
     e.obj ??= { t: 40 };
+    if (dazed(e)) return; // sub_80E99DC: its clock stops while EraseMan is Blind or Confused
     if (--e.obj.t > 0) return;
     e.obj.t = pv(P.portalInterval, v);
     const order = [0, 1, 2].sort(() => api.rng() - 0.5);

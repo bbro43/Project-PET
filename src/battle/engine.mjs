@@ -1050,7 +1050,7 @@ function useChipBody(s, chip) {
   else if (def.kind === 'thunder') s.hazards.push({ kind: 'thunder', owner: 'player', fx: p.x + 1, fy: p.y, dx: 0, dy: 0, legs: data.params?.[1] || def.legs, leg: def.leg, t: 0, start: s.tick, damage, element });
   else if (def.kind === 'burner') { let el = element, pal = 0; // BN5 ElemRage: 0x80EFDE4 by the panel under MegaMan
     if (def.elemRage) [el, pal] = ({ lava: ['fire', 0], sea: ['aqua', 1], ice: ['aqua', 1], grass: ['wood', 2], magnet: ['elec', 3] })[panelType(s, p.x, p.y)] || ['none', 4];
-    s.hazards.push({ kind: 'flame', owner: 'player', x: p.x + 1, y: p.y, born: s.tick, life: def.life, spread: def.spread, wide: def.wide, crack: def.crack, damage, element: el, pal, hit: [] }); }
+    s.hazards.push({ kind: 'flame', owner: 'player', x: p.x + 1, y: p.y, born: s.tick, life: def.life, spread: def.spread, wide: def.wide, crack: def.crack, damage, element: el, pal, overHoles: !!def.elemRage, hit: [] }); }
   else if (def.kind === 'crakout') s.hazards.push({ kind: 'crakout', owner: 'player', at: s.tick + def.at, cells: def.cells.map(([dx, dy]) => [p.x + dx, p.y + dy]) });
   else if (def.kind === 'busterup') { // sub_8010820: Navi stat 1 (Attack) + params[0], 9 at most; effect 0x31 at the arm, sound 0x119
     const atk = s.navi.attack + s.busterUp, up = Math.min(9, atk + (def.amount ?? 1));
@@ -3016,7 +3016,7 @@ function stepHazards(s) {
       return false;
     }
     if (h.kind === 'flame') { // a burner flame (t3 0x4): hits whoever stands in it once, spreads ahead after 4 frames
-      if (h.x < 0 || h.x > 5 || h.y < 0 || h.y > 2 || !standable(s, h.x, h.y)) return false;
+      if (h.x < 0 || h.x > 5 || h.y < 0 || h.y > 2 || (!h.overHoles && !standable(s, h.x, h.y))) return false; // BN5 ElemRage (t3 0x98) only checks the field's bounds (object_isCurrentPanelValid)
       const e = at(s, h.x, h.y);
       if (e && !h.hit.includes(e.id)) { h.hit.push(e.id); hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }
       const age = s.tick - h.born;
