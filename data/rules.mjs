@@ -2122,6 +2122,20 @@ export const AI = {
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   // ---- BN5 virus families (src/battle/viruses5.mjs) ----
+  Cactikil: { // AI 25, attack list 0x810C9E8 (sprite 4/25: 0 idle, 1 crouching, 2 jumping, 3 dropping, 4 spinning; wood)
+    decision: v('state 0 (0x810CAE0): its start count, then state 4 (0x810CAF4): a wait by version and RNG & 1 (table 0x810CB1C), state 8 (0x810CB28): attack 7 with its speed and gravity (halved while Blind / Confused)', 'rom-verified', 'decision 0x810CABC'),
+    wait: v([130, 180, 110, 160, 90, 140, 70, 120, 50, 110, 30, 100], 'rom-verified', 'table 0x810CB1C (two a version)'),
+    speed: v([2, 2.3, 2.6, 2.9, 3.2, 3.5], 'rom-verified', 'table 0x810CB6C (0x20000 … 0x38000 px a frame)'),
+    gravity: v([-0.375, -0.5, -0.625, -0.75, -0.875, -1], 'rom-verified', 'table 0x810CB88 (0xFFFFA000 … 0xFFFF0000)'),
+    hop: v('attack 7 0x810C784: animation 1, counter window 20, 20 frames; sound 0xF5, animation 2; a 6-frame lead-in (at 4: 32 px on, 12 px up, animation 4); then hops of 40 / speed − 1 frames (math_getThrowSpeeds for the arc), sound 0xF6 at each landing; a landing panel must be standable and free of objects (0x10 / 0x3800000), else effect 0x14, home, collision off, 160 px up, 20 frames, then a fall (0x12000 more each frame) to 16 px, collision on, 20 frames', 'rom-verified', 'its body hits with its damage once a panel; the lead-in is drawn as one panel in 6 frames'),
+  },
+  Eleogre: { // AI 24, attack list 0x810C4B0 (sprite 4/24: 0 idle, 1 charging, 2 striking; elec)
+    decision: v('state 0 (0x810C500): 90 frames. State 4 (0x810C512): 3 steps taken → state 8; else a step (0x810C616: flag 0x4000 → none; RNG % 3 = 0 → along the row, forward and turning at the ends; else / blocked → a free panel above or below, region 5 via 0x8012C26) and state 0xC (0x810C5EC: 60 frames every third, unless the steps are done; else 1). State 8 (0x810C580): no other Eleogre attacking (0x8104A34 ids 0x8B–0x90; Blind / Confused: also RNG & 1) → attack 8', 'rom-verified', 'decision 0x810C4D8'),
+    slide: v([30, 25, 20, 16, 13, 10], 'rom-verified', 'table 0x810C57A: frames a step takes'),
+    damage: v([30, 60, 100, 140, 190, 230], 'rom-verified', 'table 0x810C5E0'),
+    charge: v([40, 36, 34, 32, 30, 28], 'rom-verified', 'table 0x810C5E6'),
+    bolt: v('attack 8 0x810C1C8: MegaMan\'s column; animation 1 for the charge, marking the column\'s 3 panels every other 4 frames (counter window 20 at 15 left); then the column\'s rows 1, 3, 2 in the field (0x810C2D2): sound 0xBA, animation 2, t3 0x6F (0x80D3BD4, sprite 0x10/0x3E) type 0 on the top and bottom rows, type 1 on the middle (only when the top and bottom were there), 100 frames each (0x64), off for 30 frames after each hit; none → 60 frames; 30 + 70 frames, animation 0, 90 frames', 'rom-verified', 'every row of the column is taken as in the field'),
+  },
   Flashy: { // AI 23, attack list 0x810BF64 (sprite 4/23: 0 idle, 1 flashing; elec)
     decision: v('state 0 (0x810BFAC): 70 frames, 9 moves. State 4 (0x810C018): a move left → the generic move (effects 0x14 / 0x15, 3 frames each) to a random panel of its area (0x8012A29), then the next wait of its list (doubled while Blind / Confused; flag 0x4000: 60 frames); none left and no other Flashy attacking (0x8104A34 ids 0x85–0x8A) → attack 9 and state 0', 'rom-verified', 'decision 0x810BF8C'),
     waits: v([[50, 30, 20, 15, 8, 4, 2, 2, 2], [40, 25, 12, 8, 4, 2, 2, 2, 2], [30, 15, 8, 4, 2, 2, 2, 2, 2]], 'rom-verified', 'lists 0x810BFFA / 0x810C003 / 0x810C00C by version pair (0x810BFDC)'),

@@ -6,7 +6,7 @@ import BN5V from '../../data/bn5-viruses.mjs';
 import { AI, GRAB } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
 
-export const BN5_VIRUS_FAMILIES = ['Powie', 'Bugtank', 'Handi', 'Dominerd', 'MetFire', 'Shakey', 'NinJoy', 'Lark', 'BomBoy', 'Zomon', 'CanGard', 'Drixol', 'Batty', 'Skarab', 'Draggin', 'Whirly', 'Marina', 'Flashy'];
+export const BN5_VIRUS_FAMILIES = ['Powie', 'Bugtank', 'Handi', 'Dominerd', 'MetFire', 'Shakey', 'NinJoy', 'Lark', 'BomBoy', 'Zomon', 'CanGard', 'Drixol', 'Batty', 'Skarab', 'Draggin', 'Whirly', 'Marina', 'Flashy', 'Eleogre', 'Cactikil'];
 export const BN5_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN5V.families).map(f => [f, 'bn5' + f.toLowerCase()]));
 const PAL_STEP = { Powie: 3, Bugtank: 1, Handi: 1, Dominerd: 1, MetFire: 2, Shakey: 3, NinJoy: 1, Lark: 1, BomBoy: 1, Zomon: 1, CanGard: 1, Drixol: 1, Batty: 1, Skarab: 1, Draggin: 3, Whirly: 1, Marina: 1, Flashy: 2, Eleogre: 1, Cactikil: 1, WuNote: 1, Appley: 1, BigBrute: 1, TinHawk: 1, Bladia: 1 }; // enemy_getStruct1 byte 2
 export const bn5Palette = (family, v) => v * (PAL_STEP[family] ?? 1);
@@ -22,6 +22,79 @@ const pick = (api, l) => l.length ? l[Math.floor(api.rng() * l.length)] : null;
 const OFF = { 0: [], 5: [[0, -1], [0, 1]], 30: [[1, 0], [-1, 0]], 10: [[0, -1], [0, 1], [1, 0], [-1, 0]] }; // hit regions (data/rules.mjs REGIONS)
 
 export const BN5_VIRUS_BEHAVIOUR = {
+  // Cactikil (AI 25, attack list 0x810C9E8): waits, then crouches and bounces down its row a panel a hop, hitting what it lands
+  // on, until the next panel is off the field or blocked; then it drops back onto its home panel from above.
+  Cactikil(e, api) {
+    const P = AI.Cactikil, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.think = 1; } // state 0: its start count (AIData +0x88), then state 4
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; if (e.waited) { e.waited = false; return go(e, 'hop', null); }
+        e.waited = true; e.think = P.wait.value[v * 2 + Math.floor(api.rng() * 2)]; return; // state 4 0x810CAF4 → state 8
+      case 'hop': return hop();
+    }
+    function hop() { // attack 7 0x810C784
+      const t = e.stateT - 1, H = e.H;
+      if (t === 0) { setAnim(e, 'crouch'); e.counterT = 20; const k = dazed(e) ? 2 : 1;
+        e.H = { sp: pv(P.speed, v) / k, g: pv(P.gravity, v) / k, home: [e.x, e.y], phase: 'crouch', hit: new Set() }; return; }
+      if (H.phase === 'crouch') { if (t < 20) return; // 20 frames, then sound 0xF5, animation 2; a 6-frame lead-in a panel ahead
+        setAnim(e, 'jump'); H.phase = 'lead'; H.k = 0; H.fx = e.x; H.per = Math.max(1, Math.floor(40 / H.sp) - 1);
+        H.vz0 = -H.g * H.per / 2; return; } // math_getThrowSpeeds: up and down again in one panel's time
+      if (H.phase === 'lead') { H.k++; if (H.k === 2) { setAnim(e, 'spin'); e.z = 12; } H.fx -= 1 / 6; e.drawX = H.fx;
+        if (H.k >= 6) { H.phase = 'bounce'; H.k = 0; H.vz = H.vz0; land(); } return; }
+      if (H.phase === 'bounce') { H.k++; H.fx -= H.sp / 40; e.drawX = H.fx; e.z = Math.max(0, (e.z || 0) + H.vz); H.vz += H.g; // sound 0xF6 each landing
+        if (H.k >= H.per) { H.k = 0; H.vz = H.vz0; e.z = 0; land(); } else body(); return; }
+      if (H.phase === 'home') { H.k++; if (H.k === 1) { fx(api, e, 'boom', Math.round(H.fx), e.y); [e.x, e.y] = H.home; e.drawX = e.x; e.drawY = e.y; e.z = 160; e.airborne = true; setAnim(e, 'drop'); H.vz = 0; }
+        if (H.k > 20) { e.z -= H.vz; H.vz += 0.28; if (e.z < 16) { e.z = 0; e.airborne = false; setAnim(e, 'idle'); H.phase = 'rest'; H.k = 0; } } return; } // 0x810C96A
+      if (H.phase === 'rest') { if (++H.k >= 20) { e.H = null; go(e, 'idle', null); e.think = 1; } }
+    }
+    function land() { const x = Math.round(e.H.fx); // 0x810C8E8: the panel standable and free of objects (0x10 / 0x3800000) → on; else home
+      if (x < 0 || x > 5 || !standable(s, x, e.y) || (api.at(x, e.y) && api.at(x, e.y) !== e)) { e.H.phase = 'home'; e.H.k = 0; return; }
+      e.x = x; body(); }
+    function body() { const x = Math.round(e.H.fx); if (p.x === x && p.y === e.y && (e.z || 0) < 24 && !e.H.hit.has(x)) { e.H.hit.add(x); api.hitPlayerAt(x, e.y, e.damage, { element: 'wood' }); } }
+  },
+  // Eleogre (AI 24, attack list 0x810C4B0): steps about its area 3 times (sideways 1 in 3, else up or down; a 60-frame rest every
+  // third step), then (one Eleogre at a time) charges, marking MegaMan's column, and brings lightning down the whole column for
+  // 100 frames.
+  Eleogre(e, api) {
+    const P = AI.Eleogre, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.steps = 0; e.k8 = 0; e.think = 90; } // state 0 0x810C500
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT, n = e.moveN, f = Math.min(1, t / n); e.drawX = e.from[0] + (e.dest[0] - e.from[0]) * f; e.drawY = e.from[1] + (e.dest[1] - e.from[1]) * f;
+        if (t === Math.ceil(n / 2)) [e.x, e.y] = e.dest;
+        if (t >= n) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; rest(); } return; }
+      case 'bolt': return bolt();
+    }
+    function free(x, y) { return x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y); }
+    function rest() { e.k8 = (e.k8 + 1) % 3; go(e, 'idle', null); e.think = e.k8 === 0 && e.steps !== 3 ? 60 : 1; } // state 0xC 0x810C5EC
+    function decide() {
+      if (e.steps >= 3) { // state 8 0x810C580: no other Eleogre attacking; Blind / Confused: only RNG & 1
+        if (s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Eleogre' && o.attacking) || (dazed(e) && api.rng() < 0.5)) { e.think = 1; return; }
+        e.steps = 0; e.k8 = 0; e.attacking = true; return go(e, 'bolt', null);
+      }
+      let d = null; // 0x810C616: 1 in 3 a step along the row (forward, turning at the ends), else a free panel above / below (region 5)
+      if (Math.floor(api.rng() * 3) === 0) { const x = e.x === 0 ? 1 : e.x === 5 ? 4 : e.x - 1; if (free(x, e.y)) d = [x, e.y]; }
+      if (!d) d = pick(api, [[e.x, e.y - 1], [e.x, e.y + 1]].filter(([x, y]) => free(x, y)));
+      e.steps++;
+      if (!d) { rest(); return; }
+      e.from = [e.x, e.y]; e.dest = d; e.moveN = pv(P.slide, v); go(e, 'move', null);
+    }
+    function bolt() { // attack 8 0x810C1C8
+      const t = e.stateT - 1, C = pv(P.charge, v);
+      if (t === 0) { e.col = Math.max(0, Math.min(5, p.x)); setAnim(e, 'charge'); }
+      if (t < C) { if (!((C - t) & 4)) (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = [[e.col, 0], [e.col, 1], [e.col, 2]]; return h.t < 1; } });
+        if (t === C - 15) e.counterT = 20; return; }
+      if (t === C) { const rows = [0, 2, 1]; // 0x810C2D2: rows 1, 3, 2 (every row is in the field)
+        setAnim(e, 'strike'); for (const y of rows) strike(e.col, y, y === 1 ? 'bolt2' : 'bolt'); } // sound 0xBA; t3 0x6F types 0 / 1, 100 frames
+      if (t === C + 30 + 70) setAnim(e, 'idle');
+      if (t >= C + 30 + 70 + 90) { e.attacking = false; go(e, 'idle', null); e.think = 1; }
+    }
+    function strike(x, y, seq) { const d = pv(P.damage, v); let armed = 0;
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
+        h.draw = { key: 'bn5flash', seq, x, y, z: 0 };
+        if (h.t >= armed && p.x === x && p.y === y && p.invuln <= 0) { api.hitPlayerCells([[x, y]], d, { element: 'elec' }); armed = h.t + 30; } // off for 30 frames after a hit
+        return h.t < 100; } }); }
+  },
   // Flashy (AI 23, attack list 0x810BF64): warps about its area 9 times, faster each time; then (one Flashy at a time) it warps in
   // front of MegaMan, marks the 4 panels round it and flashes them (paralysing, elec); the higher versions then mark and flash the
   // 4 diagonal panels too. Then it warps home.

@@ -1622,3 +1622,17 @@ test('BN5 viruses: Flashy warps 9 times, then flashes round MegaMan and paralyse
   for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'move' && e.stateT === 1) moves++; if (e.state === 'flash' && e.stateT === 8) s.player.y = 0; }
   assert.equal(moves, 9); assert.equal(hp0 - s.player.hp, 90); assert.equal(s.player.state, 'paralyzed');
 });
+
+test('BN5 viruses: Eleogre steps 3 times, then strikes MegaMan\'s column with lightning', () => {
+  const s = createBattle({ seed: 13, enemies: formation('Eleogre', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 1; s.player.y = 2; const hp0 = s.player.hp; let moves = 0;
+  for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'move' && e.stateT === 1) moves++; }
+  assert.ok(moves <= 3); assert.equal(e.col, 1); assert.equal(hp0 - s.player.hp, 30);
+});
+
+test('BN5 viruses: Cactikil bounces down its row and drops back home', () => {
+  const s = createBattle({ seed: 14, enemies: formation('Cactikil', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0], home = [e.x, e.y]; s.player.x = 1; s.player.y = e.y; const hp0 = s.player.hp; let dropped = false;
+  for (let i = 0; i < 900; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); s.player.y = e.y; if (e.H?.phase === 'home') dropped = true; if (dropped && e.state === 'idle') break; }
+  assert.ok(dropped); assert.equal(hp0 - s.player.hp, 20); assert.deepEqual([e.x, e.y], home);
+});

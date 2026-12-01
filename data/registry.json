@@ -21873,6 +21873,14 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "strike": {
+     "seq": 2,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -21897,6 +21905,22 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "crouch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "jump": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "drop": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "spin": {
+     "seq": 4,
      "confidence": "rom-verified"
     }
    }
@@ -22438,7 +22462,7 @@
    }
   },
   "bn5flash": {
-   "label": "BN5 Flashy's flash (t3 0x6F, 0x80D3A68: sprite 0x10/0x3E)",
+   "label": "BN5 flashes / bolts (t3 0x6F, 0x80D3A68: sprite 0x10/0x3E, animation = type & 1): Flashy's flash, Eleogre's lightning",
    "sources": {
     "bn5tp": {
      "offset": "3673D4",
@@ -22458,6 +22482,14 @@
    "sequences": {
     "flash": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "bolt": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "bolt2": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }
