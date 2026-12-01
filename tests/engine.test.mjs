@@ -1371,3 +1371,12 @@ test('BN5 ShadowMan chip: three ShadowMen, one shuriken each on a different enem
   assert.deepEqual(run([[3, 0], [4, 1], [5, 2]]), [40, 40, 40]);
   assert.deepEqual(run([[3, 0], [5, 2]], 2), [40, 80]); // the third goes to the one with more HP
 });
+
+test('BN5 TomahawkMan and KnightMan chips', () => {
+  const run = (name, pos) => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 2; s.player.y = 1; s.player.invuln = 1e9;
+    s.queue = [{ name, code: CHIP_DATA[name].codes[0] }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+    return [s.enemies.map(e => 3000 - e.hp), s]; };
+  assert.deepEqual(run('TmhwkMan', [[3, 0], [4, 2], [5, 1]])[0], [140, 140, 0]);
+  const [d, s] = run('KnightMn', [[3, 0], [3, 2], [5, 1]]); assert.deepEqual(d, [170, 170, 0]); assert.ok(!s.timestop);
+});

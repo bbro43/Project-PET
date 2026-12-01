@@ -20824,6 +20824,47 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5tomahawkman": {
+   "label": "BN5 TomahawkMan (Navi chip t1 0x13: sprite 0x08/0x0A)",
+   "sources": {
+    "bn5tp": {
+     "offset": "29A0C4",
+     "compression": "none",
+     "bytes": 34548,
+     "sha256": "23f0a930b75eff02698dfde3692c5d3f7c3f2c0639128df0cc7196c6fc823f81",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "29A0C4",
+     "compression": "none",
+     "bytes": 34548,
+     "sha256": "23f0a930b75eff02698dfde3692c5d3f7c3f2c0639128df0cc7196c6fc823f81",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "windup": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "swing": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

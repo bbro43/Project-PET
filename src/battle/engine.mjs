@@ -2139,6 +2139,42 @@ const NAVI_SCRIPTS = {
       return j >= last && !sp.fx.some(f => f.star);
     };
   },
+  TomahawkMan5(s, sp, A) { // BN5 t1 0x13 (0x80BBED0): on MegaMan's panel (animation 3, 4; no floor: gone), idle 0x14, animation 0x10 0x1E,
+    // animation 0x11 for 0x3C: 10 frames in, the swing (effect 0x45, sprite 0x0C/0x15, 16 px up) hits region 0x11 from the panel ahead
+    // (0x700FF11: that panel, above, below and the three beyond); vanish 4
+    const p = s.player; A.sprite = 'bn5tomahawkman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const ok = standable(s, p.x, p.y), S = 4 + 0x14 + 0x1E, end = S + 0x3C + 4;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (!ok) { if (j === 4) A.visible = false; return j >= 4; }
+      if (j === 4) A.anim = 'idle';
+      if (j === 4 + 0x14) A.anim = 'windup';
+      if (j === S) A.anim = 'swing';
+      if (j === S + 10) { const fx = A.x + 1;
+        for (const [dx, dy] of REGIONS[0x11]) { const x = fx + dx, y = A.y + dy; if (x < 0 || x > 5 || y < 0 || y > 2) continue; const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+        sp.fx.push({ key: 'bn5tomahawkfx', seq: 'swing', x: fx, y: A.y, z: 16, t: 0, life: 24 }); }
+      if (j === S + 0x3C) A.anim = 'vanish';
+      if (j >= end) { A.visible = false; return true; }
+      return false;
+    };
+  },
+  KnightMan(s, sp, A) { // BN5 t1 6 (0x80B9C28): drops from 160 px onto MegaMan's panel (0x4000 a frame²; no floor: gone), the screen shakes,
+    // idle 0x28, animation 0x12 for 0x3A: the ball (t3 0x17 via 0x80C76AC, sprite 0x10/0x47; params 8, 1, 32: 8/256 of a turn a frame,
+    // 32 px out, from behind him) swings round once, hitting once per new panel; 0x1E, then he rises off at 8 px a frame
+    const p = s.player; A.sprite = 'knightman'; A.x = p.x; A.y = p.y; A.z = 160; sp.fx ??= [];
+    const ok = standable(s, p.x, p.y); let v = 0, land = null; const seen = new Set();
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; }
+      if (land === null) { v += 0.25; A.z = Math.max(0, A.z - v); if (A.z === 0) { if (!ok) { A.visible = false; return true; } land = j; s.effects.push({ kind: 'shake', t: 0, life: 15 }); } return false; }
+      const k = j - land, S = 0x28;
+      if (k === S) { A.anim = 'swing'; sp.fx.push({ key: 'bn5knightball', seq: 'ball', x: A.x, y: A.y, fx: A.x, fy: A.y, z: 16, t: 0, life: 32, ball: true }); }
+      for (const f of sp.fx) if (f.ball) { const a = Math.PI + f.t * 8 / 256 * 2 * Math.PI, dx = 32 * Math.cos(a) / 40, dy = 32 * Math.sin(a) / 24; f.fx = A.x + dx; f.fy = A.y + dy;
+        const x = A.x + Math.round(dx), y = A.y + Math.round(dy), key = x * 8 + y; if ((x !== A.x || y !== A.y) && !seen.has(key)) { seen.add(key); if (x >= 0 && x <= 5 && y >= 0 && y <= 2) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } } }
+      if (k === S + 0x3A) A.anim = 'idle';
+      if (k > S + 0x3A + 0x1E) { A.z += 8; if (A.z >= 160) { A.visible = false; return true; } }
+      return false;
+    };
+  },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
     const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
     const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;
