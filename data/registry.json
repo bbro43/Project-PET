@@ -21160,7 +21160,7 @@
    }
   },
   "bn5fx13": {
-   "label": "BN5 effects 0x14 / 0x15 (t4 0x0, table 0x80DFC94: sprite 0x14/0x0D animation 2 / 3): a vanish / arrival puff",
+   "label": "BN5 effects 0x12 / 0x13 / 0x14 / 0x15 (t4 0x0, table 0x80DFC94: sprite 0x14/0x0D animation 0 / 1 / 2 / 3): a vanish / arrival puff",
    "sources": {
     "bn5tp": {
      "offset": "389E68",
@@ -21184,6 +21184,14 @@
     },
     "warp": {
      "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "dust": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "dustIn": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }
@@ -22049,6 +22057,14 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "jump": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "blow": {
+     "seq": 2,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -22074,6 +22090,14 @@
     "idle": {
      "seq": 0,
      "confidence": "rom-verified"
+    },
+    "fly": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "dive": {
+     "seq": 2,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -22098,6 +22122,18 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "guard": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "raise": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "slam": {
+     "seq": 3,
      "confidence": "rom-verified"
     }
    }
@@ -22566,6 +22602,89 @@
    },
    "sequences": {
     "roll": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5brutefire": {
+   "label": "BN5 BigBrute's flames (t3 0x61, 0x80D217C: sprite 0x10/0x03)",
+   "sources": {
+    "bn5tp": {
+     "offset": "33A1B4",
+     "compression": "none",
+     "bytes": 4956,
+     "sha256": "db91e5eaf8529b0ea02ce64afdec2cade9b4ced8affeaa0bf9f810ab81953af9",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "33A1B4",
+     "compression": "none",
+     "bytes": 4956,
+     "sha256": "db91e5eaf8529b0ea02ce64afdec2cade9b4ced8affeaa0bf9f810ab81953af9",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rise": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "burn": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "fall": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5fx14": {
+   "label": "BN5 effect 0x62 (t4 0x0, table 0x80DFC94: sprite 0x14/0x0E animation 0): TinHawk's dive impact",
+   "sources": {
+    "bn5tp": {
+     "offset": "38B058",
+     "compression": "none",
+     "bytes": 2720,
+     "sha256": "6b2b64bab3e7b3168060863c208f94631e776a25ffc79c6eccba8bbe67e56628",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "38B058",
+     "compression": "none",
+     "bytes": 2720,
+     "sha256": "6b2b64bab3e7b3168060863c208f94631e776a25ffc79c6eccba8bbe67e56628",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "boom": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5bladiafx": {
+   "label": "BN5 effect 0x60 (t4 0x0, table 0x80DFC94: sprite 0x10/0x48 animation 0): Bladia's slam",
+   "sources": {
+    "bn5tp": {
+     "offset": "36E908",
+     "compression": "none",
+     "bytes": 1900,
+     "sha256": "2f9b33f3a00b391f6e89dd6db14d57c85f157116228475e41d2ed9c442ebb34b",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "36E908",
+     "compression": "none",
+     "bytes": 1900,
+     "sha256": "2f9b33f3a00b391f6e89dd6db14d57c85f157116228475e41d2ed9c442ebb34b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "slam": {
      "seq": 0,
      "confidence": "rom-verified"
     }

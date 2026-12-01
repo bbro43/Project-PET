@@ -1652,3 +1652,24 @@ test('BN5 viruses: Appley hops, then rolls an apple that hits MegaMan or leaves 
   const y = e.y; for (let i = 0; i < 30; i++) step(s, {});
   assert.ok(thrown); assert.ok([0, 1, 2, 3, 4, 5].some(x => panelType(s, x, y) === 'grass'));
 });
+
+test('BN5 viruses: BigBrute hops into MegaMan\'s row and blows a cross of flames two panels ahead', () => {
+  const s = createBattle({ seed: 17, enemies: formation('BigBrute', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 1; s.player.y = 1; const hp0 = s.player.hp;
+  for (let i = 0; i < 1200 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
+  assert.equal(e.y, 1); assert.equal(e.x, 3); assert.equal(hp0 - s.player.hp, 30);
+});
+
+test('BN5 viruses: TinHawk hovers out of reach and dives onto MegaMan when he is in its row', () => {
+  const s = createBattle({ seed: 18, enemies: formation('TinHawk', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 1; const hp0 = s.player.hp; let high = false;
+  for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); s.player.y = e.y; if (e.airborne && e.z >= 40) high = true; }
+  assert.ok(high); assert.equal(hp0 - s.player.hp, 30);
+});
+
+test('BN5 viruses: Bladia slams MegaMan\'s column and cracks its panels', () => {
+  const s = createBattle({ seed: 19, enemies: formation('Bladia', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  s.player.x = 1; s.player.y = 1; const hp0 = s.player.hp;
+  for (let i = 0; i < 600 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
+  assert.equal(hp0 - s.player.hp, 50); assert.equal(panelType(s, 1, 0), 'cracked'); assert.equal(panelType(s, 1, 2), 'cracked');
+});

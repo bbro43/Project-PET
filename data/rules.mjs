@@ -2122,6 +2122,31 @@ export const AI = {
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   // ---- BN5 virus families (src/battle/viruses5.mjs) ----
+  Bladia: { // AI 30, attack list 0x810E998 (sprite 4/30: 0 idle, 1 guarding, 2 raising, 3 slamming)
+    decision: v('state 0 (0x810E9EC) → attack 7 (0x810E714) for the watch: MegaMan in its row with his attacking flag (0x400000) → 10 frames, then animation 1 and guard (flag 1) for 60 frames; at the watch\'s end state 4 (0x810EA1A) → attack 9 and state 8 (0x810EA82) → attack 8 (0x810E890): effect 0x12, collision off and hidden 43 frames, effect 0x13 at the target 3 before, there, the wait (table 0x810EAAC) to a random free panel of its back column (0x810EAB2)', 'rom-verified', 'decision 0x810E9C8'),
+    watch: v([150, 140, 130, 120, 115, 110], 'rom-verified', 'table 0x810EA14'),
+    raise: v([25, 22, 19, 16, 13, 10], 'rom-verified', 'table 0x810EA64'),
+    mark: v([40, 38, 36, 34, 32, 30], 'rom-verified', 'table 0x810EA6A'),
+    after: v([80, 70, 60, 50, 45, 40], 'rom-verified', 'table 0x810EA70 (after the slam); the move\'s wait is table 0x810EAAC [90, 80, 70, 60, 55, 50]'),
+    damage: v([50, 80, 120, 160, 200, 250], 'rom-verified', 'table 0x810EA76'),
+    slam: v('attack 9 0x810E788: animation 2 for the raise; MegaMan\'s panel; the mark (region 4 there, every other 4; counter window 20 at 12 left; animation 3 and sound 0x10B at 7 left); a 30-frame shake, its 3 panels cracked (sub_80C8A60), effect 0x60 8 px up, t3 0x3 record 0x4505FF04 (region 4), sound 0xE5; the after wait', 'rom-verified', ''),
+  },
+  TinHawk: { // AI 29, attack list 0x810E26C (sprite 4/29: 0 perched, 1 flying, 2 diving)
+    decision: v('state 4 (0x810E348): MegaMan in its row → state 8 (0x810E3AA), attack 9; else the move (0x810DD74: effect 0x13 at the target 56 px up, 0x12 where it was, 3 frames; then 40 px up with no collision) to a panel of its area (0x810E43C, filter 0x810E60C: at an edge column, the panels of its edge columns off its row, else in it; elsewhere above / below plus its back column), then the wait (doubled while Blind / Confused)', 'rom-verified', 'decision 0x810E2EC; the start count (+0x22, tables 0x810E330 / 0x810E33C) is not used here'),
+    wait: v([60, 50, 40, 30, 25, 20], 'rom-verified', 'table 0x810E3A4'),
+    speed: v([13.33, 14.82, 16, 18.18, 19.05, 20], 'rom-verified', 'table 0x810E40C (0xD5555 … 0x140000 px a frame; halved while Blind / Confused)'),
+    damage: v([30, 50, 70, 90, 120, 150], 'rom-verified', 'table 0x810E42A'),
+    dives: v([2, 2, 3, 3, 3, 3], 'rom-verified', 'table 0x810E430'),
+    mark: v([40, 35, 32, 29, 27, 25], 'rom-verified', 'table 0x810E436: frames marking before a dive'),
+    dive: v('attack 9 0x810DE86: target the panel in front of MegaMan from its side (his x + 1); panels to go = the gap (0 → a drop in place, 40 / speed frames; else (gap × 40 + 4) / speed frames, coming down from 40 px); mark from his panel back toward it gap-class + 2 panels outside its area (every other 4); sound 0x128, animation 2, the dive; at the end counter window 15 and collision on (its collision panel 21 px ahead: his panel), effect 0x62 and a 10-frame shake; 35 frames; the next dive from the first free panel of its area in his row from column 5 − dives done (0x810E5A4), with the high move; then home (0x810E1CA), 3 + 60 frames', 'rom-verified', 'the 0-damage hits on objects in its path (0x810E0B4, record 0x06050A01) are not modelled'),
+  },
+  BigBrute: { // AI 28, attack list 0x810D974 (sprite 4/28: 0 idle, 1 hopping, 2 blowing)
+    decision: v('state 0 (0x810D9BC): its count at 5 or more and not Blind / Confused → count 0 and attack 9; else the generic move (0x810DA60: effects 0x13 / 0x12, 3 frames each; the wait doubled while Blind / Confused) to a free panel of its back two columns (0x810DAB6, 0x800B5E6), off MegaMan\'s row when it can, and the count up 1–2 (RNG & 1). State 4 (0x810DA48): a failed move → 60 frames', 'rom-verified', 'decision 0x810D99C; the flames hit with no element (its BN5 element; t3 0x61\'s hit flags are not traced)'),
+    wait: v([30, 24, 20, 18, 14, 12], 'rom-verified', 'table 0x810DAB0: after a move; in attack 9, the marking time'),
+    damage: v([30, 60, 90, 130, 170, 200], 'rom-verified', 'table 0x810DA30'),
+    life: v([35, 38, 41, 44, 47, 50], 'rom-verified', 'table 0x810DA42: frames the flames stay'),
+    blow: v('attack 9 0x810D878: the generic move to a free panel of its front two columns in MegaMan\'s row (0x810DB7E → 0x810DBD0), else its back column in his row, else a panel along his row (0x810DC4E); marking the cross (region list 0x80162C8) centred two ahead every other 4 frames for the wait (counter window 20 at 5 left); t3 0x61 on each panel (0x80D2266, 0x80D217C: sprite 0x10/0x03, region 1, hits once) staying life frames, sound 0xF7, animation 2; life + 25 frames, animation 0, 25 frames', 'rom-verified', ''),
+  },
   Appley: { // AI 27, attack list 0x810D35C (sprite 4/27: 0 idle, 1 hopping, 4 readying, 5 holding, 6 after, 7 throwing; wood)
     decision: v('state 0 (0x810D490): 3–5 moves (RNG % 3 + 3). State 4 (0x810D4A4): none left → attack 9 and state 0; else one fewer and a rest (table 0x810D52A by version: the short one after an even count, the long one when the count & 3 is 3, else RNG & 1), then state 8 (0x810D536): the generic move (animation 1 for 8 frames, effects 0x15 / 0x14, animation 0 for 3) to a free panel of the 4 round it (0x810D568: next to another virus when it can, 0x810D648; else not its back column, 0x810D6B0)', 'rom-verified', 'decision 0x810D46A; what its delete hook (0x810D384 → 0x80EAD20) leaves behind is not modelled'),
     rest: v([40, 6, 32, 5, 24, 4, 18, 4, 14, 3, 10, 3], 'rom-verified', 'table 0x810D52A (long, short a version)'),

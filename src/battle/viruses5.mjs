@@ -4,9 +4,9 @@
 // Champy) stay BN6's.
 import BN5V from '../../data/bn5-viruses.mjs';
 import { AI, GRAB } from '../../data/rules.mjs';
-import { standable, setPanel } from './panels.mjs';
+import { standable, setPanel, crackPanel } from './panels.mjs';
 
-export const BN5_VIRUS_FAMILIES = ['Powie', 'Bugtank', 'Handi', 'Dominerd', 'MetFire', 'Shakey', 'NinJoy', 'Lark', 'BomBoy', 'Zomon', 'CanGard', 'Drixol', 'Batty', 'Skarab', 'Draggin', 'Whirly', 'Marina', 'Flashy', 'Eleogre', 'Cactikil', 'WuNote', 'Appley'];
+export const BN5_VIRUS_FAMILIES = ['Powie', 'Bugtank', 'Handi', 'Dominerd', 'MetFire', 'Shakey', 'NinJoy', 'Lark', 'BomBoy', 'Zomon', 'CanGard', 'Drixol', 'Batty', 'Skarab', 'Draggin', 'Whirly', 'Marina', 'Flashy', 'Eleogre', 'Cactikil', 'WuNote', 'Appley', 'BigBrute', 'TinHawk', 'Bladia'];
 export const BN5_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN5V.families).map(f => [f, 'bn5' + f.toLowerCase()]));
 const PAL_STEP = { Powie: 3, Bugtank: 1, Handi: 1, Dominerd: 1, MetFire: 2, Shakey: 3, NinJoy: 1, Lark: 1, BomBoy: 1, Zomon: 1, CanGard: 1, Drixol: 1, Batty: 1, Skarab: 1, Draggin: 3, Whirly: 1, Marina: 1, Flashy: 2, Eleogre: 1, Cactikil: 1, WuNote: 1, Appley: 1, BigBrute: 1, TinHawk: 1, Bladia: 1 }; // enemy_getStruct1 byte 2
 export const bn5Palette = (family, v) => v * (PAL_STEP[family] ?? 1);
@@ -22,6 +22,133 @@ const pick = (api, l) => l.length ? l[Math.floor(api.rng() * l.length)] : null;
 const OFF = { 0: [], 5: [[0, -1], [0, 1]], 30: [[1, 0], [-1, 0]], 10: [[0, -1], [0, 1], [1, 0], [-1, 0]] }; // hit regions (data/rules.mjs REGIONS)
 
 export const BN5_VIRUS_BEHAVIOUR = {
+  // Bladia (AI 30, attack list 0x810E998): watches for 150–110 frames, guarding for 60 frames 10 frames after MegaMan attacks from
+  // its row; then it raises its blade, marks MegaMan's column and slams it, cracking its three panels; then it vanishes and
+  // reappears in the back column of its area.
+  Bladia(e, api) {
+    const P = AI.Bladia, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.phase = 0; e.think = 1; }
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'watch': { const W = e.W; // attack 7 0x810E714
+        if (W.g === 0) { const attacking = p.state && p.state !== 'idle' && p.state !== 'move'; if (p.y === e.y && attacking) { W.g = 1; W.k = 0; } }
+        else if (W.g === 1) { if (++W.k >= 10) { W.g = 2; W.k = 0; setAnim(e, 'guard'); e.guard = true; } }
+        else if (++W.k >= 60) { W.g = 0; W.k = 0; setAnim(e, 'idle'); e.guard = false; }
+        if (--W.n < 0) { e.guard = false; if (W.g === 2) setAnim(e, 'idle'); e.phase = 4; go(e, 'idle', null); e.think = 1; } return; }
+      case 'slam': return slam();
+      case 'move': { const t = e.stateT - 1; // attack 8 0x810E890: effect 0x12, gone 43 frames, effect 0x13 at the target 3 before, back, the wait
+        if (t === 0) { fx(api, e, 'dust', e.x, e.y); e.hidden = true; e.airborne = true; }
+        if (t === 43) fx(api, e, 'dustIn', e.dest[0], e.dest[1]);
+        if (t === 46) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; e.hidden = false; e.airborne = false; }
+        if (t >= 46 + pv(P.after, v)) { e.phase = 0; go(e, 'idle', null); e.think = 1; } return; }
+    }
+    function decide() { // decision 0x810E9C8
+      if (e.phase === 0) { e.W = { n: pv(P.watch, v), g: 0, k: 0 }; return go(e, 'watch', null); }
+      if (e.phase === 4) { e.phase = 8; return go(e, 'slam', null); }
+      // state 8 0x810EA82 → 0x810EAB2: a random free panel of its back column
+      const l = [0, 1, 2].map(y => [5, y]).filter(([x, y]) => api.side(x, y) === 'e' && standable(s, x, y) && (!api.at(x, y) || api.at(x, y) === e));
+      e.dest = dazed(e) ? [e.x, e.y] : pick(api, l) || [e.x, e.y]; go(e, 'move', null);
+    }
+    function col() { const [tx, ty] = e.tgt; return [[tx, ty], [tx, ty - 1], [tx, ty + 1]].filter(([, y]) => y >= 0 && y <= 2); }
+    function slam() { // attack 9 0x810E788
+      const t = e.stateT - 1, R = pv(P.raise, v), M = pv(P.mark, v);
+      if (t === 0) setAnim(e, 'raise');
+      if (t === R) e.tgt = [Math.max(0, Math.min(5, p.x)), p.y];
+      if (t >= R && t < R + M) { const k = R + M - t;
+        if (k === 12) e.counterT = 20; if (k === 7) setAnim(e, 'slam'); // sound 0x10B
+        if (k & 4) (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = col(); return h.t < 1; } }); }
+      if (t === R + M) { s.effects.push({ kind: 'shake', t: 0, life: 30 }); for (const [x, y] of col()) crackPanel(s, x, y); // sub_80C8A60 ×3
+        const [tx, ty] = e.tgt; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn5bladiafx', seq: 'slam', x: tx, y: ty, z: 8 }; return h.t < 24; } }); // effect 0x60
+        api.hitPlayerCells(col(), pv(P.damage, v)); } // t3 0x3 record 0x4505FF04 (region 4), sound 0xE5
+      if (t === R + M + 10) setAnim(e, 'idle');
+      if (t >= R + M + pv(P.after, v)) { go(e, 'idle', null); e.think = 1; }
+    }
+  },
+  // TinHawk (AI 29, attack list 0x810E26C): hovers 40 px up (out of reach) and flits between panels of its area. When it is in
+  // MegaMan's row it marks the panels from him back toward it, dives to land just in front of him (its beak on his panel), and
+  // dives again from nearer each time (2–3 dives); then it flies home.
+  TinHawk(e, api) {
+    const P = AI.TinHawk, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.z = 40; e.airborne = true; setAnim(e, 'fly'); e.think = 1; }
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT - 1; // 0x810DD74: effect 0x13 at the target 56 px up 3 before, 0x12 where it was; then 40 px up
+        if (t === 0) fx(api, e, 'dustIn', e.dest[0], e.dest[1], 56);
+        if (t === 3) { fx(api, e, 'dust', e.x, e.y, e.z + 16); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; e.z = 40; e.airborne = true; }
+        if (t >= 6) { if (e.then) { const f = e.then; e.then = null; return f(); } go(e, 'idle', null); e.think = e.wait; } return; }
+      case 'dive': return dive();
+    }
+    function own(x, y) { return x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(s, x, y) && (!api.at(x, y) || api.at(x, y) === e); }
+    function decide() { // state 4 0x810E348
+      if (p.y === e.y) { e.home = [e.x, e.y]; e.k = 0; e.left = pv(P.dives, v); e.speed = pv(P.speed, v) * (dazed(e) ? 0.5 : 1); return go(e, 'dive', null); }
+      let l; // 0x810E43C: at an edge column, its edge columns off its row (else in it); else above / below and its back column
+      if (e.x === 0 || e.x === 5) { const all = [0, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => own(x, y) && !(x === e.x && y === e.y)); const off = all.filter(([, y]) => y !== e.y); l = off.length ? off : all; }
+      else l = [[e.x, e.y - 1], [e.x, e.y + 1]].filter(([x, y]) => own(x, y)).concat([0, 1, 2].map(y => [0, y]).filter(([x, y]) => own(x, y)));
+      const d = pick(api, l); e.wait = pv(P.wait, v) * (dazed(e) ? 2 : 1);
+      if (!d) { e.think = e.wait; return; } e.dest = d; go(e, 'move', null);
+    }
+    function dive() { // attack 9 0x810DE86
+      const t = e.stateT - 1, D = e.D;
+      if (t === 0) { const tx = Math.max(0, Math.min(5, p.x + 1)), dist = Math.max(0, e.x - tx); // the panel in front of MegaMan from its side
+        const n = dist === 0 ? Math.ceil(40 / e.speed) : Math.ceil((dist * 40 + 4) / e.speed);
+        e.D = { tx, dist, n, mark: pv(P.mark, v), from: e.x, k: 0, phase: 'mark', reach: dist < 2 ? 0 : dist < 4 ? 1 : 2 }; setAnim(e, 'fly'); return; }
+      if (D.phase === 'mark') { D.k++; if (!(D.k & 4)) { const l = []; for (let i = 0, x = D.tx - 1; i < D.reach + 2; i++, x++) if (x >= 0 && x <= 5 && api.side(x, e.y) !== 'e') l.push([x, e.y]);
+          (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = l; return h.t < 1; } }); }
+        if (D.k >= D.mark) { D.phase = 'go'; D.k = 0; setAnim(e, 'dive'); } return; } // sound 0x128
+      if (D.phase === 'go') { D.k++; const f = Math.min(1, D.k / D.n); e.drawX = D.from + (D.tx - D.from) * f; e.z = 40 * (1 - f);
+        e.x = Math.round(e.drawX);
+        if (D.k >= D.n) { e.x = D.tx; e.drawX = e.x; e.z = 0; e.airborne = false; e.counterT = 15; D.phase = 'land'; D.k = 0;
+          if (D.tx - 1 >= 0 && p.x === D.tx - 1 && p.y === e.y) api.hitPlayerAt(p.x, p.y, pv(P.damage, v)); // collision region 1, 21 px ahead
+          { const bx = D.tx, by = e.y; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn5fx14', seq: 'boom', x: bx, y: by, z: 0 }; return h.t < 17; } }); } s.effects.push({ kind: 'shake', t: 0, life: 10 }); } return; } // effect 0x62, a 10-frame shake
+      if (D.phase === 'land') { D.k++; if (D.k < 35) return;
+        e.k++; if (--e.left > 0) { const nx = next(); if (nx) { e.dest = nx; e.then = () => { go(e, 'dive', null); }; return go(e, 'move', null); } }
+        D.phase = 'home'; e.dest = e.home; e.wait = 60; e.then = () => { setAnim(e, 'fly'); go(e, 'idle', null); e.think = 63; }; return go(e, 'move', null); }
+    }
+    function next() { // 0x810E5A4: the first free panel of its area in MegaMan's row from column 5 − dives done, toward the back (else the other way)
+      const y = p.y; for (let x = 5 - e.k; x <= 5; x++) if (own(x, y)) return [x, y];
+      for (let x = e.k; x >= 0; x--) if (own(x, y)) return [x, y];
+      return null;
+    }
+  },
+  // BigBrute (AI 28, attack list 0x810D974): hops about the back two columns of its area, off MegaMan's row when it can. After 5
+  // hops' worth it hops to the front two columns in his row, marks a cross of 5 panels centred two ahead of it and breathes flames
+  // onto it.
+  BigBrute(e, api) {
+    const P = AI.BigBrute, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.count = 0; e.think = 1; }
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT - 1; // generic move 0x8104CC0 with effects 0x13 / 0x12 (sprite 0x14/0x0D animations 1 / 0), 3 frames each
+        if (t === 0) fx(api, e, 'dustIn', e.dest[0], e.dest[1]);
+        if (t === 3) { fx(api, e, 'dust', e.x, e.y); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; }
+        if (t >= 6) { if (e.then) { const f = e.then; e.then = null; return f(); } go(e, 'idle', null); e.think = e.wait; } return; }
+      case 'blow': return blow();
+    }
+    function wait() { return pv(P.wait, v) * (dazed(e) ? 2 : 1); } // 0x810DA60, table 0x810DAB0
+    function cols(c0) { const l = []; for (const x of [c0, c0 + 1]) for (let y = 0; y < 3; y++) if (x >= 0 && x <= 5 && api.side(x, y) === 'e' && standable(s, x, y) && (!api.at(x, y) || api.at(x, y) === e)) l.push([x, y]); return l; }
+    function decide() { // state 0 0x810D9BC
+      if (e.count >= 5 && !dazed(e)) { e.count = 0; // attack 9: the front two columns in MegaMan's row (0x810DBD0), else its back column in his row
+        const l = cols(3).filter(([, y]) => y === p.y); const d = pick(api, l) || (standable(s, 5, p.y) && !api.at(5, p.y) ? [5, p.y] : [e.x, e.y]);
+        e.dest = d; e.wait = wait(); e.then = () => go(e, 'blow', null); return go(e, 'move', null); }
+      const l = cols(4), off = l.filter(([, y]) => y !== p.y); // 0x810DAB6: its back two columns, off MegaMan's row first
+      const d = pick(api, off.length ? off : l);
+      e.count += 1 + Math.floor(api.rng() * 2);
+      if (!d || (d[0] === e.x && d[1] === e.y)) { e.think = 60; return; } // state 4 0x810DA48: a failed move → 60 frames
+      e.dest = d; e.wait = wait(); go(e, 'move', null);
+    }
+    function cross() { const cx = e.x - 2; return [[0, 0], [0, -1], [0, 1], [1, 0], [-1, 0]].map(([dx, dy]) => [cx - dx, e.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2); }
+    function blow() { // attack 9 0x810D878 subs 0xC–0x14
+      const t = e.stateT - 1, M = e.wait, life = pv(P.life, v);
+      if (t < M) { if ((M - t) & 4) (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = cross(); return h.t < 1; } });
+        if (t === M - 5) e.counterT = 20; return; }
+      if (t === M) { setAnim(e, 'blow'); const d = pv(P.damage, v); // t3 0x61 on each (0x80D2266, sprite 0x10/0x03), sound 0xF7
+        for (const [x, y] of cross()) { let hit = false; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
+          h.draw = { key: 'bn5brutefire', seq: h.t < 6 ? 'rise' : h.t < life - 3 ? 'burn' : 'fall', t: h.t < 6 ? h.t : h.t < life - 3 ? h.t - 6 : h.t - life + 3, x, y, z: 0 };
+          if (!hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d); } return h.t < life; } }); } }
+      if (t === M + life + 25) setAnim(e, 'idle');
+      if (t >= M + life + 25 + 25) { go(e, 'idle', null); e.think = 1; }
+    }
+  },
   // Appley (AI 27, attack list 0x810D35C): hops to a panel beside it 3–5 times (next to another virus if it can), with short and
   // long rests, then rolls an apple fast down its row; an apple that hits nothing leaves grass where it stops.
   Appley(e, api) {
