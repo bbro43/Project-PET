@@ -1448,3 +1448,37 @@ test('BN5 GridMan chip', () => {
   assert.deepEqual(run([[5, 1], [5, 2], [4, 0]]), [100, 100, 100], 'a clear path: the whole enemy area is hit');
   assert.deepEqual(run([[5, 1], [3, 0], [4, 0]]), [0, 0, 0], 'blocked on the way: he vanishes');
 });
+
+test('BN5 RollSP / RollDS, ProtoMnDS and ColonelDS chips', () => {
+  const run = (name, pos, keys = []) => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; s.player.hp = 100;
+    s.chaos = CHIP_DATA[name].damage >= 1023; s.queue = [{ name, code: CHIP_DATA[name].codes[0] }]; step(s, { b: true }); step(s, {});
+    if (keys.length) { for (let i = 0; i < 300 && !s.timestop?.special?.script; i++) step(s, {}); for (const k of keys) step(s, k); }
+    for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+    return [s.enemies.map(e => 3000 - e.hp), s]; };
+  const [r, rs] = run('RollSP', [[3, 1], [4, 0], [5, 2]]); assert.deepEqual(r, [150, 0, 0]); assert.equal(rs.player.hp, Math.min(rs.player.maxHp, 100 + 150));
+  assert.deepEqual(run('ProtoMnDS', [[3, 1], [4, 0], [5, 2]])[0], [180, 180, 180]);
+  // ColonelDS: target (3,1), the / diagonal hits (4,0) and (2,2); B + Left turns it to (2,0) and (4,2)
+  assert.deepEqual(run('ColonelDS', [[3, 1], [4, 0], [4, 2]])[0], [200, 200, 0]);
+  assert.deepEqual(run('ColonelDS', [[3, 1], [4, 0], [4, 2]], [{ a: true, left: true }])[0], [200, 0, 200]);
+});
+
+test('BN5 Navi Program Advances', () => {
+  const run = (name, pos) => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+    s.queue = [{ name, code: '*' }]; step(s, { b: true });
+    for (let i = 0; i < 1500 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+    return [s.enemies.map(e => 3000 - e.hp), s]; };
+  assert.deepEqual(run('BigNoise', [[2, 1], [4, 0], [5, 2]])[0], [400, 400, 400]); // the panel ahead and the 3 columns beyond
+  // Football: squares (3–4, 0–1), (4–5, 1–2), (3–4, 1–2), (4–5, 0–1)
+  assert.deepEqual(run('Football', [[3, 0], [5, 2], [4, 1]])[0], [180, 180, 720]);
+  const [c] = run('CsmoPris', [[4, 0], [3, 1], [5, 2]]); assert.deepEqual(c, [0, 540, 0]); // rows 0 and 2 have no enemy straight ahead at column 3, so they turn onto (3,1): all 9 hit it
+  const [w] = run('WildBird', [[3, 0], [4, 1], [5, 2]]); assert.ok(w.some(d => d >= 200), String(w));
+});
+test('BN5 Navi PA recipes form', () => {
+  const pa = l => programAdvance(l.map(([name, code]) => ({ name, code }))).map(c => c.name);
+  assert.deepEqual(pa([['Astroid3', 'C'], ['Astroid3', 'C'], ['CosmoMnDS', 'C']]), ['CsmoPris']);
+  assert.deepEqual(pa([['Katana1', 'A'], ['Katana1', 'A'], ['LarkManSP', 'A']]), ['WildBird']);
+  assert.deepEqual(pa([['MrkCan2', 'D'], ['MrkCan2', 'D'], ['GridManDS', 'D']]), ['Football']);
+  assert.deepEqual(pa([['Pulsar3', 'C'], ['Pulsar3', 'C'], ['ShadeMnSP', 'C']]), ['BigNoise']);
+});

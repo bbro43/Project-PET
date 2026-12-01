@@ -14516,6 +14516,14 @@
     "shadow": {
      "seq": 15,
      "confidence": "rom-verified"
+    },
+    "proto1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "colonel7": {
+     "seq": 7,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -17070,6 +17078,10 @@
     "bite": {
      "seq": 15,
      "confidence": "rom-verified"
+    },
+    "bignoise": {
+     "seq": 12,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -17330,6 +17342,10 @@
     "strike2": {
      "seq": 20,
      "confidence": "rom-verified"
+    },
+    "comet3": {
+     "seq": 18,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -17483,6 +17499,14 @@
     },
     "cubeland": {
      "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "marker": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "cubehit": {
+     "seq": 17,
      "confidence": "rom-verified"
     }
    }
@@ -20866,6 +20890,292 @@
     },
     "swing": {
      "seq": 17,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5fx0": {
+   "label": "BN5 effect 0 (t4 0x0 type 0, 0x80DFE44 / table 0x80DFC94: sprite 0x14/0x00, animation 0): CosmoMan's meteor burst",
+   "sources": {
+    "bn5tp": {
+     "offset": "37656C",
+     "compression": "none",
+     "bytes": 5440,
+     "sha256": "6ec6022eae22a412f73df66a646a8edf967f79bd10a363224ca3a40ca9235be5",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "37656C",
+     "compression": "none",
+     "bytes": 5440,
+     "sha256": "6ec6022eae22a412f73df66a646a8edf967f79bd10a363224ca3a40ca9235be5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "boom": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5fx2": {
+   "label": "BN5 effect 2 (t4 0x0 type 2, 0x80DFE44 / table 0x80DFC94: sprite 0x14/0x02, animation 1): GridMan's roll trail",
+   "sources": {
+    "bn5tp": {
+     "offset": "3789B4",
+     "compression": "none",
+     "bytes": 4748,
+     "sha256": "f3ba85c0f6bc712daabc7ac572244a7589a35decb8f8d31a50ca5bce725986ea",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "3789B4",
+     "compression": "none",
+     "bytes": 4748,
+     "sha256": "f3ba85c0f6bc712daabc7ac572244a7589a35decb8f8d31a50ca5bce725986ea",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "boom": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5protoman": {
+   "label": "ProtoMan (BN5 sprite 0x08/0x01; ProtoMnDS t1 0x3C 0x80C1698, palette table 0x80C1714)",
+   "sources": {
+    "bn5tp": {
+     "offset": "23FEA0",
+     "compression": "none",
+     "bytes": 38376,
+     "sha256": "dee330b038b337bee58b6f6cadcae3ab8d4198edd5324008e623203795b893c7",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "23FEA0",
+     "compression": "none",
+     "bytes": 38376,
+     "sha256": "dee330b038b337bee58b6f6cadcae3ab8d4198edd5324008e623203795b893c7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "swing": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5colonel": {
+   "label": "Colonel (BN5 sprite 0x08/0x07; ColonelDS t1 0x8 0x80BA280, palette 0x800DA8A(7))",
+   "sources": {
+    "bn5tp": {
+     "offset": "27E248",
+     "compression": "none",
+     "bytes": 46784,
+     "sha256": "52ac9587bee8858206cd6bdfbe897704b15c2e9c0e52ca88d55daddf87313509",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "27E248",
+     "compression": "none",
+     "bytes": 46784,
+     "sha256": "52ac9587bee8858206cd6bdfbe897704b15c2e9c0e52ca88d55daddf87313509",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5roll": {
+   "label": "Roll (BN5 sprite 0x0C/0x50; RollSP / RollDS t1 0x2C 0x80C06A4, palette 1 for DS)",
+   "sources": {
+    "bn5tp": {
+     "offset": "32CEFC",
+     "compression": "none",
+     "bytes": 5068,
+     "sha256": "28a380632b65d817fb55bde1cb3e395e7fec41fbb19cb55295029ee0b40cf8b1",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "32CEFC",
+     "compression": "none",
+     "bytes": 5068,
+     "sha256": "28a380632b65d817fb55bde1cb3e395e7fec41fbb19cb55295029ee0b40cf8b1",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "jump": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "attack": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5rollarm": {
+   "label": "Roll's attack object (BN5 t1 0x5 entry 6, table 0x80B9974: sprite 0x0C/0x0F)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2FDC18",
+     "compression": "none",
+     "bytes": 2708,
+     "sha256": "8f1622626c132ae58a3d9b05e6a66e8b28b9e0c438616682a901cae6948081aa",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2FDC18",
+     "compression": "none",
+     "bytes": 2708,
+     "sha256": "8f1622626c132ae58a3d9b05e6a66e8b28b9e0c438616682a901cae6948081aa",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5colonelslash": {
+   "label": "Colonel's slash (BN5 effect 0x49 / 0x4A, table 0x80DFC94: sprite 0x10/0x1F animation 1 / 2)",
+   "sources": {
+    "bn5tp": {
+     "offset": "355074",
+     "compression": "none",
+     "bytes": 5040,
+     "sha256": "f485d6d07e7d71943c857ebe92592a6eb4c3512a779f8d2c39124a998a676c14",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "355074",
+     "compression": "none",
+     "bytes": 5040,
+     "sha256": "f485d6d07e7d71943c857ebe92592a6eb4c3512a779f8d2c39124a998a676c14",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "back": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "fwd": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5protoslash": {
+   "label": "ProtoMan's slash (BN5 effect 0x33, table 0x80DFC94: sprite 0x0C/0x14 animation 0)",
+   "sources": {
+    "bn5tp": {
+     "offset": "30105C",
+     "compression": "none",
+     "bytes": 9316,
+     "sha256": "6b28c4418810e216805187004b7be9457db15005314601bf09d82cad761f380e",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "30105C",
+     "compression": "none",
+     "bytes": 9316,
+     "sha256": "6b28c4418810e216805187004b7be9457db15005314601bf09d82cad761f380e",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "slash": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5rollfx": {
+   "label": "Roll's arrival (BN5 effect 0x26, table 0x80DFC94: sprite 0x10/0x17 animation 0, 20 px up)",
+   "sources": {
+    "bn5tp": {
+     "offset": "34BFBC",
+     "compression": "none",
+     "bytes": 2020,
+     "sha256": "0c5fbbe09873a3874c6bc1f36e894f8b75741061c4b2677f69090f25c9beb998",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "34BFBC",
+     "compression": "none",
+     "bytes": 2020,
+     "sha256": "0c5fbbe09873a3874c6bc1f36e894f8b75741061c4b2677f69090f25c9beb998",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fx": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5fx13": {
+   "label": "BN5 effect 0x14 (t4 0x0, table 0x80DFC94: sprite 0x14/0x0D animation 2): Football block's break",
+   "sources": {
+    "bn5tp": {
+     "offset": "389E68",
+     "compression": "none",
+     "bytes": 4592,
+     "sha256": "ec13a02497a9f1cced1623fbb218a455e0e0dcacfd314265b9112712a15aa30f",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "389E68",
+     "compression": "none",
+     "bytes": 4592,
+     "sha256": "ec13a02497a9f1cced1623fbb218a455e0e0dcacfd314265b9112712a15aa30f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "boom": {
+     "seq": 2,
      "confidence": "rom-verified"
     }
    }
