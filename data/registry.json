@@ -18840,7 +18840,7 @@
    }
   },
   "bn4waterbomb": {
-   "label": "AquaMan's small water bomb (t3 0x23 0x80D12BC: sprite 0x10/0x0F animation 1)",
+   "label": "AquaMan's small water bomb (t3 0x23 0x80D12BC: sprite 0x10/0x0F animation 1); animation 0 is effect 0x23, his throw splash (records 0x80E1698)",
    "sources": {
     "bn4rs": {
      "offset": "3AAF9C",
@@ -18860,6 +18860,10 @@
    "sequences": {
     "fly": {
      "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }
@@ -18905,6 +18909,31 @@
     },
     "charge": {
      "seq": 5,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4splash": {
+   "label": "BN4 water splash (effect 0x25, records 0x80E1698: sprite 0x0C/0x1A animation 0)",
+   "sources": {
+    "bn4rs": {
+     "offset": "36CEDC",
+     "compression": "none",
+     "bytes": 4188,
+     "sha256": "fc5f91b84a93c9f6db725583ee56150651f5984fe9832a84f0104fdee25852a5",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "36CEDC",
+     "compression": "none",
+     "bytes": 4188,
+     "sha256": "fc5f91b84a93c9f6db725583ee56150651f5984fe9832a84f0104fdee25852a5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "splash": {
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }

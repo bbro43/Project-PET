@@ -895,6 +895,7 @@ function aquaman(e, api) {
   const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
   const warp = (dest, after, wait = 0) => { if (!dest || e.immobile > 0 || (dest[0] === e.x && dest[1] === e.y)) return after === 'moved' ? done(wait) : go(e, after, null); m.prev = [e.x, e.y]; e.dest = dest; e.after = after; m.wait = wait; e.airborne = true; go(e, 'vanish', 'vanish'); };
   const randomOwn = () => pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api);
+  const splash = (cells) => { for (const [x, y] of cells) if (x >= 0 && x <= 5 && y >= 0 && y <= 2) obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn4splash', seq: 'splash', x, y, z: 0, flip: true }; return h.t < 26; } }); }; // effect 0x25 (sprite 0x0C/0x1A) on each panel of the hit (sub_801BD3C)
   head();
   switch (e.state) {
     case 'idle': if (--e.think > 0) return; return decide();
@@ -905,7 +906,7 @@ function aquaman(e, api) {
     case 'small': { // attack 8
       const S = P.small.value, t = e.stateT;
       if (t === 0) { setAnim(e, 'aim'); counter(e, S.counter); }
-      if (t === S.aim) { setAnim(e, 'throw'); smallBomb(); }
+      if (t === S.aim) { setAnim(e, 'throw'); smallBomb(); const hx = e.x, hy = e.y; obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn4waterbomb', seq: 'throw', x: hx, y: hy, z: 0, flip: true }; return h.t < 12; } }); } // effect 0x23
       if (t === S.aim + S.throwAnim) setAnim(e, 'idle');
       if (t >= S.aim + S.throwAnim + S.idle) done(1);
       return;
@@ -961,7 +962,7 @@ function aquaman(e, api) {
       const k = h.t / S.flight; vz -= 0x0F5C / 65536; z = Math.max(0, z + vz);
       h.draw = { key: 'bn4waterbomb', seq: 'fly', x: x0 + (tx - x0) * k, y, z, flip: true };
       if (h.t < S.flight) return true;
-      if (tx >= 0 && standable(s, tx, y)) { const cells = S.region.map(([dx, dy]) => [tx - dx, y + dy]).filter(([x]) => x >= 0); api.hitPlayerCells(cells, d, { element: 'aqua' }); for (const [x, yy] of cells) s.effects.push({ kind: 'puff', x, y: yy, t: 0 }); }
+      if (tx >= 0 && standable(s, tx, y)) { const cells = S.region.map(([dx, dy]) => [tx - dx, y + dy]).filter(([x]) => x >= 0); api.hitPlayerCells(cells, d, { element: 'aqua' }); splash(cells); }
       return false;
     } });
   }
@@ -970,8 +971,8 @@ function aquaman(e, api) {
     obj(api, e, { t: 0, step(h) {
       if (h.t < T) { const k = h.t / T; h.draw = { key: 'bn4firebomb', seq: 'fly', x: x0 + (tx - x0) * k, y: y0 + (ty - y0) * k, z: Math.max(0, B.z + vz0 * h.t - g * h.t * h.t / 2), flip: true }; return true; }
       h.draw = null;
-      if (h.t === T) { if (!standable(s, tx, ty)) return false; api.hitPlayerCells([[tx, ty]], d, { element: 'aqua' }); crackPanel(s, tx, ty); s.effects.push({ kind: 'puff', x: tx, y: ty, t: 0 }); }
-      if (h.t === T + B.second) { const cells = B.splash[lvl].map(([dx, dy]) => [tx - dx, ty + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2); if (cells.length) { api.hitPlayerCells(cells, d, { element: 'aqua' }); for (const [x, y] of cells) s.effects.push({ kind: 'puff', x, y, t: 0 }); } return false; }
+      if (h.t === T) { if (!standable(s, tx, ty)) return false; api.hitPlayerCells([[tx, ty]], d, { element: 'aqua' }); crackPanel(s, tx, ty); splash([[tx, ty]]); }
+      if (h.t === T + B.second) { const cells = B.splash[lvl].map(([dx, dy]) => [tx - dx, ty + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2); if (cells.length) { api.hitPlayerCells(cells, d, { element: 'aqua' }); splash(cells); } return false; }
       return true;
     } });
   }
@@ -994,7 +995,6 @@ function aquaman(e, api) {
         const cells = [[x - 1, y]]; if (sp >= F.second) cells.push([x - 2, y]);
         const live = cells.filter(([cx]) => cx >= 0);
         if (live.some(([cx, cy]) => p.x === cx && p.y === cy) && !(p.invuln > 0)) api.hitPlayerCells(live, d, { element: 'aqua' });
-        if (sp === 0) for (const [cx, cy] of live) s.effects.push({ kind: 'puff', x: cx, y: cy, t: 0 });
       }
       return true;
     } }));
