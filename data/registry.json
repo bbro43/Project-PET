@@ -20130,6 +20130,135 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5applefx": {
+   "label": "BN5 RedFrut apple (t3 0x8D: sprite 0x0C/0x4E)",
+   "sources": {
+    "bn5tp": {
+     "offset": "32B61C",
+     "compression": "none",
+     "bytes": 1220,
+     "sha256": "2b2f7bd929bdd1d12491d1c8d6f4fc677ba1bfcd8726c025ec553f74a791ae13",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "32B61C",
+     "compression": "none",
+     "bytes": 1220,
+     "sha256": "2b2f7bd929bdd1d12491d1c8d6f4fc677ba1bfcd8726c025ec553f74a791ae13",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5voltzfx": {
+   "label": "BN5 Voltz (t3 0x90: sprite 0x04/0x17, palette params[0] × 4; animation 0 falling, 1 shocking)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2383A0",
+     "compression": "none",
+     "bytes": 3240,
+     "sha256": "2ae2db6bdfb7b9847216cc892dce4c962f7b33969049f3025f54b93546774905",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2383A0",
+     "compression": "none",
+     "bytes": 3240,
+     "sha256": "2ae2db6bdfb7b9847216cc892dce4c962f7b33969049f3025f54b93546774905",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fall": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "shock": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5voltzbolt": {
+   "label": "BN5 Voltz shock (t3 0x92: sprite 0x10/0x11)",
+   "sources": {
+    "bn5tp": {
+     "offset": "34742C",
+     "compression": "none",
+     "bytes": 2592,
+     "sha256": "bac451fad269bfb5d1e5cc2b25068763ed8ec5af0e15563a4443cac0b4d455a3",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "34742C",
+     "compression": "none",
+     "bytes": 2592,
+     "sha256": "bac451fad269bfb5d1e5cc2b25068763ed8ec5af0e15563a4443cac0b4d455a3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "bolt": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5skullyfx": {
+   "label": "BN5 Skully (t3 0x88: sprite 0x10/0x50, palette params[0] × 2)",
+   "sources": {
+    "bn5tp": {
+     "offset": "375F6C",
+     "compression": "none",
+     "bytes": 1536,
+     "sha256": "7a9b12767c0f9d703ecddcdc10f64bcc66b9384b922d7458b03b7e001e93d8fd",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "375F6C",
+     "compression": "none",
+     "bytes": 1536,
+     "sha256": "7a9b12767c0f9d703ecddcdc10f64bcc66b9384b922d7458b03b7e001e93d8fd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5boybombfx": {
+   "label": "BN5 BoyBomb (t3 0x3E: sprite 0x10/0x36)",
+   "sources": {
+    "bn5tp": {
+     "offset": "361C94",
+     "compression": "none",
+     "bytes": 1136,
+     "sha256": "bbbfa76100d873c67319a19f37fa537a39fc920b7bff14d6feaff6762724f0e8",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "361C94",
+     "compression": "none",
+     "bytes": 1136,
+     "sha256": "bbbfa76100d873c67319a19f37fa537a39fc920b7bff14d6feaff6762724f0e8",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

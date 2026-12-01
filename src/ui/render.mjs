@@ -357,6 +357,13 @@ export function render(g, s, bank) {
   for (const h of s.hazards) if (h.kind === 'markcursor' && !h.lock && h.timer >= 0) { const [ax, ay] = gp(h.fx, h.fy); sprite(g, bank, 'bn5markcanfx', 'sweep', s.tick, ax, ay - 16, (g, x, y) => { g.strokeStyle = '#ff4040'; g.strokeRect(x - 8, y - 8, 16, 16); }); } // MrkCan's cursor (0x10/0x24), 0x10 px up
   for (const h of s.hazards) if (h.kind === 'pulsar' && s.tick >= h.start) { const [ax, ay] = gp(h.px, (h.y + 1) * 0x18 - 0x14); sprite(g, bank, 'bn5pulsarfx', 'fly', s.tick - h.start, ax, ay, (g, x, y) => { g.fillStyle = '#c0e0ff'; g.beginPath(); g.arc(x, y - 16, 6, 0, 7); g.fill(); }); } // Pulsar (0x10/0x3A)
   for (const h of s.hazards) if (h.kind === 'shakey' && s.tick >= h.start) { const [ax, ay] = gp(h.fx / 0x10000, (h.row + 1) * 0x18 - 0x14 + (h.off || 0)); sprite(g, bank, 'bn5shakeyfx', 'walk', s.tick - h.start, ax, ay, (g, x, y) => { g.fillStyle = '#f0e040'; g.fillRect(x - 6, y - 14, 12, 14); }, h.pal); } // SpShake's Shakey (0x04/0x07)
+  for (const h of s.hazards) if (h.kind === 'voltz') { // BN5 Voltz (0x04/0x17): falls from 0xA0 px at 4 a frame, the panel lit; blinks at the end
+    const k = s.tick - h.start, z = Math.max(0, 0xA0 - 4 * k), [ax, ay] = anchor(h.x, h.y);
+    if (k < 0x28 + 0xA && (k & 4)) { g.fillStyle = 'rgba(255,240,80,.5)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
+    if (!(k >= 0x28 + 0xA + 0x1E && (k & 2))) sprite(g, bank, 'bn5voltzfx', k >= 0x28 + 0xA ? 'shock' : 'fall', k, ax, ay - z, (g, x, y) => { g.fillStyle = '#e0e040'; g.fillRect(x - 8, y - 20, 16, 20); }, h.pal);
+  }
+  for (const h of s.hazards) if (h.kind === 'vbolt') { const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'bn5voltzbolt', 'bolt', s.tick - h.start, ax, ay, (g, x, y) => { g.strokeStyle = '#ffff60'; g.beginPath(); g.moveTo(x - 6, y - 30); g.lineTo(x + 4, y - 16); g.lineTo(x - 4, y - 12); g.lineTo(x + 6, y); g.stroke(); }); } // Voltz's shock (0x10/0x11)
+  for (const h of s.hazards) if (h.kind === 'skull' && s.tick >= h.start && h.x >= 0 && h.x <= 5) { const [ax, ay] = anchor(h.x, h.y); sprite(g, bank, 'bn5skullyfx', 'fly', s.tick - h.start, ax, ay, (g, x, y) => { g.fillStyle = '#e8e8e8'; g.beginPath(); g.arc(x, y - 16, 7, 0, 7); g.fill(); }, h.pal); } // Skully (0x10/0x50)
   for (const h of s.hazards) if (h.kind === 'quake') { // BN5 Quake (t3 0x51): the panel lit (0x80E9FA4), the quake 48 px up for 0x19 frames, then down 8 px a frame
     const k = s.tick - h.start, z = Math.max(0, 48 - 8 * Math.max(0, k - 0x19)), [ax, ay] = anchor(h.x, h.y);
     if (k & 4) { g.fillStyle = 'rgba(255,240,80,.5)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }

@@ -1113,3 +1113,19 @@ test('BN5 chips, batch 4: MrkCan locks on as its cursor sweeps 1–3 columns ahe
   const r = mk([[4, 1], [4, 0], [5, 2]]); setPanelT(r, 0, 0, 'sea'); setPanelT(r, 2, 2, 'sea');
   assert.deepEqual(go(r, 'RainyDay'), [0, 120, 0]); assert.equal(panelType(r, 0, 0), 'normal');
 });
+
+test('BN5 chips, batch 5: RedFrut apples reward the hit; Voltz shocks the 4 panels beside it and on; Skully chains toward the nearest enemy and confuses; BoyBomb bursts 3×3', () => {
+  const mk = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s); s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; return s; };
+  const use = (s, n) => { s.queue = [{ name: n, code: CHIP_DATA[n].codes[0] }]; step(s, { b: true }); for (let i = 0; i < 400 && (s.timestop || s.player.state !== 'idle' || s.hazards.some(h => h.owner === 'player')); i++) step(s, {}); };
+  const d = s => s.enemies.filter(e => e.kind !== 'coil').map(e => 3000 - e.hp);
+  let s = mk([[4, 0], [5, 1], [4, 2]]); use(s, 'Voltz1'); assert.deepEqual(d(s), [100, 100, 100]);
+  s = mk([[4, 0], [5, 1], [5, 2]]); use(s, 'Voltz1'); assert.deepEqual(d(s), [100, 100, 0], 'the shock goes on, not round corners');
+  s = mk([[5, 0], [5, 2], [3, 2]]); use(s, 'Skully2'); assert.deepEqual(d(s), [0, 0, 120]); assert.equal(s.enemies[2].confused, 480);
+  s = mk([[3, 0], [2, 2], [5, 2]]); use(s, 'BoyBomb1'); for (let i = 0; i < 100; i++) step(s, {}); assert.deepEqual(d(s), [130, 130, 0]);
+  for (const [f, check] of [['RedFrut1', s => s.player.hp === 100], ['RedFrut2', s => s.player.invuln >= 0x190], ['RedFrut3', s => s.emotion.mood === 0xFF]]) {
+    s = mk([[5, 0], [5, 1], [5, 2]]); s.player.hp = 50; s.player.invuln = 0; use(s, f);
+    const a = s.enemies.find(e => e.family === 'Apple'); assert.ok(a && a.x >= 1 && a.x <= 4, 'columns 1 and 6 held back');
+    a.x = a.drawX = 3; a.y = a.drawY = 1; for (let i = 0; i < 30; i++) step(s, {}); use(s, 'Cannon');
+    assert.equal(a.hp, 0); assert.ok(check(s), f);
+  }
+});

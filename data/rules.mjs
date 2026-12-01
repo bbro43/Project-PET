@@ -1315,6 +1315,34 @@ export const BN5_CHIP_BEHAVIOUR = {
   //   its panel at once (0x4050201: region 1, flags 3), then every 0xA frames the next sea panel of MegaMan's own side (x 6→1,
   //   rows 1→3) turns normal (0x800B2AE type 2, effect 0x29) with another hit. No sea panel left: 0x14 frames, it leaves 0x19.
   RainyDay: { kind: 'rainyday', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // RedFrut1–3 (family 0x1A sub 15, 0x80D818C, no animation): t3 0x8D (sprite 0x0C/0x4E, HP 1) on a random empty standing panel
+  //   (flag 0x10, none of 0x0F880080; columns 1 and 6 held back, 0x80D8280). It appears (4 frames), sits 0x28, fades (4), then
+  //   moves params[1] = 5 times (6 spots), then goes. Hit: who hit it (collision +0x68: 0xAA… MegaMan's side, 0x55… the enemy's)
+  //   gets 0x80D810C [params[0]]: +300 HP and mood +0x32 / 0x1A4 frames without damage / Full Synchro (mood 0xFF).
+  // Voltz1–3 (sub 16, 0x80D88CE → t3 0x90, sprite 0x04/0x17 palette params[0] × 4): 3 panels ahead, falls from 0xA0 px at 4 a
+  //   frame, the panel lit 0x1E; landed, the 9-panel light 0xA frames, then animation 1 and a shock (t3 0x92, sprite 0x10/0x11)
+  //   on each of the 4 panels beside it (up, down, behind, ahead; 0x80D8944) that is not MegaMan's side. Each shock hits its
+  //   panel while it lasts params[2] + 5 = 25 frames, and after params[2] = 20 starts the next one on in its direction while the
+  //   panels stay the enemy's. The Voltz stays 0x1E, blinks 0x1E and goes.
+  // Skully1–3 (family 0x55, 0x80EFC30): animation 0xC; 4 frames in a skull (t3 0x88, sprite 0x10/0x50 palette params[0] × 2) on
+  //   the panel ahead; its body hits (flags 3, status 0x20: confusion) for 0x1E frames; params[2] = 15 frames in, while
+  //   params[1] = 3 skulls aren't out, the next one goes one panel on — ahead, up or down, whichever has an enemy body
+  //   (flag 0x04000000, 0x80D73D4) nearest that way (ahead first on a tie). The action 0x10 + 5 frames.
+  // BoyBomb1–3 (family 0x15 sub 58 → t4 0x67 → t3 0x3E, sprite 0x10/0x36): time stops; on the panel ahead if it's a free standing
+  //   one (0x80E80A8); params[0] 1: HP 150. 0xF frames to appear, a 0x3C-frame fuse (blinking, 0x80CD08C), then 3×3 (0x405FF0F)
+  //   with the chip's damage. "Push it!": the object's push handling (0x8017A78) is the general one, not simulated yet.
+  RedFrut1: { kind: 'apple', fruit: 0, moves: 5, lock: 20, anim: 'idle', confidence: 'rom-verified' },
+  RedFrut2: { kind: 'apple', fruit: 1, moves: 5, lock: 20, anim: 'idle', confidence: 'rom-verified' },
+  RedFrut3: { kind: 'apple', fruit: 2, moves: 5, lock: 20, anim: 'idle', confidence: 'rom-verified' },
+  Voltz1: { kind: 'voltz', pal: 0, every: 20, lock: 20, anim: 'idle', confidence: 'rom-verified' },
+  Voltz2: { kind: 'voltz', pal: 4, every: 20, lock: 20, anim: 'idle', confidence: 'rom-verified' },
+  Voltz3: { kind: 'voltz', pal: 8, every: 20, lock: 20, anim: 'idle', confidence: 'rom-verified' },
+  Skully1: { kind: 'skully', pal: 0, count: 3, every: 15, anim: 's0c', lock: 0x10 + 5, confidence: 'rom-verified' },
+  Skully2: { kind: 'skully', pal: 2, count: 3, every: 15, anim: 's0c', lock: 0x10 + 5, confidence: 'rom-verified' },
+  Skully3: { kind: 'skully', pal: 4, count: 3, every: 15, anim: 's0c', lock: 0x10 + 5, confidence: 'rom-verified' },
+  BoyBomb1: { kind: 'place', freeze: true, hold: 0x1E, obj: 'BoyBomb', sprite: 'bn5boybombfx', seq: 'idle', hp: 150, life: 0xF + 0x3C, ahead: true, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'pushing it is not simulated' },
+  BoyBomb2: { kind: 'place', freeze: true, hold: 0x1E, obj: 'BoyBomb', sprite: 'bn5boybombfx', seq: 'idle', hp: 150, life: 0xF + 0x3C, ahead: true, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'pushing it is not simulated' },
+  BoyBomb3: { kind: 'place', freeze: true, hold: 0x1E, obj: 'BoyBomb', sprite: 'bn5boybombfx', seq: 'idle', hp: 150, life: 0xF + 0x3C, ahead: true, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'pushing it is not simulated' },
   CustSwrd: { ...sword(7), custGauge: true, confidence: 'rom-verified', note: 'area 0x11 from 0x80EBF8C [7]; damage 0x800EA20' },
   Slasher: { kind: 'slasher', lock: 1e9, slash: 0x15 + 5, anim: 'idle', confidence: 'rom-verified', note: 'panel flag 0x200000 confirmed: 0x800BCAC ORs in each collision\'s +0x30 high half (0x800BD40); type 1 (a Navi or virus body) of alliance 1 is 0x04210000 (0x801636C), and no other type sets 0x200000' },
   Katana1: { kind: 'katana', lock: 0x16 * 2 + 5, anim: 'slash', confidence: 'rom-verified' },

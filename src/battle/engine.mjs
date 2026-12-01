@@ -289,6 +289,7 @@ function placedBombBurst(s, o) {
     if (sideAt(s, o.x, o.y) === 'e') { for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil' && sideAt(s, e.x, e.y) === 'e')) fn(e); }
     else if (sideAt(s, s.player.x, s.player.y) === 'p') hitPlayer(s, o.damage, {});
   };
+  if (o.family === 'BoyBomb') { for (const [dx, dy] of REGIONS[0xF]) { const x = o.x + dx, y = o.y + dy; if (x < 0 || x > 5 || y < 0 || y > 2) continue; const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, o.damage, { element: o.element, chip: true }); s.effects.push({ kind: 'blast', x, y, t: 0 }); } return; } // 0x405FF0F
   if (o.family === 'BlackBomb') wide(e => hitEnemy(s, e, o.damage, { element: 'fire', chip: true }));
   else if (o.family === 'TimeBomb') wide(e => hitEnemy(s, e, o.damage, { element: o.element, chip: true }));
   else if (o.family === 'FlashBomb') { s.effects.push({ kind: 'flash', t: 0 }); wide(e => hitEnemy(s, e, o.damage, { element: o.element, paralyze: STATUS_FRAMES[o.statusCode] || val('chipParalyzeTicks'), chip: true })); }
@@ -298,11 +299,27 @@ function placedBombBurst(s, o) {
     s.effects.push({ kind: 'blast', x: o.x + dx, y: o.y + dy, t: 0 });
   }
 }
+// BN5 RedFrut's apple (t3 0x8D, 0x80D810C): the reward to whoever hit it (in the app, always MegaMan's side).
+function eatApple(s, o) {
+  const p = s.player; o.hp = 0; s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 });
+  if (o.fruit === 0) { const h = Math.min(p.maxHp, p.hp + 300) - p.hp; p.hp += h; s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); if (s.emotion?.mood) s.emotion.mood = Math.min(0xFE, s.emotion.mood + 0x32); }
+  else if (o.fruit === 1) p.invuln = Math.max(p.invuln || 0, 0x1A4);
+  else if (s.emotion?.mood && emotionOf(s) !== 'angry') s.emotion.mood = 0xFF;
+}
+// A random free standing panel for RedFrut's apple (0x800B4D8 / 0x80D81AC), columns 1 and 6 held back.
+function applePanel(s, row) {
+  const ok = (x, y) => standable(s, x, y) && !at(s, x, y) && !(s.player.x === x && s.player.y === y);
+  let list = row != null ? [1, 2, 3, 4].filter(x => ok(x, row)).map(x => [x, row]) : [];
+  if (!list.length) for (let y = 0; y < 3; y++) for (let x = 1; x <= 4; x++) if (ok(x, y)) list.push([x, y]);
+  return list.length ? list[Math.floor(rng(s) * list.length)] : null;
+}
 function hitPlacedBomb(s, o, damage, extra) {
   o.flash = 4;
   if (o.family === 'Guardian') return guardianStrikes(s, o, 'enemies');
   if (o.family === 'BlackBomb' && extra.element === 'fire') return placedBombBurst(s, o);
   if (o.family === 'VDoll') { if (!o.cursed && damage > 0 && !s.timestop) { o.cursed = true; o.hp = 0; startSpecial(s, 'VDoll', { kind: 'curse', hold: 0x3C + 10 + 0x1E }, damage); } return; } // sub_80D48AE → t4 0x4E
+  if (o.family === 'Apple') { if (damage > 0 || o.hp > 0) eatApple(s, o); return; } // BN5 RedFrut: MegaMan's side hit it
+  if (o.family === 'BoyBomb') return; // pushing it is not simulated (0x8017A78)
   if (o.family === 'Boiler') { o.soaked += damage; if (--o.hitsLeft <= 0) placedBombBurst(s, o); return; }
   o.hp = Math.max(0, o.hp - damage);
   if (!o.hp) s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 });
@@ -315,6 +332,12 @@ function guardianStrikes(s, o, target) {
 }
 function stepPlacedBomb(o, api) {
   const s = api.s; o.animT++; o.stateT++; if (o.flash) o.flash--;
+  if (o.family === 'Apple') { // appears 4, sits 0x28, fades 4, moves (params[1] times), then goes
+    if (o.stateT < 4 + 0x28 + 4) return;
+    if (--o.moves < 0) { o.hp = 0; s.effects.push({ kind: 'puff', x: o.x, y: o.y, t: 0 }); return; }
+    const to = applePanel(s, o.y); if (to) { [o.x, o.y] = to; o.drawX = o.x; o.drawY = o.y; }
+    o.stateT = 0; return;
+  }
   if (o.music) { // the instrument box (t3 0x78): ready 0x1E frames, play, rest, again
     const c = o.cycle++ % (30 + o.play + o.rest), playing = c >= 30 && c < 30 + o.play;
     o.anim = playing ? 'play' : 'idle';
@@ -911,6 +934,9 @@ function useChipBody(s, chip) {
   else if (def.kind === 'windrack') s.hazards.push({ kind: 'windrack', owner: 'player', at: s.tick + def.hit, damage, element });
   else if (def.kind === 'elemsword') s.hazards.push({ kind: 'elemsword', owner: 'player', at: s.tick + 9, when: def.when, damage, element });
   else if (def.kind === 'sonic') s.hazards.push({ kind: 'widewave', owner: 'player', fx: p.x + 1, x: p.x + 1, y: p.y, speed: 8 / 40, damage, element, start: s.tick + 9, hit: [], sprite: 'swordwavefx', stop: !def.pierce }); // sub_80EF9A2 → t3 0x58
+  else if (def.kind === 'apple') { const at0 = applePanel(s, null); if (at0) s.enemies.push({ id: s.nextId++, kind: 'coil', family: 'Apple', name: 'Apple', owner: 'player', sprite: 'bn5applefx', palette: 0, flip: true, x: at0[0], y: at0[1], drawX: at0[0], drawY: at0[1], hp: 1, maxHp: 1, noHp: true, anim: 'idle', animT: 0, state: 'idle', stateT: 0, flash: 0, life: 1e9, fruit: def.fruit, moves: def.moves }); }
+  else if (def.kind === 'voltz') { const x = p.x + 3; if (x <= 5) s.hazards.push({ kind: 'voltz', owner: 'player', x, y: p.y, start: s.tick, pal: def.pal, every: def.every, damage, element, srcChip: s.srcChip }); }
+  else if (def.kind === 'skully') s.hazards.push({ kind: 'skull', owner: 'player', x: p.x + 1, y: p.y, start: s.tick + 4, left: def.count - 1, every: def.every, pal: def.pal, hit: [], damage, element, srcChip: s.srcChip });
   else if (def.kind === 'markcan') s.hazards.push({ kind: 'markcursor', owner: 'player', ...markCursor(p), damage, element, def, srcChip: s.srcChip });
   else if (def.kind === 'pulsar') s.hazards.push({ kind: 'pulsar', owner: 'player', px: gamePx(p.x + 1), y: p.y, start: s.tick + 1, v: 8, damage, element, srcChip: s.srcChip });
   else if (def.kind === 'shakey') { const N = Math.trunc(0x500000 / def.speed); s.hazards.push({ kind: 'shakey', owner: 'player', fx: gamePx(p.x + 1) * 0x10000, row: p.y, ang: 0x8000, step: Math.trunc(0x10000 / N), v: def.speed, start: s.tick + 1, pal: def.pal, damage, element, srcChip: s.srcChip }); }
@@ -3369,6 +3395,28 @@ function stepHazards(s) {
         s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 }, { kind: 'shake', t: 0, life: 15 });
       }
       breakPanel(s, h.x, h.y); return false;
+    }
+    if (h.kind === 'voltz') { // BN5 t3 0x90: falls 0xA0 px at 4 a frame, lights 0xA, shocks, stays 0x1E, blinks 0x1E
+      const k = s.tick - h.start;
+      if (k === 0x28 + 0xA) for (const [dx, dy] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) { const x = h.x + dx, y = h.y + dy; if (x >= 0 && x <= 5 && y >= 0 && y <= 2 && sideAt(s, x, y) !== 'p') spawned.push({ kind: 'vbolt', owner: 'player', x, y, dx, dy, start: s.tick, every: h.every, hit: [], damage: h.damage, element: h.element, srcChip: h.srcChip }); }
+      return k < 0x28 + 0xA + 0x1E + 0x1E;
+    }
+    if (h.kind === 'vbolt') { // BN5 t3 0x92: hits its panel for every + 5 frames; every frames in, the next one on
+      const k = s.tick - h.start, e = at(s, h.x, h.y);
+      if (e && e.owner !== 'player' && !h.hit.includes(e.id)) { h.hit.push(e.id); hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }
+      if (k === h.every) { const x = h.x + h.dx, y = h.y + h.dy; if (x >= 0 && x <= 5 && y >= 0 && y <= 2 && sideAt(s, x, y) !== 'p') spawned.push({ ...h, x, y, start: s.tick, hit: [] }); }
+      return k < h.every + 5;
+    }
+    if (h.kind === 'skull') { // BN5 t3 0x88: its body confuses for 0x1E frames; the next one heads for the nearest enemy
+      if (s.tick < h.start) return true;
+      const k = s.tick - h.start, inField = h.x >= 0 && h.x <= 5 && h.y >= 0 && h.y <= 2, e = inField ? at(s, h.x, h.y) : null;
+      if (e && e.owner !== 'player' && !h.hit.includes(e.id)) { h.hit.push(e.id); hitEnemy(s, e, h.damage, { element: h.element, chip: true }); if (e.hp > 0 && e.kind !== 'coil') e.confused = Math.max(e.confused || 0, STATUS_FRAMES[0x20]); }
+      if (k === h.every && h.left > 0) { // 0x80D7356: ahead, up, down — the fewest steps to a panel holding an enemy body
+        const dist = (dx, dy) => { for (let n = 1, x = h.x + dx, y = h.y + dy; x >= 0 && x <= 5 && y >= 0 && y <= 2; n++, x += dx, y += dy) { const o = at(s, x, y); if (o && o.owner !== 'player' && o.kind !== 'coil') return n; } return 0xFF; };
+        let best = [1, 0], d = dist(1, 0); for (const v of [[0, -1], [0, 1]]) { const n = dist(...v); if (n < d) { d = n; best = v; } }
+        spawned.push({ ...h, x: h.x + best[0], y: h.y + best[1], start: s.tick, left: h.left - 1, hit: [] });
+      }
+      return k < 0x1E;
     }
     if (h.kind === 'markcursor') { // BN5 t4 0x44 (0x80E5544): sweeps until an enemy body is under it
       const p = s.player;
