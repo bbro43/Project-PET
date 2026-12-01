@@ -1120,7 +1120,7 @@ test('BN5 chips, batch 5: RedFrut apples reward the hit; Voltz shocks the 4 pane
   const d = s => s.enemies.filter(e => e.kind !== 'coil').map(e => 3000 - e.hp);
   let s = mk([[4, 0], [5, 1], [4, 2]]); use(s, 'Voltz1'); assert.deepEqual(d(s), [100, 100, 100]);
   s = mk([[4, 0], [5, 1], [5, 2]]); use(s, 'Voltz1'); assert.deepEqual(d(s), [100, 100, 0], 'the shock goes on, not round corners');
-  s = mk([[5, 0], [5, 2], [3, 2]]); use(s, 'Skully2'); assert.deepEqual(d(s), [0, 0, 120]); assert.equal(s.enemies[2].confused, 480);
+  s = mk([[5, 0], [5, 2], [3, 2]]); use(s, 'Skully2'); assert.deepEqual(d(s), [0, 0, 120]); assert.ok(s.enemies[2].confused > 400, 'confused 480 frames, counting down');
   s = mk([[3, 0], [2, 2], [5, 2]]); use(s, 'BoyBomb1'); for (let i = 0; i < 100; i++) step(s, {}); assert.deepEqual(d(s), [130, 130, 0]);
   for (const [f, check] of [['RedFrut1', s => s.player.hp === 100], ['RedFrut2', s => s.player.invuln >= 0x190], ['RedFrut3', s => s.emotion.mood === 0xFF]]) {
     s = mk([[5, 0], [5, 1], [5, 2]]); s.player.hp = 50; s.player.invuln = 0; use(s, f);
@@ -1128,4 +1128,35 @@ test('BN5 chips, batch 5: RedFrut apples reward the hit; Voltz shocks the 4 pane
     a.x = a.drawX = 3; a.y = a.drawY = 1; for (let i = 0; i < 30; i++) step(s, {}); use(s, 'Cannon');
     assert.equal(a.hp, 0); assert.ok(check(s), f);
   }
+});
+
+test('Pushed objects slide (sub_8017E26): BoyBomb on any hit, a cube on a push hit, through Navis and viruses (hitting them), stopping at the edge', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  [[5, 0], [5, 1], [4, 2]].forEach((q, k) => { const e = s.enemies[k]; e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; [e.x, e.y] = q; });
+  s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+  s.queue = [{ name: 'BoyBomb1', code: CHIP_DATA.BoyBomb1.codes[0] }]; step(s, { b: true });
+  for (let i = 0; i < 200 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+  const b = s.enemies.find(e => e.family === 'BoyBomb'); assert.equal(b.x, 2);
+  step(s, { a: true }); for (let i = 0; i < 30; i++) step(s, {});
+  assert.equal(b.x, 5, 'slid through the enemy at (5,1) to the edge'); assert.equal(b.hp, 149);
+  for (let i = 0; i < 80; i++) step(s, {}); assert.deepEqual(s.enemies.filter(e => e.kind !== 'coil').map(e => 3000 - e.hp), [130, 260, 130], 'crossed (5,1) for 130, then the 3×3 burst');
+  const c = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(c); c.player.x = 1; c.player.y = 1;
+  c.queue = [{ name: 'RockCube', code: CHIP_DATA.RockCube.codes[0] }, { name: 'AirShot', code: CHIP_DATA.AirShot.codes[0] }]; step(c, { b: true });
+  for (let i = 0; i < 400 && (c.timestop || c.player.state !== 'idle'); i++) step(c, {}); for (let i = 0; i < 30; i++) step(c, {});
+  const cube = c.enemies.find(e => e.family === 'Cube'), x0 = cube.x; step(c, { b: true }); for (let i = 0; i < 60; i++) step(c, {});
+  assert.ok(cube.x > x0, 'AirShot pushed the cube');
+});
+
+test('BN5 chips, batch 6: CrakOut family breaks its panels; MetaGel takes each row\'s front enemy panel; Astroid cracks; ElemRage takes the panel\'s element; Blinder blinds the enemy side', () => {
+  const mk = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s); s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; return s; };
+  const use = (s, n) => { s.queue = [{ name: n, code: CHIP_DATA[n].codes[0] }]; step(s, { b: true }); for (let i = 0; i < 600 && (s.timestop || s.player.state !== 'idle' || s.hazards.some(h => h.owner === 'player')); i++) step(s, {}); };
+  const d = s => s.enemies.filter(e => e.kind !== 'coil').map(e => 3000 - e.hp);
+  let s = mk([[5, 0], [5, 1], [5, 2]]); use(s, 'TripCrak'); assert.deepEqual([0, 1, 2].map(y => panelType(s, 2, y)), ['broken', 'broken', 'broken']);
+  s = mk([[5, 0], [5, 1], [5, 2]]); use(s, 'DublCrak'); assert.deepEqual([panelType(s, 2, 1), panelType(s, 3, 1), panelType(s, 4, 1)], ['broken', 'broken', 'normal']);
+  s = mk([[4, 0], [4, 1], [5, 2]]); use(s, 'MetaGel'); assert.deepEqual([0, 1, 2].map(y => s.panels[y][3].side), ['p', 'p', 'p']);
+  s = mk([[3, 0], [3, 1], [5, 2]]); use(s, 'MetaGel'); assert.deepEqual(d(s), [120, 120, 0]); assert.equal(s.panels[2][3].side, 'p');
+  s = mk([[4, 0], [4, 1], [5, 2]]); use(s, 'Astroid1'); assert.equal(d(s).reduce((a, b) => a + b), 6 * 60, 'six meteors of 60, each on or beside an enemy');
+  assert.ok(s.panels.flat().some(p => p.type === 'cracked'));
+  s = mk([[2, 1], [4, 1], [5, 2]]); s.enemies[0].element = 'wood'; setPanelT(s, 1, 1, 'lava'); use(s, 'ElemRage'); assert.equal(d(s)[0], 180, 'fire from the lava panel, double on wood');
+  s = mk([[4, 0], [4, 1], [5, 2]]); use(s, 'Blinder'); assert.ok(s.enemies.every(e => e.blind > 400)); assert.deepEqual(d(s), [0, 0, 0]);
 });

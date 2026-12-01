@@ -1330,7 +1330,9 @@ export const BN5_CHIP_BEHAVIOUR = {
   //   (flag 0x04000000, 0x80D73D4) nearest that way (ahead first on a tie). The action 0x10 + 5 frames.
   // BoyBomb1–3 (family 0x15 sub 58 → t4 0x67 → t3 0x3E, sprite 0x10/0x36): time stops; on the panel ahead if it's a free standing
   //   one (0x80E80A8); params[0] 1: HP 150. 0xF frames to appear, a 0x3C-frame fuse (blinking, 0x80CD08C), then 3×3 (0x405FF0F)
-  //   with the chip's damage. "Push it!": the object's push handling (0x8017A78) is the general one, not simulated yet.
+  //   with the chip's damage. "Push it!": its hit handling (0x8017A78 = BN6 sub_801ADFA) turns any hit from one side into a push
+  //   (sub_801AE56 adds hit modifier 0x40), so it slides away from whoever hit it (sub_8017E26: up to 6 panels, 4 frames each) and
+  //   takes the damage (HP 0: gone without bursting).
   RedFrut1: { kind: 'apple', fruit: 0, moves: 5, lock: 20, anim: 'idle', confidence: 'rom-verified' },
   RedFrut2: { kind: 'apple', fruit: 1, moves: 5, lock: 20, anim: 'idle', confidence: 'rom-verified' },
   RedFrut3: { kind: 'apple', fruit: 2, moves: 5, lock: 20, anim: 'idle', confidence: 'rom-verified' },
@@ -1340,9 +1342,37 @@ export const BN5_CHIP_BEHAVIOUR = {
   Skully1: { kind: 'skully', pal: 0, count: 3, every: 15, anim: 's0c', lock: 0x10 + 5, confidence: 'rom-verified' },
   Skully2: { kind: 'skully', pal: 2, count: 3, every: 15, anim: 's0c', lock: 0x10 + 5, confidence: 'rom-verified' },
   Skully3: { kind: 'skully', pal: 4, count: 3, every: 15, anim: 's0c', lock: 0x10 + 5, confidence: 'rom-verified' },
-  BoyBomb1: { kind: 'place', freeze: true, hold: 0x1E, obj: 'BoyBomb', sprite: 'bn5boybombfx', seq: 'idle', hp: 150, life: 0xF + 0x3C, ahead: true, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'pushing it is not simulated' },
-  BoyBomb2: { kind: 'place', freeze: true, hold: 0x1E, obj: 'BoyBomb', sprite: 'bn5boybombfx', seq: 'idle', hp: 150, life: 0xF + 0x3C, ahead: true, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'pushing it is not simulated' },
-  BoyBomb3: { kind: 'place', freeze: true, hold: 0x1E, obj: 'BoyBomb', sprite: 'bn5boybombfx', seq: 'idle', hp: 150, life: 0xF + 0x3C, ahead: true, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'pushing it is not simulated' },
+  BoyBomb1: { kind: 'place', freeze: true, hold: 0x1E, obj: 'BoyBomb', sprite: 'bn5boybombfx', seq: 'idle', hp: 150, life: 0xF + 0x3C, ahead: true, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'pushed by any hit' },
+  BoyBomb2: { kind: 'place', freeze: true, hold: 0x1E, obj: 'BoyBomb', sprite: 'bn5boybombfx', seq: 'idle', hp: 150, life: 0xF + 0x3C, ahead: true, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'pushed by any hit' },
+  BoyBomb3: { kind: 'place', freeze: true, hold: 0x1E, obj: 'BoyBomb', sprite: 'bn5boybombfx', seq: 'idle', hp: 150, life: 0xF + 0x3C, ahead: true, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'pushed by any hit' },
+  // CrakOut / DublCrak / TripCrak (family 0x1B, 0x80EC79C): animation 0xC; 2 frames in, t3 0x18 (sprite 0x14/0x0E, sound
+  //   0xD8, 0x12 frames) on each panel of list 0x80C7818 [subfamily] — ahead / ahead and the next / the column ahead (0x80C7824)
+  //   — breaks it (object_breakPanelLoud: a taken panel cracks) and hits it with the chip's damage (0); the action 0x10 + 5.
+  // MetaGel (family 0x15 sub 6 → t4 0x21, 0x80E2D98): time stops; the rows in a shuffled order (0x8000B92), one every 0xC
+  //   frames: on the enemy's front panel of that row (sub_800D4D0) t3 0x45 (BN6's panel-grab drop, sprite 0x0C/0x26) falls
+  //   0x100 px at 8 a frame (32 frames), hits it (0xA050201: region 1, flags 3) and takes it for MegaMan as PanlGrab does.
+  // Astroid1–3 (family 0x1A sub 0x11 → t4 0x46, DarkMetr's object with params[0] 0): params[1] meteors (6 / 8 / 10), the first
+  //   at once then every 0x14 frames, on a random living enemy's panel — 6 times in 16 one beside it (0x80E59B6: 0x80E5A30,
+  //   up / down / back / ahead) — t3 0x56 kind 3 (0x80D0B24 [3]: collision 0x0A, shake, crack): 0x1E up, 0x10 down, region 1,
+  //   then the panel cracks.
+  // ElemRage (family 0x56, 0x80EFCD0): the panel MegaMan stands on picks the element (0x80EFDE4: lava fire, sea / ice aqua,
+  //   grass wood, magnet elec, else none) and the flame's palette; animation 0xA with arm t1 0x5 entry 0x34 (sprite 0x0C/0x33);
+  //   t3 0x98 (sprite 0x0C/0x0E, the burner's) on the panel ahead lasts params[1] = 30 frames and starts the next one on,
+  //   params[0] = 3 in all; each hits once (flags 3). The action 0x1E + 5 frames.
+  // Blinder (family 0x15 sub 8 → t4 0x23, 0x80E3050): time stops; MegaMan's animation 0xA frames, then a flash (sound 0xBC) and
+  //   a 0-damage hit on the whole enemy side (0x5A4FF82: region 0x82) with status 0x30 (Blind, 480 frames), no flinch; 0x3C.
+  // NrthWind (family 0x15 sub 21 → t4 0x39 → t3 0x5A, 0x80D122C): time stops; a collision of type 0x1B (wind) for 0x64 frames,
+  //   wind lines every 8 (0x80E4928); it clears auras and barriers. No enemy in the app has one yet.
+  CrakOut: { kind: 'crakout', cells: [[1, 0]], at: 2, anim: 's0c', lock: 0x10 + 5, confidence: 'rom-verified' },
+  DublCrak: { kind: 'crakout', cells: [[1, 0], [2, 0]], at: 2, anim: 's0c', lock: 0x10 + 5, confidence: 'rom-verified' },
+  TripCrak: { kind: 'crakout', cells: [[1, 0], [1, -1], [1, 1]], at: 2, anim: 's0c', lock: 0x10 + 5, confidence: 'rom-verified' },
+  MetaGel: { kind: 'metagel', freeze: true, hold: 0, every: 0xC, fall: 32, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Astroid1: { kind: 'darkmetr', base: 6, perFlinch: 0, every: 0x14, up: 0x1E, down: 0x10, jitter: true, panel: 'crack', anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  Astroid2: { kind: 'darkmetr', base: 8, perFlinch: 0, every: 0x14, up: 0x1E, down: 0x10, jitter: true, panel: 'crack', anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  Astroid3: { kind: 'darkmetr', base: 10, perFlinch: 0, every: 0x14, up: 0x1E, down: 0x10, jitter: true, panel: 'crack', anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  ElemRage: { kind: 'burner', life: 30, spread: 2, wide: false, crack: false, elemRage: true, anim: 's0a', lock: 0x1E + 5, confidence: 'rom-verified' },
+  Blinder: { kind: 'blinder', freeze: true, hold: 0xA + 0x3C, wait: 0xA, status: 0x30, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  NrthWind: { kind: 'nrthwind', freeze: true, hold: 0x64, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'no enemy in the app has an aura or barrier yet' },
   CustSwrd: { ...sword(7), custGauge: true, confidence: 'rom-verified', note: 'area 0x11 from 0x80EBF8C [7]; damage 0x800EA20' },
   Slasher: { kind: 'slasher', lock: 1e9, slash: 0x15 + 5, anim: 'idle', confidence: 'rom-verified', note: 'panel flag 0x200000 confirmed: 0x800BCAC ORs in each collision\'s +0x30 high half (0x800BD40); type 1 (a Navi or virus body) of alliance 1 is 0x04210000 (0x801636C), and no other type sets 0x200000' },
   Katana1: { kind: 'katana', lock: 0x16 * 2 + 5, anim: 'slash', confidence: 'rom-verified' },

@@ -319,10 +319,22 @@ function hitPlacedBomb(s, o, damage, extra) {
   if (o.family === 'BlackBomb' && extra.element === 'fire') return placedBombBurst(s, o);
   if (o.family === 'VDoll') { if (!o.cursed && damage > 0 && !s.timestop) { o.cursed = true; o.hp = 0; startSpecial(s, 'VDoll', { kind: 'curse', hold: 0x3C + 10 + 0x1E }, damage); } return; } // sub_80D48AE → t4 0x4E
   if (o.family === 'Apple') { if (damage > 0 || o.hp > 0) eatApple(s, o); return; } // BN5 RedFrut: MegaMan's side hit it
-  if (o.family === 'BoyBomb') return; // pushing it is not simulated (0x8017A78)
+  if (o.family === 'BoyBomb' || (o.family === 'Cube' && extra.push)) startSlide(s, o, 1); // BN5 0x8017A78 (any hit from one side pushes it) / BN6 sub_801AD9E (a push hit)
   if (o.family === 'Boiler') { o.soaked += damage; if (--o.hitsLeft <= 0) placedBombBurst(s, o); return; }
   o.hp = Math.max(0, o.hp - damage);
-  if (!o.hp) s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 });
+  if (!o.hp) { o.slide = null; s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 }); }
+}
+// A pushed object slides (BN6 sub_8017E26, BN5 the same code): up to 6 panels, 0xA px a frame (4 frames a panel), one more on
+// ice (unless aqua), stopping before a panel it can't enter (sub_800F534: needs flag 0x10, a standing panel, and none of
+// 0x3800000, a support object). Navis and viruses don't stop it: its body hits each one it crosses (its chip damage).
+function startSlide(s, o, dx) { if (!o.slide && o.hp > 0) o.slide = { dx, left: 6, t: 0, hit: [] }; }
+function stepSlide(s, o) {
+  const S = o.slide; if (!S) return;
+  if (S.t === 0) { const nx = o.x + S.dx, b = nx >= 0 && nx <= 5 ? at(s, nx, o.y) : null; if (S.left <= 0 || nx < 0 || nx > 5 || !standable(s, nx, o.y) || (b && b.kind === 'coil')) { o.slide = null; o.drawX = o.x; return; } S.from = o.x; S.to = nx; }
+  S.t++; o.drawX = S.from + (S.to - S.from) * Math.min(1, S.t / 4);
+  const cx = Math.round(o.drawX), e = s.enemies.find(e => e.hp > 0 && e.kind !== 'coil' && e.owner !== 'player' && covers(e, cx, o.y));
+  if (e && o.damage > 0 && !S.hit.includes(e.id)) { S.hit.push(e.id); hitEnemy(s, e, o.damage, { element: o.element, chip: true }); }
+  if (S.t >= 4) { S.t = 0; o.x = S.to; S.left -= panelType(s, o.x, o.y) === 'ice' && o.element !== 'aqua' ? 0 : 1; o.drawX = o.x; }
 }
 // Guardian (t3 0x7D / t4 0x53): hit → time stops, it strikes the side opposite to whoever hit it, then crumbles.
 function guardianStrikes(s, o, target) {
@@ -332,6 +344,7 @@ function guardianStrikes(s, o, target) {
 }
 function stepPlacedBomb(o, api) {
   const s = api.s; o.animT++; o.stateT++; if (o.flash) o.flash--;
+  stepSlide(s, o);
   if (o.family === 'Apple') { // appears 4, sits 0x28, fades 4, moves (params[1] times), then goes
     if (o.stateT < 4 + 0x28 + 4) return;
     if (--o.moves < 0) { o.hp = 0; s.effects.push({ kind: 'puff', x: o.x, y: o.y, t: 0 }); return; }
@@ -428,7 +441,7 @@ function custSwordDamage(s) {
   return 0x80 + Math.floor(0x80 * (g - 0x70) / 0xF);
 }
 function hitEnemy(s, e, damage, extra = {}) {
-  if (!e || e.hp <= 0 || e.airborne || e.invuln > 0 || e.flashInv > 0) return; // invuln: e.g. Trumpy's song; flashInv: a Navi's flashing after a flinching hit
+  if (!e || e.hp <= 0 || e.airborne || e.invuln > 0 || e.flashInv > 0 || e.fruitInv > 0) return; // invuln: e.g. Trumpy's song; flashInv: a Navi's flashing after a flinching hit
   if (e.owner === 'player') return hitPlacedBomb(s, e, damage, extra);
   if (e.guard) { e.guardHit = true; s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; }
   damage *= damageMultiplier(s, e, extra);
@@ -868,7 +881,7 @@ function useChipBody(s, chip) {
   }
   else if (def.kind === 'colforce') s.hazards.push({ kind: 'colforce', owner: 'player', col: 5, next: s.tick, damage, element }); // t4 0x80: app column 5 = ROM 6
   else if (def.kind === 'drill') s.hazards.push({ kind: 'drill', owner: 'player', start: s.tick, lead: def.lead, every: def.every, span: data.params?.[1] || 24, hold: def.hold, damage, element }); // sub_80ED374 (DarkDril: MegaMan holds Unk_0D = 60)
-  else if (def.kind === 'darkmetr') s.hazards.push({ kind: 'darkmetr', owner: 'player', next: s.tick, every: def.every, left: def.base + def.perFlinch * Math.min(3, p.flinches || 0), up: def.up, down: def.down, damage, element }); // t4 0x46
+  else if (def.kind === 'darkmetr') s.hazards.push({ kind: 'darkmetr', owner: 'player', next: s.tick, every: def.every, left: def.base + def.perFlinch * Math.min(3, p.flinches || 0), up: def.up, jitter: def.jitter, panel: def.panel, down: def.down, damage, element }); // t4 0x46
   else if (def.kind === 'chaosplus') { // 0x800E198: +50 to the next attack chip in his hand (ChipData flag 2), else the pop
     const next = s.queue[0];
     if (next && (CHIP_DATA[next.name]?.flags & 2)) { next.bonus = (next.bonus || 0) + def.bonus; s.events.push({ type: 'chipBoost', name: next.name, bonus: def.bonus }); }
@@ -1035,7 +1048,10 @@ function useChipBody(s, chip) {
     s.hazards.push({ kind: 'yoyo', owner: 'player', y: p.y, path, step: def.step, t: 0, damage, element, stopOnHit: def.stopOnHit, hold: def.hold, out: def.out });
   }
   else if (def.kind === 'thunder') s.hazards.push({ kind: 'thunder', owner: 'player', fx: p.x + 1, fy: p.y, dx: 0, dy: 0, legs: data.params?.[1] || def.legs, leg: def.leg, t: 0, start: s.tick, damage, element });
-  else if (def.kind === 'burner') s.hazards.push({ kind: 'flame', owner: 'player', x: p.x + 1, y: p.y, born: s.tick, life: def.life, spread: def.spread, wide: def.wide, crack: def.crack, damage, element, hit: [] });
+  else if (def.kind === 'burner') { let el = element, pal = 0; // BN5 ElemRage: 0x80EFDE4 by the panel under MegaMan
+    if (def.elemRage) [el, pal] = ({ lava: ['fire', 0], sea: ['aqua', 1], ice: ['aqua', 1], grass: ['wood', 2], magnet: ['elec', 3] })[panelType(s, p.x, p.y)] || ['none', 4];
+    s.hazards.push({ kind: 'flame', owner: 'player', x: p.x + 1, y: p.y, born: s.tick, life: def.life, spread: def.spread, wide: def.wide, crack: def.crack, damage, element: el, pal, hit: [] }); }
+  else if (def.kind === 'crakout') s.hazards.push({ kind: 'crakout', owner: 'player', at: s.tick + def.at, cells: def.cells.map(([dx, dy]) => [p.x + dx, p.y + dy]) });
   else if (def.kind === 'busterup') { // sub_8010820: Navi stat 1 (Attack) + params[0], 9 at most; effect 0x31 at the arm, sound 0x119
     const atk = s.navi.attack + s.busterUp, up = Math.min(9, atk + (def.amount ?? 1));
     s.busterUp += up - atk; s.events.push({ type: 'busterUp', level: 1 + s.navi.attack + s.busterUp });
@@ -1103,6 +1119,12 @@ function startSpecial(s, name, def, damage, element) {
     const emerge = 0x18 + 35 + 0x1E;
     hold = !hole ? 0 : order[1] ? emerge + 2 + 41 + 0xA + 26 + 0x10 + 0x10 : emerge + 0x10;
   }
+  if (def.kind === 'metagel') { // BN5 t4 0x21: rows shuffled, the enemy's front panel of each
+    const rows = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(rng(s) * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
+    order = rows.map((y, k) => { let x = 0; while (x <= 5 && sideAt(s, x, y) !== 'e') x++; return x <= 5 ? { x, y, at: def.every * (k + 1) } : null; }).filter(Boolean);
+    hold = order.length ? def.every * 3 + def.fall + 0x14 : 0;
+  }
+  if (def.kind === 'blinder' || def.kind === 'nrthwind') order = [];
   if (def.kind === 'rainyday') { // BN5 0x80E9128: the first column ahead holding an enemy body, rows top first
     let tgt = null;
     find: for (let x = p.x + 1; x <= 5; x++) for (let y = 0; y < 3; y++) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.kind !== 'coil') { tgt = [x, y]; break find; } }
@@ -1958,6 +1980,17 @@ function springTrap(s, damage, element, opts) {
 // ElemTrap (t3 0x4D, sub_80CDFA4): an invisible catcher on every panel (region 0x80, target type 0x18) that records the
 // enemy attacks touching any panel; the first Fire / Aqua / Elec / Wood one (sub_80CE034) springs it. The hit on MegaMan,
 // if any, still lands. Called for every enemy attack aimed at panels, whether MegaMan stands there or not.
+// An enemy attack on a panel holding MegaMan's placed objects that every hit affects: RedFrut's apple (the enemy side's
+// reward, 0x80D82BA: a random enemy) and BoyBomb (pushed toward MegaMan, 0x8017A78).
+function objectsHitAt(s, cells, damage) {
+  for (const o of s.enemies) if (o.hp > 0 && o.owner === 'player' && cells.some(([x, y]) => x === o.x && y === o.y)) {
+    if (o.family === 'Apple') { o.hp = 0; s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 });
+      const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil').slice(0, 4), e = foes[Math.floor(rng(s) * foes.length)];
+      if (e && o.fruit === 0) { e.hp = Math.min(e.maxHp, e.hp + 300); s.effects.push({ kind: 'heal', x: e.x, y: e.y, t: 0 }); }
+      else if (e && o.fruit === 1) e.fruitInv = 0x1A4; // RedFrut3's Full Synchro needs a player Navi (0x80D813C)
+    } else if (o.family === 'BoyBomb') { o.hp = Math.max(0, o.hp - (damage || 0)); if (o.hp) startSlide(s, o, -1); else s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 }); }
+  }
+}
 function guardianHitAt(s, cells) { // an enemy attack on the Guardian's panel: it strikes MegaMan
   for (const o of s.enemies) if (o.family === 'Guardian' && o.hp > 0 && cells.some(([x, y]) => x === o.x && y === o.y)) guardianStrikes(s, o, 'player');
 }
@@ -2025,6 +2058,20 @@ function stepTimestop(s, input = {}) {
       const slashAt = ts.start + 0x18 + 35 + 0x1E + 2 + 41 + 0xA;
       if (t === slashAt) { const [x, y] = sp.order[1]; for (const dy of [-1, 0, 1]) { const e = at(s, x + 1, y + dy); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } s.effects.push({ kind: 'slash', area: 'wide', x: x + 2, y, t: 0 }); }
     }
+    else if (sp.def.kind === 'metagel' && t >= ts.start) { // t3 0x45: lands 32 frames after its drop, hits, takes the panel
+      const k = t - ts.start;
+      for (const q of sp.order) if (k === q.at + sp.def.fall) {
+        const e = at(s, q.x, q.y), mm = s.player.x === q.x && s.player.y === q.y;
+        if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true });
+        s.effects.push({ kind: 'grabland', x: q.x, y: q.y, t: 0 });
+        const c = s.panels[q.y][q.x]; if (!e && !mm && c.side === 'e' && sideAt(s, q.x - 1, q.y) === 'p') { c.side = 'p'; c.stolenT = GRAB.returnTicks.value; s.events.push({ type: 'grab', x: q.x, y: q.y }); }
+      }
+    }
+    else if (sp.def.kind === 'blinder' && t === ts.start + sp.def.wait) { // the flash: status 0x30 on everyone on the enemy side
+      s.effects.push({ kind: 'flash', t: 0 });
+      for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil' && sideAt(s, e.x, e.y) === 'e') { hitEnemy(s, e, 0, { chip: true, hitFlags: 0 }); e.blind = Math.max(e.blind || 0, STATUS_FRAMES[sp.def.status]); }
+    }
+    else if (sp.def.kind === 'nrthwind' && t === ts.start) { for (const e of s.enemies) { if (e.barrier) e.barrier = 0; if (e.aura) e.aura = 0; } s.events.push({ type: 'wind' }); }
     else if (sp.def.kind === 'rainyday' && sp.order.length) { // BN5 t3 0x97: rains on its panel; each of MegaMan's sea panels, drained, adds a hit
       const k = t - ts.start - 0x1B, [tx, ty] = sp.order[0];
       if (k >= 0 && k % 0xA === 0 && k / 0xA < sp.order.length) {
@@ -2498,8 +2545,8 @@ function virusApi(s) {
     setPanel: (x, y, type) => setPanel(s, x, y, type),
     panelType: (x, y) => panelType(s, x, y),
     side: (x, y) => sideAt(s, x, y),
-    hitPlayerAt(x, y, damage, opts) { elemTrapSees(s, opts); guardianHitAt(s, [[x, y]]); if (p.x === x && p.y === y && p.state !== 'vanish') hitPlayer(s, damage, opts); },
-    hitPlayerCells(cells, damage, opts) { elemTrapSees(s, opts); guardianHitAt(s, cells); if (p.state !== 'vanish' && cells.some(([x, y]) => p.x === x && p.y === y)) hitPlayer(s, damage, opts); },
+    hitPlayerAt(x, y, damage, opts) { elemTrapSees(s, opts); guardianHitAt(s, [[x, y]]); objectsHitAt(s, [[x, y]], damage); if (p.x === x && p.y === y && p.state !== 'vanish') hitPlayer(s, damage, opts); },
+    hitPlayerCells(cells, damage, opts) { elemTrapSees(s, opts); guardianHitAt(s, cells); objectsHitAt(s, cells, damage); if (p.state !== 'vanish' && cells.some(([x, y]) => p.x === x && p.y === y)) hitPlayer(s, damage, opts); },
     rng: () => rng(s),
     coils: owner => s.enemies.filter(c => c.kind === 'coil' && c.owner === owner.id && c.hp > 0),
     addEnemy(o) { o.id = s.nextId++; s.enemies.push(o); return o; },
@@ -3384,7 +3431,9 @@ function stepHazards(s) {
     if (h.kind === 'darkmetr') { // DarkMetr (t4 0x46, not a time stop): a meteor on a random living enemy at once, then every 10 frames
       if (s.tick < h.next) return true;
       const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
-      if (foes.length) { const e = foes[Math.floor(rng(s) * foes.length)]; spawned.push({ kind: 'darkmeteor', owner: 'player', x: e.x, y: e.y, start: s.tick, land: s.tick + h.up + h.down, damage: h.damage, element: h.element }); }
+      if (foes.length) { const e = foes[Math.floor(rng(s) * foes.length)]; let [x, y] = [e.x, e.y];
+        if (h.jitter && [1, 2, 9, 11, 12, 14].includes(Math.floor(rng(s) * 16))) { const opts = [[0, -1], [0, 1], [-1, 0], [1, 0]].map(([dx, dy]) => [x + dx, y + dy]).filter(([a, b]) => a >= 0 && a <= 5 && b >= 0 && b <= 2); if (opts.length) [x, y] = opts[Math.floor(rng(s) * opts.length)]; } // Astroid: 0x80E59B6
+        spawned.push({ kind: 'darkmeteor', owner: 'player', x, y, start: s.tick, land: s.tick + h.up + h.down, damage: h.damage, element: h.element, panel: h.panel }); }
       h.next = s.tick + h.every;
       return --h.left > 0;
     }
@@ -3394,7 +3443,12 @@ function stepHazards(s) {
         const e = at(s, h.x, h.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true });
         s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 }, { kind: 'shake', t: 0, life: 15 });
       }
-      breakPanel(s, h.x, h.y); return false;
+      if (h.panel === 'crack') crackPanel(s, h.x, h.y); else breakPanel(s, h.x, h.y); return false;
+    }
+    if (h.kind === 'crakout') { // BN5 t3 0x18: breaks its panel (a taken one cracks)
+      if (s.tick < h.at) return true;
+      for (const [x, y] of h.cells) if (x >= 0 && x <= 5 && y >= 0 && y <= 2) { breakPanel(s, x, y); s.effects.push({ kind: 'crakout', x, y, t: 0, life: 0x12 }); }
+      return false;
     }
     if (h.kind === 'voltz') { // BN5 t3 0x90: falls 0xA0 px at 4 a frame, lights 0xA, shocks, stays 0x1E, blinks 0x1E
       const k = s.tick - h.start;
@@ -3637,7 +3691,7 @@ export function step(s, input = {}) {
   }
   stepPlayer(s, input);
   const api = virusApi(s);
-  for (const e of [...s.enemies]) if (e.hp > 0) { if (e.counterT > 0) e.counterT--; if (e.flashInv > 0) e.flashInv--; if (e.paralyzed > 0) { e.paralyzed--; if (e.bubble > 0) e.bubble--; continue; } if (e.flinchT > 0 && navyFlinch(s, e)) continue; s.attacker = e; const hold = e.immobile > 0 || (panelType(s, e.x, e.y) === 'sand' && !e.airborne && !e.floats) ? [e.x, e.y] : null; /* BN4 sand: no moving without FlotShoe (0x800AD2A) */ (e.kind === 'navi' ? stepNavi : e.owner === 'player' ? stepPlacedBomb : e.kind === 'coil' ? stepCoil : stepVirus)(e, api); if (hold) { if (e.immobile > 0) e.immobile--; if (!at(s, ...hold) || at(s, ...hold) === e) { [e.x, e.y] = hold; e.drawX = e.x; e.drawY = e.y; } } } // status 0x4N: immobilized (flag 0x4000) — it still attacks
+  for (const e of [...s.enemies]) if (e.hp > 0) { if (e.counterT > 0) e.counterT--; if (e.fruitInv > 0) e.fruitInv--; if (e.confused > 0) e.confused--; if (e.blind > 0) e.blind--; if (e.flashInv > 0) e.flashInv--; if (e.paralyzed > 0) { e.paralyzed--; if (e.bubble > 0) e.bubble--; continue; } if (e.flinchT > 0 && navyFlinch(s, e)) continue; s.attacker = e; const hold = e.immobile > 0 || (panelType(s, e.x, e.y) === 'sand' && !e.airborne && !e.floats) ? [e.x, e.y] : null; /* BN4 sand: no moving without FlotShoe (0x800AD2A) */ (e.kind === 'navi' ? stepNavi : e.owner === 'player' ? stepPlacedBomb : e.kind === 'coil' ? stepCoil : stepVirus)(e, api); if (hold) { if (e.immobile > 0) e.immobile--; if (!at(s, ...hold) || at(s, ...hold) === e) { [e.x, e.y] = hold; e.drawX = e.x; e.drawY = e.y; } } } // status 0x4N: immobilized (flag 0x4000) — it still attacks
   s.attacker = null;
   s.enemies = s.enemies.filter(e => e.hp > 0 || e.kind !== 'coil');
   stepHazards(s);

@@ -20259,6 +20259,85 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5crakoutfx": {
+   "label": "BN5 CrakOut / DublCrak / TripCrak (t3 0x18: sprite 0x14/0x0E, 0x12 frames)",
+   "sources": {
+    "bn5tp": {
+     "offset": "38B058",
+     "compression": "none",
+     "bytes": 2720,
+     "sha256": "6b2b64bab3e7b3168060863c208f94631e776a25ffc79c6eccba8bbe67e56628",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "38B058",
+     "compression": "none",
+     "bytes": 2720,
+     "sha256": "6b2b64bab3e7b3168060863c208f94631e776a25ffc79c6eccba8bbe67e56628",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "puff": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5gelfx": {
+   "label": "BN5 MetaGel (t3 0x45: sprite 0x0C/0x26, falls from 0x100 px at 8 a frame; animation 1 on landing)",
+   "sources": {
+    "bn5tp": {
+     "offset": "311444",
+     "compression": "none",
+     "bytes": 4620,
+     "sha256": "ad9fec02ccdeb81124a0ae18ff7b0767e3137da0082ffd4324b1e6a3e0c941cc",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "311444",
+     "compression": "none",
+     "bytes": 4620,
+     "sha256": "ad9fec02ccdeb81124a0ae18ff7b0767e3137da0082ffd4324b1e6a3e0c941cc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "drop": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5elemragearm": {
+   "label": "BN5 ElemRage arm (t1 0x5 entry 0x34: sprite 0x0C/0x33, position 0x16)",
+   "sources": {
+    "bn5tp": {
+     "offset": "316E58",
+     "compression": "none",
+     "bytes": 1316,
+     "sha256": "3628e421c7199f5ce4bd2f30c6cf651c2c35c130e4fd12d5b6e9a92b40e0850e",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "316E58",
+     "compression": "none",
+     "bytes": 1316,
+     "sha256": "3628e421c7199f5ce4bd2f30c6cf651c2c35c130e4fd12d5b6e9a92b40e0850e",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

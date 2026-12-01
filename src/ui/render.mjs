@@ -168,7 +168,8 @@ const ARMS = {
 const FORM_ARMS = { '#HeatCross': { s0a: [{ key: 'burnerarm', seq: 'arm', pos: 0x14 }] }, '#GroundCross': { s0a: [{ key: 'drillarm', seq: 'arm', pos: 0x13 }] },
   '#SpoutCross': { s0b: [{ key: 'spoutarmfx', seq: 'arm', pos: 0x19 }] },
   MrkCan1: { cannon: [{ key: 'bn5markarm', seq: 'arm', pos: 0x12, pal: 0 }] }, MrkCan2: { cannon: [{ key: 'bn5markarm', seq: 'arm', pos: 0x12, pal: 3 }] }, // BN5 t1 0x5 entries 0x2C–0x2E
-  MrkCan3: { cannon: [{ key: 'bn5markarm', seq: 'arm', pos: 0x12, pal: 6 }] } }; // SpoutCross's water gun: t1 0x5 entry 0x2F (byte_80ECC54[2])
+  MrkCan3: { cannon: [{ key: 'bn5markarm', seq: 'arm', pos: 0x12, pal: 6 }] },
+  ElemRage: { s0a: [{ key: 'bn5elemragearm', seq: 'arm', pos: 0x16 }] } }; // BN5 t1 0x5 entry 0x34 // SpoutCross's water gun: t1 0x5 entry 0x2F (byte_80ECC54[2])
 const CANNON_PAL = { Cannon: 0, HiCannon: 1, 'M-Cannon': 2, GigaCan1: 0, GigaCan2: 1, GigaCan3: 2, TankCan1: 0, TankCan2: 1, TankCan3: 2 }; // byte_80EBD2C
 // The buster arm in a form (sub_80EB572): animation = the form's TF, palette + 5…9 for Heat / Elec / Slash / Erase / Charge Beast.
 // The Falzar-side Beasts fire feathers (family 0x1E), so no buster flash for them.
@@ -406,7 +407,7 @@ export function render(g, s, bank) {
   }
   for (const h of s.hazards) if (h.kind === 'flame') { // burner flame (t3 0x4, sprite 0x0C/0x0E)
     const [ax, ay] = anchor(h.x, h.y);
-    sprite(g, bank, 'burnerfx', 'flame', s.tick - h.born, ax, ay - 12, (g, x, y) => { g.fillStyle = 'rgba(255,140,40,.8)'; g.beginPath(); g.ellipse(x, y, 14, 9, 0, 0, 7); g.fill(); });
+    sprite(g, bank, 'burnerfx', 'flame', s.tick - h.born, ax, ay - 12, (g, x, y) => { g.fillStyle = 'rgba(255,140,40,.8)'; g.beginPath(); g.ellipse(x, y, 14, 9, 0, 0, 7); g.fill(); }, h.pal || 0); // BN5 ElemRage: palette by element (0x80EFDE4)
   }
   for (const h of s.hazards) if (h.kind === 'car') {
     const [ax, ay] = anchor(h.fx, h.y);
@@ -1035,6 +1036,15 @@ export function render(g, s, bank) {
       const [x, y] = sp.order[k % sp.order.length], [ax, ay] = anchor(x, y), z = 256 - 16 * f;
       sprite(g, bank, 'meteorfx', 'fall', f, ax - z, ay - z, (g, x, y) => { g.fillStyle = '#ff9040'; g.beginPath(); g.arc(x, y - 8, 8, 0, 7); g.fill(); }, 0, false);
     }
+    if (sp?.def.kind === 'metagel' && ts.t >= ts.start) for (const q of sp.order) { // MetaGel's drops (0x0C/0x26): from 0x100 px at 8 a frame
+      const k = ts.t - ts.start - q.at; if (k < 0 || k > sp.def.fall + 10) continue; const [ax, ay] = anchor(q.x, q.y);
+      sprite(g, bank, 'bn5gelfx', k < sp.def.fall ? 'drop' : 'land', k < sp.def.fall ? k : k - sp.def.fall, ax, ay - Math.max(0, 0x100 - 8 * k), (g, x, y) => { g.fillStyle = '#60c0ff'; g.beginPath(); g.ellipse(x, y - 6, 10, 7, 0, 0, 7); g.fill(); });
+    }
+    if (sp?.def.kind === 'nrthwind' && ts.t >= ts.start && ts.t < ts.start + sp.def.hold) { // NrthWind's lines (0x80E4928), every 8 frames
+      g.strokeStyle = 'rgba(230,245,255,.7)'; g.lineWidth = 2;
+      for (let i = 0; i < 6; i++) { const k = (ts.t - ts.start + i * 8) % 48, y = FIELD_Y + 10 + ((i * 37) % (3 * PANEL_H - 20)); const x = 240 - k * 6; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 40, y); g.stroke(); }
+      g.lineWidth = 1;
+    }
     if (sp?.def.kind === 'rainyday' && sp.order.length && ts.t >= ts.start) { // RainyDay's cloud (0x0C/0x36), 0x3C px up: forms 0x1B, rains, leaves 0x19
       const k = ts.t - ts.start, n = sp.order.length, rainEnd = 0x1B + 0xA * n + 0x14, [ax, ay] = anchor(sp.order[0][0], sp.order[0][1]);
       const [seq, f] = k < 0x1B ? ['form', k] : k < rainEnd ? ['rain', k - 0x1B] : ['leave', k - rainEnd];
@@ -1070,6 +1080,7 @@ export function render(g, s, bank) {
   }
   for (const f of s.effects) if (f.kind === 'whiteout' && f.t < f.life) { g.fillStyle = 'rgba(255,255,255,0.94)'; g.fillRect(0, 0, 240, 160); } // BN4 t4 0xA mode 1: BG and OBJ blended to white, level 15 of 16, for Param2 frames
   for (const f of s.effects) if (f.kind === 'flash' && f.t < 12) { g.fillStyle = `rgba(255,255,255,${0.8 * (1 - f.t / 12)})`; g.fillRect(0, 0, 240, 160); } // FlshBom's flash (app-drawn)
+  for (const f of s.effects) if (f.kind === 'crakout') { const [bx, by] = anchor(f.x, f.y); sprite(g, bank, 'bn5crakoutfx', 'puff', f.t, bx, by, (g, x, y) => { g.fillStyle = `rgba(200,160,120,${1 - f.t / 18})`; g.fillRect(x - 12, y - 12, 24, 12); }); } // BN5 t3 0x18 (0x14/0x0E)
   for (const f of s.effects) if (f.kind === 'grabland') { const [bx, by] = anchor(f.x, f.y); sprite(g, bank, 'grabbeam', 'land', f.t, bx, by, (g, x, y) => { g.fillStyle = `rgba(255,250,180,${1 - f.t / 24})`; g.fillRect(x - 16, y - 12, 32, 16); }); }
   // Banners in the game's battle message font: BATTLE START! before the first turn; after the last deletion,
   // ENEMY DELETED! and then YOU WIN!
