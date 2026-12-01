@@ -5,7 +5,7 @@ import { openBlock, sequenceFrames, decodeFrame } from './sprite.mjs';
 import { buildField } from './field.mjs';
 import { buildChipArt } from './chips.mjs';
 import { buildCustom } from './custom.mjs';
-import { buildMenus } from './menus.mjs';
+import { buildMenus, describe5 } from './menus.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg } from './battlebg.mjs';
 
@@ -36,7 +36,7 @@ export const SOURCE_ORDER = ['bn6g', 'bn6f', 'bn5tc', 'bn5tp', 'bn4rs', 'bn4bm']
 export function pickSources(registry, imported, order = SOURCE_ORDER) {
   const ids = [...order.filter(id => imported.includes(id)), ...imported.filter(id => !order.includes(id))];
   const pick = {};
-  for (const part of ['field', 'field5', 'field4', 'chipart', 'customscreen', 'menus', 'navicust', 'audio', 'battlebg', 'battlebg5', 'battlebg4']) { // battle field panels, chip icons and pictures
+  for (const part of ['field', 'field5', 'field4', 'chipart', 'chipart5', 'chipdesc5', 'customscreen', 'menus', 'navicust', 'audio', 'battlebg', 'battlebg5', 'battlebg4']) { // battle field panels, chip icons and pictures
     const id = ids.find(id => registry[part]?.sources[id]);
     if (id) Object.defineProperty(pick, '$' + part, { value: id, enumerable: false });
   }
@@ -58,9 +58,21 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     field: from.$field ? buildField(roms[from.$field], registry.field.sources[from.$field]) : null,
     field5: from.$field5 ? buildField(roms[from.$field5], registry.field5.sources[from.$field5]) : null, // BN5-only panels (magnet, sea)
     field4: from.$field4 ? buildField(roms[from.$field4], registry.field4.sources[from.$field4]) : null, // BN4-only panels (metal, sand)
-    chips: from.$chipart ? buildChipArt(roms[from.$chipart], registry.chipart.sources[from.$chipart]) : null,
+    chips: (() => { // BN6 chips by their id, the BN5 chips the app adds by 1000 + their BN5 id (src/battle/chiplist.mjs)
+      const a6 = from.$chipart ? buildChipArt(roms[from.$chipart], registry.chipart.sources[from.$chipart]) : null;
+      const a5 = from.$chipart5 ? buildChipArt(roms[from.$chipart5], registry.chipart5.sources[from.$chipart5]) : null;
+      if (!a6 && !a5) return null;
+      const pick = kind => id => id >= 1000 ? a5?.[kind](id - 1000) ?? null : a6?.[kind](id) ?? null;
+      return { icon: pick('icon'), picture: pick('picture') };
+    })(),
     custom: from.$customscreen ? buildCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]) : null,
-    menus: from.$menus ? buildMenus(roms[from.$menus], registry.menus.sources[from.$menus]) : null,
+    menus: (() => {
+      const m = from.$menus ? buildMenus(roms[from.$menus], registry.menus.sources[from.$menus]) : null;
+      if (!m) return null;
+      const d6 = m.describe, src5 = from.$chipdesc5, cache = new Map();
+      const d5 = src5 ? id => cache.get(id) ?? (cache.set(id, describe5(roms[src5], registry.chipdesc5.sources[src5].descriptions, id)), cache.get(id)) : null;
+      return { ...m, describe: id => id >= 1000 ? d5?.(id - 1000) ?? null : d6?.(id) ?? null };
+    })(),
     navicust: from.$navicust ? buildNaviCust(decodeNaviCust(roms[from.$navicust], registry.navicust.sources[from.$navicust])) : null,
     audio: from.$audio ? { rom: roms[from.$audio], table: parseInt(registry.audio.sources[from.$audio].table, 16), source: from.$audio } : null, // m4a music / sound effects (src/ui/audio.mjs)
     battleBg: (() => { // battle backgrounds by key 'bn6:7', 'bn5:3', 'bn4:12' (a bare number is BN6)
@@ -76,7 +88,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     })(),
     has: key => key in blocks,
     sourceOf: key => from[key] || null,
-    sources: [...new Set([...Object.values(from), from.$field, from.$chipart, from.$customscreen, from.$menus, from.$navicust].filter(Boolean))],
+    sources: [...new Set([...Object.values(from), from.$field, from.$chipart, from.$chipart5, from.$chipdesc5, from.$customscreen, from.$menus, from.$navicust].filter(Boolean))],
     crossLayers: registry.tables?.crossLayers?.value || null, // off_80C42D4 (Cross attachments in front of / behind MegaMan)
     seqOf: (key, role) => blocks[key]?.roles[role]?.seq ?? null, // a role's sequence number
     get(key, palette = 0) {

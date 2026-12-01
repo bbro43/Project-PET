@@ -102,6 +102,23 @@ function describe(rom, tables, id) {
   }
   return lines;
 }
+// BN5's descriptions: the same scripts, a few punctuation codes moved (data/registry.json chipdesc5).
+const CHARMAP5 = { 0x93: '-', 0x95: '=', 0x96: ':', 0x99: '+', 0x9D: '!', 0xA0: '&', 0xA1: ',', 0xA6: "'", 0xA9: '/', 0x25: '*' };
+export function describe5(rom, tables, id) {
+  const T = hex(tables[id > 255 ? 1 : 0]), i = id & 0xff;
+  let o = T + u16(rom, T + 2 * i);
+  const lines = [''];
+  for (let guard = 0; guard < 200; guard++) {
+    const b = rom[o++];
+    if (b === 0xE7) break;
+    if (b === 0xE8) { o += 3; continue; }
+    if (b === 0xF1) { o += 2; continue; }
+    if (b === 0xE9) { lines.push(''); continue; }
+    if (b >= 0xE4) continue;
+    lines[lines.length - 1] += b === 0 ? ' ' : b <= 10 ? String(b - 1) : b <= 0x24 ? String.fromCharCode(54 + b) : b >= 0x26 && b <= 0x3F ? String.fromCharCode(59 + b) : CHARMAP5[b] ?? '';
+  }
+  return lines;
+}
 const layer = (m, W, H, parts) => { const rgba = new Uint8ClampedArray(W * H * 4); for (const p of parts) drawMap(m, rgba, W, H, ...p); return { rgba, width: W, height: H }; };
 const sprite = (buf, seq = 0) => sequenceFrames(buf, 0, seq).map(rec => decodeFrame(buf, rec));
 

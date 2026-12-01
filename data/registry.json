@@ -22677,5 +22677,43 @@
   ],
   "count": 27,
   "layout": "bn4"
+ },
+ "chipart5": {
+  "label": "BN5 chip icons (16×16) and pictures (56×48), as BN6's: ChipData + 0x20 icon tiles, picture tiles, picture palette; icon palette from the in-battle icon loader (TP 0x8023316: 0x874AAB8 → 0x30036F0; TC 0x874BDBC)",
+  "note": "Used for the BN5 chips the app adds (src/battle/chiplist.mjs ids 1000 + BN5 id).",
+  "sources": {
+   "bn5tp": {
+    "table": "1E214",
+    "count": 424,
+    "iconPalette": "74AAB8",
+    "confidence": "rom-verified"
+   },
+   "bn5tc": {
+    "table": "1E210",
+    "count": 424,
+    "iconPalette": "74BDBC",
+    "confidence": "rom-verified"
+   }
+  }
+ },
+ "chipdesc5": {
+  "label": "BN5 chip descriptions: two script tables (ids 0–255, 256+), pointers at TP 0x8023B44 / TC 0x8023B40; scripts as BN6's, BN5 charmap (0x93 '-', 0x95 '=', 0x96 ':', 0x99 '+', 0x9D '!', 0xA0 '&', 0xA1 ',', 0xA6 \"'\", 0xA9 '/')",
+  "note": "Punctuation mapping read from the descriptions' wording, not from the font (visual-candidate).",
+  "sources": {
+   "bn5tp": {
+    "descriptions": [
+     "735D5C",
+     "738488"
+    ],
+    "confidence": "rom-verified"
+   },
+   "bn5tc": {
+    "descriptions": [
+     "737018",
+     "739744"
+    ],
+    "confidence": "rom-verified"
+   }
+  }
  }
 }

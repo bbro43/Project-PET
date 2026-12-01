@@ -5,12 +5,12 @@
 // Mega / Giga caps and the Regular memory are Navi stats; their starting values (MegaLevel 5, GigaLevel 1,
 // RegUP 4 MB) are set by initNaviStats_WithDefaultStatsMaybe_8013438. A chip can be the folder's Regular only
 // if its MB ≤ the Regular memory (sub_8134A00); each folder's Regular index is Navi stat 0x2E + folder (0xFF = none).
-import CHIPDATA from '../../data/bn6-chips.mjs';
+import { ALL_CHIPS } from '../battle/chiplist.mjs';
 
 const STORE = 'pet.folders.v1';
 export const FOLDER_SIZE = 30;
 export const MEGA_CAP = 5, GIGA_CAP = 1, REG_MEMORY = 4; // starting Navi stats (rom-verified, 0x8013438)
-const CHIPS = CHIPDATA.chips;
+const CHIPS = ALL_CHIPS.filter(c => !c.pa);
 const byName = new Map(CHIPS.filter(c => c.name).map(c => [c.name, c]));
 
 export const copyLimit = mb => mb <= 19 ? 5 : mb <= 29 ? 4 : mb <= 39 ? 3 : mb <= 49 ? 2 : 1;
@@ -258,7 +258,7 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
     if (b.custom) {
       g.drawImage(b.custom.letter(CODE_INDEX(chip[1]), cls), x + 13, y + 56);
       g.drawImage(b.custom.element(ELEMENT_INDEX[d.icon] ?? 10, cls), x + 24, y + 56);
-      const dmg = d.damage ? String(d.damage) : '';
+      const dmg = d.damage && !(d.game === 'bn5' && d.damage >= 1000) ? String(d.damage) : ''; // BN5 damage codes ≥ 1000 (CustSwrd, CusVolt) are worked out in battle
       for (let k = 0; k < dmg.length; k++) g.drawImage(b.custom.digit(+dmg[k], cls), x + 69 - 8 * (dmg.length - k), y + 56);
     }
     const lines = M.describe?.(d.id);

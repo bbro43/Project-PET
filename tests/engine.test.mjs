@@ -1063,3 +1063,12 @@ test('BN5 Chaos attacks: DarkMetr counts flinches, DarkTorn spreads, DrkSonic pa
   assert.equal(marks, 7, 'params[1] = 7 marks');
   assert.equal((5000 - e.hp) % 300, 0);
 });
+
+test('BN5 chips: in the chip data after BN6; a BN5 Dark Chip from the folder works only in Chaos Unison', () => {
+  const C = CHIP_DATA;
+  assert.equal(C.WideSht1.game, 'bn5'); assert.equal(C.WideSht1.id, 1009); assert.equal(C.WideSht1.damage, 70);
+  assert.equal(C.Cannon.game, 'bn6'); assert.equal(C.InfVulc1, undefined, 'Program Advances are not folder chips');
+  const mk = chaos => { const s = createBattle({ seed: 4, enemies: formation('Mettaur', 0, 1), navi: { cross: 'TomahawkSoul', chaos } }); confirmCustom(s);
+    const e = s.enemies[0]; e.think = 1e9; e.hp = e.maxHp = 2000; e.x = 5; s.player.invuln = 1e9; s.queue = [{ name: 'DrkLance', code: 'W' }]; step(s, { b: true }); for (let i = 0; i < 40; i++) step(s, {}); return 2000 - e.hp; };
+  assert.equal(mk(false), 0); assert.equal(mk(true), 400);
+});

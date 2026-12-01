@@ -2,7 +2,7 @@
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
 import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
-import CHIPDATA from '../../data/bn6-chips.mjs';
+import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
 import { createPanels, stepPanels, panelHit, standable, sideAt, crackPanel, breakPanel, setPanel, panelType, FIELDS, magnetDirs } from './panels.mjs';
@@ -11,8 +11,8 @@ export { hitEnemy as hitEnemyForTest }; // tests only
 
 // ROM chip data by name; the default folder is the game's starting folder (FolderTable entry 0).
 export const CHIP_DATA = {};
-for (const c of CHIPDATA.chips) if (c.name && !CHIP_DATA[c.name]) CHIP_DATA[c.name] = c;
-export const DEFAULT_FOLDER = CHIPDATA.folders[0].map(([id, code]) => [CHIPDATA.chips[id].name, code]);
+for (const c of ALL_CHIPS) if (c.name && !CHIP_DATA[c.name] && !c.pa) CHIP_DATA[c.name] = c; // BN6, then BN5's own chips (src/battle/chiplist.mjs)
+export const DEFAULT_FOLDER = FOLDERS[0].map(([id, code]) => [ALL_CHIPS[id].name, code]);
 const RECOV_HEAL = [10, 30, 50, 80, 120, 150, 200, 300, 1000]; // byte_80EC870 by subfamily
 export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || (name?.[0] === '#' ? FORMS.value[name.slice(1)]?.shot?.def : null) || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
 export { PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants };
@@ -693,6 +693,12 @@ function formChipBonus(s, d, chip) {
   return 0;
 }
 function useChip(s, chip) {
+  const d5 = CHIP_DATA[chip.name];
+  if (d5?.game === 'bn5' && CHAOS.value.chips[chip.name] && !chip.chaos) { // a BN5 Dark Chip from the folder (owner rule, 1 Dec 2026): it works only in Chaos Unison
+    if (!s.chaos) { s.events.push({ type: 'chip', name: chip.name, ready: false, dark: 'noChaos' }); s.effects.push({ kind: 'note', x: s.player.x, y: s.player.y, t: 0 }); return; }
+    const d = CHAOS.value.chips[chip.name];
+    chip = { ...chip, damage: chip.damage ?? d.damage, element: d.element, data: { ...d5, ...d, name: chip.name }, def: CHAOS_BEHAVIOUR[chip.name] || chipBehaviour(chip.name) };
+  }
   const n0 = s.hazards.length, prev = s.srcChip; s.srcChip = chip.name;
   try { return useChipBody(s, chip); } finally { for (let i = n0; i < s.hazards.length; i++) s.hazards[i].srcChip ??= chip.name; s.srcChip = prev; }
 }
