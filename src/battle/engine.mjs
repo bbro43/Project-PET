@@ -1152,7 +1152,7 @@ function startSpecial(s, name, def, damage, element) {
     order = rows.map((y, k) => { let x = 0; while (x <= 5 && sideAt(s, x, y) !== 'e') x++; return x <= 5 ? { x, y, at: def.every * (k + 1) } : null; }).filter(Boolean);
     hold = order.length ? def.every * 3 + def.fall + 0x14 : 0;
   }
-  if (def.kind === 'blinder' || def.kind === 'nrthwind') order = [];
+  if (def.kind === 'blinder' || def.kind === 'nrthwind' || def.kind === 'bugcurse') order = [];
   if (def.kind === 'jealousy') { // BN5 t4 0x36 (0x80E443C): N = the most chips held by an opponent (0x80E4562: a Navi's hand, else ChipsHeld +0x1A); N waves, one every 10 frames, on every panel holding an enemy body
     const n = Math.max(0, ...s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil').map(e => e.chipsHeld || 0));
     order = Array.from({ length: n }, (_, i) => 1 + 10 * i);
@@ -1165,6 +1165,35 @@ function startSpecial(s, name, def, damage, element) {
     if (caves.length) for (let n = 0; n < 18; n++) { const r = caves.length > 1 ? Math.floor(rng(s) * (caves.length - 1)) + 1 : 0; i = (i + r) % caves.length; order.push({ at: 0x1E + 0xC * n, x: caves[i] }); }
     sp0.caves = caves; sp0.wings = [];
     hold = caves.length ? 0x1E + 0xC * 17 + 0x3C : 0;
+  }
+  if (def.kind === 'omegarkt') { // BN5 t4 0x79 (0x80E95BC) → t3 0xB9 (0x80DD4CC): from column 1 of the middle row, 0xA frames, then 4 px a frame;
+    // on the first body a 3×3 blast (region 0xF); past the edge, the back column then the one before it (region 4, frames 2 and 5)
+    let hitAt = null, x = 0;
+    for (let k = 1; ; k++) { const px = gamePx(0) + 4 * k, cx = pxPanel(px); if (px + 0x9B > 2 * 0x9B) { hitAt = { k: 0xA + k, miss: true }; break; } const e = cx >= 0 && cx <= 5 ? at(s, cx, 1) : null; if (e && e.owner !== 'player') { hitAt = { k: 0xA + k, x: cx }; break; } }
+    order = [hitAt]; hold = hitAt.k + (hitAt.miss ? 0x1E : 0) + 0x1E;
+  }
+  if (def.kind === 'holydrem') { // BN5 t4 0x59 → t1 0x1C (0x80BD728): MegaMan (animation 0xE) shoots at frame 3; then each holy panel, found from the
+    // back column forward (rows top first, 0x80BD96C), turns normal (0x800B2AE) and adds a shot 10 frames later; 0x3C after the last
+    const holy = []; for (let x = 5; x >= 0; x--) for (let y = 0; y < 3; y++) if (panelType(s, x, y) === 'holy') holy.push([x, y]);
+    order = [{ at: 3 }, ...holy.map((c, i) => ({ at: 13 + 10 * i, holy: c }))];
+    sp0.shots = []; hold = order[order.length - 1].at + 0x3C;
+  }
+  if (def.kind === 'bugcharg') { // BN5 t4 0x7C → t1 0x59 (0x80C3B50): MegaMan (animation 0xA) waits 0x28 frames, then one shot every 0xF frames:
+    // 1 + one per bug stat that is set (0x80C3C6C: 0x31 processing, 0x13 panel, 0x14 buster, 0x16 and 0x18 HP, 0x1A colour, …), each cleared
+    const n = 1 + [1, 3, 7].filter(t => bug(s, t)).length + (bug(s, 9) ? 2 : 0) + (bug(s, 0xB) || bug(s, 0xC) ? 1 : 0);
+    order = Array.from({ length: n }, (_, i) => 0x28 + 0xF * i); sp0.shots = [];
+    for (const t of [1, 3, 7, 9, 0xB, 0xC]) if (s.bugs) s.bugs[t] = 0; s.hpBug = null;
+    hold = order[n - 1] + 0x1E + 1;
+  }
+  if (def.kind === 'phoenix') { // BN5 t4 0xD (0x80E1590): 0x1E frames, then t1 0x27 (0x80BFA70): the bird on column 1 fades in (0x10), 0x1E, then
+    // 18 fireballs 8 frames apart at a shuffled list (0x80BFD3A): 12 picks from columns 3–4 and 6 from columns 2 / 5 (game), any row
+    const A = [0x13, 0x23, 0x33, 0x14, 0x24, 0x34], B = [0x12, 0x22, 0x32, 0x15, 0x25, 0x35], list = [];
+    for (let i = 0; i < 12; i++) list.push(A[Math.floor(rng(s) * 6)]); for (let i = 0; i < 6; i++) list.push(B[Math.floor(rng(s) * 6)]);
+    for (let i = list.length - 1; i > 0; i--) { const j = Math.floor(rng(s) * (i + 1)); [list[i], list[j]] = [list[j], list[i]]; }
+    const f0 = 0x1E + 1 + 0x10 + 0x1E;
+    order = list.map((b, i) => ({ at: f0 + 8 * i, x: (b & 7) - 1, y: (b >> 4) - 1 }));
+    sp0.heal = f0 + 8 * 17 + 0xF + 0x10 + 0x1E + 0x1E; sp0.f0 = f0;
+    hold = sp0.heal + 0xA + 1;
   }
   if (def.kind === 'poltrgst') { // BN5 t4 0x72 → t1 0x58 (MegaMan, animation 0xC) → t4 0x73 (0x80E8CFC)
     // every field object (0x80E8CA0 leaves out types 0xD2 0xD3 0xDA 0xE4 0xE5 0xE7), front column first then top row first;
@@ -2138,6 +2167,41 @@ function stepTimestop(s, input = {}) {
         if (y >= 0 && y <= 2) { const e = at(s, w.x, y); if (e && e.owner !== 'player') { hitEnemy(s, e, sp.damage, { chip: true }); w.gone = true; } }
         if (w.t % 15 === 0 && w.fy > 2.5) w.gone = true;
       }
+    }
+    else if (sp.def.kind === 'omegarkt') {
+      const k = t - ts.start, h = sp.order[0], boom = (cells, region) => { s.effects.push({ kind: 'shake', t: 0 }); for (const [x, y] of cells) { if (x < 0 || x > 5 || y < 0 || y > 2) continue; s.effects.push({ kind: 'blast', x, y, t: 0 }); } for (const [x, y] of region) { const e = x >= 0 && x <= 5 && y >= 0 && y <= 2 ? at(s, x, y) : null; if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { chip: true }); } };
+      sp.rocketPx = k > 0xA && k < h.k ? gamePx(0) + 4 * (k - 0xA) : k <= 0xA ? gamePx(0) : null;
+      if (!h.miss && k === h.k) { const c = REGIONS[0xF].map(([dx, dy]) => [h.x + dx, 1 + dy]); boom(c, c); }
+      if (h.miss && k === h.k + 2) { const c = [0, 1, 2].map(y => [5, y]); boom(c, c); }
+      if (h.miss && k === h.k + 5) { const c = [0, 1, 2].map(y => [4, y]); boom(c, c); }
+    }
+    else if (sp.def.kind === 'holydrem') { // t3 0x83 (0x80D6A60): 10 frames at the arm, then 5 px a frame down the row; gone at the first body
+      const k = t - ts.start, p = s.player;
+      if (k === 0) setAnim(p, 's0e');
+      for (const q of sp.order) if (k === q.at) { if (q.holy) { setPanel(s, q.holy[0], q.holy[1], 'normal'); s.effects.push({ kind: 'puff', x: q.holy[0], y: q.holy[1], t: 0 }); } sp.shots.push({ px: gamePx(p.x) + 16, y: p.y, t: 0 }); }
+      for (const h of sp.shots) {
+        if (h.gone) continue; h.t++; if (h.t > 10) h.px += 5;
+        const x = pxPanel(h.px), e = x >= 0 && x <= 5 ? at(s, x, h.y) : null;
+        if (e && e.owner !== 'player') { hitEnemy(s, e, sp.damage, { chip: true }); h.gone = true; }
+        if (h.px + 0xA0 >= 0x140) h.gone = true;
+      }
+      if (t === ts.end - 1) setAnim(p, 'idle');
+    }
+    else if (sp.def.kind === 'bugcharg') { // t3 0xB type 1 (0x80C5D0C): from the panel ahead, 10 px a frame, up to 8 panels; gone at the first body
+      const k = t - ts.start, p = s.player;
+      if (k === 0) setAnim(p, 's0a');
+      if (sp.order.includes(k)) sp.shots.push({ px: gamePx(p.x + 1), y: p.y, t: 0 });
+      for (const h of sp.shots) {
+        if (h.gone) continue; const x = pxPanel(h.px), e = x >= 0 && x <= 5 ? at(s, x, h.y) : null;
+        if (e && e.owner !== 'player') { hitEnemy(s, e, sp.damage, { chip: true }); h.gone = true; continue; }
+        h.px += 10; h.t++; if (pxPanel(h.px) > 5) h.gone = true;
+      }
+      if (t === ts.end - 1) setAnim(p, 'idle');
+    }
+    else if (sp.def.kind === 'phoenix') { // t3 0xC5 (0x80DF490, sprite 0x0C/0x31): 8 frames to its panel, then it hits there (fire)
+      const k = t - ts.start, p = s.player;
+      for (const q of sp.order) if (k === q.at + 9 && q.x >= 0 && q.x <= 5) { const e = at(s, q.x, q.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x: q.x, y: q.y, t: 0 }); }
+      if (k === sp.heal) { const h = Math.min(p.maxHp - p.hp, Math.floor((p.maxHp * 3 + 9) / 10)); if (h > 0) { p.hp += h; s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); } } // 0x80BFCEA: (max HP × 3 + 9) / 10
     }
     else if (sp.def.kind === 'poltrgst') {
       const k = t - ts.start;

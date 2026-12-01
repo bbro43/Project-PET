@@ -171,6 +171,7 @@ const FORM_ARMS = { '#HeatCross': { s0a: [{ key: 'burnerarm', seq: 'arm', pos: 0
   MrkCan3: { cannon: [{ key: 'bn5markarm', seq: 'arm', pos: 0x12, pal: 6 }] },
   ElemRage: { s0a: [{ key: 'bn5elemragearm', seq: 'arm', pos: 0x16 }] }, // BN5 t1 0x5 entry 0x34
   ElcReel1: { s0a: [{ key: 'bn5elcreelarm', seq: 'arm', pos: 0x17 }] }, ElcReel2: { s0a: [{ key: 'bn5elcreelarm', seq: 'arm', pos: 0x17 }] }, ElcReel3: { s0a: [{ key: 'bn5elcreelarm', seq: 'arm', pos: 0x17 }] }, // entry 0x35
+  BugCharg: { s0a: [{ key: 'bn5bugchargfx', seq: 'arm', pos: 0x18 }] }, // entry 0x1C
   CusVolt1: { s0a: [{ key: 'bn5cusvoltarm', seq: 'arm', pos: 0x19 }] }, CusVolt2: { s0a: [{ key: 'bn5cusvoltarm', seq: 'arm', pos: 0x19 }] }, CusVolt3: { s0a: [{ key: 'bn5cusvoltarm', seq: 'arm', pos: 0x19 }] } }; // BN5 t1 0x5 entry 0x34 // SpoutCross's water gun: t1 0x5 entry 0x2F (byte_80ECC54[2])
 const CANNON_PAL = { Cannon: 0, HiCannon: 1, 'M-Cannon': 2, GigaCan1: 0, GigaCan2: 1, GigaCan3: 2, TankCan1: 0, TankCan2: 1, TankCan3: 2 }; // byte_80EBD2C
 // The buster arm in a form (sub_80EB572): animation = the form's TF, palette + 5…9 for Heat / Elec / Slash / Erase / Charge Beast.
@@ -1062,6 +1063,14 @@ export function render(g, s, bank) {
       const seq = k < e1 ? 's0' : k < e2 ? 's5' : k < e3 ? 's4' : !sp.order[1] ? 's4' : k < a1 ? 's1' : k < a2 ? 's1' : k < a3 ? 's2' : 's0';
       sprite(g, bank, 'sumnblkfx', seq, k, ax, ay, (g, x, y) => { g.fillStyle = '#302040'; g.fillRect(x - 8, y - 24, 16, 24); }, CHIP_DATA[ts.name] ? CHIP_DATA[ts.name].params[0] * 3 : 0, true);
     }
+    if (sp?.def.kind === 'omegarkt' && sp.rocketPx != null) { const [ax, ay] = anchor((sp.rocketPx + 0x8C) / 0x28 - 1, 1); sprite(g, bank, 'bn5omegarktfx', 'fly', ts.t, ax, ay, (g, x, y) => { g.fillStyle = '#c0c0c0'; g.fillRect(x - 16, y - 20, 32, 10); }); } // BN5 OmegaRkt (0x0C/0x51)
+    if (sp?.def.kind === 'phoenix' && ts.t >= ts.start) { // BN5 Phoenix (0x0C/0x57) and its fireballs (0x0C/0x31)
+      const k = ts.t - ts.start, f0 = sp.f0 - 0x2E, end = sp.heal - 0x3C;
+      if (k >= 0x1E && k < end + 0x10) { const [ax, ay] = anchor(0, 2); sprite(g, bank, 'bn5phoenixfx', 'bird', k, ax, ay, (g, x, y) => { g.fillStyle = '#ff6020'; g.beginPath(); g.ellipse(x, y - 30, 24, 14, 0, 0, 7); g.fill(); }); }
+      for (const q of sp.order) if (k >= q.at && k < q.at + 9) { const f = (k - q.at) / 8, [ax, ay] = anchor(f * q.x, 2 + (q.y - 2) * f); sprite(g, bank, 'bn5phoenixfire', 'fire', k, ax, ay - 40 * (1 - f), (g, x, y) => { g.fillStyle = '#ffa020'; g.beginPath(); g.arc(x, y - 8, 7, 0, 7); g.fill(); }); }
+    }
+    if (sp?.def.kind === 'bugcharg') for (const h of sp.shots || []) if (!h.gone) { const [ax, ay] = anchor((h.px + 0x8C) / 0x28 - 1, h.y); sprite(g, bank, 'bn5bugchargfx', 'shot', h.t, ax, ay - 20, (g, x, y) => { g.fillStyle = '#c040ff'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }); } // BN5 BugCharg (0x0C/0x43)
+    if (sp?.def.kind === 'holydrem') for (const h of sp.shots || []) if (!h.gone) { const [ax, ay] = anchor((h.px + 0x8C) / 0x28 - 1, h.y); sprite(g, bank, 'bn5holydremfx', 'shot', h.t, ax, ay - 20, (g, x, y) => { g.fillStyle = '#fff8c0'; g.beginPath(); g.arc(x, y, 6, 0, 7); g.fill(); }); } // BN5 HolyDrem (0x0C/0x3E)
     if (sp?.def.kind === 'blakwing' && ts.t >= ts.start) { // BN5 BlakWing (sprite 0x0C/0x42): caves above the enemy columns, wings
       const k = ts.t - ts.start, last = sp.order.length ? sp.order[sp.order.length - 1].at : 0;
       for (const x of sp.caves || []) { const [ax, ay] = anchor(x, -1); sprite(g, bank, 'bn5blakwingfx', k < 10 ? 'open' : k > last + 4 ? 'close' : 'cave', k < 10 ? k : k > last + 4 ? k - last - 4 : k, ax, ay, (g, x, y) => { g.fillStyle = '#201020'; g.beginPath(); g.ellipse(x, y - 4, 16, 6, 0, 0, 7); g.fill(); }); }

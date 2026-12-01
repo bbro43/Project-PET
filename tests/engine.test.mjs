@@ -1234,3 +1234,38 @@ test('BN5 BlakWing: 18 wings drop down the enemy columns from caves', () => {
   s.queue = [{ name: 'BlakWing', code: CHIP_DATA.BlakWing.codes[0] }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
   const d = s.enemies.map(e => 3000 - e.hp); assert.equal(d.reduce((a, b) => a + b, 0), 18 * 20); assert.ok(d.every(v => v > 0));
 });
+
+test('BN5 OmegaRkt: 3×3 blast on the first body in the middle row, else the back two columns', () => {
+  const run = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.invuln = 1e9;
+    s.queue = [{ name: 'OmegaRkt', code: CHIP_DATA.OmegaRkt.codes[0] }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+    return s.enemies.map(e => 3000 - e.hp); };
+  assert.deepEqual(run([[3, 1], [4, 0], [5, 2]]), [270, 270, 0]);
+  assert.deepEqual(run([[3, 0], [4, 2], [5, 0]]), [0, 270, 270]);
+});
+
+test('BN5 HolyDrem: one shot, plus one per holy panel drained', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[4, 1], [5, 0], [5, 2]][k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+  setPanelT(s, 0, 0, 'holy'); setPanelT(s, 3, 2, 'holy');
+  s.queue = [{ name: 'HolyDrem', code: CHIP_DATA.HolyDrem.codes[0] }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+  assert.deepEqual(s.enemies.map(e => 3000 - e.hp), [150, 0, 0]); assert.equal(panelType(s, 0, 0), 'normal'); assert.equal(panelType(s, 3, 2), 'normal');
+});
+
+test('BN5 BugCharg: one shot plus one per bug, bugs cleared; BugCurse does nothing without a NetBattle opponent', () => {
+  const run = (name, bugs) => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s); if (bugs) s.bugs = bugs;
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 5000; e.element = 'none'; [e.x, e.y] = [[4, 1], [5, 0], [5, 2]][k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+    s.queue = [{ name, code: CHIP_DATA[name].codes[0] }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+    return [s.enemies.map(e => 5000 - e.hp), s]; };
+  assert.deepEqual(run('BugCharg')[0], [200, 0, 0]);
+  const b = []; b[3] = 1; b[9] = 2; const [d, s] = run('BugCharg', b); assert.deepEqual(d, [800, 0, 0]); assert.equal(s.bugs[3], 0); assert.equal(s.bugs[9], 0);
+  assert.deepEqual(run('BugCurse')[0], [0, 0, 0]);
+});
+
+test('BN5 Phoenix: 18 fireballs on columns 2–5, then MegaMan heals 30%', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 9000; e.element = 'none'; [e.x, e.y] = [[3, 0], [3, 1], [3, 2]][k]; }); s.player.invuln = 1e9; s.player.hp = 10;
+  s.queue = [{ name: 'Phoenix', code: CHIP_DATA.Phoenix.codes[0] }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+  const d = s.enemies.map(e => 9000 - e.hp); assert.ok(d.reduce((a, b) => a + b, 0) >= 150 * 3, d.join()); assert.ok(d.every(v => v % 150 === 0));
+  assert.equal(s.player.hp, Math.min(s.player.maxHp, 10 + Math.floor((s.player.maxHp * 3 + 9) / 10)));
+});

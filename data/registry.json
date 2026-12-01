@@ -20695,6 +20695,135 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5omegarktfx": {
+   "label": "BN5 OmegaRkt rocket (t3 0xB9: sprite 0x0C/0x51)",
+   "sources": {
+    "bn5tp": {
+     "offset": "32E2C8",
+     "compression": "none",
+     "bytes": 2028,
+     "sha256": "88df95636e9cf9262e1eeff181c3d6a194bebd7d3d175b724b3d4bc428983977",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "32E2C8",
+     "compression": "none",
+     "bytes": 2028,
+     "sha256": "88df95636e9cf9262e1eeff181c3d6a194bebd7d3d175b724b3d4bc428983977",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5holydremfx": {
+   "label": "BN5 HolyDrem shot (t3 0x83: sprite 0x0C/0x3E)",
+   "sources": {
+    "bn5tp": {
+     "offset": "31D260",
+     "compression": "none",
+     "bytes": 1720,
+     "sha256": "e3c943dbcd7c6d9f11c7f6046d64e32d9ef4d7dab65f2491c212f2c9803f0ec4",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "31D260",
+     "compression": "none",
+     "bytes": 1720,
+     "sha256": "e3c943dbcd7c6d9f11c7f6046d64e32d9ef4d7dab65f2491c212f2c9803f0ec4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "shot": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5bugchargfx": {
+   "label": "BN5 BugCharg arm and shots (t1 0x5 entry 0x1C / t3 0xB type 1: sprite 0x0C/0x43)",
+   "sources": {
+    "bn5tp": {
+     "offset": "3216D4",
+     "compression": "none",
+     "bytes": 2692,
+     "sha256": "f8226477aadf7efc922a4f67c439dc877fab31510e8175a595723f9f86801867",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "3216D4",
+     "compression": "none",
+     "bytes": 2692,
+     "sha256": "f8226477aadf7efc922a4f67c439dc877fab31510e8175a595723f9f86801867",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "shot": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5phoenixfx": {
+   "label": "BN5 Phoenix bird (t1 0x27: sprite 0x0C/0x57; DethPhnx palette 1)",
+   "sources": {
+    "bn5tp": {
+     "offset": "333400",
+     "compression": "none",
+     "bytes": 8436,
+     "sha256": "0bdc8afa1f9d5e7f775ba56530b42df715ae65cf278c15a26ff258de61c4a2cb",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "333400",
+     "compression": "none",
+     "bytes": 8436,
+     "sha256": "0bdc8afa1f9d5e7f775ba56530b42df715ae65cf278c15a26ff258de61c4a2cb",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "bird": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5phoenixfire": {
+   "label": "BN5 Phoenix fireball (t3 0xC5: sprite 0x0C/0x31)",
+   "sources": {
+    "bn5tp": {
+     "offset": "316BF8",
+     "compression": "none",
+     "bytes": 608,
+     "sha256": "2aec58b9e795c7d6d87833edf4e9d2729c08d4aacf5424b2e1024771ab64f28f",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "316BF8",
+     "compression": "none",
+     "bytes": 608,
+     "sha256": "2aec58b9e795c7d6d87833edf4e9d2729c08d4aacf5424b2e1024771ab64f28f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fire": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

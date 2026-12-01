@@ -1425,6 +1425,29 @@ export const BN5_CHIP_BEHAVIOUR = {
   //   columns 4–6 with an enemy panel (0x80D633E); 18 wings (t3 0x7F, animation 3), the first after 0x1E frames then one every
   //   0xC, each from another cave picked at random; a wing drops at 0x19999 a frame and goes at the first body it touches.
   //   0x3C frames after the last.
+  // OmegaRkt (Giga, sub 62 → t4 0x79, 0x80E95BC → t3 0xB9, 0x80DD4CC, sprite 0x0C/0x51): a rocket on column 1 of the middle
+  //   row, 0xA frames, then 4 px a frame. On the first body it blasts 3×3 around it (0x405FF0F, region 0xF); if it leaves the
+  //   field it blasts the back column at frame 2 and the one before it at frame 5 (0x405FF04, region 4). Screen shake 0x2D.
+  // HolyDrem (Giga, sub 35 → t4 0x59 → t1 0x1C, 0x80BD728): MegaMan (animation 0xE) fires a shot at frame 3; then every holy
+  //   panel on the field, from the back column forward, turns normal and adds a shot 10 frames after the last. Each shot (t3 0x83,
+  //   0x80D6A60, sprite 0x0C/0x3E) waits 10 frames, then flies 5 px a frame down MegaMan's row and goes at the first body. 0x3C after.
+  // BugCharg (Giga, sub 54 → t4 0x7C → t1 0x59, 0x80C3B50): MegaMan (animation 0xA, t1 0x5 entry 0x1C: 0x0C/0x43, offset 0x18)
+  //   waits 0x28 frames, then fires 1 + (one per bug stat set: 0x31, 0x13, 0x14, 0x16, 0x18, 0x1A, …) shots 0xF frames apart, and
+  //   those bugs are cleared (0x80C3C6C). Each shot (t3 0xB type 1, sprite 0x0C/0x43) flies 10 px a frame from the panel ahead and
+  //   goes at the first body. Stats 0x19 / 0x24 / 0x54 have no app bug and are not counted.
+  // BugCurse (Giga, sub 33 → t4 0x56, 0x80E6AC8): bugs the opponent's player Navi (0x800E148 finds a type-2 object); against
+  //   viruses and CPU Navis there is none, so it does nothing (a NetBattle chip).
+  // Phoenix (Giga, sub 1 → t4 0xD, 0x80E1590 → t1 0x27, 0x80BFA70; sprite 0x0C/0x57): 0x1E frames, the bird fades in on column 1
+  //   (0x10), 0x1E, then 18 fireballs (t3 0xC5, 0x80DF490, sprite 0x0C/0x31) 8 frames apart, each 8 frames to its panel and a hit
+  //   there; the panels are a shuffled list of 12 picks from columns 3–4 and 6 from columns 2 / 5, any row (0x80BFD3A, tables
+  //   0x80BFD80 / 0x80BFD86). Then 0xF + 0x10 (fade) + 0x1E + 0x1E and MegaMan heals (max HP × 3 + 9) / 10 (0x80BFCEA), 0xA after.
+  // DethPhnx (sub 2 → t4 0x15 → t1 0x28, 0x80BFD98): the dark bird, then it replays the last Navi chip used (0x203C430 through
+  //   the Navi chip table 0x80298C4) — waits for the Navi chips.
+  Phoenix: { kind: 'phoenix', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'fireball hit area read as one panel (0x8016768 0xA,5,3)' },
+  BugCharg: { kind: 'bugcharg', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  BugCurse: { kind: 'bugcurse', freeze: true, hold: 0x3C, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'NetBattle only: no opposing player Navi in the app' },
+  HolyDrem: { kind: 'holydrem', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  OmegaRkt: { kind: 'omegarkt', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   BlakWing: { kind: 'blakwing', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Jealousy: { kind: 'jealousy', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'no enemy in the app holds chips' },
   Poltrgst: { kind: 'poltrgst', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'which object types 0xD2 0xD3 0xDA 0xE4 0xE5 0xE7 are is not traced; every app object is thrown' },
