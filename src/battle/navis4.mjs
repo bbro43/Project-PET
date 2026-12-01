@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman' };
-// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2 };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman' };
+// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2 };
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -640,4 +640,143 @@ function thunderman(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman };
+// ======================= MetalMan =======================
+// t1 0x3F, AI list 0x80C7924: 7 move, 8 metal blade, 9 rocket fists, 0xA punch, 0xB gear reset; two MetalGears from the start.
+function metalman(e, api) {
+  const P = NAVI_AI.MetalMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value, MV = P.move.value;
+  m.a ??= 0; m.b ??= 0; m.layout ??= 0; m.side ??= 0;
+  e.superArmor = true; // flags 0x20030
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const ownBut = test => own(api, e, (x, y) => !(x === e.x && y === e.y) && test(x, y));
+  const warp = (dest, after, wait = 0) => { if (!dest || e.immobile > 0) return go(e, after, null); e.dest = dest; e.after = after; m.wait = wait; e.airborne = true; go(e, 'vanish', 'vanish'); };
+  if (!m.gears) { m.gears = []; gear(2, 1); gear(3, 1); }
+  quake();
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= MV.vanish) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < MV.appear) return; e.airborne = false; setAnim(e, 'idle'); return go(e, 'settle', null);
+    case 'settle': if (e.stateT < m.wait) return; return go(e, e.after, null);
+    case 'moved': return done(1);
+    case 'blade': { // attack 8 after its move
+      const B = P.blade.value, t = e.stateT;
+      if (t === 0) setAnim(e, 'wind');
+      if (t === B.wind) { setAnim(e, 'blade'); counter(e, B.counter); }
+      if (t === B.wind + B.throwAt) blade();
+      if (t >= B.wind + B.anim) done(1);
+      return;
+    }
+    case 'fists': { // attack 9 after its move
+      const F = P.fists.value, t = e.stateT - F.wind;
+      if (t >= 0 && t % F.every === 0 && t / F.every < F.throws) { setAnim(e, 'throw'); fist(); }
+      if (t === F.every * (F.throws - 1) + 4) setAnim(e, 'idle');
+      if (t >= F.every * (F.throws - 1) + pv(F.end, v)) done(1);
+      return;
+    }
+    case 'punch': { // attack 0xA after its step in front of MegaMan
+      const U = P.punch.value, t = e.stateT, aim = U.cycles * U.cycle + 1;
+      if (t === 0) setAnim(e, 'punchAim');
+      if (t > 0 && t < aim && (t - 1) % U.cycle < 4 && e.x - 1 >= 0) obj(api, e, { lit: [[e.x - 1, e.y]], step(h) { h.n = (h.n || 0) + 1; return h.n < 2; } });
+      if (t === aim) { setAnim(e, 'punch'); counter(e, U.counter); }
+      if (t === aim + U.hitAt) punch();
+      if (t === aim + U.anim) { const [hx, hy] = m.home; m.afterPunch = true; return warp(free(api, hx, hy) ? [hx, hy] : null, 'moved'); }
+      return;
+    }
+    case 'reset': // attack 0xB
+      if (e.stateT === 0) { s.effects.push({ kind: 'dim', t: 0, life: 20 }); relayout(); }
+      if (e.stateT >= 20) done(1);
+      return;
+  }
+  function decide() { // 0x80C79E0
+    if (m.afterPunch) { m.afterPunch = false; m.a = 0; return go(e, 'reset', null); }
+    if (m.a >= D.limit) {
+      m.a = 0;
+      if (e.hp <= e.maxHp / 2 && v > 0) { // 0x80C7B5A
+        const fx = p.x + 1, fy = p.y;
+        let dest = !dazed(e) && fx <= 5 && free(api, fx, fy) ? [fx, fy] : null;
+        if (dazed(e)) { const all = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (free(api, x, y) && !(x === fx && y === fy)) all.push([x, y]); dest = pick(all, api); }
+        if (dest && !(e.immobile > 0)) { m.home = [e.x, e.y]; return warp(dest, 'punch'); }
+      }
+      return go(e, 'reset', null);
+    }
+    if (m.b >= D.every) {
+      m.b = 0; m.a++;
+      if (rnd(api, 2) === 0) return warp(pick(ownBut((x, y) => m.layout ? y === 1 : y !== 1), api), 'blade'); // 0x80C7AF0
+      return warp(pick(ownBut(() => true), api), 'fists');
+    }
+    m.b++;
+    return warp(pick(ownBut(() => true), api), 'moved', pv(D.wait, v));
+  }
+  function relayout() { // t4 0x65: gears re-placed by layout +0x64 (toggled)
+    for (const g of m.gears) g.hp = 0;
+    m.gears = []; m.layout ^= 1;
+    const scan = (y, fromRight, side) => { for (let k = 0; k <= 5; k++) { const x = fromRight ? 5 - k : k; if (api.side(x, y) === side && free(api, x, y)) return x; } return null; };
+    if (m.layout) { m.side ^= 1; const a = scan(0, !m.side, 'p'), b = scan(2, !!m.side, 'p'); if (a !== null) gear(a, 0); if (b !== null) gear(b, 2); }
+    else { const a = scan(1, true, 'p'), b = scan(1, false, 'e'); if (a !== null) gear(a, 1); if (b !== null) gear(b, 1); }
+  }
+  function gear(x, y) { // t3 0x76 mode 2: rolls 0.5 px a frame inside its own area; contact hit; 50 HP
+    const G = P.gears.value, d = pv(G.damage, v), area = api.side(x, y);
+    let vx = -G.speed / PANEL;
+    const g = body(api, e, { sprite: 'bn4metalgear', anim: 'roll', hp: G.hp, noHp: true, x, y, drawX: x, drawY: y, fx: x, t: 0, stepFn(h) {
+      const nx = h.fx + vx, c = Math.round(nx + Math.sign(vx) * 0.5);
+      if (c !== h.x && (c < 0 || c > 5 || api.side(c, y) !== area || !standable(s, c, y) || fieldObject(api, c, y) || (api.at(c, y) && api.at(c, y) !== h))) { vx = -vx; h.flip = vx < 0; }
+      else h.fx = nx;
+      h.drawX = h.fx; h.x = Math.round(h.fx);
+      if (h.x === p.x && y === p.y && p.state !== 'vanish' && !(p.invuln > 0)) api.hitPlayerCells([[h.x, y]], d);
+      return true;
+    } });
+    m.gears.push(g);
+  }
+  function blade() { // t3 0x8F along the path for his row
+    const B = P.blade.value, d = pv(B.damage, v), sp = pv(B.speed, v), path = B.paths[e.y];
+    let k = 0, fx = e.x, fy = e.y, hit = false;
+    obj(api, e, { step(h) {
+      const [tx, ty, through] = path[k];
+      const dx = tx - fx, dy = ty - fy;
+      if (through) { if (dx) fx += Math.sign(dx) * sp / PANEL; else fy += Math.sign(dy) * sp / ROW_H; }
+      else { fx += Math.sign(dx) * Math.min(Math.abs(dx), sp / PANEL); fy += Math.sign(dy) * Math.min(Math.abs(dy), sp / ROW_H); if (fx === tx && fy === ty) k++; }
+      const cx = Math.round(fx), cy = Math.round(fy);
+      if (cx < 0 || cx > 5 || cy < 0 || cy > 2) return false;
+      if (fieldObject(api, cx, cy)) return false;
+      if (!hit && cx === p.x && cy === p.y && p.state !== 'vanish' && !(p.invuln > 0)) { hit = true; api.hitPlayerCells([[cx, cy]], d); }
+      h.draw = { key: 'bn4metalblade', seq: 'spin', x: fx, y: fy, z: B.z, flip: true };
+      return true;
+    } });
+  }
+  function fist() { // t3 0x90 up, then t3 0x56 down on MegaMan or next to him
+    const F = P.fists.value, d = pv(F.damage, v), x0 = e.x, y0 = e.y, dx = 4 + rnd(api, 16);
+    let z = 48;
+    obj(api, e, { t: 0, step(h) {
+      if (z < F.top) { z += F.rise; h.draw = { key: 'bn4rocketfist', seq: 'up', x: x0, y: y0, z, dx: -dx, flip: true }; h.up = h.t; return true; }
+      h.draw = null;
+      if (h.t - h.up < F.wait) return true;
+      let to = [p.x, p.y];
+      if (rnd(api, 16) < F.near) { const n = [[0, -1], [0, 1], [1, 0], [-1, 0]].map(([a, b]) => [p.x + a, p.y + b]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && free(api, x, y)); to = pick(n, api) || to; }
+      const [tx, ty] = to, [life, per, on] = F.flash;
+      obj(api, e, { t: 0, step(f) { // t3 0x56: marked 30, then 16 frames down from 256 px behind and up
+        f.lit = f.t < life && (f.t % per) < on ? [[tx, ty]] : null;
+        if (f.t < F.warn) return true;
+        const k = f.t - F.warn, left = (F.fall - k) * 16;
+        f.draw = k < F.fall ? { key: 'bn4rocketfist', seq: 'down', x: tx + left / PANEL, y: ty, z: left, flip: true } : null;
+        if (k === F.fall) { if (standable(s, tx, ty)) { s.effects.push({ kind: 'blast', x: tx, y: ty, t: 0 }); api.hitPlayerCells([[tx, ty]], d); } }
+        return k < F.fall || f.t < life;
+      } });
+      return false;
+    } });
+  }
+  function punch() { // t3 3 on the panel ahead; on a standing panel a crack, a shake and 20 frames of the quake
+    const U = P.punch.value, d = pv(U.damage, v), fx = e.x - 1, fy = e.y;
+    if (fx < 0) return;
+    api.hitPlayerCells([[fx, fy]], d);
+    if (!standable(s, fx, fy)) return;
+    if (!api.at(fx, fy)) crackPanel(s, fx, fy);
+    s.effects.push({ kind: 'shake', t: 0, life: U.shake }, { kind: 'blast', x: fx, y: fy, t: 0 });
+    m.quake = U.quake;
+  }
+  function quake() { // 0x80C7C98: status 0x40 (held 2 frames) on MegaMan's area each frame
+    if (!(m.quake > 0)) return;
+    m.quake--;
+    if (api.side(p.x, p.y) === 'p' && !p.airborne) p.immobile = Math.max(p.immobile || 0, 2);
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman };

@@ -18484,6 +18484,142 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "metalman": {
+   "label": "MetalMan (BN4 sprite 8/9; palette 4 for SP via 0x800B950 k = 6; animations set by his attacks 0x80F3A04…)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2FF574",
+     "compression": "none",
+     "bytes": 40032,
+     "sha256": "9cfd4abc6ac1ced0fa1db7a64324483239c799c034461ae988ccea405e57e74d",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2FF574",
+     "compression": "none",
+     "bytes": 40032,
+     "sha256": "9cfd4abc6ac1ced0fa1db7a64324483239c799c034461ae988ccea405e57e74d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "blade": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "wind": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "punchAim": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "punch": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4metalblade": {
+   "label": "MetalMan's metal blade (t3 0x8F 0x80DF128: sprite 0x0C/0x09)",
+   "sources": {
+    "bn4rs": {
+     "offset": "35683C",
+     "compression": "none",
+     "bytes": 3308,
+     "sha256": "d4a5167c75829dedb54d25beab3ed64ea6357429db10e9fccabad9c93c0cfb36",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "35683C",
+     "compression": "none",
+     "bytes": 3308,
+     "sha256": "d4a5167c75829dedb54d25beab3ed64ea6357429db10e9fccabad9c93c0cfb36",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4rocketfist": {
+   "label": "MetalMan's rocket fist (t3 0x90 up 0x80DF36C / t3 0x56 down 0x80D85AA: sprite 0x0C/0x49, animations 0 / 1)",
+   "sources": {
+    "bn4rs": {
+     "offset": "39646C",
+     "compression": "none",
+     "bytes": 2880,
+     "sha256": "973cf628513e59f6a63e24f52600c43370c8c12936df29f881dd9ad41a70ee83",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "39646C",
+     "compression": "none",
+     "bytes": 2880,
+     "sha256": "973cf628513e59f6a63e24f52600c43370c8c12936df29f881dd9ad41a70ee83",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "up": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "down": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4metalgear": {
+   "label": "MetalMan's MetalGear (t3 0x76 0x80DBD94: sprite 0x10/0x33, 50 HP)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3C1178",
+     "compression": "none",
+     "bytes": 2172,
+     "sha256": "196a5f68247117db8722cf98851a34dbf78324287f9828b09c3fadd10fac1694",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3C1178",
+     "compression": "none",
+     "bytes": 2172,
+     "sha256": "196a5f68247117db8722cf98851a34dbf78324287f9828b09c3fadd10fac1694",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "roll": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

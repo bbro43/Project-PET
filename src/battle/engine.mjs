@@ -401,7 +401,7 @@ function hitEnemy(s, e, damage, extra = {}) {
     s.events.push({ type: 'counter', target: e.id }); s.effects.push({ kind: 'counter', x: e.x, y: e.y, t: 0 });
   }
   if (hm && !countered && e.kind === 'navi' && !e.big && e.hp > 0) { // hit modifier (sub_801AEB0 / sub_801A5EE): bit 1 flinch, bit 2 flashing
-    if ((hm & 1) && !(e.paralyzed > 0) && (e.family !== 'ChargeMan' || damage >= NAVI_FLINCH.value.chargeManMin)) e.flinchT = NAVI_FLINCH.value.flinch;
+    if ((hm & 1) && !(e.paralyzed > 0) && !e.superArmor && (e.family !== 'ChargeMan' || damage >= NAVI_FLINCH.value.chargeManMin)) e.flinchT = NAVI_FLINCH.value.flinch;
     if (hm & 2) e.flashInv = NAVI_FLINCH.value.flash;
   }
   if (extra.paralyze && e.hp > 0 && e.kind !== 'coil') { e.paralyzed = extra.paralyze; s.events.push({ type: 'paralyze', target: e.id }); }

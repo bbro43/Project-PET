@@ -88,3 +88,19 @@ test('BN4 ThunderMan: back-column moves, charge beam, thunderbolts, his circling
   for (const k of ['bn4thundercloud', 'bn4cloudshot', 'bn4bolt', 'bn4thunderbeam']) assert.ok(keys.has(k), k);
   assert.ok(lit); assert.equal(e.palette, 0);
 });
+
+test('BN4 MetalMan: MetalGears, moves, metal blade, rocket fists, punch and quake, gear reset; no flinching', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('MetalMan', 2), seed: 12 }); t.phase = 'battle';
+  const e = t.enemies[0]; e.hp = Math.floor(e.maxHp / 3); t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(), keys = new Set(); let held = false, gears = 0;
+  for (let i = 0; i < 20000; i++) {
+    if (i % 400 === 0) { t.player.x = 1; t.player.y = (t.player.y + 1) % 3; }
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) if (h.draw?.key) keys.add(h.draw.key);
+    gears = Math.max(gears, t.enemies.filter(o => o.sprite === 'bn4metalgear' && o.hp > 0).length);
+    if (t.player.immobile > 0) held = true;
+  }
+  for (const st of ['moved', 'blade', 'fists', 'punch', 'reset']) assert.ok(seen.has(st), st);
+  for (const k of ['bn4metalblade', 'bn4rocketfist']) assert.ok(keys.has(k), k);
+  assert.equal(gears, 2); assert.ok(held, 'quake'); assert.ok(e.superArmor);
+});
