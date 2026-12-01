@@ -1256,7 +1256,7 @@ const SP_DAMAGE = [[260], [210], [220], [210], [130], [120], [280], [160], [130]
 // the SP / DS tiers); ShadeMan, KnightMan, BlizMan and CloudMan read their own table or test (DS only). SP chips with params[0] = 0
 // keep the normal colours.
 const BN5_NAVI_PAL = { NumberMan: 1, SearchMan: 1, GyroMan: 1, NapalmMan: 3, MagnetMan: 2, Meddy: 2, ShadowMan: 1, TomahawkMan5: 2, ToadMan5: 1 };
-const BN5_NAVI_DS_PAL = { ShadeMan5: 6, KnightMan: 3, BlizMan: 3, CloudMan5: 6 };
+const BN5_NAVI_DS_PAL = { ShadeMan5: 6, KnightMan: 3, BlizMan: 3, CloudMan5: 6, CosmoMan5: 11, LarkMan5: 4, GridMan5: 5 };
 const bn5NaviPal = (navi, p0) => navi in BN5_NAVI_DS_PAL ? (p0 === 4 ? BN5_NAVI_DS_PAL[navi] : 0) : (BN5_NAVI_PAL[navi] ?? 0) * ([0, 0, 0, 2, 3, 0][p0] ?? 0);
 function stepNaviChip(s, ts, sp, t, input = {}) {
   sp.input = input; sp.pressA = !!input.b && sp.prevA === false; sp.prevA = !!input.b; // AIData +0x2C: keys newly pressed in the time stop (bit 0 = the game's A, the chip button)
@@ -2276,6 +2276,99 @@ const NAVI_SCRIPTS = {
       if (j === 0x46 + 110) A.anim = 'idle';
       if (j === 0x46 + 0xC8) A.visible = false;
       return j >= 0x46 + 0xC8 + 10 && !shots.some(f => f.life > 0);
+    };
+  },
+  CosmoMan5(s, sp, A) { // BN5 t1 0x1D (0x80BD9AC): on MegaMan's panel (animation 3, sound 0x94) for 10; no floor → vanish 3. Idle:
+    // takes every field object within one panel of him (0x80BDB9C; name ids 0xD2 / 0xD3 / 0xDA / 0xE4 / 0xE5 / 0xE7 / 0xE8 excepted,
+    // 0x800D372), 0x3C; then the planet (t4 0x86, 0x80EA1BC: his sprite, animation 0x13, 96 px up) over the enemy area's middle (game
+    // (5, 2), 0x80BDB24), 0x3C, 0xB4, vanish 3. The planet: sound 0x134, 10, animation 0x14; targets = enemies on its panel or the four
+    // beside it (0x80EA334); 3 + (objects taken) meteors (t3 0xBF, 0x80DE708, animation 0xA, or the taken object), one each 0x1E
+    // frames: round-robin over the targets, the remainder at the one with the most HP (0x80EA3BC), its own panel with none. A meteor
+    // starts in the planet's column at the target's row 72 px up (one panel past it for its own column) and lands in 10 frames
+    // (4 px a frame per column, 7 px down), then hits there (0x0A050701) with an explosion, sound 0x70; 0x3C after the last
+    const p = s.player; A.sprite = 'cosmoman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const ok = standable(s, p.x, p.y), C = [4, 1]; let n = 0, planet = null, targets = [], shot = 0, last = null; const mets = [];
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 10 && !ok) A.anim = 'vanish';
+      if (!ok) { if (j >= 13) { A.visible = false; return true; } return false; }
+      if (j === 10) { A.anim = 'idle';
+        for (const o of [...s.enemies]) if (o.kind === 'coil' && o.hp > 0 && Math.abs(o.x - A.x) <= 1 && Math.abs(o.y - A.y) <= 1) { o.hp = 0; s.effects.push({ kind: 'puff', x: o.x, y: o.y, t: 0 }); n++; } }
+      if (j === 70) { planet = { key: 'cosmoman', seq: 'strike', x: C[0], y: C[1], z: 96, t: 0, life: 1e6 }; sp.fx.push(planet); }
+      if (planet) { const t = j - 70, count = 3 + n;
+        if (t === 10) { planet.seq = 'strike2'; targets = foesOf(s).filter(e => (e.x === C[0] && Math.abs(e.y - C[1]) <= 1) || (e.y === C[1] && Math.abs(e.x - C[0]) <= 1)); }
+        if (t > 10 && (t - 10) % 0x1E === 0 && shot < count) {
+          const live = targets, k = live.length; let tg;
+          if (!k) tg = C; else if (k === 1) tg = [live[0].x, live[0].y];
+          else if (shot < count - count % k) { const e = live[shot % k]; tg = [e.x, e.y]; }
+          else { const e = live.reduce((a, b) => b.hp > a.hp ? b : a); tg = [e.x, e.y]; }
+          const x0 = tg[0] === C[0] ? C[0] + 1 : C[0];
+          mets.push(Object.assign({ key: 'cosmoman', seq: 'meteor', x: tg[0], y: tg[1], fx: x0, z: 72, t: 0, life: 11, x0, tg }, {})); sp.fx.push(mets[mets.length - 1]);
+          if (++shot === count) last = j;
+        }
+        if (last !== null && j >= last + 0x3C) { planet.life = 0; planet = null; }
+      }
+      for (const m of mets) if (m.life > 0) { m.fx = m.x0 + (m.tg[0] - m.x0) * Math.min(1, m.t / 10); m.z = Math.max(0, 72 - 7 * m.t);
+        if (m.t === 10) { m.life = 0; const [x, y] = m.tg; const e = at(s, x, y);
+          if (e || standable(s, x, y)) { s.effects.push({ kind: 'blast', x, y, t: 0 }); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } } }
+      if (j === 70 + 0x3C + 0xB4) A.anim = 'vanish';
+      if (j >= 70 + 0x3C + 0xB4 + 3) A.visible = false;
+      return j >= 70 + 0x3C + 0xB4 + 3 && !planet && !mets.some(m => m.life > 0);
+    };
+  },
+  LarkMan5(s, sp, A) { // BN5 t1 0x1E (0x80BDBFC): on MegaMan's panel (animation 3, sound 0x94) 11, 0x28, vanish (animation 4, gone 11
+    // in) 0x1E, then 0x64: 20 in, the dive (t3 0xBA type 5, 0x80DD738 — CPU LarkMan's dive, mirrored): from 2 columns behind him under
+    // the field (game row 4, 0x80DDA94) diagonally up at 8 / 4.8 px a frame, 3 columns on a 31 px loop (0x80DDAFC), then back
+    // diagonally (0x80DDA00) off the field, hitting each new panel. From the vanish on, B held with Up, then Right, then Down (each
+    // within 60 frames of the first, 0x80BDDF4 / table 0x80BDE54) powers it (sound 0x8B): its body stops hitting and an attack object
+    // (t3 0xCB, collision type 4 instead of the body's 0x3E) rides with it (0x80DDCD0)
+    const p = s.player; A.sprite = 'larkman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const CMD = [0x40, 0x10, 0x80]; let step = 0, win = 0, powered = false, f = null, path = null, cell = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 11 + 0x28) A.anim = 'vanish';
+      if (j === 11 + 0x28 + 11) A.visible = false;
+      if (j >= 11 + 0x28 && !powered) { const inp = sp.input || {}, held = (inp.a ? 2 : 0) | (inp.right ? 0x10 : 0) | (inp.up ? 0x40 : 0) | (inp.down ? 0x80 : 0);
+        if (step && --win <= 0) step = win = 0;
+        if ((held & 2) && (held & CMD[step])) { if (++step === 3) { powered = true; s.events.push({ type: 'sound', id: 0x8B }); } else if (step === 1) win = 60; } }
+      const S = 11 + 0x28 + 0x1E;
+      if (j === S + 20) { const sc = A.x - 2, c = sc + 3; path = [];
+        for (let k = 0; k < 3; k++) for (let q = 0; q < 5; q++) path.push([sc + k + (q >= 3 ? 1 : 0), 3 - (k + (q >= 3 ? 1 : 0))]);
+        for (const [x, gy] of [[c, 3], [c, 3], [c, 3], [c + 1, 3], [c + 1, 3], [c + 1, 3], [c + 1, 2], [c + 1, 2], [c + 1, 1], [c + 1, 1], [c + 1, 1], [c + 1, 1], [c, 1]]) path.push([x, 3 - gy]);
+        for (let k = 0; k < 3; k++) for (let q = 0; q < 5; q++) path.push([c - k, 2 - k]);
+        f = { key: 'larkman', seq: 'diveup', x: path[0][0], y: path[0][1], z: 0, t: 0, life: path.length }; sp.fx.push(f); }
+      if (f && f.t < path.length) { const i = f.t, [x, y] = path[i], L = i - 15;
+        f.x = x; f.y = y; f.seq = L < 0 ? 'diveup' : L < 4 ? 'dive' : L < 8 ? 'diveback' : 'divebackup'; f.pal = powered ? A.pal : undefined;
+        if (!cell || cell[0] !== x || cell[1] !== y) { cell = [x, y]; if (x >= 0 && x <= 5 && y >= 0 && y <= 2) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } } }
+      return j >= S + 0x64 && (!f || f.t >= path.length);
+    };
+  },
+  GridMan5(s, sp, A) { // BN5 t1 0x1F (0x80BDE5C): on MegaMan's panel (animation 3, sound 0x94) 10; no floor → vanish 3. A marker
+    // (t4 0x58) on the back column's middle; animation 5 for 0x28, then animation 0xC rolling 4 px a frame forward and 2.5 px a frame
+    // up / down (down from the top row, else up); on each new panel (0x800CB28) it needs a floor with nothing on it (flags 0x10, none
+    // of 0x0F800000) — else he vanishes, no hit — and snaps to the row, turning back at the top and bottom rows. On the back column
+    // (game column 6) the whole enemy area is hit (0x04000082: region 0x82), sound 0x70, the screen shakes ((panels + 1) / 2 for 0x28);
+    // 0x3C. Sound 0xE4 every 32 frames of the roll
+    const p = s.player; A.sprite = 'gridman'; A.x = p.x; A.y = p.y; A.fx = p.x; A.fy = p.y; sp.fx ??= [];
+    const ok = standable(s, p.x, p.y); let px = p.x * 40 + 20, py = p.y * 24 + 12, vy = p.y === 0 ? 2.5 : -2.5, n = 0, end = null, gone = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 10 && !ok) A.anim = 'vanish';
+      if (!ok) { if (j >= 13) { A.visible = false; return true; } return false; }
+      if (j === 10) A.anim = 'wind';
+      if (j === 10 + 0x28) A.anim = 'roll';
+      if (j > 10 + 0x28 && end === null && gone === null) {
+        px += 4; py += vy; const cx = Math.floor(px / 40), cy = Math.floor(py / 24);
+        if (cx !== A.x || cy !== A.y) { n++; A.x = cx; A.y = cy;
+          if (cx > 5 || cy < 0 || cy > 2 || !standable(s, cx, cy) || at(s, cx, cy)) { gone = j; A.anim = 'vanish'; }
+          else { py = cy * 24 + 12; if (cy !== 1) vy = -vy; if (cx === 5) { end = j;
+            for (let y = 0; y <= 2; y++) for (let x = 0; x <= 5; x++) if (sideAt(s, x, y) === 'e') { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+            s.effects.push({ kind: 'blast', x: cx, y: cy, t: 0 }); s.effects.push({ kind: 'shake', t: 0, life: 0x28 }); A.visible = false; } } }
+        A.fx = px / 40 - 0.5; A.fy = py / 24 - 0.5;
+        if ((j - 10 - 0x28) % 4 === 0 && end === null && gone === null) s.effects.push({ kind: 'puff', x: A.fx, y: A.fy, t: 0 });
+      }
+      if (gone !== null) { if (j >= gone + 3) { A.visible = false; return true; } return false; }
+      return end !== null && j >= end + 0x3C;
     };
   },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)

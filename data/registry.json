@@ -17326,6 +17326,10 @@
     "meteor": {
      "seq": 10,
      "confidence": "rom-verified"
+    },
+    "strike2": {
+     "seq": 20,
+     "confidence": "rom-verified"
     }
    }
   },

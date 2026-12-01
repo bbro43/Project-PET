@@ -1419,3 +1419,32 @@ test('BN5 Navi chip palettes by tier', () => {
     for (let i = 0; i < 300 && !s.timestop?.special?.script; i++) step(s, {}); step(s, {}); return s.timestop?.special?.actor?.pal; };
   assert.deepEqual(['NaplmMnSP', 'NaplmMnDS', 'NapalmMn', 'TmhwkMnDS', 'ToadManSP', 'ToadManDS', 'CloudMnDS', 'ShadeMnSP'].map(pal), [6, 9, 0, 6, 0, 3, 6, 0]);
 });
+
+test('BN5 CosmoMan chip', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[4, 1], [5, 1], [3, 0]][k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9;
+  s.enemies[0].hp = 2900; // the most HP: the leftover meteor goes to (5,1)
+  s.queue = [{ name: 'CosmoMan', code: CHIP_DATA.CosmoMan.codes[0] }]; step(s, { b: true });
+  for (let i = 0; i < 1200 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+  assert.deepEqual(s.enemies.map(e => 3000 - e.hp), [100 + 70, 140, 0]); // 3 meteors of 70: (4,1), (5,1), then (5,1)
+});
+
+test('BN5 LarkMan chip', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[3, 1], [4, 0], [5, 2]][k]; }); s.player.x = 2; s.player.y = 1; s.player.invuln = 1e9;
+  s.queue = [{ name: 'LarkMan', code: CHIP_DATA.LarkMan.codes[0] }]; step(s, { b: true });
+  for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+  // path from (0,3): (1,2) (2,1) (3,0) loop round columns 3–4 rows 0–2, back (3,2) (2,1) (1,0)
+  assert.deepEqual(s.enemies.map(e => 3000 - e.hp), [0, 140, 0]);
+});
+
+test('BN5 GridMan chip', () => {
+  const run = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+    s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 0; s.player.y = 1; s.player.invuln = 1e9;
+    s.queue = [{ name: 'GridMan', code: CHIP_DATA.GridMan.codes[0] }]; step(s, { b: true });
+    for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+    return s.enemies.map(e => 3000 - e.hp); };
+  // from (0,1) the roll enters (1,0) (1,1) (2,2) (2,1) (3,0) (3,1) (4,2) (4,1) (5,0)
+  assert.deepEqual(run([[5, 1], [5, 2], [4, 0]]), [100, 100, 100], 'a clear path: the whole enemy area is hit');
+  assert.deepEqual(run([[5, 1], [3, 0], [4, 0]]), [0, 0, 0], 'blocked on the way: he vanishes');
+});
