@@ -2031,6 +2031,62 @@ const NAVI_SCRIPTS = {
       return false;
     };
   },
+  SearchMan(s, sp, A) { // BN5 t1 0x31 (0x80C11D8): fades in on MegaMan's panel (16), 0x14, then the scope (t4 0x43, 0x80E5208, sprites
+    // 0x10/0x23 / 0x10/0x22) snakes over the enemy's columns, a panel every 6 frames (rows down and up, a column at each turn);
+    // the chip button locks it (after 300 frames it locks by itself); then 5 shots (t3 0x57, 0x80D0D78) at the locked panel,
+    // 10 frames apart (animation 0x11), idle 0x1E, vanish 5. (B during the lock powers the last shot up in the game: not here.)
+    const p = s.player; A.sprite = 'searchman'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const cols = [0, 1, 2, 3, 4, 5].filter(x => [0, 1, 2].some(y => sideAt(s, x, y) === 'e')), lo = cols[0] ?? 3, hi = cols[cols.length - 1] ?? 5;
+    const C = { key: 'bn5scope', seq: 'track', x: lo, y: 0, t: 0, life: 1e6, cur: true }; let dy = 1, dx = 1, lockAt = null, end = null;
+    const S0 = 16 + 0x14;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (j === 16) A.anim = 'idle';
+      if (j === S0) { A.anim = 'aim'; sp.fx.push(C); }
+      if (j > S0 && lockAt === null) {
+        if (sp.pressA || j - S0 >= 300) { lockAt = j; C.seq = 'lock'; }
+        else if ((j - S0) % 6 === 0) { let y = C.y + dy; if (y < 0 || y > 2) { dy = -dy; y = C.y; let x = C.x + dx; if (x < lo || x > hi) { dx = -dx; x = C.x + dx; } C.x = Math.max(lo, Math.min(hi, x)); } C.y = y; }
+      }
+      if (lockAt !== null) {
+        const k = j - lockAt;
+        if (k === 0) A.anim = 'fire';
+        if (k >= 3 && k <= 43 && (k - 3) % 10 === 0) { const e = at(s, C.x, C.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'hit', x: C.x, y: C.y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 }); }
+        if (k === 0x32) C.life = 0;
+        if (k === 50) A.anim = 'idle';
+        if (k === 50 + 0x1E) A.anim = 'vanish';
+        if (k === 50 + 0x1E + 5) { A.visible = false; end = j; }
+      }
+      return end !== null;
+    };
+  },
+  Meddy(s, sp, A) { // BN5 t1 0x12 (0x80BBAA0): on MegaMan's panel (animation 3, 4; no floor: gone), idle 0x28, kick (animation 6) 0x8C,
+    // 8 frames in two capsules (t3 0xC, 0x80C5F18, sprite 0x10/0x13): each beside a random enemy body (0x80BBCAA: a free panel left,
+    // right, above or below it; else a random enemy panel), bursting 3 panels across the body (along the row for a left / right
+    // neighbour, along the column otherwise) after 40 frames in the air and 20 blinking; then 4 to vanish
+    const p = s.player; A.sprite = 'meddy'; A.x = p.x; A.y = p.y; sp.fx ??= [];
+    const ok = standable(s, p.x, p.y), K = 4 + 0x28, end = K + 0x8C + 4; let last = null;
+    const place = () => {
+      const bodies = foesOf(s).filter(e => sideAt(s, e.x, e.y) === 'e').map(e => [e.x, e.y]).filter(([x, y]) => !last || x !== last[0] || y !== last[1]);
+      if (!bodies.length) return null; const P = bodies[Math.floor(rng(s) * bodies.length)]; last = P;
+      const nb = [[-1, 0], [1, 0], [0, -1], [0, 1]].map(([dx, dy], i) => [P[0] + dx, P[1] + dy, i]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && sideAt(s, x, y) === 'e' && standable(s, x, y) && !at(s, x, y));
+      if (!nb.length) return null; const [x, y, i] = nb[Math.floor(rng(s) * nb.length)]; return { x, y, row: i < 2 };
+    };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; }
+      if (!ok) { if (j === 4) A.visible = false; return j >= 4; }
+      if (j === 4) A.anim = 'idle';
+      if (j === K) A.anim = 'kick';
+      if (j === K + 8) for (let n = 0; n < 2; n++) { const c = place(); if (c) sp.fx.push({ key: 'bn5capsule5', seq: 'spin', x: c.x, y: c.y, fx: A.x, fy: A.y, x0: A.x, y0: A.y, z: 32, t: 0, life: 61, cap: c }); }
+      for (const f of sp.fx) if (f.cap) {
+        if (f.t <= 40) { const k = f.t / 40; f.fx = f.x0 + (f.cap.x - f.x0) * k; f.fy = f.y0 + (f.cap.y - f.y0) * k; f.z = 32 * (1 - k) + 60 * k * (1 - k); if (f.t === 40) f.seq = 'stand'; }
+        if (f.t === 60) { const cells = (f.cap.row ? [[0, 0], [-1, 0], [1, 0]] : [[0, 0], [0, -1], [0, 1]]).map(([dx, dy]) => [f.cap.x + dx, f.cap.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2);
+          for (const [x, y] of cells) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x, y, t: 0 }); } }
+      }
+      if (j === K + 0x8C) A.anim = 'vanish';
+      if (j >= end) { A.visible = false; return !sp.fx.some(f => f.cap); }
+      return false;
+    };
+  },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
     const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
     const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;

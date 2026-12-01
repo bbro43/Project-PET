@@ -1335,3 +1335,23 @@ test('BN5 MagnetMan chip: a pincer on the first enemy in the row, or one rush th
   assert.deepEqual(run([[3, 1], [4, 0], [4, 2]]), [180, 0, 0]); // pincer on column 3 (far panel 5 free)
   assert.deepEqual(run([[4, 1], [5, 1], [3, 0]]), [90, 90, 0]); // far panel (7) off the field: one rush through
 });
+
+test('BN5 SearchMan chip: the scope locks on the chip button (or by itself) and 5 shots hit that panel', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[3, 0], [4, 1], [5, 2]][k]; }); s.player.invuln = 1e9;
+  s.queue = [{ name: 'SerchMan', code: 'S' }]; step(s, { b: true });
+  for (let i = 0; i < 2000 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {}); // never pressed: locks after 300 on wherever it is
+  assert.equal(s.enemies.map(e => 3000 - e.hp).reduce((a, b) => a + b, 0) % 100, 0);
+  const t = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(t);
+  t.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[3, 0], [4, 1], [5, 2]][k]; }); t.player.invuln = 1e9;
+  t.queue = [{ name: 'SerchMan', code: 'S' }]; step(t, { b: true }); step(t, {});
+  let pressed = false; for (let i = 0; i < 2000 && (t.timestop || t.player.state !== 'idle'); i++) { const sp = t.timestop?.special; const on = !pressed && sp?.fx?.some(f => f.cur && f.x === 3 && f.y === 0); if (on) pressed = true; step(t, on ? { b: true } : {}); }
+  assert.deepEqual(t.enemies.map(e => 3000 - e.hp), [100, 0, 0]);
+});
+
+test('BN5 Meddy chip: two capsules land beside enemies and burst across them', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[3, 0], [4, 1], [5, 2]][k]; }); s.player.invuln = 1e9;
+  s.queue = [{ name: 'Meddy', code: 'M' }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+  const d = s.enemies.map(e => 3000 - e.hp); assert.ok(d.filter(v => v > 0).length >= 2 && d.every(v => v % 80 === 0), d.join());
+});
