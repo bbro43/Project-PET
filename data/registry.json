@@ -21156,7 +21156,7 @@
    }
   },
   "bn5fx13": {
-   "label": "BN5 effect 0x14 (t4 0x0, table 0x80DFC94: sprite 0x14/0x0D animation 2): Football block's break",
+   "label": "BN5 effects 0x14 / 0x15 (t4 0x0, table 0x80DFC94: sprite 0x14/0x0D animation 2 / 3): a vanish / arrival puff",
    "sources": {
     "bn5tp": {
      "offset": "389E68",
@@ -21176,6 +21176,10 @@
    "sequences": {
     "boom": {
      "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "warp": {
+     "seq": 3,
      "confidence": "rom-verified"
     }
    }
@@ -21205,6 +21209,680 @@
     },
     "burn": {
      "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5powie": {
+   "label": "BN5 Powie (virus AI 2: sprite 4/2, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "224F94",
+     "compression": "none",
+     "bytes": 6920,
+     "sha256": "7a1be7c3098a69aebeb39440d7e994a10f09dfde00758730be4b3a5be2189168",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "224F94",
+     "compression": "none",
+     "bytes": 6920,
+     "sha256": "7a1be7c3098a69aebeb39440d7e994a10f09dfde00758730be4b3a5be2189168",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "crouch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "drop": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "stomp": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5bugtank": {
+   "label": "BN5 Bugtank (virus AI 3: sprite 4/3, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "226A9C",
+     "compression": "lz77",
+     "bytes": 9616,
+     "sha256": "5781d6cf2a0ee9ac13cc4ca4f4627c789e79817ff99c85fde78d718e149ee68c",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "226A9C",
+     "compression": "lz77",
+     "bytes": 9616,
+     "sha256": "5781d6cf2a0ee9ac13cc4ca4f4627c789e79817ff99c85fde78d718e149ee68c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "move": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "fire": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5handi": {
+   "label": "BN5 Handi (virus AI 4: sprite 4/4, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "227824",
+     "compression": "lz77",
+     "bytes": 11560,
+     "sha256": "2fe937c4137166f39ebbba248229996a2302a149922100d842ce10f97e7ccd13",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "227824",
+     "compression": "lz77",
+     "bytes": 11560,
+     "sha256": "2fe937c4137166f39ebbba248229996a2302a149922100d842ce10f97e7ccd13",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5dominerd": {
+   "label": "BN5 Dominerd (virus AI 5: sprite 4/5, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2288A0",
+     "compression": "none",
+     "bytes": 5200,
+     "sha256": "6dcae5e943cf7f664b1efefa3c4bf539ea62d54515a52a139f5740e29c1e2cc9",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2288A0",
+     "compression": "none",
+     "bytes": 5200,
+     "sha256": "6dcae5e943cf7f664b1efefa3c4bf539ea62d54515a52a139f5740e29c1e2cc9",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5metfire": {
+   "label": "BN5 MetFire (virus AI 6: sprite 4/6, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "229CF0",
+     "compression": "lz77",
+     "bytes": 10896,
+     "sha256": "e528c554bad94e20d6b0bfccc35eaaea439d48cfb118f9b16da3d1d281695943",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "229CF0",
+     "compression": "lz77",
+     "bytes": 10896,
+     "sha256": "e528c554bad94e20d6b0bfccc35eaaea439d48cfb118f9b16da3d1d281695943",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5shakey": {
+   "label": "BN5 Shakey (virus AI 7: sprite 4/7, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "22A80C",
+     "compression": "none",
+     "bytes": 3292,
+     "sha256": "b19e8279174c8ec9201f56ce0e5bee9d41a22e22e43ba4e4c23214445fb8b010",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "22A80C",
+     "compression": "none",
+     "bytes": 3292,
+     "sha256": "b19e8279174c8ec9201f56ce0e5bee9d41a22e22e43ba4e4c23214445fb8b010",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5ninjoy": {
+   "label": "BN5 NinJoy (virus AI 9: sprite 4/9, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "22D4D0",
+     "compression": "lz77",
+     "bytes": 7012,
+     "sha256": "8cc311d2160971b5217d90bc132832b039215589721e0ae7f7478eab12cc8e4b",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "22D4D0",
+     "compression": "lz77",
+     "bytes": 7012,
+     "sha256": "8cc311d2160971b5217d90bc132832b039215589721e0ae7f7478eab12cc8e4b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5lark": {
+   "label": "BN5 Lark (virus AI 11: sprite 4/11, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "22E6A4",
+     "compression": "lz77",
+     "bytes": 10304,
+     "sha256": "718a228e55f38dfd7977cbb9eb3f0538e626d37b8516bf28d31753612b0b73f7",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "22E6A4",
+     "compression": "lz77",
+     "bytes": 10304,
+     "sha256": "718a228e55f38dfd7977cbb9eb3f0538e626d37b8516bf28d31753612b0b73f7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5bomboy": {
+   "label": "BN5 BomBoy (virus AI 12: sprite 4/12, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "22F58C",
+     "compression": "lz77",
+     "bytes": 6604,
+     "sha256": "132da539c93fdafe50710d5cdc3098fc00fe4095b7c8d036783ca318f1f1d821",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "22F58C",
+     "compression": "lz77",
+     "bytes": 6604,
+     "sha256": "132da539c93fdafe50710d5cdc3098fc00fe4095b7c8d036783ca318f1f1d821",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5zomon": {
+   "label": "BN5 Zomon (virus AI 13: sprite 4/13, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "22FFC8",
+     "compression": "lz77",
+     "bytes": 13012,
+     "sha256": "13f6aebe2915fb4d1ba63243024a6d891ca9d0b588fd535349400301018ca715",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "22FFC8",
+     "compression": "lz77",
+     "bytes": 13012,
+     "sha256": "13f6aebe2915fb4d1ba63243024a6d891ca9d0b588fd535349400301018ca715",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5cangard": {
+   "label": "BN5 CanGard (virus AI 14: sprite 4/14, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "23158C",
+     "compression": "lz77",
+     "bytes": 9364,
+     "sha256": "5304f83bb2d5a0ea9cce66123e37452baf0d11106c062cc7aaab3fd9ce3d792c",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "23158C",
+     "compression": "lz77",
+     "bytes": 9364,
+     "sha256": "5304f83bb2d5a0ea9cce66123e37452baf0d11106c062cc7aaab3fd9ce3d792c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5drixol": {
+   "label": "BN5 Drixol (virus AI 16: sprite 4/16, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "232B38",
+     "compression": "lz77",
+     "bytes": 11648,
+     "sha256": "8546bb561bad08b94c34976c7868cd3ce9f7728a371c923743badd46cc025640",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "232B38",
+     "compression": "lz77",
+     "bytes": 11648,
+     "sha256": "8546bb561bad08b94c34976c7868cd3ce9f7728a371c923743badd46cc025640",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5batty": {
+   "label": "BN5 Batty (virus AI 17: sprite 4/17, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "233DDC",
+     "compression": "lz77",
+     "bytes": 5312,
+     "sha256": "81e7e8bd5391fcae6da2c47292cb5b531a6c6eae048a27fe317c7f67a1d0d1a5",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "233DDC",
+     "compression": "lz77",
+     "bytes": 5312,
+     "sha256": "81e7e8bd5391fcae6da2c47292cb5b531a6c6eae048a27fe317c7f67a1d0d1a5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5skarab": {
+   "label": "BN5 Skarab (virus AI 18: sprite 4/18, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "234968",
+     "compression": "lz77",
+     "bytes": 10016,
+     "sha256": "60dfd8b03b5c8d6b20571f0cdd030de9c3a557309288a29856fb74850f7e6588",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "234968",
+     "compression": "lz77",
+     "bytes": 10016,
+     "sha256": "60dfd8b03b5c8d6b20571f0cdd030de9c3a557309288a29856fb74850f7e6588",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5draggin": {
+   "label": "BN5 Draggin (virus AI 20: sprite 4/20, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2365C8",
+     "compression": "lz77",
+     "bytes": 6760,
+     "sha256": "cb24eec75984dd3cc6038dec5105be78cf283fa29b95eeed3a465dc9a3cfc8ad",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2365C8",
+     "compression": "lz77",
+     "bytes": 6760,
+     "sha256": "cb24eec75984dd3cc6038dec5105be78cf283fa29b95eeed3a465dc9a3cfc8ad",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5whirly": {
+   "label": "BN5 Whirly (virus AI 21: sprite 4/21, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2372AC",
+     "compression": "lz77",
+     "bytes": 6316,
+     "sha256": "fa771baec3b416e3ffc7f440ecd3f72768240be8d6ec656ff407e1f037e6fa27",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2372AC",
+     "compression": "lz77",
+     "bytes": 6316,
+     "sha256": "fa771baec3b416e3ffc7f440ecd3f72768240be8d6ec656ff407e1f037e6fa27",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5marina": {
+   "label": "BN5 Marina (virus AI 22: sprite 4/22, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "237E00",
+     "compression": "lz77",
+     "bytes": 2796,
+     "sha256": "27ae01b6306fabc4b5d9bfc9ce2e356c89ab99b7c907943116bcbd53e8dc461b",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "237E00",
+     "compression": "lz77",
+     "bytes": 2796,
+     "sha256": "27ae01b6306fabc4b5d9bfc9ce2e356c89ab99b7c907943116bcbd53e8dc461b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5flashy": {
+   "label": "BN5 Flashy (virus AI 23: sprite 4/23, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2383A0",
+     "compression": "none",
+     "bytes": 3240,
+     "sha256": "2ae2db6bdfb7b9847216cc892dce4c962f7b33969049f3025f54b93546774905",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2383A0",
+     "compression": "none",
+     "bytes": 3240,
+     "sha256": "2ae2db6bdfb7b9847216cc892dce4c962f7b33969049f3025f54b93546774905",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5eleogre": {
+   "label": "BN5 Eleogre (virus AI 24: sprite 4/24, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "239048",
+     "compression": "lz77",
+     "bytes": 7016,
+     "sha256": "2ebe043d336dc0d6ee469e938dd32d7a644ca9eecc361c3a9923e5cf5c06f3a8",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "239048",
+     "compression": "lz77",
+     "bytes": 7016,
+     "sha256": "2ebe043d336dc0d6ee469e938dd32d7a644ca9eecc361c3a9923e5cf5c06f3a8",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5cactikil": {
+   "label": "BN5 Cactikil (virus AI 25: sprite 4/25, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "239BF0",
+     "compression": "lz77",
+     "bytes": 1892,
+     "sha256": "79aa17ff9b1d1a11ae149a1a0ed5de266409d96c0fb7409de4f7ac1d81baf79b",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "239BF0",
+     "compression": "lz77",
+     "bytes": 1892,
+     "sha256": "79aa17ff9b1d1a11ae149a1a0ed5de266409d96c0fb7409de4f7ac1d81baf79b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5wunote": {
+   "label": "BN5 WuNote (virus AI 26: sprite 4/26, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "239F14",
+     "compression": "lz77",
+     "bytes": 7788,
+     "sha256": "1c7ec72d4e635bd223c7989f00ba323e7c8deab43bf091f91361125f357db633",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "239F14",
+     "compression": "lz77",
+     "bytes": 7788,
+     "sha256": "1c7ec72d4e635bd223c7989f00ba323e7c8deab43bf091f91361125f357db633",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5appley": {
+   "label": "BN5 Appley (virus AI 27: sprite 4/27, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "23A9D8",
+     "compression": "lz77",
+     "bytes": 8044,
+     "sha256": "2e21bcf0ebf6a48b3d5b8fb1887c741d96dbfa1f7790899b4ff158ca7aff7f8f",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "23A9D8",
+     "compression": "lz77",
+     "bytes": 8044,
+     "sha256": "2e21bcf0ebf6a48b3d5b8fb1887c741d96dbfa1f7790899b4ff158ca7aff7f8f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5bigbrute": {
+   "label": "BN5 BigBrute (virus AI 28: sprite 4/28, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "23B47C",
+     "compression": "lz77",
+     "bytes": 27500,
+     "sha256": "11b6d6810488d407183503987955c8929271a7046e05c15d181b74b815cdd1ec",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "23B47C",
+     "compression": "lz77",
+     "bytes": 27500,
+     "sha256": "11b6d6810488d407183503987955c8929271a7046e05c15d181b74b815cdd1ec",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5tinhawk": {
+   "label": "BN5 TinHawk (virus AI 29: sprite 4/29, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "23D284",
+     "compression": "lz77",
+     "bytes": 16988,
+     "sha256": "594dfd8a60921009833ca2f24a93027a6eb73464321b985c7b7b82ecde2e95c4",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "23D284",
+     "compression": "lz77",
+     "bytes": 16988,
+     "sha256": "594dfd8a60921009833ca2f24a93027a6eb73464321b985c7b7b82ecde2e95c4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5bladia": {
+   "label": "BN5 Bladia (virus AI 30: sprite 4/30, enemy_getStruct1 0x8104578)",
+   "sources": {
+    "bn5tp": {
+     "offset": "23E90C",
+     "compression": "lz77",
+     "bytes": 13580,
+     "sha256": "77322fa37474215fcfb403f3bb9a1ef0e263f7af3483ca1d24424cbd2073f7a5",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "23E90C",
+     "compression": "lz77",
+     "bytes": 13580,
+     "sha256": "77322fa37474215fcfb403f3bb9a1ef0e263f7af3483ca1d24424cbd2073f7a5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5throwbomb": {
+   "label": "BN5 thrown bomb (t3 0x24, 0x80C91A4: sprite 0x0C/0x02 animation 7) — CrakBom family and Bugtank",
+   "sources": {
+    "bn5tp": {
+     "offset": "2F0C34",
+     "compression": "none",
+     "bytes": 6632,
+     "sha256": "649d1d73de16d6264831e155ca912ced6f0f9876610064e7a7cb081c2dba4493",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2F0C34",
+     "compression": "none",
+     "bytes": 6632,
+     "sha256": "649d1d73de16d6264831e155ca912ced6f0f9876610064e7a7cb081c2dba4493",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 7,
      "confidence": "rom-verified"
     }
    }

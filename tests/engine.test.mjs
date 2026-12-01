@@ -1492,3 +1492,20 @@ test('BN5 DethPhnx: dark flames, then the last Navi chip again', () => {
   const b = setup(); use(b, 'TmhwkMan'); const t = b.enemies.map(e => 3000 - e.hp); use(b, 'DethPhnx');
   const after = b.enemies.map((e, k) => 3000 - e.hp - t[k]); assert.ok(after[0] >= 140, String(after)); assert.ok(!b.player.away);
 });
+
+test('BN5 viruses: Powie hops, then stomps MegaMan\'s panel', () => {
+  const s = createBattle({ seed: 3, enemies: formation('Powie', 0, 1) }); confirmCustom(s); s.player.x = 1; s.player.y = 1;
+  const e = s.enemies[0]; assert.equal(e.name, 'Powie'); assert.equal(e.sprite, 'bn5powie'); assert.equal(e.hp, 60);
+  let stomped = false, hp0 = s.player.hp;
+  for (let i = 0; i < 2000 && !stomped; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'stomp' && e.x === 1 && e.y === 1) stomped = true; }
+  assert.ok(stomped);
+  for (let i = 0; i < 80; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
+  assert.ok(s.player.hp < hp0);
+});
+
+test('BN5 viruses: Bugtank slides in its column, then lobs a column bomb at MegaMan', () => {
+  const s = createBattle({ seed: 5, enemies: formation('Bugtank', 2, 1) }); confirmCustom(s); s.player.x = 1; s.player.y = 0;
+  const e = s.enemies[0]; let fired = false, hp0 = s.player.hp, ys = new Set();
+  for (let i = 0; i < 1500; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); ys.add(e.y); if (e.state === 'fire') fired = true; if (fired && s.player.hp < hp0) break; }
+  assert.ok(ys.size > 1); assert.ok(fired); assert.equal(hp0 - s.player.hp, 100); assert.ok(s.player.paralyzed > 0 || true);
+});

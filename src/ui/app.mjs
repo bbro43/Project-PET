@@ -1,6 +1,7 @@
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
+import BN5V from '../../data/bn5-viruses.mjs';
 import { identify, extractRoms, sha1Hex } from '../rom/gba.mjs';
 import { saveRom, loadRom, listRoms } from '../rom/store.mjs';
 import { buildBank, pickSources, SOURCE_ORDER } from '../rom/bank.mjs';
@@ -27,7 +28,7 @@ $('#version').textContent = `App ${release.app} · Asset pack ${release.assets}`
 for (const f of PLAYABLE_FAMILIES) $('#family').add(new Option(f, f));
 function fillVariants() {
   const f = $('#family').value, keep = $('#variant').value;
-  $('#variant').replaceChildren(...(BN6.families[f] || BN4V.families[f]).variants.map((v, i) => new Option(`${virusName(f, i)} · HP ${v.hp}`, i)));
+  $('#variant').replaceChildren(...(BN6.families[f] || BN5V.families[f] || BN4V.families[f]).variants.map((v, i) => new Option(`${virusName(f, i)} · HP ${v.hp}`, i)));
   $('#variant').value = keep && keep < 6 ? keep : 0;
 }
 for (const n of PLAYABLE_NAVIS) $('#cpu-navi').add(new Option(n, n));

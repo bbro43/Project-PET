@@ -2121,6 +2121,23 @@ export const AI = {
     hideTicks: v([34, 53], 'rom-verified', 'state 0xA 0x80B3B32: animation 2 for 0x22, 3 guarded until its turn, 4 for 0x35'),
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
+  // ---- BN5 virus families (src/battle/viruses5.mjs) ----
+  Bugtank: { // AI 3, attack list 0x8105DBC (sprite 4/3)
+    decision: v('state 0 (0x8105E0C): direction down from the top row, up from the bottom, else random; 40 frames. State 4: 3–5 moves (3 + RNG % 3), each to the panel above / below by its direction (0x8105FC6), else the other way, else a 60-frame wait; then state 8: unless rare-swapped (0x8105F64) or Blind / Confused half the time, attack 9 at MegaMan; state 0xC: wait, back to 4', 'rom-verified', 'decision 0x8105DE4'),
+    speed: v([0.8, 1, 1.2, 1.4, 1.6, 1.8], 'rom-verified', 'table 0x8105EB0 (0xCCCD … 0x1CCCD px a frame; a 24 px row step)'),
+    after: v([30, 0, 0, 0, 24, 0], 'rom-verified', 'state 0xC wait: bytes read by version from table 0x8105F4C (its words are 30, 24, 18, 12, …; the code reads bytes)'),
+    type: v([4, 4, 6, 6, 7, 7], 'rom-verified', 'table 0x8105F1C: t3 0x24 type — 4 plain (flinch + flash), 6 paralysis (0x1000), 7 0xFB0003 ("reduces power", not traced: a plain hit here)'),
+    damage: v([30, 50, 100, 150, 200, 250], 'rom-verified', 'table 0x8105F22'),
+    fire: v({ counter: 20, throwAt: 3, flight: [20, 20, 30, 40, 50, 60], gravity: 0.1875, from: [21, 26] }, 'rom-verified', 'attack 9 0x8105D00: counter window 20, animation 2; skipped for type 6 if MegaMan is paralysed; at 3 the bomb (t3 0x24, 0x80C91A4) 21 px ahead, 26 px up, flight by column distance (table 0x8105DB4), gravity 0x3000; lit target every other 8 frames; on a standing panel a column hit (0x0A05FF04, region 4)'),
+  },
+  Powie: { // AI 2, attack list 0x8105A1C (sprite 4/2, palette version × 3)
+    decision: v('state 0 (0x8105A90): counter ≥ 2, no other of its family attacking (0x8104A34 on +0x60) and no rare-version swap (0x8105B92) → attack 9 on MegaMan\'s panel (Blind / Confused: a random panel, 0x8105BC8), counter 0; else counter + 1 (+ 2 when RNG % 5 = 0; Blind / Confused: half the time nothing), attack 7 wait; state 4: attack 8 hop to a free panel of its area (0x8105594 / 0x8012A74)', 'rom-verified', 'decision 0x8105A6E'),
+    wait: v([120, 100, 80, 70, 60, 50], 'rom-verified', 'table 0x8105B2C'),
+    hop: v({ frames: 40, rise: 6.25, land: 9 }, 'rom-verified', 'attack 8 0x81056A8: animation 1 for 5; 40 frames (0x8105B8C) moving 40 / 24 px a panel, Z speed 0x64000 (0x8105B74) less (Z speed / 20) a frame; collision off above 16 px; animation 2 to its end (9 frames)'),
+    hold: v([40, 40, 38, 38, 35, 35], 'rom-verified', 'table 0x8105B32: frames over the target before the drop'),
+    shock: v([0, 5, 30, 10, 10, 10], 'rom-verified', 'table 0x8105B38: hit region round the landing panel (0x8105902 → 0x80C4D8A, flags 0x0405FF00 | region, its contact damage)'),
+    stomp: v({ appearZ: 50, drop: 12.5, counter: 15, end: 40 }, 'rom-verified', 'attack 9 0x81057EE: effect 0x15 80 px over the target, 3 frames, effect 0x14, onto the target at Z 50 (animation 3), hold, 4 frames down at 12.5 px a frame, counter window 15, body hit (collision 0x3F), animation 4 for 40: 2 in a shake (2, 20), sound 0xC0, the shock and the panel cracks (cracked already: breaks at the end); 37 in effect 0x15 at home, then back (effect 0x14)'),
+  },
   Billy: { // t1 0x13 0x80B94E4 (sprite 4/3, palette version × 2)
     decision: v('starts with a 40-frame wait; each turn adds 1 or 2 (RNG) to a counter and steps to a free up / down / left / right neighbour (0x80B96B8); at 7 or more (counter reset) it throws, unless another of its family is throwing or its own ball is still out — then it steps instead', 'rom-verified', 'decision 0x80B960A, step 0x80B97B0, throw 0x80B98A6'),
     step: v({ vanish: 5, appear: 7, wait: [50, 30, 30, 26, 26, 22] }, 'rom-verified', 'animation 1 for 5, animation 3 for 7 (warp effects 0x16 / 0x15), wait 0x80B9888'),
