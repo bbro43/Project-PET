@@ -17927,6 +17927,213 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "windman": {
+   "label": "WindMan (BN4 sprite 8/3; palette 3 → 0x800B950 k=3 (×1 → SP palette 2); animations set by his AI 0x80C3358 and attacks 0x80F0AF8…)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2BF4A8",
+     "compression": "none",
+     "bytes": 38468,
+     "sha256": "27f54699c41e5e099d9a2842082ac3c9212a7e1caf04173ba6d15007c0e94753",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2BF4A8",
+     "compression": "none",
+     "bytes": 38468,
+     "sha256": "27f54699c41e5e099d9a2842082ac3c9212a7e1caf04173ba6d15007c0e94753",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "blow": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "loop": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "windmanfan": {
+   "label": "WindMan's fan attachment, param 2 (t1 0x5C 0x80CCC9C, sprite pairs 0x80CCC94: 0x10/0x28); animation 1 while his wind blows (mode 0)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BC2A4",
+     "compression": "none",
+     "bytes": 1584,
+     "sha256": "fbffd41ecd966e75bdf0e6f8572391a14b62833c86fe4fef38312ccd81eb1539",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BC2A4",
+     "compression": "none",
+     "bytes": 1584,
+     "sha256": "fbffd41ecd966e75bdf0e6f8572391a14b62833c86fe4fef38312ccd81eb1539",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "still": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "spin": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "windmanfan2": {
+   "label": "WindMan's fan attachment, param 3 (t1 0x5C, sprite 0x10/0x29)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BC8D4",
+     "compression": "none",
+     "bytes": 1344,
+     "sha256": "4bbc1516c580760caee2abe8e032e6fcd592995bdfa40fc2aa8e24505e178f08",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BC8D4",
+     "compression": "none",
+     "bytes": 1344,
+     "sha256": "4bbc1516c580760caee2abe8e032e6fcd592995bdfa40fc2aa8e24505e178f08",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "still": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "spin": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4windball": {
+   "label": "WindMan's whirlwind (t3 0x63 0x80D9C58, sprite 0x10/0x2A), 10 HP",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BCE14",
+     "compression": "none",
+     "bytes": 552,
+     "sha256": "7f8b2e4beec7aa75e2d92ca10940219204c7c927dad883d585045b43046b07c5",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BCE14",
+     "compression": "none",
+     "bytes": 552,
+     "sha256": "7f8b2e4beec7aa75e2d92ca10940219204c7c927dad883d585045b43046b07c5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4windhook": {
+   "label": "WindMan's hook wind (t3 0x65 0x80D9FA0, sprite 0x10/0x2B), 40 HP",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BD03C",
+     "compression": "none",
+     "bytes": 1760,
+     "sha256": "b08fac088994e9e699d38d51771c14d7d7d4596600a9b4029da5321bdc0990ce",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BD03C",
+     "compression": "none",
+     "bytes": 1760,
+     "sha256": "b08fac088994e9e699d38d51771c14d7d7d4596600a9b4029da5321bdc0990ce",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "start": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4windloop": {
+   "label": "WindMan's loop wind (t3 0x67 0x80DA430, sprite 0x10/0x2F)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3C020C",
+     "compression": "none",
+     "bytes": 2332,
+     "sha256": "bb21d9243c9001b4c700e77f6b0d0340b0d4675caedfaeda38dbbf8efb8bb5a0",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3C020C",
+     "compression": "none",
+     "bytes": 2332,
+     "sha256": "bb21d9243c9001b4c700e77f6b0d0340b0d4675caedfaeda38dbbf8efb8bb5a0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "loop": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4gust": {
+   "label": "BN4 Wind / Fan gust (t3 0x49 0x80D6724): sprite 0x0C/0x2E, palette Param × 2",
+   "sources": {
+    "bn4rs": {
+     "offset": "37FBC4",
+     "compression": "none",
+     "bytes": 548,
+     "sha256": "673e34f7913ed217256328a396f400a606559b0e97acf17dce85b60f76ad7ca3",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "37FBC4",
+     "compression": "none",
+     "bytes": 548,
+     "sha256": "673e34f7913ed217256328a396f400a606559b0e97acf17dce85b60f76ad7ca3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "gust": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

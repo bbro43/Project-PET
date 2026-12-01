@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman' };
-// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1 };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman' };
+// 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2 };
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -246,4 +246,147 @@ function gutsman(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman };
+// An attack object MegaMan can shoot (it has HP in the game): an enemy of kind 'coil' stepping itself; hp 0 removes it.
+function body(api, e, o) {
+  return api.addEnemy({ kind: 'coil', family: 'NaviObject', name: '', owner: e.id, palette: 0, state: 'idle', stateT: 0, animT: 0, flash: 0, discharge: 0, flip: true, z: 0, ...o, maxHp: o.hp });
+}
+
+// ======================= WindMan =======================
+// t1 0x30, AI list 0x80C32F4: 7 move, 8 whirlwinds, 9 hook winds, 0xA loop winds; his wind (t4 0x41) blows all battle.
+const ROW_H = 24;
+function windman(e, api) {
+  const P = NAVI_AI.WindMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value, MV = P.move.value;
+  m.a ??= 0; m.b ??= 0;
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const back = () => own(api, e, (x, y) => x >= 4 && !(x === e.x && y === e.y)); // 0x80F0F0D
+  const warp = (list, after, wait) => {
+    const dest = pick(list, api);
+    m.moved = !!dest && !(e.immobile > 0); // 0x800AD2A: immobilised → no move
+    if (!m.moved) return go(e, after, null);
+    e.dest = dest; e.after = after; m.wait = wait; e.airborne = true; go(e, 'vanish', 'vanish');
+  };
+  wind();
+  fans();
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'vanish': if (e.stateT >= MV.vanish) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'appear', 'appear'); } return;
+    case 'appear': if (e.stateT < MV.appear) return; e.airborne = false; setAnim(e, 'idle'); return go(e, 'settle', null);
+    case 'settle': if (e.stateT < m.wait) return; return go(e, e.after, null);
+    case 'moved': return done(1);
+    case 'pre8': m.rounds = e.hp <= e.maxHp / 2 && rnd(api, 2) ? 3 : 1; return go(e, 'whirl', null); // 0x80C341C
+    case 'pre9': return go(e, 'hook', null);
+    case 'preA': return m.moved ? go(e, 'loop', null) : done(1); // 0x80C34F4: only if he moved
+    case 'whirl': { // attack 8
+      const W = P.whirl.value, per = pv(W.period, v), t = e.stateT, n = 3 * m.rounds;
+      if (t === 0) setWind(0);
+      if (t % per === 0 && t / per < n) { const k = t / per; if (k % 3 === 0) m.rows = shuffle([0, 1, 2]); whirl(m.rows[k % 3]); }
+      if (t >= per * (n - 1) + per + W.after) done(1);
+      return;
+    }
+    case 'hook': { // attack 9
+      const H = P.hook.value, t = e.stateT;
+      if (t === 0) setWind(rnd(api, 2));
+      if (t === H.lead) counter(e, H.counter);
+      for (const k of [0, 1]) {
+        const at = H.lead + k * H.gap;
+        if (t === at + H.animAt) setAnim(e, 'blow');
+        if (t === at + H.gap - 1) hook(k);
+      }
+      if (t === H.lead + 2 * H.gap + H.end - 1) done(1);
+      return;
+    }
+    case 'loop': { // attack 0xA
+      const L = P.loop.value, t = e.stateT - L.lead;
+      if (e.stateT === 0) setWind(1);
+      if (t >= 0) {
+        const k = Math.floor(t / (L.anim + L.gap)), r = t % (L.anim + L.gap);
+        if (k < L.shots) { if (r === 0) { setAnim(e, 'loop'); counter(e, L.counter); } if (r === L.fireAt) loop(); if (r === L.anim) setAnim(e, 'idle'); }
+        if (t >= L.shots * L.anim + (L.shots - 1) * L.gap + L.end) done(1);
+      }
+      return;
+    }
+  }
+  function decide() { // 0x80C3390
+    if (m.a < D.limit) {
+      if (rnd(api, 16) < pv(D.attack8, v)) { m.a++; return warp(back(), 'pre8', pv(D.preWait, v)); }
+      if (rnd(api, 2)) m.a++;
+      return warp(back(), 'moved', pv(D.wait, v) + (dazed(e) ? D.dazedWait : 0));
+    }
+    m.a = 0;
+    if (m.b < D.gun9) { m.b++; return warp(back(), 'pre9', pv(D.preWait, v)); }
+    m.b = 0;
+    return warp(own(api, e, (x, y) => x >= 4 && y === 1), 'preA', pv(D.preWait, v)); // 0x80F0F5D
+  }
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  // ---- his wind: t4 0x41, a gust every 13 frames
+  function setWind(mode) { m.wind = { mode, t: 0, row: 3 }; }
+  function wind() {
+    if (m.tick !== undefined && s.tick - m.tick > 1) m.wind = null; // a flinch (list 3 0x80C3320) ended it: he wasn't stepped
+    m.tick = s.tick;
+    if (!m.wind) setWind(0); // made again at the next decision (0x80C3358)
+    const w = m.wind, W = P.wind.value;
+    if (w.t++ % W.every) return;
+    w.row = w.row <= 1 ? 3 : w.row - 1; const y = w.row - 1, dir = w.mode ? 1 : -1;
+    let x = 5; while (x >= 0 && api.side(x, y) !== 'p') x--; // the front panel of MegaMan's area in that row
+    if (x < 0) return;
+    if (w.mode) x--; // Fan: one panel further back (0x80E6950)
+    if (x < 0) return;
+    const pal = w.mode * 2, mode = w.mode;
+    obj(api, e, { fx: x, hit: false, step(h) { // t3 0x49: 10 px a frame along MegaMan's area
+      const c = Math.round(h.fx);
+      if (c < 0 || c > 5 || api.side(c, y) !== 'p') return false;
+      if (!h.hit && p.x === c && p.y === y && p.state !== 'vanish' && !s.navi?.superArmor) { h.hit = true; slide(dir); }
+      h.draw = { key: 'bn4gust', seq: 'gust', x: h.fx, y, z: 0, flip: mode === 0, pal };
+      h.fx += dir * 10 / PANEL; return true;
+    } });
+  }
+  function slide(dir) { // hit modifier 8 / 4: as far as he can
+    while (p.x + dir >= 0 && p.x + dir <= 5 && api.side(p.x + dir, p.y) === 'p' && standable(s, p.x + dir, p.y) && !api.at(p.x + dir, p.y)) p.x += dir;
+  }
+  function fans() { // t1 0x5C params 2 / 3: shown while he idles; spinning while his wind blows (mode 0)
+    if (m.fans) return; m.fans = true;
+    for (const key of ['windmanfan', 'windmanfan2']) obj(api, e, { step(h) {
+      if (e.hp <= 0 || !s.enemies.includes(e)) return false;
+      h.draw = e.anim === 'idle' && !e.hidden ? { key, seq: m.wind && m.wind.mode === 0 ? 'spin' : 'still', x: e.drawX ?? e.x, y: e.drawY ?? e.y, z: e.z || 0, flip: true, pal: e.palette } : null;
+      return true;
+    } });
+  }
+  function whirl(y) { // t3 0x63: from beyond the right edge, 10 HP
+    const W = P.whirl.value, sp = pv(W.speed, v) / PANEL, d = pv(W.damage, v);
+    body(api, e, { sprite: 'bn4windball', anim: 'ball', hp: W.hp, noHp: true, x: 5, y, drawX: 6, drawY: y, z: W.z, fx: 6, stepFn(h) {
+      h.fx -= sp; const c = Math.round(h.fx);
+      if (h.fx < -1.5) return false;
+      if (c === p.x && y === p.y && p.state !== 'vanish') { api.hitPlayerCells([[c, y]], d); s.effects.push({ kind: 'spark', x: c, y, t: 0 }); return false; }
+      h.drawX = h.fx; h.x = Math.max(0, Math.min(5, c)); return true;
+    } });
+  }
+  function hook(k) { // t3 0x65: up (first) / down (second) a row, along to MegaMan's column, then the other way off the field
+    const H = P.hook.value, sp = pv(H.speed, v), d = pv(H.damage, v), x0 = e.x - 1;
+    let vy = k ? 1 : -1;
+    body(api, e, { sprite: 'bn4windhook', anim: 'start', hp: H.hp, noHp: true, x: Math.max(0, x0), y: e.y, drawX: x0, drawY: e.y, z: H.z[k], fx: x0, fy: e.y, ph: 0, t: 0, stepFn(h) {
+      h.t++;
+      if (h.ph === 0) { if (h.t >= 5) { h.anim = 'fly'; h.ph = 1; h.ty = h.fy + vy; if (h.ty < 0 || h.ty > 2) { vy = -vy; h.ph = 2; } } }
+      else if (h.ph === 1) { h.fy += vy * sp / ROW_H; if ((h.fy - h.ty) * vy >= 0) { h.fy = h.ty; vy = -vy; h.ph = 2; } }
+      else if (h.ph === 2) { h.tx ??= Math.round(h.fx) - 1; h.fx -= sp / PANEL; if (h.fx <= h.tx) { if (p.x >= h.tx) { h.fx = h.tx; h.ph = 3; } else if (--h.tx < -1) return false; } } // each panel reached: level with MegaMan?
+      else { h.fy += vy * sp / ROW_H; if (h.fy < -0.5 || h.fy > 2.5) { s.effects.push({ kind: 'blast', x: Math.round(h.fx), y: Math.max(0, Math.min(2, Math.round(h.fy))), t: 0 }); return false; } }
+      const cx = Math.round(h.fx), cy = Math.round(h.fy);
+      if (cx === p.x && cy === p.y && p.state !== 'vanish') { api.hitPlayerCells([[cx, cy]], d); s.effects.push({ kind: 'spark', x: cx, y: cy, t: 0 }); return false; }
+      h.drawX = h.fx; h.drawY = h.fy; h.x = Math.max(0, Math.min(5, cx)); h.y = Math.max(0, Math.min(2, cy)); return true;
+    } });
+  }
+  function loop() { // t3 0x67: 3 px a frame — down a row, along to MegaMan's area, up to the top row, back off the field
+    const L = P.loop.value, d = pv(L.damage, v), sx = L.speed / PANEL, sy = L.speed / ROW_H;
+    obj(api, e, { fx: e.x - 1, fy: e.y, ph: 0, ty: e.y + 1, step(h) {
+      if (h.ph === 0) { if (h.ty > 2) h.ph = 1; else { h.fy += sy; if (h.fy >= h.ty) { h.fy = h.ty; h.ph = 1; } } }
+      else if (h.ph === 1) { h.tx ??= Math.round(h.fx) - 1; h.fx -= sx; if (h.fx <= h.tx) { if (h.tx < 0) return false; if (api.side(h.tx, Math.round(h.fy)) !== 'e') { h.fx = h.tx; h.ph = 2; } else h.tx--; } } // each panel reached: still his side?
+      else if (h.ph === 2) { h.fy -= sy; if (h.fy <= 0) { h.fy = 0; h.ph = 3; } }
+      else { h.fx += sx; if (h.fx > 6.25) return false; }
+      const cx = Math.round(h.fx), cy = Math.round(h.fy);
+      if (cx === p.x && cy === p.y && p.state !== 'vanish') { api.hitPlayerCells([[cx, cy]], d); return false; }
+      h.draw = { key: 'bn4windloop', seq: 'loop', x: h.fx, y: h.fy, z: 0, flip: true };
+      return true;
+    } });
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman };

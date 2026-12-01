@@ -42,3 +42,20 @@ test('BN4 GutsMan: moves, slam with cracks and rocks, punch with a fist, machine
   assert.ok(rocks && fist && shots, `${rocks} ${fist} ${shots}`); assert.ok(cracked, 'cracks');
   assert.equal(e.palette, 0);
 });
+
+test('BN4 WindMan: wind pushes MegaMan back, whirlwinds, hook winds, loop winds', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('WindMan', 3), seed: 9 }); t.phase = 'battle';
+  const e = t.enemies[0]; e.hp = Math.floor(e.maxHp / 3); t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(), keys = new Set(); let pushed = false;
+  for (let i = 0; i < 15000; i++) {
+    if (i % 400 === 0) { t.player.x = 2; t.player.y = (t.player.y + 1) % 3; }
+    const x0 = t.player.x; step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    if (t.player.x < x0) pushed = true;
+    for (const h of t.hazards) if (h.draw?.key) keys.add(h.draw.key);
+    for (const o of t.enemies) if (o.sprite) keys.add(o.sprite);
+  }
+  for (const st of ['moved', 'whirl', 'hook', 'loop']) assert.ok(seen.has(st), st);
+  for (const k of ['bn4gust', 'bn4windball', 'bn4windhook', 'bn4windloop', 'windmanfan']) assert.ok(keys.has(k), k);
+  assert.ok(pushed, 'pushed back');
+  assert.equal(e.palette, 4);
+});
