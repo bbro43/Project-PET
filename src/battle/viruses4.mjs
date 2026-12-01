@@ -6,9 +6,9 @@ import BN4 from '../../data/bn4-viruses.mjs';
 import { AI } from '../../data/rules.mjs';
 import { standable, crackPanel, setPanel } from './panels.mjs';
 
-export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey', 'Shrimpy', 'Boomer'];
+export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey', 'Shrimpy', 'Boomer', 'MagTect', 'Dharma'];
 export const BN4_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN4.families).map(f => [f, 'bn4' + f.toLowerCase()]));
-const PAL = { VolGear: v => v, Gaia: v => v, Spikey: v => v, Shrimpy: v => v, Boomer: v => v }; // sprite_setPalette in each family's set-up
+const PAL = { VolGear: v => v, Gaia: v => v, Spikey: v => v, Shrimpy: v => v, Boomer: v => v, MagTect: v => v, Dharma: v => v }; // sprite_setPalette in each family's set-up
 export const bn4Palette = (family, v) => (PAL[family] ? PAL[family](v) : v);
 
 const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; };
@@ -26,6 +26,78 @@ const splash = (api, e, list, x, y, d, opts) => { const p = api.s.player;
 const attacking = (s, e, fam) => s.enemies.some(o => o !== e && o.hp > 0 && o.family === fam && o.attacking);
 
 export const BN4_VIRUS_BEHAVIOUR = {
+  // Dharma (t1 0x15, 0x80B9B44): rolls about its area panel by panel (not straight back where it came from); after 5 rolls (one
+  // ball out for the family) it sends a ball bouncing diagonally across the field, off the top and bottom rows and MegaMan's back
+  // wall, hitting each panel it enters, until it leaves the field.
+  Dharma(e, api) {
+    const P = AI.Dharma, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.count = 0; e.prev = null; e.think = 1; }
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT, n = e.moveN, f = Math.min(1, t / n); e.drawX = e.from[0] + (e.dest[0] - e.from[0]) * f; e.drawY = e.from[1] + (e.dest[1] - e.from[1]) * f;
+        if (t === Math.ceil(n / 2)) [e.x, e.y] = e.dest;
+        if (t >= n) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'idle', null); e.think = 1; } return; }
+      case 'throw': { const t = e.stateT - 1; // attack 9 0x80B9FD4: 50 frames, animation 1 (counter window 20), 21 frames, the ball (sound 0xCB), animation 2, 60 frames
+        if (t === 50) { setAnim(e, 'ready'); e.counterT = 20; }
+        if (t === 71) ball();
+        if (t === 71 + 21) setAnim(e, 'throw');
+        if (t >= 71 + 60) { setAnim(e, 'idle'); go(e, 'idle', null); e.think = 1; } return; }
+    }
+    function decide() { // decision 0x80B9C80
+      if (e.count >= 5 && !s.enemies.some(o => o.hp > 0 && o.family === 'Dharma' && o.ballOut)) { e.count = 0; return go(e, 'throw', null); }
+      if (!dazed(e) || api.rng() < 0.5) e.count++; // state 0xC 0x80B9D1E
+      const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [e.x + dx, e.y + dy]) // 0x80B9DFC: not back to the last panel (lists 0x80B9E78 …)
+        .filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y) && !(e.prev && x === e.prev[0] && y === e.prev[1]));
+      const d = pick(api, n) || (e.prev && api.side(...e.prev) === 'e' && !api.at(...e.prev) ? e.prev : null);
+      if (!d) { e.think = 90; return; } e.prev = [e.x, e.y]; e.from = [e.x, e.y]; e.dest = d; e.moveN = pv(P.slide, v); go(e, 'move', null);
+    }
+    function ball() { // t3 0x2E (0x80D2B08 → 0x80D2788, sprite 0x10/0x12, sound 0xC0): records 0x80D2768: a panel every n frames
+      const d = pv(P.damage, v), n = P.step.value[v]; let cx = e.x, cy = e.y, dx = -1, dy = api.rng() < 0.5 ? -1 : 1, k = 0, tx = cx, ty = cy, last = null; e.ballOut = true;
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
+        if (k === 0) { if (cy + dy < 0 || cy + dy > 2) dy = -dy; if (cx + dx < 0) dx = -dx; tx = cx + dx; ty = cy + dy; } // 0x80D29BC: off the rows and MegaMan's back wall (sound 0xCC)
+        k++; const f = k / n, fx0 = cx + (tx - cx) * f, fy = cy + (ty - cy) * f;
+        if (k === Math.floor(n / 2)) { if (tx > 5 || !standable(s, tx, ty)) { e.ballOut = false; return false; } } // off the field / a bad panel: effect 0x15, gone
+        if (k >= n) { cx = tx; cy = ty; k = 0; }
+        h.draw = { key: 'bn4dharmaball', seq: 'ball', x: fx0, y: fy, z: 0 };
+        const x = Math.round(fx0), y = Math.round(fy), kk = x + ',' + y;
+        if (kk !== last) { last = kk; h.armed = true; } if (h.armed && p.x === x && p.y === y && p.invuln <= 0) { h.armed = false; api.hitPlayerCells([[x, y]], d); } // region 1 re-armed on each new panel
+        if (x > 5) { e.ballOut = false; return false; } return true; } });
+    }
+  },
+  // MagTect (t1 0x26, 0x80BEB68; elec): darts up and down its column. After 8 or so darts (one MagTect at a time) it warps to the
+  // free panel of its area nearest MegaMan in his row, pulls him toward it for 30 frames, then zaps the panel ahead.
+  MagTect(e, api) {
+    const P = AI.MagTect, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.count = 0; e.dir = 0; e.think = 1; }
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'move': { const t = e.stateT, n = 8, f = Math.min(1, t / n); e.drawY = e.from + (e.dest - e.from) * f; // state 8 0x80BED84: 8 frames, slowing (0x54000, −0x7B74 a frame)
+        if (t === 4) e.y = e.dest;
+        if (t >= n) { e.y = e.dest; e.drawY = e.y; go(e, 'idle', null); e.think = dazed(e) ? 50 + pv(P.dazedWait, v) : 1; } return; }
+      case 'zap': return zap();
+    }
+    function free(x, y) { return x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y); }
+    function decide() { // decision 0x80BEC5C
+      if (e.count >= 8 && !s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'MagTect' && o.state === 'zap')) { // 0x80BED04
+        let best = null; for (let x = 0; x <= 5; x++) if (free(x, p.y) || (x === e.x && p.y === e.y)) { if (!best || Math.abs(x - p.x) < Math.abs(best - p.x)) best = x; } // 0x80BED2C
+        if (best !== null) { e.count = 0; e.dest = [best, p.y]; e.home = [e.x, e.y]; return go(e, 'zap', null); } }
+      for (let k = 0; k < 2; k++) { e.dir ^= 1; const y = e.y + (e.dir ? 1 : -1); // 0x80BECDA, twice
+        if (free(e.x, y)) { e.count += 1 + Math.floor(api.rng() * 2); e.from = e.y; e.dest = y; return go(e, 'move', null); } }
+      e.count++; e.think = 60;
+    }
+    function zap() { // attack 9 0x80BEE6A
+      const t = e.stateT - 1;
+      if (t === 0) warp(api, e, 'e14', e.dest[0], e.dest[1], 16);
+      if (t === 3) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'pull'); } // sound 0xF8
+      if (t > 3 && t <= 33 && (t - 3) % 4 === 0 && p.y === e.y && p.x < e.x && !p.slide && p.state !== 'vanish') { // 0x80BF04A: t3 0x3 region 8 along the row, 0 damage (the pull: our reading)
+        const nx = p.x + 1; if (nx < e.x && api.side(nx, p.y) === 'p' && standable(s, nx, p.y) && !api.at(nx, p.y)) p.slide = [1, 0]; }
+      if (t === 33) { setAnim(e, 'zap'); e.counterT = 10; }
+      if (t === 37) { const x = e.x - 1; let n = 0; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { if (!n && p.x === x && p.y === e.y && p.invuln <= 0) { n = 1; api.hitPlayerCells([[x, e.y]], pv(P.damage, v), { element: 'elec' }); } return h.t < 8; } }); } // record 0x04050301, sound 0xB8
+      if (t === 53) { setAnim(e, 'idle'); warp(api, e, 'e14', e.home[0], e.home[1], 16); }
+      if (t === 56) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; }
+      if (t >= 59 + 30) { go(e, 'idle', null); e.think = 1; }
+    }
+  },
   // Boomer (t1 0x18, 0x80BA7F4): guarded; slides up and down its column and, at the top or bottom row, throws its boomerang: it
   // flies down the row to MegaMan's back column, across to the other edge row and back along it, hitting each panel it enters.
   // When only Boomers are left, the EX and higher versions chase MegaMan's row faster and throw straight down it.
@@ -67,7 +139,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
         else fx0 += vx;
         const x = Math.round(fx0), y = Math.round(fy); if (x < 0 || x > 5) { e.rang = 'done'; return false; }
         h.draw = { key: 'bn4boomerang', seq: 'spin', x: fx0, y: fy, z: 16, pal: v, flip: ph < 2 };
-        const k = x + ',' + y; if (k !== last) { last = k; if (p.x === x && p.y === y) api.hitPlayerCells([[x, y]], d); } // each new panel
+        const k = x + ',' + y; if (k !== last) { last = k; h.armed = true; } if (h.armed && p.x === x && p.y === y && p.invuln <= 0) { h.armed = false; api.hitPlayerCells([[x, y]], d); } // re-armed on each new panel
         return true; } });
       return 'out';
     }

@@ -2122,6 +2122,19 @@ export const AI = {
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   // ---- BN4 virus families (src/battle/viruses4.mjs; Red Sun ROM, t1 objects) ----
+  Dharma: { // t1 0x15 0x80B9B44 (sprite 4/11, palette = version)
+    decision: v('decision 0x80B9C80: count 5 or more and no Dharma with a ball out (0x80B6568 ids 0x3D–0x42, +0x64) → attack 9 and the count to 0; else state 0xC (0x80B9D1E): count + 1 (Blind / Confused: RNG & 1), a roll to a free neighbour (0x80B9DFC: lists 0x80B9E78 … by where it came from, via 0x800F83C), else 90 frames', 'rom-verified', 'state list 0x80B9BE8; its chip check (0x80B9D84) is not modelled'),
+    slide: v([40, 28, 22, 18, 15, 12], 'rom-verified', 'table 0x80B9F70: frames a roll takes (speeds 0x80B9F38 / 0x80B9F54)'),
+    damage: v([15, 30, 60, 100, 150, 200], 'rom-verified', 'table 0x80BA090 (with 30 in the high half)'),
+    step: v([23, 19, 15, 11, 6, 6], 'rom-verified', 'records 0x80D2768 +2: frames the ball takes a panel'),
+    ball: v('attack 9 0x80B9FD4: 50 frames, animation 1 (counter window 20), 21 frames, then t3 0x2E on its panel (0x80D2B08 → 0x80D2788: sprite 0x10/0x12, sound 0xC0; RNG & 1 up or down) moving a panel diagonally each step toward MegaMan\'s side, turning off the top / bottom rows and his back wall (0x80D29BC, sound 0xCC), its region re-armed on each new panel, until it leaves the field (effect 0x15); animation 2, 60 frames', 'rom-verified', ''),
+  },
+  MagTect: { // t1 0x26 0x80BEB68 (sprite 4/9, palette = version; elec)
+    decision: v('decision 0x80BEC5C: its count at 8 and no other MagTect in state 9 (0x80B6568 ids 0x31–0x36) → 0x80BED04: the free panel of its area nearest MegaMan in his row (0x80BED2C) → attack 9 and the count to 0; else 0x80BEC92: up or down (+0x60 flipped each try, twice; 0x80BECDA) → state 8, an 8-frame slide (0x54000 px a frame, slowing 0x7B74), the count + 1–2; none free → 60 frames, count + 1. After a slide, Blind / Confused wait 50 + the table, else none', 'rom-verified', 'state list 0x80BEC00'),
+    dazedWait: v([30, 26, 22, 18, 14, 10], 'rom-verified', 'table 0x80BEE64'),
+    damage: v([30, 50, 80, 120, 160, 200], 'rom-verified', 'table 0x80BEFE4 (with 30 in the high half)'),
+    zap: v('attack 9 0x80BEE6A: effects 0x14 at the target / 0x13 where it was over 3 frames, animation 1, sound 0xF8; 30 frames, every 4 a 0-damage t3 0x3 record 0x0405FF08 (region 8, the row ahead; read here as a pull one panel toward it); animation 2, counter window 10; 4 frames on a hit on the panel ahead for 8 frames (record 0x04050301), sound 0xB8; 20 frames, then home (0x14 / 0x13, 3 + 3) and 30 frames. Every frame of the attack a 2-frame t3 0x3 record 0x23000301 on its target panel (not modelled)', 'rom-verified', 'the pull is our reading of the 0-damage region-8 hits'),
+  },
   Boomer: { // t1 0x18 0x80BA7F4 (sprite 4/7, palette = version)
     decision: v('decision 0x80BA984: versions above the first with only Boomers left (0x80B6568 ids 0x25–0x2A against the enemy count) → mode 4 (0x80BA9C2): in MegaMan\'s row throw, else slide toward it with the faster table; otherwise 0x80BA9FC: guard flag 1 on and a slide by +7 (blocked: after 120 frames turn round in the middle row, else throw); after a slide in the top or bottom row (not Blind / Confused, not mode 4) it throws (0x80BAA78: animation 1, 19 frames, +7 flipped)', 'rom-verified', 'state list 0x80BA8B4; its chip check (0x80BAAB8) is not modelled'),
     slide: v([60, 48, 40, 34, 30, 24, 24, 24, 17, 13, 11, 9], 'rom-verified', 'table 0x80BABCC (mode 4 the second six; speeds 0x80BAB98)'),

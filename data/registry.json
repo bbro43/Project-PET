@@ -22986,6 +22986,97 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4magtect": {
+   "label": "BN4 MagTect (sprite 4/9; t1 0x26 0x80BEB68)",
+   "sources": {
+    "bn4rs": {
+     "offset": "296F1C",
+     "compression": "lz77",
+     "bytes": 11908,
+     "sha256": "603d5edd61c518aa016e88d9b8c0565a140edd8d81764662b55796fcb2cc6df4",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "296F1C",
+     "compression": "lz77",
+     "bytes": 11908,
+     "sha256": "603d5edd61c518aa016e88d9b8c0565a140edd8d81764662b55796fcb2cc6df4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "pull": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "zap": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4dharma": {
+   "label": "BN4 Dharma (sprite 4/11; t1 0x15 0x80B9B44)",
+   "sources": {
+    "bn4rs": {
+     "offset": "298D70",
+     "compression": "lz77",
+     "bytes": 10044,
+     "sha256": "3ed43813706eee58f91eb62121a80828c83a6f05a4862489cf59c0af8af1ce7f",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "298D70",
+     "compression": "lz77",
+     "bytes": 10044,
+     "sha256": "3ed43813706eee58f91eb62121a80828c83a6f05a4862489cf59c0af8af1ce7f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4dharmaball": {
+   "label": "BN4 Dharma's ball (t3 0x2E, 0x80D2788: sprite 0x10/0x12)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3AEF80",
+     "compression": "none",
+     "bytes": 644,
+     "sha256": "48f9ce2951b72db8f6c253426e8f96e2717d2a60d2e036438bfd5caba4518caa",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3AEF80",
+     "compression": "none",
+     "bytes": 644,
+     "sha256": "48f9ce2951b72db8f6c253426e8f96e2717d2a60d2e036438bfd5caba4518caa",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

@@ -1713,3 +1713,17 @@ test('BN4 viruses: Boomer throws its boomerang round MegaMan\'s area from an edg
   for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'throw') thrown = true; }
   assert.ok(thrown); assert.ok(e.y !== 1 || thrown); assert.equal(hp0 - s.player.hp, 15);
 });
+
+test('BN4 viruses: MagTect warps into MegaMan\'s row, pulls him in and zaps the panel ahead', () => {
+  const s = createBattle({ seed: 26, enemies: formation('MagTect', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 0; s.player.y = 2; const hp0 = s.player.hp;
+  for (let i = 0; i < 1500 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
+  assert.equal(e.y, 2); assert.equal(s.player.x, 2); assert.equal(hp0 - s.player.hp, 30);
+});
+
+test('BN4 viruses: Dharma rolls about, then sends a ball bouncing across the field', () => {
+  const s = createBattle({ seed: 27, enemies: formation('Dharma', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; const hp0 = s.player.hp; let out = false;
+  for (let i = 0; i < 1500 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.ballOut) { out = true; const h = s.hazards.find(h => h.owner === e.id && h.draw?.key === 'bn4dharmaball'); if (h && h.draw.x < 3) { s.player.x = Math.round(h.draw.x) - 0; s.player.y = Math.round(h.draw.y); } } }
+  assert.ok(out); assert.equal(hp0 - s.player.hp, 15);
+});
