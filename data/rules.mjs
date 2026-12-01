@@ -1373,6 +1373,28 @@ export const BN5_CHIP_BEHAVIOUR = {
   ElemRage: { kind: 'burner', life: 30, spread: 2, wide: false, crack: false, elemRage: true, anim: 's0a', lock: 0x1E + 5, confidence: 'rom-verified' },
   Blinder: { kind: 'blinder', freeze: true, hold: 0xA + 0x3C, wait: 0xA, status: 0x30, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   NrthWind: { kind: 'nrthwind', freeze: true, hold: 0x64, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'no enemy in the app has an aura or barrier yet' },
+  // AntiFire / AntiWatr / AntiElec / AntiWood (family 0x15 sub 12 → t4 0x2A, BN6's trap object): the chip becomes MegaMan's
+  //   side's trap; params[0] 0–3 → t3 0x4D (0x80CF590, BN6's ElemTrap catcher) watching only that element's hit counter
+  //   (collision +0x7C + 2 × params[0]); sprung, t4 0x2B hits every panel with an enemy with element params[0] + 1 and the
+  //   chip's damage (200).
+  // HotBody1–3 (family 0x58, 0x80F0154 → t4 0x57, 0x80E6B88): MegaMan's animation 0, held until it ends. A flame (t3 0x9D,
+  //   sprite 0x10/0x40, collision 0x4050300, sound 0xF7) on his panel, then the fire spreads: params[1] + 1 = 3 waves, one every
+  //   0x1E frames, the first at once, each from the panels the last wave lit to the 8 around them (0x80E6CCC) that hold a Navi,
+  //   virus or object of the other side (flags 0x05800000) on a standing panel; a wave that lights nothing ends it; 5 frames.
+  // AqWhirl1–3 (family 0x47 sub 0, animation 0xC → t3 0x5D, 0x80D16E0, sprite 0x10/0x08 palette params[0] × 2): 2 frames in, on
+  //   the panel ahead; params[1] << 12 px a frame (2 / 3 / 5). It goes down to the edge, forward until a column holding an
+  //   enemy body (0x80D1A4A) or the edge, up to the edge, back to the edge, down to the edge, and is gone. Its body hits each
+  //   panel it enters (flags 3), and a panel where it hit someone turns to sea (0x800B2AE type 0xA). The action 0xF + 5 frames.
+  AntiFire: { kind: 'trap', freeze: true, hold: 60, trap: 'element', only: 'fire', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  AntiWatr: { kind: 'trap', freeze: true, hold: 60, trap: 'element', only: 'aqua', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  AntiElec: { kind: 'trap', freeze: true, hold: 60, trap: 'element', only: 'elec', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  AntiWood: { kind: 'trap', freeze: true, hold: 60, trap: 'element', only: 'wood', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  HotBody1: { kind: 'hotbody', waves: 3, every: 0x1E, anim: 'idle', lock: 1e9, confidence: 'rom-verified' },
+  HotBody2: { kind: 'hotbody', waves: 3, every: 0x1E, anim: 'idle', lock: 1e9, confidence: 'rom-verified' },
+  HotBody3: { kind: 'hotbody', waves: 3, every: 0x1E, anim: 'idle', lock: 1e9, confidence: 'rom-verified' },
+  AqWhirl1: { kind: 'aqwhirl', speed: 2, pal: 0, at: 2, anim: 's0c', lock: 0xF + 5, confidence: 'rom-verified' },
+  AqWhirl2: { kind: 'aqwhirl', speed: 3, pal: 2, at: 2, anim: 's0c', lock: 0xF + 5, confidence: 'rom-verified' },
+  AqWhirl3: { kind: 'aqwhirl', speed: 5, pal: 4, at: 2, anim: 's0c', lock: 0xF + 5, confidence: 'rom-verified' },
   CustSwrd: { ...sword(7), custGauge: true, confidence: 'rom-verified', note: 'area 0x11 from 0x80EBF8C [7]; damage 0x800EA20' },
   Slasher: { kind: 'slasher', lock: 1e9, slash: 0x15 + 5, anim: 'idle', confidence: 'rom-verified', note: 'panel flag 0x200000 confirmed: 0x800BCAC ORs in each collision\'s +0x30 high half (0x800BD40); type 1 (a Navi or virus body) of alliance 1 is 0x04210000 (0x801636C), and no other type sets 0x200000' },
   Katana1: { kind: 'katana', lock: 0x16 * 2 + 5, anim: 'slash', confidence: 'rom-verified' },

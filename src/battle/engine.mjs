@@ -950,6 +950,8 @@ function useChipBody(s, chip) {
   else if (def.kind === 'apple') { const at0 = applePanel(s, null); if (at0) s.enemies.push({ id: s.nextId++, kind: 'coil', family: 'Apple', name: 'Apple', owner: 'player', sprite: 'bn5applefx', palette: 0, flip: true, x: at0[0], y: at0[1], drawX: at0[0], drawY: at0[1], hp: 1, maxHp: 1, noHp: true, anim: 'idle', animT: 0, state: 'idle', stateT: 0, flash: 0, life: 1e9, fruit: def.fruit, moves: def.moves }); }
   else if (def.kind === 'voltz') { const x = p.x + 3; if (x <= 5) s.hazards.push({ kind: 'voltz', owner: 'player', x, y: p.y, start: s.tick, pal: def.pal, every: def.every, damage, element, srcChip: s.srcChip }); }
   else if (def.kind === 'skully') s.hazards.push({ kind: 'skull', owner: 'player', x: p.x + 1, y: p.y, start: s.tick + 4, left: def.count - 1, every: def.every, pal: def.pal, hit: [], damage, element, srcChip: s.srcChip });
+  else if (def.kind === 'hotbody') { s.hazards.push({ kind: 'hotbody', owner: 'player', start: s.tick, every: def.every, left: def.waves, lit: [[p.x, p.y]], done: [[p.x, p.y]], damage, element, srcChip: s.srcChip }); s.effects.push({ kind: 'hotflame', x: p.x, y: p.y, t: 0 }); }
+  else if (def.kind === 'aqwhirl') s.hazards.push({ kind: 'aqwhirl', owner: 'player', start: s.tick + def.at, fx: p.x + 1, fy: p.y, x: p.x + 1, y: p.y, leg: 0, v: def.speed, pal: def.pal, last: null, damage, element, srcChip: s.srcChip });
   else if (def.kind === 'markcan') s.hazards.push({ kind: 'markcursor', owner: 'player', ...markCursor(p), damage, element, def, srcChip: s.srcChip });
   else if (def.kind === 'pulsar') s.hazards.push({ kind: 'pulsar', owner: 'player', px: gamePx(p.x + 1), y: p.y, start: s.tick + 1, v: 8, damage, element, srcChip: s.srcChip });
   else if (def.kind === 'shakey') { const N = Math.trunc(0x500000 / def.speed); s.hazards.push({ kind: 'shakey', owner: 'player', fx: gamePx(p.x + 1) * 0x10000, row: p.y, ang: 0x8000, step: Math.trunc(0x10000 / N), v: def.speed, start: s.tick + 1, pal: def.pal, damage, element, srcChip: s.srcChip }); }
@@ -1951,7 +1953,7 @@ function applySpecial(s, sp) {
   }
   else if (def.kind === 'chargeshot') s.chargeShot = { ...def.shot }; // navi stat 5 BPwrAtk
   else if (def.kind === 'bugfix') { s.bugs = {}; s.hpBug = null; } // sub_80E49C4
-  else if (def.kind === 'trap') s.trap = { kind: def.trap, damage: sp.damage, name: s.timestop?.name };
+  else if (def.kind === 'trap') s.trap = { kind: def.trap, damage: sp.damage, name: s.timestop?.name, only: def.only }; // BN5 Anti*: one element (0x80CF590)
   else if (def.kind === 'place' && (def.ahead || def.inRow)) {
     let x = p.x + 1;
     if (def.inRow) while (x <= 5 && !(standable(s, x, p.y) && sideAt(s, x, p.y) === 'e' && !at(s, x, p.y))) x++; // sub_80E3264: the first free enemy panel ahead
@@ -1996,7 +1998,7 @@ function guardianHitAt(s, cells) { // an enemy attack on the Guardian's panel: i
 }
 export function elemTrapSees(s, opts = {}) {
   const tr = s.trap, element = (typeof opts === 'object' ? opts.element : undefined) ?? s.attacker?.element;
-  if (tr?.kind !== 'element' || !['fire', 'aqua', 'elec', 'wood'].includes(element)) return;
+  if (tr?.kind !== 'element' || !['fire', 'aqua', 'elec', 'wood'].includes(element) || (tr.only && tr.only !== element)) return;
   s.trap = null; s.events.push({ type: 'trap', chip: tr.name });
   for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil')) { hitEnemy(s, e, tr.damage, { element, chip: true }); s.effects.push({ kind: 'blast', x: e.x, y: e.y, t: 0 }); }
 }
@@ -3444,6 +3446,35 @@ function stepHazards(s) {
         s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 }, { kind: 'shake', t: 0, life: 15 });
       }
       if (h.panel === 'crack') crackPanel(s, h.x, h.y); else breakPanel(s, h.x, h.y); return false;
+    }
+    if (h.kind === 'hotbody') { // BN5 t4 0x57: a wave every 0x1E frames from the last wave's panels to the 8 round them holding foes
+      const p = s.player, k = s.tick - h.start;
+      if (k % h.every !== 0) return true;
+      const end = () => { if (p.state === 'chip' && chipBehaviour(p.chip?.name)?.kind === 'hotbody') p.chip.lock = p.stateT + 5; return false; };
+      if (--h.left < 0) return end();
+      const next = [];
+      for (const [x0, y0] of h.lit) for (const [dx, dy] of [[0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1]]) {
+        const x = x0 + dx, y = y0 + dy; if (x < 0 || x > 5 || y < 0 || y > 2 || h.done.some(([a, b]) => a === x && b === y) || !standable(s, x, y)) continue;
+        const e = at(s, x, y); if (!e || e.owner === 'player') continue;
+        h.done.push([x, y]); next.push([x, y]); s.effects.push({ kind: 'hotflame', x, y, t: 0 });
+        hitEnemy(s, e, h.damage, { element: h.element, chip: true });
+      }
+      h.lit = next; return next.length ? true : end();
+    }
+    if (h.kind === 'aqwhirl') { // BN5 t3 0x5D: down, forward to a column with an enemy, up, back, down — each to the edge
+      if (s.tick < h.start) return true;
+      const legs = [[0, 1], [1, 0], [0, -1], [-1, 0], [0, 1]], [dx, dy] = legs[h.leg];
+      const enter = (x, y) => { h.x = x; h.y = y; const e = at(s, x, y); if (e && e.owner !== 'player' && e.kind !== 'coil') { hitEnemy(s, e, h.damage, { element: h.element, chip: true }); if (standable(s, x, y)) setPanel(s, x, y, 'sea'); } };
+      if (!h.moving) { // the next panel of this leg, or the next leg
+        const nx = h.x + dx, ny = h.y + dy, colFoe = dx === 1 && [0, 1, 2].some(y => { const e = at(s, h.x, y); return e && e.owner !== 'player' && e.kind !== 'coil'; });
+        if (nx < 0 || nx > 5 || ny < 0 || ny > 2 || (h.leg === 1 && colFoe && h.x !== h.startX)) { if (++h.leg >= legs.length) return false; return true; }
+        h.moving = { to: [nx, ny], t: 0, T: Math.ceil((dx ? 40 : 24) / h.v) };
+        if (h.last === null) { h.startX = h.x; h.last = true; enter(h.x, h.y); }
+      }
+      const M = h.moving; M.t++; const f = Math.min(1, M.t / M.T);
+      h.fx = h.x + (M.to[0] - h.x) * f; h.fy = h.y + (M.to[1] - h.y) * f;
+      if (f >= 1) { h.moving = null; enter(M.to[0], M.to[1]); }
+      return true;
     }
     if (h.kind === 'crakout') { // BN5 t3 0x18: breaks its panel (a taken one cracks)
       if (s.tick < h.at) return true;

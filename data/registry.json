@@ -20338,6 +20338,56 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5hotbodyfx": {
+   "label": "BN5 HotBody flame (t3 0x9D: sprite 0x10/0x40)",
+   "sources": {
+    "bn5tp": {
+     "offset": "368864",
+     "compression": "none",
+     "bytes": 6340,
+     "sha256": "64fea98b9614c75466e59c38ff7a847c18648e4cb365830bc464d5a928716bb6",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "368864",
+     "compression": "none",
+     "bytes": 6340,
+     "sha256": "64fea98b9614c75466e59c38ff7a847c18648e4cb365830bc464d5a928716bb6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "burn": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5aqwhirlfx": {
+   "label": "BN5 AqWhirl (t3 0x5D: sprite 0x10/0x08, palette params[0] × 2)",
+   "sources": {
+    "bn5tp": {
+     "offset": "33D3FC",
+     "compression": "none",
+     "bytes": 3312,
+     "sha256": "71ce8ce6093b38726d57159a866b2f7ae76f00172da33a82cf05fea3917965fc",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "33D3FC",
+     "compression": "none",
+     "bytes": 3312,
+     "sha256": "71ce8ce6093b38726d57159a866b2f7ae76f00172da33a82cf05fea3917965fc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

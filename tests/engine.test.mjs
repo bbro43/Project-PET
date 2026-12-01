@@ -1160,3 +1160,16 @@ test('BN5 chips, batch 6: CrakOut family breaks its panels; MetaGel takes each r
   s = mk([[2, 1], [4, 1], [5, 2]]); s.enemies[0].element = 'wood'; setPanelT(s, 1, 1, 'lava'); use(s, 'ElemRage'); assert.equal(d(s)[0], 180, 'fire from the lava panel, double on wood');
   s = mk([[4, 0], [4, 1], [5, 2]]); use(s, 'Blinder'); assert.ok(s.enemies.every(e => e.blind > 400)); assert.deepEqual(d(s), [0, 0, 0]);
 });
+
+test('BN5 chips, batch 7: Anti-element traps spring on their element only; HotBody spreads through neighbouring enemies; AqWhirl snakes and leaves sea', async () => {
+  const { elemTrapSees } = await import('../src/battle/engine.mjs');
+  const mk = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s); s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; return s; };
+  const use = (s, n) => { s.queue = [{ name: n, code: CHIP_DATA[n].codes[0] }]; step(s, { b: true }); for (let i = 0; i < 600 && (s.timestop || s.player.state !== 'idle' || s.hazards.some(h => h.owner === 'player')); i++) step(s, {}); };
+  const d = s => s.enemies.filter(e => e.kind !== 'coil').map(e => 3000 - e.hp);
+  let s = mk([[4, 0], [3, 2], [5, 1]]); use(s, 'AntiFire');
+  elemTrapSees(s, { element: 'aqua' }); assert.deepEqual(d(s), [0, 0, 0]); assert.ok(s.trap);
+  elemTrapSees(s, { element: 'fire' }); assert.deepEqual(d(s), [200, 200, 200]); assert.equal(s.trap, null);
+  s = mk([[2, 1], [3, 2], [5, 0]]); use(s, 'HotBody1'); assert.deepEqual(d(s), [110, 110, 0]);
+  s = mk([[3, 0], [3, 2], [5, 0]]); use(s, 'HotBody1'); assert.deepEqual(d(s), [0, 0, 0]);
+  s = mk([[4, 0], [3, 2], [5, 1]]); use(s, 'AqWhirl1'); assert.deepEqual(d(s), [0, 70, 0]); assert.equal(panelType(s, 3, 2), 'sea');
+});
