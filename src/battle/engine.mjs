@@ -1112,7 +1112,7 @@ function stepDying(s) {
 function startSpecial(s, name, def, damage, element) {
   const p = s.player, start = GRAB.dim.value + GRAB.name.value;
   let cells = def.kind !== 'panels' ? [] : def.where === 'self' ? [[p.x, p.y]] : [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === (def.where === 'enemy' ? 'e' : 'p') && (def.where !== 'enemy' || standable(s, x, y)));
-  let hold = def.hold || 0, order = null;
+  let hold = def.hold || 0, order = null; const sp0 = {};
   if (def.kind === 'geddon') { // every solid panel but MegaMan's (reserved), shuffled (ShuffleByteList_PrimaryRNG), one every 8 frames
     order = [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => standable(s, x, y) && !(x === p.x && y === p.y));
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rng(s) * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
@@ -1153,6 +1153,32 @@ function startSpecial(s, name, def, damage, element) {
     hold = order.length ? def.every * 3 + def.fall + 0x14 : 0;
   }
   if (def.kind === 'blinder' || def.kind === 'nrthwind') order = [];
+  if (def.kind === 'jealousy') { // BN5 t4 0x36 (0x80E443C): N = the most chips held by an opponent (0x80E4562: a Navi's hand, else ChipsHeld +0x1A); N waves, one every 10 frames, on every panel holding an enemy body
+    const n = Math.max(0, ...s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil').map(e => e.chipsHeld || 0));
+    order = Array.from({ length: n }, (_, i) => 1 + 10 * i);
+    hold = n ? 10 * n + 0x5A : 0;
+  }
+  if (def.kind === 'blakwing') { // BN5 t4 0x54 (0x80E6920) → t3 0x7E (0x80D6230): a cave (t4 0x55) above each of columns 4–6 that has an enemy panel;
+    // 18 wings (t3 0x7F), the first after 0x1E frames then one every 0xC, each from a different cave than the last (random); 0x3C after
+    const caves = [3, 4, 5].filter(x => [0, 1, 2].some(y => sideAt(s, x, y) === 'e'));
+    order = []; let i = caves.length ? Math.floor(rng(s) * caves.length) : 0;
+    if (caves.length) for (let n = 0; n < 18; n++) { const r = caves.length > 1 ? Math.floor(rng(s) * (caves.length - 1)) + 1 : 0; i = (i + r) % caves.length; order.push({ at: 0x1E + 0xC * n, x: caves[i] }); }
+    sp0.caves = caves; sp0.wings = [];
+    hold = caves.length ? 0x1E + 0xC * 17 + 0x3C : 0;
+  }
+  if (def.kind === 'poltrgst') { // BN5 t4 0x72 → t1 0x58 (MegaMan, animation 0xC) → t4 0x73 (0x80E8CFC)
+    // every field object (0x80E8CA0 leaves out types 0xD2 0xD3 0xDA 0xE4 0xE5 0xE7), front column first then top row first;
+    // object i: rises to 64 px in 0x20 frames (0x801402C), shakes 0x1E + 0x14 × i (+0x1E), then flies at 8 px a frame
+    // (0x800D6A0) to a random panel holding an enemy body (0x800D5FE) and hits it (0x6050001)
+    const foes = () => { const c = []; for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil') for (const [x, y] of e.cells || [[e.x, e.y]]) c.push([x, y]); return c; };
+    const objs = s.enemies.filter(e => e.kind === 'coil' && e.hp > 0).sort((a, b) => b.x - a.x || a.y - b.y);
+    order = objs.map((o, i) => {
+      const c = foes(), [tx, ty] = c.length ? c[Math.floor(rng(s) * c.length)] : [5 - Math.floor(rng(s) * 3), Math.floor(rng(s) * 3)];
+      const dx = (tx - o.x) * 40, dy = (ty - o.y) * 24, fly = Math.max(1, Math.floor(Math.floor(Math.sqrt(dx * dx + dy * dy)) / 8));
+      const go = 0x20 + 0x1E + 0x14 * i; return { obj: o, x0: o.x, y0: o.y, tx, ty, go, fly, hit: go + fly };
+    });
+    hold = order.length ? Math.max(...order.map(q => q.hit)) + 1 + 0x1E : 0x1E;
+  }
   if (def.kind === 'rainyday') { // BN5 0x80E9128: the first column ahead holding an enemy body, rows top first
     let tgt = null;
     find: for (let x = p.x + 1; x <= 5; x++) for (let y = 0; y < 3; y++) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.kind !== 'coil') { tgt = [x, y]; break find; } }
@@ -1180,7 +1206,7 @@ function startSpecial(s, name, def, damage, element) {
     cursor = def.cursor === 'square' ? { x: 4, y: 0, phase: 0, front: 0 } : def.cursor === 'circgun' ? { x: 5, y: 0, vx: -1, vy: 1, phase: 0, wait: 2, shots: [], left: null, life: 0x168 } : { x: fx, y: 1, phase: 0, front: fx };
     hold = 1e6; // ends when it fires
   }
-  s.timestop = { name, t: 0, start, special: { name, def, damage, element, cells, order, cursor }, end: start + hold + GRAB.dim.value, beams: [], cells: [] };
+  s.timestop = { name, t: 0, start, special: { name, def, damage, element, cells, order, cursor, ...sp0 }, end: start + hold + GRAB.dim.value, beams: [], cells: [] };
 }
 // Navi chips (t4 0x10): MegaMan leaves for 0x1E frames, the Navi's script runs, 0x1E frames, undim.
 const SP_DAMAGE = [[260], [210], [220], [210], [130], [120], [280], [160], [130], [200], [290], [250], [270], [55], [190], [240], [50], [300]]; // byte_8020E54[code − 1001][0] (no saved time)
@@ -2100,6 +2126,31 @@ function stepTimestop(s, input = {}) {
       for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil' && sideAt(s, e.x, e.y) === 'e') { hitEnemy(s, e, 0, { chip: true, hitFlags: 0 }); e.blind = Math.max(e.blind || 0, STATUS_FRAMES[sp.def.status]); }
     }
     else if (sp.def.kind === 'nrthwind' && t === ts.start) { for (const e of s.enemies) { if (e.barrier) e.barrier = 0; if (e.aura) e.aura = 0; } s.events.push({ type: 'wind' }); }
+    else if (sp.def.kind === 'jealousy') { // 0x80E45CC: 0x1A050601 on each enemy body; it stops at a wave that hits nobody
+      const k = t - ts.start; if (sp.order.includes(k) && !sp.stopped) { let hit = 0; for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil' && sideAt(s, e.x, e.y) === 'e') { hitEnemy(s, e, sp.damage, { chip: true }); hit++; } if (!hit) sp.stopped = true; }
+    }
+    else if (sp.def.kind === 'blakwing') { // a wing drops down its column at 0x19999 (1.6 px) a frame, a panel every 15 frames, and goes at the first body it touches
+      const k = t - ts.start;
+      for (const q of sp.order) if (k === q.at) sp.wings.push({ x: q.x, fy: -1, t: 0 });
+      for (const w of sp.wings) {
+        if (w.gone) continue; w.t++; w.fy = -1 + w.t * 1.6 / 24;
+        const y = Math.round(w.fy);
+        if (y >= 0 && y <= 2) { const e = at(s, w.x, y); if (e && e.owner !== 'player') { hitEnemy(s, e, sp.damage, { chip: true }); w.gone = true; } }
+        if (w.t % 15 === 0 && w.fy > 2.5) w.gone = true;
+      }
+    }
+    else if (sp.def.kind === 'poltrgst') {
+      const k = t - ts.start;
+      for (const q of sp.order) {
+        if (k === 0) q.obj.thrown = true;
+        if (!q.done) { const o = q.obj, f = k < q.go ? 0 : (k - q.go) / q.fly; o.z = k < 0x20 ? 2 * k : 64 * (1 - f); o.drawX = q.x0 + (q.tx - q.x0) * f + (k >= 0x20 && k < q.go ? (rng(s) - 0.5) * 0.08 : 0); o.drawY = q.y0 + (q.ty - q.y0) * f; } // AddRandomVarianceToTwoCoords while it waits
+        if (k === q.hit) {
+          const e = at(s, q.tx, q.ty); if (e && e.owner !== 'player' && e.kind !== 'coil') hitEnemy(s, e, sp.damage, { chip: true });
+          s.effects.push({ kind: 'rockbreak', x: q.tx, y: q.ty, t: 0 }); q.obj.hp = 0; q.done = true;
+        }
+      }
+      if (k === 0 || sp.order.some(q => q.done && s.enemies.includes(q.obj))) s.enemies = s.enemies.filter(e => !(e.kind === 'coil' && e.hp <= 0 && e.thrown));
+    }
     else if (sp.def.kind === 'rainyday' && sp.order.length) { // BN5 t3 0x97: rains on its panel; each of MegaMan's sea panels, drained, adds a hit
       const k = t - ts.start - 0x1B, [tx, ty] = sp.order[0];
       if (k >= 0 && k % 0xA === 0 && k / 0xA < sp.order.length) {

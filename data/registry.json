@@ -20658,6 +20658,43 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5blakwingfx": {
+   "label": "BN5 BlakWing cave and wings (t4 0x55 / t3 0x7F: sprite 0x0C/0x42)",
+   "sources": {
+    "bn5tp": {
+     "offset": "320E20",
+     "compression": "none",
+     "bytes": 2228,
+     "sha256": "083d2773d87af51646087f1451587e666ad7498e223dd2c6d780c8677bff9a2c",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "320E20",
+     "compression": "none",
+     "bytes": 2228,
+     "sha256": "083d2773d87af51646087f1451587e666ad7498e223dd2c6d780c8677bff9a2c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "open": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "cave": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "close": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "wing": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

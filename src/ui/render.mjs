@@ -1062,6 +1062,11 @@ export function render(g, s, bank) {
       const seq = k < e1 ? 's0' : k < e2 ? 's5' : k < e3 ? 's4' : !sp.order[1] ? 's4' : k < a1 ? 's1' : k < a2 ? 's1' : k < a3 ? 's2' : 's0';
       sprite(g, bank, 'sumnblkfx', seq, k, ax, ay, (g, x, y) => { g.fillStyle = '#302040'; g.fillRect(x - 8, y - 24, 16, 24); }, CHIP_DATA[ts.name] ? CHIP_DATA[ts.name].params[0] * 3 : 0, true);
     }
+    if (sp?.def.kind === 'blakwing' && ts.t >= ts.start) { // BN5 BlakWing (sprite 0x0C/0x42): caves above the enemy columns, wings
+      const k = ts.t - ts.start, last = sp.order.length ? sp.order[sp.order.length - 1].at : 0;
+      for (const x of sp.caves || []) { const [ax, ay] = anchor(x, -1); sprite(g, bank, 'bn5blakwingfx', k < 10 ? 'open' : k > last + 4 ? 'close' : 'cave', k < 10 ? k : k > last + 4 ? k - last - 4 : k, ax, ay, (g, x, y) => { g.fillStyle = '#201020'; g.beginPath(); g.ellipse(x, y - 4, 16, 6, 0, 0, 7); g.fill(); }); }
+      for (const w of sp.wings || []) if (!w.gone) { const [ax, ay] = anchor(w.x, w.fy); sprite(g, bank, 'bn5blakwingfx', 'wing', w.t, ax, ay, (g, x, y) => { g.fillStyle = '#402060'; g.fillRect(x - 10, y - 14, 20, 6); }); }
+    }
     if (sp?.def.kind === 'colorpoint') for (const q of sp.order) if (!q.done && ts.t >= ts.start) { // ColorPt's points (sprite 0x0C/0x13, palette params[0] × 4)
       const [ax, ay] = anchor(q.fx / 40, q.fy / 24);
       sprite(g, bank, 'grabbeam', 'land', q.t, ax, ay - q.z, (g, x, y) => { g.fillStyle = '#ffe060'; g.beginPath(); g.arc(x, y - 6, 6, 0, 7); g.fill(); }, (CHIP_DATA[ts.name]?.params?.[0] || 0) * 4, false);

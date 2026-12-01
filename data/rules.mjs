@@ -1414,6 +1414,20 @@ export const BN5_CHIP_BEHAVIOUR = {
   //   6 px a frame, 10 damage (+0x2C = 0xA) to the first body. On a body or past the edge (±150 px) 0x80DB096 puts a t3 0xA7
   //   branch (0x80DB124, sprite 0x10/0x21) in each row with an enemy in its back two columns (MegaMan's row if none); the branch
   //   grows in from the far edge and at frame 6 hits both back columns of its row (0x4050401) with the chip's damage. 0x10 + 5 frames.
+  // Jealousy (Mega, family 0x15 sub 19 → t4 0x36, 0x80E443C): N = the most chips any opponent holds (a Navi's hand, else
+  //   ChipsHeld +0x1A); N waves 10 frames apart on every enemy body (0x1A050601), stopping at a wave that hits nobody. No
+  //   enemy in the app holds chips, so it does nothing here (the game's NetBattle chip).
+  // Poltrgst (Mega, sub 49 → t4 0x72, 0x80E8C1C): MegaMan (t1 0x58, animation 0xC) throws every field object (t4 0x73,
+  //   0x80E8CFC; types 0xD2 0xD3 0xDA 0xE4 0xE5 0xE7 left out), front column first. Object i rises to 64 px in 0x20 frames,
+  //   shakes for 0x1E + 0x14 × i frames, flies at 8 px a frame to a random panel holding an enemy body (0x800D5FE) and
+  //   hits it for the chip's damage (0x6050001); 0x1E frames after the last one lands.
+  // BlakWing (Mega, sub 32 → t4 0x54, 0x80E6920 → t3 0x7E, 0x80D6230): a cave (t4 0x55, sprite 0x0C/0x42) above each of
+  //   columns 4–6 with an enemy panel (0x80D633E); 18 wings (t3 0x7F, animation 3), the first after 0x1E frames then one every
+  //   0xC, each from another cave picked at random; a wing drops at 0x19999 a frame and goes at the first body it touches.
+  //   0x3C frames after the last.
+  BlakWing: { kind: 'blakwing', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  Jealousy: { kind: 'jealousy', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'no enemy in the app holds chips' },
+  Poltrgst: { kind: 'poltrgst', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'which object types 0xD2 0xD3 0xDA 0xE4 0xE5 0xE7 are is not traced; every app object is thrown' },
   WavePit: { kind: 'wavepit', wave: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   RedWave: { kind: 'wavepit', wave: 1, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   MudWave: { kind: 'wavepit', wave: 2, anim: 'idle', lock: 20, confidence: 'rom-verified' },

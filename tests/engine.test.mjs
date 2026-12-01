@@ -1216,3 +1216,21 @@ test('BN5 chips, batch 9: WavePit / MudWave run from their panels, CactBal hops 
   s = mk([[2, 1], [5, 0], [5, 2]]); use(s, 'CactBal1'); assert.deepEqual(d(s), [30, 0, 0]);
   s = mk([[3, 1], [4, 0], [5, 2]]); use(s, 'WoodNos1'); assert.deepEqual(d(s), [10, 100, 100]);
 });
+
+test('BN5 Megas: Poltrgst throws every field object at enemies; Jealousy needs chips in an enemy hand', () => {
+  const mk = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s); s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; return s; };
+  const use = (s, n) => { s.queue = [{ name: n, code: CHIP_DATA[n].codes[0] }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {}); };
+  const d = s => s.enemies.filter(e => e.kind !== 'coil').map(e => 3000 - e.hp);
+  let s = mk([[4, 0], [5, 1], [4, 2]]);
+  for (const [x, y] of [[2, 0], [3, 2]]) s.enemies.push({ id: s.nextId++, kind: 'coil', family: 'RockCube', name: 'RockCube', owner: 'player', hp: 200, maxHp: 200, x, y, sprite: null });
+  use(s, 'Poltrgst'); assert.equal(d(s).reduce((a, b) => a + b, 0), 300); assert.equal(s.enemies.filter(e => e.kind === 'coil').length, 0);
+  s = mk([[4, 0], [5, 1], [4, 2]]); use(s, 'Jealousy'); assert.deepEqual(d(s), [0, 0, 0]);
+  s = mk([[4, 0], [5, 1], [4, 2]]); s.enemies[1].chipsHeld = 2; use(s, 'Jealousy'); assert.deepEqual(d(s), [160, 160, 160]);
+});
+
+test('BN5 BlakWing: 18 wings drop down the enemy columns from caves', () => {
+  const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s);
+  s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = [[3, 2], [4, 1], [5, 0]][k]; }); s.player.invuln = 1e9;
+  s.queue = [{ name: 'BlakWing', code: CHIP_DATA.BlakWing.codes[0] }]; step(s, { b: true }); for (let i = 0; i < 900 && (s.timestop || s.player.state !== 'idle'); i++) step(s, {});
+  const d = s.enemies.map(e => 3000 - e.hp); assert.equal(d.reduce((a, b) => a + b, 0), 18 * 20); assert.ok(d.every(v => v > 0));
+});
