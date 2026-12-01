@@ -20558,6 +20558,106 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5wavepitfx": {
+   "label": "BN5 WavePit / RedWave / MudWave wave (t3 0xA5: sprite 0x0C/0x3A, palette 0 / 1 / 2)",
+   "sources": {
+    "bn5tp": {
+     "offset": "31ABB8",
+     "compression": "none",
+     "bytes": 2888,
+     "sha256": "9e040c106d63067ea8ea607de30f13eacedc17472081749fdcb605c5cf2e242e",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "31ABB8",
+     "compression": "none",
+     "bytes": 2888,
+     "sha256": "9e040c106d63067ea8ea607de30f13eacedc17472081749fdcb605c5cf2e242e",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "wave": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5cactbalfx": {
+   "label": "BN5 CactBal (t3 0x5E: sprite 0x10/0x30, palette version × 2)",
+   "sources": {
+    "bn5tp": {
+     "offset": "35E100",
+     "compression": "none",
+     "bytes": 4660,
+     "sha256": "599c6d1e982e8d7e45a2c5899f976bf44809247cbd28301c6aea44fb296aed09",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "35E100",
+     "compression": "none",
+     "bytes": 4660,
+     "sha256": "599c6d1e982e8d7e45a2c5899f976bf44809247cbd28301c6aea44fb296aed09",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5woodnosfx": {
+   "label": "BN5 WoodNos nose (t3 0xA6: sprite 0x0C/0x54)",
+   "sources": {
+    "bn5tp": {
+     "offset": "32F384",
+     "compression": "none",
+     "bytes": 292,
+     "sha256": "918480457bfca9ce7cb53afc74169e01e86c3863a0bfca1f2161441239329ffb",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "32F384",
+     "compression": "none",
+     "bytes": 292,
+     "sha256": "918480457bfca9ce7cb53afc74169e01e86c3863a0bfca1f2161441239329ffb",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "nose": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5branchfx": {
+   "label": "BN5 WoodNos branch (t3 0xA7: sprite 0x10/0x21)",
+   "sources": {
+    "bn5tp": {
+     "offset": "358104",
+     "compression": "none",
+     "bytes": 780,
+     "sha256": "da687bf86731e5ca21f380b5f93f283689d979d165863e69b0c4c473893217e9",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "358104",
+     "compression": "none",
+     "bytes": 780,
+     "sha256": "da687bf86731e5ca21f380b5f93f283689d979d165863e69b0c4c473893217e9",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "branch": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

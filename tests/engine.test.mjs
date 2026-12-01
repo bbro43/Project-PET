@@ -1204,3 +1204,15 @@ test('BN5 chips, batch 8: SideBub zigzags, ElcReel wires to neighbours, CusVolt 
   for (let i = 0; i < 40; i++) step(s, {});
   assert.deepEqual(d(s), [130, 0, 0]); assert.equal(s.player.state, 'idle');
 });
+
+test('BN5 chips, batch 9: WavePit / MudWave run from their panels, CactBal hops and comes back, WoodNos grows branches', () => {
+  const mk = pos => { const s = createBattle({ seed: 9, enemies: formation('Mettaur', 0, 3) }); confirmCustom(s); s.enemies.forEach((e, k) => { e.think = 1e9; e.immobile = 1e9; e.hp = e.maxHp = 3000; e.element = 'none'; [e.x, e.y] = pos[k]; }); s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; return s; };
+  const use = (s, n) => { s.queue = [{ name: n, code: CHIP_DATA[n].codes[0] }]; step(s, { b: true }); for (let i = 0; i < 600 && (s.timestop || s.player.state !== 'idle' || s.hazards.some(h => h.owner === 'player')); i++) step(s, {}); };
+  const d = s => s.enemies.filter(e => e.kind !== 'coil').map(e => 3000 - e.hp);
+  let s = mk([[4, 0], [5, 1], [4, 2]]); setPanelT(s, 2, 0, 'sea'); setPanelT(s, 3, 2, 'sea'); setPanelT(s, 4, 1, 'broken'); use(s, 'WavePit');
+  assert.deepEqual(d(s), [160, 0, 160]); assert.equal(panelType(s, 2, 0), 'normal'); // the row-1 wave stops at the hole
+  s = mk([[4, 0], [5, 1], [3, 2]]); setPanelT(s, 3, 1, 'broken'); use(s, 'MudWave'); assert.deepEqual(d(s), [0, 170, 0]);
+  s = mk([[5, 1], [5, 0], [5, 2]]); use(s, 'CactBal1'); assert.deepEqual(d(s), [90, 0, 0]);
+  s = mk([[2, 1], [5, 0], [5, 2]]); use(s, 'CactBal1'); assert.deepEqual(d(s), [30, 0, 0]);
+  s = mk([[3, 1], [4, 0], [5, 2]]); use(s, 'WoodNos1'); assert.deepEqual(d(s), [10, 100, 100]);
+});

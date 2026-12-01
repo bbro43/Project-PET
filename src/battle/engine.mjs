@@ -962,6 +962,16 @@ function useChipBody(s, chip) {
     const y = Math.min(2, Math.max(0, p.y + dy)), dir = y === 2 ? -1 : y === 0 ? 1 : side === 1 ? -1 : 1;
     s.hazards.push({ kind: 'sidebub', owner: 'player', start: s.tick + 1, fx: p.x + 1, fy: y, x: p.x + 1, y, dir, per: def.per, moving: -1, damage, element, srcChip: s.srcChip });
   }
+  else if (def.kind === 'wavepit') for (let y = 0; y < 3; y++) { // BN5 family 0x1A sub 19 (0x80DAF18): in each row the first panel from MegaMan's back edge with sea (0x20000) / lava (0x1000) / no floor (not 0x10)
+    const want = [t => t === 'sea', t => t === 'lava' || t === 'volcano', t => t === 'broken'][def.wave];
+    for (let x = 0; x <= 5; x++) if (want(panelType(s, x, y))) {
+      if (def.wave !== 2) setPanel(s, x, y, 'normal'); // 0x800B2AE type 2
+      s.hazards.push({ kind: 'wavepit', owner: 'player', x, y, start: s.tick + 1, pal: def.wave, mud: def.wave === 2, damage, element, srcChip: s.srcChip });
+      break;
+    }
+  }
+  else if (def.kind === 'cactbal') s.hazards.push({ kind: 'cactbal', owner: 'player', start: s.tick + 1, x: p.x, y: p.y, from: p.x, to: p.x + 2, legT: 0, legN: 0xF, hops: 0, back: false, lastHit: null, pal: def.pal, damage, element, srcChip: s.srcChip });
+  else if (def.kind === 'woodnos') s.hazards.push({ kind: 'woodnose', owner: 'player', start: s.tick + 1, px: gamePx(p.x + 1), x: p.x + 1, y: p.y, damage, element, srcChip: s.srcChip });
   else if (def.kind === 'elcreel') s.hazards.push({ kind: 'elcreel', owner: 'player', start: s.tick + 1, fx: p.x + 1, x: p.x + 1, y: p.y, phase: 'fly', damage, element, srcChip: s.srcChip });
   else if (def.kind === 'cusvolt') { // BN5 family 0x27: the custom gauge drops 0x2000 (of 0x4000) at once; t3 0xB8 sits on the panel ahead from frame 5
     s.gauge = Math.max(0, s.gauge - val('customGaugeTicks') / 2);
@@ -3513,6 +3523,52 @@ function stepHazards(s) {
         h.at = s.tick + 5;
       }
       return true;
+    }
+    if (h.kind === 'wavepit') { // BN5 t3 0xA5 (0x80DADBC): hits its panel, and 0x15 frames later the next one starts on the panel ahead if that panel has a floor; each lasts its 27-frame animation
+      if (s.tick < h.start) return true;
+      const k = s.tick - h.start;
+      if (k === 0) {
+        if (h.x > 5 || (!h.mud && !standable(s, h.x, h.y))) return false;
+        const foe = at(s, h.x, h.y); if (foe && foe.owner !== 'player' && foe.kind !== 'coil') hitEnemy(s, foe, h.damage, { element: h.element, chip: true });
+      }
+      if (k === 0x15 && h.x < 5) spawned.push({ ...h, x: h.x + 1, start: s.tick + 1, mud: false });
+      return k < 27;
+    }
+    if (h.kind === 'cactbal') { // BN5 t3 0x5E (0x80D1A88): a 2-panel jump (0xF frames), then 1-panel hops (0xA) counted in +0x60; a hit ends the first jump and any hop back; otherwise once 4 hops have started it ends, else it hops back one panel and comes again; re-armed on each new panel
+      if (s.tick < h.start) return true;
+      h.legT++;
+      const f = Math.min(1, h.legT / h.legN); h.fx = h.from + (h.to - h.from) * f; h.z = 0.125 * h.legT * (h.legN - h.legT) + (h.legN === 0xF ? 16 * (1 - f) : 0); // 0x80012CC: gravity 0x4000 a frame; the first jump starts 16 px up
+      const x = Math.round(h.fx);
+      if (x !== h.x) { h.x = x; h.lastHit = null; }
+      if (h.x < 0 || h.x > 5) return false;
+      const foe = at(s, h.x, h.y);
+      if (foe && foe.owner !== 'player' && foe.kind !== 'coil' && h.lastHit !== h.x) {
+        hitEnemy(s, foe, h.damage, { element: h.element, chip: true }); h.lastHit = h.x;
+        if (h.legN === 0xF || h.back || h.hops >= 4) return false;
+        h.from = h.x; h.to = h.x - 1; h.legT = 0; h.legN = 0xA; h.back = true; return true;
+      }
+      if (h.legT >= h.legN) { // landed (0x800B370: the panel must have a floor)
+        h.x = h.to; h.fx = h.to; if (!standable(s, h.x, h.y)) return false;
+        h.hops++; h.back = false; h.from = h.x; h.to = h.x + 1; h.legT = 0; h.legN = 0xA;
+      }
+      return true;
+    }
+    if (h.kind === 'woodnose') { // BN5 t3 0xA6 (0x80DAFC4): 6 px a frame down the row, 10 damage to the first body; then (or at the edge) 0x80DB096 grows a branch in every row with an enemy in the back two columns (MegaMan's row if none)
+      if (s.tick < h.start) return true;
+      h.px += 6; h.x = pxPanel(h.px);
+      const foe = h.x <= 5 ? at(s, h.x, h.y) : null, hit = foe && foe.owner !== 'player' && foe.kind !== 'coil';
+      if (hit) hitEnemy(s, foe, 10, { element: h.element, chip: true });
+      if (!hit && h.px <= 150) return true;
+      let n = 0;
+      for (let y = 0; y < 3; y++) for (const x of [4, 5]) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.kind !== 'coil') { spawned.push({ kind: 'branch', owner: 'player', y, start: s.tick + 1, hit: [], damage: h.damage, element: h.element, srcChip: h.srcChip }); n++; break; } }
+      if (!n) spawned.push({ kind: 'branch', owner: 'player', y: s.player.y, start: s.tick + 1, hit: [], damage: h.damage, element: h.element, srcChip: h.srcChip });
+      return false;
+    }
+    if (h.kind === 'branch') { // BN5 t3 0xA7 (0x80DB124): grows from the far edge into the back two columns of its row, hits both at frame 6, gone 0xE + 30 frames after
+      if (s.tick < h.start) return true;
+      const k = s.tick - h.start;
+      if (k === 6) for (const x of [5, 4]) { const e = at(s, x, h.y); if (e && e.owner !== 'player' && e.kind !== 'coil' && !h.hit.includes(e.id)) { h.hit.push(e.id); hitEnemy(s, e, h.damage, { element: h.element, chip: true }); } }
+      return k < 0xE + 30;
     }
     if (h.kind === 'cusvolt') { // BN5 t3 0xB8 (0x80DD3D0): 40 px ahead of MegaMan, following him; one hit, re-armed when its panel changes
       if (s.tick < h.start) return true;

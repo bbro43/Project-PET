@@ -1402,6 +1402,27 @@ export const BN5_CHIP_BEHAVIOUR = {
   // CrsShld1–3 (family 0x1F sub 5–7, 0x80ECAFC): the guard for params[0] = 60 frames; the first blocked hit sends t3 0xA8
   //   (0x80DB258, sprite 0x04/0x05, palette (sub − 5) × 2) from the panel ahead at 20 px a frame, and the guard ends. On a body it
   //   stops (sound 0x122), bursts 8 frames later (animation 2) and is gone 4 frames after.
+  // WavePit / RedWave / MudWave (family 0x1A sub 19, 0x80DAF18; no animation): in each row, the first panel from MegaMan's back
+  //   edge that is sea (flag 0x20000) / lava (0x1000) / has no floor (flag 0x10 missing) gets a t3 0xA5 wave (0x80DADBC, sprite
+  //   0x0C/0x3A, palette 0 / 1 / 2); sea and lava panels turn normal (0x800B2AE type 2). Each wave hits its panel, 0x15 frames later
+  //   starts the next on the panel ahead (only on a floor, params[1] lets MudWave's first one sit in its hole) and plays its
+  //   27-frame animation out.
+  // CactBal1–3 (family 0x48, 0x80EF0F4): animation 0xE; at frame 1 t3 0x5E (0x80D1A88, sprite 0x10/0x30, palette version × 2) from
+  //   MegaMan's panel: a 2-panel jump in 0xF frames, then 1-panel hops in 0xA frames with gravity 0x4000. A body ends the first
+  //   jump; later, a body sends it one panel back (a body there ends it) unless 4 hops have started, when it ends. 0xB + 5 frames.
+  // WoodNos1–3 (family 0x28, 0x80ED286): animation 0xE; at frame 1 t3 0xA6 (0x80DAFC4, sprite 0x0C/0x54) from the panel ahead at
+  //   6 px a frame, 10 damage (+0x2C = 0xA) to the first body. On a body or past the edge (±150 px) 0x80DB096 puts a t3 0xA7
+  //   branch (0x80DB124, sprite 0x10/0x21) in each row with an enemy in its back two columns (MegaMan's row if none); the branch
+  //   grows in from the far edge and at frame 6 hits both back columns of its row (0x4050401) with the chip's damage. 0x10 + 5 frames.
+  WavePit: { kind: 'wavepit', wave: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  RedWave: { kind: 'wavepit', wave: 1, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  MudWave: { kind: 'wavepit', wave: 2, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  CactBal1: { kind: 'cactbal', pal: 0, anim: 's0e', lock: 0xB + 5, confidence: 'rom-verified' },
+  CactBal2: { kind: 'cactbal', pal: 2, anim: 's0e', lock: 0xB + 5, confidence: 'rom-verified' },
+  CactBal3: { kind: 'cactbal', pal: 4, anim: 's0e', lock: 0xB + 5, confidence: 'rom-verified' },
+  WoodNos1: { kind: 'woodnos', anim: 's0e', lock: 0x10 + 5, confidence: 'rom-verified' },
+  WoodNos2: { kind: 'woodnos', anim: 's0e', lock: 0x10 + 5, confidence: 'rom-verified' },
+  WoodNos3: { kind: 'woodnos', anim: 's0e', lock: 0x10 + 5, confidence: 'rom-verified' },
   SideBub1: { kind: 'sidebub', per: 30, anim: 's0e', lock: 0xF + 5, confidence: 'rom-verified' },
   SideBub2: { kind: 'sidebub', per: 30, anim: 's0e', lock: 0xF + 5, confidence: 'rom-verified' },
   SideBub3: { kind: 'sidebub', per: 30, anim: 's0e', lock: 0xF + 5, confidence: 'rom-verified' },
