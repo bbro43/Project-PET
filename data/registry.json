@@ -17772,7 +17772,7 @@
    }
   },
   "bn4warp": {
-   "label": "BN4 warp effects (t4 0 effects 0x13 / 0x15 / 0x16 → sprite 0x14/0x0D animation 0 / 2 / 3)",
+   "label": "BN4 warp effects (t4 0 effects 0x13 / 0x14 / 0x15 / 0x16 → sprite 0x14/0x0D animation 0 / 1 / 2 / 3)",
    "sources": {
     "bn4rs": {
      "offset": "3DE048",
@@ -17800,6 +17800,10 @@
     },
     "e16": {
      "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "e14": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }
@@ -19066,6 +19070,59 @@
    "sequences": {
     "fly": {
      "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "topman": {
+   "label": "TopMan (BN4 sprite 8/0x12; palette 3 for SP (0x80B68FC); his tops use the same sprite, animation 8)",
+   "sources": {
+    "bn4rs": {
+     "offset": "32FA18",
+     "compression": "lz77",
+     "bytes": 19728,
+     "sha256": "dbdf48b7499181d849576890831357e3daa8a1e00f4656bafcc7624ef4c10244",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "32FA18",
+     "compression": "lz77",
+     "bytes": 19728,
+     "sha256": "dbdf48b7499181d849576890831357e3daa8a1e00f4656bafcc7624ef4c10244",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "summon": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "windup": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "launch": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "spin": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "stop": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "top": {
+     "seq": 8,
      "confidence": "rom-verified"
     }
    }

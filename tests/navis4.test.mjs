@@ -152,3 +152,17 @@ test('BN4 WoodMan: jumps that send logs, big jump with wood spikes, leaf shots',
   for (const k of ['bn4woodspike', 'bn4leaf']) assert.ok(keys.has(k), k);
   assert.ok(logs >= 1 && logs <= 2, String(logs)); assert.equal(e.palette, 0);
 });
+
+test('BN4 TopMan: teleports, spin dash, spin jump, tops that zigzag', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('TopMan', 3), seed: 51 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+  const seen = new Set(); let tops = 0, hurt = false;
+  for (let i = 0; i < 25000; i++) {
+    if (i % 400 === 0) { t.player.x = 1; t.player.y = (t.player.y + 1) % 3; }
+    if (i === 12000) e.hp = Math.floor(e.maxHp / 3);
+    const hp = t.player.hp; step(t, {}); seen.add(e.state); t.player.invuln = 0; if (t.player.hp < hp) hurt = true;
+    tops = Math.max(tops, t.enemies.filter(o => o.anim === 'top' && o.hp > 0).length);
+  }
+  for (const st of ['moved', 'windup', 'dash', 'leap', 'summon']) assert.ok(seen.has(st), st);
+  assert.ok(tops >= 2 && tops <= 3, String(tops)); assert.ok(hurt); assert.equal(e.palette, 3);
+});

@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman' };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman' };
 // 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA, AquaMan k = 0xB, WoodMan k = 0xC
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2 };
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1120,4 +1120,111 @@ function woodman(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman };
+// ======================= TopMan =======================
+// t1 9, AI list 0x80B694C: teleport moves, 9 spin dash, 0xA tops, 0xB spin jump.
+function topman(e, api) {
+  const P = NAVI_AI.TopMan, s = api.s, p = s.player, v = e.variant, m = e.mem, D = P.decision.value;
+  m.a ??= 0; m.b ??= 0; m.tops ??= [];
+  const contact = () => BN4.navis.TopMan.variants[Math.min(v, 3)].damage;
+  const done = wait => { go(e, 'idle', 'idle'); e.think = wait; };
+  const fx = (seq, x, y, z) => obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn4warp', seq, x, y, z }; return h.t < 8; } });
+  const tele = (dest, after, wait = 0) => { // 0x80B6D68: effect 0x14 at the target, 3, effect 0x13, move, 3
+    if (!dest) return after === 'moved' ? done(wait) : go(e, after, null);
+    m.dest = dest; m.after = after; m.wait = wait; fx('e14', dest[0], dest[1], 16); go(e, 'tele', null);
+  };
+  m.tops = m.tops.filter(t => t.hp > 0 && s.enemies.includes(t));
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'tele':
+      if (e.stateT === 3) { fx('e13', e.x, e.y, 16); [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; e.z = 0; e.hidden = false; }
+      if (e.stateT >= 6) return go(e, 'settle', null);
+      return;
+    case 'settle': if (e.stateT < m.wait) return; return go(e, m.after, null);
+    case 'moved': return done(1);
+    case 'windup': { // shared by 9 and 0xB: animation 4 six times, then animation 5
+      const D9 = m.jump ? P.jump.value : P.dash.value, t = e.stateT, w = 11;
+      if (t === 0) { setAnim(e, 'windup'); counter(e, D9.counter); }
+      if (t > 0 && t < D9.windups * w && t % w === 0) setAnim(e, 'windup');
+      if (t === D9.windups * w) setAnim(e, 'launch');
+      if (t === D9.windups * w + 19) { setAnim(e, 'spin'); return go(e, m.jump ? 'leap' : 'dash', null); }
+      return;
+    }
+    case 'dash': { // 9: straight there and back, or a zigzag out past his edge
+      const A = P.dash.value, t = e.stateT;
+      if (t === 0) { m.home = [e.x, e.y]; m.fx = e.x; m.fy = e.y; m.lastCell = null; m.zig = rnd(api, 16) < pv(A.straight, v) ? null : zigVel(pv(A.frames, v), rnd(api, 2) ? 1 : -1); m.vx = m.zig ? m.zig.vx : -pv(A.speed, v) / PANEL; m.back = false; }
+      if (m.stopT !== undefined) { if (++m.stopT >= A.stop) { m.stopT = undefined; done(1); } return; }
+      stepSpin(m, m.zig);
+      e.drawX = m.fx; e.drawY = m.fy; e.x = Math.max(0, Math.min(5, Math.round(m.fx))); e.y = Math.round(m.fy);
+      touch(m, contact());
+      if (!m.zig && m.vx > 0 && m.fx >= m.home[0]) { m.fx = m.home[0]; e.drawX = e.x = m.home[0]; setAnim(e, 'stop'); m.stopT = 0; return; }
+      if (m.fx > 6.5) { e.hidden = true; const [hx, hy] = m.home; return tele(free(api, hx, hy) || (hx === e.x && hy === e.y) ? [hx, hy] : (pick(own(api, e), api) || [hx, hy]), 'moved', A.back); }
+      return;
+    }
+    case 'leap': { // 0xB
+      const J = P.jump.value, t = e.stateT;
+      if (t === 0) { m.vz = J.rise; m.home = [e.x, e.y]; e.airborne = true; }
+      if (m.vz > 0 && !m.up) { e.z = (e.z || 0) + m.vz; m.vz -= J.riseDecel; return; }
+      if (!m.up) { m.up = t; e.hidden = true; }
+      const k = t - m.up;
+      if (k === J.aimAt) { const [tx, ty] = dazed(e) ? (pick(own(api, e).concat(), api) || [p.x, p.y]) : [p.x, p.y]; m.target = [tx, ty]; }
+      if (k > J.aimAt && k < J.hang && m.target) obj(api, e, { lit: [m.target], step(h) { h.n = (h.n || 0) + 1; return h.n < 2 && ((k >> 2) & 1); } });
+      if (k === J.hang) { [e.x, e.y] = m.target; e.drawX = e.x; e.drawY = e.y; e.hidden = false; m.vz = 0; }
+      if (k >= J.hang && e.z > 0) { m.vz += J.fall; e.z = Math.max(0, e.z - m.vz); if (e.z === 0) { e.airborne = false; m.landT = 0; if (standable(s, e.x, e.y)) { s.effects.push({ kind: 'shake', t: 0, life: J.shake }, { kind: 'blast', x: e.x, y: e.y, t: 0 }); } } return; }
+      if (m.landT !== undefined) {
+        if (m.landT === 0 || (p.x === e.x && p.y === e.y && !(p.invuln > 0))) if (p.x === e.x && p.y === e.y && p.state !== 'vanish' && standable(s, e.x, e.y)) api.hitPlayerCells([[e.x, e.y]], pv(J.damage, v));
+        if (++m.landT >= J.stay) { m.landT = undefined; m.up = 0; setAnim(e, 'idle'); const [hx, hy] = m.home; return tele(free(api, hx, hy) ? [hx, hy] : pick(own(api, e), api), 'moved', J.back); }
+      }
+      return;
+    }
+    case 'summon': { // 0xA after its teleport
+      const T = P.tops.value, t = e.stateT;
+      if (t === T.wait) { placeTops(); setAnim(e, 'summon'); counter(e, T.counter); }
+      if (t === T.wait + T.anim) setAnim(e, 'idle');
+      if (t >= T.wait + T.anim + T.after + T.stand) done(1);
+      return;
+    }
+  }
+  function decide() { // 0x80B69BC
+    if (m.b < D.limit) {
+      if (rnd(api, 16) < D.dash) { m.b++; m.jump = false; return tele(rowPanel(), 'windup'); }
+      if (e.immobile > 0) { m.b++; return done(pick(D.waits, api)[Math.min(v, 3)]); }
+      if (!dazed(e) || rnd(api, 4)) m.b++;
+      const others = own(api, e, (x, y) => y !== e.y), same = own(api, e, (x, y) => y === e.y && x !== e.x);
+      return tele(dazed(e) ? pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api) : pick(others.length ? others : same, api), 'moved', pick(D.waits, api)[Math.min(v, 3)]);
+    }
+    if (m.a === 0 && m.tops.length <= 1) { m.a = 1; return tele(pick(own(api, e, (x) => x === 5), api) || [e.x, e.y], 'summon'); }
+    m.a = 0; m.b = 0;
+    m.jump = e.hp > e.maxHp / 2;
+    return tele(rowPanel(), 'windup');
+  }
+  function rowPanel() { // 0x80B6AD0
+    if (dazed(e)) return pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api);
+    const rows = p.y === 1 ? (rnd(api, 2) ? [1, 0, 2] : [1, 2, 0]) : [p.y, 1];
+    for (const y of rows) { const l = own(api, e, (x, yy) => yy === y && !(x === e.x && yy === e.y)); if (l.length) return pick(l, api); }
+    return [e.x, e.y];
+  }
+  function zigVel(n, dir) { return { vx: -(40 / n + 0.75) / PANEL, vy: dir * (24 / n + 0.5) / ROW_H }; } // 0x80B6BA4
+  function stepSpin(o, zig) { // 0x80B6C90 / 0x80B6C2C: bounce off the outer rows and the far column
+    o.fx += o.vx; if (zig) { o.fy += o.vy; if (o.fy >= 2 && o.vy > 0) { o.fy = 2; o.vy = -o.vy; } if (o.fy <= 0 && o.vy < 0) { o.fy = 0; o.vy = -o.vy; } zig.vy = o.vy; }
+    if (o.fx <= 0 && o.vx < 0) { o.fx = 0; o.vx = -o.vx; }
+  }
+  function touch(o, d) { const cx = Math.round(o.fx), cy = Math.round(o.fy), cell = cx + ',' + cy; if (cell !== o.lastCell) { o.lastCell = cell; if (p.x === cx && p.y === cy && p.state !== 'vanish') api.hitPlayerCells([[cx, cy]], d); } }
+  function placeTops() { // 0x80B70FE: shuffled free panels of his front two columns, one a row
+    const T = P.tops.value, n = pv(T.count, v), spots = []; for (const x of [3, 4]) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && free(api, x, y)) spots.push([x, y]);
+    for (let i = spots.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    const rows = new Set();
+    for (const [x, y] of spots) { if (rows.size >= n) break; if (rows.has(y)) continue; rows.add(y); top(x, y); }
+  }
+  function top(x, y) { // t3 0x1B: 60 frames, then a zigzag out past his edge
+    const T = P.tops.value, n = pv(P.dash.value.frames, v) + pv(T.extra, v), z = zigVel(n, rnd(api, 2) ? 1 : -1);
+    const o = { fx: x, fy: y, vx: z.vx, vy: z.vy, lastCell: null };
+    m.tops.push(body(api, e, { sprite: 'topman', anim: 'top', hp: T.hp, noHp: true, x, y, drawX: x, drawY: y, t: 0, palette: e.palette, stepFn(h) {
+      if (h.t++ < T.still) return true;
+      stepSpin(o, z); touch(o, contact());
+      if (o.fx > 6.5) return false;
+      h.drawX = o.fx; h.drawY = o.fy; h.x = Math.max(0, Math.min(5, Math.round(o.fx))); h.y = Math.round(o.fy); return true;
+    } }));
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman };
