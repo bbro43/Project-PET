@@ -91,3 +91,21 @@ test('BN5 P.A. recipes: the library archive reads with codes, five entries a PA 
     assert.deepEqual(R.recipe(27, 0), ['TimeBom1H', 'TimeBom2H', 'TimeBom3H']);
   }
 });
+
+test('cyberworld: a long random walk never leaves the floor (Central Area 1 and 2)', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap } = await import('../src/rom/overworld.mjs');
+  const { createWorld, stepWorld } = await import('../src/ui/cyberworld.mjs');
+  const f = readdirSync(dir).find(n => /Falzar/i.test(n) && n.endsWith('.gba')); if (!f) return;
+  const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources.bn6f;
+  for (const [g, mp] of [[0x90, 0], [0x91, 0]]) {
+    const m = decodeMap(rom, src, g, mp), legal = new Set(['0,0']), q = [[0, 0]];
+    while (q.length) { const [x, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + a) + ',' + (y + b); if (!legal.has(k) && m.walkable((x + a) * 8 + 4, (y + b) * 8 + 4)) { legal.add(k); q.push([x + a, y + b]); } } }
+    const w = createWorld({ map: () => m }), D = ['up', 'down', 'left', 'right', 'up,left', 'up,right', 'down,left', 'down,right'];
+    let s = 12345, keys = []; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    for (let i = 0; i < 100000; i++) {
+      if (i % 40 === 0) keys = [...D[Math.floor(rnd() * 8)].split(','), ...(rnd() < 0.5 ? ['b'] : [])];
+      stepWorld(w, new Set(keys));
+      assert.ok(legal.has(Math.floor(w.x / 8) + ',' + Math.floor(w.y / 8)), `off the floor at ${w.x},${w.y} (map ${g.toString(16)}-${mp})`);
+    }
+  }
+});

@@ -25,7 +25,7 @@ export function stepWorld(w, held) {
   if (d !== null) {
     w.dir = d;
     const [, , dx, dy] = OW_MOVE[w.run ? 'run' : 'walk'][d];
-    const ok = (x, y) => w.map.walkable(x, y);
+    const ok = (x, y) => (w.map.canStep ?? ((x0, y0, x1, y1) => w.map.walkable(x1, y1)))(w.x, w.y, x, y);
     if (ok(w.x + dx, w.y + dy)) { w.x += dx; w.y += dy; w.moving = true; }
     else if (dx && ok(w.x + dx, w.y)) { w.x += dx; w.moving = true; }
     else if (dy && ok(w.x, w.y + dy)) { w.y += dy; w.moving = true; }

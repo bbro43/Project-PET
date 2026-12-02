@@ -8,12 +8,14 @@
 // checkCollision_8030b6a). Traced (sub_8030E14 and its kin: a line through (r2, r4)–(r3, r5) in the cell's 0–0x20 space,
 // sub_80310EC): types 1–4 are one-sided lines on a cell edge whose blocked side is the whole cell (MegaMan is pushed out),
 // so the cell is blocked; corners 5–8 are two-sided lines on two edges (only crossing them is stopped), so the cell itself is
-// walkable; 9–0x10 are thin walls, kept as blocked cells. A wall with flags & 0x80 stands only until event flag 0x1640 + n
+// walkable — but no step may cut diagonally between two blocked cells (0.239.2), or MegaMan slips onto a floor tip's corner
+// cell and off the floor; 9–0x10 are thin walls, kept as blocked cells. A wall with flags & 0x80 stands only until event flag 0x1640 + n
 // (the story's gates) and is open here. MegaMan walks the cells the map draws a floor on.
 import { lz77 } from './lz77.mjs';
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
 const ptr = (b, o) => u32(b, o) & 0x1FFFFFF;
+export const BODY = 3; // half-width of MegaMan's feet in world units (app value)
 export const CELL = 8, KEY = (cx, cy) => (cy + 0x7F) * 0xFE + cx + 0x7F;
 
 export function decodeMap(rom, src, group, map) {
@@ -51,7 +53,19 @@ export function decodeMap(rom, src, group, map) {
     if (xi < 0 || yi < 0 || xi >= W || yi >= H) continue;
     if (rgba[(yi * W + xi) * 4 + 3]) walk[k] = 1;
   }
-  return { width: W, height: H, rgba, walk, screen, walkable: (x, y) => walk[KEY(Math.floor(x / CELL), Math.floor(y / CELL))] === 1 };
+  const cellOk = (cx, cy) => walk[KEY(cx, cy)] === 1, cellOf = v => Math.floor(v / CELL), walkable = (x, y) => cellOk(cellOf(x), cellOf(y));
+  // A step between two points: the end cell must be walkable, and a step into a diagonal cell must not squeeze between two
+  // blocked cells. That squeeze is how MegaMan stepped onto a corner wall's cell at a floor's tip and from there off the
+  // floor; in the game the corner's two lines run its cell's full edges, so the shared point is shut too.
+  const stepPoint = (x0, y0, x1, y1) => {
+    const a = cellOf(x0), b = cellOf(x1), c = cellOf(y0), d = cellOf(y1);
+    if (!cellOk(b, d)) return false;
+    return a === b || c === d || (cellOk(b, c) && cellOk(a, d));
+  };
+  // MegaMan has some width: the step must hold for points BODY units around his feet too, so he stops a little inside a
+  // rim instead of on its line (app value; the game's own player radius is not traced).
+  const canStep = (x0, y0, x1, y1) => stepPoint(x0, y0, x1, y1) && [[-BODY, -BODY], [BODY, -BODY], [-BODY, BODY], [BODY, BODY]].every(([p, q]) => stepPoint(x0 + p, y0 + q, x1 + p, y1 + q));
+  return { width: W, height: H, rgba, walk, screen, walkable, canStep };
 }
 
 // Overworld movement (byte_809CF5C walk / byte_809CFBC run): direction d → animation, flip, step per frame (world units).
