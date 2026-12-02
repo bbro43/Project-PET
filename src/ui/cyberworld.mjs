@@ -25,7 +25,7 @@ export function stepWorld(w, held) {
   if (d !== null) {
     w.dir = d;
     const [, , dx, dy] = OW_MOVE[w.run ? 'run' : 'walk'][d];
-    const ok = (x, y) => (w.map.canStep ?? ((x0, y0, x1, y1) => w.map.walkable(x1, y1)))(w.x, w.y, x, y);
+    const ok = (x, y) => (w.map.canStep ?? ((x0, y0, x1, y1) => w.map.walkable(x1, y1)))(w.x, w.y, x, y) && !mysteryAt(w, x, y);
     if (ok(w.x + dx, w.y + dy)) { w.x += dx; w.y += dy; w.moving = true; }
     else if (dx && ok(w.x + dx, w.y)) { w.x += dx; w.moving = true; }
     else if (dy && ok(w.x, w.y + dy)) { w.y += dy; w.moving = true; }
@@ -46,13 +46,29 @@ export function stepWorld(w, held) {
 export function drawWorld(g, w, ow, bank, maxHp) {
   const [sx, sy] = w.map.screen(w.x, w.y);
   const cx = Math.round(Math.max(120, Math.min(w.map.width - 120, sx))), cy = Math.round(Math.max(80, Math.min(w.map.height - 80, sy)));
-  g.fillStyle = '#04122a'; g.fillRect(0, 0, 240, 160);
+  const bd = ow.backdrop?.(w.group, w.mapNo);
+  if (bd) { // the area's backdrop (BG3): fixed to the screen, scrolled by its callback, tiled
+    const img = bd.canvas(w.t), [hx, vy] = bd.scroll(w.t), ox = ((hx % bd.width) + bd.width) % bd.width, oy = ((vy % bd.height) + bd.height) % bd.height;
+    for (let y = -oy; y < 160; y += bd.height) for (let x = -ox; x < 240; x += bd.width) g.drawImage(img, x, y);
+  } else { g.fillStyle = '#04122a'; g.fillRect(0, 0, 240, 160); }
   g.drawImage(w.map.canvas, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160);
   const frames = ow.megaman(w.anim), f = frames[w.frame % frames.length]; if (!f) return;
   w.frameTicks = f.ticks || 4;
   const px = Math.round(sx - cx + 120), py = Math.round(sy - cy + 80);
-  if (w.flip) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
-  else g.drawImage(f.canvas, px - f.originX, py - f.originY);
+  const things = (w.md || []).filter(m => !m.taken).map(m => { const [mx, my] = w.map.screen(m.x, m.y, m.z); return { y: my, draw: () => {
+    const fr = ow.mysterySprite?.(m.type); if (!fr?.length) return;
+    let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
+    g.drawImage(fr[k].canvas, Math.round(mx - cx + 120) - fr[k].originX, Math.round(my - cy + 80) - fr[k].originY);
+  } }; });
+  things.push({ y: sy, draw: () => {
+    if (w.flip) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
+    else g.drawImage(f.canvas, px - f.originX, py - f.originY);
+  } });
+  things.sort((a, b) => a.y - b.y).forEach(o => o.draw()); // farther (higher on screen) first
+  if (w.msg) { // the message after taking mystery data (app-drawn box)
+    g.fillStyle = 'rgba(8,16,40,0.9)'; g.fillRect(16, 118, 208, 30); g.strokeStyle = '#7fd8ff'; g.strokeRect(16.5, 118.5, 207, 29);
+    g.fillStyle = '#fff'; g.font = '8px monospace'; g.textBaseline = 'top'; w.msg.split('\n').forEach((l, i) => g.fillText(l, 24, 123 + 11 * i));
+  }
   if (bank?.custom?.hpBox && maxHp) { // the battle HP box at the top left (app choice; the game's overworld shows HP in the PET)
     g.drawImage(bank.custom.hpBox(), 0, 0);
     const hp = String(Math.max(0, w.hp ?? maxHp));
@@ -135,8 +151,30 @@ export function drawPetMenu(g, m, ow, w, maxHp) {
 // Saving to the phone (owner): where MegaMan stands and his HP.
 const SAVE_KEY = 'pet.cyberworld';
 export function saveWorld(w, store = globalThis.localStorage) {
-  store?.setItem(SAVE_KEY, JSON.stringify({ group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, at: Date.now() }));
+  store?.setItem(SAVE_KEY, JSON.stringify({ group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, taken: (w.md || []).filter(m => m.taken && m.type !== 'green').map(m => m.flag), at: Date.now() }));
 }
 export function loadWorld(store = globalThis.localStorage) {
   try { const s = JSON.parse(store?.getItem(SAVE_KEY) || 'null'); return s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : null; } catch { return null; }
+}
+
+// ---------- mystery data (owner: it restores HP) ----------
+// Where they stand comes from the game (src/rom/overworld.mjs mapMysteryData). What they give is the app's: green a quarter
+// of max HP, blue half, purple all of it, rounded up to 10 (owner: "green small, blue more"; amounts app-made). Blue and
+// purple stay taken (saved with the game); green ones come back on the next jack-in, at one of their spots picked at random.
+export const MD_HEAL = { green: 0.25, blue: 0.5, purple: 1 };
+export const MD_REACH = 16, MD_BODY = 8; // app values: how close MegaMan must be to take one; how close he can walk to one
+export function placeMystery(list, taken = new Set(), rnd = Math.random) {
+  return list.map(m => { const [x, y, z] = m.places[Math.floor(rnd() * m.places.length)] || [0, 0, 0]; return { type: m.type, flag: m.flag, x, y, z, taken: m.type !== 'green' && taken.has(m.flag) }; });
+}
+export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && Math.hypot(m.x - x, m.y - y) < MD_BODY); }
+// A pressed: the nearest untaken mystery data within reach is taken; returns the HP it gave (null if none in reach).
+export function takeMystery(w, maxHp) {
+  let best = null, bd = MD_REACH;
+  for (const m of w.md || []) { if (m.taken) continue; const d = Math.hypot(m.x - w.x, m.y - w.y); if (d <= bd) { best = m; bd = d; } }
+  if (!best) return null;
+  best.taken = true;
+  const before = w.hp ?? maxHp, gain = Math.min(maxHp - before, Math.ceil(maxHp * MD_HEAL[best.type] / 10) * 10);
+  w.hp = before + gain;
+  w.msg = `MegaMan accessed the ${best.type === 'green' ? 'green' : best.type === 'blue' ? 'blue' : 'purple'}\nmystery data. ${gain > 0 ? `Recovered ${gain} HP!` : 'HP is already full.'}`;
+  return gain;
 }

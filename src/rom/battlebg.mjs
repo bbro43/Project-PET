@@ -32,15 +32,22 @@ export function decodeBattleBg(rom, src, n) {
   if (n < 0 || n >= (src.count ?? 99)) return null;
   const p = u32(rom, off(hex(src.anim)) + 4 * n);
   if (p < 0x8000000 || p >= 0x8000000 + rom.length) return null;
-  const b = off(p), bn4 = src.layout === 'bn4'; // BN4's BGAnimData: gfx +0, VRAM +8, tilemap +0xC, palette +0x18 (0x8026266)
+  const anims = [], list = u32(rom, off(hex(src.gfx)) + 4 * n);
+  if (list) for (let k = 0; k < 8; k++) { const s = u32(rom, off(list) + 4 * k); if (!s || s === 0xFFFFFFFF) break; anims.push(s); }
+  const sc = src.scrolls[n], [dx, dy] = Array.isArray(sc) ? sc : SCROLLS[sc] || [0, 0];
+  return { n, ...decodeBgAnim(rom, p, anims, { bn4: src.layout === 'bn4' }), scroll: tick => [((dx * tick) >> 4), ((dy * tick) >> 4)] };
+}
+
+// One BGAnimData (LoadBGAnimData) and its GFX animation scripts: { width, height, key(tick), paint(tick) }. The tilemap's
+// tile numbers count from charBase, the BG's character base (battle backgrounds 0x6000000; the cyberworld backdrop 0x6008000).
+export function decodeBgAnim(rom, p, animPtrs, { bn4 = false, charBase = 0x6000000 } = {}) {
+  const b = off(p); // BN4's BGAnimData: gfx +0, VRAM +8, tilemap +0xC, palette +0x18 (0x8026266)
   const gfx = u32(rom, b), gdst = u32(rom, b + (bn4 ? 8 : 4)), tm = u32(rom, b + (bn4 ? 0xC : 8)), ps = u32(rom, b + (bn4 ? 0x18 : 16));
-  const vram = new Uint8Array(0x8000);
-  const t = lz77(rom, off(gfx) + u32(rom, off(gfx) + 4)); vram.set(t.subarray(0, Math.min(t.length, 0x8000 - (gdst - 0x6000000))), gdst - 0x6000000);
+  const vram = new Uint8Array(0x10000), cb = charBase - 0x6000000;
+  const t = lz77(rom, off(gfx) + u32(rom, off(gfx) + 4)); vram.set(t.subarray(0, Math.min(t.length, 0x10000 - (gdst - 0x6000000))), gdst - 0x6000000);
   const w = rom[off(tm)], h = rom[off(tm) + 1], map = lz77(rom, off(tm) + 0xC);
   const base = ps ? palette(rom, off(ps) + 4) : Array.from({ length: 16 }, (_, i) => [i * 16, i * 16, i * 16]);
-  const anims = [];
-  const list = u32(rom, off(hex(src.gfx)) + 4 * n);
-  if (list) for (let k = 0; k < 8; k++) { const s = u32(rom, off(list) + 4 * k); if (!s || s === 0xFFFFFFFF) break; anims.push(readAnim(rom, s)); }
+  const anims = animPtrs.map(s => readAnim(rom, s));
   // Which step each animation shows at a frame (LoadGFXAnim applies step 0; each expiry moves on, looping as scripted).
   const stepAt = (A, tick) => {
     let i = 0, t = tick;
@@ -73,12 +80,11 @@ export function decodeBattleBg(rom, src, n) {
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
       const e = u16(map, 2 * (ty * w + tx)), tile = e & 0x3ff, hf = (e >> 10) & 1, vf = (e >> 11) & 1;
       for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-        const sx = hf ? 7 - x : x, sy = vf ? 7 - y : y, bb = v[tile * 32 + sy * 4 + (sx >> 1)], c = pal[(bb >> ((sx & 1) * 4)) & 15];
+        const sx = hf ? 7 - x : x, sy = vf ? 7 - y : y, bb = v[cb + tile * 32 + sy * 4 + (sx >> 1)], c = pal[(bb >> ((sx & 1) * 4)) & 15];
         const o = ((ty * 8 + y) * w * 8 + tx * 8 + x) * 4; rgba[o] = c[0]; rgba[o + 1] = c[1]; rgba[o + 2] = c[2]; rgba[o + 3] = 255;
       }
     }
     return rgba;
   }
-  const sc = src.scrolls[n], [dx, dy] = Array.isArray(sc) ? sc : SCROLLS[sc] || [0, 0];
-  return { n, width: w * 8, height: h * 8, key, paint, scroll: tick => [((dx * tick) >> 4), ((dy * tick) >> 4)] };
+  return { width: w * 8, height: h * 8, key, paint };
 }

@@ -26534,7 +26534,7 @@
  },
  "overworld": {
   "label": "BN6 cyberworld (src/rom/overworld.mjs)",
-  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite. Encounters (sub_80AA4C0): rates byte_8020C5C (17 rows × 8 classes, out of 32), each map's class byte_8020CE4[(group − 0x80) × 16 + map] (7 = none). PET menu (sub_811EC68): tiles to VRAM 0x600D000/0x600D340, two palette rows (BG 14/15, each version its own), PET_Gfx_tileIds 744 entries (30×20 frame + 8 buttons of 9×2). Button colours (sub_811F11C literals): cursor, normal, disabled — Falzar 0x7BFE/0x537F/0x5A7A, Gregar 0x7BFE/0x4B8D/0x52AB.",
+  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite. Encounters (sub_80AA4C0): rates byte_8020C5C (17 rows × 8 classes, out of 32), each map's class byte_8020CE4[(group − 0x80) × 16 + map] (7 = none). PET menu (sub_811EC68): tiles to VRAM 0x600D000/0x600D340, two palette rows (BG 14/15, each version its own), PET_Gfx_tileIds 744 entries (30×20 frame + 8 buttons of 9×2). Button colours (sub_811F11C literals): cursor, normal, disabled — Falzar 0x7BFE/0x537F/0x5A7A, Gregar 0x7BFE/0x4B8D/0x52AB. Music: off_80360E4[0] → (group, per-map song bytes), 0xFF-ended; Central Area 0x13 (SONG_NETWORK); a group not listed plays the area's own byte table (CentralArea byte_8071F10 = 0x13). Mystery data: InternetMysteryDataMapGroupEntries (group, maps → 12-byte entries: type 1 blue / 3 purple / 5 green, flag, placements of 8 bytes (?, ?, x, y, z) — a green one picks one placement at random; contents not used: HP instead, app-made). Mystery data sprite objSpritePtrs[2] (ns_set_sprite_with_category 0x02 0x1C), palette by type byte_809F0E4 (blue 0, green 1, purple 2). Backdrop: each area's loader (CentralArea_LoadBGAnim) — BGAnimData per map (tiles to char base 0x6008000, palette 0), the 4-bit tile animation from the area's GFX anim list (CentralArea_LoadGFXAnims, its tile copies into the backdrop), scroll BGScrollCB_BG3Diagonal3to2Scroll (counters −8 / −4 a frame, >> 4).",
   "sources": {
    "bn6f": {
     "mapBG": "329C4",
@@ -26547,7 +26547,17 @@
     "petTiles2": "6CA10C",
     "petPal": "6C9D8C",
     "petMap": "6CAC4C",
-    "petColors": "11F178"
+    "petColors": "11F178",
+    "music": "360E4",
+    "mystery": "A336C",
+    "mysterySprite": "49D164",
+    "areas": {
+     "90": {
+      "bgAnim": "71C9C",
+      "gfx": "71BF8",
+      "scroll": "diagonal"
+     }
+    }
    },
    "bn6g": {
     "mapBG": "329C4",
@@ -26560,7 +26570,17 @@
     "petTiles2": "6C8058",
     "petPal": "6C7CD8",
     "petMap": "6C8B98",
-    "petColors": "120F54"
+    "petColors": "120F54",
+    "music": "360E4",
+    "mystery": "A484C",
+    "mysterySprite": "49C510",
+    "areas": {
+     "90": {
+      "bgAnim": "72B28",
+      "gfx": "72A84",
+      "scroll": "diagonal"
+     }
+    }
    }
   }
  }

@@ -84,3 +84,34 @@ export function encounterTable(rom, src) {
   const hex = h => parseInt(h, 16), r = hex(src.rates), c = hex(src.rateClass);
   return { rate: (count, cls) => rom[r + Math.min(count >> 6, 16) * 8 + cls], cls: (group, map) => rom[c + (group - 0x80) * 16 + map] };
 }
+
+// The map's song (playCertainMapMusicBasedOnEventByte_8036e44): off_80360E4[0] → (group byte, pointer to one song byte per
+// map) pairs, 0xFF-ended. A group not listed there sets its song from its own area table (each area's byte_80xxxxx, 0x13
+// SONG_NETWORK for the normal Internet areas); the app uses 0x13 for those until each area's table is read.
+export const SONG_NETWORK = 0x13;
+export function mapSong(rom, src, group, map) {
+  const hex = h => parseInt(h, 16);
+  let q = ptr(rom, hex(src.music));
+  for (let guard = 0; guard < 64 && rom[q] !== 0xFF; guard++, q += 8) if (rom[q] === group) return rom[ptr(rom, q + 4) + map];
+  return SONG_NETWORK;
+}
+
+// Mystery data (InternetMysteryDataMapGroupEntries, sub_809F9DC / sub_809FB4C): (group, pointer to maps) pairs; each map a
+// list of 12-byte entries (type, ?, event flag, placements, contents), type 1 blue, 3 purple, 5 green; placements 8 bytes each
+// (?, ?, x, y, z as s16). Blue and purple have one placement and stay taken; a green one stands at one of its placements,
+// picked at random (sub_809FA68), and comes back. Types 2 / 4 / 6 are not used in the Internet maps the app reads.
+export const MD_TYPES = { 1: 'blue', 3: 'purple', 5: 'green' };
+export function mapMysteryData(rom, src, group, map) {
+  const hex = h => parseInt(h, 16), s16 = (o) => { const v = u16(rom, o); return v >= 0x8000 ? v - 0x10000 : v; };
+  for (let t = hex(src.mystery), guard = 0; guard < 64; guard++, t += 8) {
+    const g = u32(rom, t); if (g === 1) break; if (g !== group) continue;
+    const maps = ptr(rom, t + 4), mp = u32(rom, maps + 4 * map); if (!mp || mp >>> 24 !== 8) return [];
+    const out = [];
+    for (let e = mp & 0x1FFFFFF; rom[e]; e += 12) {
+      const places = []; for (let p = ptr(rom, e + 4); rom[p]; p += 8) places.push([s16(p + 2), s16(p + 4), s16(p + 6)]);
+      if (MD_TYPES[rom[e]]) out.push({ type: MD_TYPES[rom[e]], flag: u16(rom, e + 2), places });
+    }
+    return out;
+  }
+  return [];
+}

@@ -50,3 +50,15 @@ test('PET menu dims the world 2 a frame up to 16, and back on close', () => {
   m.closing = true; let n = 0; while (!petFade(m)) n++;
   assert.equal(n, PET_DIM.max / PET_DIM.step - 1); assert.equal(m.dim, 0);
 });
+
+import { placeMystery, takeMystery, mysteryAt, stepWorld as step2 } from '../src/ui/cyberworld.mjs';
+test('mystery data: placed from the game list, taken with A in reach, heals by colour, blocks walking', () => {
+  const list = [{ type: 'blue', flag: 0x1400, places: [[12, 0, 0]] }, { type: 'green', flag: 0x1402, places: [[-100, 0, 0], [-200, 0, 0]] }, { type: 'purple', flag: 0x1411, places: [[0, 300, 0]] }];
+  const md = placeMystery(list, new Set([0x1411]), () => 0.99);
+  assert.deepEqual(md.map(m => [m.type, m.x, m.taken]), [['blue', 12, false], ['green', -200, false], ['purple', 0, true]]);
+  const w = { x: 0, y: 0, hp: 100, md };
+  assert.equal(mysteryAt(w, 15, 0), true); assert.equal(mysteryAt(w, 0, 0), false);
+  assert.equal(takeMystery(w, 400), 200); assert.equal(w.hp, 300); assert.ok(w.msg.includes('200'));
+  assert.equal(takeMystery(w, 400), null); // the green one is out of reach
+  w.x = -195; assert.equal(takeMystery(w, 400), 100); assert.equal(w.hp, 400);
+});

@@ -1,6 +1,6 @@
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
-import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
+import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, placeMystery, takeMystery, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -318,6 +318,8 @@ function jackIn() {
   world = createWorld(bank.overworld, saved ? { ...saved, map: saved.map } : undefined); world.enc = bank.overworld.encounters;
   world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(saved?.hp ?? world.maxHp, world.maxHp); // HP carries between battles (owner)
   if (!world.map.walkable(world.x, world.y)) Object.assign(world, { x: 0, y: 0 });
+  world.md = placeMystery(bank.overworld.mystery(world.group, world.mapNo), new Set(saved?.taken || []));
+  audio.unlock(); worldMusic();
   $('[data-k="start"]').hidden = !bank.overworld.pet;
   $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
   audio.unlock(); held.clear(); pressed.clear();
@@ -336,9 +338,10 @@ function worldBattle() {
 }
 function backToWorld(won) {
   if (!won) { world = null; state = null; audio.stopMusic(); quit(); return; } // deleted: jacked out (the next JACK IN starts fresh)
-  world.hp = state.player.hp; state = null; audio.stopMusic(); $('#custom').hidden = true; held.clear(); pressed.clear();
+  world.hp = state.player.hp; state = null; audio.stopMusic(); worldMusic(); $('#custom').hidden = true; held.clear(); pressed.clear();
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
+function worldMusic() { audio.playMusic(bank.overworld.song(world.group, world.mapNo)); } // the area's song (SONG_NETWORK in Central Area)
 function worldFrame(now) {
   if (!world) return;
   acc = Math.min(acc + now - last, 250); last = now;
@@ -356,6 +359,8 @@ function worldFrame(now) {
       }
       pressed.clear(); continue;
     }
+    if (world.msg) { if (pressed.has('a') || pressed.has('b')) { world.msg = null; audio.play(UI_SOUND.menuSelect); } pressed.clear(); continue; } // reading a message: the world waits
+    if (pressed.has('a') && takeMystery(world, world.maxHp) !== null) { pressed.clear(); audio.play(UI_SOUND.heal); continue; } // the recovery sound (app choice)
     if (pressed.has('start') && bank.overworld.pet) { pressed.clear(); world.pet = createPetMenu(world.petCursor); audio.play(UI_SOUND.menuSelect); continue; }
     stepWorld(world, held); pressed.clear(); if (world.battle) return worldBattle();
   }
