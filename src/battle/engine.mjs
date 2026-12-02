@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { CHIP_IMPACT, CHIP_IMPACT5 } from '../../data/sounds.mjs';
+import { CHIP_IMPACT, CHIP_IMPACT5, CHIP_SOUND5 } from '../../data/sounds.mjs';
 import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
@@ -446,6 +446,7 @@ function cusVoltDamage(s, base) { // BN5 0x800EB0E / 14 / 1A: the gauge (>> 7) u
   const g = Math.floor(Math.min(0x4000, Math.round(s.gauge * 0x4000 / val('customGaugeTicks'))) / 0x80);
   return base + (g < 0x60 ? Math.floor(100 * g / 0x5F) : g <= 0x7E ? 100 : 0);
 }
+const chipSnd = (s, chip, id) => s.events.push({ type: 'sound', id, game: CHIP_SOUND5[chip] != null ? 'bn5' : 'bn6' }); // a sound from that chip's own game
 function impactSound(s, chip) { // a chip's second sound (data/sounds.mjs CHIP_IMPACT / CHIP_IMPACT5), once a frame
   if (s.impactTick === s.tick) return;
   const i6 = CHIP_IMPACT[chip], i5 = CHIP_IMPACT5[chip]; if (i6 == null && i5 == null) return;
@@ -1118,6 +1119,7 @@ function useChipBody(s, chip) {
     const x = p.x + 1 + dx, y = p.y + dy;
     if (x <= 5 && y >= 0 && y < 3 && standable(s, x, y) && !at(s, x, y) && panelType(s, x, y) !== 'metal') { // BN4 metal can't be lifted
       setPanel(s, x, y, 'broken'); s.effects.push({ kind: 'panelbreak', x, y, t: 0 });
+      if (CHIP_SOUND5[s.srcChip] == null) s.events.push({ type: 'sound', id: 0xDA, game: 'bn6' }); // t3 0x33 init: the panel is torn up
       s.hazards.push({ kind: 'crackshot', owner: 'player', fx: x, x, y, speed: def.speed, wait: def.wait || 0, damage, element, paralyze });
     }
   }
@@ -3855,7 +3857,7 @@ function stepHazards(s) {
     if (h.kind === 'needle') { // AquaNeedle: lands on the panel at its time
       if (s.tick < h.at) return true;
       hitEnemy(s, at(s, h.x, h.y), h.damage, { element: h.element, chip: true });
-      s.effects.push({ kind: 'hit', x: h.x, y: h.y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 });
+      s.effects.push({ kind: 'hit', x: h.x, y: h.y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 }); s.events.push({ type: 'sound', id: 0x1D0, game: 'bn6' }); // t3 0x50 sub_80CE690: each needle lands
       return false;
     }
     if (h.kind === 'chiptwister') { // Tornado (t3 0x31): hits its panel every `every` frames
@@ -3899,8 +3901,8 @@ function stepHazards(s) {
       if (++h.t % h.every) return true;
       if (h.left-- <= 0) return false;
       if (sideAt(s, h.x, h.y) === 'e') h.inside = true;
-      if (h.y + h.dy < 0 || h.y + h.dy > 2) h.dy = -h.dy;
-      if (h.x + h.dx < 0 || h.x + h.dx > 5) h.dx = -h.dx;
+      if (h.y + h.dy < 0 || h.y + h.dy > 2) { h.dy = -h.dy; chipSnd(s, h.srcChip, 0xB6); } // sub_80C9A58 / sub_80C9AAA: off a wall
+      if (h.x + h.dx < 0 || h.x + h.dx > 5) { h.dx = -h.dx; chipSnd(s, h.srcChip, 0xB6); }
       if (h.inside && sideAt(s, h.x + h.dx, h.y + h.dy) !== 'e') {
         h.dx = -h.dx;
         if (sideAt(s, h.x + h.dx, h.y + h.dy) !== 'e') return false;
@@ -4322,7 +4324,7 @@ function stepHazards(s) {
       }
       if (h.legT >= h.legN) { // landed (0x800B370: the panel must have a floor)
         h.x = h.to; h.fx = h.to; if (!standable(s, h.x, h.y)) return false;
-        h.hops++; h.back = false; h.from = h.x; h.to = h.x + 1; h.legT = 0; h.legN = 0xA;
+        h.hops++; h.back = false; h.from = h.x; h.to = h.x + 1; h.legT = 0; h.legN = 0xA; snd5(s, 0xF6); // 0x80D1BC6: each hop
       }
       return true;
     }
@@ -4340,6 +4342,7 @@ function stepHazards(s) {
     if (h.kind === 'branch') { // BN5 t3 0xA7 (0x80DB124): grows from the far edge into the back two columns of its row, hits both at frame 6, gone 0xE + 30 frames after
       if (s.tick < h.start) return true;
       const k = s.tick - h.start;
+      if (k === 0) snd5(s, 0x125); // 0x80DB188
       if (k === 6) for (const x of [5, 4]) { const e = at(s, x, h.y); if (e && e.owner !== 'player' && e.kind !== 'coil' && !h.hit.includes(e.id)) { h.hit.push(e.id); hitEnemy(s, e, h.damage, { element: h.element, chip: true }); } }
       return k < 0xE + 30;
     }
@@ -4432,7 +4435,7 @@ function stepHazards(s) {
         return true;
       }
       if (--h.slow >= 0) return true;
-      s.effects.push({ kind: 'blast', x: h.hitAt[0], y: h.hitAt[1], t: 0 });
+      s.effects.push({ kind: 'blast', x: h.hitAt[0], y: h.hitAt[1], t: 0 }); snd5(s, 0xF3); // 0x80D3456
       for (const [dx, dy] of REGIONS[0x10]) { const cx = h.hitAt[0] + dx, cy = h.hitAt[1] + dy; if (cx < 0 || cx > 5 || cy < 0 || cy > 2) continue; const e = at(s, cx, cy); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true, hitFlags: 0, paralyze: STATUS_FRAMES[0x10] }); }
       return false;
     }

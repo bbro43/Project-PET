@@ -793,3 +793,15 @@ test('impact sounds: a MiniBomb goes off (0x70) where it lands, with no one ther
   for (let i = 0; i < 80; i++) { step(s, {}); snd.push(...s.events); }
   assert.ok(snd.some(e => e.type === 'sound' && e.id === 0x70 && e.game === 'bn6'));
 });
+
+test('sounds from the chip code: AirHocky bounces (0xB6), AquaNdl lands (0x1D0), CrakShot tears up its panel (0xDA)', () => {
+  const heard = name => {
+    const s = createBattle({ seed: 4, enemies: [] }); confirmCustom(s);
+    s.enemies = [{ id: 200, family: 'Mettaur', x: 5, y: 2, hp: 5000, maxHp: 5000, state: 'idle', stateT: 0, think: 1e9, paralyzed: 1e9, anim: 'idle', animT: 0 }];
+    s.player.x = 1; s.player.y = 1; s.player.invuln = 1e9; s.queue = [{ id: 1, name, code: 'A' }];
+    const ev = []; for (let i = 0; i < 200; i++) { step(s, i === 0 ? { b: true } : {}); ev.push(...s.events); }
+    return ev.filter(e => e.type === 'sound').map(e => e.id); };
+  assert.ok(heard('AirHocky').includes(0xB6));
+  assert.ok(heard('AquaNdl1').includes(0x1D0));
+  assert.ok(heard('CrakShot').includes(0xDA));
+});
