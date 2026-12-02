@@ -33,7 +33,14 @@ CirKill, Moloko, Walla, Elmperor.
 
 ## Chips
 
-By name, 201 BN5 chips aren't in BN6 and 226 BN4 chips aren't in BN5 / BN6. That count includes renames of chips BN6 has
+By name, 201 BN5 chips aren't in BN6 and 226 BN4 chips aren't in BN5 / BN6.
+
+Recount, 1 Dec 2026 (BN4 chip name archives 0x87481D8 / 0x8748C14 against data/bn6-chips.mjs + data/bn5-chips.mjs): of the 225 BN4
+names, 16 are the Double Souls and 19 Navi attack or Soul ability names (DarkLase, GearChng, CannMode, FirePlus, …) kept in the same text
+table, 3 are blanks, 52 are the BN4 Navis' own Navi chips (GutsMan … VideoMan, three tiers), and about 30 are BN5 / BN6 chips under other
+names (GunSol = GunDelS, Invis = Invisibl, AirHoc = AirHocky, Atk+10 / Navi+20 read with an unmapped '+', numbered CircGun / Boomer /
+Meteors / NumbrBl / Thunder, TimeBomb, …). That leaves about 100 entries in about 57 families (1–3 numbered versions), Dark Chips and
+Program Advances included. The original count: That count includes renames of chips BN6 has
 (e.g. AirHoc / AirHocky, Guard1 / Guard), the Navi chips that come with each new Navi (GyroMan, GyroMan SP / DS, …), and
 BN4 entries whose names don't line up with its table yet. Each will be checked by its attack family, not its name, before
 it's added.
