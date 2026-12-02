@@ -43,8 +43,15 @@ function rng(state) {
 // the r-th strongest version of a random Navi. Past the game's hardest round (r > 3) the app adds 10% HP a round
 // (app-made; the game has nothing tougher).
 export const SURVIVAL = { waves: 5, heal: 0.5, topRound: 3, hpStep: 0.1 };
+// The curve (owner, 2 Dec 2026: wave 2 was too hard): within a version tier each encounter is ranked by the average of its
+// place in the game (ROM order follows the areas) and its total virus HP; the five virus waves of a round take the five
+// fifths of that ranking in turn, easiest first, so every round starts gentle and ends on the tier's hardest (app-made).
 const ENC_TIER = [[], [], [], []];
-for (const E of ENCOUNTERS.encounters) if (E.enemies.every(([f]) => PLAYABLE_FAMILIES.includes(f))) ENC_TIER[Math.min(3, Math.max(...E.enemies.map(e => e[1])))].push(E);
+ENCOUNTERS.encounters.forEach((E, i) => { if (E.enemies.every(([f]) => PLAYABLE_FAMILIES.includes(f))) ENC_TIER[Math.min(3, Math.max(...E.enemies.map(e => e[1])))].push({ ...E, order: i, hp: E.enemies.reduce((a, [f, v]) => a + createVirus(f, v, 4, 1, 0).maxHp, 0) }); });
+for (const T of ENC_TIER) {
+  const place = new Map(T.map((E, i) => [E, i])), byHp = T.slice().sort((a, b) => a.hp - b.hp || a.order - b.order), hpRank = new Map(byHp.map((E, i) => [E, i]));
+  T.sort((a, b) => (place.get(a) + hpRank.get(a)) - (place.get(b) + hpRank.get(b)) || a.order - b.order);
+}
 export const survivalBoss = wave => wave % (SURVIVAL.waves + 1) === 0;
 export function survivalWave(s) {
   const r = s.round || 0, bonus = 1 + SURVIVAL.hpStep * Math.max(0, r - SURVIVAL.topRound);
@@ -53,7 +60,9 @@ export function survivalWave(s) {
     const vs = naviVariants(name).slice().sort((a, b) => a.hp - b.hp); // the game's versions, weakest first
     return { list: [['navi:' + name, vs[Math.min(r, vs.length - 1)].index]], bonus };
   }
-  const want = BODY_ELEMENT[s.navi?.body], tier = ENC_TIER[Math.min(SURVIVAL.topRound, s.navi?.sneakRun ? Math.max(1, r) : r)]; // SneakRun: no base-version rounds
+  const all = ENC_TIER[Math.min(SURVIVAL.topRound, s.navi?.sneakRun ? Math.max(1, r) : r)], k = (s.wave - 1) % (SURVIVAL.waves + 1); // SneakRun: no base-version rounds
+  const tier = all.slice(Math.floor(k * all.length / SURVIVAL.waves), Math.max(Math.floor(k * all.length / SURVIVAL.waves) + 1, Math.floor((k + 1) * all.length / SURVIVAL.waves))); // this wave's fifth
+  const want = BODY_ELEMENT[s.navi?.body];
   const elem = want && rng(s) < 0.5 ? tier.filter(E => E.enemies.some(([f]) => FAMILY_ELEMENT[f] === want)) : [];
   const from = elem.length ? elem : tier, E = from[Math.floor(rng(s) * from.length)];
   return { list: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), bonus, at: E.at };
@@ -115,7 +124,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   }
   s.panels = createPanels(field, () => rng(s));
   if (SP?.grassPanels) for (const [x, y] of SP.grassPanels) setPanel(s, x, y, 'grass'); // BN4 FireSoul: t4 0x12 (0x80E3552) turns the middle row and 4 more panels to grass (type 6; at once here, 10 frames in the game)
-  s.draw = deal(s, s.folder, regular, tag);
+  s.draw = deal(s, s.folder, regular, tag); s.dealt = { regular, tag }; // kept for Survival's reload after each boss
   if (mode === 'survival') spawnSurvival(s); else spawn(s, enemies);
   refillHand(s);
   return s;
@@ -4664,7 +4673,10 @@ export function step(s, input = {}) {
     if (s.navi?.autoHeal) autoHeal(s);
     if (s.mode === 'survival') {
       s.phase = 'wave'; s.phaseT = 0; s.begun = false; s.cleared = s.wave;
-      if (survivalBoss(s.wave)) { s.round++; const p = s.player, h = Math.min(p.maxHp - p.hp, Math.floor(p.maxHp * SURVIVAL.heal)); p.hp += h; s.events.push({ type: 'survivalHeal', hp: h }); } // after each Navi boss
+      if (survivalBoss(s.wave)) { // after each Navi boss: half HP back, and the whole folder reshuffled as at a battle's start (owner)
+        s.round++; const p = s.player, h = Math.min(p.maxHp - p.hp, Math.floor(p.maxHp * SURVIVAL.heal)); p.hp += h; s.events.push({ type: 'survivalHeal', hp: h });
+        s.draw = deal(s, s.folder, s.dealt?.regular ?? null, s.dealt?.tag ?? null); s.hand = []; s.picked = []; s.events.push({ type: 'folderReload' });
+      }
       s.events.push({ type: 'waveClear', wave: s.wave, boss: survivalBoss(s.wave) });
     }
     else { s.phase = 'win'; s.phaseT = 0; s.events.push({ type: 'win' }); endBattleEffects(s); }

@@ -119,6 +119,7 @@ test('survival: the game\'s encounters, a Navi boss after five waves, half HP ba
   assert.equal(t.wave, 6); assert.equal(t.enemies.length, 1); assert.equal(t.enemies[0].kind, 'navi');
   t.player.hp = 100; const max = t.player.maxHp; clear(t);
   assert.equal(t.round, 1); assert.equal(t.player.hp, Math.min(max, 100 + Math.floor(max / 2)));
+  assert.equal(t.hand.length + t.draw.length, t.folder.length, 'the whole folder is back after the boss');
   assert.ok(t.enemies.some(e => e.variant === 1) && t.enemies.every(e => e.variant <= 1), 'round 2 draws version-2 encounters');
   assert.equal(t.phase, 'custom');
 });
