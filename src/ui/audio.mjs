@@ -161,13 +161,17 @@ export function createAudio({ getRom, getTable, getSource = null, prefs, context
     pump,
     available: () => !!(getRom() && getTable()),
     setVolumes,
-    playMusic(id) {
-      if (musicId === id && music) return;
-      musicId = id; music?.stop(); music = null;
-      if (id == null || !(prefs.music ?? 70) || !ensure() || !getRom()) return;
-      const s = new Song(getRom(), id, gainM, { loop: true }); if (s.ok) music = s;
+    playMusic(id, game = 'bn6') { // game: whose song table the number is from; another game's song needs that ROM
+      const key = id == null ? null : game + ':' + id;
+      if (musicId === key && music) return;
+      musicId = key; music?.stop(); music = null;
+      if (id == null || !(prefs.music ?? 70) || !ensure()) return;
+      const src = game === 'bn6' ? { rom: getRom(), table: getTable() } : getSource?.(game);
+      if (!src?.rom) return;
+      const s = new Song(src.rom, id, gainM, { loop: true, ...(game === 'bn6' ? {} : { table: src.table }) }); if (s.ok) music = s;
     },
     stopMusic() { musicId = null; music?.stop(); music = null; },
+    nowPlaying: () => music ? musicId : null, // 'game:song' of the music playing (checks)
     play(id, game = 'bn6') { // game: whose sound table the number is from ('bn6', 'bn5', 'bn4'); nothing plays without that ROM
       if (id == null) return;
       const src = game === 'bn6' ? { rom: getRom(), table: getTable() } : getSource?.(game);

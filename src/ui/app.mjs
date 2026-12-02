@@ -346,7 +346,7 @@ function backToWorld(won) {
   world.hp = state.player.hp; state = null; audio.stopMusic(); worldMusic(); $('#custom').hidden = true; held.clear(); pressed.clear();
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
-function worldMusic() { const s = world.net?.song?.(world.group, world.mapNo); if (s != null) audio.playMusic(s); else if (!audio.playing?.()) audio.playMusic(0x13); } // the area's song; BN5 / BN4 areas keep what is playing (their songs: next step) — SONG_NETWORK if nothing is
+function worldMusic() { const s = world.net?.song?.(world.group, world.mapNo); audio.playMusic(s ?? 0x13, s != null ? world.game || 'bn6' : 'bn6'); } // the area's song from its own game's map music table (BN6 SONG_NETWORK 0x13 if the table has none)
 function worldFrame(now) {
   if (!world) return;
   acc = Math.min(acc + now - last, 250); last = now;
@@ -366,7 +366,7 @@ function worldFrame(now) {
     }
     if (world.fade) { // a warp: to black, move, back (app timing)
       const f = world.fade; f.t++; pressed.clear();
-      if (f.t === WARP_FADE) { const song = world.net?.song?.(world.group, world.mapNo); arrive(world, bank.overworld, f.dest); const now = world.net?.song?.(world.group, world.mapNo); if (now != null && now !== song) worldMusic(); }
+      if (f.t === WARP_FADE) { const song = world.game + ':' + world.net?.song?.(world.group, world.mapNo); arrive(world, bank.overworld, f.dest); const now = world.game + ':' + world.net?.song?.(world.group, world.mapNo); if (now !== song) worldMusic(); }
       if (f.t >= 2 * WARP_FADE) world.fade = null;
       continue;
     }
@@ -458,7 +458,7 @@ function inputForTick() {
 }
 
 // Development hook: open the app with #debug to inspect or adjust the running battle from the console.
-if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world, go: d => world && arrive(world, bank.overworld, d) };
+if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world, go: d => world && arrive(world, bank.overworld, d), warp: d => { if (world) world.fade = { t: 0, dest: d }; }, music: () => audio.nowPlaying() };
 
 function frame(now) {
   acc = Math.min(acc + now - last, 250); last = now;

@@ -159,3 +159,13 @@ test('cyberworld: every named map of the merged BN4+BN5+BN6 net is reachable fro
     if (NET.names[game]?.[g]?.[m] && !replacedBy(game, +g, m) && !placeholders.includes(k)) assert.ok(reached.has(k), `${k} not reachable`);
   }
 });
+
+test('cyberworld: BN5 and BN4 maps take their songs from their own map music tables', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { mapSong } = await import('../src/rom/overworld.mjs');
+  const cases = { bn5tp: [/Protoman/i, [[0x90, 0, 0x13], [0x88, 0, 0x13], [0x94, 0, 0x14], [0x94, 3, 0x14], [0x86, 6, 0x14]]], bn4rs: [/Red Sun/i, [[0x91, 0, 0x12], [0x88, 4, 0x12], [0x94, 0, 0x13], [0x94, 6, 0x13]]] };
+  for (const [id, [re, want]] of Object.entries(cases)) {
+    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) continue;
+    const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id];
+    for (const [g, m, s] of want) assert.equal(mapSong(rom, src, g, m), s, `${id} ${g.toString(16)}-${m}`);
+  }
+});
