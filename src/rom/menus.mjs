@@ -174,9 +174,56 @@ function decodeStatus(rom, src) {
   };
 }
 
+// LIBRARY (HandleLibraryMenu8124B3C, set up by sub_8124B5C → sub_8125280): frame eTextScript201BA20 (30×20) and the wide panel
+// eTextScript201BF20 (0x5B×0x11 at tile column 11, row 2; one page every 18 tiles). The list is drawn in BG tiles: an 8×16 font
+// at tile 0x200 + 2 × character code (top, bottom; sub_81263D0, palette 0xA; 0xB for chips seen in a link battle), the rarity
+// stars at tile 0x340 + 3 × ChipData +5 (sub_8126494, palette 8, the row's bottom half).
+function decodeLibrary(rom, lsrc, fonts) {
+  const m = runScreen(rom, lsrc);
+  const bold = (str, obj = null, font = 'bold') => { // renderTextGfx with dword_86B7AE0 (page labels, P.A. recipes) or dword_86A5D60 (thin); BG palette 0xA, or OBJ palette `obj`
+    const base = hex(fonts[font]), w = Math.max(1, 8 * str.length), rgba = new Uint8ClampedArray(w * 16 * 4);
+    [...str].forEach((ch, i) => { for (let y = 0; y < 16; y++) for (let x = 0; x < 8; x++) {
+      const o = base + 64 * code(ch) + (y >> 3) * 32 + (y & 7) * 4 + (x >> 1), v = (rom[o] >> ((x & 1) * 4)) & 15;
+      if (!v) continue;
+      const [r, g, b] = obj == null ? color(u16(m.bgpal, 0xA * 32 + 2 * v)) : color(u16(m.objpal, obj * 32 + 2 * v)), p = (y * w + 8 * i + x) * 4; rgba[p] = r; rgba[p + 1] = g; rgba[p + 2] = b; rgba[p + 3] = 255;
+    } });
+    return { rgba, width: w, height: 16 };
+  };
+  // P.A. recipes (unk_2028000, loaded by the data list): 5 entries a PA (ChipData 0x140 + k → entries 5k … 5k + 4), one line a
+  // chip ("Name" padded to 8, then the code), 0xE9 between lines, 0xE6 ends an entry (sub_8119EEC renders entry 5k + variant).
+  const arc = m.ram.get(0x2028000), RCH = { 0x98: '-', 0x9E: '+', 0x9D: '?', 0xA6: '.', 0x25: '*' };
+  const recipe = (k, v = 0) => {
+    if (!arc) return [];
+    let o = u16(arc, 2 * (5 * k + v)); const lines = [''];
+    for (let g = 0; g < 200 && o < arc.length; g++) {
+      const b = arc[o++];
+      if (b === 0xE6 || b === 0xE7) break;
+      if (b === 0xE9) { lines.push(''); continue; }
+      if (b >= 0xE4) continue;
+      lines[lines.length - 1] += b === 0 ? ' ' : b <= 10 ? String(b - 1) : b <= 0x24 ? String.fromCharCode(54 + b) : b >= 0x26 && b <= 0x3F ? String.fromCharCode(59 + b) : b === 0x43 ? 'SP' : RCH[b] ?? '';
+    }
+    return lines.filter(l => l.trim());
+  };
+  const glyph = (c, pal) => { const a = tiles(m, 32 * (0x200 + 2 * c), 1, pal), b = tiles(m, 32 * (0x201 + 2 * c), 1, pal), rgba = new Uint8ClampedArray(8 * 16 * 4); rgba.set(a.rgba, 0); rgba.set(b.rgba, 8 * 8 * 4); return { rgba, width: 8, height: 16 }; };
+  const code = ch => ch >= '0' && ch <= '9' ? 1 + (ch.charCodeAt(0) - 48) : ch >= 'A' && ch <= 'Z' ? 0x0B + ch.charCodeAt(0) - 65 : ch >= 'a' && ch <= 'z' ? 0x26 + ch.charCodeAt(0) - 97 : TEXT_CHARS[ch] ?? 0;
+  return {
+    frame: layer(m, 240, 160, [[m.ram.get(0x201BA20), 30, 20, 0]]),
+    panel: layer(m, 0x5B * 8, 0x11 * 8, [[m.ram.get(0x201BF20), 0x5B, 0x11, 0]]),
+    glyph, code, bold, recipe,
+    cards: [0x2024C00, 0x2026C00].map(a => [0, 1, 2, 3].map(q => { try { return sprite(m.ram.get(a), q)[0] ?? null; } catch { return null; } })),
+    // the P.A. card frame with its "Combo k/N" digits: sprite_setUnk0x2c hides OAM entries by bit, bit b = the b-th entry from
+    // the end. Bits 1–6 are the denominator digits 5…0 (sub_811A29C: 0x7E set, 0x40 >> N cleared; N = byte_8124B1C[PA]), bits
+    // 6–12 the numerator's 6…0 (sub_811A2EC: 0x1FC0 set, 0x1000 >> k cleared; k = the recipe shown + 1)
+    paFrame: (n, k) => { const buf = m.ram.get(0x2024C00), rec = sequenceFrames(buf, 0, 0)[0]; return decodeFrame(buf, rec, { hide: (0x7E & ~(0x40 >> n)) | (0x1FC0 & ~(0x1000 >> k)) }); },
+    recipes: k => rom[hex(lsrc.recipeCounts) + k],
+    stars: Array.from({ length: 5 }, (_, r) => tiles(m, 32 * (0x340 + 3 * r), 3, 8)),
+  };
+}
+
 export function decodeMenus(rom, src) {
   const cf = runScreen(rom, src.chipFolder), fe = runScreen(rom, src.folderEdit);
   return {
+    library: src.library ? decodeLibrary(rom, src.library, src.status.fonts) : null,
     status: src.status ? decodeStatus(rom, src.status) : null,
     // CHIP FOLDER: frame (eTextScript201BA20, 30×20) + folder panel (201BF20, 20×13 at column 9, row 6), BG1
     chipFolder: layer(cf, 240, 160, [[cf.ram.get(0x201BA20), 30, 20, 0], [cf.ram.get(0x201BF20), 20, 13, 0, 9, 6]]),
@@ -217,5 +264,14 @@ export function buildMenus(rom, src) {
     smallDigits: d.smallDigits.map(canvas), mbLabel: canvas(d.mbLabel),
     status: d.status ? { text: (cache => (kind, str) => cache.get(kind + str) ?? (cache.set(kind + str, canvas(d.status[kind](str))), cache.get(kind + str)))(new Map()), frame: canvas(d.status.frame), pages: canvas(d.status.pages), chatbox: canvas(d.status.chatbox), hpDigits: d.status.hpDigits.map(canvas), hpBox: { left: canvas(d.status.hpBox.left), fill: canvas(d.status.hpBox.fill) }, pageArrow: d.status.pageArrow.map(canvas) } : null,
     describe: d.describe ? (cache => id => cache.get(id) ?? (cache.set(id, d.describe(id)), cache.get(id)))(new Map()) : null,
+    library: d.library ? (L => { const font = [new Map(), new Map()]; // the 8×16 list font, palettes 0xA (white) and 0xB (cyan)
+      const ch = (c, k) => font[k].get(c) ?? (font[k].set(c, canvas(L.glyph(c, 0xA + k))), font[k].get(c));
+      const bolds = new Map(), sp = f => f && f.width > 0 && f.height > 0 && { image: canvas(f), originX: f.originX, originY: f.originY };
+      return { frame: canvas(L.frame), panel: canvas(L.panel), stars: L.stars.map(canvas), recipe: L.recipe,
+        cards: L.cards.map(a => a.map(sp)),
+        recipes: L.recipes, paFrame: (fr => (n, k) => fr.get(n * 8 + k) ?? (fr.set(n * 8 + k, sp(L.paFrame(n, k))), fr.get(n * 8 + k)))(new Map()),
+        bold(g, str, x, y, obj = null, font = 'bold') { const k = `${font}|${obj}|${str}`; if (!bolds.has(k)) bolds.set(k, canvas(L.bold(str, obj, font))); g.drawImage(bolds.get(k), x, y); },
+        text(g, str, x, y, k = 0) { [...str].forEach((c, i) => g.drawImage(ch(L.code(c), k), x + 8 * i, y)); } };
+    })(d.library) : null,
   };
 }

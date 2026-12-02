@@ -58,7 +58,7 @@ export function subanimFirstList(data, rec) {
 }
 
 // clearFrom: palette entries from this index are left transparent (fillers the game supplies from elsewhere).
-export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList(data, rec), clearFrom = 16 } = {}) {
+export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList(data, rec), clearFrom = 16, hide = 0 } = {}) { // hide: sprite_setUnk0x2c bits; bit b hides the b-th OAM entry counted from the end (1 = the last)
   const tileBytes = u32(data, rec.tiles);
   const tiles = rec.tiles + 4;
   // Each OAM piece adds its own palette offset (high nibble of its 5th byte) to the sprite's palette: the block holds
@@ -84,7 +84,8 @@ export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList
   }
   const width = x1 - x0, height = y1 - y0;
   const rgba = new Uint8ClampedArray(width * height * 4);
-  for (const e of ents) {
+  for (const [i, e] of ents.entries()) {
+    if (hide & (1 << (ents.length - i))) continue;
     const [w, h] = SIZES[e.shape & 3][e.size & 3];
     const hf = e.size & 0x40, vf = e.size & 0x80, colors = colorsFor(palette + (e.shape >> 4)), clear = e.shape >> 4 ? 16 : clearFrom;
     let n = 0;

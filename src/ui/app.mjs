@@ -1,3 +1,4 @@
+import { createLibraryUI } from './library.mjs';
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -254,7 +255,7 @@ $('#rename form').addEventListener('submit', e => {
 });
 $('#rename-cancel').addEventListener('click', closeRename);
 const naviUI = createNaviCustUI({ getBank: () => bank, navi, onExit: () => quit() });
-const libraryUI = createFolderUI({ getBank: () => bank, folders, onExit: () => quit(), library: true });
+const libraryUI = createLibraryUI({ getBank: () => bank, onExit: () => quit() });
 const statusUI = createStatusUI({ getBank: () => bank, navi, stats: () => naviStats(navi), onExit: () => quit() });
 const menuButtons = on => document.querySelectorAll('.menu-only').forEach(b => { b.hidden = !on; });
 function openScreen(ui) {

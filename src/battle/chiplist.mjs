@@ -22,6 +22,20 @@ const bn6 = BN6.chips.map(c => ({ ...c, game: 'bn6', ...(/^Django[23]?$/.test(c.
 const bn5 = BN5.chips.map(c => ({ ...c, game: 'bn5', bn5abc: c.abc, order: 1000 + c.bn5, library: c.pa ? 0 : 1 }));
 const named = merge(bn6.filter(c => c.name && c.abc && !c.hidden).sort((x, y) => x.abc - y.abc), bn5.filter(c => !c.pa).sort((x, y) => x.bn5abc - y.bn5abc));
 named.forEach((c, k) => { c.abc = k + 1; });
+// One numbering for every chip the app has (owner, 1 Dec 2026): the Library's sections, Standard, Mega, Giga and P.A., each
+// numbered from 1 — BN6's chips in their BN6 Library order (ChipData +0x15), then BN5's in their BN5 order (its chip number).
+// `no` is the number in its section; `order` (the ID sort) runs through the sections in that order. An app addition: no game
+// holds both games' chips. BN6's Secret chips (none of them in the Pack) have no section; the owner left that page out.
+export const LIB_SECTIONS = ['standard', 'mega', 'giga', 'pa'];
+const sectionOf = c => c.game === 'bn5' ? (c.pa ? 'pa' : c.class) : c.class === 4 ? 'pa' : c.class;
+const LEFT_OUT = new Set(['MstrCros', 'CrosOver']); // owner (28 Nov 2026): these two PAs are left out of the app
+let seq = 0;
+for (const sec of LIB_SECTIONS) {
+  const inSec = c => sectionOf(c) === sec && c.name && !c.hidden && !LEFT_OUT.has(c.name) && (c.game === 'bn5' ? true : c.library > 0 && (sec === 'pa' || c.codes.length));
+  const a = bn6.filter(inSec).sort((x, y) => x.library - y.library || x.id - y.id), b = bn5.filter(inSec).sort((x, y) => x.number - y.number || x.id - y.id);
+  [...a, ...b].forEach((c, k) => { c.section = sec; c.no = k + 1; c.order = ++seq; });
+}
+for (const c of [...bn6, ...bn5]) if (!c.section) c.order = 10000 + (c.order ?? 0); // the rest (Secret, hidden, form attacks) sort after
 export const ALL_CHIPS = [...bn6, ...bn5];
 export const BN5_CHIPS = bn5;
 export const FOLDERS = BN6.folders;

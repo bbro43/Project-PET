@@ -24868,7 +24868,7 @@
   }
  },
  "menus": {
-  "label": "BN6 menu screens: CHIP FOLDER (chipFolder_initGfx_812386C) FOLDER EDIT (0x8133EC0) and STATUS (sub_8126B6C; palette list off_8127160, data list byte_8127188, chatbox: byte_86BFBA0 tiles, byte_86BFE20 palette, spritePtrArr8045CEC style 4 open map byte_86C0400). Each entry is the address of the screen's palette list (src, variant, dest, size) and decompAndCopyData list (src | LZ flag, dest, size), read from the ROM itself.",
+  "label": "BN6 menu screens: CHIP FOLDER (chipFolder_initGfx_812386C) FOLDER EDIT (0x8133EC0) and STATUS (sub_8126B6C; palette list off_8127160, data list byte_8127188, chatbox: byte_86BFBA0 tiles, byte_86BFE20 palette, spritePtrArr8045CEC style 4 open map byte_86C0400). Each entry is the address of the screen's palette list (src, variant, dest, size) and decompAndCopyData list (src | LZ flag, dest, size), read from the ROM itself. LIBRARY (HandleLibraryMenu8124B3C; palette list off_8125310, 5 entries; data list byte_8125368; Gregar 0x1DDC later): frame eTextScript201BA20 (30×20), the wide panel eTextScript201BF20 (0x5B×0x11, a page every 18 tiles), the 8×16 list font at BG tile 0x200 + 2 × character (palette 0xA), rarity stars at tile 0x340 + 3 × rarity (palette 8).",
   "note": "Decoded on device by src/rom/menus.mjs. Gregar's code for these menus sits 0x1DDC later than Falzar's. Gregar's palettes are green (the owner's screenshots), Falzar's orange. Background settings: screen mode 0x10 (byte_8001618): BG1 tiles 0x6000000, BG0 0x6008000. Chip descriptions: TextScriptChipDescriptions0 (ids 0–255) and TextScriptChipDesc1 (256+), pointers at 0x8027D50 in both versions.",
   "sources": {
    "bn6f": {
@@ -24899,6 +24899,12 @@
       "chat": "6ACD60",
       "chatWidth": "43CA4"
      }
+    },
+    "library": {
+     "palettes": "125310",
+     "count": 5,
+     "data": "125368",
+     "recipeCounts": "124B1C"
     }
    },
    "bn6g": {
@@ -24929,6 +24935,12 @@
       "chat": "6AACAC",
       "chatWidth": "43C74"
      }
+    },
+    "library": {
+     "palettes": "1270EC",
+     "count": 5,
+     "data": "127144",
+     "recipeCounts": "1268F8"
     }
    }
   }

@@ -12,6 +12,7 @@ export const FOLDER_SIZE = 30;
 export const MEGA_CAP = 5, GIGA_CAP = 1, REG_MEMORY = 4; // starting Navi stats (rom-verified, 0x8013438)
 const CHIPS = ALL_CHIPS.filter(c => !c.pa && !c.hidden);
 const byName = new Map(CHIPS.filter(c => c.name).map(c => [c.name, c]));
+const anyByName = new Map(ALL_CHIPS.filter(c => c.name && !c.hidden).map(c => [c.name, c])); // PAs too (the LIBRARY's P.A. page)
 
 export const copyLimit = mb => mb <= 19 ? 5 : mb <= 29 ? 4 : mb <= 39 ? 3 : mb <= 49 ? 2 : 1;
 const ELEMENT_INDEX = { fire: 0, aqua: 1, elec: 2, wood: 3, plus: 4, sword: 5, cursor: 6, obstacle: 7, wind: 8, break: 9, none: 10 };
@@ -89,9 +90,65 @@ export function folderRule(chips, chip, skip = -1, caps = { mega: MEGA_CAP, giga
 const ROWS = 7, ROW_H = 16;
 
 // The Library: every standard, Mega and Giga chip once (all of them seen, as the owner asked), in chip order. Shown with the
-// FOLDER EDIT Pack page until the game's own LIBRARY screen is decoded.
+// FOLDER EDIT Pack page (the app's LIBRARY before 0.229.0; the PET menu now opens src/ui/library.mjs, the game's own screen).
 export const LIBRARY = sortChips(CHIPS.filter(c => c.name && ['standard', 'mega', 'giga'].includes(c.class) && c.codes.length && c.library)
   .map(c => [c.name, c.codes[0]]), 7);
+
+// The chip card and the text helpers, shared by FOLDER EDIT and the LIBRARY.
+export function cardKit(getBank) {
+  function text(g, M, str, x, y, color) { // the battle text font (8 px apart); tinted when a colour is given
+    const T = getBank()?.custom?.text;
+    if (!T) { g.fillStyle = color || '#fff'; g.font = '8px monospace'; g.fillText(str, x, y + 11); return; }
+    const c = T(str);
+    if (!color) { g.drawImage(c, x, y); return; }
+    const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+    const tg = t.getContext('2d'); tg.drawImage(c, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = color; tg.fillRect(0, 0, t.width, 9);
+    g.drawImage(t, x, y);
+  }
+  function row(g, chip, x, y, selected) { // icon · name · element · code · MB (positions from the owner's screenshot)
+    const b = getBank(), d = byName.get(chip[0]);
+    const icon = b?.chips?.icon(d?.id); if (icon) g.drawImage(icon, x + 1, y);
+    text(g, null, chip[0], x + 18, y);
+    if (b?.custom) g.drawImage(b.custom.element(ELEMENT_INDEX[d?.icon] ?? 10, 0), x + 80, y);
+    text(g, null, chip[1], x + 97, y);
+    mb(g, d?.mb, x + 122, y);
+    if (selected) { g.fillStyle = 'rgba(255,200,40,.35)'; g.fillRect(x, y, 122, ROW_H); }
+  }
+  function plain(g, str, x, y) { // description text: the font's light strokes only (no outline), in dark grey
+    const T = getBank()?.custom?.text; if (!T) return text(g, null, str, x, y);
+    const c = T(str), t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
+    const tg = t.getContext('2d'); tg.drawImage(c, 0, 0);
+    const im = tg.getImageData(0, 0, t.width, t.height), D = im.data;
+    for (let p = 0; p < D.length; p += 4) {
+      if (D[p] + D[p + 1] + D[p + 2] > 480) { D[p] = 72; D[p + 1] = 72; D[p + 2] = 80; } else D[p + 3] = 0;
+    }
+    tg.putImageData(im, 0, 0); g.drawImage(t, x, y);
+  }
+  function mb(g, v, right, y) { // the game's small yellow MB digits, with the small "MB" label under them, right-aligned
+    const M = getBank()?.menus; if (v == null) return;
+    if (!M?.smallDigits) { text(g, '#f8e030', `${v}MB`, right - 24, y); return; }
+    const s = String(v);
+    for (let k = 0; k < s.length; k++) g.drawImage(M.smallDigits[+s[k]], right - 8 * (s.length - k), y);
+    g.drawImage(M.mbLabel, right - 16, y + 8);
+  }
+  function card(g, chip, x, y, { code = true } = {}) { // the ROM chip card, with the chip's picture, code letter, element and power
+    const b = getBank(), M = b.menus, d = chip && (byName.get(chip[0]) ?? anyByName.get(chip[0]));
+    g.drawImage(M.card.image, x, y);
+    if (!d) return;
+    const pic = b.chips?.picture(d.id); if (pic) g.drawImage(pic, x + 13, y + 6);
+    const cls = { standard: 0, mega: 1, giga: 2 }[d.class] ?? 0;
+    if (b.custom) {
+      if (code && chip[1]) g.drawImage(b.custom.letter(CODE_INDEX(chip[1]), cls), x + 13, y + 56);
+      g.drawImage(b.custom.element(ELEMENT_INDEX[d.icon] ?? 10, cls), x + 24, y + 56);
+      const dmg = d.damage && !(d.game === 'bn5' && d.damage >= 1000) ? String(d.damage) : ''; // BN5 damage codes ≥ 1000 (CustSwrd, CusVolt) are worked out in battle
+      for (let k = 0; k < dmg.length; k++) g.drawImage(b.custom.digit(+dmg[k], cls), x + 69 - 8 * (dmg.length - k), y + 56);
+    }
+    const lines = M.describe?.(d.id);
+    if (lines?.some(l => l.trim())) lines.slice(0, 3).forEach((l, i) => plain(g, l, x + 6, y + 70 + 16 * i));
+    else { text(g, null, d.name, x + 6, y + 78); mb(g, d.mb, x + 70, y + 94); }
+  }
+  return { text, row, plain, mb, card };
+}
 
 export function createFolderUI({ getBank, folders, onExit, limits = () => null, library = false, rename = null }) {
   const regMem = () => limits()?.reg ?? REG_MEMORY; // RegUP parts raise it
@@ -208,62 +265,12 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
     else if (y < 16) input('b');
   }
 
-  function text(g, M, str, x, y, color) { // the battle text font (8 px apart); tinted when a colour is given
-    const T = getBank()?.custom?.text;
-    if (!T) { g.fillStyle = color || '#fff'; g.font = '8px monospace'; g.fillText(str, x, y + 11); return; }
-    const c = T(str);
-    if (!color) { g.drawImage(c, x, y); return; }
-    const t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
-    const tg = t.getContext('2d'); tg.drawImage(c, 0, 0); tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = color; tg.fillRect(0, 0, t.width, 9);
-    g.drawImage(t, x, y);
-  }
-  function row(g, chip, x, y, selected) { // icon · name · element · code · MB (positions from the owner's screenshot)
-    const b = getBank(), d = byName.get(chip[0]);
-    const icon = b?.chips?.icon(d?.id); if (icon) g.drawImage(icon, x + 1, y);
-    text(g, null, chip[0], x + 18, y);
-    if (b?.custom) g.drawImage(b.custom.element(ELEMENT_INDEX[d?.icon] ?? 10, 0), x + 80, y);
-    text(g, null, chip[1], x + 97, y);
-    mb(g, d?.mb, x + 122, y);
-    if (selected) { g.fillStyle = 'rgba(255,200,40,.35)'; g.fillRect(x, y, 122, ROW_H); }
-  }
-  function plain(g, str, x, y) { // description text: the font's light strokes only (no outline), in dark grey
-    const T = getBank()?.custom?.text; if (!T) return text(g, null, str, x, y);
-    const c = T(str), t = document.createElement('canvas'); t.width = c.width; t.height = c.height;
-    const tg = t.getContext('2d'); tg.drawImage(c, 0, 0);
-    const im = tg.getImageData(0, 0, t.width, t.height), D = im.data;
-    for (let p = 0; p < D.length; p += 4) {
-      if (D[p] + D[p + 1] + D[p + 2] > 480) { D[p] = 72; D[p + 1] = 72; D[p + 2] = 80; } else D[p + 3] = 0;
-    }
-    tg.putImageData(im, 0, 0); g.drawImage(t, x, y);
-  }
+  const { text, row, plain, mb, card } = cardKit(getBank);
   function regMemory(g, x, y) { // the Regular memory ("4MB") next to the folder name: a 2-digit field from x (0x8134514), then MB
     const M = getBank()?.menus; if (!M?.regDigits) return;
     const s = String(regMem()).padStart(2, ' ');
     for (let k = 0; k < 2; k++) if (s[k] !== ' ') g.drawImage(M.regDigits[+s[k]], x + 8 * k, y);
     g.drawImage(M.regMB, x + 16, y);
-  }
-  function mb(g, v, right, y) { // the game's small yellow MB digits, with the small "MB" label under them, right-aligned
-    const M = getBank()?.menus; if (v == null) return;
-    if (!M?.smallDigits) { text(g, '#f8e030', `${v}MB`, right - 24, y); return; }
-    const s = String(v);
-    for (let k = 0; k < s.length; k++) g.drawImage(M.smallDigits[+s[k]], right - 8 * (s.length - k), y);
-    g.drawImage(M.mbLabel, right - 16, y + 8);
-  }
-  function card(g, chip, x, y) { // the ROM chip card, with the chip's picture, code letter, element and power
-    const b = getBank(), M = b.menus, d = chip && byName.get(chip[0]);
-    g.drawImage(M.card.image, x, y);
-    if (!d) return;
-    const pic = b.chips?.picture(d.id); if (pic) g.drawImage(pic, x + 13, y + 6);
-    const cls = { standard: 0, mega: 1, giga: 2 }[d.class] ?? 0;
-    if (b.custom) {
-      g.drawImage(b.custom.letter(CODE_INDEX(chip[1]), cls), x + 13, y + 56);
-      g.drawImage(b.custom.element(ELEMENT_INDEX[d.icon] ?? 10, cls), x + 24, y + 56);
-      const dmg = d.damage && !(d.game === 'bn5' && d.damage >= 1000) ? String(d.damage) : ''; // BN5 damage codes ≥ 1000 (CustSwrd, CusVolt) are worked out in battle
-      for (let k = 0; k < dmg.length; k++) g.drawImage(b.custom.digit(+dmg[k], cls), x + 69 - 8 * (dmg.length - k), y + 56);
-    }
-    const lines = M.describe?.(d.id);
-    if (lines?.some(l => l.trim())) lines.slice(0, 3).forEach((l, i) => plain(g, l, x + 6, y + 70 + 16 * i));
-    else { text(g, null, d.name, x + 6, y + 78); mb(g, d.mb, x + 70, y + 94); }
   }
   // the game's cursor: 3 frames of 6 (dword_81331FC), at x 90 (folder) / 0 (Pack), y 32 + 16·row (sub_81345D4 / sub_81345E8)
   const frame3 = () => Math.floor(performance.now() / (1000 / 60) / 6) % 3;
