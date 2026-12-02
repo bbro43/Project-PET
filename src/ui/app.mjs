@@ -305,17 +305,32 @@ $('#start').addEventListener('click', start);
 let world = null;
 function jackIn() {
   if (!bank?.overworld) { alert('Import a BN6 ROM (Gregar or Falzar) to jack in to the cyberworld.'); return; }
-  world = createWorld(bank.overworld);
+  world = createWorld(bank.overworld); world.enc = bank.overworld.encounters; world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = world.maxHp; // HP carries between battles (owner)
   $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
   audio.unlock(); held.clear(); pressed.clear();
   last = performance.now(); acc = 0;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
+// A random encounter: the game's formation on the game's panels; MegaMan keeps the HP he had (owner: HP carries over).
+function worldBattle() {
+  const E = world.battle; world.battle = null;
+  state = createBattle({ mode: 'virus', enemies: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
+  if (world.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, world.hp));
+  state.world = true; state.bgIndex = bgChoice(); held.clear(); pressed.clear();
+  audio.playMusic(SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
+  showCustom(); last = performance.now(); acc = 0;
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+}
+function backToWorld(won) {
+  if (!won) { world = null; state = null; audio.stopMusic(); quit(); return; } // deleted: jacked out (the next JACK IN starts fresh)
+  world.hp = state.player.hp; state = null; audio.stopMusic(); $('#custom').hidden = true; held.clear(); pressed.clear();
+  last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
+}
 function worldFrame(now) {
   if (!world) return;
   acc = Math.min(acc + now - last, 250); last = now;
-  while (acc >= FRAME_MS) { acc -= FRAME_MS; stepWorld(world, held); pressed.clear(); }
-  drawWorld(screen, world, bank.overworld);
+  while (acc >= FRAME_MS) { acc -= FRAME_MS; stepWorld(world, held); pressed.clear(); if (world.battle) return worldBattle(); }
+  drawWorld(screen, world, bank.overworld, bank, world.maxHp);
   raf = requestAnimationFrame(worldFrame);
 }
 $('#jackin').addEventListener('click', jackIn);
@@ -390,7 +405,7 @@ function inputForTick() {
 }
 
 // Development hook: open the app with #debug to inspect or adjust the running battle from the console.
-if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry };
+if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world };
 
 function frame(now) {
   acc = Math.min(acc + now - last, 250); last = now;
@@ -404,7 +419,7 @@ function frame(now) {
   }
   // Owner: 3 seconds after YOU WIN! (it shows once the deletions and ENEMY DELETED! are done) or "MegaMan deleted...", back to the menu.
   const shown = state.phase === 'win' ? DELETE.hold + DELETE.fade + BANNER.deleted : state.phase === 'lose' ? 0 : null;
-  if (shown !== null && state.phaseT >= shown + 180) { quit(); return; }
+  if (shown !== null && state.phaseT >= shown + 180) { if (state.world && world) return backToWorld(state.phase === 'win'); quit(); return; }
   render(screen, state, bank);
   if (state.phase === 'custom' && romCustom()) drawCustom(screen);
   raf = requestAnimationFrame(frame);

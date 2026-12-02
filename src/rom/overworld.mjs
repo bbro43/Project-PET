@@ -62,3 +62,11 @@ export const OW_MOVE = {
   walk: [[8, 0, 1, -1], [9, 0, 1, 0], [10, 0, 0.5, 0.5], [11, 0, 0, 1], [12, 0, -1, 1], [13, 0, -1, 0], [14, 0, -0.5, -0.5], [15, 0, 0, -1]],
   run: [[16, 0, 2, -2], [17, 0, 2, 0], [18, 0, 1, 1], [19, 0, 0, 2], [20, 0, -2, 2], [21, 0, -2, 0], [22, 0, -1, -1], [23, 0, 0, -2]],
 };
+
+// Random encounters (sub_80AA4C0): a counter grows by 1 each frame MegaMan moves (OWPlayerObject +0x13 = 1; 2 on some floors);
+// every 0x40 a check runs: threshold = rates[min(counter >> 6, 16) × 8 + class], class from the map's byte (7 = none);
+// an encounter if (rng & 0x1F) < threshold, and the counter restarts.
+export function encounterTable(rom, src) {
+  const hex = h => parseInt(h, 16), r = hex(src.rates), c = hex(src.rateClass);
+  return { rate: (count, cls) => rom[r + Math.min(count >> 6, 16) * 8 + cls], cls: (group, map) => rom[c + (group - 0x80) * 16 + map] };
+}

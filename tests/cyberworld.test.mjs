@@ -16,3 +16,10 @@ test('cyberworld: 8-way D-pad, walk / run steps from the game\'s table, walls st
   assert.ok(w.x < 8 && w.y >= -8, 'stopped at the wall');
   stepWorld(w, new Set()); assert.equal(w.anim, 0, 'stands facing up');
 });
+
+test('cyberworld: Central Area 1 has its own random encounters from the game', async () => {
+  const { mapEncounters } = await import('../src/ui/cyberworld.mjs');
+  const L = mapEncounters(0x90, 0);
+  assert.ok(L.length > 20);
+  assert.ok(L.every(E => E.area === 'Central Area' && E.enemies.every(e => e[2] >= 4)));
+});

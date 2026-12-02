@@ -7,7 +7,7 @@ import { buildChipArt } from './chips.mjs';
 import { decodeCustom, buildCustom } from './custom.mjs';
 import { buildMenus, describe5, recipes5 } from './menus.mjs';
 import { decodeSoulFaces, bassFace } from './emotion.mjs';
-import { decodeMap } from './overworld.mjs';
+import { decodeMap, encounterTable } from './overworld.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg } from './battlebg.mjs';
 
@@ -78,6 +78,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const rom = roms[id], src = registry.overworld.sources[id], maps = new Map(), seqs = new Map();
       const mm = openBlock(rom, { offset: src.megaman, compression: 'none' }, lz77);
       return {
+        encounters: encounterTable(rom, src),
         map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { const m = decodeMap(rom, src, group, n); maps.set(k, { ...m, canvas: toCanvas(m) }); } return maps.get(k); },
         megaman: seq => seqs.get(seq) ?? (seqs.set(seq, sequenceFrames(mm.data, mm.block, seq).map(r => { const f = decodeFrame(mm.data, r, { clearFrom: 16 }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; })), seqs.get(seq)),
       };

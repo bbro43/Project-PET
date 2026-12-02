@@ -26534,19 +26534,23 @@
  },
  "overworld": {
   "label": "BN6 cyberworld (src/rom/overworld.mjs)",
-  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite.",
+  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite. Encounters (sub_80AA4C0): rates byte_8020C5C (17 rows × 8 classes, out of 32), each map's class byte_8020CE4[(group − 0x80) × 16 + map] (7 = none).",
   "sources": {
    "bn6f": {
     "mapBG": "329C4",
     "coords": "3354C",
     "megaman": "430534",
-    "confidence": "rom-verified"
+    "confidence": "rom-verified",
+    "rates": "20C5C",
+    "rateClass": "20CE4"
    },
    "bn6g": {
     "mapBG": "329C4",
     "coords": "3354C",
     "megaman": "42FD60",
-    "confidence": "rom-verified"
+    "confidence": "rom-verified",
+    "rates": "20C5C",
+    "rateClass": "20CE4"
    }
   }
  }
