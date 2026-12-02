@@ -2122,6 +2122,19 @@ export const AI = {
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   // ---- BN4 virus families (src/battle/viruses4.mjs; Red Sun ROM, t1 objects) ----
+  CirKill: { // t1 0x20 0x80BD094 (sprite 4/16, palette = version)
+    decision: v('0x80BD194: the next panel in direction table 0x80BD214 (by version parity: down/left/up/right or up/left/down/right); off its area → turn; an occupied panel → wait, turning after 180 frames; else 0x80BD250 → 0x80BD2F2 moves there (no pause between panels). 0x80BD3A4 runs every frame: not dazed, in MegaMan\'s row, fewer than 2 CirKill shots out (0x80BD476) → t3 0x0B (variant 10 + version / 2), effect 0x46, sound 0xF9, fire anim 5 frames, then 50 frames', 'rom-verified', 'state list 0x80BD13C'),
+    move: v([40, 40, 32, 32, 26, 26], 'rom-verified', 'table 0x80BD2EC (counted down by 2 a frame; 1 while Blind / Confused)'),
+    damage: v([30, 60, 90, 130, 180, 250], 'rom-verified', 'table 0x80BD448'),
+    speed: v([2, 2, 2.5, 2.5, 3, 3], 'rom-verified', 'px a frame: t3 0x0B table 0x80CE5B0 variants 10–12 (+0xC); 8 panels, then gone'),
+  },
+  Spidy: { // t1 0x27 0x80BF0E0 (sprite 4/14, palette = version; wood)
+    decision: v('0x80BF1DC: (its place among the Spidies + 1) × 60 frames; 0x80BF21C: MegaMan\'s column, the top row, else the bottom (no objects there) → state 8 0x80BF278: effect 0x14 there / 0x13 where it was over 3 frames (sound 0xF6), 10 frames, counter window 10, 20 frames; then crawl (0x80BF3F8 → 0x80BF418) for 300 frames: a panel at a time in the direction 0x80BF548 picks (toward MegaMan; on his panel at random — our simplification of its turn rules), over (table / 2) frames (halved speed while Blind / Confused), its body hitting; then home (0x14 / 0x13) and 60 frames', 'rom-verified', 'state list 0x80BF17C'),
+    across: v([54, 46, 42, 36, 34, 30], 'rom-verified', 'table 0x80BF4D0 (counted down by 2 a frame; speeds 0x80BF4B0)'),
+    down: v([32, 28, 24, 22, 20, 18], 'rom-verified', 'table 0x80BF4D6 (counted down by 2 a frame)'),
+    webDamage: v([40, 70, 100, 130, 160, 200], 'rom-verified', 'table 0x80BF650 (with 30 in the high half)'),
+    web: v('0x80BF5F8: versions above the first, the only Spidy left, every third move, fewer than 2 out → t3 0x3D on its panel (0x80D4E9C → 0x80D4D30: sprite 0x10/0x1C, HP 1, region 1, 120 frames, sound 0xF7); hitting MegaMan ends it', 'rom-verified', ''),
+  },
   Weather: { // t1 0x1F 0x80BCA20 (sprite 4/13, palette = version)
     decision: v('it rises (attack 7 0x80BCD1A: animation 3, 1 px a frame up, + 0.5 each, at 180 px out of sight; 30 frames) and decides (0x80BCBA6): its count + 1; at 3 with no other Weather casting or diving (states 9 / 0xB, mode 8) → mode 8: drop onto a free panel of its area in MegaMan\'s row from 2 ahead of him (0x80BCC8A; Blind / Confused or none: a random one, 0x80BCC60) and cast; else drop onto a random free panel of its area and watch (state 0xA 0x80BCD80: MegaMan in region 0x15 ahead → cast; else the watch, then rise). The drop (0x80BCE42 / 0x80BCE8A): animation 1, 20 frames, down from 180 px (+1 px a frame each frame) to 16, animation 2', 'rom-verified', 'state list 0x80BCB0C'),
     watch: v([60, 54, 48, 42, 38, 32], 'rom-verified', 'table 0x80BCEE8'),

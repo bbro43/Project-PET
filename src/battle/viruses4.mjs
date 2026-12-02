@@ -6,9 +6,9 @@ import BN4 from '../../data/bn4-viruses.mjs';
 import { AI } from '../../data/rules.mjs';
 import { standable, crackPanel, setPanel } from './panels.mjs';
 
-export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey', 'Shrimpy', 'Boomer', 'MagTect', 'Dharma', 'Kilby', 'Weather'];
+export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey', 'Shrimpy', 'Boomer', 'MagTect', 'Dharma', 'Kilby', 'Weather', 'Spidy', 'CirKill'];
 export const BN4_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN4.families).map(f => [f, 'bn4' + f.toLowerCase()]));
-const PAL = { VolGear: v => v, Gaia: v => v, Spikey: v => v, Shrimpy: v => v, Boomer: v => v, MagTect: v => v, Dharma: v => v, Kilby: v => v, Weather: v => v }; // sprite_setPalette in each family's set-up
+const PAL = { VolGear: v => v, Gaia: v => v, Spikey: v => v, Shrimpy: v => v, Boomer: v => v, MagTect: v => v, Dharma: v => v, Kilby: v => v, Weather: v => v, Spidy: v => v, CirKill: v => v }; // sprite_setPalette in each family's set-up
 export const bn4Palette = (family, v) => (PAL[family] ? PAL[family](v) : v);
 
 const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; };
@@ -26,6 +26,81 @@ const splash = (api, e, list, x, y, d, opts) => { const p = api.s.player;
 const attacking = (s, e, fam) => s.enemies.some(o => o !== e && o.hp > 0 && o.family === fam && o.attacking);
 
 export const BN4_VIRUS_BEHAVIOUR = {
+  // CirKill (t1 0x20, 0x80BD094): circles its area without stopping, a panel at a time (clockwise or counter-clockwise by
+  // version), turning at each edge and waiting at most 180 frames behind a blocked panel; whenever it is in MegaMan's row and
+  // fewer than 2 of its shots are out, it fires a shot down the row (8 panels).
+  CirKill(e, api) {
+    const P = AI.CirKill, s = api.s, p = s.player, v = e.variant;
+    const DIRS = v & 1 ? [[0, -1], [-1, 0], [0, 1], [1, 0]] : [[0, 1], [-1, 0], [0, -1], [1, 0]]; // table 0x80BD214
+    if (!e.init) { e.init = true; e.dir = 0; e.wait = 0; e.fire = 0; e.shots = 0; e.mv = null; }
+    shoot();
+    if (e.mv) { const M = e.mv; M.k++; const f = Math.min(1, M.k / M.n); e.drawX = M.from[0] + (M.to[0] - M.from[0]) * f; e.drawY = M.from[1] + (M.to[1] - M.from[1]) * f; // 0x80BD2F2
+      if (M.k >= M.n) { [e.x, e.y] = M.to; e.drawX = e.x; e.drawY = e.y; e.mv = null; } return; }
+    const [dx, dy] = DIRS[e.dir], nx = e.x + dx, ny = e.y + dy; // 0x80BD194
+    if (nx < 0 || nx > 5 || ny < 0 || ny > 2 || api.side(nx, ny) !== 'e' || !standable(s, nx, ny)) { e.dir = (e.dir + 1) & 3; return; }
+    if (api.at(nx, ny) || (p.x === nx && p.y === ny)) { if (++e.wait >= 180) { e.wait = 0; e.dir = (e.dir + 1) & 3; } return; }
+    e.wait = 0; e.mv = { from: [e.x, e.y], to: [nx, ny], k: 0, n: Math.ceil(pv(P.move, v) / 2) * (dazed(e) ? 2 : 1) }; [e.x, e.y] = [nx, ny];
+    function shoot() { // 0x80BD3A4 / 0x80BD44E / 0x80BD466
+      if (e.fire > 0) { e.fire--; if (e.fire === 50) setAnim(e, 'idle'); return; }
+      const out = s.enemies.filter(o => o.family === 'CirKill').reduce((n, o) => n + (o.shots || 0), 0);
+      if (dazed(e) || p.y !== e.y || out >= 2) return;
+      setAnim(e, 'fire'); e.fire = 55; e.shots++; const y = e.y, d = pv(P.damage, v), sp = pv(P.speed, v) / 40; let fx = e.x - 1, n = 0;
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn4cirfx', seq: 'flash', x: e.x - 0.5, y, z: 16, flip: true }; return h.t < 6; } }); // effect 0x46, sound 0xF9
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { // t3 0x0B variant 10 + version / 2
+        const x0 = Math.round(fx); fx -= sp; const x = Math.round(fx); if (x !== x0 && ++n >= 8) { e.shots--; return false; }
+        if (x < 0 || x > 5) { e.shots--; return false; }
+        h.draw = { key: 'bn4cirshot', seq: 'shot', x: fx, y, z: 8, flip: true };
+        if (p.x === x && p.y === y && p.invuln <= 0) { api.hitPlayerCells([[x, y]], d, {}); e.shots--; return false; }
+        return true; } });
+    }
+  },
+  // Spidy (t1 0x27, 0x80BF0E0; wood): waits (60 frames more for each Spidy before it), then warps into MegaMan's area at the
+  // top (else bottom) of his column and crawls after him panel by panel for 300 frames, its body hitting him; the EX and higher
+  // versions, when alone, spin webs (HP 1) that hit him if he steps on them. Then it warps home.
+  Spidy(e, api) {
+    const P = AI.Spidy, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; const fam = s.enemies.filter(o => o.family === 'Spidy'); e.think = (fam.indexOf(e) + 1) * 60; e.webs = 0; e.n = 0; } // 0x80BF1DC
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; return decide();
+      case 'crawl': return crawl();
+    }
+    function decide() { // 0x80BF21C: MegaMan's column, the top row, else the bottom (any panel without objects)
+      const tgt = [[p.x, 0], [p.x, 2]].find(([x, y]) => standable(s, x, y) && !api.at(x, y) && !(p.x === x && p.y === y));
+      if (!tgt) { e.think = 60; return; } e.home = [e.x, e.y]; e.tgt = tgt; e.C = { k: 0, phase: 'in', t: 0 }; go(e, 'crawl', null);
+    }
+    function crawl() { // state 8 0x80BF278
+      const C = e.C, t = e.stateT - 1;
+      if (C.phase === 'in') { if (t === 0) warp(api, e, 'e14', e.tgt[0], e.tgt[1], 16); // sound 0xF6
+        if (t === 3) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.tgt; e.drawX = e.x; e.drawY = e.y; setAnim(e, e.y === 0 ? 'crawl2' : 'crawl'); }
+        if (t === 13) e.counterT = 10;
+        if (t >= 33) { C.phase = 'walk'; C.step = null; C.time = 0; } return; }
+      if (C.phase === 'walk') { C.time++; body();
+        if (!C.step) { if (C.time >= 300) { C.phase = 'out'; C.k = 0; return; } // 0x80BF418: 5 seconds, then home
+          const d = dir(); const nx = e.x + d[0], ny = e.y + d[1];
+          if (nx < 0 || nx > 5 || ny < 0 || ny > 2 || !standable(s, nx, ny) || (api.at(nx, ny) && api.at(nx, ny) !== e)) return;
+          C.step = { from: [e.x, e.y], to: [nx, ny], n: Math.ceil((d[0] ? pv(P.across, v) : pv(P.down, v)) / 2) * (dazed(e) ? 2 : 1), k: 0 }; web(d); }
+        const S = C.step; S.k++; const f = Math.min(1, S.k / S.n); e.drawX = S.from[0] + (S.to[0] - S.from[0]) * f; e.drawY = S.from[1] + (S.to[1] - S.from[1]) * f;
+        if (S.k === Math.ceil(S.n / 2)) [e.x, e.y] = S.to;
+        if (S.k >= S.n) { [e.x, e.y] = S.to; e.drawX = e.x; e.drawY = e.y; C.step = null; } return; }
+      if (C.phase === 'out') { C.k++; if (C.k === 1) warp(api, e, 'e14', e.home[0], e.home[1], 16);
+        if (C.k === 4) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'idle'); }
+        if (C.k >= 7) { go(e, 'idle', null); e.think = 60; } }
+    }
+    function dir() { // 0x80BF548: toward MegaMan — along his row when in it, else toward his row; on his panel, any of the four
+      if (p.x === e.x && p.y === e.y) return [[0, -1], [0, 1], [-1, 0], [1, 0]][Math.floor(api.rng() * 4)];
+      if (p.y !== e.y) return [0, Math.sign(p.y - e.y)]; return [Math.sign(p.x - e.x), 0];
+    }
+    function body() { if (p.x === e.x && p.y === e.y && p.invuln <= 0) api.hitPlayerAt(e.x, e.y, e.damage, { element: 'wood' }); }
+    function web(d) { // 0x80BF5F8: not the first version, the only Spidy, every third move, at most 2 out; t3 0x3D on its panel
+      e.n = e.n % 3 + 1; if (v === 0 || e.n !== 3 || e.webs >= 2 || s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Spidy')) return;
+      const x = e.x, y = e.y, dmg = pv(P.webDamage, v); e.webs++;
+      api.addEnemy({ kind: 'coil', family: 'SpidyWeb', name: '', owner: e.id, sprite: 'bn4web', anim: 'spin', palette: 0, state: 'idle', stateT: 0, animT: 0, flip: true, z: 0, game: 'bn4',
+        x, y, drawX: x, drawY: y, hp: 1, maxHp: 1, stepFn(c) { if (c.stateT === 12) { c.anim = 'web'; c.animT = 0; } // 0x80D4D30: HP 1, 120 frames, sound 0xF7
+          if (c.hp <= 0 || c.stateT >= 120) { e.webs--; return false; }
+          if (p.x === c.x && p.y === c.y && p.invuln <= 0) { api.hitPlayerCells([[c.x, c.y]], dmg, { element: 'wood' }); e.webs--; c.hp = 0; return false; } return true; } });
+      void d;
+    }
+  },
   // Weather (t1 0x1F, 0x80BCA20): flies up out of sight and drops onto a panel of its area; landed, it watches the panels ahead
   // and, with MegaMan there, calls weather onto the panel ahead and then the column beyond it. Every third trip it drops into
   // his row. The kind of weather cycles by version: fire, rain, a confusing wood gust or thunder.

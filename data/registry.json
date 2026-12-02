@@ -23288,6 +23288,151 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4spidy": {
+   "label": "BN4 Spidy (sprite 4/14; t1 0x27 0x80BF0E0)",
+   "sources": {
+    "bn4rs": {
+     "offset": "29DA0C",
+     "compression": "lz77",
+     "bytes": 10640,
+     "sha256": "7a2fc0899392506fe8d71474190849c5fc6694ba93f7335a8de730129b53db31",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "29DA0C",
+     "compression": "lz77",
+     "bytes": 10640,
+     "sha256": "7a2fc0899392506fe8d71474190849c5fc6694ba93f7335a8de730129b53db31",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "side": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "crawl": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "crawl2": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4web": {
+   "label": "BN4 Spidy's web (t3 0x3D, 0x80D4D30: sprite 0x10/0x1C)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3B5CFC",
+     "compression": "none",
+     "bytes": 1472,
+     "sha256": "24883953c8574953837495b7bee94d0ae76196bd9f7f6950f3445af25f0c27ad",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3B5CFC",
+     "compression": "none",
+     "bytes": 1472,
+     "sha256": "24883953c8574953837495b7bee94d0ae76196bd9f7f6950f3445af25f0c27ad",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "web": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4cirkill": {
+   "label": "BN4 CirKill (sprite 4/16; t1 0x20)",
+   "sources": {
+    "bn4rs": {
+     "offset": "29F988",
+     "compression": "lz77",
+     "bytes": 6568,
+     "sha256": "c70a1ba9b3a37df258b82b5f80ee291740bf6f83124c463216ff6f1f95006ab6",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "29F988",
+     "compression": "lz77",
+     "bytes": 6568,
+     "sha256": "c70a1ba9b3a37df258b82b5f80ee291740bf6f83124c463216ff6f1f95006ab6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "fire": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4cirshot": {
+   "label": "BN4 CirKill shot (t3 0x0B variant 10-12: sprite 0x10/0x0D)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3AA514",
+     "compression": "none",
+     "bytes": 1312,
+     "sha256": "c19f5b20f044d431c74b7e72a60bb349fc9808130fc99840321b0c1487cb9156",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3AA514",
+     "compression": "none",
+     "bytes": 1312,
+     "sha256": "c19f5b20f044d431c74b7e72a60bb349fc9808130fc99840321b0c1487cb9156",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "shot": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4cirfx": {
+   "label": "BN4 CirKill muzzle (effect 0x46: sprite 0x10/0x25)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BBAB4",
+     "compression": "none",
+     "bytes": 968,
+     "sha256": "ccd0a7554f5b3742a729ab41d9427774ca517eed28cdc87939b52e41447ba26f",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BBAB4",
+     "compression": "none",
+     "bytes": 968,
+     "sha256": "ccd0a7554f5b3742a729ab41d9427774ca517eed28cdc87939b52e41447ba26f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "flash": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

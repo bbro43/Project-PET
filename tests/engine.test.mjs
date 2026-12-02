@@ -1741,3 +1741,17 @@ test('BN4 viruses: Weather drops into MegaMan\'s row and calls weather onto him'
   for (let i = 0; i < 2000 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
   assert.equal(hp0 - s.player.hp, 20); assert.ok(e.x > 2);
 });
+
+test('BN4 viruses: Spidy warps into MegaMan\'s column and crawls into him', () => {
+  const s = createBattle({ seed: 30, enemies: formation('Spidy', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.x = 1; s.player.y = 2; const hp0 = s.player.hp; let inside = false;
+  for (let i = 0; i < 900 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'crawl' && e.x <= 2) inside = true; }
+  assert.ok(inside); assert.equal(hp0 - s.player.hp, 40);
+});
+
+test('BN4 viruses: CirKill circles its area and shoots down MegaMan\'s row', () => {
+  const s = createBattle({ seed: 31, enemies: formation('CirKill', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; const seen = new Set(); const hp0 = s.player.hp;
+  for (let i = 0; i < 600; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); seen.add(e.x + ',' + e.y); s.player.invuln = 0; }
+  assert.ok(seen.size >= 4); assert.equal((hp0 - s.player.hp) % 30, 0); assert.ok(s.player.hp < hp0);
+});
