@@ -1,6 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
+import { CHIP_IMPACT, CHIP_IMPACT5 } from '../../data/sounds.mjs';
 import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
@@ -476,6 +477,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (extra.bubble && e.hp > 0 && e.kind !== 'coil' && !e.cells) { e.bubble = e.paralyzed = BUBBLE.frames.value; s.events.push({ type: 'bubble', target: e.id }); } // status 0x60
   if (!extra.quiet || s.tick % 8 === 0) s.effects.push({ kind: 'hit', x: e.x, y: e.y, t: 0, damage, fx: extra.fx, jx: (s.tick * 7) % 15 - 7, jy: (s.tick * 11) % 15 - 7 }); // jitter from the frame count so the battle RNG is untouched // hit effect: t4 0x4 near the target (0x801A0D8, ±7 px)
   s.events.push({ type: 'hit', target: e.id, damage });
+  if (extra.chip && s.impactTick !== s.tick) { const i6 = CHIP_IMPACT[s.srcChip], i5 = CHIP_IMPACT5[s.srcChip]; if (i6 != null || i5 != null) { s.impactTick = s.tick; s.events.push({ type: 'sound', id: i6 ?? i5, game: i6 != null ? 'bn6' : 'bn5' }); } } // the chip going off where it hits
   if (extra.push && e.hp > 0) {
     const nx = e.x + 1;
     if (nx <= 5 && !at(s, nx, e.y)) { e.x = nx; e.pushed = true; } // pushed: list entry 5 (BN4 LaserMan overrides it)
@@ -3527,7 +3529,7 @@ function stepHazards(s) {
           if (free.length) c = free[Math.floor(rng(s) * free.length)];
         }
         h.last = c;
-        spawned.push({ kind: 'rock', x: c[0], y: c[1], start: s.tick, lit: s.tick + h.lit, land: s.tick + h.lit + 25, damage: h.damage, owner: h.owner }); // t3 0x80
+        spawned.push({ kind: 'rock', x: c[0], y: c[1], start: s.tick, lit: s.tick + h.lit, land: s.tick + h.lit + 25, damage: h.damage, owner: h.owner, snd: 0xD9 }); // t3 0x80 (0x80D54E2)
       }
       return true;
     }
@@ -3606,6 +3608,7 @@ function stepHazards(s) {
       if (p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);
       s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 });
       if (h.crack) { crackPanel(s, h.x, h.y); s.effects.push({ kind: 'shake', t: 0, life: 0x14 }); } // sub_80D5994
+      if (h.snd != null) s.events.push({ type: 'sound', id: h.snd, game: 'bn6' });
       return false;
     }
     if (h.kind === 'scrap') {
@@ -3623,7 +3626,7 @@ function stepHazards(s) {
     if (h.kind === 'rock') {
       if (s.tick < h.land) return true;
       if (p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);
-      s.effects.push({ kind: 'rockbreak', x: h.x, y: h.y, t: 0 });
+      s.effects.push({ kind: 'rockbreak', x: h.x, y: h.y, t: 0 }); if (h.snd != null) s.events.push({ type: 'sound', id: h.snd, game: 'bn6' });
       return false;
     }
     if (h.kind === 'bee') { // HoneyBomber's bee: steps a panel toward MegaMan at a time
@@ -3663,7 +3666,7 @@ function stepHazards(s) {
     if (h.kind === 'planebomb') { // FighterPlane bomb (object type3 0xD3): the panel flashes, then it bursts
       if (s.tick < h.burst) return true;
       if (p.x === h.x && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage);
-      s.effects.push({ kind: 'bombblast', x: h.x, y: h.y, t: 0 });
+      s.effects.push({ kind: 'bombblast', x: h.x, y: h.y, t: 0 }); s.events.push({ type: 'sound', id: 0xB9, game: 'bn6' }); // 0x80DFF52
       return false;
     }
     if (h.kind === 'twister') { // ElementMan's basic tornado: forward 5 panels, 2 rows across, back 6 panels
@@ -3706,6 +3709,7 @@ function stepHazards(s) {
       if (s.tick < h.land) return true;
       if (p.x === h.tx && p.y === h.y && p.state !== 'vanish') hitPlayer(s, h.damage, { bubble: !!h.bubble });
       s.effects.push({ kind: 'splash', x: h.tx, y: h.y, t: 0 });
+      if (h.boom != null) s.events.push({ type: 'sound', id: h.boom, game: 'bn6' }); // the landing sound its object plays
       return false;
     }
     if (h.kind === 'heatflame') { // t3 0x25 (sub_80C8B80): burns `show` frames, hides `hide`, then one panel on
@@ -3716,7 +3720,7 @@ function stepHazards(s) {
       const nx = h.x + h.dir;
       if (nx < 0 || nx > 5) { if (!h.bounce || h.back) return false; h.back = true; h.dir = -h.dir; } // at the edge: gone, or (Param1) turn back on the spot
       else { h.x = nx; if (!standable(s, h.x, h.y) || (h.back && sideAt(s, h.x, h.y) === 'e')) return false; }
-      h.live = true; h.timer = h.show + h.hide; return true;
+      h.live = true; h.timer = h.show + h.hide; if (h.snd != null) s.events.push({ type: 'sound', id: h.snd, game: 'bn6' }); return true; // 0x80C8C14: relit on the next panel
     }
     if (h.kind === 'stream') {
       if (!s.enemies.some(e => e.id === h.owner && e.hp > 0)) return false;

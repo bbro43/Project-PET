@@ -8,6 +8,7 @@ import { useVirusChip, assignVirusChips } from './viruschips4.mjs';
 import { BN4_VIRUS_FAMILIES, BN4_VIRUS_SPRITE, BN4_VIRUS_BEHAVIOUR, bn4Palette } from './viruses4.mjs';
 import { AI } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
+const snd6 = (api, id) => api.sound(id, 'bn6'); // a BN6 sound at the frame its code plays it (PlaySoundEffect 0x80005CC)
 
 export const PLAYABLE_FAMILIES = ['Mettaur', 'Piranha', 'Heady', 'Swordy', 'KillerEye', 'Quaker', 'Catack', 'Champy', 'WindBox', 'Trumpy', 'OldStove', 'HauntedCandle', 'Kettle', 'Puffy', 'StarFish', 'Dragon', 'ScareCrow', 'PulseBulb', 'BigHat', 'BombCorn', 'Shrubby', 'HoneyBomber', 'Gunner', 'FighterPlane', 'DarkMech', 'SnakeArm', 'Armadillo', 'Cragger', 'Nightmare', 'Billy', 'Melody', ...BN5_VIRUS_FAMILIES, ...BN4_VIRUS_FAMILIES];
 const SPRITE = { Mettaur: 'mettaur', Piranha: 'piranha', Heady: 'heady', Swordy: 'swordy', KillerEye: 'killereye', Quaker: 'quaker', Catack: 'catack', Champy: 'champy', WindBox: 'windbox', Trumpy: 'trumpy', OldStove: 'oldstove', HauntedCandle: 'hauntedcandle', Kettle: 'kettle', Puffy: 'puffy', StarFish: 'starfish', Dragon: 'dragon', ScareCrow: 'scarecrow', PulseBulb: 'pulsebulb', BigHat: 'bighat', BombCorn: 'bombcorn', Shrubby: 'shrubby', HoneyBomber: 'honeybomber', FighterPlane: 'fighterplane', DarkMech: 'darkmech', SnakeArm: 'snakearm', Armadillo: 'armadillo', Cragger: 'cragger', Nightmare: 'nightmare', Gunner: 'gunner', Billy: 'billy', Melody: 'melody', Mettaur4: 'bn4mettaur' };
@@ -55,7 +56,7 @@ const BEHAVIOUR = {
         if (--e.think > 0) return;
         if ((e.flights || 0) >= 2 && e.blind > 0 && !(e.confused > 0)) { e.flights = 0; e.think = 0x3C; return; } // 0x811368A: Blind → a 0x3C pause (attack 9) instead
         if ((e.flights || 0) >= 2 && e.confused > 0) e.flights = 0; // Confused → the count starts again, no attack
-        if ((e.flights || 0) < 2) { e.flights = (e.flights || 0) + 1; e.fx = e.x; e.wrapped = false; e.passHit = -1; return go(e, 'fly', 'idle'); }
+        if ((e.flights || 0) < 2) { e.flights = (e.flights || 0) + 1; e.fx = e.x; e.wrapped = false; e.passHit = -1; snd6(api, 0x1A9); /* 0x8113374 */ return go(e, 'fly', 'idle'); }
         if (!api.turnFree(e)) { e.think = pv(P.wait, v); return; }
         e.flights = 0; api.takeTurn(e); return go(e, 'windup', 'bank');
       case 'fly': {
@@ -102,7 +103,7 @@ const BEHAVIOUR = {
           if (spot) { api.takeTurn(e); e.home = [e.x, e.y]; e.dest = spot; return go(e, 'charge', 'dash'); }
         }
         e.turns = (e.turns || 0) + 1;
-        if (e.turns >= 3) { e.turns = 0; return go(e, 'throw', 'ready'); }
+        if (e.turns >= 3) { e.turns = 0; snd6(api, 0xB0); /* 0x8113A94 */ return go(e, 'throw', 'ready'); }
         const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y)) free.push([x, y]);
         if (free.length) [e.x, e.y] = free[Math.floor(api.rng() * free.length)];
         e.think = pv(P.moveWait, v); return;
@@ -118,7 +119,7 @@ const BEHAVIOUR = {
         return;
       }
       case 'charge': // the dash-ready animation runs, then it warps over two frames a panel
-        if (e.stateT >= 3 + P.charge.value) { e.from = [e.x, e.y]; e.dashT = Math.max(1, Math.abs(e.dest[0] - e.x) * P.dashTicksPerPanel.value); go(e, 'dash', null); e.counterT = 24; /* counter window: 0x81138D8, as it dashes */ }
+        if (e.stateT >= 3 + P.charge.value) { e.from = [e.x, e.y]; e.dashT = Math.max(1, Math.abs(e.dest[0] - e.x) * P.dashTicksPerPanel.value); go(e, 'dash', null); snd6(api, 0xBA); /* 0x81138FE */ e.counterT = 24; /* counter window: 0x81138D8, as it dashes */ }
         return;
       case 'dash': {
         const k = Math.min(1, e.stateT / e.dashT);
@@ -133,7 +134,7 @@ const BEHAVIOUR = {
         return;
       }
       case 'warn':
-        if (e.stateT >= P.slashWarn.value) { e.highlight = null; go(e, 'slash', 'slash'); e.counterT = 16; /* counter window: 0x8113A1C */ }
+        if (e.stateT >= P.slashWarn.value) { e.highlight = null; go(e, 'slash', 'slash'); snd6(api, 0xBD); /* 0x811396C */ e.counterT = 16; /* counter window: 0x8113A1C */ }
         return;
       case 'slash':
         if (e.stateT === 3) { api.hitPlayerAt(front(), e.y, pv(P.slashDamage, v), { sword: true }); /* type 7 (0x8113C10) */ s.effects.push({ kind: 'slash', area: 'sword', x: e.x, y: e.y, t: 0, flip: e.faceBack }); }
@@ -155,7 +156,7 @@ const BEHAVIOUR = {
       const q = Math.min(3, Math.floor(k * 4)); if (e.anim !== 'leap' + (q + 1)) setAnim(e, 'leap' + (q + 1));
       const x = Math.round(e.drawX);
       if (next === 'stay' && x !== e.lastX) { e.lastX = x; api.hitPlayerAt(x, e.dest[1], pv(P.damage, v)); }
-      if (k >= 1) { e.z = 0; e.drawX = e.drawY = null; [e.x, e.y] = e.dest; e.airborne = false; setAnim(e, 'hole'); go(e, next, null); }
+      if (k >= 1) { e.z = 0; e.drawX = e.drawY = null; [e.x, e.y] = e.dest; e.airborne = false; setAnim(e, 'hole'); go(e, next, null); snd6(api, 0x1BE); } // into the hole 0x81145EC / 0x8114ECC
     };
     switch (e.state) {
       case 'idle': {
@@ -171,12 +172,12 @@ const BEHAVIOUR = {
         const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y)) free.push([x, y]);
         if (!free.length) { e.think = pv(P.hopWait, v); return; }
         e.from = [e.x, e.y]; e.dest = free[Math.floor(api.rng() * free.length)]; e.airborne = true;
-        return go(e, 'hop', null);
+        snd6(api, 0xE1); /* 0x8114A42 */ return go(e, 'hop', null);
       }
       case 'hop': return leap(pv(P.hopTicks, v), 'rest');
       case 'rest': e.think = pv(P.hopWait, v); return go(e, 'idle', null);
       case 'warn':
-        if (e.stateT >= P.warn.value) { e.highlight = null; e.from = [e.x, e.y]; e.lastX = e.x; e.airborne = true; go(e, 'leap', null); e.counterT = 30; /* counter window: 0x81144E8 */ }
+        if (e.stateT >= P.warn.value) { e.highlight = null; e.from = [e.x, e.y]; e.lastX = e.x; e.airborne = true; go(e, 'leap', null); snd6(api, 0xE1); /* 0x8114546 */ e.counterT = 30; /* counter window: 0x81144E8 */ }
         return;
       case 'leap': return leap(pv(P.leapTicks, v), 'stay');
       case 'stay':
@@ -214,7 +215,7 @@ const BEHAVIOUR = {
         return;
       }
       case 'curl':
-        if (e.stateT >= P.curl.value) { e.next = e.x - 1; go(e, 'roll', 'roll'); e.counterT = 16; /* counter window: 0x81151CC, as it starts rolling */ }
+        if (e.stateT >= P.curl.value) { e.next = e.x - 1; go(e, 'roll', 'roll'); snd6(api, 0x187); /* 0x8115264 */ e.counterT = 16; /* counter window: 0x81151CC, as it starts rolling */ }
         return;
       case 'roll': {
         e.fx = Math.max(e.next, e.fx - pv(P.rollSpeed, v) / 40); e.drawX = e.fx;
@@ -264,7 +265,7 @@ const BEHAVIOUR = {
         e.highlight = [e.cells];
         return go(e, 'lift', 'lift');
       case 'lift':
-        if (e.stateT >= P.lift.value) { go(e, 'throw', 'throw'); e.counterT = 60; /* counter window: 0x811581C */ }
+        if (e.stateT >= P.lift.value) { go(e, 'throw', 'throw'); snd6(api, 0x188); /* 0x8115868 */ e.counterT = 60; /* counter window: 0x811581C */ }
         return;
       case 'throw': {
         if (e.stateT === P.release.value) e.fist = { x: e.tgt[0], y: e.tgt[1], start: s.tick, land: s.tick + P.slam.value };
@@ -436,7 +437,7 @@ const BEHAVIOUR = {
     const P = AI.Nightmare, s = api.s, v = e.variant;
     switch (e.state) {
       case 'idle':
-        if (!e.shown) { e.airborne = true; if (e.anim !== 'hidden') setAnim(e, 'hidden'); if (s.tick >= P.hiddenTicks.value) { e.shown = true; e.airborne = false; go(e, 'rise', 'appear'); } return; }
+        if (!e.shown) { e.airborne = true; if (e.anim !== 'hidden') setAnim(e, 'hidden'); if (s.tick >= P.hiddenTicks.value) { e.shown = true; e.airborne = false; go(e, 'rise', 'appear'); snd6(api, 0x143); /* 0x8115EB2 */ } return; }
         if (--e.think > 0) return;
         e.moves = isDazed(e) ? 0 : (e.moves || 0) + 1; // 0x8115EF4: Blind / Confused → the count resets, it only moves
         if (isDazed(e) || e.moves <= pv(P.moves, v) || !api.turnFree(e)) {
@@ -466,7 +467,7 @@ const BEHAVIOUR = {
       case 'mark': // 16 frames with the scythe up, then the column flashes
         if (e.stateT === P.raise.value) e.highlight = [e.cells];
         if (e.stateT >= P.raise.value + P.mark.value) {
-          e.highlight = null; setAnim(e, 'slash'); e.counterT = 16; /* counter window: 0x8115CF8 */  api.hitPlayerCells(e.cells, pv(P.damage, v), { sword: true }); // type 7 (0x8115D9C)
+          e.highlight = null; setAnim(e, 'slash'); snd6(api, 0x10A); /* 0x8115D2A */ e.counterT = 16; /* counter window: 0x8115CF8 */  api.hitPlayerCells(e.cells, pv(P.damage, v), { sword: true }); // type 7 (0x8115D9C)
           s.effects.push({ kind: 'slash', area: 'wide', x: e.x, y: e.y, flip: !!e.faceBack, t: 0 });
           go(e, 'after', null);
         }
@@ -490,7 +491,7 @@ const BEHAVIOUR = {
         api.takeTurn(e); e.guard = false; return go(e, 'open', 'open');
       case 'open': // sub_8110A8E: Unk_36 frames open, then the pulse
         if (e.stateT >= pv(P.preTicks, v)) {
-          setAnim(e, 'pulse'); e.counterT = 16; /* counter window: 0x8110A8E */ 
+          setAnim(e, 'pulse'); snd6(api, 0xF3); /* t3 0x80D6B04 */ e.counterT = 16; /* counter window: 0x8110A8E */ 
           const cells = [[e.x - 1, e.y], [e.x - 2, e.y - 1], [e.x - 2, e.y], [e.x - 2, e.y + 1]].filter(([x, y]) => x >= 0 && y >= 0 && y <= 2); // region 0x15 at the panel ahead
           const st = P.pulseStatus.value[v], opts = st.paralyze ? { paralyze: st.paralyze } : {};
           s.hazards.push({ kind: 'bx', owner: e.id, start: s.tick, cells, damage: pv(P.damage, v), opts, until: s.tick + pv(P.openTicks, v), lit: cells, draw: { key: 'pulsefx', seq: 'ring', dx: -40, flip: true }, x: e.x - 1, y: e.y }); // t3 0x8C, Param3 = Unk_0e
@@ -524,10 +525,10 @@ const BEHAVIOUR = {
         e.moves = 0; api.takeTurn(e); e.target = [e.x - 3, e.y];
         if (isDazed(e)) { const t = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(s, x, y) && !api.at(x, y) && !(p.x === x && p.y === y)) t.push([x, y]); e.target = pickOne(api, t) || e.target; } // 0x81116D2 → sub_8111726: a random free panel of MegaMan's e.highlight = [[e.target]]; return go(e, 'aim', 'aim'); // sub_811170C: 3 panels ahead in its row
       case 'aim':
-        if (e.stateT >= P.mark.value) { e.highlight = null; setAnim(e, 'throw'); e.counterT = 24; /* counter window: 0x811123C */  go(e, 'throw', null); }
+        if (e.stateT >= P.mark.value) { e.highlight = null; setAnim(e, 'throw'); snd6(api, 0xB2); /* 0x81112A2 */ e.counterT = 24; /* counter window: 0x811123C */  go(e, 'throw', null); }
         return;
       case 'throw':
-        if (e.stateT === P.throwTicks.value) s.hazards.push({ kind: 'estrike', x: e.target[0], y: e.target[1], hit: s.tick + 1, damage: pv(P.damage, v), elem: 'none', look: 'hat', owner: e.id });
+        if (e.stateT === P.throwTicks.value) { s.hazards.push({ kind: 'estrike', x: e.target[0], y: e.target[1], hit: s.tick + 1, damage: pv(P.damage, v), elem: 'none', look: 'hat', owner: e.id }); snd6(api, 0x1BD); } // the hat 0x80D9C66
         if (e.stateT >= P.throwTicks.value + P.after.value) { api.endTurn(e); e.think = 30; go(e, 'idle', 'idle'); }
         return;
     }
@@ -546,11 +547,11 @@ const BEHAVIOUR = {
         const n = pv(P.count, v), t = e.stateT - P.windup.value;
         if (t === -18 || (e.stateT === 0 && P.windup.value < 18)) e.counterT = 20; /* counter window: 0x8111B88, 18 frames before the shot */
         if (t === 0) { // sub_8111BDE: all the bombs at once — MegaMan's panel, a random panel of his back column, one of his middle column (each skipped when he stands in that column)
-          setAnim(e, 'shoot');
+          setAnim(e, 'shoot'); snd6(api, 0x180); // 0x8111BA8
           const pick = x => { const ys = [0, 1, 2].filter(y => y !== p.y || x !== p.x); return [x, ys[Math.floor(api.rng() * ys.length)]]; };
           let targets = [[p.x, p.y], p.x !== 0 ? pick(0) : null, p.x !== 1 ? pick(1) : null].filter(Boolean).slice(0, n);
           if (isDazed(e)) { const own = []; for (let x = 3; x <= 5; x++) for (let y = 0; y < 3; y++) own.push([x, y]); targets = targets.map(() => pickOne(api, own)); } // 0x8111BFE → sub_8111D28: region 0x23 round game (6, 2), its own area
-          for (const [x, y] of targets) s.hazards.push({ kind: 'lob', x0: e.x, y0: e.y, tx: x, y, start: s.tick, land: s.tick + P.flight.value, lit: true, damage: pv(P.damage, v), owner: e.id });
+          for (const [x, y] of targets) s.hazards.push({ kind: 'lob', x0: e.x, y0: e.y, tx: x, y, start: s.tick, land: s.tick + P.flight.value, lit: true, damage: pv(P.damage, v), owner: e.id, boom: 0x70 }); // 0x80C576C
         }
         if (t >= pv(P.after, v) + (e.confused > 0 ? 0x3C : 0)) { e.think = 30; go(e, 'idle', 'idle'); } // 0x8111E14: Confused → 0x3C longer
         return;
@@ -582,6 +583,7 @@ const BEHAVIOUR = {
         }
         return;
       case 'after':
+        if (e.stateT === 0x19) snd6(api, 0x1A6), snd6(api, 0x1A7); // 0x81121CE
         if (e.stateT === 0x19) s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -P.waveSpeed.value / 40, damage: pv(P.damage, v), sprite: 'thornfx', seq: 'thorn', owner: e.id }); // sub_811219C: the thorn (t3 0x66) 0x19 frames in
         if (e.stateT >= pv(P.after, v) + 20) { api.endTurn(e); e.think = 60; go(e, 'idle', 'idle'); }
         return;
@@ -603,7 +605,7 @@ const BEHAVIOUR = {
         api.takeTurn(e); return go(e, 'open', 'open');
       case 'open': {
         const T = pv(P.open, v), t = e.stateT - T;
-        if (t === 0) setAnim(e, 'release');
+        if (t === 0) { setAnim(e, 'release'); snd6(api, 0x1A8); } // 0x811293C
         if (t >= 0 && t % P.beeGap.value === 0 && t / P.beeGap.value < P.bees.value)
           s.hazards.push({ kind: 'bee', fx: e.x - 1, fy: e.y, x: e.x - 1, y: e.y, step: P.beeStep.value, next: s.tick + P.beeStep.value, until: s.tick + 6000, damage: pv(P.damage, v), owner: e.id });
         if (t >= P.beeGap.value * P.bees.value + P.after.value) { setAnim(e, 'close'); api.endTurn(e); e.think = 60; go(e, 'idle', null); }
@@ -629,8 +631,8 @@ const BEHAVIOUR = {
         return go(e, 'boil', 'boil');
       }
       case 'boil':
-        if (e.stateT === pv(P.boil, v)) setAnim(e, 'hiss');
-        if (e.stateT === pv(P.boil, v) + P.hold.value) { setAnim(e, 'burst'); e.highlight = [[]]; }
+        if (e.stateT === pv(P.boil, v)) { setAnim(e, 'hiss'); snd6(api, 0x184); } // 0x810E60C
+        if (e.stateT === pv(P.boil, v) + P.hold.value) { setAnim(e, 'burst'); e.highlight = [[]]; snd6(api, 0x185); } // 0x810E6B4
         if (e.stateT === pv(P.boil, v) + P.hold.value + P.burst.value - 8) {
           const cells = []; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) if (dx || dy) cells.push([e.x + dx, e.y + dy]); // region list 0x10 (0x405FF10)
           api.hitPlayerCells(cells, pv(P.damage, v));
@@ -657,8 +659,8 @@ const BEHAVIOUR = {
     if (e.state !== 'spit' && e.grow) { e.grow = false; e.size++; e.think = P.moveWait.value[e.size]; return go(e, 'grow', e.size === 1 ? 'grow1' : 'grow2'); } // decision 0x810F0D8 checks it first
     if (e.state === 'spit') { // 0xA (0x810EDB8 / 0x810EE04): one bubble every 15 frames, each lobbed onto MegaMan's panel (t3 0x6, lands after 49 frames)
       if (e.stateT % 15 === 0 && e.left > 0) {
-        e.left--;
-        s.hazards.push({ kind: 'lob', x0: e.x - 1, y0: e.y, tx: p.x, y: p.y, start: s.tick, land: s.tick + 49, lit: true, damage: pv(P.damage, v), sprite: 'puffybubble', seq: 'fly', pal: v * 4, owner: e.id });
+        e.left--; snd6(api, 0x186); // 0x810EE30
+        s.hazards.push({ kind: 'lob', x0: e.x - 1, y0: e.y, tx: p.x, y: p.y, start: s.tick, land: s.tick + 49, lit: true, damage: pv(P.damage, v), sprite: 'puffybubble', seq: 'fly', pal: v * 4, owner: e.id, boom: 0x1D0 }); // pop 0x80C5982
       }
       if (e.left <= 0 && e.stateT >= 20) go(e, 'idle', sz('idle'));
       return;
@@ -683,7 +685,7 @@ const BEHAVIOUR = {
         e.left = e.confused > 0 ? 1 : P.count.value; e.nRel = e.left; go(e, 'release', 'open'); e.counterT = 16; /* counter window: 0x810F310 */ return; // 0x810F44C: Confused (0x8000) → one bubble
       case 'release':
         if ((e.stateT - 16) % P.gap.value === 0 && e.stateT >= 16 && e.left > 0) {
-          e.left--; setAnim(e, 'shoot');
+          e.left--; setAnim(e, 'shoot'); snd6(api, 0x124); // bubble 0x80CB93A
           s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -pv(P.speed, v) / 40, turn: pv(P.speed, v), bubble: true, damage: pv(P.damage, v), sprite: 'starbubble', seq: 'bubble', owner: e.id });
         }
         if (e.left === 0 && e.stateT >= 16 + P.gap.value * (e.nRel ?? P.count.value)) { e.think = P.after.value + (e.blind > 0 ? 0x3C : 0); go(e, 'idle', 'idle'); } // Blind (0x2000): 0x3C longer
@@ -704,7 +706,7 @@ const BEHAVIOUR = {
           e.think = pv(P.after, v) + (e.confused > 0 ? 0x3C : 0); return;
         }
         e.turns = 0; api.takeTurn(e); e.home = [e.x, e.y]; e.passes = pv(P.passes, v);
-        return go(e, 'rise', 'rise');
+        snd6(api, 0x1C9); return go(e, 'rise', 'rise'); // 0x810F66C
       }
       case 'rise':
         if (e.stateT >= P.rise.value) { e.hidden = true; e.airborne = true; go(e, 'under', null); }
@@ -714,13 +716,13 @@ const BEHAVIOUR = {
           if (p.hp <= 0) return finish();
           e.col = Math.min(5, p.x + 1); if (isDazed(e)) e.col = pickOne(api, [0, 1, 2, 3, 4, 5].filter(x => api.side(x, 0) === 'e')) ?? e.col; e.fx = e.col; e.fy = -1; // 0x810F660 → sub_810FA2C: Blind / Confused → random column
           e.dir = 1; e.turns = pv(P.passes, v); e.hitDone = false;
-          e.hidden = false; e.drawX = e.col; e.drawY = e.fy; go(e, 'fly', 'rise'); e.counterT = 16; /* counter window: 0x810F6C4 */
+          e.hidden = false; e.drawX = e.col; e.drawY = e.fy; go(e, 'fly', 'rise'); snd6(api, 0xF7); /* 0x810F742 */ e.counterT = 16; /* counter window: 0x810F6C4 */
         }
         return;
       case 'fly': { // state 8: straight down / up the column at 4 px a frame
         e.fy += e.dir * P.speed.value / 24; e.drawY = e.fy;
         if (Math.round(e.fy) === (e.dir > 0 ? 2 : -1)) { // reached the bottom row / the top edge
-          if (e.turns > 0 && e.col !== 0) { e.turnFrom = e.col; return go(e, 'uturn', 'rise'); }
+          if (e.turns > 0 && e.col !== 0) { e.turnFrom = e.col; snd6(api, 0xF7); /* 0x810F860 */ return go(e, 'uturn', 'rise'); }
           e.tail = (e.dir > 0 ? 0x40 : 0x10) / P.speed.value; return go(e, 'out', 'rise'); // sub_810FCA2
         }
         hitCell();
@@ -761,10 +763,10 @@ const BEHAVIOUR = {
         e.highlight = e.clock <= 60 && (e.clock & 4) ? [[[e.x, e.y]]] : null;
         if (e.clock > 0 && !hit) return;
         e.highlight = null;
-        if (e.clock <= 0) { e.hp = e.maxHp; e.lastHp = e.hp; s.effects.push({ kind: 'heal', x: e.x, y: e.y, t: 0 }); }
+        if (e.clock <= 0) { e.hp = e.maxHp; e.lastHp = e.hp; s.effects.push({ kind: 'heal', x: e.x, y: e.y, t: 0 }); snd6(api, 0x8A); }
         e.clock = P.cycle.value; return go(e, 'raise', 'raise');
       case 'raise':
-        if (e.stateT >= P.windup.value) { setAnim(e, 'lit'); e.counterT = 30; /* counter window: 0x81103A0 */  e.beam = []; for (let x = e.x - 1; x >= 0; x--) e.beam.push([x, e.y]); go(e, 'thunder', null); }
+        if (e.stateT >= P.windup.value) { setAnim(e, 'lit'); snd6(api, 0x12E); /* 0x81103D2 */ e.counterT = 30; /* counter window: 0x81103A0 */  e.beam = []; for (let x = e.x - 1; x >= 0; x--) e.beam.push([x, e.y]); go(e, 'thunder', null); }
         return;
       case 'thunder':
         api.hitPlayerCells(e.beam, pv(P.damage, v));
@@ -784,7 +786,7 @@ const BEHAVIOUR = {
           const row = [3, 4, 5].filter(x => x !== e.x && !api.at(x, e.y));
           e.from = e.x; e.dest = row.length ? row[Math.floor(api.rng() * row.length)] : e.x;
         }
-        return go(e, 'roll', 'roll');
+        snd6(api, 0xC8); return go(e, 'roll', 'roll'); // 0x810C6C6
       case 'roll': {
         const T = pv(P.rollTicks, v), k = Math.min(1, e.stateT / T);
         e.drawX = e.from + (e.dest - e.from) * k;
@@ -796,7 +798,7 @@ const BEHAVIOUR = {
         api.takeTurn(e); return go(e, 'aim', 'aim');
       case 'aim':
         if (e.stateT === 20) {
-          setAnim(e, 'fire');
+          setAnim(e, 'fire'); snd6(api, 0xAE); // shell 0x80CB75C
           s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -1 / P.shellStep.value, damage: pv(P.damage, v), sprite: 'catack', seq: 'shell', owner: e.id, edge: { shift: 1 } }); // t3 0x3C, Param3 1 (0x810C4B4)
         }
         if (e.stateT === 40) setAnim(e, 'recover');
@@ -812,7 +814,7 @@ const BEHAVIOUR = {
     if (s.tick % P.gustEvery.value !== 0) return;
     e.gustRow = e.gustRow <= 1 ? 3 : e.gustRow - 1;
     const y = e.gustRow - 1, dir = e.variant % 2 ? 1 : -1; // VacuumFan pulls toward the front column
-    s.effects.push({ kind: 'gust', y, dir, t: 0 });
+    s.effects.push({ kind: 'gust', y, dir, t: 0 }); snd6(api, 0xAD); // 0x80E526C
     if (p.y === y && p.state !== 'vanish' && !s.navi?.superArmor) { const nx = p.x + dir; if (nx >= 0 && nx <= 2) p.x = nx; } // SuperArmor: "Won't be pushed!"
   },
 
@@ -833,8 +835,9 @@ const BEHAVIOUR = {
       case 'play': {
         const T = pv(P.song, v), fx = v === 5 ? 0 : v;
         if (fx === 0) for (const o of allies()) o.invuln = Math.max(o.invuln || 0, 2);
-        if (fx === 4 && e.stateT === T - 25) for (const o of allies()) { o.hp = o.maxHp; s.effects.push({ kind: 'heal', x: o.x, y: o.y, t: 0 }); }
+        if (fx === 4 && e.stateT === T - 25) { snd6(api, 0x8A); for (const o of allies()) { o.hp = o.maxHp; s.effects.push({ kind: 'heal', x: o.x, y: o.y, t: 0 }); } } // 0x810D546
         if (e.stateT % 16 === 0) s.effects.push({ kind: 'note', x: e.x, y: e.y, t: 0 });
+        if (e.stateT % 0x40 === 1) snd6(api, [0xA8, 0xA9, 0xAA, 0xAB, 0xAC, 0xA8][v]); // 0x810D378: every 0x40 frames, byte_810D3DE by version
         if (e.stateT >= T) { setAnim(e, 'idle'); e.think = P.afterSong.value; go(e, 'idle', null); }
         return;
       }
@@ -863,6 +866,7 @@ const BEHAVIOUR = {
         if (e.stateT >= P.windup.value) { e.highlight = null; e.flame = [[e.x - 1, e.y]]; go(e, 'breathe', 'breathe'); }
         return;
       case 'breathe': // t3 0x4 (sub_80C5578), Param2 = count − 1: one more panel every 4 frames
+        if (e.stateT % 0x10 === 0) snd6(api, 0x12B); // 0x810D8CC: every 0x10 frames
         if (e.stateT % 4 === 0 && e.flame.length < P.flameLength.value && e.x - 1 - e.flame.length >= 0) e.flame.push([e.x - 1 - e.flame.length, e.y]);
         api.hitPlayerCells(e.flame, pv(P.damage, v));
         if (e.stateT >= pv(P.flameTicks, v)) { e.flame = null; setAnim(e, 'close'); e.think = pv(P.after, v); go(e, 'idle', null); }
@@ -887,7 +891,7 @@ const BEHAVIOUR = {
         e.highlight = [[e.target]]; return go(e, 'aim', 'aim');
       case 'aim':
         if (e.stateT >= pv(P.mark, v) + (e.dazedMark || 0)) {
-          e.highlight = null; setAnim(e, 'strike'); e.counterT = 16; /* counter window: 0x810DE3C */ 
+          e.highlight = null; setAnim(e, 'strike'); snd6(api, 0xF7); /* 0x810DEAA */ e.counterT = 16; /* counter window: 0x810DE3C */ 
           s.hazards.push({ kind: 'estrike', x: e.target[0], y: e.target[1], hit: s.tick + 1, damage: pv(P.damage, v), elem: 'fire', owner: e.id });
           go(e, 'after', null);
         }
@@ -906,7 +910,7 @@ const BEHAVIOUR = {
       case 'idle': {
         if (--e.think > 0) return;
         if (e.y !== p.y && !api.at(e.x, p.y)) { e.dest = p.y; return go(e, 'swim', 'aim'); }
-        e.mark = { fx: e.x - 1 }; return go(e, 'sonar', 'aim');
+        e.mark = { fx: e.x - 1 }; snd6(api, 0x183); return go(e, 'sonar', 'aim'); // sonar 0x810A432
       }
       case 'swim':
         e.drawY = e.y + (e.dest - e.y) * Math.min(1, e.stateT / P.moveTicks.value);
@@ -920,7 +924,7 @@ const BEHAVIOUR = {
       case 'hold':
         if (e.stateT === pv(P.hold, v)) setAnim(e, 'charge');
         if (e.stateT === pv(P.hold, v) + 20) {
-          setAnim(e, 'fire'); e.counterT = 30; /* counter window: 0x810A49C */ 
+          setAnim(e, 'fire'); snd6(api, 0xAF); /* 0x810A4F6 */ e.counterT = 30; /* counter window: 0x810A49C */ 
           s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -P.torpedoSpeed.value / 40, damage: pv(P.damage, v), sprite: 'piranha', seq: 'torpedo', owner: e.id });
         }
         if (e.stateT >= pv(P.hold, v) * 2 + 20) { e.think = 20; go(e, 'idle', 'idle'); }
@@ -943,7 +947,7 @@ const BEHAVIOUR = {
         e.moves = 0; e.highlight = [[[e.x - 1, e.y]]]; return go(e, 'warn', 'drop');
       case 'warn':
         if (e.stateT >= P.warn.value) {
-          e.highlight = null; e.hidden = true;
+          e.highlight = null; e.hidden = true; snd6(api, 0x120); // 0x810A980
           s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -pv(P.headSpeed, v) / 40, damage: pv(P.damage, v), sprite: 'heady', seq: 'head', owner: e.id, until: s.tick + P.headLife.value, keep: true });
           e.counterT = 20; /* counter window: 0x810A94C, as the head launches */ go(e, 'flying', null);
         }
@@ -1007,7 +1011,7 @@ const BEHAVIOUR = {
         return;
       case 'windup':
         if (e.stateT >= pv(P.windup, v)) {
-          e.highlight = null; setAnim(e, 'slash'); e.counterT = 30; /* counter window: 0x810AF50 */ 
+          e.highlight = null; setAnim(e, 'slash'); snd6(api, 0xB0); /* 0x810AFC6 */ e.counterT = 30; /* counter window: 0x810AF50 */ 
           api.hitPlayerCells(shapeCells(e.type, e.x, e.y), pv(P.damage, v), { sword: true }); // collision type 7 (0x810B2C0)
           s.effects.push({ kind: 'slash', area: e.type, x: e.x, y: e.y, t: 0 });
           go(e, 'after', null);
@@ -1032,14 +1036,14 @@ const BEHAVIOUR = {
       case 'idle':
         if (--e.think > 0) return;
         { const seq = P.directions.value[e.y]; e.dirIdx = ((e.dirIdx ?? -1) + 1) % seq.length; e.cells = line(seq[e.dirIdx]); }
-        return go(e, 'scan', 'open');
+        snd6(api, 0x10E); return go(e, 'scan', 'open'); // the scan line 0x80D91BE
       case 'scan':
         e.scan = e.cells;
         if (e.cells.some(([x, y]) => x === p.x && y === p.y)) { e.scan = null; go(e, 'aim', 'scan'); e.counterT = 16; /* counter window: 0x810B8EC */ return; }
         if (e.stateT >= P.scan.value) { e.scan = null; e.think = P.interval.value; go(e, 'idle', 'idle'); }
         return;
       case 'aim':
-        if (e.stateT >= pv(P.delay, v)) { setAnim(e, 'beam'); go(e, 'beam', null); }
+        if (e.stateT >= pv(P.delay, v)) { setAnim(e, 'beam'); go(e, 'beam', null); snd6(api, 0x19A); } // 0x810B97E
         return;
       case 'beam':
         e.beam = e.cells; api.hitPlayerCells(e.cells, pv(P.damage, v));
@@ -1067,7 +1071,7 @@ const BEHAVIOUR = {
         if (k >= 1) {
           const o = api.at(...e.dest); if (!o || o === e) [e.x, e.y] = e.dest;
           e.drawX = e.x; e.drawY = e.y; e.z = 0; e.airborne = false;
-          s.effects.push({ kind: 'shake', t: 0 });
+          s.effects.push({ kind: 'shake', t: 0 }); snd6(api, 0xC0); snd6(api, 0xA6); // 0x810C0F2, shockwave 0x80C6C00
           api.spawnWave(e, e.x - 1, e.y, pv(P.waveStep, v), pv(P.damage, v));
           go(e, 'slam', 'slam');
         }
@@ -1110,7 +1114,7 @@ const BEHAVIOUR = {
       }
       case 'attack': // 0xB: pickaxe swing, shockwave from the panel ahead
         if (e.stateT === 14) e.counterT = 30; /* counter window: 0x8109DEC: timer 0x40, at 0x32 */
-        if (e.stateT === P.waveSpawnTick.value) api.spawnWave(e, e.x - 1, e.y, pv(P.waveStepTicks, v), pv(P.damage, v));
+        if (e.stateT === P.waveSpawnTick.value) { api.spawnWave(e, e.x - 1, e.y, pv(P.waveStepTicks, v), pv(P.damage, v)); snd6(api, 0xA6); } // shockwave t3 0x16 0x80C6C00
         if (e.stateT === P.attackTicks.value) setAnim(e, 'idle');
         if (e.stateT >= P.attackTicks.value + P.afterAttack.value) done();
         return;
@@ -1151,6 +1155,7 @@ const BEHAVIOUR = {
         if (e.stateT >= pv(P.readyTicks, v)) go(e, 'punch', 'uppercut');
         return;
       case 'punch':
+        if (e.stateT === 3) snd6(api, 0xED); // 0x810CB52: the 3rd frame of the punch
         if (e.stateT === P.punchHitTick.value) api.hitPlayerAt(e.x - 1, e.y, pv(P.damage, v), e.element);
         if (e.stateT >= P.punchTicks.value) {
           if (v >= 2 && front()) { e.dest = front(); e.hidden = true; return go(e, 'reposition', null); }
@@ -1161,6 +1166,7 @@ const BEHAVIOUR = {
         if (e.stateT >= 3) { const o = api.at(...e.dest); if (!o || o === e) [e.x, e.y] = e.dest; e.hidden = false; go(e, 'punch2', 'punch'); }
         return;
       case 'punch2':
+        if (e.stateT === 5) snd6(api, 0xEE); // 0x810CC38: the 5th frame of the second punch
         if (e.stateT === P.secondHitTick.value) api.hitPlayerAt(e.x - 1, e.y, pv(P.damage, v), e.element);
         if (e.stateT >= P.punchTicks.value) go(e, 'hold', 'idle');
         return;
@@ -1187,7 +1193,7 @@ const BEHAVIOUR = {
       case 'idle':
         if (--e.think > 0) return;
         if (!sweep && e.y !== p.y) return;
-        go(e, 'aim', 'aim');
+        go(e, 'aim', 'aim'); snd6(api, 0x10E); // crosshair 0x80E3BE0
         e.target = sweep ? { x: 2, y: e.y, fx: 2, locked: false, owner: e.id, t: 0 } : { x: e.x, y: e.y, fx: e.x, locked: false, owner: e.id, t: 0 };
         return;
       case 'aim': { // crosshair slides along the row; locks when it reaches MegaMan
@@ -1199,14 +1205,14 @@ const BEHAVIOUR = {
           if (T.x === p.x && T.y === p.y) T.lockAt = e.stateT;
         }
         if (sweep && !T.lockAt) T.lockAt = e.stateT;
-        if (T.lockAt !== undefined && e.stateT >= T.lockAt + pv(P.lockTicks, v)) { T.locked = true; e.shots = pv(P.shots, v); e.dir = -1; go(e, 'fire', 'fire'); }
+        if (T.lockAt !== undefined && e.stateT >= T.lockAt + pv(P.lockTicks, v)) { T.locked = true; snd6(api, 0xBD); /* lock 0x80E3CD6 */ e.shots = pv(P.shots, v); e.dir = -1; go(e, 'fire', 'fire'); }
         return;
       }
       case 'fire': {
         const T = e.target;
         if (e.stateT % P.shotGap.value === 1) {
           e.counterT = 30; /* counter window: 0x8112CF4 / 0x8112E34 / 0x8112FBA, each shot */ api.hitPlayerAt(T.x, T.y, pv(P.damage, v), e.element);
-          s.effects.push({ kind: 'shot', x: T.x, y: T.y, t: 0 });
+          s.effects.push({ kind: 'shot', x: T.x, y: T.y, t: 0 }); snd6(api, 0xB9); // burst 0x80DFF52
           s.events.push({ type: 'shot', by: e.id });
           if (--e.shots <= 0) { e.target = null; return go(e, 'recover', 'recover'); }
           if (sweep) { if (T.x + e.dir < 0 || T.x + e.dir > 2) e.dir = -e.dir; T.x += e.dir; }

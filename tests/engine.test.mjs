@@ -1818,3 +1818,11 @@ test('BN4 virus chips: Gaia\'s TimeBomb goes on a free panel of MegaMan\'s colum
   for (let i = 0; i < 300 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
   assert.equal(hp0 - s.player.hp, 150);
 });
+
+test('BN6 enemies play their own sounds from their code (Mettaur: 0xA6 with its shockwave)', () => {
+  const s = start({ seed: 5 });
+  s.player.y = 0;
+  let snd = null;
+  for (let i = 0; i < 600 && !snd; i++) { step(s, {}); snd = s.events.find(e => e.type === 'sound'); }
+  assert.deepEqual(snd && [snd.id, snd.game], [0xA6, 'bn6']);
+});

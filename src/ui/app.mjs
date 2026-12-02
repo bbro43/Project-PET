@@ -8,7 +8,7 @@ import { buildBank, pickSources, SOURCE_ORDER } from '../rom/bank.mjs';
 import { render, preview } from './render.mjs';
 import { FORMS, formTitle } from '../../data/rules.mjs';
 import { createAudio } from './audio.mjs';
-import { CHIP_SOUND, ENEMY_SOUND, UI_SOUND } from '../../data/sounds.mjs';
+import { CHIP_SOUND, CHIP_SOUND5, UI_SOUND } from '../../data/sounds.mjs';
 import { createFolderUI, loadFolders, equippedFolder, equippedRegular, equippedTag } from './folder.mjs';
 import { createNaviCustUI, loadNaviCust, naviStats } from './navicust.mjs';
 import { createStatusUI } from './status.mjs';
@@ -102,6 +102,7 @@ function battleSounds(s, prev) {
     else if (e.type === 'playerHit') audio.play(SFX.playerHit); // MegaMan himself → 0x6B
     else if (e.type === 'delete') audio.play(SFX.delete);
     else if (e.type === 'chip' && CHIP_SOUND[e.name] != null) audio.play(CHIP_SOUND[e.name]); // the chip coming out
+    else if (e.type === 'chip' && CHIP_SOUND5[e.name] != null) audio.play(CHIP_SOUND5[e.name], 'bn5'); // a BN5 chip, from the BN5 ROM
     else if (e.type === 'heal') audio.play(UI_SOUND.heal);
     else if (e.type === 'sound') audio.play(e.id, e.game); // a BN4 / BN5 / BN6 enemy's own sound at the frame its code plays it
     else if (e.type === 'win') audio.playMusic(SONG.win);
@@ -112,12 +113,7 @@ function battleSounds(s, prev) {
   if (prev.charge < delay && p.charge >= delay) audio.play(SFX.charging); // t4 0x9 (sub_80E0F5E): charging → 0x71
   if (prev.charge < full && p.charge >= full) audio.play(SFX.charged);    // charged → 0x72
   prev.charge = p.charge;
-  prev.ctr ??= new Map();
-  for (const e of s.enemies) { // an enemy's attack: when its counter window opens (the attack code that opens it plays the sound)
-    const was = prev.ctr.get(e.id) || 0, now = e.counterT || 0;
-    if (now > was && was <= 0) { const t = ENEMY_SOUND[e.family]; const id = t && (t[e.state] ?? t['*']); if (id != null) audio.play(id); }
-    prev.ctr.set(e.id, now);
-  }
+  // BN6 enemy sounds now come from the enemies' own code as 'sound' events (src/battle/viruses.mjs, navis.mjs)
 }
 const soundPrev = { charge: 0, ctr: null };
 const registryReady = fetch('./data/registry.json').then(r => r.json()).then(r => (registry = r));

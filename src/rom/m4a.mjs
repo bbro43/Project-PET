@@ -4,6 +4,7 @@
 //   song header  : u8 tracks, u8 blocks, u8 priority, u8 reverb, u32 voice group, u32 track[tracks]
 //   voice (12 B) : u8 type, u8 base key, u8 —, u8 pan / sweep, u32 sample / duty / wave / period / sub-group,
 //                  u32 key map (key-split) or u8 attack, decay, sustain, release
+//   reverb       : header byte 3; bit 7 set → the song's own reverb level (bits 0–6, of 128)
 //   sample       : u16 0, u16 loop flag (0x4000), u32 frequency × 1024 (at key 60), u32 loop start, u32 length, s8 data
 const u8 = (b, o) => b[o];
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
@@ -63,7 +64,8 @@ export function wave(rom, ptr) {
 export class Track {
   constructor(rom, pc) {
     Object.assign(this, { rom, pc: off(pc), stack: [], wait: 0, done: false, last: 0, key: 60, vel: 127, gate: 0,
-      voice: 0, vol: 100, pan: 64, bend: 64, bendRange: 2, keyShift: 0, tune: 64, mod: 0, lfoSpeed: 22, repeat: new Map() });
+      voice: 0, vol: 100, pan: 64, bend: 64, bendRange: 2, keyShift: 0, tune: 64, mod: 0, lfoSpeed: 22, repeat: new Map(),
+      modT: 0, lfoDelay: 0, lfoDelayC: 0, lfoSpeedC: 0, modM: 0 });
   }
   byte() { return this.rom[this.pc++]; }
   peekArg() { return this.rom[this.pc] < 0x80; }
@@ -92,20 +94,33 @@ export class Track {
         case 0xC0: this.bend = this.byte(); on.control?.(this); break;
         case 0xC1: this.bendRange = this.byte(); on.control?.(this); break;
         case 0xC2: this.lfoSpeed = this.byte(); break;
-        case 0xC3: this.byte(); break;
-        case 0xC4: this.mod = this.byte(); on.control?.(this); break;
-        case 0xC5: this.byte(); break;
+        case 0xC3: this.lfoDelay = this.byte(); break; // LFODL
+        case 0xC4: this.mod = this.byte(); if (!this.mod) this.clearMod(); on.control?.(this); break; // MOD depth
+        case 0xC5: this.modT = this.byte(); this.clearMod(); on.control?.(this); break; // MODT: 0 pitch, 1 volume, 2 pan
         case 0xC8: this.tune = this.byte(); on.control?.(this); break;
         case 0xCD: this.pc += 2; break;
         case 0xCE: { const k = this.peekArg() ? this.byte() : null; on.off?.(this, k == null ? null : k); break; }
         default:
           if (cmd >= 0xCF) { // note (0xCF = tie: held until EOT)
             if (this.peekArg()) { this.key = this.byte(); if (this.peekArg()) { this.vel = this.byte(); if (cmd !== 0xCF && this.peekArg()) this.gate = this.byte(); else this.gate = 0; } else this.gate = 0; } else this.gate = 0;
+            if (this.lfoDelay) { this.lfoDelayC = this.lfoDelay; this.clearMod(); } // ply_note: the LFO waits again from each note
             on.note?.(this, this.key, this.vel, cmd === 0xCF ? null : LEN[cmd - 0xCF] + this.gate);
           } else if (cmd < 0x80) { this.done = true; return; } // no running status to fall back on
           else { /* unused command: no argument */ }
       }
     }
     if (this.wait > 0) this.wait--;
+  }
+  clearMod() { this.lfoSpeedC = 0; this.modM = 0; }
+  // The m4a LFO (MPlayMain, once a tick after the commands): a triangle from the speed counter, scaled by MOD (>> 6).
+  // Returns true when modM changed, so the pitch / volume / pan must be set again.
+  lfo() {
+    if (this.done || !this.mod || !this.lfoSpeed) return false;
+    if (this.lfoDelayC) { this.lfoDelayC--; return false; }
+    this.lfoSpeedC = (this.lfoSpeedC + this.lfoSpeed) & 0xFF;
+    const c = this.lfoSpeedC, r = c < 64 ? c : c < 192 ? 128 - c : c - 256; // (s8) counter, folded at ±64
+    const m = (this.mod * r) >> 6;
+    if (m === this.modM) return false;
+    this.modM = m; return true;
   }
 }
