@@ -1826,3 +1826,4 @@ test('BN6 enemies play their own sounds from their code (Mettaur: 0xA6 with its 
   for (let i = 0; i < 600 && !snd; i++) { step(s, {}); snd = s.events.find(e => e.type === 'sound'); }
   assert.deepEqual(snd && [snd.id, snd.game], [0xA6, 'bn6']);
 });
+

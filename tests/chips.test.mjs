@@ -785,3 +785,11 @@ test('SpoutMan: standing beyond column 3 he throws a water bomb two panels ahead
   while (s.timestop) step(s, {});
   assert.deepEqual(hurt(s), [[5, 1, 50]]);
 });
+
+test('impact sounds: a MiniBomb goes off (0x70) where it lands, with no one there too', () => {
+  const s = after('Recov10', 0, s => { s.enemies = s.enemies.filter(e => e.x === 5 && e.y === 0); }); // one Mettaur, off the bomb's panel
+  s.queue = [{ id: 1, name: 'MiniBomb', code: 'A' }]; s.player.chipLockout = 0; for (let i = 0; i < 40; i++) step(s, {});
+  const snd = []; step(s, { b: true }); snd.push(...s.events);
+  for (let i = 0; i < 80; i++) { step(s, {}); snd.push(...s.events); }
+  assert.ok(snd.some(e => e.type === 'sound' && e.id === 0x70 && e.game === 'bn6'));
+});

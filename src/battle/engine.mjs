@@ -446,6 +446,11 @@ function cusVoltDamage(s, base) { // BN5 0x800EB0E / 14 / 1A: the gauge (>> 7) u
   const g = Math.floor(Math.min(0x4000, Math.round(s.gauge * 0x4000 / val('customGaugeTicks'))) / 0x80);
   return base + (g < 0x60 ? Math.floor(100 * g / 0x5F) : g <= 0x7E ? 100 : 0);
 }
+function impactSound(s, chip) { // a chip's second sound (data/sounds.mjs CHIP_IMPACT / CHIP_IMPACT5), once a frame
+  if (s.impactTick === s.tick) return;
+  const i6 = CHIP_IMPACT[chip], i5 = CHIP_IMPACT5[chip]; if (i6 == null && i5 == null) return;
+  s.impactTick = s.tick; s.events.push({ type: 'sound', id: i6 ?? i5, game: i6 != null ? 'bn6' : 'bn5' });
+}
 function hitEnemy(s, e, damage, extra = {}) {
   if (s.virusTrap?.kind === 'element' && extra.element === s.virusTrap.element && !extra.copied && s.enemies.some(o => o.id === s.virusTrap.owner && o.hp > 0)) virusTrapSprings(s, { element: extra.element }); // the catcher sees his attack
   if (!e || e.hp <= 0 || e.airborne || e.invuln > 0 || e.flashInv > 0 || e.fruitInv > 0) return; // invuln: e.g. Trumpy's song; flashInv: a Navi's flashing after a flinching hit
@@ -477,7 +482,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (extra.bubble && e.hp > 0 && e.kind !== 'coil' && !e.cells) { e.bubble = e.paralyzed = BUBBLE.frames.value; s.events.push({ type: 'bubble', target: e.id }); } // status 0x60
   if (!extra.quiet || s.tick % 8 === 0) s.effects.push({ kind: 'hit', x: e.x, y: e.y, t: 0, damage, fx: extra.fx, jx: (s.tick * 7) % 15 - 7, jy: (s.tick * 11) % 15 - 7 }); // jitter from the frame count so the battle RNG is untouched // hit effect: t4 0x4 near the target (0x801A0D8, ±7 px)
   s.events.push({ type: 'hit', target: e.id, damage });
-  if (extra.chip && s.impactTick !== s.tick) { const i6 = CHIP_IMPACT[s.srcChip], i5 = CHIP_IMPACT5[s.srcChip]; if (i6 != null || i5 != null) { s.impactTick = s.tick; s.events.push({ type: 'sound', id: i6 ?? i5, game: i6 != null ? 'bn6' : 'bn5' }); } } // the chip going off where it hits
+  if (extra.chip && !extra.quiet) impactSound(s, s.srcChip); // the chip going off where it hits
   if (extra.push && e.hp > 0) {
     const nx = e.x + 1;
     if (nx <= 5 && !at(s, nx, e.y)) { e.x = nx; e.pushed = true; } // pushed: list entry 5 (BN4 LaserMan overrides it)
@@ -1068,7 +1073,7 @@ function useChipBody(s, chip) {
     if (target) {
       if (standable(s, target.x, target.y)) setPanel(s, target.x, target.y, 'grass');
       const blast = (x, y) => s.hazards.push({ kind: 'multihit', owner: 'player', x, y, left: def.hits, next: s.tick, gap: def.every, damage, element });
-      blast(target.x, target.y);
+      blast(target.x, target.y); impactSound(s, s.srcChip); // the corn bursts (0x70), hit or not
       for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) // the other grass panels of the enemy area
         if ((x !== target.x || y !== target.y) && sideAt(s, x, y) === 'e' && panelType(s, x, y) === 'grass') blast(x, y);
     }
@@ -1275,6 +1280,13 @@ const SP_DAMAGE = [[260], [210], [220], [210], [130], [120], [280], [160], [130]
 const BN5_NAVI_PAL = { Colonel5: 2, NumberMan: 1, SearchMan: 1, GyroMan: 1, NapalmMan: 3, MagnetMan: 2, Meddy: 2, ShadowMan: 1, TomahawkMan5: 2, ToadMan5: 1 };
 const BN5_NAVI_DS_PAL = { ShadeMan5: 6, KnightMan: 3, BlizMan: 3, CloudMan5: 6, CosmoMan5: 11, LarkMan5: 4, GridMan5: 5, ProtoMan5: 3, Roll5: 1 };
 const bn5NaviPal = (navi, p0) => navi in BN5_NAVI_DS_PAL ? (p0 === 4 ? BN5_NAVI_DS_PAL[navi] : 0) : (BN5_NAVI_PAL[navi] ?? 0) * ([0, 0, 0, 2, 3, 0][p0] ?? 0);
+// BN5 Navi chips' sounds (BN5 table): each Navi object plays 0x94 as it appears (animation 3), then its attack sound as the
+// animation that goes with it starts — read from each t1 object reached through t4 0x10's table 0x80298C4 (by subfamily).
+const BN5_NAVI_SND = { GyroMan: { heli: 0x104 }, NapalmMan: { blast: 0xAE }, MagnetMan: { dash: 0x100 }, SearchMan: { aim: 0x10E, fire: 0xB9 },
+  Meddy: { kick: 0xB2 }, NumberMan: { kick: 0xB2 }, TomahawkMan5: { swing: 0x10A }, KnightMan: { swing: 0x101 }, ToadMan5: { sing: 0x117 },
+  ShadeMan5: { cast: 0xDE }, BlizMan: { kick: 0x132 }, CloudMan5: { raise: 0x90 }, GridMan5: { roll: 0xE4 }, Colonel5: { slash: 0xC7 },
+  CsmoPris: { float: 0x13A }, Football: { lift: 0x13E }, BigNoise: { cast: 0xF3 }, ProtoMan5: { swing: 0xB0 }, Roll5: { jump: 0xA3, attack: 0xBE }, DethPhnx: { bird: 0x144 } };
+const snd5 = (s, id) => s.events.push({ type: 'sound', id, game: 'bn5' });
 function stepNaviChip(s, ts, sp, t, input = {}) {
   sp.input = input; sp.pressA = !!input.b && sp.prevA === false; sp.prevA = !!input.b; // AIData +0x2C: keys newly pressed in the time stop (bit 0 = the game's A, the chip button)
   const k = t - ts.start, p = s.player, A = sp.actor ??= { anim: 'idle', z: 0, visible: false, x: p.x, y: p.y, t: 0 };
@@ -1284,8 +1296,10 @@ function stepNaviChip(s, ts, sp, t, input = {}) {
   const j = k - 0x1E, sc = sp.script ??= NAVI_SCRIPTS[sp.def.navi](s, sp, A);
   if (j === 0) { const c = CHIP_DATA[sp.name]; if (c?.game === 'bn5' && c.family === 0x41 && !c.pa) s.lastNaviChip = { name: sp.name, damage: sp.damage, element: sp.element }; } // 0x80E192C: 0x203C430 keeps the last Navi chip (ids 0xDD–0x118)
   if (j === 0 && CHIP_DATA[sp.name]?.game === 'bn5') A.pal = bn5NaviPal(sp.def.navi, CHIP_DATA[sp.name].params?.[0] ?? 0);
+  const bn5 = CHIP_DATA[sp.name]?.game === 'bn5';
+  if (j === 0 && bn5 && sp.def.navi !== 'ShadowMan' && sp.def.navi !== 'DethPhnx') snd5(s, 0x94); // appear (animation 3)
   const done = sc(j);
-  if (A.anim !== A.shown) { A.shown = A.anim; A.t = 0; } // each animation plays from its first frame
+  if (A.anim !== A.shown) { A.shown = A.anim; A.t = 0; if (bn5) { const id = BN5_NAVI_SND[sp.def.navi]?.[A.anim]; if (id != null) snd5(s, id); } } // each animation plays from its first frame
   for (const f of sp.fx || []) f.t++;
   if (sp.fx) sp.fx = sp.fx.filter(f => f.t < f.life);
   if (done && !sp.doneAt) { sp.doneAt = t; p.away = false; ts.end = t + 0x1E + GRAB.dim.value; }
@@ -2004,10 +2018,10 @@ const NAVI_SCRIPTS = {
       if (j === 4 + 0x28) A.anim = 'heli';
       if (j >= flyFrom && out === null) {
         A.fx += 3; const c = pxPanel(A.fx);
-        if (c !== col) { col = c; if (c < 0 || c > 5) { out = j; A.visible = false; } else if (sideAt(s, c, A.y) === 'e') sp.fx.push({ key: 'bn5bomb', seq: 'fall', x: c, y: A.y, z: 64, t: 0, life: 16 + 4, bomb: true }); }
+        if (c !== col) { col = c; if (c < 0 || c > 5) { out = j; A.visible = false; } else if (sideAt(s, c, A.y) === 'e') snd5(s, 0x105), sp.fx.push({ key: 'bn5bomb', seq: 'fall', x: c, y: A.y, z: 64, t: 0, life: 16 + 4, bomb: true }); }
       }
       A.x = Math.max(0, Math.min(5, pxPanel(A.fx))); A.drawFx = (A.fx + 0x8C) / 0x28 - 1;
-      for (const f of sp.fx) if (f.bomb) { f.z = Math.max(0, 64 - 4 * f.t); if (f.t === 16) { const e = at(s, f.x, f.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x: f.x, y: f.y, t: 0 }); } }
+      for (const f of sp.fx) if (f.bomb) { f.z = Math.max(0, 64 - 4 * f.t); if (f.t === 16) { snd5(s, 0x70); /* t3 0x1B blast 0x80C7E3C */ const e = at(s, f.x, f.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x: f.x, y: f.y, t: 0 }); } }
       return out !== null && j >= out + 0x1E && !sp.fx.some(f => f.bomb);
     };
   },
@@ -2023,6 +2037,7 @@ const NAVI_SCRIPTS = {
       if (j === T) { A.anim = 'blast'; sp.fx.push({ key: 'bn5napalmbomb', seq: 'yellow', x: A.x, y: A.y, fx: A.x + 0.2, z: 56, t: 0, life: 0x2D, napalm: true }); }
       for (const f of sp.fx) if (f.napalm) { const k = f.t / 0x2D; f.fx = A.x + 0.2 + (tx - A.x - 0.2) * k; f.z = 56 * (1 - k) + 0.5 * 0x6000 / 0x10000 * f.t * (0x2D - f.t); }
       if (j === land && tx <= 5 && standable(s, tx, A.y)) {
+        snd5(s, 0x10F); // napalm bomb 0x80CC64E
         const e = at(s, tx, A.y);
         if (e) { if (e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x: tx, y: A.y, t: 0 }); }
         else for (const [dx, dy] of REGIONS[0x10]) { const x = tx + dx, y = A.y + dy; if (x < 0 || x > 5 || y < 0 || y > 2 || !standable(s, x, y)) continue; const f = at(s, x, y); if (f && f.owner !== 'player') hitEnemy(s, f, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x, y, t: 0 }); }
@@ -2129,7 +2144,7 @@ const NAVI_SCRIPTS = {
         else if (t < fl + bo) { const b = t - fl; die.fx = Math.min(5.5, tx); die.z = Math.max(0, 3 * b - 0.09375 * b * b); }
         else { die.seq = 'n' + n; die.z = 0; }
         if (t === fl) { if (tx > 5 || !standable(s, tx, A.y)) { die.life = 0; die = null; } else { const e = at(s, tx, A.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } }
-        if (die && j === boom) { for (const [dx, dy] of REGIONS[0xF]) { const x = tx + dx, y = A.y + dy; if (x < 0 || x > 5 || y < 0 || y > 2) continue; const o = at(s, x, y); if (o && o.owner !== 'player') hitEnemy(s, o, sp.damage * n, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x, y, t: 0 }); } die.life = 0; die = null; }
+        if (die && j === boom) { snd5(s, 0x10F); /* 0x80C524A */ for (const [dx, dy] of REGIONS[0xF]) { const x = tx + dx, y = A.y + dy; if (x < 0 || x > 5 || y < 0 || y > 2) continue; const o = at(s, x, y); if (o && o.owner !== 'player') hitEnemy(s, o, sp.damage * n, { element: sp.element, chip: true }); s.effects.push({ kind: 'blast', x, y, t: 0 }); } die.life = 0; die = null; }
       }
       if (j === T + 10) A.anim = 'idle';
       if (!die && j > T) { A.doneAt ??= j; if (j === A.doneAt + 0x1E) A.anim = 'vanish'; if (j >= A.doneAt + 0x1E + 4) { A.visible = false; return true; } }
@@ -2366,7 +2381,7 @@ const NAVI_SCRIPTS = {
           if (cx > 5 || cy < 0 || cy > 2 || !standable(s, cx, cy) || at(s, cx, cy)) { gone = j; A.anim = 'vanish'; }
           else { py = cy * 24 + 12; if (cy !== 1) vy = -vy; if (cx === 5) { end = j;
             for (let y = 0; y <= 2; y++) for (let x = 0; x <= 5; x++) if (sideAt(s, x, y) === 'e') { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
-            s.effects.push({ kind: 'blast', x: cx, y: cy, t: 0 }); s.effects.push({ kind: 'shake', t: 0, life: 0x28 }); A.visible = false; } } }
+            s.effects.push({ kind: 'blast', x: cx, y: cy, t: 0 }); s.effects.push({ kind: 'shake', t: 0, life: 0x28 }); A.visible = false; snd5(s, 0x70); } } }
         A.fx = px / 40 - 0.5; A.fy = py / 24 - 0.5;
         if ((j - 10 - 0x28) % 4 === 0 && end === null && gone === null) sp.fx.push({ key: 'bn5fx2', seq: 'boom', x: Math.round(A.fx + 16 / 40), y: Math.round(A.fy), fx: A.fx + 16 / 40, fy: A.fy + (vy >= 0 ? 8 : -8) / 24, z: 8, t: 0, life: 60, once: true }); // 0x80BE17A: effect 2, 16 px ahead, 8 px toward his heading
       }
@@ -2409,7 +2424,7 @@ const NAVI_SCRIPTS = {
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'appear'; }
       if (j === 4) A.anim = 'idle';
-      if (j < S && !cmd) { const inp = sp.input || {}; if (inp.a && inp.left) { cmd = true; s.events.push({ type: 'sound', id: 0x8B }); } }
+      if (j < S && !cmd) { const inp = sp.input || {}; if (inp.a && inp.left) { cmd = true; s.events.push({ type: 'sound', id: 0x8B, game: 'bn5' }); } }
       if (j === S && !ok) A.anim = 'vanish';
       if (!ok) { if (j >= S + 4) { A.visible = false; return true; } return false; }
       if (j === S) { A.anim = 'slash'; A.arm = 'bn5swordarm'; A.armSeq = 'colonel7'; A.armPal = ds ? 6 : 0; }
@@ -2625,7 +2640,7 @@ function larkDive(s, sp, A, type) {
     if (j === 11 + 0x28 + 11) A.visible = false;
     if (!T6 && j >= 11 + 0x28 && !powered) { const inp = sp.input || {}, held = (inp.a ? 2 : 0) | (inp.right ? 0x10 : 0) | (inp.up ? 0x40 : 0) | (inp.down ? 0x80 : 0);
       if (step && --win <= 0) step = win = 0;
-      if ((held & 2) && (held & CMD[step])) { if (++step === 3) { powered = true; s.events.push({ type: 'sound', id: 0x8B }); } else if (step === 1) win = 60; } }
+      if ((held & 2) && (held & CMD[step])) { if (++step === 3) { powered = true; s.events.push({ type: 'sound', id: 0x8B, game: 'bn5' }); } else if (step === 1) win = 60; } }
     const S = 11 + 0x28 + 0x1E;
     if (j === S + 20) { sc = A.x - 2; col = sc; x = 40 * sc; y = 72; f = { key: 'larkman', seq: seqOf[6], x: sc, y: 3, fx: sc, fy: 3, z: 0, t: 0, life: 1e6 }; sp.fx.push(f); }
     if (f && f.life > 0 && j > S + 20) {
@@ -3753,6 +3768,7 @@ function stepHazards(s) {
     }
     if (h.kind === 'bomb') {
       if (s.tick < h.land) return true;
+      if (!h.place && h.tx <= 5 && standable(s, h.tx, h.y)) impactSound(s, h.srcChip); // the bomb goes off on its panel, hit or not
       if (h.special && landBN5(s, h, spawned)) return false;
       const solid = h.tx <= 5 && standable(s, h.tx, h.y);
       if (!solid) { s.effects.push({ kind: 'puff', x: h.tx, y: h.y, t: 0 }); return false; } // fell in a hole (t1 effect 1)
@@ -3851,6 +3867,7 @@ function stepHazards(s) {
     if (h.kind === 'sunbeam') { // GunDelSol: a hit area every frame while the sun shines
       if (s.tick < h.start) return true;
       if (s.tick >= h.end) return false;
+      if (s.tick === h.start) impactSound(s, h.srcChip); // the sun's beam (0xF9), once
       for (const e of new Set(h.area.map(([dx, dy]) => at(s, h.x + dx, h.y + dy)).filter(Boolean))) hitEnemy(s, e, h.per, { element: h.element, chip: true, quiet: true });
       return true;
     }
