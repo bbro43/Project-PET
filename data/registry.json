@@ -26620,25 +26620,6 @@
     },
     "wallFloors": [
      "88-0"
-    ],
-    "appLinks": [
-     {
-      "a": {
-       "group": 148,
-       "map": 0,
-       "x": -132,
-       "y": 324,
-       "z": 0
-      },
-      "b": {
-       "group": 148,
-       "map": 0,
-       "x": -68,
-       "y": 260,
-       "z": 0
-      },
-      "why": "Sky Area 1: the entrance side and the rest of the area are joined in the game by something the app does not draw yet (likely the area's lift objects 0xD9 / 0xDA); app-made link pad pair at the nearest points of the two parts until those are decoded"
-     }
     ]
    },
    "bn6g": {
@@ -26725,25 +26706,6 @@
     },
     "wallFloors": [
      "88-0"
-    ],
-    "appLinks": [
-     {
-      "a": {
-       "group": 148,
-       "map": 0,
-       "x": -132,
-       "y": 324,
-       "z": 0
-      },
-      "b": {
-       "group": 148,
-       "map": 0,
-       "x": -68,
-       "y": 260,
-       "z": 0
-      },
-      "why": "Sky Area 1: the entrance side and the rest of the area are joined in the game by something the app does not draw yet (likely the area's lift objects 0xD9 / 0xDA); app-made link pad pair at the nearest points of the two parts until those are decoded"
-     }
     ]
    }
   }
