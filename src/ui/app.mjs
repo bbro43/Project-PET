@@ -149,7 +149,7 @@ async function loadBank() {
     try {
       // Every imported ROM is a source; each sprite comes from the first ROM in SOURCE_ORDER that has it.
       const list = await listRoms().catch(() => []);
-      const picked = pickSources(registry, list.map(r => r.id)), need = new Set([...Object.values(picked), picked.$field, picked.$chipart, picked.$customscreen, picked.$menus].filter(Boolean));
+      const picked = pickSources(registry, list.map(r => r.id)), need = new Set([...Object.values(picked), ...Object.getOwnPropertyNames(picked).filter(k => k[0] === '$').map(k => picked[k]), ...Object.keys(registry.emotionsouls?.sources || {}), 'bn6g', 'bn6f'].filter(Boolean)); // every part's ROM, plus each version's own emotion faces (BN4 Blue Moon supplies no sprite but has its Souls' faces)
       const roms = {};
       for (const r of list) if (need.has(r.id)) { const o = await loadRom(r.id); if (o) roms[r.id] = new Uint8Array(o.bytes); }
       bank = buildBank(roms, registry); setTimeout(() => fillBgSelect(), 0);
