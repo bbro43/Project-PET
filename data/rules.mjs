@@ -2122,6 +2122,23 @@ export const AI = {
   },
   // ---- BN4 viruses (not in BN5 / BN6; stats data/bn4-viruses.mjs; versions base, EX, 2, 2EX, 3, 3EX) ----
   // ---- BN4 virus families (src/battle/viruses4.mjs; Red Sun ROM, t1 objects) ----
+  Elmperor: { // t1 0x2E 0x80C2790 (sprite 4/19, palette = version)
+    decision: v('0x80C28D4: 90 frames first; 0x80C28E6: no other Elmperor in state 8 → state 8, else 10 frames. State 7 0x80C2952 also watches its panel (0x80C2922: flags 0x400 grass / 0x800 ice / 0x1000 lava / 0x100 poison → kind 1–4): a change → state 9 (t4 0x4C flame, sound 0xFC). State 8 0x80C2998: MegaMan\'s panel, lit (0x8009DA0) while timer bit 2 is clear for 30 frames, counter window 10 at 20 left; attack anim, 35 frames, at 30 left t3 0x79 there (0x80DC78A, Param = kind); then table 0x80C2A2C frames', 'rom-verified', 'state list 0x80C2828'),
+    pillar: v('t3 0x79 0x80DC678: sprite 0x10/0x38, palette = kind, sound 0x9D, collision for the length of its animation; at its end a kind turns the panel (0x8009DC4, table 0x80DC780: types 6 grass / 7 ice / 8 lava / 4 poison) unless it has no panel', 'rom-verified', ''),
+    damage: v([30, 60, 90, 120, 160, 200], 'rom-verified', 'table 0x80C2A32'),
+    rest: v([80, 70, 60, 50, 40, 30], 'rom-verified', 'table 0x80C2A2C'),
+  },
+  Walla: { // t1 0x25 0x80BE888 (sprite 4/18, palette = version)
+    decision: v('0x80BE970: not Blind / Confused and MegaMan in its row → state 7 0x80BEAD4: throw anim (sound 0xB7), counter window 10 at frame 5; at the anim\'s end two t3 0x3C (0x80D4D06) at its panel, then 140 frames (recover anim at 80 left). The encounter-chip reactions in 0x80BE9EE are not modelled', 'rom-verified', 'state list 0x80BE914'),
+    balls: v('t3 0x3C 0x80D4B04 (sprite 0x10/0x27): from 8 px ahead / 8 px up, 10 frames at 3.2 px a frame forward and table 0x80D4BCC down (0.8 / 3.2 in the top row, 0.8 / −1.67 otherwise) → one panel ahead, in its row and the row below (top row) or above; then 20 / 50 frames; then rolls forward (sound 0xA6); a hit ends it (effect 0xF, sound 0x70)', 'rom-verified', ''),
+    damage: v([20, 50, 80, 120, 160, 200], 'rom-verified', 'table 0x80BEB40'),
+    speed: v([3, 3.3, 3.6, 3.9, 4.2, 4.5], 'rom-verified', 'px a frame, table 0x80D4CC0'),
+  },
+  Moloko: { // t1 7 0x80B5C84 (sprite 4/17, palette = version)
+    decision: v('state 7 only (0x80B5D9C). 0x80B5E88: charge anim, 60 frames (sound 0xC6); 0x80B5EBC → 0x80B5F0C: rush forward (sound 0xC7, dust every 6 frames), body region 1, speed halved while Blind / Confused; a panel failing 0x8009EAC (standable 0x10, no object 0x3800000) → state 8 home; off the edge → +6 panels, hidden 20 frames, wool reset (0x80B5DA8), then 0x80B5FFC: MegaMan\'s row in the back column, else a random free row (0x80B5E30, skipping a panel with a Moloko, 0x80B61CE), else home. State 8 0x80B6108: effect 0x16 at home, 3 frames, 0x15 here, 3 frames, 30 frames', 'rom-verified', 'state list 0x80B5D44'),
+    speed: v([2, 2.3, 2.6, 2.9, 3.2, 3.5], 'rom-verified', 'px a frame, table 0x80B5EF4'),
+    wool: v([1, 4, 8, 12, 16, 20], 'rom-verified', 'table 0x80B5DC8: damage before its wool comes off (anim 4, then the shorn animations 1 / 3; looks only, 0x80B5DE4)'),
+  },
   CirKill: { // t1 0x20 0x80BD094 (sprite 4/16, palette = version)
     decision: v('0x80BD194: the next panel in direction table 0x80BD214 (by version parity: down/left/up/right or up/left/down/right); off its area → turn; an occupied panel → wait, turning after 180 frames; else 0x80BD250 → 0x80BD2F2 moves there (no pause between panels). 0x80BD3A4 runs every frame: not dazed, in MegaMan\'s row, fewer than 2 CirKill shots out (0x80BD476) → t3 0x0B (variant 10 + version / 2), effect 0x46, sound 0xF9, fire anim 5 frames, then 50 frames', 'rom-verified', 'state list 0x80BD13C'),
     move: v([40, 40, 32, 32, 26, 26], 'rom-verified', 'table 0x80BD2EC (counted down by 2 a frame; 1 while Blind / Confused)'),

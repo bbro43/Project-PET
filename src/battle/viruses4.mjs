@@ -4,17 +4,18 @@
 // (Mettaur, Trumpy, Lark, BomBoy, WindBox) use the newer game's.
 import BN4 from '../../data/bn4-viruses.mjs';
 import { AI } from '../../data/rules.mjs';
-import { standable, crackPanel, setPanel } from './panels.mjs';
+import { standable, crackPanel, setPanel, panelAt } from './panels.mjs';
 
-export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey', 'Shrimpy', 'Boomer', 'MagTect', 'Dharma', 'Kilby', 'Weather', 'Spidy', 'CirKill'];
+export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey', 'Shrimpy', 'Boomer', 'MagTect', 'Dharma', 'Kilby', 'Weather', 'Spidy', 'CirKill', 'Moloko', 'Walla', 'Elmperor'];
 export const BN4_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN4.families).map(f => [f, 'bn4' + f.toLowerCase()]));
-const PAL = { VolGear: v => v, Gaia: v => v, Spikey: v => v, Shrimpy: v => v, Boomer: v => v, MagTect: v => v, Dharma: v => v, Kilby: v => v, Weather: v => v, Spidy: v => v, CirKill: v => v }; // sprite_setPalette in each family's set-up
+const PAL = { VolGear: v => v, Gaia: v => v, Spikey: v => v, Shrimpy: v => v, Boomer: v => v, MagTect: v => v, Dharma: v => v, Kilby: v => v, Weather: v => v, Spidy: v => v, CirKill: v => v, Moloko: v => v, Walla: v => v, Elmperor: v => v }; // sprite_setPalette in each family's set-up
 export const bn4Palette = (family, v) => (PAL[family] ? PAL[family](v) : v);
 
 const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; };
 const go = (e, state, anim) => { e.state = state; e.stateT = 0; if (anim) setAnim(e, anim); };
 const dazed = e => e.blind > 0 || e.confused > 0;
 const pv = (param, v) => Array.isArray(param.value) ? param.value[v] : param.value;
+const KIND = { grass: 1, ice: 2, lava: 3, poison: 4 }, KIND_PANEL = [null, 'grass', 'ice', 'lava', 'poison'];
 const pick = (api, l) => l.length ? l[Math.floor(api.rng() * l.length)] : null;
 // BN4 warp effects t4 0 types 0x13–0x16 (sprite 0x14/0x0D animations 0–3), 4 frames
 const warp = (api, e, seq, x, y, z = 8) => (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn4warp', seq, x, y, z }; return h.t < 4; } });
@@ -26,6 +27,98 @@ const splash = (api, e, list, x, y, d, opts) => { const p = api.s.player;
 const attacking = (s, e, fam) => s.enemies.some(o => o !== e && o.hp > 0 && o.family === fam && o.attacking);
 
 export const BN4_VIRUS_BEHAVIOUR = {
+  // Elmperor (t1 0x2E, 0x80C2790): a lamp that stands still and takes on the kind of panel it stands on (grass, ice, lava or
+  // poison: its flame changes colour). One Elmperor at a time marks MegaMan's panel for 30 frames, then a pillar bursts out
+  // of it; with a panel kind, the pillar turns that panel to the same kind.
+  Elmperor(e, api) {
+    const P = AI.Elmperor, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.think = 90; e.kind = 0; } // 0x80C28D4
+    const k = KIND[panelAt(s, e.x, e.y)?.type] || 0; // 0x80C2922: flags 0x400 / 0x800 / 0x1000 / 0x100
+    if (k !== e.kind) { e.kind = k; if (k) flame(); } // state 9 0x80C2A50, sound 0xFC
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; if (attacking(s, e, 'Elmperor')) { e.think = 10; return; }
+        e.attacking = true; e.tgt = [p.x, p.y]; go(e, 'mark', null); return;
+      case 'mark': { const t = e.stateT; if (t === 10) e.counterT = 10; // 0x80C2998: 30 frames, his panel lit while bit 2 is clear
+        if (!(30 - t & 4)) lit(api, e, [e.tgt]);
+        if (t >= 30) go(e, 'pillar', 'attack'); return; }
+      case 'pillar': { const t = e.stateT; if (t === 5) pillar(e.tgt[0], e.tgt[1]); // 0x80C29E4
+        if (t >= 35) { setAnim(e, 'idle'); e.attacking = false; go(e, 'idle', null); e.think = pv(P.rest, v); } return; }
+    }
+    function pillar(x, y) { // t3 0x79 0x80DC678 (sound 0x9D)
+      const d = pv(P.damage, v), kind = e.kind; let hit = false;
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
+        h.draw = { key: 'bn4elmpillar', seq: 'pillar', x, y, z: 0, pal: kind, flip: true };
+        if (!hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d, {}); }
+        if (h.t >= 30) { if (kind && panelAt(s, x, y) && standable(s, x, y)) setPanel(s, x, y, KIND_PANEL[kind]); return false; } // 0x80DC74C → 0x8009DC4
+        return true; } });
+    }
+    function flame() { // t4 0x4C 0x80E74E0: sprite 0x10/0x37, palette kind − 1, following Elmperor's animation
+      if (e.leafOn) return; e.leafOn = true;
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { if (e.hp <= 0 || !e.kind) { e.leafOn = false; return false; }
+        h.draw = { key: 'bn4elmflame', seq: e.anim === 'attack' ? 'attack' : 'idle', x: e.drawX ?? e.x, y: e.drawY ?? e.y, z: 0.5, pal: e.kind - 1, flip: true, t: e.animT }; return true; } });
+    }
+  },
+  // Walla (t1 0x25, 0x80BE888): stands still; whenever MegaMan is in its row it throws two balls one panel ahead — one into its
+  // own row, one into the row below (from the top row) or above — which then roll down their rows, the first after 20 frames,
+  // the second after 50. 140 frames later it can throw again.
+  Walla(e, api) {
+    const P = AI.Walla, s = api.s, p = s.player, v = e.variant;
+    switch (e.state) {
+      case 'idle': if (dazed(e) || p.y !== e.y) return; go(e, 'throw', 'throw'); return; // 0x80BE970 (encounter-chip checks 0x80BE9EE not modelled)
+      case 'throw': { const t = e.stateT; // 0x80BEAD4, sound 0xB7
+        if (t === 5) e.counterT = 10;
+        if (t === 12) { balls(); e.wait = 140; }
+        if (t > 12) { if (e.wait === 80) setAnim(e, 'recover'); if (--e.wait < 0) { go(e, 'idle', 'idle'); } } return; }
+    }
+    function balls() { // t3 0x3C 0x80D4B04, twice (+0x100 for the second)
+      const d = pv(P.damage, v), sp = pv(P.speed, v) / 40, x0 = e.x - 1;
+      for (const k of [0, 1]) { const y = k === 0 ? e.y : (e.y === 0 ? 1 : e.y - 1), wait = k ? 50 : 20; let fx = e.x - 0.2, fy = e.y - 1 / 3;
+        (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { const t = h.t;
+          if (t <= 10) { fx += (x0 - (e.x - 0.2)) / 10; fy += (y - (e.y - 1 / 3)) / 10; } else if (t > 10 + wait) fx -= sp; // sound 0xA6
+          const x = Math.round(fx), yy = Math.round(fy); if (x < 0 || x > 5) return false;
+          h.draw = { key: 'bn4wallaball', seq: t > 10 + wait ? 'roll' : 'spin', x: fx, y: fy, z: 0, flip: true };
+          if (p.x === x && p.y === yy && p.invuln <= 0) { api.hitPlayerCells([[x, yy]], d, {}); return false; } // effect 0xF, sound 0x70
+          return true; } });
+      }
+    }
+  },
+  // Moloko (t1 7, 0x80B5C84): charges for 60 frames, then rushes forward across the whole field, its body hitting MegaMan;
+  // off the far edge it comes back round from the back of its own area in MegaMan's row (another row at random if that panel
+  // is blocked), and keeps going until a hole or an obstacle stops it, then warps home. Its wool comes off once it has taken
+  // as much damage as its version's wool count (looks only).
+  Moloko(e, api) {
+    const P = AI.Moloko, s = api.s, p = s.player, v = e.variant;
+    if (!e.init) { e.init = true; e.wool = pv(P.wool, v); e.lastHp = e.hp; go(e, 'charge', 'charge'); e.M = { k: 0 }; } // 0x80B5DA8
+    if (e.hp < e.lastHp && e.wool > 0) { e.wool = Math.max(0, e.wool - (e.lastHp - e.hp)); if (!e.wool) e.shearT = 12; } e.lastHp = e.hp; // 0x80B5DE4, sound 0xC5
+    const look = n => e.wool > 0 ? n : n + 'Shorn';
+    if (e.shearT > 0 && --e.shearT >= 0) setAnim(e, e.shearT ? 'shear' : look(e.state === 'rush' || e.state === 'charge' ? 'charge' : 'idle'));
+    const ok = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && !obstacle(x, y); // 0x8009EAC (0x10, not 0x3800000)
+    switch (e.state) {
+      case 'idle': if (--e.think > 0) return; go(e, 'charge', look('charge')); return;
+      case 'charge': if (e.stateT >= 60) { go(e, 'rush', null); e.fx = e.x; } return; // 0x80B5E88: 60 frames, sound 0xC6 → 0xC7
+      case 'rush': return rush();
+      case 'hidden': if (e.stateT < 20) return; return reenter();
+      case 'home': { const t = e.stateT; if (t === 1) warp(api, e, 'e16', e.home[0], e.home[1], 8); // 0x80B6108: effect 0x16 there, 0x15 here
+        if (t === 4) { warp(api, e, 'e15', e.x, e.y, 8); [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; setAnim(e, look('idle')); }
+        if (t >= 37) { go(e, 'idle', null); e.think = 1; } return; }
+    }
+    function obstacle(x, y) { const o = api.at(x, y); return !!o && o !== e && o.kind === 'coil' && o.hp > 0; }
+    function rush() { // 0x80B5F0C
+      if (!e.home) e.home = [e.x, e.y];
+      e.fx -= pv(P.speed, v) / 40 * (dazed(e) ? 0.5 : 1); e.drawX = e.fx; e.drawY = e.y;
+      const x = Math.round(e.fx);
+      if (x < 0) { e.hidden = true; go(e, 'hidden', null); e.fx += 6; e.wool = pv(P.wool, v); setAnim(e, look('charge')); return; } // wrap; wool regrows
+      if (x !== e.x) { if (!ok(x, e.y)) return goHome(); e.x = x; }
+      if (p.x === e.x && p.y === e.y && p.invuln <= 0) api.hitPlayerAt(e.x, e.y, e.damage, {});
+    }
+    function reenter() { // 0x80B5FFC: MegaMan's row, else a random free row of the back column, else home
+      const x = Math.round(e.fx); const molo = y => s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Moloko' && o.x === x && o.y === y);
+      let y = p.y; if (!ok(x, y) || molo(y)) { y = pick(api, [0, 1, 2].filter(r => ok(x, r) && !molo(r))); }
+      e.hidden = false; if (y == null) { [e.x, e.y] = [x, e.home[1]]; return goHome(); }
+      e.y = y; e.x = x; e.drawX = e.fx; e.drawY = y; go(e, 'rush', null);
+    }
+    function goHome() { e.drawX = e.x; go(e, 'home', null); }
+  },
   // CirKill (t1 0x20, 0x80BD094): circles its area without stopping, a panel at a time (clockwise or counter-clockwise by
   // version), turning at each edge and waiting at most 180 frames behind a blocked panel; whenever it is in MegaMan's row and
   // fewer than 2 of its shots are out, it fires a shot down the row (8 panels).

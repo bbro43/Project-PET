@@ -23433,6 +23433,192 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4moloko": {
+   "label": "BN4 Moloko (sprite 4/17; t1 7 0x80B5C84)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2A0400",
+     "compression": "none",
+     "bytes": 14584,
+     "sha256": "a9d1756b672dfddec3fa6d39e9b2e55b4ae152631dd21705f61a0d22f5fa136c",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2A0400",
+     "compression": "none",
+     "bytes": 14584,
+     "sha256": "a9d1756b672dfddec3fa6d39e9b2e55b4ae152631dd21705f61a0d22f5fa136c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "idleShorn": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "chargeShorn": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "shear": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4walla": {
+   "label": "BN4 Walla (sprite 4/18; t1 0x25 0x80BE888)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2A3CF8",
+     "compression": "lz77",
+     "bytes": 5488,
+     "sha256": "2d335188ba9f62dc7f35682e872da71b8fa1eabc621ac445c74fcb906cb09488",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2A3CF8",
+     "compression": "lz77",
+     "bytes": 5488,
+     "sha256": "2d335188ba9f62dc7f35682e872da71b8fa1eabc621ac445c74fcb906cb09488",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "recover": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4wallaball": {
+   "label": "BN4 Walla's ball (t3 0x3C 0x80D4B04: sprite 0x10/0x27)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BBFE0",
+     "compression": "none",
+     "bytes": 708,
+     "sha256": "85848459c5a2993476a37c629b5ba5e121a42fce8bb26accf6bc978775ebb20a",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BBFE0",
+     "compression": "none",
+     "bytes": 708,
+     "sha256": "85848459c5a2993476a37c629b5ba5e121a42fce8bb26accf6bc978775ebb20a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "roll": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4elmperor": {
+   "label": "BN4 Elmperor (sprite 4/19; t1 0x2E 0x80C2790)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2A482C",
+     "compression": "lz77",
+     "bytes": 4240,
+     "sha256": "7dd387fb1dad0856e6bc9b8215567f3c097d195987af4b8e14baf2ac51ac96f0",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2A482C",
+     "compression": "lz77",
+     "bytes": 4240,
+     "sha256": "7dd387fb1dad0856e6bc9b8215567f3c097d195987af4b8e14baf2ac51ac96f0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "attack": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4elmpillar": {
+   "label": "BN4 Elmperor's pillar (t3 0x79 0x80DC678: sprite 0x10/0x38, palette = panel kind)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3C5FE0",
+     "compression": "none",
+     "bytes": 5576,
+     "sha256": "aa56ea574e905de8dac8d1a3ecef19fb6afad145413823d672d032a12e087a02",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3C5FE0",
+     "compression": "none",
+     "bytes": 5576,
+     "sha256": "aa56ea574e905de8dac8d1a3ecef19fb6afad145413823d672d032a12e087a02",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "pillar": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4elmflame": {
+   "label": "BN4 Elmperor's panel-kind flame (t4 0x4C 0x80E74E0: sprite 0x10/0x37, palette 0 grass / 1 ice / 2 lava / 3 poison, animation = Elmperor's)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3C3F38",
+     "compression": "none",
+     "bytes": 8360,
+     "sha256": "4ed25a204ae4b33dc97d5408eecc643f99ba5bafe77c8a10d763022e159470a4",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3C3F38",
+     "compression": "none",
+     "bytes": 8360,
+     "sha256": "4ed25a204ae4b33dc97d5408eecc643f99ba5bafe77c8a10d763022e159470a4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "attack": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

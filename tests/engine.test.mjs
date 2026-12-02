@@ -1755,3 +1755,26 @@ test('BN4 viruses: CirKill circles its area and shoots down MegaMan\'s row', () 
   for (let i = 0; i < 600; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); seen.add(e.x + ',' + e.y); s.player.invuln = 0; }
   assert.ok(seen.size >= 4); assert.equal((hp0 - s.player.hp) % 30, 0); assert.ok(s.player.hp < hp0);
 });
+
+test('BN4 viruses: Moloko rushes across the field, wraps round into MegaMan\'s row and hits him', () => {
+  const s = createBattle({ seed: 32, enemies: formation('Moloko', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; const hp0 = s.player.hp; let wrapped = false; s.player.y = (e.y + 1) % 3;
+  for (let i = 0; i < 600 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (e.state === 'hidden') wrapped = true; }
+  assert.ok(wrapped); assert.equal(hp0 - s.player.hp, 20);
+});
+
+test('BN4 viruses: Walla throws two balls that roll down their rows', () => {
+  const s = createBattle({ seed: 33, enemies: formation('Walla', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; s.player.y = e.y; const hp0 = s.player.hp;
+  for (let i = 0; i < 300 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); s.player.y = e.y; }
+  assert.equal(hp0 - s.player.hp, 20);
+});
+
+test('BN4 viruses: Elmperor marks MegaMan\'s panel and raises a pillar there, passing on its panel kind', () => {
+  const s = createBattle({ seed: 34, enemies: formation('Elmperor', 0, 1) }); confirmCustom(s); s.player.hp = s.player.maxHp = 1000;
+  const e = s.enemies[0]; setPanelT(s, e.x, e.y, 'ice'); const hp0 = s.player.hp;
+  for (let i = 0; i < 300 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
+  assert.equal(hp0 - s.player.hp, 30); assert.equal(e.kind, 2);
+  for (let i = 0; i < 40; i++) step(s, {});
+  assert.ok(s.panels.flat().filter(c => c.type === 'ice').length >= 2);
+});
