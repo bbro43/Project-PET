@@ -51,30 +51,36 @@ export function decodeMap(rom, src, group, map) {
   // (the story's gates): the app opens them all.
   const walls = section(0), floors = section(1), triggers = section(3);
   const blockedAt = (k, f) => (walls.get(k) || []).some(w => !(w.b & 0x80) && !(w.type >= 5 && w.type <= 8) && w.z <= f && f < w.z + Math.max(1, w.h));
-  // Floor heights (checkZCoordModifiers_8031612): a cell's layers, each z + height (flat 0x11, stairs 0x13 / 0x14 and the
-  // ramps give z .. z + height across the cell; the app uses z + height for the whole cell). No layer: height 0.
-  const heights = k => { const L = floors.get(k); return L ? [...new Set(L.map(e => e.z + e.h))] : [0]; };
+  // Floor heights (checkZCoordModifiers_8031612, applied to MegaMan every frame by the player code at 0x809D3E0): of a
+  // cell's layers, those whose base z is at most MegaMan's current height count, and the one with the highest base gives
+  // his height, base + height (flat 0x11; stairs 0x13 / 0x14 and the ramps slope across the cell, the app uses base +
+  // height for the whole cell). No layer counts: height 0. So a deck at 64 is reached by stairs or by arriving on it, and
+  // from the ground MegaMan walks under it at 0.
+  const zAt = (k, pz) => { let best = null; for (const e of floors.get(k) || []) if (e.z <= pz && (!best || e.z > best.z)) best = e; return best ? best.z + best.h : 0; };
   const screen = (x, y, z = 0) => [x + y + W / 2, (y - x) / 2 - z + H / 2];
-  // Walkable heights per cell: a floor the map draws at that height that no wall covers. A few maps draw their floor in
-  // see-through tiles (Lan's homepage: the backdrop shows through); there the walls alone bound it (src.wallFloors).
+  // Where the map draws something at height f over a cell (the app's guard against walking on empty space; the game has
+  // only walls). A few maps draw their floor in see-through tiles (Lan's homepage: the backdrop shows through); there the
+  // walls alone bound it (src.wallFloors).
   const wallsOnly = (src.wallFloors || []).includes(`${group.toString(16)}-${map}`);
+  const drawnCache = new Map();
+  const drawn = (cx, cy, f) => { const key = `${cx},${cy},${f}`; if (drawnCache.has(key)) return drawnCache.get(key);
+    let ok = wallsOnly; if (!ok) { const [X, Y] = screen(cx * CELL + 4, cy * CELL + 4, f), xi = X | 0, yi = Y | 0; ok = xi >= 0 && yi >= 0 && xi < W && yi < H && rgba[(yi * W + xi) * 4 + 3] > 0; }
+    drawnCache.set(key, ok); return ok; };
+  const cellOf = v => Math.floor(v / CELL);
+  // MegaMan coming into a cell at height z: walls stop him at the height he has (checkCollision runs before his height is
+  // updated); otherwise his new height is the cell's (zAt), if the map draws a floor there. Returns the new height or null.
+  const floorIn = (cx, cy, z) => {
+    if (cx < -0x7F || cx >= 0x7F || cy < -0x7F || cy >= 0x7F) return null;
+    const k = KEY(cx, cy); if (blockedAt(k, z)) return null;
+    const f = zAt(k, z); return drawn(cx, cy, f) && !blockedAt(k, f) ? f : null;
+  };
+  // Cells with some walkable height (any layer, or the ground), for code that only asks "is there floor here".
   const walk = new Map();
   for (let cy = -0x7F; cy < 0x7F; cy++) for (let cx = -0x7F; cx < 0x7F; cx++) {
     const k = KEY(cx, cy), ok = [];
-    for (const f of heights(k)) {
-      if (blockedAt(k, f)) continue;
-      const [X, Y] = screen(cx * CELL + 4, cy * CELL + 4, f), xi = X | 0, yi = Y | 0;
-      if (wallsOnly) { ok.push(f); continue; }
-      if (xi < 0 || yi < 0 || xi >= W || yi >= H) continue;
-      if (rgba[(yi * W + xi) * 4 + 3]) ok.push(f);
-    }
+    for (const f of new Set([0, ...(floors.get(k) || []).map(e => e.z + e.h)])) if (!blockedAt(k, f) && drawn(cx, cy, f)) ok.push(f);
     if (ok.length) walk.set(k, ok);
   }
-  const cellOf = v => Math.floor(v / CELL);
-  // The floor MegaMan stands on in a cell when coming from height z: the walkable height nearest z within STEP (stairs rise 4
-  // a cell), or null.
-  const floorIn = (cx, cy, z) => { if (cx < -0x7F || cx >= 0x7F || cy < -0x7F || cy >= 0x7F) return null; const L = walk.get(KEY(cx, cy)); if (!L) return null; let best = null;
-    for (const f of L) if (Math.abs(f - z) <= STEP && (best === null || Math.abs(f - z) < Math.abs(best - z))) best = f; return best; };
   const walkable = (x, y, z) => z === undefined ? walk.has(KEY(cellOf(x), cellOf(y))) : floorIn(cellOf(x), cellOf(y), z) !== null;
   // A step between two points from height z: the end cell must have a floor near z, and a step into a diagonal cell must not
   // squeeze between two blocked cells. That squeeze is how MegaMan stepped onto a corner wall's cell at a floor's tip and
