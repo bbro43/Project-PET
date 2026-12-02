@@ -19,6 +19,47 @@ function toCanvas(f) {
   return canvas;
 }
 
+// One game's net (BN6, BN5 or BN4; the same map engine): its maps, links, backdrops, palette animations, encounter rates
+// and, where the registry has them, songs, mystery data and belts.
+function makeNet(rom, src) {
+  const maps = new Map(), hex = h => parseInt(h, 16), rd = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0, bn4 = src.layout === 'bn4';
+  const bgRecord = (group, n) => { const a = src.areas?.[group.toString(16)]; if (!a?.bgAnim) return null; const p = rd(hex(a.bgAnim) + 4 * n); return p >>> 24 === 8 ? p : null; };
+  const net = {
+    game: src.game || 'bn6',
+    encounters: src.rates ? encounterTable(rom, src) : null,
+    song: (group, n) => src.music ? mapSong(rom, src, group, n) : null,
+    warps: (group, n) => mapWarps(rom, src, group, n),
+    belts: beltTable(rom, src),
+    appLinks: (group, n) => (src.appLinks || []).flatMap(L => [[L.a, L.b], [L.b, L.a]]).filter(([f]) => f.group === group && f.map === n).map(([f, t]) => ({ ...f, to: { ...t, dir: 4, type: 'app' } })), // app-made link pads
+    mystery: (group, n) => src.mystery ? mapMysteryData(rom, src, group, n) : [],
+    backdrop: (() => { // the area's animated backdrop behind the map (src/rom/battlebg.mjs decodeBgAnim)
+      const cache = new Map();
+      return (group, n) => {
+        const a = src.areas?.[group.toString(16)]; if (!a) return null;
+        const k = group * 64 + n; if (cache.has(k)) return cache.get(k);
+        const p = bgRecord(group, n); if (!p) { cache.set(k, null); return null; }
+        const list = a.gfx ? rd(hex(a.gfx) + 4 * n) & 0x1FFFFFF : 0, b = p & 0x1FFFFFF;
+        const gdst = rd(b + (bn4 ? 8 : 4)), size = rd(rd(b) & 0x1FFFFFF) * 4, anims = [];
+        for (let i = 0; list && i < 8; i++) { // the area's GFX animations that copy tiles into the backdrop's tiles
+          const s = rd(list + 4 * i); if (!s || s === 0xFFFFFFFF || s >>> 24 !== 8) break;
+          const o = s & 0x1FFFFFF, dest = rd(o + 4);
+          if (rom[o + 8] === 4 && dest >= gdst && dest < gdst + size) anims.push(s);
+        }
+        const fn = a.scrollTable ? rd(hex(a.scrollTable) + 16 * n + 4).toString(16).toUpperCase() : null, scroll = src.scrollFns?.[fn] || 'none';
+        let d; try { d = decodeBgAnim(rom, p, anims, { bn4, charBase: gdst & ~0x3FFF }); } catch { cache.set(k, null); return null; }
+        const frames = new Map(), [dx, dy] = SCROLLS[scroll] || [0, 0];
+        const v = { width: d.width, height: d.height, canvas: t => { const key = d.key(t); if (!frames.has(key)) frames.set(key, toCanvas({ width: d.width, height: d.height, rgba: d.paint(t) })); return frames.get(key); }, scroll: t => [(dx * t) >> 4, (dy * t) >> 4] };
+        cache.set(k, v); return v;
+      };
+    })(),
+    map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { let m = null; try { m = decodeMap(rom, src, group, n); } catch { m = null; } if (m) { // the map's palette animations as overlay canvases, one per step (warp pads, floor lights)
+        const p = bgRecord(group, n), base = p ? rd((p & 0x1FFFFFF) + (bn4 ? 0x1C : 0x14)) : 0x3001960; // the map palette rows start where the backdrop's palette goes
+        m.palAnims = mapPaletteAnims(rom, src, group, n, m, base).map(A => { const fr = new Map(); return { ...A, canvas: t => { const k2 = A.step(t); if (!fr.has(k2)) fr.set(k2, toCanvas(A.paint(k2))); return fr.get(k2); } }; }); }
+      maps.set(k, m && { ...m, canvas: toCanvas(m) }); } return maps.get(k); }, // null: no such map
+  };
+  return net;
+}
+
 // Layered sprites (the Cybeasts) are drawn as several sequences stacked on one origin:
 // frame i of each layer is merged into a single canvas.
 function compose(parts) {
@@ -74,47 +115,23 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const d = decodeCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]), cache = new Map();
       return (kind, face) => cache.get(kind + face) ?? (cache.set(kind + face, d.hud?.emotion ? toCanvas(bassFace(d.hud.emotion(face), kind)) : null), cache.get(kind + face));
     })() : null,
-    overworld: (() => { // BN6 cyberworld maps and MegaMan's overworld sprite (src/rom/overworld.mjs)
+    overworld: (() => { // the cyberworld (src/rom/overworld.mjs): every imported game's net; BN6 also gives MegaMan, the PET menu and mystery data art
       const id = ['bn6g', 'bn6f'].find(i => roms[i] && registry.overworld?.sources[i]); if (!id) return null;
-      const rom = roms[id], src = registry.overworld.sources[id], maps = new Map(), seqs = new Map();
+      const rom = roms[id], src = registry.overworld.sources[id], seqs = new Map();
       const mm = openBlock(rom, { offset: src.megaman, compression: 'none' }, lz77);
       const pet = src.petMap ? decodePetMenu(rom, src) : null, btns = new Map();
+      const nets = { bn6: makeNet(rom, src) };
+      for (const [game, ids] of [['bn5', ['bn5tp', 'bn5tc']], ['bn4', ['bn4rs', 'bn4bm']]]) {
+        const k = ids.find(i => roms[i] && registry.overworld.sources[i]); if (k) nets[game] = makeNet(roms[k], registry.overworld.sources[k]);
+      }
       return {
-        encounters: encounterTable(rom, src),
-        song: (group, n) => mapSong(rom, src, group, n),
-        warps: (group, n) => mapWarps(rom, src, group, n),
-        belts: beltTable(rom, src),
-        appLinks: (group, n) => (src.appLinks || []).flatMap(L => [[L.a, L.b], [L.b, L.a]]).filter(([f]) => f.group === group && f.map === n).map(([f, t]) => ({ ...f, to: { ...t, dir: 4, type: 'app' } })), // app-made link pads
-        mystery: (group, n) => mapMysteryData(rom, src, group, n),
+        ...nets.bn6, nets,
         mysterySprite: (() => { // objSpritePtrs[2], palette 0 blue / 1 green / 2 purple (byte_809F0E4)
           if (!src.mysterySprite) return null;
           const md = openBlock(rom, { offset: src.mysterySprite, compression: 'none' }, lz77), pal = { blue: 0, green: 1, purple: 2 }, c = new Map();
           return type => c.get(type) ?? (c.set(type, sequenceFrames(md.data, md.block, 0).map(r => { const f = decodeFrame(md.data, r, { palette: pal[type] }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; })), c.get(type));
         })(),
-        backdrop: (() => { // the area's animated backdrop behind the map (src/rom/battlebg.mjs decodeBgAnim)
-          const cache = new Map();
-          return (group, n) => {
-            const a = src.areas?.[group.toString(16)]; if (!a) return null;
-            const k = group * 64 + n; if (cache.has(k)) return cache.get(k);
-            const hex = h => parseInt(h, 16), rd = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
-            const p = rd(hex(a.bgAnim) + 4 * n), list = a.gfx ? rd(hex(a.gfx) + 4 * n) & 0x1FFFFFF : 0, b = p & 0x1FFFFFF;
-            if (p >>> 24 !== 8) { cache.set(k, null); return null; }
-            const gdst = rd(b + 4), size = rd(rd(b) & 0x1FFFFFF) * 4, anims = [];
-            for (let i = 0; list && i < 8; i++) { // the area's GFX animations that copy tiles into the backdrop's tiles
-              const s = rd(list + 4 * i); if (!s || s === 0xFFFFFFFF) break;
-              const o = s & 0x1FFFFFF, dest = rd(o + 4);
-              if (rom[o + 8] === 4 && dest >= gdst && dest < gdst + size) anims.push(s);
-            }
-            const fn = a.scrollTable ? rd(hex(a.scrollTable) + 16 * n + 4).toString(16).toUpperCase() : null, scroll = src.scrollFns?.[fn] || 'none';
-            const d = decodeBgAnim(rom, p, anims, { charBase: 0x6008000 }), frames = new Map(), [dx, dy] = SCROLLS[scroll] || [0, 0];
-            const v = { width: d.width, height: d.height, canvas: t => { const key = d.key(t); if (!frames.has(key)) frames.set(key, toCanvas({ width: d.width, height: d.height, rgba: d.paint(t) })); return frames.get(key); }, scroll: t => [(dx * t) >> 4, (dy * t) >> 4] };
-            cache.set(k, v); return v;
-          };
-        })(),
         pet: pet && { frame: toCanvas(pet.frame), button: (k, st) => btns.get(k + st) ?? (btns.set(k + st, toCanvas(pet.button(k, st))), btns.get(k + st)) }, // the START PET menu (src/rom/petmenu.mjs)
-        map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { let m = null; try { m = decodeMap(rom, src, group, n); } catch { m = null; } if (m) { // the map's palette animations as overlay canvases, one per step (warp pads, floor lights)
-            m.palAnims = mapPaletteAnims(rom, src, group, n, m).map(A => { const fr = new Map(); return { ...A, canvas: t => { const k2 = A.step(t); if (!fr.has(k2)) fr.set(k2, toCanvas(A.paint(k2))); return fr.get(k2); } }; }); }
-          maps.set(k, m && { ...m, canvas: toCanvas(m) }); } return maps.get(k); }, // null: no such map
         megaman: seq => seqs.get(seq) ?? (seqs.set(seq, sequenceFrames(mm.data, mm.block, seq).map(r => { const f = decodeFrame(mm.data, r, { clearFrom: 16 }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; })), seqs.get(seq)),
       };
     })(),

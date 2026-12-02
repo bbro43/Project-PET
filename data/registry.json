@@ -26534,7 +26534,7 @@
  },
  "overworld": {
   "label": "BN6 cyberworld (src/rom/overworld.mjs)",
-  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite. Encounters (sub_80AA4C0): rates byte_8020C5C (17 rows × 8 classes, out of 32), each map's class byte_8020CE4[(group − 0x80) × 16 + map] (7 = none). PET menu (sub_811EC68): tiles to VRAM 0x600D000/0x600D340, two palette rows (BG 14/15, each version its own), PET_Gfx_tileIds 744 entries (30×20 frame + 8 buttons of 9×2). Button colours (sub_811F11C literals): cursor, normal, disabled — Falzar 0x7BFE/0x537F/0x5A7A, Gregar 0x7BFE/0x4B8D/0x52AB. Music: off_80360E4[0] → (group, per-map song bytes), 0xFF-ended; Central Area 0x13 (SONG_NETWORK); a group not listed plays the area's own byte table (CentralArea byte_8071F10 = 0x13). Mystery data: InternetMysteryDataMapGroupEntries (group, maps → 12-byte entries: type 1 blue / 3 purple / 5 green, flag, placements of 8 bytes (?, ?, x, y, z) — a green one picks one placement at random; contents not used: HP instead, app-made). Mystery data sprite objSpritePtrs[2] (ns_set_sprite_with_category 0x02 0x1C), palette by type byte_809F0E4 (blue 0, green 1, purple 2). Backdrop: each area's loader (CentralArea_LoadBGAnim) — BGAnimData per map (tiles to char base 0x6008000, palette 0), the 4-bit tile animation from the area's GFX anim list (CentralArea_LoadGFXAnims, its tile copies into the backdrop), scroll BGScrollCB_BG3Diagonal3to2Scroll (counters −8 / −4 a frame, >> 4). Areas (tools/locate_bn6_net.py): per Internet group the warp table (<Area>_EnterMapGroup), BG scroll-callback table (16 bytes a map; +4 = the BG3 callback: 0x80019D1 BGScrollCB_BG3Diagonal3to2Scroll, 0x8001A47 BGScrollCB_BG3SlowRightScroll, 0x80019B3 nullsub_36), BGAnimData table (<Area>_LoadBGAnim) and GFX animation table (<Area>_LoadGFXAnims). wallFloors: maps whose floor art is see-through (Lan's homepage), bounded by their walls alone. Belts (moving walkways): trigger values 0x48–0x4F (sub_809E46E); n = value − 0x48, n ≤ 3 → n + 4; table byte_809D07C (Falzar) 12 bytes each (facing, vx, vy as 16.16): +x / +y / −x / −y at 4 a frame (sub_809D92C); carried without walls or input while on 0x4C–0x4F (sub_809D9A0), sound 0x98 every 6 frames (sub_809D964).",
+  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite. Encounters (sub_80AA4C0): rates byte_8020C5C (17 rows × 8 classes, out of 32), each map's class byte_8020CE4[(group − 0x80) × 16 + map] (7 = none). PET menu (sub_811EC68): tiles to VRAM 0x600D000/0x600D340, two palette rows (BG 14/15, each version its own), PET_Gfx_tileIds 744 entries (30×20 frame + 8 buttons of 9×2). Button colours (sub_811F11C literals): cursor, normal, disabled — Falzar 0x7BFE/0x537F/0x5A7A, Gregar 0x7BFE/0x4B8D/0x52AB. Music: off_80360E4[0] → (group, per-map song bytes), 0xFF-ended; Central Area 0x13 (SONG_NETWORK); a group not listed plays the area's own byte table (CentralArea byte_8071F10 = 0x13). Mystery data: InternetMysteryDataMapGroupEntries (group, maps → 12-byte entries: type 1 blue / 3 purple / 5 green, flag, placements of 8 bytes (?, ?, x, y, z) — a green one picks one placement at random; contents not used: HP instead, app-made). Mystery data sprite objSpritePtrs[2] (ns_set_sprite_with_category 0x02 0x1C), palette by type byte_809F0E4 (blue 0, green 1, purple 2). Backdrop: each area's loader (CentralArea_LoadBGAnim) — BGAnimData per map (tiles to char base 0x6008000, palette 0), the 4-bit tile animation from the area's GFX anim list (CentralArea_LoadGFXAnims, its tile copies into the backdrop), scroll BGScrollCB_BG3Diagonal3to2Scroll (counters −8 / −4 a frame, >> 4). Areas (tools/locate_bn6_net.py): per Internet group the warp table (<Area>_EnterMapGroup), BG scroll-callback table (16 bytes a map; +4 = the BG3 callback: 0x80019D1 BGScrollCB_BG3Diagonal3to2Scroll, 0x8001A47 BGScrollCB_BG3SlowRightScroll, 0x80019B3 nullsub_36), BGAnimData table (<Area>_LoadBGAnim) and GFX animation table (<Area>_LoadGFXAnims). wallFloors: maps whose floor art is see-through (Lan's homepage), bounded by their walls alone. Belts (moving walkways): trigger values 0x48–0x4F (sub_809E46E); n = value − 0x48, n ≤ 3 → n + 4; table byte_809D07C (Falzar) 12 bytes each (facing, vx, vy as 16.16): +x / +y / −x / −y at 4 a frame (sub_809D92C); carried without walls or input while on 0x4C–0x4F (sub_809D9A0), sound 0x98 every 6 frames (sub_809D964). BN5 / BN4 (same map engine; tools/locate_old_nets.py): initMapTilesState TP 0x8030ED0 / TC 0x8030ED4 / RS 0x8026144 / BM 0x8026148 gives the map table (mapBG) and the coordinate-data loader beside it (coords); the Internet area-loader jump table (TP 0x8031410, RS 0x8026634) gives each area's warp, scroll, BGAnimData and GFX tables. Scroll callbacks identified from their code. Encounter rates by the shape of sub_80AA4C0 (TP 0x810F5F0, RS 0x80F5394). Area names: BN5 map-name script 0x86E2B6C indexed by the table at 0x8128B70 (TP); BN4 the list at 0x86E8800. BN4 map tiles are 256-colour (64 bytes a tile, one palette); BN6 and BN5 use 16-colour tiles. BN5 homepages 88-0 to 88-4 have see-through floors (wallFloors).",
   "sources": {
    "bn6f": {
     "mapBG": "329C4",
@@ -26621,7 +26621,8 @@
     "wallFloors": [
      "88-0"
     ],
-    "belts": "9D07C"
+    "belts": "9D07C",
+    "game": "bn6"
    },
    "bn6g": {
     "mapBG": "329C4",
@@ -26708,7 +26709,430 @@
     "wallFloors": [
      "88-0"
     ],
-    "belts": "9E5B4"
+    "belts": "9E5B4",
+    "game": "bn6"
+   },
+   "bn5tp": {
+    "game": "bn5",
+    "mapBG": "331C8",
+    "coords": "33FC0",
+    "rates": "1D096",
+    "rateClass": "1D11E",
+    "areas": {
+     "80": {
+      "warps": "6B034",
+      "scrollTable": "6B384",
+      "bgAnim": "6B3A8",
+      "gfx": "6B304"
+     },
+     "81": {
+      "warps": "6BE68",
+      "scrollTable": "6C82C",
+      "bgAnim": "6C870",
+      "gfx": "6C794"
+     },
+     "82": {
+      "warps": "6D56C",
+      "scrollTable": "6D9EC",
+      "bgAnim": "6DA30",
+      "gfx": "6D954"
+     },
+     "83": {
+      "warps": "6DF1C",
+      "scrollTable": "6E1C8",
+      "bgAnim": "6E20C",
+      "gfx": "6E14C"
+     },
+     "84": {
+      "warps": "6EF30",
+      "scrollTable": "6F558",
+      "bgAnim": "6F5AC",
+      "gfx": "6F4A4"
+     },
+     "86": {
+      "warps": "738C8",
+      "scrollTable": "74084",
+      "bgAnim": "74140",
+      "gfx": "73DF4"
+     },
+     "88": {
+      "warps": "78254",
+      "scrollTable": "788CC",
+      "bgAnim": "78930",
+      "gfx": "78834"
+     },
+     "8a": {
+      "warps": "79BB4",
+      "scrollTable": "79F20",
+      "bgAnim": "79F54",
+      "gfx": "79EAC"
+     },
+     "8c": {
+      "warps": "7B224",
+      "scrollTable": "7B698",
+      "bgAnim": "7B79C",
+      "gfx": "7B610"
+     },
+     "8d": {
+      "warps": "7D19C",
+      "scrollTable": "7D474",
+      "bgAnim": "7D578",
+      "gfx": "7D3E8"
+     },
+     "8e": {
+      "warps": "7EA4C",
+      "scrollTable": "7EE9C",
+      "bgAnim": "7EFA0",
+      "gfx": "7EE14"
+     },
+     "90": {
+      "warps": "7FA00",
+      "scrollTable": "7FF18",
+      "bgAnim": "7FF3C",
+      "gfx": "7FEB4"
+     },
+     "91": {
+      "warps": "81170",
+      "scrollTable": "817C8",
+      "bgAnim": "817EC",
+      "gfx": "81758"
+     },
+     "92": {
+      "warps": "8371C",
+      "scrollTable": "83AF0",
+      "bgAnim": "83B24",
+      "gfx": "83A7C"
+     },
+     "93": {
+      "warps": "859E8",
+      "scrollTable": "861F0",
+      "bgAnim": "86224",
+      "gfx": "86164"
+     },
+     "94": {
+      "warps": "87D40",
+      "scrollTable": "88880",
+      "bgAnim": "888E4",
+      "gfx": "88790"
+     }
+    },
+    "scrollFns": {
+     "8001953": "diagonal",
+     "8001981": "up",
+     "80019DB": "fastLeft",
+     "8001A25": "none"
+    },
+    "confidence": "rom-verified",
+    "wallFloors": [
+     "88-0",
+     "88-1",
+     "88-2",
+     "88-3",
+     "88-4"
+    ]
+   },
+   "bn5tc": {
+    "game": "bn5",
+    "mapBG": "331CC",
+    "coords": "33FC4",
+    "rates": "1D092",
+    "rateClass": "1D11A",
+    "areas": {
+     "80": {
+      "warps": "6B0D4",
+      "scrollTable": "6B424",
+      "bgAnim": "6B448",
+      "gfx": "6B3A4"
+     },
+     "81": {
+      "warps": "6BF08",
+      "scrollTable": "6C8CC",
+      "bgAnim": "6C910",
+      "gfx": "6C834"
+     },
+     "82": {
+      "warps": "6D60C",
+      "scrollTable": "6DA8C",
+      "bgAnim": "6DAD0",
+      "gfx": "6D9F4"
+     },
+     "83": {
+      "warps": "6DFBC",
+      "scrollTable": "6E268",
+      "bgAnim": "6E2AC",
+      "gfx": "6E1EC"
+     },
+     "84": {
+      "warps": "6EFA4",
+      "scrollTable": "6F5CC",
+      "bgAnim": "6F620",
+      "gfx": "6F518"
+     },
+     "86": {
+      "warps": "7391C",
+      "scrollTable": "740D8",
+      "bgAnim": "74194",
+      "gfx": "73E48"
+     },
+     "88": {
+      "warps": "782A8",
+      "scrollTable": "78920",
+      "bgAnim": "78984",
+      "gfx": "78888"
+     },
+     "8a": {
+      "warps": "79C08",
+      "scrollTable": "79F74",
+      "bgAnim": "79FA8",
+      "gfx": "79F00"
+     },
+     "8c": {
+      "warps": "7B278",
+      "scrollTable": "7B6EC",
+      "bgAnim": "7B7F0",
+      "gfx": "7B664"
+     },
+     "8d": {
+      "warps": "7D1F0",
+      "scrollTable": "7D4C8",
+      "bgAnim": "7D5CC",
+      "gfx": "7D43C"
+     },
+     "8e": {
+      "warps": "7EAA0",
+      "scrollTable": "7EEF0",
+      "bgAnim": "7EFF4",
+      "gfx": "7EE68"
+     },
+     "90": {
+      "warps": "7FA54",
+      "scrollTable": "7FF6C",
+      "bgAnim": "7FF90",
+      "gfx": "7FF08"
+     },
+     "91": {
+      "warps": "811C4",
+      "scrollTable": "8181C",
+      "bgAnim": "81840",
+      "gfx": "817AC"
+     },
+     "92": {
+      "warps": "83770",
+      "scrollTable": "83B44",
+      "bgAnim": "83B78",
+      "gfx": "83AD0"
+     },
+     "93": {
+      "warps": "85A3C",
+      "scrollTable": "86244",
+      "bgAnim": "86278",
+      "gfx": "861B8"
+     },
+     "94": {
+      "warps": "87DB0",
+      "scrollTable": "888F0",
+      "bgAnim": "88954",
+      "gfx": "88800"
+     }
+    },
+    "scrollFns": {
+     "8001953": "diagonal",
+     "8001981": "up",
+     "80019DB": "fastLeft",
+     "8001A25": "none"
+    },
+    "confidence": "rom-verified",
+    "wallFloors": [
+     "88-0",
+     "88-1",
+     "88-2",
+     "88-3",
+     "88-4"
+    ]
+   },
+   "bn4rs": {
+    "game": "bn4",
+    "layout": "bn4",
+    "mapBG": "2831C",
+    "coords": "28F1C",
+    "rates": "18960",
+    "rateClass": "189E8",
+    "areas": {
+     "80": {
+      "warps": "691B4",
+      "scrollTable": "694F0",
+      "bgAnim": "69514",
+      "gfx": "69490"
+     },
+     "81": {
+      "warps": "6A09C",
+      "scrollTable": "6A9B8",
+      "bgAnim": "6A9FC",
+      "gfx": "6A8E4"
+     },
+     "82": {
+      "warps": "6D5A4",
+      "scrollTable": "6D850",
+      "bgAnim": "6D8A4",
+      "gfx": "6D7B0"
+     },
+     "88": {
+      "warps": "6E770",
+      "scrollTable": "6FC10",
+      "bgAnim": "6FC94",
+      "gfx": "6FB04"
+     },
+     "8c": {
+      "warps": "70DD8",
+      "scrollTable": "71358",
+      "bgAnim": "7145C",
+      "gfx": "712C8"
+     },
+     "8d": {
+      "warps": "73884",
+      "scrollTable": "73A24",
+      "bgAnim": "73AE8",
+      "gfx": "739A4"
+     },
+     "8e": {
+      "warps": "75518",
+      "scrollTable": "75A00",
+      "bgAnim": "75B04",
+      "gfx": "75970"
+     },
+     "90": {
+      "warps": "76E80",
+      "scrollTable": "77310",
+      "bgAnim": "77344",
+      "gfx": "772A0"
+     },
+     "91": {
+      "warps": "79424",
+      "scrollTable": "79848",
+      "bgAnim": "7988C",
+      "gfx": "797B4"
+     },
+     "92": {
+      "warps": "7C7E0",
+      "scrollTable": "7CBE0",
+      "bgAnim": "7CC14",
+      "gfx": "7CB58"
+     },
+     "93": {
+      "warps": "7F38C",
+      "scrollTable": "7FBD0",
+      "bgAnim": "7FC14",
+      "gfx": "7FB3C"
+     },
+     "94": {
+      "warps": "820B0",
+      "scrollTable": "825F0",
+      "bgAnim": "82674",
+      "gfx": "82510"
+     }
+    },
+    "scrollFns": {
+     "8001EEF": "diagonal",
+     "8001ED3": "diagonal",
+     "8001F41": "down",
+     "8001F0B": "up",
+     "8001F77": "fastLeft",
+     "8001ED1": "none",
+     "8001FB5": "none"
+    },
+    "confidence": "rom-verified"
+   },
+   "bn4bm": {
+    "game": "bn4",
+    "layout": "bn4",
+    "mapBG": "28320",
+    "coords": "28F20",
+    "rates": "18960",
+    "rateClass": "189E8",
+    "areas": {
+     "80": {
+      "warps": "691C0",
+      "scrollTable": "694FC",
+      "bgAnim": "69520",
+      "gfx": "6949C"
+     },
+     "81": {
+      "warps": "6A0A8",
+      "scrollTable": "6A9C4",
+      "bgAnim": "6AA08",
+      "gfx": "6A8F0"
+     },
+     "82": {
+      "warps": "6D5B0",
+      "scrollTable": "6D85C",
+      "bgAnim": "6D8B0",
+      "gfx": "6D7BC"
+     },
+     "88": {
+      "warps": "6E77C",
+      "scrollTable": "6FC1C",
+      "bgAnim": "6FCA0",
+      "gfx": "6FB10"
+     },
+     "8c": {
+      "warps": "70DE4",
+      "scrollTable": "71364",
+      "bgAnim": "71468",
+      "gfx": "712D4"
+     },
+     "8d": {
+      "warps": "73890",
+      "scrollTable": "73A30",
+      "bgAnim": "73AF4",
+      "gfx": "739B0"
+     },
+     "8e": {
+      "warps": "75524",
+      "scrollTable": "75A0C",
+      "bgAnim": "75B10",
+      "gfx": "7597C"
+     },
+     "90": {
+      "warps": "76E8C",
+      "scrollTable": "7731C",
+      "bgAnim": "77350",
+      "gfx": "772AC"
+     },
+     "91": {
+      "warps": "79430",
+      "scrollTable": "79854",
+      "bgAnim": "79898",
+      "gfx": "797C0"
+     },
+     "92": {
+      "warps": "7C7EC",
+      "scrollTable": "7CBEC",
+      "bgAnim": "7CC20",
+      "gfx": "7CB64"
+     },
+     "93": {
+      "warps": "7F398",
+      "scrollTable": "7FBDC",
+      "bgAnim": "7FC20",
+      "gfx": "7FB48"
+     },
+     "94": {
+      "warps": "820BC",
+      "scrollTable": "825FC",
+      "bgAnim": "82680",
+      "gfx": "8251C"
+     }
+    },
+    "scrollFns": {
+     "8001EEF": "diagonal",
+     "8001ED3": "diagonal",
+     "8001F41": "down",
+     "8001F0B": "up",
+     "8001F77": "fastLeft",
+     "8001ED1": "none",
+     "8001FB5": "none"
+    },
+    "confidence": "rom-verified"
    }
   }
  }

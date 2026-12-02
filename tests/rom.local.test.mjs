@@ -131,3 +131,31 @@ test('cyberworld: the whole BN6 net is reachable from Central Area 1 through the
   for (const k of ['90-0', '90-1', '90-2', '91-0', '91-1', '91-2', '92-0', '92-1', '93-0', '93-1', '94-0', '94-1', '94-2', '95-0', '95-1', '95-2', '88-0', '88-1', '88-3', '88-5', '88-6'])
     assert.ok(reachedMaps.has(k), `map ${k} not reachable`);
 });
+
+test('cyberworld: every named map of the merged BN4+BN5+BN6 net is reachable from Central Area 1, and every arrival lands on floor', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap, mapWarps } = await import('../src/rom/overworld.mjs');
+  const { resolveDest, gateways, mapKey, replacedBy } = await import('../src/ui/net.mjs');
+  const NET = (await import('../data/cyberworld-net.mjs')).default;
+  const want = { bn6: [/Falzar/i, 'bn6f'], bn5: [/Protoman/i, 'bn5tp'], bn4: [/Red Sun/i, 'bn4rs'] }, nets = {};
+  for (const [game, [re, id]] of Object.entries(want)) {
+    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) return;
+    const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id], cache = new Map();
+    nets[game] = { map: (g, m) => { const k = g * 64 + m; if (!cache.has(k)) { let v = null; try { v = decodeMap(rom, src, g, m); } catch { v = null; } cache.set(k, v); } return cache.get(k); }, warps: (g, m) => mapWarps(rom, src, g, m) };
+  }
+  const ow = { nets }, seen = new Set(), q = [], reached = new Set(), bad = [];
+  const push = (game, g, m, x, y, z) => { const M = nets[game].map(g, m); if (!M) return; const fz = M.floorAt(x, y, z); if (fz === null) { bad.push(`${game}:${g.toString(16)}-${m} ${x},${y},${z}`); return; } const k = `${game}:${g}-${m}:${Math.floor(x / 8)},${Math.floor(y / 8)},${fz}`; if (!seen.has(k)) { seen.add(k); q.push([game, g, m, Math.floor(x / 8), Math.floor(y / 8), fz]); } };
+  push('bn6', 0x90, 0, 0, 0, 0);
+  while (q.length) {
+    const [game, g, m, cx, cy, z] = q.pop(), M = nets[game].map(g, m); reached.add(mapKey(game, g, m));
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nz = M.stepTo(cx * 8 + 4, cy * 8 + 4, (cx + a) * 8 + 4, (cy + b) * 8 + 4, z); if (nz !== null) push(game, g, m, (cx + a) * 8 + 4, (cy + b) * 8 + 4, nz); }
+    const t = M.triggerAt(cx * 8 + 4, cy * 8 + 4, z);
+    if (t) { const d = nets[game].warps(g, m)[t - 1]; if (d) { const r = resolveDest(ow, { game, group: g, map: m }, d); if (r) push(r.game, r.group, r.map, r.x, r.y, r.z); } }
+    for (const L of gateways(ow, game, g, m)) if (Math.floor(L.x / 8) === cx && Math.floor(L.y / 8) === cy) { const r = resolveDest(ow, { game: L.to.game, group: g, map: m }, L.to); if (r) push(r.game, r.group, r.map, r.x, r.y, r.z); }
+  }
+  assert.deepEqual([...new Set(bad)], [], 'arrivals off the floor');
+  const placeholders = ['bn6:95-3', 'bn6:96-0', 'bn6:96-2']; // story maps whose tilemaps are placeholders
+  for (const [game, gs] of Object.entries(NET.maps)) for (const [g, n] of Object.entries(gs)) for (let m = 0; m < n; m++) {
+    const k = mapKey(game, +g, m);
+    if (NET.names[game]?.[g]?.[m] && !replacedBy(game, +g, m) && !placeholders.includes(k)) assert.ok(reached.has(k), `${k} not reachable`);
+  }
+});

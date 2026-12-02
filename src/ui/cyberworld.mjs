@@ -4,6 +4,7 @@
 import { OW_MOVE } from '../rom/overworld.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
+import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName } from './net.mjs';
 
 const DIRS = { 'up': 0, 'up,right': 1, 'right': 2, 'down,right': 3, 'down': 4, 'down,left': 5, 'left': 6, 'up,left': 7 };
 export function directionOf(held) {
@@ -13,8 +14,8 @@ export function directionOf(held) {
 }
 
 export function createWorld(ow, where = { group: 0x90, map: 0, x: 0, y: 0, dir: 4 }) {
-  const map = ow.map(where.group, where.map);
-  return { map, group: where.group, mapNo: where.map, x: where.x, y: where.y, z: where.z ?? map.floorAt?.(where.x, where.y, 0) ?? 0, dir: where.dir, moving: false, run: false, t: 0, anim: where.dir, flip: OW_MOVE.walk[where.dir][1], frame: 0, frameT: 0, frameTicks: 4, count: 0, checked: 0, hp: where.hp ?? null };
+  const net = ow.nets?.[where.game || 'bn6'] || ow, map = net.map(where.group, where.map);
+  return { map, net, game: where.game || 'bn6', group: where.group, mapNo: where.map, x: where.x, y: where.y, z: where.z ?? map.floorAt?.(where.x, where.y, 0) ?? 0, dir: where.dir, moving: false, run: false, t: 0, anim: where.dir, flip: OW_MOVE.walk[where.dir][1], frame: 0, frameT: 0, frameTicks: 4, count: 0, checked: 0, hp: where.hp ?? null };
 }
 
 // One game frame. Moves along the direction's step if the destination is walkable; against a wall, tries each axis alone
@@ -47,8 +48,8 @@ export function stepWorld(w, held) {
     w.count++;
     if (w.count - w.checked >= 0x40) {
       w.checked = w.count;
-      const cls = w.enc.cls(w.group, w.mapNo), list = mapEncounters(w.group, w.mapNo);
-      if (cls !== 7 && list.length && (rng() & 0x1F) < w.enc.rate(w.count, cls)) { w.count = w.checked = 0; w.battle = list[Math.floor(rng() / 0x100000000 * list.length)]; }
+      const cls = w.enc.cls(w.group, w.mapNo), pool = w.pool || [mapEncounters(w.group, w.mapNo)].filter(L => L.length); // the map's own game's rates
+      if (cls !== 7 && pool.length && (rng() & 0x1F) < w.enc.rate(w.count, cls)) { w.count = w.checked = 0; w.battle = pickEncounter(pool, () => rng() / 0x100000000); }
     }
   }
   const [anim, flip] = w.moving ? OW_MOVE[w.run ? 'run' : 'walk'][w.dir] : [w.dir, OW_MOVE.walk[w.dir][1]];
@@ -66,7 +67,7 @@ export function worldText(g, bank, str, x, y, color = '#fff') {
 export function drawWorld(g, w, ow, bank, maxHp) {
   const [sx, sy] = w.map.screen(w.x, w.y, w.z || 0);
   const cx = Math.round(Math.max(120, Math.min(w.map.width - 120, sx))), cy = Math.round(Math.max(80, Math.min(w.map.height - 80, sy)));
-  const bd = ow.backdrop?.(w.group, w.mapNo);
+  const bd = (w.net || ow).backdrop?.(w.group, w.mapNo);
   if (bd) { // the area's backdrop (BG3): fixed to the screen, scrolled by its callback, tiled
     const img = bd.canvas(w.t), [hx, vy] = bd.scroll(w.t), ox = ((hx % bd.width) + bd.width) % bd.width, oy = ((vy % bd.height) + bd.height) % bd.height;
     for (let y = -oy; y < 160; y += bd.height) for (let x = -ox; x < 240; x += bd.width) g.drawImage(img, x, y);
@@ -161,7 +162,7 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
   const box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.85)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#f8d030'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
   box(124, 32, 104, 30); // HP panel (app-drawn; the game's is a sprite with the map name)
   worldText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 130, 35);
-  worldText(g, bank, `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 130, 47);
+  worldText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 130, 47);
   if (m.sub !== null) {
     const y0 = 3 * 8 + 3 * 16; box(108, y0, 86, 32);
     PET_SUB.forEach((s2, i) => worldText(g, bank, s2, 120, y0 + 4 + 12 * i));
@@ -173,7 +174,7 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
 // Saving to the phone (owner): where MegaMan stands and his HP.
 const SAVE_KEY = 'pet.cyberworld';
 export function saveWorld(w, store = globalThis.localStorage) {
-  store?.setItem(SAVE_KEY, JSON.stringify({ group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], at: Date.now() }));
+  store?.setItem(SAVE_KEY, JSON.stringify({ game: w.game || 'bn6', group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], at: Date.now() }));
 }
 export function loadWorld(store = globalThis.localStorage) {
   try { const s = JSON.parse(store?.getItem(SAVE_KEY) || 'null'); return s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : null; } catch { return null; }
@@ -202,37 +203,48 @@ export function takeMystery(w, maxHp) {
 }
 
 // ---------- links and warps (the game's own, src/rom/overworld.mjs mapWarps) ----------
-// The BN6 net: homepages, the two computer groups and the eight areas. Warps to anywhere else (jack-out, the real world,
-// story-only maps) do nothing.
-export const NET_GROUPS = [0x88, 0x8C, 0x8D, 0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96];
+// Which maps are played and where links lead: src/ui/net.mjs (the merged BN4 + BN5 + BN6 net). Warps to anywhere else
+// (jack-out, the real world, story-only maps) do nothing.
+export const NET_GROUPS = [0x88, 0x8C, 0x8D, 0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96]; // BN6's (tests)
 export const WARP_FADE = 12; // frames to black and back (app value)
 export function warpDest(w, ow, idx) {
-  const d = typeof idx === 'string' ? (w.links || [])[+idx.slice(4)]?.to : ow.warps(w.group, w.mapNo)[idx - 1];
-  return d && NET_GROUPS.includes(d.group) && ow.map(d.group, d.map) ? d : null;
+  const net = w.net || ow;
+  const d = typeof idx === 'string' ? (w.links || [])[+idx.slice(4)]?.to : net.warps(w.group, w.mapNo)[idx - 1];
+  if (!d) return null;
+  if (!ow.nets) return NET_GROUPS.includes(d.group) && ow.map(d.group, d.map) ? d : null;
+  const from = { game: d.game && typeof idx === 'string' ? d.game : w.game || 'bn6', group: w.group, map: w.mapNo };
+  return resolveDest(ow, d.game ? { ...from, game: d.game } : from, { group: d.group, map: d.map, x: d.x, y: d.y, z: d.z, dir: d.dir });
 }
 // MegaMan arrives at a warp's destination: the new map, his place, height and facing; its mystery data placed.
 export function arrive(w, ow, d) {
-  const map = ow.map(d.group, d.map);
-  Object.assign(w, { map, group: d.group, mapNo: d.map, x: d.x, y: d.y, dir: d.dir & 7, anim: d.dir & 7, frame: 0, frameT: 0, moving: false, warp: 0 });
-  w.z = map.floorAt?.(d.x, d.y, d.z) ?? d.z;
-  w.links = ow.appLinks?.(d.group, d.map) || []; w.pads = warpPads(map, ow.warps(d.group, d.map));
+  const game = d.game || w.game || 'bn6', net = ow.nets?.[game] || ow, map = net.map(d.group, d.map);
+  Object.assign(w, { map, net, game, group: d.group, mapNo: d.map, x: d.x, y: d.y, dir: d.dir & 7, anim: d.dir & 7, frame: 0, frameT: 0, moving: false, warp: 0, belt: null });
+  w.z = map.floorAt?.(d.x, d.y, d.z ?? 0) ?? d.z ?? 0;
+  w.links = [...(net.appLinks?.(d.group, d.map) || []), ...(ow.nets ? gateways(ow, game, d.group, d.map) : [])];
+  w.pads = warpPads(map, net.warps(d.group, d.map), game);
   w.trig = map.triggerAt?.(w.x, w.y, w.z) || appLinkAt(w); // arriving on a warp does not set it off
-  w.md = placeMystery(ow.mystery(d.group, d.map), w.taken || new Set());
+  w.md = placeMystery(net.mystery?.(d.group, d.map) || [], w.taken || new Set());
+  w.enc = net.encounters || w.enc; w.pool = ow.nets ? encounterPool(game, d.group, d.map) : null; w.beltTable = net.belts || null;
+  w.area = ow.nets ? areaName(game, d.group, d.map) : null;
   w.count = w.checked = 0;
 }
 
 // App-made link pads (data/registry.json appLinks): where the game joins two parts of a map with something the app does not
 // draw yet. Standing on the pad's cell is a warp named 'app:<n>'; the pad is drawn as a marked ring (app-drawn).
 export function appLinkAt(w) {
-  const c = v => Math.floor(v / 8);
-  const i = (w.links || []).findIndex(L => c(L.x) === c(w.x) && c(L.y) === c(w.y) && Math.abs((w.z || 0) - L.z) <= 8);
+  // the whole drawn diamond counts (±8 map units around its centre, plus a little), so walking across it at any angle takes it
+  const i = (w.links || []).findIndex(L => Math.abs(w.x - L.x) <= 10 && Math.abs(w.y - L.y) <= 10 && Math.abs((w.z || 0) - L.z) <= 8);
   return i < 0 ? 0 : 'app:' + i;
 }
 export function drawAppLinks(g, w, cx, cy) {
   for (const L of w.links || []) {
-    const [x, y] = w.map.screen(L.x, L.y, L.z), px = Math.round(x - cx + 120), py = Math.round(y - cy + 80), a = 0.55 + 0.35 * Math.sin(w.t / 8);
-    g.strokeStyle = `rgba(255,214,64,${a})`; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(px - 12, py); g.lineTo(px, py - 6); g.lineTo(px + 12, py); g.lineTo(px, py + 6); g.closePath(); g.stroke(); g.lineWidth = 1;
+    const [x, y] = w.map.screen(L.x, L.y, L.z), px = Math.round(x - cx + 120), py = Math.round(y - cy + 80), a = 0.65 + 0.3 * Math.sin(w.t / 6);
+    if (px < -40 || px > 280 || py < -30 || py > 190) continue;
+    // a gateway to another game's net: a cyan double diamond (app-drawn), its destination's name above it
+    g.fillStyle = `rgba(64,224,255,${0.15 + 0.1 * Math.sin(w.t / 6)})`; g.strokeStyle = `rgba(64,224,255,${a})`; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(px - 16, py); g.lineTo(px, py - 8); g.lineTo(px + 16, py); g.lineTo(px, py + 8); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = `rgba(255,255,255,${a * 0.7})`; g.lineWidth = 1; g.beginPath(); g.moveTo(px - 9, py); g.lineTo(px, py - 4.5); g.lineTo(px + 9, py); g.lineTo(px, py + 4.5); g.closePath(); g.stroke();
+    if (L.label && w.bank) { const T = w.bank.menus?.status?.text; if (T) { const c = T('bold', L.label); g.globalAlpha = 0.9; g.drawImage(c, px - (c.width >> 1), py - 26); g.globalAlpha = 1; } }
   }
 }
 
@@ -260,10 +272,10 @@ export function stepBelt(w) {
 // ---------- warp pad markers (owner: gateways must be identifiable) ----------
 // The game draws its warp pads as plain light squares. The app outlines each warp pad (warp types 8, to a homepage or
 // computer, and 0xC, a teleporter inside the map) with a pulsing gold diamond around its trigger cells (app-drawn).
-export function warpPads(map, warps) {
+export function warpPads(map, warps, game = 'bn6') {
   const by = new Map();
   for (const [k, L] of map.triggers || []) for (const t of L) {
-    if (t.b < 1 || t.b > 15) continue; const d = warps[t.b - 1]; if (!d || (d.type !== 8 && d.type !== 0xC) || !NET_GROUPS.includes(d.group)) continue;
+    if (t.b < 1 || t.b > 15) continue; const d = warps[t.b - 1]; if (!d || (d.type !== 8 && d.type !== 0xC) || !inNet(game, d.group, d.map)) continue;
     const cx = k % 0xFE - 0x7F, cy = Math.floor(k / 0xFE) - 0x7F, id = t.b + ':' + t.z;
     const b = by.get(id) || { x0: cx, x1: cx, y0: cy, y1: cy, z: t.z }; b.x0 = Math.min(b.x0, cx); b.x1 = Math.max(b.x1, cx); b.y0 = Math.min(b.y0, cy); b.y1 = Math.max(b.y1, cy); by.set(id, b);
   }

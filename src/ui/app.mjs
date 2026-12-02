@@ -1,5 +1,6 @@
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
+import { START as NET_START } from './net.mjs';
 import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
@@ -314,14 +315,15 @@ $('#start').addEventListener('click', start);
 let world = null;
 function jackIn() {
   if (!bank?.overworld) { alert('Import a BN6 ROM (Gregar or Falzar) to jack in to the cyberworld.'); return; }
+  const ow = bank.overworld;
   let saved = loadWorld(); // progress saved on the phone (PET menu → Save)
-  if (saved && !bank.overworld.map(saved.group, saved.map)) saved = null;
-  world = createWorld(bank.overworld, saved ? { ...saved, map: saved.map } : undefined); world.enc = bank.overworld.encounters;
-  world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(saved?.hp ?? world.maxHp, world.maxHp); // HP carries between battles (owner)
-  if (!world.map.walkable(world.x, world.y, world.z)) Object.assign(world, { x: 0, y: 0, z: world.map.floorAt?.(0, 0, 0) ?? 0 });
-  world.links = bank.overworld.appLinks?.(world.group, world.mapNo) || []; world.bank = bank; world.beltTable = bank.overworld.belts; world.pads = warpPads(world.map, bank.overworld.warps(world.group, world.mapNo)); // for the message font
+  if (saved && !(ow.nets[saved.game || 'bn6']?.map(saved.group, saved.map))) saved = null;
+  const at = saved ? { game: saved.game || 'bn6', group: saved.group, map: saved.map, x: saved.x, y: saved.y, z: saved.z, dir: saved.dir ?? 4 } : { ...NET_START };
+  world = createWorld(ow, at); world.bank = bank; // (the bank: for the message font)
   world.taken = new Set(saved?.taken || []);
-  world.md = placeMystery(bank.overworld.mystery(world.group, world.mapNo), world.taken);
+  arrive(world, ow, at); // the map's links, gateways, pads, mystery data, encounter pool, belts
+  if (!world.map.walkable(world.x, world.y, world.z)) arrive(world, ow, { ...NET_START });
+  world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(saved?.hp ?? world.maxHp, world.maxHp); // HP carries between battles (owner)
   audio.unlock(); worldMusic();
   $('[data-k="start"]').hidden = !bank.overworld.pet;
   $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
@@ -344,7 +346,7 @@ function backToWorld(won) {
   world.hp = state.player.hp; state = null; audio.stopMusic(); worldMusic(); $('#custom').hidden = true; held.clear(); pressed.clear();
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
-function worldMusic() { audio.playMusic(bank.overworld.song(world.group, world.mapNo)); } // the area's song (SONG_NETWORK in Central Area)
+function worldMusic() { const s = world.net?.song?.(world.group, world.mapNo); if (s != null) audio.playMusic(s); else if (!audio.playing?.()) audio.playMusic(0x13); } // the area's song; BN5 / BN4 areas keep what is playing (their songs: next step) — SONG_NETWORK if nothing is
 function worldFrame(now) {
   if (!world) return;
   acc = Math.min(acc + now - last, 250); last = now;
@@ -364,7 +366,7 @@ function worldFrame(now) {
     }
     if (world.fade) { // a warp: to black, move, back (app timing)
       const f = world.fade; f.t++; pressed.clear();
-      if (f.t === WARP_FADE) { const song = bank.overworld.song(world.group, world.mapNo); arrive(world, bank.overworld, f.dest); if (bank.overworld.song(world.group, world.mapNo) !== song) worldMusic(); }
+      if (f.t === WARP_FADE) { const song = world.net?.song?.(world.group, world.mapNo); arrive(world, bank.overworld, f.dest); const now = world.net?.song?.(world.group, world.mapNo); if (now != null && now !== song) worldMusic(); }
       if (f.t >= 2 * WARP_FADE) world.fade = null;
       continue;
     }
@@ -456,7 +458,7 @@ function inputForTick() {
 }
 
 // Development hook: open the app with #debug to inspect or adjust the running battle from the console.
-if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world };
+if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world, go: d => world && arrive(world, bank.overworld, d) };
 
 function frame(now) {
   acc = Math.min(acc + now - last, 250); last = now;

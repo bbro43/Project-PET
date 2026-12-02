@@ -71,3 +71,12 @@ test('belts: the start row carries MegaMan past the end row, input-free, then he
   let n = 0; while (stepBelt(w) && n < 100) n++;
   assert.ok(w.y < -40 && w.y >= -48, `stopped past the end row (y ${w.y})`); assert.equal(w.belt, null); assert.equal(w.dir, 7);
 });
+
+test('cyberworld: a gateway is taken anywhere on its drawn diamond, at its own height', async () => {
+  const { appLinkAt } = await import('../src/ui/cyberworld.mjs');
+  const w = { x: 0, y: 0, z: 0, links: [{ x: 100, y: 100, z: 0 }, { x: -12, y: -76, z: 0 }] };
+  for (const [x, y, want] of [[-12, -76, 'app:1'], [-4, -70, 'app:1'], [-21, -84, 'app:1'], [-24, -76, 0], [100, 108, 'app:0'], [0, 0, 0]]) {
+    Object.assign(w, { x, y }); assert.equal(appLinkAt(w), want, `${x},${y}`);
+  }
+  Object.assign(w, { x: -12, y: -76, z: 32 }); assert.equal(appLinkAt(w), 0, 'another height');
+});

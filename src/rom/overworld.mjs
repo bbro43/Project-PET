@@ -28,15 +28,16 @@ export function decodeMap(rom, src, group, map) {
   const vram = new Uint8Array(0x10000);
   for (let i = 0; i < 2; i++) { const off = u32(rom, ts + 12 * i + 4), at = u32(rom, ts + 12 * i + 8), t = lz77(rom, ts + off); vram.set(t.subarray(0, Math.min(t.length, 0x10000 - at)), at); }
   const colors = Array.from({ length: 13 * 16 }, (_, i) => { const v = u16(rom, pal + 4 + 2 * i); return [(v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3]; });
+  const bpp8 = src.layout === 'bn4'; // BN4's maps use 256-colour tiles (64 bytes a tile, one 208-colour palette)
   const W = w * 8, H = h * 8, rgba = new Uint8ClampedArray(W * H * 4), pix = new Uint8Array(W * H).fill(255); // pix: palette row × 16 + colour
   for (const layer of [1, 0]) { // layer 1 under layer 0
     const base = layer * w * h * 2;
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
-      const e = u16(T, base + 2 * (ty * w + tx)), o = (e & 0x3FF) * 32, hf = e >> 10 & 1, vf = e >> 11 & 1, pl = (e >> 12) * 16;
+      const e = u16(T, base + 2 * (ty * w + tx)), o = (e & 0x3FF) * (bpp8 ? 64 : 32), hf = e >> 10 & 1, vf = e >> 11 & 1, pl = bpp8 ? 0 : (e >> 12) * 16;
       for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-        const c = (vram[o + y * 4 + (x >> 1)] >> (4 * (x & 1))) & 15; if (!c) continue;
+        const c = bpp8 ? vram[o + y * 8 + x] : (vram[o + y * 4 + (x >> 1)] >> (4 * (x & 1))) & 15; if (!c) continue;
         const p = ((ty * 8 + (vf ? 7 - y : y)) * W + tx * 8 + (hf ? 7 - x : x)) * 4, col = colors[pl + c] || [0, 0, 0];
-        rgba[p] = col[0]; rgba[p + 1] = col[1]; rgba[p + 2] = col[2]; rgba[p + 3] = 255; pix[p >> 2] = pl + c;
+        rgba[p] = col[0]; rgba[p + 1] = col[1]; rgba[p + 2] = col[2]; rgba[p + 3] = 255; pix[p >> 2] = bpp8 ? Math.min(c, 254) : pl + c;
       }
     }
   }
@@ -148,9 +149,15 @@ export function mapSong(rom, src, group, map) {
 // 0x10 jack-out (group 0), 0x18 Underground's special entrance.
 export function mapWarps(rom, src, group, map) {
   const a = src.areas?.[group.toString(16)]; if (!a?.warps) return [];
+  if (map < 0 || map > 31) return [];
   const t = u32(rom, parseInt(a.warps, 16) + 4 * map); if (t >>> 24 !== 8) return [];
   const s32 = o => { const v = u32(rom, o); return (v >= 0x80000000 ? v - 0x100000000 : v) / 65536; };
-  return Array.from({ length: 15 }, (_, i) => { const o = (t & 0x1FFFFFF) + 16 * i; return { group: rom[o], map: rom[o + 1], type: rom[o + 2], dir: rom[o + 3], x: Math.round(s32(o + 4)), y: Math.round(s32(o + 8)), z: Math.round(s32(o + 12)) }; });
+  // Always 15 slots (triggers 1–15 index them), but short tables run into other data: a slot whose group isn't a map group
+  // the game loads (0x80+ Internet, below that the real world) or whose spot is off any map is null.
+  return Array.from({ length: 15 }, (_, i) => {
+    const o = (t & 0x1FFFFFF) + 16 * i, e = { group: rom[o], map: rom[o + 1], type: rom[o + 2], dir: rom[o + 3], x: Math.round(s32(o + 4)), y: Math.round(s32(o + 8)), z: Math.round(s32(o + 12)) };
+    return e.group > 0x9F || e.map > 31 || Math.abs(e.x) > 1024 || Math.abs(e.y) > 1024 || e.z < -64 || e.z > 256 ? null : e;
+  });
 }
 
 // Mystery data (InternetMysteryDataMapGroupEntries, sub_809F9DC / sub_809FB4C): (group, pointer to maps) pairs; each map a
@@ -176,14 +183,14 @@ export function mapMysteryData(rom, src, group, map) {
 // The map's palette animations (the area's GFX animation list, <Area>_LoadGFXAnims: palette copies, gfx_anim_pal_copy, into the
 // map's palette rows at 0x3001960 + 0x20 × row; decompAndCopyMapTiles loads the 13 rows there). They make warp pads, floor
 // lights and the like glow. Returns, per animated row, the box of the map's pixels in that row and its colours at each step.
-export function mapPaletteAnims(rom, src, group, map, M) {
+export function mapPaletteAnims(rom, src, group, map, M, base = 0x3001960) {
   const a = src.areas?.[group.toString(16)]; if (!a?.gfx) return [];
   const list = u32(rom, parseInt(a.gfx, 16) + 4 * map); if (list >>> 24 !== 8) return [];
   const out = [];
   for (let i = 0; i < 16; i++) {
     const s = u32(rom, (list & 0x1FFFFFF) + 4 * i); if (!s || s === 0xFFFFFFFF || s >>> 24 !== 8) break;
     const A = readAnim(rom, s); if (A.cmd !== 0 || !A.steps.length) continue;
-    const row = (A.p0 - 0x3001960) / 32; if (!Number.isInteger(row) || row < 0 || row > 12) continue;
+    const row = (A.p0 - base) / 32; if (!Number.isInteger(row) || row < 0 || row > 12) continue;
     let x0 = M.width, y0 = M.height, x1 = -1, y1 = -1;
     for (let p = 0; p < M.pix.length; p++) if ((M.pix[p] >> 4) === row) { const x = p % M.width, y = (p / M.width) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
     if (x1 < 0) continue;
