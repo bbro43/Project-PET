@@ -15,6 +15,7 @@ export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
 const rnd = (api, n) => Math.floor(api.rng() * n);
+const snd = (api, id) => api.sound(id, 'bn4'); // a BN4 sound effect at the frame its code plays it (src/ui/audio.mjs)
 const pick = (list, api) => list.length ? list[rnd(api, list.length)] : null;
 const PANEL = 40;
 function setAnim(e, anim) { e.anim = anim; e.animT = 0; }
@@ -60,7 +61,7 @@ function roll(e, api) {
     case 'arrow': {
       const A = P.arrow.value, t = e.stateT;
       if (t === 0) { setAnim(e, 'shoot'); counter(e, A.counter); }
-      if (t === A.wind) arrow();
+      if (t === A.wind) { arrow(); snd(api, 0x132); } // 0x80EFB28
       if (t === A.wind + A.hold) setAnim(e, 'idle');
       if (t >= A.wind + A.hold + A.wait) done(1);
       return;
@@ -70,6 +71,7 @@ function roll(e, api) {
       if (t === w) { setAnim(e, 'strike'); counter(e, S.counter); }
       const k = (t - w - S.wind) / S.gap;
       if (t === w + S.wind) whip();
+      if (t >= w + S.wind && t <= w + S.wind + 2 * S.gap && (t - w - S.wind) % 8 === 0) snd(api, 0x131); // 0x80EF99E: every 8 frames of the whip
       if (Number.isInteger(k) && k >= 0 && k < 3) api.hitPlayerCells([[e.x - 1, e.y]], pv(S.damage, v), { hitFlags: S.hitFlags[k] }); // t3 3 region 1, one frame (hit flags 1, 1, 3: the first two flinch without invincibility)
       if (t === w + S.wind + 2 * S.gap + 1) { m.whip = false; setAnim(e, 'idle'); warp(m.home, 'back'); }
       return;
@@ -113,7 +115,8 @@ function roll(e, api) {
       return h.fx > -0.6;
     } });
   }
-  function flash() { // 0x80E3AD8 → t4 0x17 (0x80E3A98): 30 frames 24 px up; while timer bit 2 is set a sparkle (effect 0x2E → sprite
+  function flash() { snd(api, 0x96); flashFx(); } // sound 0x96 with it (0x80EFC80 / 0x80EFDD8)
+  function flashFx() { // 0x80E3AD8 → t4 0x17 (0x80E3A98): 30 frames 24 px up; while timer bit 2 is set a sparkle (effect 0x2E → sprite
     // 0x10/0x17, 16 frames) at x and height ± 15 (0x8014620 with 0x1F); its flip is RNG & 3 (only the horizontal bit is drawn)
     const x0 = e.x, y0 = e.y;
     obj(api, e, { step(h, spawn) { const c = 30 - h.t - 1; if (c <= 0) return false;
@@ -127,7 +130,7 @@ function roll(e, api) {
   function summon() { // 0x80F00F4
     const list = P.summon.value.lists[Math.min(v, 3)], id = list[m.seq % list.length]; m.seq++;
     const at = pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api); if (!at) return;
-    const o = summonVirus(api, id, at[0], at[1]); if (o) m.slots.push(o);
+    const o = summonVirus(api, id, at[0], at[1]); if (o) { m.slots.push(o); snd(api, 0xCE); } // 0x80F0198
   }
 }
 
@@ -204,7 +207,7 @@ function gutsman(e, api) {
     const S = P.slam.value, d = pv(S.damage, v), [fx, fy] = front();
     if (fx >= 0) api.hitPlayerCells([[fx, fy]], d, { hitFlags: 1 }); // 0x80F0576: t3 3 with r7 = 1 (a flinch, no invincibility)
     if (!(fx >= 0 && standable(s, fx, fy))) return;
-    s.effects.push({ kind: 'shake', t: 0, life: S.shake });
+    s.effects.push({ kind: 'shake', t: 0, life: S.shake }); snd(api, 0xA2); // t3 0x1C 0x80D0598
     const side = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(s, x, y) && !(x === fx && y === fy)) side.push([x, y]);
     for (let i = side.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [side[i], side[j]] = [side[j], side[i]]; }
     for (const [x, y] of side.slice(0, pv(S.cracks, v))) crackPanel(s, x, y); // 0x80D05FE
@@ -214,6 +217,7 @@ function gutsman(e, api) {
       const area = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && !(x === p.x && y === p.y) && !api.at(x, y)) area.push([x, y]);
       for (let i = area.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [area[i], area[j]] = [area[j], area[i]]; }
       const cells = aim ? [[p.x, p.y], ...area.slice(0, 2)] : area.slice(0, 3); // 0x80D06BE / 0x80D0740
+      snd(api, 0xA3); // 0x80D0A16
       for (const [x, y] of cells) spawn({ z: S.rock.from, vz: 0, step(r) { // t3 0x1D
         r.vz += S.rock.gravity; r.z -= r.vz;
         r.draw = { key: 'bn4rock', seq: 'rock', x, y, z: Math.max(0, r.z) };
@@ -224,7 +228,7 @@ function gutsman(e, api) {
     } });
   }
   function punch() {
-    const U = P.punch.value, d = pv(U.damage, v), [fx, fy] = front(), n = U.fist.panels[Math.min(v, 3)];
+    const U = P.punch.value, d = pv(U.damage, v), [fx, fy] = front(), n = U.fist.panels[Math.min(v, 3)]; snd(api, 0xA4); // 0x80F064E
     if (!n) { if (fx >= 0) api.hitPlayerCells([[fx, fy]], d); return; } // V1: t3 3 on the panel ahead
     obj(api, e, { fx, cell: fx, left: n, step(h) { // t3 0x1E: 4 px a frame, a hit on each panel it enters
       if (h.t === 0 && fx >= 0) api.hitPlayerCells([[fx, fy]], d);
@@ -235,7 +239,7 @@ function gutsman(e, api) {
     } });
   }
   function shot() { // t3 0xB record 5: 20 px a frame, 3 panels, 28 up
-    const G = P.gun.value, d = pv(G.damage, v), y = e.y;
+    const G = P.gun.value, d = pv(G.damage, v), y = e.y; snd(api, 0xA7); // 0x80F0714
     obj(api, e, { fx: e.x - 1, cell: e.x - 1, n: 0, step(h) {
       if (h.t === 0 && h.cell === p.x && y === p.y) { api.hitPlayerCells([[h.cell, y]], d); return false; }
       h.fx -= G.shot.speed / PANEL; const c = Math.round(h.fx);
@@ -352,15 +356,17 @@ function windman(e, api) {
     } });
   }
   function whirl(y) { // t3 0x63: from beyond the right edge, 10 HP
+    snd(api, 0xB2); // 0x80D9CC2
     const W = P.whirl.value, sp = pv(W.speed, v) / PANEL, d = pv(W.damage, v);
     body(api, e, { sprite: 'bn4windball', anim: 'ball', hp: W.hp, noHp: true, x: 5, y, drawX: 6, drawY: y, z: W.z, fx: 6, stepFn(h) {
       h.fx -= sp; const c = Math.round(h.fx);
       if (h.fx < -1.5) return false;
-      if (c === p.x && y === p.y && p.state !== 'vanish') { api.hitPlayerCells([[c, y]], d); s.effects.push({ kind: 'spark', x: c, y, t: 0 }); return false; }
+      if (c === p.x && y === p.y && p.state !== 'vanish') { api.hitPlayerCells([[c, y]], d); snd(api, 0xC8); s.effects.push({ kind: 'spark', x: c, y, t: 0 }); return false; }
       h.drawX = h.fx; h.x = Math.max(0, Math.min(5, c)); return true;
     } });
   }
   function hook(k) { // t3 0x65: up (first) / down (second) a row, along to MegaMan's column, then the other way off the field
+    snd(api, 0x133); // 0x80DA0D8
     const H = P.hook.value, sp = pv(H.speed, v), d = pv(H.damage, v), x0 = e.x - 1;
     let vy = k ? 1 : -1;
     body(api, e, { sprite: 'bn4windhook', anim: 'start', hp: H.hp, noHp: true, x: Math.max(0, x0), y: e.y, drawX: x0, drawY: e.y, z: H.z[k], fx: x0, fy: e.y, ph: 0, t: 0, stepFn(h) {
@@ -370,11 +376,12 @@ function windman(e, api) {
       else if (h.ph === 2) { h.tx ??= Math.round(h.fx) - 1; h.fx -= sp / PANEL; if (h.fx <= h.tx) { if (p.x >= h.tx) { h.fx = h.tx; h.ph = 3; } else if (--h.tx < -1) return false; } } // each panel reached: level with MegaMan?
       else { h.fy += vy * sp / ROW_H; if (h.fy < -0.5 || h.fy > 2.5) { s.effects.push({ kind: 'blast', x: Math.round(h.fx), y: Math.max(0, Math.min(2, Math.round(h.fy))), t: 0 }); return false; } }
       const cx = Math.round(h.fx), cy = Math.round(h.fy);
-      if (cx === p.x && cy === p.y && p.state !== 'vanish') { api.hitPlayerCells([[cx, cy]], d); s.effects.push({ kind: 'spark', x: cx, y: cy, t: 0 }); return false; }
+      if (cx === p.x && cy === p.y && p.state !== 'vanish') { api.hitPlayerCells([[cx, cy]], d); snd(api, 0xC8); s.effects.push({ kind: 'spark', x: cx, y: cy, t: 0 }); return false; }
       h.drawX = h.fx; h.drawY = h.fy; h.x = Math.max(0, Math.min(5, cx)); h.y = Math.max(0, Math.min(2, cy)); return true;
     } });
   }
   function loop() { // t3 0x67: 3 px a frame — down a row, along to MegaMan's area, up to the top row, back off the field
+    snd(api, 0x126); // 0x80DA4A8
     const L = P.loop.value, d = pv(L.damage, v), sx = L.speed / PANEL, sy = L.speed / ROW_H;
     obj(api, e, { fx: e.x - 1, fy: e.y, ph: 0, ty: e.y + 1, step(h) {
       if (h.ph === 0) { if (h.ty > 2) h.ph = 1; else { h.fy += sy; if (h.fy >= h.ty) { h.fy = h.ty; h.ph = 1; } } }
@@ -419,6 +426,7 @@ function fireman(e, api) {
       const F = P.flamethrower.value, aim = pv(F.aim, v), t = e.stateT;
       if (t === 0) { setAnim(e, 'aim'); counter(e, F.counter); }
       if (t === aim) { setAnim(e, 'blaze'); flames(); }
+      if (t >= aim && (t - aim) % 16 === 0 && t < aim + F.blaze) snd(api, 0xA8); // 0x80F1990: every 16 frames of the blaze
       if (t >= aim + F.blaze) done(1);
       return;
     }
@@ -435,6 +443,7 @@ function fireman(e, api) {
       const R = P.ring.value, t = e.stateT - R.lead;
       if (t === 0) { setAnim(e, 'ring'); counter(e, R.counter); }
       if (t === R.fireAt) ring();
+      if (t === 0) snd(api, 0xC0); // 0x80F1B04: animation 0x10
       if (t === R.anim) setAnim(e, 'idle');
       if (t >= R.anim + R.after) done(1);
       return;
@@ -473,6 +482,7 @@ function fireman(e, api) {
     } });
   }
   function bomb(k) { // t3 0x1F: 60 frames in the air, then a hit and a flame (t3 0xA)
+    snd(api, 0x8F); // 0x80F18AC
     const B = P.bombs.value, d = pv(B.damage, v);
     const mine = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p') mine.push([x, y]);
     let to;
@@ -485,7 +495,7 @@ function fireman(e, api) {
       h.draw = { key: 'bn4firebomb', seq: 'fly', x: x0 + (tx - x0) * k2, y: y0 + (ty - y0) * k2, z: Math.max(0, z), flip: true, pal: 1 };
       if (h.t < T) return true;
       if (!standable(s, tx, ty)) { s.effects.push({ kind: 'puff', x: tx, y: ty, t: 0 }); return false; }
-      api.hitPlayerCells([[tx, ty]], d, { element: 'fire' });
+      api.hitPlayerCells([[tx, ty]], d, { element: 'fire' }); snd(api, 0xA9); // the landing (0x80CE546)
       obj(api, e, { t: 0, step(f) { // t3 0xA: 60 frames, gone on a hit
         f.draw = { key: 'bn4bombflame', seq: 'burn', x: tx, y: ty, z: 0, flip: true };
         if (f.t > 0 && p.x === tx && p.y === ty && !(p.invuln > 0) && p.state !== 'vanish') { api.hitPlayerCells([[tx, ty]], d, { element: 'fire' }); return false; }
@@ -507,6 +517,7 @@ function fireman(e, api) {
     }
   }
   function tower(x, y, n) { // t3 0x1A: 80 frames, the next a panel on and a row toward MegaMan
+    snd(api, 0x9D); // 0x80D021E
     const T = P.towers.value, d = pv(T.damage, v), next = pv(T.next, v);
     if (x < 0 || !standable(s, x, y)) return;
     const ny = p.y > y ? y + 1 : p.y < y ? y - 1 : y; // row chosen when this one appears (0x80D0170)
@@ -518,6 +529,7 @@ function fireman(e, api) {
     } });
   }
   function ring() { // t3 0x21 on the panel ahead: 8 flames t3 0x19 around the panel two ahead, 10 frames apart
+    snd(api, 0x9D); // its flames, t3 0x19 (0x80CFFFA / 0x80D1038)
     const R = P.ring.value, d = pv(R.damage, v), cx = e.x - 1, cy = e.y;
     if (cx < 0 || !standable(s, cx, cy)) return;
     R.cells.forEach(([dx, dy], k) => {
@@ -584,6 +596,7 @@ function thunderman(e, api) {
   function frontInRow(y) { for (let x = 0; x <= 5; x++) if (api.side(x, y) === 'e' && (free(api, x, y) || api.at(x, y) === e)) return [x, y]; return null; } // 0x80C3A44
   function flashAhead() { const cells = []; for (let k = 1; k <= 5; k++) if (e.x - k >= 0) cells.push([e.x - k, e.y]); obj(api, e, { lit: cells, step(h) { h.n = (h.n || 0) + 1; return h.n < 2; } }); } // 0x80DB4CC
   function bolt() { // t3 0x71: 33 frames of flashing, then a bolt for 20 until it hits
+    snd(api, 0xAD); // 0x80DB4AA
     const B = P.bolts.value, d = pv(B.damage, v);
     const [x, y] = dazed(e) ? [rnd(api, 6), rnd(api, 3)] : [p.x, p.y];
     const flip = !!rnd(api, 2);
@@ -595,6 +608,7 @@ function thunderman(e, api) {
     } });
   }
   function beam() { // t3 0x70: hits on every panel ahead in his row for 12 frames
+    snd(api, 0x143); // 0x80DB676
     const C = P.charge.value, d = pv(C.damage, v), y = e.y, x0 = e.x;
     obj(api, e, { t: 0, hit: false, step(h) {
       h.draw = { key: 'bn4thunderbeam', seq: 'beam', x: x0, y, z: 0, dx: -92, flip: true };
@@ -661,7 +675,7 @@ function metalman(e, api) {
       const B = P.blade.value, t = e.stateT;
       if (t === 0) setAnim(e, 'wind');
       if (t === B.wind) { setAnim(e, 'blade'); counter(e, B.counter); }
-      if (t === B.wind + B.throwAt) blade();
+      if (t === B.wind + B.throwAt) { blade(); snd(api, 0x8D); } // 0x80F3C94
       if (t >= B.wind + B.anim) done(1);
       return;
     }
@@ -682,6 +696,7 @@ function metalman(e, api) {
       return;
     }
     case 'reset': // attack 0xB
+      if (e.stateT === 0) snd(api, 0xB7); // 0x80F3D7C: animation 0xF
       if (e.stateT === 0) { // t4 0x65 (0x80E9200): time stop, fade 16, the name window 49 ("GearChng"), gears off, gears on, fade back 18
         const R = P.reset.value, len = R.fade + R.name + 2 + R.fadeOut;
         s.effects.push({ kind: 'dim', t: 0, life: len });
@@ -747,6 +762,7 @@ function metalman(e, api) {
     } });
   }
   function fist() { // t3 0x90 up, then t3 0x56 down on MegaMan or next to him
+    snd(api, 0xAB); // 0x80F3B8C
     const F = P.fists.value, d = pv(F.damage, v), x0 = e.x, y0 = e.y, dx = 4 + rnd(api, 16);
     let z = 48;
     obj(api, e, { t: 0, step(h) {
@@ -770,7 +786,7 @@ function metalman(e, api) {
   function punch() { // t3 3 on the panel ahead; on a standing panel a crack, a shake and 20 frames of the quake
     const U = P.punch.value, d = pv(U.damage, v), fx = e.x - 1, fy = e.y;
     if (fx < 0) return;
-    api.hitPlayerCells([[fx, fy]], d);
+    api.hitPlayerCells([[fx, fy]], d); snd(api, 0xA2); // 0x80F3E30
     if (!standable(s, fx, fy)) return;
     if (!api.at(fx, fy)) crackPanel(s, fx, fy);
     s.effects.push({ kind: 'shake', t: 0, life: U.shake }, { kind: 'blast', x: fx, y: fy, t: 0 });
@@ -807,10 +823,10 @@ function junkman(e, api) {
     }
     case 'press': { // attack 9 after its move into MegaMan's row
       const R = P.press.value, t = e.stateT;
-      if (t === 0) { setAnim(e, 'charge'); m.timer = J.pause; }
+      if (t === 0) { setAnim(e, 'charge'); m.timer = J.pause; snd(api, 0x14A); } // 0x80F42C8
       if (t === R.charge) setAnim(e, 'lift');
       if (t === R.charge + R.lift) { setAnim(e, 'press'); counter(e, R.counter); press(); }
-      if (t === R.charge + R.lift + R.shakeAt) s.effects.push({ kind: 'shake', t: 0, life: R.shake });
+      if (t === R.charge + R.lift + R.shakeAt) { s.effects.push({ kind: 'shake', t: 0, life: R.shake }); snd(api, 0xA2); } // 0x80F4314
       if (t >= R.charge + R.lift + R.anim) { m.pressing = false; done(1); }
       return;
     }
@@ -848,19 +864,21 @@ function junkman(e, api) {
     junk(4, y);
   }
   function junk(x, y) { // t3 0x96: 21 frames, then at MegaMan; shot → broken, 10 HP, slow (1 HP in the game: the first hit breaks it, so it starts with a sentinel here)
+    snd(api, 0xA0); // 0x80DFEC6
     const d = [40, 80, 120, 200][Math.min(v, 3)], sp = J.speeds[rnd(api, 3)] / PANEL;
     m.junks.push(body(api, e, { sprite: 'bn4junk', anim: 'appear', hp: 10000, noHp: true, x, y, drawX: x, drawY: y, fx: x, t: 0, flip: !!rnd(api, 2), broken: false, stepFn(h) {
       h.t++;
       if (h.hp < 10000 && !h.broken) { h.broken = true; h.hp = h.maxHp = J.brokenHp; h.anim = 'broken'; } // 0x80DFDF2: the first hit breaks it
-      if (h.t === 12 && !h.broken) h.anim = 'fly';
+      if (h.t === 12 && !h.broken) { h.anim = 'fly'; snd(api, 0xBF); } // 0x80DFEFA
       if (h.t > J.appear) h.fx -= h.broken ? J.brokenSpeed / PANEL : sp;
       const c = Math.round(h.fx);
       if (h.fx < -0.5) return false;
-      if (c === p.x && y === p.y && p.state !== 'vanish' && !(p.invuln > 0)) { api.hitPlayerCells([[c, y]], d); return false; }
+      if (c === p.x && y === p.y && p.state !== 'vanish' && !(p.invuln > 0)) { api.hitPlayerCells([[c, y]], d); snd(api, 0xC8); return false; }
       h.drawX = h.fx; h.x = Math.max(0, c); h.y = y; return true;
     } }));
   }
   function throwJunk() { // t3 0x97: 48 px ahead, drifts to MegaMan's row, then flies
+    snd(api, 0xC0); // 0x80F41BA
     const T = P.throws.value, d = [40, 80, 120, 200][Math.min(v, 3)];
     let fx = e.x - T.ahead / PANEL, fy = e.y, ph = 0, ty = null;
     obj(api, e, { t: 0, step(h) {
@@ -918,7 +936,7 @@ function aquaman(e, api) {
     case 'big': { // attack 9
       const B = P.big.value, t = e.stateT;
       if (t === 0) { setAnim(e, 'big'); counter(e, B.counter); }
-      if (t === B.throwAt) bigBomb();
+      if (t === B.throwAt) { bigBomb(); snd(api, 0x90); } // 0x80F462C
       if (t === B.anim) setAnim(e, 'idle');
       if (t >= B.anim + B.idle) done(1);
       return;
@@ -966,7 +984,7 @@ function aquaman(e, api) {
       const k = h.t / S.flight; vz -= 0x0F5C / 65536; z = Math.max(0, z + vz);
       h.draw = { key: 'bn4waterbomb', seq: 'fly', x: x0 + (tx - x0) * k, y, z, flip: true };
       if (h.t < S.flight) return true;
-      if (tx >= 0 && standable(s, tx, y)) { const cells = S.region.map(([dx, dy]) => [tx - dx, y + dy]).filter(([x]) => x >= 0); api.hitPlayerCells(cells, d, { element: 'aqua' }); splash(cells); }
+      if (tx >= 0 && standable(s, tx, y)) { const cells = S.region.map(([dx, dy]) => [tx - dx, y + dy]).filter(([x]) => x >= 0); api.hitPlayerCells(cells, d, { element: 'aqua' }); splash(cells); snd(api, 0x9E); } // 0x80D1330
       return false;
     } });
   }
@@ -975,8 +993,8 @@ function aquaman(e, api) {
     obj(api, e, { t: 0, step(h) {
       if (h.t < T) { const k = h.t / T; h.draw = { key: 'bn4firebomb', seq: 'fly', x: x0 + (tx - x0) * k, y: y0 + (ty - y0) * k, z: Math.max(0, B.z + vz0 * h.t - g * h.t * h.t / 2), flip: true }; return true; }
       h.draw = null;
-      if (h.t === T) { if (!standable(s, tx, ty)) return false; api.hitPlayerCells([[tx, ty]], d, { element: 'aqua' }); crackPanel(s, tx, ty); splash([[tx, ty]]); }
-      if (h.t === T + B.second) { const cells = B.splash[lvl].map(([dx, dy]) => [tx - dx, ty + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2); if (cells.length) { api.hitPlayerCells(cells, d, { element: 'aqua' }); splash(cells); } return false; }
+      if (h.t === T) { if (!standable(s, tx, ty)) return false; api.hitPlayerCells([[tx, ty]], d, { element: 'aqua' }); crackPanel(s, tx, ty); splash([[tx, ty]]); snd(api, 0x9F); } /* 0x80D13DC */
+      if (h.t === T + B.second) { const cells = B.splash[lvl].map(([dx, dy]) => [tx - dx, ty + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2); if (cells.length) { api.hitPlayerCells(cells, d, { element: 'aqua' }); splash(cells); } snd(api, 0x9F); return false; /* 0x80D163A */ }
       return true;
     } });
   }
@@ -987,6 +1005,7 @@ function aquaman(e, api) {
     for (const [y, prm] of [[0, F.two[0]], [2, F.two[1]]]) { let x = null; for (let k = 0; k <= 5 && x === null; k++) if (api.side(k, y) === 'e') x = k; if (x !== null && free(api, x, y)) faucet(x, y, prm); }
   }
   function faucet(x, y, [wait, start, end]) { // t3 0x27: 3 sprays of 2 panels
+    snd(api, 0xA0); // 0x80D1A86
     const F = P.faucets.value, d = pv(F.damage, v), cycle = wait + F.charge + F.spray + F.stop;
     m.faucets.push(body(api, e, { sprite: 'bn4faucet', anim: 'appear', hp: F.hp, noHp: true, x, y, drawX: x, drawY: y, t: 0, stepFn(h) {
       const t = h.t++ - start;
@@ -1025,7 +1044,7 @@ function woodman(e, api) {
       }
       if (t === J.crouch + J.air) {
         [e.x, e.y] = m.to; e.drawX = e.x; e.drawY = e.y; e.z = 0; e.airborne = false;
-        s.effects.push({ kind: 'shake', t: 0, life: 15 });
+        s.effects.push({ kind: 'shake', t: 0, life: 15 }); snd(api, 0xA2); // 0x80F4D44 / 0x80F4EE2
         if (m.big) { setAnim(e, 'stomp'); return go(e, 'spikes', null); }
         setAnim(e, 'land');
         m.logs = m.logs.filter(l => l.hp > 0 && s.enemies.includes(l)); if (!m.logs.length && !m.spawning) logSpawner();
@@ -1087,12 +1106,12 @@ function woodman(e, api) {
     let z = L.from, pause = 0, still = 0, lastCell = null;
     m.logs.push(body(api, e, { sprite: 'bn4log', anim: 'roll', hp: L.hp, noHp: true, x: 5, y, drawX: 6, drawY: y, fx: 6, z, t: 0, stepFn(h) {
       if (h.hp < h.lastHp) pause = L.pause; h.lastHp = h.hp;
-      if (z > L.settle) { z -= 2; h.z = z; return true; }
+      if (z > L.settle) { z -= 2; h.z = z; if (z <= L.settle) snd(api, 0x14B); return true; } // 0x80DFC56
       if (pause > 0) pause--;
       else { const nx = h.fx - sp, c = Math.round(nx - 0.5); if (c >= 0 && c <= 5 && (fieldObject(api, c, y) || fieldObject(api, c, y - 1))) still++; else { h.fx = nx; still = 0; } }
       if (still >= L.stuck) return false;
       const cx = Math.round(h.fx);
-      if (h.fx < -0.5) { s.effects.push({ kind: 'puff', x: 0, y, t: 0 }); return false; }
+      if (h.fx < -0.5) { s.effects.push({ kind: 'puff', x: 0, y, t: 0 }); snd(api, 0x70); return false; } // 0x80DFBFE
       if (cx !== lastCell) { lastCell = cx; if (p.x === cx && (p.y === y || p.y === y - 1) && p.state !== 'vanish') api.hitPlayerCells([[cx, y], [cx, y - 1]], d); }
       h.drawX = h.fx; h.x = Math.max(0, Math.min(5, cx)); return true;
     } }));
@@ -1105,13 +1124,14 @@ function woodman(e, api) {
     for (const [x, y] of [[p.x, p.y], ...area].slice(0, n)) obj(api, e, { t: 0, hit: false, step(h) {
       if (h.t < B.warn) { h.lit = (h.t >> 3) & 1 ? [[x, y]] : null; return true; }
       if (h.t === B.warn && (!standable(s, x, y) || api.at(x, y))) return false;
-      h.lit = null; const k = h.t - B.warn;
+      h.lit = null; const k = h.t - B.warn; if (k === 0) snd(api, 0x13E); // 0x80CDFFC
       h.draw = { key: 'bn4woodspike', seq: k < B.up + B.stay ? 'up' : 'down', t: k < B.up + B.stay ? k : k - B.up - B.stay, x, y, z: 0, flip: true };
       if (!h.hit && k < B.up + B.stay && p.x === x && p.y === y && p.state !== 'vanish' && !(p.invuln > 0)) { h.hit = true; api.hitPlayerCells([[x, y]], d, { element: 'wood' }); }
       return k < B.up + B.stay + B.down;
     } });
   }
   function leaf() { // t3 0xB records 16–18
+    snd(api, 0x8F); // 0x80F50BC
     const L = P.leaves.value, d = pv(L.damage, v), sp = pv(L.speed, v) / PANEL, y = e.y;
     let fx = e.x - L.ahead / PANEL;
     obj(api, e, { step(h) {
@@ -1149,13 +1169,13 @@ function topman(e, api) {
       const D9 = m.jump ? P.jump.value : P.dash.value, t = e.stateT, w = 11;
       if (t === 0) { setAnim(e, 'windup'); counter(e, D9.counter); }
       if (t > 0 && t < D9.windups * w && t % w === 0) setAnim(e, 'windup');
-      if (t === D9.windups * w) setAnim(e, 'launch');
+      if (t === D9.windups * w) { setAnim(e, 'launch'); snd(api, 0xAC); } // 0x80B6F28 / 0x80B7240: animation 5
       if (t === D9.windups * w + 19) { setAnim(e, 'spin'); return go(e, m.jump ? 'leap' : 'dash', null); }
       return;
     }
     case 'dash': { // 9: straight there and back, or a zigzag out past his edge
       const A = P.dash.value, t = e.stateT;
-      if (t === 0) { m.home = [e.x, e.y]; m.fx = e.x; m.fy = e.y; m.rx = e.x; m.ry = e.y; m.lastCell = null; m.zig = rnd(api, 16) < pv(A.straight, v) ? null : zigVel(pv(A.frames, v), rnd(api, 2) ? 1 : -1); m.c7 = m.zig ? m.zig.n : 0; m.vx = m.zig ? m.zig.vx : -pv(A.speed, v) / PANEL; m.vy = m.zig ? m.zig.vy : 0; m.back = false; }
+      if (t === 0) { snd(api, 0xB5); /* 0x80B6F74 */ m.home = [e.x, e.y]; m.fx = e.x; m.fy = e.y; m.rx = e.x; m.ry = e.y; m.lastCell = null; m.zig = rnd(api, 16) < pv(A.straight, v) ? null : zigVel(pv(A.frames, v), rnd(api, 2) ? 1 : -1); m.c7 = m.zig ? m.zig.n : 0; m.vx = m.zig ? m.zig.vx : -pv(A.speed, v) / PANEL; m.vy = m.zig ? m.zig.vy : 0; m.back = false; }
       if (m.stopT !== undefined) { if (++m.stopT >= A.stop) { m.stopT = undefined; done(1); } return; }
       stepSpin(m, m.zig);
       e.drawX = m.fx; e.drawY = m.fy; e.x = Math.max(0, Math.min(5, m.rx)); e.y = m.ry;
@@ -1166,14 +1186,14 @@ function topman(e, api) {
     }
     case 'leap': { // 0xB
       const J = P.jump.value, t = e.stateT;
-      if (t === 0) { m.vz = J.rise; m.home = [e.x, e.y]; e.airborne = true; }
+      if (t === 0) { m.vz = J.rise; m.home = [e.x, e.y]; e.airborne = true; snd(api, 0xB6); } // 0x80B7292
       if (m.vz > 0 && !m.up) { e.z = (e.z || 0) + m.vz; m.vz -= J.riseDecel; return; }
       if (!m.up) { m.up = t; e.hidden = true; }
       const k = t - m.up;
       if (k === J.aimAt) { const [tx, ty] = dazed(e) ? (pick(own(api, e).concat(), api) || [p.x, p.y]) : [p.x, p.y]; m.target = [tx, ty]; }
       if (k > J.aimAt && k < J.hang && m.target) obj(api, e, { lit: [m.target], step(h) { h.n = (h.n || 0) + 1; return h.n < 2 && ((k >> 2) & 1); } });
       if (k === J.hang) { [e.x, e.y] = m.target; e.drawX = e.x; e.drawY = e.y; e.hidden = false; m.vz = 0; }
-      if (k >= J.hang && e.z > 0) { m.vz += J.fall; e.z = Math.max(0, e.z - m.vz); if (e.z === 0) { e.airborne = false; m.landT = 0; if (standable(s, e.x, e.y)) { s.effects.push({ kind: 'shake', t: 0, life: J.shake }, { kind: 'blast', x: e.x, y: e.y, t: 0 }); } } return; }
+      if (k >= J.hang && e.z > 0) { m.vz += J.fall; e.z = Math.max(0, e.z - m.vz); if (e.z === 0) { e.airborne = false; m.landT = 0; if (standable(s, e.x, e.y)) { snd(api, 0xA2); s.effects.push({ kind: 'shake', t: 0, life: J.shake }, { kind: 'blast', x: e.x, y: e.y, t: 0 }); } } return; }
       if (m.landT !== undefined) {
         if (m.landT === 0 || (p.x === e.x && p.y === e.y && !(p.invuln > 0))) if (p.x === e.x && p.y === e.y && p.state !== 'vanish' && standable(s, e.x, e.y)) api.hitPlayerCells([[e.x, e.y]], pv(J.damage, v));
         if (++m.landT >= J.stay) { m.landT = undefined; m.up = 0; setAnim(e, 'idle'); const [hx, hy] = m.home; return tele(free(api, hx, hy) ? [hx, hy] : pick(own(api, e), api), 'moved', J.back); }
@@ -1182,7 +1202,7 @@ function topman(e, api) {
     }
     case 'summon': { // 0xA after its teleport
       const T = P.tops.value, t = e.stateT;
-      if (t === T.wait) { placeTops(); setAnim(e, 'summon'); counter(e, T.counter); }
+      if (t === T.wait) { placeTops(); setAnim(e, 'summon'); counter(e, T.counter); snd(api, 0xA0); } // tops (t3) 0x80D03C0
       if (t === T.wait + T.anim) setAnim(e, 'idle');
       if (t >= T.wait + T.anim + T.after + T.stand) done(1);
       return;
@@ -1260,7 +1280,7 @@ function burnerman(e, api) {
     case 'flame': { // attack 9
       const F = P.flame.value, t = e.stateT;
       if (t === 0) setAnim(e, 'flameWind');
-      if (t === F.wind) { counter(e, F.counter); setAnim(e, 'flame'); thrower(); }
+      if (t === F.wind) { counter(e, F.counter); setAnim(e, 'flame'); thrower(); snd(api, 0x14C); } // 0x80BDF72
       if (t === F.wind + F.life) setAnim(e, 'idle');
       if (t >= F.wind + F.life + F.after) { m.fire = null; done(1); }
       return;
@@ -1269,7 +1289,7 @@ function burnerman(e, api) {
       const A = P.dash.value, t = e.stateT;
       if (t === 0) { setAnim(e, 'dashWind'); m.home = [e.x, e.y]; m.wrapped = !A.wrap[vi]; }
       if (t < A.wind) return;
-      if (t === A.wind) { setAnim(e, 'dash'); counter(e, A.counter); m.fx = e.x; m.cell = null; }
+      if (t === A.wind) { setAnim(e, 'dash'); counter(e, A.counter); m.fx = e.x; m.cell = null; snd(api, 0x14D); } // 0x80BE02C
       m.fx -= A.speed / PANEL; e.drawX = m.fx; e.x = Math.max(0, Math.min(5, Math.round(m.fx)));
       const c = Math.round(m.fx), cell = c + ',' + e.y;
       if (cell !== m.cell) { m.cell = cell; if (c >= 0 && c <= 5 && p.x === c && p.y === e.y && p.state !== 'vanish') api.hitPlayerCells([[c, e.y]], pv(A.damage, v), { element: 'fire' }); }
@@ -1404,7 +1424,7 @@ function coldman(e, api) {
       if (t > J.lift && t <= J.lift + J.air) {
         const k = (t - J.lift) / J.air; e.drawX = m.from[0] + (m.target[0] - m.from[0]) * k; e.drawY = m.from[1] + (m.target[1] - m.from[1]) * k;
         e.z += m.vz; m.vz -= J.gravity;
-        if (t === J.lift + J.air) { [e.x, e.y] = m.target; e.drawX = e.x; e.drawY = e.y; e.z = 0; e.airborne = false;
+        if (t === J.lift + J.air) { snd(api, 0xA2); /* 0x80CA138 */ [e.x, e.y] = m.target; e.drawX = e.x; e.drawY = e.y; e.z = 0; e.airborne = false;
           if (!standable(s, e.x, e.y)) { m.fell = true; m.landT = 0; e.hidden = true; obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn4warp', seq: 'e13', x: e.x, y: e.y, z: 16 }; return h.t < 8; } }); return; }
           crackPanel(s, e.x, e.y); s.effects.push({ kind: 'shake', t: 0, life: J.shake }); setAnim(e, 'land'); m.landT = 0; }
         return;
@@ -1422,7 +1442,7 @@ function coldman(e, api) {
       const G = P.penguins.value, t = e.stateT;
       if (t === 0) setAnim(e, 'breathStart');
       if (t === G.start) setAnim(e, 'breath');
-      if (t === G.start + G.spawnAt) { counter(e, G.counter); for (const y of [0, 1, 2]) if (!fieldObject(api, e.x - 1, y)) penguin(e.x - 1, y); }
+      if (t === G.start + G.spawnAt) { counter(e, G.counter); snd(api, 0xB1); for (const y of [0, 1, 2]) if (!fieldObject(api, e.x - 1, y)) penguin(e.x - 1, y); } // 0x80CA2A4
       if (t === G.start + G.blow) setAnim(e, 'breathEnd');
       if (t === G.start + G.blow + G.end) { setAnim(e, 'idle'); done(G.after); }
       return;
@@ -1430,7 +1450,7 @@ function coldman(e, api) {
     case 'kick': { // 0xC (0x80CA360) after the teleport behind the cube
       const K = P.kick.value, t = e.stateT;
       if (t === 0) setAnim(e, 'kickWind');
-      if (t === K.wind) { setAnim(e, 'kick'); counter(e, K.counter); const c = api.at(e.x - 1, e.y); if (c && m.cubes.includes(c)) c.push = -1; }
+      if (t === K.wind) { setAnim(e, 'kick'); counter(e, K.counter); snd(api, 0x150); /* 0x80CA438 */ const c = api.at(e.x - 1, e.y); if (c && m.cubes.includes(c)) c.push = -1; }
       if (t === K.wind + K.anim) setAnim(e, 'kickEnd');
       if (t === K.wind + K.anim + K.end) { const [hx, hy] = m.home; tele(free(api, hx, hy) ? [hx, hy] : [e.x, e.y], 'moved', K.after); }
       return;
@@ -1568,7 +1588,7 @@ function sparkman(e, api) {
       const B = P.ball.value, t = e.stateT;
       if (t === 0) m.wait = D.waits[vi];
       if (e.anim === 'appear' && e.animT >= 7) setAnim(e, 'idle');
-      if (t === 3 + B.at - 1) { ball(); counter(e, B.counter); for (const [dx, dz] of B.zaps) zap(dx, dz); }
+      if (t === 3 + B.at - 1) { ball(); snd(api, 0x8C); counter(e, B.counter); for (const [dx, dz] of B.zaps) zap(dx, dz); } // t3 0x20 0x80D0E06
       if (t >= 3 + m.wait) go(e, 'vanish', null);
       return;
     }
@@ -1576,7 +1596,7 @@ function sparkman(e, api) {
       const C = P.column.value, t = e.stateT;
       if (t === 3 + C.wait - 13) counter(e, C.counter);
       if (t === 3 + C.wait) setAnim(e, 'cast');
-      if (t === 3 + C.wait + C.cast) { setAnim(e, 'castHold'); column(e.x - 1, e.y, 1, 0); }
+      if (t === 3 + C.wait + C.cast) { setAnim(e, 'castHold'); column(e.x - 1, e.y, 1, 0); snd(api, 0xB9); } // 0x80B7C02
       if (t === 3 + C.wait + C.hold) setAnim(e, 'idle');
       if (t >= 3 + C.wait + C.hold + C.after) go(e, 'vanish', null);
       return;
@@ -1585,7 +1605,7 @@ function sparkman(e, api) {
       const K = P.copy.value, t = e.stateT;
       if (t === 3 + K.wait) setAnim(e, 'swing');
       if (t === 3 + K.wait + K.swing) setAnim(e, 'swingHold');
-      if (t === 3 + K.wait + K.swing + K.at) { s.effects.push({ kind: 'whiteout', t: 0, life: K.flash }); copy(); }
+      if (t === 3 + K.wait + K.swing + K.at) { s.effects.push({ kind: 'whiteout', t: 0, life: K.flash }); copy(); snd(api, 0xBA); } // 0x80B7D72
       if (t === 3 + K.wait + K.swing + K.hold) setAnim(e, 'idle');
       if (t >= 3 + K.wait + K.swing + K.hold + K.after) go(e, 'vanish', null);
       return;
@@ -1636,6 +1656,7 @@ function sparkman(e, api) {
     } });
   }
   function column(x, y, up, flag) { // t3 0x22 (0x80D1252 → 0x80D10D0): a link of sparks that climbs to the top row, steps on, comes down to the bottom, steps on...
+    snd(api, 0xB8); // each link 0x80D119C
     const C = P.column.value, d = pv(C.damage, v);
     if (x < 0 || x > 5 || y < 0 || y > 2) return;
     let nx = x, ny = y, nup = up; // 0x80D1286
@@ -1694,7 +1715,7 @@ function laserman(e, api) {
       const B = P.beam.value, t = e.stateT, tx = e.x - 2, ty = e.y;
       if (t === 0) setAnim(e, 'aim');
       if (t < B.warn) { if (!((B.warn - t) & 4)) warn(region9(tx, ty)); return; }
-      if (t === B.warn) { setAnim(e, 'fire'); counter(e, B.counter); beam(tx, ty, 0); }
+      if (t === B.warn) { setAnim(e, 'fire'); counter(e, B.counter); beam(tx, ty, 0); snd(api, 0x101); } // 0x80C0170
       if (t >= B.warn + B.hold + B.after) moveOn();
       return;
     }
@@ -1731,7 +1752,7 @@ function laserman(e, api) {
     case 'sky': { // 0xC (0x80C02C4)
       const Q = P.sky.value, t = e.stateT;
       if (t === Q.wait) setAnim(e, 'skyWind');
-      if (t === Q.wait + Q.charge) { counter(e, Q.counter); m.skyFx = skyFx('sky0', Q.fx[0]); }
+      if (t === Q.wait + Q.charge) { counter(e, Q.counter); m.skyFx = skyFx('sky0', Q.fx[0]); snd(api, 0x104); } // 0x80C0360
       const k = t - Q.wait - Q.charge;
       if (k === Q.fire) { setAnim(e, 'skyHold'); s.effects.push({ kind: 'shake', t: 0, life: Q.shake }); m.skyFx = skyFx('sky1', Q.fx[1]); }
       if (k === Q.release) { m.skyFx = skyFx('sky2', Q.fx[2]); m.quake = Q.quake[vi]; m.rockT = pick(Q.rockGaps, api); }
@@ -1803,6 +1824,7 @@ function laserman(e, api) {
     } });
   }
   function impact(x, y, d) { // t3 0x40 (0x80D571C → 0x80D55D8): animation 0xE, then the plus shape (region 9) until 45 frames
+    snd(api, 0x105); // 0x80D557A
     const B = P.beam.value;
     obj(api, e, { ph: 0, step(h) {
       if (h.ph === 0 && h.t >= B.start) h.ph = 1;
@@ -1864,7 +1886,7 @@ function kendoman(e, api) {
       if (t === 0) { m.home = [e.x, e.y]; m.from = [e.x, e.y]; m.dest = [p.x + 1, p.y]; e.airborne = true; }
       if (t < W.dash) { const k = (t + 1) / W.dash; e.drawX = m.from[0] + (m.dest[0] - m.from[0]) * k; e.drawY = m.from[1] + (m.dest[1] - m.from[1]) * k; if (t % 2 === 1) afterimage(6);
         const cx = Math.round(e.drawX), cy = Math.round(e.drawY); if (!(cx >= 0 && cx <= 5 && standable(s, cx, cy) && !fieldObject(api, cx, cy))) return goHome(); return; } // 0x80C1DC8
-      if (t === W.dash) { [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'slash'); counter(e, W.counter); api.hitPlayerCells([[e.x - 1, e.y]].filter(([x]) => x >= 0), pv(W.damage, v), { hitFlags: 1 }); } // r7 = 1: a flinch, no invincibility
+      if (t === W.dash) { snd(api, 0xBE); /* 0x80C217E */ [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'slash'); counter(e, W.counter); api.hitPlayerCells([[e.x - 1, e.y]].filter(([x]) => x >= 0), pv(W.damage, v), { hitFlags: 1 }); } // r7 = 1: a flinch, no invincibility
       if (t >= W.dash + W.slash) { setAnim(e, 'idle'); return goHome(); }
       return;
     }
@@ -1876,7 +1898,7 @@ function kendoman(e, api) {
     case 'wide': { // 0xB (0x80C22DE): 4 px back, 8 frames, then a WideSword hit on the column ahead
       const B = P.wideSlash.value, t = e.stateT;
       if (t === 0) e.drawX = e.x + 4 / PANEL;
-      if (t === B.wind) { e.drawX = e.x; setAnim(e, 'wide'); const fx = e.x - 1; api.hitPlayerCells([[fx, e.y - 1], [fx, e.y], [fx, e.y + 1]].filter(([x, y]) => x >= 0 && y >= 0 && y <= 2), pv(B.damage, v), { hitFlags: 1 });
+      if (t === B.wind) { snd(api, 0x8E); /* 0x80C236C */ e.drawX = e.x; setAnim(e, 'wide'); const fx = e.x - 1; api.hitPlayerCells([[fx, e.y - 1], [fx, e.y], [fx, e.y + 1]].filter(([x, y]) => x >= 0 && y >= 0 && y <= 2), pv(B.damage, v), { hitFlags: 1 });
         obj(api, e, { step(h) { h.draw = { key: 'bn4slash', seq: 'wide', t: h.t, x: fx, y: e.y, z: 0, flip: true }; return h.t < 15; } }); }
       if (t >= B.wind + B.anim) { setAnim(e, 'idle'); go(e, 'idle', null); e.think = B.after; }
       return;
@@ -1884,7 +1906,7 @@ function kendoman(e, api) {
     case 'charge': { // 0xC (0x80C23AA): animation 5, then 8 px a frame along his row with contact hits, until a panel he can't cross; then home
       const C = P.charge.value, t = e.stateT;
       if (t === 0) { if (e.immobile > 0) { go(e, 'idle', null); e.think = 20; return; } if (flags()) { m.sub = 4; return decide(); } setAnim(e, 'chargeWind'); }
-      if (t === C.wind) { setAnim(e, 'charge'); counter(e, C.counter); m.home = [e.x, e.y]; m.fx = e.x; m.cell = null; e.airborne = true; m.aura = true; const me = m; obj(api, e, { step(h) { if (!me.aura) return false; h.draw = { key: 'kendoman', seq: 'aura', t: h.t, x: e.drawX ?? e.x, y: e.y, z: 0, flip: true, pal: e.palette }; return true; } }); }
+      if (t === C.wind) { snd(api, 0x88); /* 0x80C2462 */ setAnim(e, 'charge'); counter(e, C.counter); m.home = [e.x, e.y]; m.fx = e.x; m.cell = null; e.airborne = true; m.aura = true; const me = m; obj(api, e, { step(h) { if (!me.aura) return false; h.draw = { key: 'kendoman', seq: 'aura', t: h.t, x: e.drawX ?? e.x, y: e.y, z: 0, flip: true, pal: e.palette }; return true; } }); }
       if (t > C.wind) {
         if ((t - C.wind) % 8 === 0) afterimage(12);
         m.fx -= C.speed / PANEL; e.drawX = m.fx;
@@ -1950,7 +1972,7 @@ function kendoman(e, api) {
     const T = P.training.value, st = m.strike; if (!st) return;
     const tx = st.x + (st.face === 0 ? 1 : -1), ty = st.y;
     if (st.t < T.warn) { if (!(st.t & 4) && tx >= 0 && tx <= 5) obj(api, e, { lit: [[tx, ty]], step(h) { h.n = (h.n || 0) + 1; return h.n < 2; } }); } // 0x8009DA0 while timer bit 2 is clear
-    if (st.t === T.warn) { setAnim(e, 'slash'); if (tx >= 0 && tx <= 5) api.hitPlayerCells([[tx, ty]], pv(T.damage, v), { hitFlags: 1 }); } // r7 = 1
+    if (st.t === T.warn) { snd(api, 0x127); /* 0x80C2710 / 0x80DEAEE */ setAnim(e, 'slash'); if (tx >= 0 && tx <= 5) api.hitPlayerCells([[tx, ty]], pv(T.damage, v), { hitFlags: 1 }); } // r7 = 1
     if (st.t === T.warn + T.after) { fxAt('e13', e.x, e.y, 16); e.hidden = true; e.airborne = true; e.faceBack = false; m.strike = null; return; }
     st.t++;
   }
@@ -2048,6 +2070,7 @@ function videoman(e, api) {
     if (--m.healT <= 0) { e.hp = Math.min(e.maxHp, e.hp + 1); m.healT = D.heal[vi]; }
   }
   function targetBlock() { // 0x80C3024 → t3 0x5D (0x80D924C): a 2 × 2 block holding MegaMan, its top-left corner picked at random
+    snd(api, 0xA0); snd(api, 0x14F); // t3 0x5D 0x80D915E / 0x80D916A
     const B = P.block.value, d = pv(B.damage, v), s2 = m.ff;
     let gx = p.x + 1 - rnd(api, 2), gy = p.y + 1 - rnd(api, 2); gx = Math.max(1, Math.min(5, gx)); gy = Math.max(1, Math.min(2, gy)); // game columns 1–5, rows 1–2
     const x0 = gx - 1, y0 = gy - 1, cells = [[x0, y0], [x0 + 1, y0], [x0 + 1, y0 + 1], [x0, y0 + 1]];
@@ -2062,6 +2085,7 @@ function videoman(e, api) {
     } });
   }
   function replay() { // t3 0x88 (0x80DE5F0 → 0x80DE2D0): MegaMan's sprite (0/0) with colour shader 0x28A5 (add 5, 5, 10), shown 2 frames in 3
+    snd(api, 0xE1); // 0x80C31E2
     const R = P.replay.value, x = e.x - 1, y = e.y, s2 = m.ff, st = { done: false };
     if (x < 0 || (p.x === x && p.y === y) || s.enemies.some(o => o.hp > 0 && o.kind === 'navi' && o.x === x && o.y === y) || fieldObject(api, x, y)) /* 0xF800000: characters and support objects (not his screens) */ { obj(api, e, { step(h) { if (h.t >= sh(R.after)) { st.done = true; return false; } return true; } }); return st; }
     let mode = null, k0 = 0;
