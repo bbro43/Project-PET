@@ -7,6 +7,7 @@ import { buildChipArt } from './chips.mjs';
 import { decodeCustom, buildCustom } from './custom.mjs';
 import { buildMenus, describe5, recipes5 } from './menus.mjs';
 import { decodeSoulFaces, bassFace } from './emotion.mjs';
+import { decodeMap } from './overworld.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg } from './battlebg.mjs';
 
@@ -72,6 +73,15 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const d = decodeCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]), cache = new Map();
       return (kind, face) => cache.get(kind + face) ?? (cache.set(kind + face, d.hud?.emotion ? toCanvas(bassFace(d.hud.emotion(face), kind)) : null), cache.get(kind + face));
     })() : null,
+    overworld: (() => { // BN6 cyberworld maps and MegaMan's overworld sprite (src/rom/overworld.mjs)
+      const id = ['bn6g', 'bn6f'].find(i => roms[i] && registry.overworld?.sources[i]); if (!id) return null;
+      const rom = roms[id], src = registry.overworld.sources[id], maps = new Map(), seqs = new Map();
+      const mm = openBlock(rom, { offset: src.megaman, compression: 'none' }, lz77);
+      return {
+        map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { const m = decodeMap(rom, src, group, n); maps.set(k, { ...m, canvas: toCanvas(m) }); } return maps.get(k); },
+        megaman: seq => seqs.get(seq) ?? (seqs.set(seq, sequenceFrames(mm.data, mm.block, seq).map(r => { const f = decodeFrame(mm.data, r, { clearFrom: 16 }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; })), seqs.get(seq)),
+      };
+    })(),
     soulFaces: registry.emotionsouls ? Object.fromEntries(Object.entries(decodeSoulFaces(roms, registry.emotionsouls.sources)).map(([n, f]) => [n, { normal: toCanvas(f.normal), dark: f.dark && toCanvas(f.dark) }])) : {}, // BN5 / BN4 Soul emotion faces (src/rom/emotion.mjs)
     menus: (() => {
       const m = from.$menus ? buildMenus(roms[from.$menus], registry.menus.sources[from.$menus]) : null;

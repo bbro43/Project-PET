@@ -1,5 +1,6 @@
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
+import { createWorld, stepWorld, drawWorld } from './cyberworld.mjs';
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -73,7 +74,7 @@ function showSide(name) {
   for (const v of ['home', 'mode', 'settings', 'guide', 'petcust']) $('#side-' + v).hidden = v !== side;
   for (const v of ['mode', 'settings', 'guide', 'petcust']) $('#' + v + '-btn').classList.toggle('on', side === v);
   if (side === 'guide') showGuide();
-  $('#exit-btn').hidden = side === 'home';
+  $('#exit-btn').hidden = side === 'home'; $('#start').hidden = side !== 'home'; // START sits where EXIT does (owner: START moved over, JACK IN in its old place)
   if (side === 'home') { say(WELCOME); showForm(); }
 }
 for (const b of document.querySelectorAll('.pet-item')) {
@@ -294,12 +295,45 @@ $('#screen').addEventListener('click', ev => {
   screenUI.tap((ev.clientX - r.left) * 240 / r.width, (ev.clientY - r.top) * 160 / r.height);
 });
 function quit() {
-  folderOpen = false; menuButtons(false);
+  folderOpen = false; menuButtons(false); world = null;
   cancelAnimationFrame(raf); state = null; audio.stopMusic();
   $('#battle').hidden = true; $('#menu').hidden = false; $('#custom').hidden = true;
   showForm(); // the Navi Customizer may have changed the form
 }
 $('#start').addEventListener('click', start);
+// ---------- Cyberworld (JACK IN) ----------
+let world = null;
+function jackIn() {
+  if (!bank?.overworld) { alert('Import a BN6 ROM (Gregar or Falzar) to jack in to the cyberworld.'); return; }
+  world = createWorld(bank.overworld);
+  $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
+  audio.unlock(); held.clear(); pressed.clear();
+  last = performance.now(); acc = 0;
+  cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
+}
+function worldFrame(now) {
+  if (!world) return;
+  acc = Math.min(acc + now - last, 250); last = now;
+  while (acc >= FRAME_MS) { acc -= FRAME_MS; stepWorld(world, held); pressed.clear(); }
+  drawWorld(screen, world, bank.overworld);
+  raf = requestAnimationFrame(worldFrame);
+}
+$('#jackin').addEventListener('click', jackIn);
+// In the cyberworld the D-pad reads 8 ways (the game walks diagonally): the touch point's angle from the pad's centre
+// picks up / down / left / right or two of them (app choice for a touch screen).
+{
+  const pad = document.querySelector('#pad .dpad'), dirs = ['up', 'down', 'left', 'right'];
+  const set = e => {
+    const r = pad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const a = (Math.atan2(dy, dx) * 180 / Math.PI + 360 + 22.5) % 360, sector = Math.floor(a / 45); // 0 right, 1 down-right, …
+    const want = [['right'], ['down', 'right'], ['down'], ['down', 'left'], ['left'], ['up', 'left'], ['up'], ['up', 'right']][sector];
+    for (const k of dirs) if (want.includes(k)) { if (!held.has(k)) press(k); } else if (held.has(k)) lift(k);
+  };
+  const clear = () => { for (const k of dirs) if (held.has(k)) lift(k); };
+  pad.addEventListener('pointerdown', e => { if (!world) return; e.preventDefault(); e.stopPropagation(); pad.setPointerCapture?.(e.pointerId); set(e); }, true);
+  pad.addEventListener('pointermove', e => { if (world && e.buttons) set(e); }, true);
+  for (const ev of ['pointerup', 'pointercancel']) pad.addEventListener(ev, () => { if (world) clear(); }, true);
+}
 // Battle background (Settings): the BN6 backgrounds by number; names are the app's own, from what each shows.
 const BG_NAMES = {
   bn6: { 0: 'Lime hexagons', 1: 'Statue garden', 3: 'Seals and balloons', 4: 'Clouds', 5: 'Sprouts', 6: 'Night grid', 7: 'Green emblems (default)', 8: 'Lavender emblems',
@@ -515,9 +549,9 @@ const typing = e => e.target?.closest?.('input, textarea, select, .pet-dialog') 
 addEventListener('keydown', e => {
   if (typing(e)) return;
   if (folderOpen && KEYS[e.key]) { e.preventDefault(); if (!e.repeat) press(KEYS[e.key]); return; } // held keys repeat in folderFrame
-  if (!state || !KEYS[e.key]) return;
+  if ((!state && !world) || !KEYS[e.key]) return;
   e.preventDefault();
-  if (state.phase === 'custom' && !romCustom() && (e.key === 'Enter' || KEYS[e.key] === 'a')) return;
+  if (state?.phase === 'custom' && !romCustom() && (e.key === 'Enter' || KEYS[e.key] === 'a')) return;
   if (!e.repeat) press(KEYS[e.key]);
 });
 addEventListener('keyup', e => { if (!typing(e) && KEYS[e.key]) lift(KEYS[e.key]); });

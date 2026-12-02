@@ -1,0 +1,46 @@
+// Cyberworld mode (owner, 2 Dec 2026), step 1: BN6 Central Area 1 from the ROM, MegaMan's overworld sprite walking it
+// with the D-pad (B held to run, as in the game). Random encounters, mystery data, boss Navis, the other areas and the
+// BN4 / BN5 maps come in the next steps.
+import { OW_MOVE } from '../rom/overworld.mjs';
+
+const DIRS = { 'up': 0, 'up,right': 1, 'right': 2, 'down,right': 3, 'down': 4, 'down,left': 5, 'left': 6, 'up,left': 7 };
+export function directionOf(held) {
+  const v = held.has('up') && !held.has('down') ? 'up' : held.has('down') && !held.has('up') ? 'down' : '';
+  const h = held.has('right') && !held.has('left') ? 'right' : held.has('left') && !held.has('right') ? 'left' : '';
+  return DIRS[[v, h].filter(Boolean).join(',')] ?? null;
+}
+
+export function createWorld(ow, where = { group: 0x90, map: 0, x: 0, y: 0, dir: 4 }) {
+  const map = ow.map(where.group, where.map);
+  return { map, group: where.group, mapNo: where.map, x: where.x, y: where.y, dir: where.dir, moving: false, run: false, t: 0, anim: where.dir, flip: OW_MOVE.walk[where.dir][1], frame: 0, frameT: 0, frameTicks: 4 };
+}
+
+// One game frame. Moves along the direction's step if the destination is walkable; against a wall, tries each axis alone
+// so MegaMan slides along it (app choice; the game's own wall tests are per line).
+export function stepWorld(w, held) {
+  const d = directionOf(held); w.t++;
+  w.run = held.has('b'); w.moving = false;
+  if (d !== null) {
+    w.dir = d;
+    const [, , dx, dy] = OW_MOVE[w.run ? 'run' : 'walk'][d];
+    const ok = (x, y) => w.map.walkable(x, y);
+    if (ok(w.x + dx, w.y + dy)) { w.x += dx; w.y += dy; w.moving = true; }
+    else if (dx && ok(w.x + dx, w.y)) { w.x += dx; w.moving = true; }
+    else if (dy && ok(w.x, w.y + dy)) { w.y += dy; w.moving = true; }
+  }
+  const [anim, flip] = w.moving ? OW_MOVE[w.run ? 'run' : 'walk'][w.dir] : [w.dir, OW_MOVE.walk[w.dir][1]];
+  if (anim !== w.anim) { w.anim = anim; w.flip = flip; w.frame = 0; w.frameT = 0; }
+  else if (++w.frameT >= w.frameTicks) { w.frame++; w.frameT = 0; }
+}
+
+export function drawWorld(g, w, ow) {
+  const [sx, sy] = w.map.screen(w.x, w.y);
+  const cx = Math.round(Math.max(120, Math.min(w.map.width - 120, sx))), cy = Math.round(Math.max(80, Math.min(w.map.height - 80, sy)));
+  g.fillStyle = '#04122a'; g.fillRect(0, 0, 240, 160);
+  g.drawImage(w.map.canvas, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160);
+  const frames = ow.megaman(w.anim), f = frames[w.frame % frames.length]; if (!f) return;
+  w.frameTicks = f.ticks || 4;
+  const px = Math.round(sx - cx + 120), py = Math.round(sy - cy + 80);
+  if (w.flip) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
+  else g.drawImage(f.canvas, px - f.originX, py - f.originY);
+}

@@ -26531,5 +26531,23 @@
     "confidence": "rom-verified"
    }
   }
+ },
+ "overworld": {
+  "label": "BN6 cyberworld (src/rom/overworld.mjs)",
+  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite.",
+  "sources": {
+   "bn6f": {
+    "mapBG": "329C4",
+    "coords": "3354C",
+    "megaman": "430534",
+    "confidence": "rom-verified"
+   },
+   "bn6g": {
+    "mapBG": "329C4",
+    "coords": "3354C",
+    "megaman": "42FD60",
+    "confidence": "rom-verified"
+   }
+  }
  }
 }

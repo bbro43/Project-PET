@@ -1,0 +1,56 @@
+// BN6 cyberworld maps and MegaMan's overworld sprite, decoded on the player's device (data/registry.json overworld).
+// initMapTilesState_803037c: off_80329C4[group − 0x80] → 16-byte MapBGDescriptor per map (tileset, palette, tilemap);
+// decompAndCopyMapTiles_8030472: 13 palettes from palette + 4; two LZ77 tilesets at their VRAM offsets; the tilemap header
+// (width, height in tiles) then an LZ77 tilemap of two layers. Screen position of a world point (sub_80303FC):
+// x_screen = x + y, y_screen = (y − x) / 2 − z, from the map's centre. Walls: decompressCoordEventData_8030aa4 →
+// pt_803354C[group][map] → LZ77 coordinate data, section 0: a count, then (cell key, shape offset) pairs; cell key =
+// (y >> 3 + 0x7F) × 0xFE + (x >> 3 + 0x7F) (sub_8030DA2), shapes 4 bytes (z, flags, height, wall type 1–0x10,
+// checkCollision_8030b6a). The app blocks a wall cell whole and lets MegaMan walk the cells the map draws a floor on
+// (an approximation: the game tests each wall's exact line, sub_8031388 …).
+import { lz77 } from './lz77.mjs';
+const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+const u16 = (b, o) => b[o] | b[o + 1] << 8;
+const ptr = (b, o) => u32(b, o) & 0x1FFFFFF;
+export const CELL = 8, KEY = (cx, cy) => (cy + 0x7F) * 0xFE + cx + 0x7F;
+
+export function decodeMap(rom, src, group, map) {
+  const hex = h => parseInt(h, 16), g = group - 0x80;
+  const desc = ptr(rom, hex(src.mapBG) + 4 * g) + 16 * map;
+  const ts = ptr(rom, desc), pal = ptr(rom, desc + 4), tm = ptr(rom, desc + 8);
+  const w = rom[tm], h = rom[tm + 1], T = lz77(rom, tm + 12);
+  const vram = new Uint8Array(0x10000);
+  for (let i = 0; i < 2; i++) { const off = u32(rom, ts + 12 * i + 4), at = u32(rom, ts + 12 * i + 8), t = lz77(rom, ts + off); vram.set(t.subarray(0, Math.min(t.length, 0x10000 - at)), at); }
+  const colors = Array.from({ length: 13 * 16 }, (_, i) => { const v = u16(rom, pal + 4 + 2 * i); return [(v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3]; });
+  const W = w * 8, H = h * 8, rgba = new Uint8ClampedArray(W * H * 4);
+  for (const layer of [1, 0]) { // layer 1 under layer 0
+    const base = layer * w * h * 2;
+    for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
+      const e = u16(T, base + 2 * (ty * w + tx)), o = (e & 0x3FF) * 32, hf = e >> 10 & 1, vf = e >> 11 & 1, pl = (e >> 12) * 16;
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        const c = (vram[o + y * 4 + (x >> 1)] >> (4 * (x & 1))) & 15; if (!c) continue;
+        const p = ((ty * 8 + (vf ? 7 - y : y)) * W + tx * 8 + (hf ? 7 - x : x)) * 4, col = colors[pl + c] || [0, 0, 0];
+        rgba[p] = col[0]; rgba[p + 1] = col[1]; rgba[p + 2] = col[2]; rgba[p + 3] = 255;
+      }
+    }
+  }
+  // walls (coordinate data section 0)
+  const cd = ptr(rom, ptr(rom, hex(src.coords) + 4 * g) + 4 * map), D = lz77(rom, cd + 0x10), s0 = u32(rom, cd);
+  const n = u32(D, s0), wall = new Set();
+  for (let i = 0; i < n; i++) wall.add(u16(D, s0 + 4 + 4 * i));
+  const screen = (x, y, z = 0) => [x + y + W / 2, (y - x) / 2 - z + H / 2];
+  const walk = new Uint8Array(0xFE * 0xFE);
+  for (let cy = -0x7F; cy < 0x7F; cy++) for (let cx = -0x7F; cx < 0x7F; cx++) {
+    const k = KEY(cx, cy); if (wall.has(k)) continue;
+    const [X, Y] = screen(cx * CELL + 4, cy * CELL + 4), xi = X | 0, yi = Y | 0;
+    if (xi < 0 || yi < 0 || xi >= W || yi >= H) continue;
+    if (rgba[(yi * W + xi) * 4 + 3]) walk[k] = 1;
+  }
+  return { width: W, height: H, rgba, walk, screen, walkable: (x, y) => walk[KEY(Math.floor(x / CELL), Math.floor(y / CELL))] === 1 };
+}
+
+// Overworld movement (byte_809CF5C walk / byte_809CFBC run): direction d → animation, flip, step per frame (world units).
+// d: 0 up, 1 up-right, 2 right, 3 down-right, 4 down, 5 down-left, 6 left, 7 up-left (screen directions).
+export const OW_MOVE = {
+  walk: [[8, 0, 1, -1], [9, 0, 1, 0], [10, 0, 0.5, 0.5], [11, 0, 0, 1], [12, 0, -1, 1], [13, 1, -1, 0], [14, 1, -0.5, -0.5], [15, 0, 0, -1]],
+  run: [[16, 0, 2, -2], [17, 0, 2, 0], [18, 0, 1, 1], [19, 0, 0, 2], [20, 0, -2, 2], [21, 1, -2, 0], [22, 1, -1, -1], [23, 0, 0, -2]],
+};

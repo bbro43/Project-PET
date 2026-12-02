@@ -70,6 +70,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .pet-body { flex: 1; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: .7rem; background: var(--bg); border: 5px solid var(--rim); border-radius: 0 20px 20px 20px; padding: .7rem; box-shadow: inset 0 0 0 2px var(--rim-d), 0 0 0 2px var(--rim-d); }
 .pet-list { display: flex; flex-direction: column; gap: .45rem; }
 .pet-start { margin-top: auto !important; }
+.pet-right > .pet-start { margin-top: 0 !important; }
 .pet-item { display: flex; align-items: stretch; gap: .35rem; padding: 0; min-height: 46px; background: none; border: 0; text-align: left; cursor: pointer; }
 .pet-ico { flex: none; width: 46px; height: 40px; display: grid; place-items: center; background: #0c2a3a; border: 2px solid #9ae8f0; clip-path: polygon(0 0, 80% 0, 100% 50%, 80% 100%, 0 100%); }
 .pet-ico svg { width: 26px; height: 26px; }
@@ -173,7 +174,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
       <button class="pet-item" id="com-btn" type="button" data-say="com" aria-disabled="true"><span class="pet-label" data-gf="bold">COM</span></button>
       <button class="pet-item" id="petcust-btn" type="button" data-say="petcust"><span class="pet-label" data-gf="bold">PET Customizer</span></button>
       <button class="pet-item" id="settings-btn" type="button" data-say="settings"><span class="pet-label" data-gf="bold">Settings</span></button>
-      <button id="start" class="pet-start" type="button"><span class="pet-arrow" aria-hidden="true">&#187;</span><span data-gf="bold" data-tint>START</span></button>
+      <button id="jackin" class="pet-start pet-jackin" type="button"><span class="pet-arrow" aria-hidden="true">&#187;</span><span data-gf="bold" data-tint>JACK IN</span></button>
     </nav>
 
     <div class="pet-right">
@@ -290,6 +291,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
         <p class="muted" id="version"></p>
       </div>
     </section>
+      <button id="start" class="pet-start" type="button"><span class="pet-arrow" aria-hidden="true">&#187;</span><span data-gf="bold" data-tint>START</span></button>
       <button id="exit-btn" class="pet-exit" type="button" hidden><span class="pet-arrow" aria-hidden="true">&#9656;</span><span data-gf="bold" data-tint>EXIT</span></button>
     </div>
   </div>
