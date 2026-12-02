@@ -4,9 +4,9 @@ import { lz77 } from './lz77.mjs';
 import { openBlock, sequenceFrames, decodeFrame } from './sprite.mjs';
 import { buildField } from './field.mjs';
 import { buildChipArt } from './chips.mjs';
-import { buildCustom } from './custom.mjs';
+import { decodeCustom, buildCustom } from './custom.mjs';
 import { buildMenus, describe5, recipes5 } from './menus.mjs';
-import { decodeSoulFaces } from './emotion.mjs';
+import { decodeSoulFaces, bassFace } from './emotion.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg } from './battlebg.mjs';
 
@@ -68,6 +68,10 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     })(),
     custom: from.$customscreen ? buildCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]) : null,
     emotionBy: Object.fromEntries(['bn6g', 'bn6f'].filter(id => roms[id] && registry.customscreen?.sources[id]).map(id => [id, buildCustom(roms[id], registry.customscreen.sources[id]).emotion])), // each version's own Cross / Beast faces
+    bassFace: from.$customscreen ? (() => { // BassCross emotion faces (app-made recolor of BN6's, src/rom/emotion.mjs)
+      const d = decodeCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]), cache = new Map();
+      return (kind, face) => cache.get(kind + face) ?? (cache.set(kind + face, d.hud?.emotion ? toCanvas(bassFace(d.hud.emotion(face), kind)) : null), cache.get(kind + face));
+    })() : null,
     soulFaces: registry.emotionsouls ? Object.fromEntries(Object.entries(decodeSoulFaces(roms, registry.emotionsouls.sources)).map(([n, f]) => [n, { normal: toCanvas(f.normal), dark: f.dark && toCanvas(f.dark) }])) : {}, // BN5 / BN4 Soul emotion faces (src/rom/emotion.mjs)
     menus: (() => {
       const m = from.$menus ? buildMenus(roms[from.$menus], registry.menus.sources[from.$menus]) : null;

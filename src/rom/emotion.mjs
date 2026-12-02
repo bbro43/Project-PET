@@ -25,3 +25,26 @@ export function decodeSoulFaces(roms, sources) {
   }
   return out;
 }
+
+// BassCross faces (owner, 2 Dec 2026: app-made, not game art): BN6's own emotion faces (normal 0, angry 1, tired 2, Full
+// Synchro 3) with MegaMan's blue helmet in Bass's dark grey; the normal face's panel and the Full Synchro line art turn gold
+// (Gold BassCross) or silver (Silver BassCross). Angry and tired keep their red / grey panels so the mood still reads.
+const HELMET = { '40,64,192': [64, 60, 72], '24,48,104': [32, 28, 40], '24,88,184': [96, 88, 104], // normal
+  '24,80,128': [72, 66, 80], '16,40,80': [32, 28, 40], '32,128,184': [104, 96, 112], '112,192,224': [150, 142, 158], // angry
+  '32,96,184': [88, 80, 96], '24,48,88': [32, 28, 40], '40,56,136': [56, 52, 64], // tired
+  '48,0,144': [40, 36, 48], '72,0,200': [56, 52, 64], '104,40,208': [72, 66, 80], '128,56,248': [96, 88, 104], '16,8,72': [24, 20, 32] }; // Full Synchro ground
+const METAL = {
+  gold: { '96,184,248': [248, 216, 88], '40,144,232': [240, 200, 64], // normal panel
+    '16,184,224': [232, 184, 40], '48,216,248': [248, 224, 104], '48,168,192': [208, 160, 32], '0,120,176': [168, 120, 16], '0,72,112': [112, 80, 8], '48,112,152': [144, 104, 24] }, // Full Synchro lines
+  silver: { '96,184,248': [232, 236, 244], '40,144,232': [208, 212, 224],
+    '16,184,224': [200, 204, 216], '48,216,248': [240, 242, 248], '48,168,192': [176, 180, 196], '0,120,176': [136, 140, 156], '0,72,112': [96, 100, 116], '48,112,152': [120, 124, 140] },
+};
+export function bassFace(img, kind) {
+  const rgba = new Uint8ClampedArray(img.rgba), M = METAL[kind];
+  for (let p = 0; p < rgba.length; p += 4) {
+    if (!rgba[p + 3]) continue;
+    const k = `${rgba[p]},${rgba[p + 1]},${rgba[p + 2]}`, c = HELMET[k] || M[k];
+    if (c) [rgba[p], rgba[p + 1], rgba[p + 2]] = c;
+  }
+  return { rgba, width: img.width, height: img.height };
+}

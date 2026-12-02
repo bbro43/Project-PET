@@ -7,7 +7,7 @@ import { val } from '../../data/rules.mjs';
 import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget } from '../battle/engine.mjs';
 import { EMOTION, ARM_POSITIONS, BASS_CROSS } from '../../data/rules.mjs';
 // BN6's emotion face by form (sub_801E6A8): byte_801E700[transformation]; a tired Cross (TF 1–10) +5, a Beast (0xB / 0xC) in
-// Full Synchro +1. BN5 / BN4 Souls show their own face from those ROMs (bank.soulFaces; BassCross keeps MegaMan's).
+// Full Synchro +1. BN5 / BN4 Souls show their own face from those ROMs (bank.soulFaces); BassCross an app-made recolor (bank.bassFace).
 const FORM_FACE = [0, 5, 6, 7, 8, 9, 5, 6, 7, 8, 9, 0x14, 0x14, 0xF, 0x10, 0x11, 0x12, 0x13, 0xF, 0x10, 0x11, 0x12, 0x13, 0x16, 0x16];
 export function emotionFace(s) {
   const m = EMOTION.faces.value[emotionOf(s)], tf = s.form?.tf;
@@ -995,7 +995,8 @@ export function render(g, s, bank) {
       // Each BN6 version's ROM holds its own side's Cross / Beast / Beast Cross faces (the table entries are shared by
       // position), so Gregar's forms take Gregar's art and Falzar's take Falzar's, when both ROMs are imported.
       const by = bank.emotionBy?.[(tf >= 1 && tf <= 5) || tf === 0xB || (tf >= 0xD && tf <= 0x11) ? 'bn6g' : tf ? 'bn6f' : ''] || bank.custom.emotion;
-      const img = soul ? (s.chaos && soul.dark ? soul.dark : soul.normal) : by?.(emotionFace(s));
+      const img = s.form?.bass && bank.bassFace ? bank.bassFace(s.form.name.startsWith('Gold') ? 'gold' : 'silver', emotionFace(s)) // app-made BassCross faces
+        : soul ? (s.chaos && soul.dark ? soul.dark : soul.normal) : by?.(emotionFace(s));
       if (img) g.drawImage(img, 0, 18);
     }
     const hp = String(Math.max(0, p.hp));
