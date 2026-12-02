@@ -123,6 +123,14 @@ test('survival: the game\'s encounters, a Navi boss after five waves, half HP ba
   assert.equal(t.phase, 'custom');
 });
 
+test('survival: panels taken by AreaGrab go back before the next wave spawns', () => {
+  const t = start({ mode: 'survival', seed: 4 });
+  for (let y = 0; y < 3; y++) t.panels[y][3].side = 'p';
+  t.player.x = 3; t.enemies.forEach(e => (e.hp = 0)); t.banner = null; step(t, {}); assert.equal(t.phase, 'wave'); run(t, {}, 90);
+  for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) assert.equal(t.panels[y][x].side, x < 3 ? 'p' : 'e');
+  assert.equal(t.player.x, 2); assert.ok(t.enemies.every(e => e.x >= 3));
+});
+
 test('simulation is deterministic for identical seeds and inputs', () => {
   const script = i => ({ a: i % 50 < 30, dir: ['up', 'down', null, 'left', 'right'][i % 5], b: i % 97 === 0, l: i % 300 === 0 });
   const play = () => {

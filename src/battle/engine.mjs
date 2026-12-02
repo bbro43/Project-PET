@@ -59,6 +59,12 @@ export function survivalWave(s) {
   return { list: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), bonus, at: E.at };
 }
 function spawnSurvival(s) {
+  // Each game encounter is a new battle, so the area starts as the game's (MegaMan columns 0–2, enemies 3–5): stolen panels go
+  // back before the next wave spawns, and MegaMan steps back onto his side if he stood on a taken panel.
+  if (s.panels) {
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { const c = s.panels[y][x]; c.side = x < 3 ? 'p' : 'e'; c.stolenT = 0; }
+    const p = s.player; if (p && p.x > 2) { p.x = 2; if (p.drawX !== undefined) p.drawX = p.x; }
+  }
   const W = survivalWave(s); s.encounter = W.at ?? null; spawn(s, W.list);
   if (W.bonus > 1) for (const e of s.enemies) { e.maxHp = Math.round(e.maxHp * W.bonus); e.hp = e.maxHp; }
 }
