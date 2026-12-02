@@ -55,10 +55,10 @@ export function decodeMap(rom, src, group, map) {
 }
 
 // Overworld movement (byte_809CF5C walk / byte_809CFBC run): direction d → animation, flip, step per frame (world units).
-// d: 0 up, 1 up-right, 2 right, 3 down-right, 4 down, 5 down-left, 6 left, 7 up-left (screen directions). The sheet only
-// draws him facing right, so all three left directions are mirrored (the table's flip byte is set for 5 and 6; up-left's
-// mirror is the app's, from the pictures: sequences 7 / 15 / 23 face right like 1 / 9 / 17).
+// d: 0 up, 1 up-right, 2 right, 3 down-right, 4 down, 5 down-left, 6 left, 7 up-left (screen directions). The sheet draws
+// the left-facing sequences itself (5–7, 13–15, 21–23 face left: checked from the pictures, the face sits left of the body),
+// so nothing is mirrored; the flip byte the table sets for 5 and 6 is not a mirror of these pictures (not traced further).
 export const OW_MOVE = {
-  walk: [[8, 0, 1, -1], [9, 0, 1, 0], [10, 0, 0.5, 0.5], [11, 0, 0, 1], [12, 0, -1, 1], [13, 1, -1, 0], [14, 1, -0.5, -0.5], [15, 1, 0, -1]],
-  run: [[16, 0, 2, -2], [17, 0, 2, 0], [18, 0, 1, 1], [19, 0, 0, 2], [20, 0, -2, 2], [21, 1, -2, 0], [22, 1, -1, -1], [23, 1, 0, -2]],
+  walk: [[8, 0, 1, -1], [9, 0, 1, 0], [10, 0, 0.5, 0.5], [11, 0, 0, 1], [12, 0, -1, 1], [13, 0, -1, 0], [14, 0, -0.5, -0.5], [15, 0, 0, -1]],
+  run: [[16, 0, 2, -2], [17, 0, 2, 0], [18, 0, 1, 1], [19, 0, 0, 2], [20, 0, -2, 2], [21, 0, -2, 0], [22, 0, -1, -1], [23, 0, 0, -2]],
 };
