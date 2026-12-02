@@ -760,8 +760,24 @@ function useChip(s, chip) {
     const d = CHAOS.value.chips[chip.name];
     chip = { ...chip, damage: chip.damage ?? d.damage, element: d.element, data: { ...d5, ...d, name: chip.name }, def: CHAOS_BEHAVIOUR[chip.name] || chipBehaviour(chip.name) };
   }
+  if (s.virusTrap && virusTrapSprings(s, chip)) return;
   const n0 = s.hazards.length, prev = s.srcChip; s.srcChip = chip.name;
   try { return useChipBody(s, chip); } finally { for (let i = n0; i < s.hazards.length; i++) s.hazards[i].srcChip ??= chip.name; s.srcChip = prev; }
+}
+// A BN4 virus's trap (src/battle/viruschips4.mjs, t4 0x2A): an element trap answers MegaMan's chip of its element with t4 0x2B
+// on his panel (the chip still goes); AntiNavi stops his Navi chip (BN6 ids 0xDD–0x118, BN5 family 0x41). True = chip stopped.
+function virusTrapSprings(s, chip) {
+  const tr = s.virusTrap, d = CHIP_DATA[chip.name] || {}, p = s.player;
+  if (!s.enemies.some(e => e.id === tr.owner && e.hp > 0)) { s.virusTrap = null; return false; }
+  if (tr.kind === 'navi' && ((d.game !== 'bn5' && d.id >= 0xDD && d.id <= 0x118) || (d.game === 'bn5' && d.family === 0x41))) {
+    s.virusTrap = null; s.events.push({ type: 'trap', chip: tr.name, enemy: true }); s.enemyName = { name: tr.name, at: s.tick };
+    s.effects.push({ kind: 'note', x: p.x, y: p.y, t: 0 }); return true;
+  }
+  if (tr.kind === 'element' && (chip.element ?? d.element) === tr.element) {
+    s.virusTrap = null; s.events.push({ type: 'trap', chip: tr.name, enemy: true }); s.enemyName = { name: tr.name, at: s.tick };
+    s.effects.push({ kind: 'blast', x: p.x, y: p.y, t: 0 }); hitPlayer(s, tr.damage, { element: tr.element });
+  }
+  return false;
 }
 function useChipBody(s, chip) {
   const p = s.player, def = chip.def || chipBehaviour(chip.name), data = chip.data || CHIP_DATA[chip.name] || { damage: 0, element: 'none' }; // a Chaos attack brings its BN5 Dark Chip's data and behaviour

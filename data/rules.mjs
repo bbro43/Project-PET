@@ -2128,8 +2128,25 @@ export const AI = {
     damage: v([30, 60, 90, 120, 160, 200], 'rom-verified', 'table 0x80C2A32'),
     rest: v([80, 70, 60, 50, 40, 30], 'rom-verified', 'table 0x80C2A2C'),
   },
+  BN4VirusChips: v({
+    timing: { fade: 16, name: 49, fadeOut: 18 },
+    families: {
+      VolGear: { Invis: { after: 300 }, Mine: { after: 300 }, AntiWatr: { after: 300 }, AntiNavi: { after: 300 } },
+      Billy: { Blinder: { after: 300 }, AntiFire: { after: 300 }, AntiWatr: { after: 300 }, AntiWood: { after: 300 } },
+      Dharma: { Invis: { after: 300 }, PanlGrab: { after: 480 }, AreaGrab: { after: 480 }, Mine: { after: 480 } },
+      Boomer: { PanlGrab: { after: 300, middleRow: true } },
+      Gaia: { SloGauge: { after: 300 }, AreaGrab: { after: 480 }, Geddon1: { after: 480 }, TimeBomb: { after: 480 } },
+      Walla: { Recov80: { recov: 80 }, Recov150: { recov: 150 }, Blinder: { after: 300 }, Geddon1: { after: 480 } },
+    },
+    chips: {
+      Invis: { hold: 30 }, Blinder: { hold: 70, at: 10 }, Mine: { hold: 120, damage: 300 }, SloGauge: { hold: 70, ticks: 480 },
+      TimeBomb: { hold: 30, damage: 150, hp: 50, life: 210 }, PanlGrab: { hold: 60, damage: 10 }, AreaGrab: { hold: 60, damage: 10 }, Geddon1: {},
+      AntiFire: { hold: 60, element: 'fire', damage: 200 }, AntiWatr: { hold: 60, element: 'aqua', damage: 200 }, AntiElec: { hold: 60, element: 'elec', damage: 200 },
+      AntiWood: { hold: 60, element: 'wood', damage: 200 }, AntiNavi: { hold: 60, damage: 40 },
+    },
+  }, 'rom-verified', 'BN4 virus chips: 0x80F576C at battle start (table 0x80F8A80 by enemy id, one chip a battle); battle clock 0x8007BE4 against 300 (0x12C) / 480 (0x1E0) per family check (VolGear 0x80B63AA, Billy 0x80B973A, Dharma 0x80B9D84, Boomer 0x80BAAB8 with row 2, Gaia 0x80BB35C, Walla 0x80BE9EE: Recov80 / 150 at no more than 3/4 HP for 60 frames, no time stop); damage = ChipData +0x1A (0x80197EC, 0x2C a chip); effects through the BN6-shared t4 chip objects: 0x5D Invis (60 × its 1-based column — 0x80B3C1A passes 6 but multiplies by panel X), 0x23 Blinder (10 white, 0x3C), 0x29 Mine (0x78), 0x2A traps (0x3C), 0x1D Geddon, 0x03 Grab, 0x1C SloGauge (0x46, 0x1E0 frames), 0x27 TimeBomb (0x1E). Readings: the TimeBomb panel (sub_80E3290 not traced: MegaMan\'s column nearest the virus, its row if free); the element traps spring when MegaMan uses a chip of that element (BN6 catches the attack touching a panel); AntiNavi cancels his Navi chip (BN6 0x800BDD0 hands the Navi to the trap side — not modelled)'),
   Walla: { // t1 0x25 0x80BE888 (sprite 4/18, palette = version)
-    decision: v('0x80BE970: not Blind / Confused and MegaMan in its row → state 7 0x80BEAD4: throw anim (sound 0xB7), counter window 10 at frame 5; at the anim\'s end two t3 0x3C (0x80D4D06) at its panel, then 140 frames (recover anim at 80 left). The encounter-chip reactions in 0x80BE9EE are not modelled', 'rom-verified', 'state list 0x80BE914'),
+    decision: v('0x80BE970: not Blind / Confused and MegaMan in its row → state 7 0x80BEAD4: throw anim (sound 0xB7), counter window 10 at frame 5; at the anim\'s end two t3 0x3C (0x80D4D06) at its panel, then 140 frames (recover anim at 80 left). Its chip check 0x80BE9EE comes first (BN4VirusChips)', 'rom-verified', 'state list 0x80BE914'),
     balls: v('t3 0x3C 0x80D4B04 (sprite 0x10/0x27): from 8 px ahead / 8 px up, 10 frames at 3.2 px a frame forward and table 0x80D4BCC down (0.8 / 3.2 in the top row, 0.8 / −1.67 otherwise) → one panel ahead, in its row and the row below (top row) or above; then 20 / 50 frames; then rolls forward (sound 0xA6); a hit ends it (effect 0xF, sound 0x70)', 'rom-verified', ''),
     damage: v([20, 50, 80, 120, 160, 200], 'rom-verified', 'table 0x80BEB40'),
     speed: v([3, 3.3, 3.6, 3.9, 4.2, 4.5], 'rom-verified', 'px a frame, table 0x80D4CC0'),
@@ -2146,11 +2163,12 @@ export const AI = {
     speed: v([2, 2, 2.5, 2.5, 3, 3], 'rom-verified', 'px a frame: t3 0x0B table 0x80CE5B0 variants 10–12 (+0xC); 8 panels, then gone'),
   },
   Spidy: { // t1 0x27 0x80BF0E0 (sprite 4/14, palette = version; wood)
-    decision: v('0x80BF1DC: (its place among the Spidies + 1) × 60 frames; 0x80BF21C: MegaMan\'s column, the top row, else the bottom (no objects there) → state 8 0x80BF278: effect 0x14 there / 0x13 where it was over 3 frames (sound 0xF6), 10 frames, counter window 10, 20 frames; then crawl (0x80BF3F8 → 0x80BF418) for 300 frames: a panel at a time in the direction 0x80BF548 picks (toward MegaMan; on his panel at random — our simplification of its turn rules), over (table / 2) frames (halved speed while Blind / Confused), its body hitting; then home (0x14 / 0x13) and 60 frames', 'rom-verified', 'state list 0x80BF17C'),
+    decision: v('0x80BF1DC: (its place among the Spidies + 1) × 60 frames; 0x80BF21C: MegaMan\'s column, the top row, else the bottom (no objects there) → state 8 0x80BF278: effect 0x14 there / 0x13 where it was over 3 frames (sound 0xF6), first direction down from the top row else up (0x80BF2F6), 10 frames, counter window 10, 20 frames; then crawl (0x80BF3F8 → 0x80BF418): 0x80BF548 keeps its direction while MegaMan is still ahead that way, else turns along the other axis toward him (a turn into a horizontal crawl counts 1–3), at random on his panel; a free panel (0x8009EAC: on the field, no object 0x3800000) → table 0x80BF5CC frames, then the step over (table / 2) frames (halved speed while Blind / Confused); a blocked panel counts up, and 300 blocked frames in a row (60 × 5) → home (0x14 / 0x13) and 60 frames. Animation 3 up / 2 down / 1 across (flipped right), 0x80BF5D2', 'rom-verified', 'state list 0x80BF17C'),
     across: v([54, 46, 42, 36, 34, 30], 'rom-verified', 'table 0x80BF4D0 (counted down by 2 a frame; speeds 0x80BF4B0)'),
     down: v([32, 28, 24, 22, 20, 18], 'rom-verified', 'table 0x80BF4D6 (counted down by 2 a frame)'),
+    pause: v([20, 20, 16, 16, 12, 12], 'rom-verified', 'table 0x80BF5CC: frames before each step'),
     webDamage: v([40, 70, 100, 130, 160, 200], 'rom-verified', 'table 0x80BF650 (with 30 in the high half)'),
-    web: v('0x80BF5F8: versions above the first, the only Spidy left, every third move, fewer than 2 out → t3 0x3D on its panel (0x80D4E9C → 0x80D4D30: sprite 0x10/0x1C, HP 1, region 1, 120 frames, sound 0xF7); hitting MegaMan ends it', 'rom-verified', ''),
+    web: v('0x80BF5F8: versions above the first, the only Spidy left (0x80B6568), turn count 3, the last or new direction across, fewer than 2 out → t3 0x3D on its panel (0x80D4E9C → 0x80D4D30: sprite 0x10/0x1C, HP 1, region 1, 120 frames, sound 0xF7); hitting MegaMan ends it. Webs are taken as not blocking Spidy (0x3800000 not traced for t3 0x3D)', 'rom-verified', ''),
   },
   Weather: { // t1 0x1F 0x80BCA20 (sprite 4/13, palette = version)
     decision: v('it rises (attack 7 0x80BCD1A: animation 3, 1 px a frame up, + 0.5 each, at 180 px out of sight; 30 frames) and decides (0x80BCBA6): its count + 1; at 3 with no other Weather casting or diving (states 9 / 0xB, mode 8) → mode 8: drop onto a free panel of its area in MegaMan\'s row from 2 ahead of him (0x80BCC8A; Blind / Confused or none: a random one, 0x80BCC60) and cast; else drop onto a random free panel of its area and watch (state 0xA 0x80BCD80: MegaMan in region 0x15 ahead → cast; else the watch, then rise). The drop (0x80BCE42 / 0x80BCE8A): animation 1, 20 frames, down from 180 px (+1 px a frame each frame) to 16, animation 2', 'rom-verified', 'state list 0x80BCB0C'),

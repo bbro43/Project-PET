@@ -5,6 +5,7 @@
 import BN4 from '../../data/bn4-viruses.mjs';
 import { AI } from '../../data/rules.mjs';
 import { standable, crackPanel, setPanel, panelAt } from './panels.mjs';
+import { useVirusChip } from './viruschips4.mjs';
 
 export const BN4_VIRUS_FAMILIES = ['VolGear', 'Gaia', 'Spikey', 'Shrimpy', 'Boomer', 'MagTect', 'Dharma', 'Kilby', 'Weather', 'Spidy', 'CirKill', 'Moloko', 'Walla', 'Elmperor'];
 export const BN4_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN4.families).map(f => [f, 'bn4' + f.toLowerCase()]));
@@ -64,7 +65,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
   Walla(e, api) {
     const P = AI.Walla, s = api.s, p = s.player, v = e.variant;
     switch (e.state) {
-      case 'idle': if (dazed(e) || p.y !== e.y) return; go(e, 'throw', 'throw'); return; // 0x80BE970 (encounter-chip checks 0x80BE9EE not modelled)
+      case 'idle': if (useVirusChip(e, api) || dazed(e) || p.y !== e.y) return; go(e, 'throw', 'throw'); return; // 0x80BE970 (its chip first, 0x80BE9EE)
       case 'throw': { const t = e.stateT; // 0x80BEAD4, sound 0xB7
         if (t === 5) e.counterT = 10;
         if (t === 12) { balls(); e.wait = 140; }
@@ -148,11 +149,14 @@ export const BN4_VIRUS_BEHAVIOUR = {
     }
   },
   // Spidy (t1 0x27, 0x80BF0E0; wood): waits (60 frames more for each Spidy before it), then warps into MegaMan's area at the
-  // top (else bottom) of his column and crawls after him panel by panel for 300 frames, its body hitting him; the EX and higher
-  // versions, when alone, spin webs (HP 1) that hit him if he steps on them. Then it warps home.
+  // top (else bottom) of his column and crawls after him panel by panel, its body hitting him: it keeps its direction while he
+  // is still ahead that way, then turns along the other axis toward him (at random on his panel), pausing before each step.
+  // Stuck behind something for 300 frames, it warps home. EX and higher versions, when alone, spin webs (HP 1) on every third
+  // turn into a horizontal crawl; a web hits him if he steps on it.
   Spidy(e, api) {
     const P = AI.Spidy, s = api.s, p = s.player, v = e.variant;
-    if (!e.init) { e.init = true; const fam = s.enemies.filter(o => o.family === 'Spidy'); e.think = (fam.indexOf(e) + 1) * 60; e.webs = 0; e.n = 0; } // 0x80BF1DC
+    const DIRS = [[0, -1], [0, 1], [-1, 0], [1, 0]]; // table 0x80BF4E0: up, down, left, right
+    if (!e.init) { e.init = true; const fam = s.enemies.filter(o => o.family === 'Spidy'); e.think = (fam.indexOf(e) + 1) * 60; e.webs = 0; } // 0x80BF1DC
     switch (e.state) {
       case 'idle': if (--e.think > 0) return; return decide();
       case 'crawl': return crawl();
@@ -164,34 +168,47 @@ export const BN4_VIRUS_BEHAVIOUR = {
     function crawl() { // state 8 0x80BF278
       const C = e.C, t = e.stateT - 1;
       if (C.phase === 'in') { if (t === 0) warp(api, e, 'e14', e.tgt[0], e.tgt[1], 16); // sound 0xF6
-        if (t === 3) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.tgt; e.drawX = e.x; e.drawY = e.y; setAnim(e, e.y === 0 ? 'crawl2' : 'crawl'); }
+        if (t === 3) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.tgt; e.drawX = e.x; e.drawY = e.y;
+          C.dir = C.prev = e.y === 0 ? 1 : 0; C.turns = 1; face(); } // 0x80BF2F6: down from the top row, else up
         if (t === 13) e.counterT = 10;
-        if (t >= 33) { C.phase = 'walk'; C.step = null; C.time = 0; } return; }
-      if (C.phase === 'walk') { C.time++; body();
-        if (!C.step) { if (C.time >= 300) { C.phase = 'out'; C.k = 0; return; } // 0x80BF418: 5 seconds, then home
-          const d = dir(); const nx = e.x + d[0], ny = e.y + d[1];
-          if (nx < 0 || nx > 5 || ny < 0 || ny > 2 || !standable(s, nx, ny) || (api.at(nx, ny) && api.at(nx, ny) !== e)) return;
-          C.step = { from: [e.x, e.y], to: [nx, ny], n: Math.ceil((d[0] ? pv(P.across, v) : pv(P.down, v)) / 2) * (dazed(e) ? 2 : 1), k: 0 }; web(d); }
-        const S = C.step; S.k++; const f = Math.min(1, S.k / S.n); e.drawX = S.from[0] + (S.to[0] - S.from[0]) * f; e.drawY = S.from[1] + (S.to[1] - S.from[1]) * f;
+        if (t >= 33) { C.phase = 'walk'; C.step = null; C.stuck = 0; } return; }
+      if (C.phase === 'walk') { body();
+        if (!C.step) { // 0x80BF418
+          turn(); const [dx, dy] = DIRS[C.dir], nx = e.x + dx, ny = e.y + dy;
+          if (!open(nx, ny)) { if (++C.stuck >= 300) { C.phase = 'out'; C.k = 0; } return; } // 300 frames blocked → home
+          C.stuck = 0; web(); face();
+          C.step = { from: [e.x, e.y], to: [nx, ny], pause: pv(P.pause, v), n: Math.ceil((dx ? pv(P.across, v) : pv(P.down, v)) / 2) * (dazed(e) ? 2 : 1), k: 0 }; }
+        const S = C.step; if (S.pause > 0) { S.pause--; return; } // 0x80BF4F4: the pause first
+        S.k++; const f = Math.min(1, S.k / S.n); e.drawX = S.from[0] + (S.to[0] - S.from[0]) * f; e.drawY = S.from[1] + (S.to[1] - S.from[1]) * f;
         if (S.k === Math.ceil(S.n / 2)) [e.x, e.y] = S.to;
         if (S.k >= S.n) { [e.x, e.y] = S.to; e.drawX = e.x; e.drawY = e.y; C.step = null; } return; }
       if (C.phase === 'out') { C.k++; if (C.k === 1) warp(api, e, 'e14', e.home[0], e.home[1], 16);
-        if (C.k === 4) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'idle'); }
+        if (C.k === 4) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; e.faceBack = false; setAnim(e, 'idle'); }
         if (C.k >= 7) { go(e, 'idle', null); e.think = 60; } }
     }
-    function dir() { // 0x80BF548: toward MegaMan — along his row when in it, else toward his row; on his panel, any of the four
-      if (p.x === e.x && p.y === e.y) return [[0, -1], [0, 1], [-1, 0], [1, 0]][Math.floor(api.rng() * 4)];
-      if (p.y !== e.y) return [0, Math.sign(p.y - e.y)]; return [Math.sign(p.x - e.x), 0];
+    function open(x, y) { // 0x8009EAC(0, 0x3800000): on the field and no object there (other viruses and MegaMan don't block)
+      if (x < 0 || x > 5 || y < 0 || y > 2 || !standable(s, x, y)) return false;
+      const o = api.at(x, y); return !(o && o !== e && o.kind === 'coil' && o.hp > 0 && o.family !== 'SpidyWeb');
     }
+    function turn() { // 0x80BF548
+      const C = e.C; C.prev = C.dir;
+      if (p.x === e.x && p.y === e.y) { C.dir = Math.floor(api.rng() * 4); return; }
+      const across = () => { C.turns = C.turns + 1 >= 4 ? 1 : C.turns + 1; if (p.x === e.x) return down(); C.dir = p.x > e.x ? 3 : 2; };
+      const down = () => { if (p.y === e.y) return across(); C.dir = p.y < e.y ? 0 : 1; };
+      if (C.dir === 0) { if (p.y < e.y) return; return across(); }
+      if (C.dir === 1) { if (p.y > e.y) return; return across(); }
+      if (C.dir === 2) { if (p.x < e.x) return; return down(); }
+      if (p.x > e.x) return; return down();
+    }
+    function face() { const d = e.C.dir; setAnim(e, ['crawl2', 'crawl', 'side', 'side'][d]); e.faceBack = d === 3; } // 0x80BF5D2: tables 0x80BF5EC / 0x80BF5F4
     function body() { if (p.x === e.x && p.y === e.y && p.invuln <= 0) api.hitPlayerAt(e.x, e.y, e.damage, { element: 'wood' }); }
-    function web(d) { // 0x80BF5F8: not the first version, the only Spidy, every third move, at most 2 out; t3 0x3D on its panel
-      e.n = e.n % 3 + 1; if (v === 0 || e.n !== 3 || e.webs >= 2 || s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Spidy')) return;
+    function web() { // 0x80BF5F8: not the first version, the only Spidy, turn count 3, the last or new direction across, fewer than 2 out
+      const C = e.C; if (v === 0 || C.turns !== 3 || (C.prev < 2 && C.dir < 2) || e.webs >= 2 || s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Spidy')) return;
       const x = e.x, y = e.y, dmg = pv(P.webDamage, v); e.webs++;
       api.addEnemy({ kind: 'coil', family: 'SpidyWeb', name: '', owner: e.id, sprite: 'bn4web', anim: 'spin', palette: 0, state: 'idle', stateT: 0, animT: 0, flip: true, z: 0, game: 'bn4',
         x, y, drawX: x, drawY: y, hp: 1, maxHp: 1, stepFn(c) { if (c.stateT === 12) { c.anim = 'web'; c.animT = 0; } // 0x80D4D30: HP 1, 120 frames, sound 0xF7
           if (c.hp <= 0 || c.stateT >= 120) { e.webs--; return false; }
           if (p.x === c.x && p.y === c.y && p.invuln <= 0) { api.hitPlayerCells([[c.x, c.y]], dmg, { element: 'wood' }); e.webs--; c.hp = 0; return false; } return true; } });
-      void d;
     }
   },
   // Weather (t1 0x1F, 0x80BCA20): flies up out of sight and drops onto a panel of its area; landed, it watches the panels ahead
@@ -302,6 +319,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
         if (t >= 71 + 60) { setAnim(e, 'idle'); go(e, 'idle', null); e.think = 1; } return; }
     }
     function decide() { // decision 0x80B9C80
+      if (e.count >= 5 && useVirusChip(e, api)) { e.think = 1; return; } // 0x80B9D84: its chip, if it has one and the time has come
       if (e.count >= 5 && !s.enemies.some(o => o.hp > 0 && o.family === 'Dharma' && o.ballOut)) { e.count = 0; return go(e, 'throw', null); }
       if (!dazed(e) || api.rng() < 0.5) e.count++; // state 0xC 0x80B9D1E
       const n = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([dx, dy]) => [e.x + dx, e.y + dy]) // 0x80B9DFC: not back to the last panel (lists 0x80B9E78 …)
@@ -373,6 +391,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
     function chase() { return v > 0 && s.enemies.filter(o => o.hp > 0 && o.kind !== 'coil').every(o => o.family === 'Boomer'); } // 0x80BA984 mode 4
     function decide() {
       if (dazed(e)) { e.think = 1; return; }
+      if (!chase() && useVirusChip(e, api)) { e.think = 1; return; } // 0x80BAAB8: PanlGrab from its middle row
       if (chase()) { if (p.y === e.y) return throwIt(); e.dir = e.y > p.y ? 1 : 0; } // 0x80BA9C2
       const y = e.y + (e.dir ? -1 : 1); // 0x80BA9FC: guard on; a slide by +7, else (blocked, after 120) turn round in the middle row or throw
       if (!(y >= 0 && y <= 2 && api.side(e.x, y) === 'e' && standable(s, e.x, y) && !api.at(e.x, y))) { if (e.y === 1) e.dir ^= 1; else return throwIt(); e.think = 16; return; }
@@ -485,6 +504,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
     }
     function decide() { // decision 0x80BB27C
       if (e.count < 4) { e.count++; setAnim(e, 'guard'); e.guard = true; return go(e, 'guard', null); }
+      if (useVirusChip(e, api)) { e.think = 1; return; } // 0x80BB35C
       if (attacking(s, e, 'Gaia')) { e.think = 1; return; } // 0x80B6568 ids 0x13–0x18 in state 8
       e.count = 0; e.attacking = true; go(e, 'slam', null);
     }
@@ -531,6 +551,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
     }
     function decide() { // decision 0x80B62FC
       if (!attacking(s, e, 'VolGear') && (p.y === e.y || e.count >= 8)) { e.count = 0; e.attacking = true; return go(e, v & 1 ? 'pillars' : 'tower', null); } // 0x80B6410: odd versions attack 0xA
+      if (useVirusChip(e, api)) { e.think = 1; return; } // 0x80B63AA: its chip instead of a move
       e.count += 1 + Math.floor(api.rng() * 2);
       e.waited = true; e.think = pv(P.wait, v); // state 8 0x80B65D0: the wait first (flag 0x4000: 80)
     }

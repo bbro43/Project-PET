@@ -1778,3 +1778,34 @@ test('BN4 viruses: Elmperor marks MegaMan\'s panel and raises a pillar there, pa
   for (let i = 0; i < 40; i++) step(s, {});
   assert.ok(s.panels.flat().filter(c => c.type === 'ice').length >= 2);
 });
+
+test('BN4 virus chips: one chip a battle, from the version\'s table', () => {
+  let got = 0;
+  for (let seed = 1; seed <= 40; seed++) { const s = createBattle({ seed, enemies: [['Gaia', 3], ['Gaia', 3], ['Gaia', 3]] }); confirmCustom(s); step(s, {});
+    const held = s.enemies.filter(e => e.chip4); assert.ok(held.length <= 1); if (held.length) { got++; assert.ok(['AreaGrab', 'SloGauge'].includes(held[0].chip4)); } }
+  assert.ok(got > 20, 'Gaia EX2 rolls a chip in 8 of 16 entries');
+});
+
+test('BN4 virus chips: Gaia uses SloGauge after 300 frames, with a named time stop', () => {
+  const s = createBattle({ seed: 3, enemies: formation('Gaia', 3, 1) }); confirmCustom(s); step(s, {});
+  for (const e of s.enemies) e.chip4 = null; const e = s.enemies[0]; e.chip4 = 'SloGauge';
+  let named = null; for (let i = 0; i < 700 && !s.gaugeMod; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (s.efreeze?.name) named = s.efreeze.name; }
+  assert.equal(named, 'SloGauge'); assert.ok(s.tick >= 300); assert.equal(s.gaugeMod.rate, 0x10);
+});
+
+test('BN4 virus chips: Billy\'s AntiFire answers MegaMan\'s fire chip', () => {
+  const s = createBattle({ seed: 4, enemies: formation('Billy', 1, 1) }); confirmCustom(s); step(s, {});
+  for (const e of s.enemies) e.chip4 = null; s.enemies[0].chip4 = 'AntiFire'; s.player.hp = s.player.maxHp = 1000;
+  for (let i = 0; i < 900 && !s.virusTrap; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); s.player.invuln = 1e9; }
+  assert.equal(s.virusTrap?.element, 'fire'); while (s.efreeze) step(s, {});
+  for (let i = 0; i < 30; i++) step(s, {}); s.player.invuln = 0; const hp0 = s.player.hp; s.queue = [{ name: 'FireSwrd', code: '*' }];
+  for (let i = 0; i < 10 && s.virusTrap; i++) { s.player.invuln = 0; step(s, { b: true }); step(s, {}); }
+  assert.equal(hp0 - s.player.hp, 200); assert.equal(s.virusTrap, null);
+});
+
+test('BN4 virus chips: Walla heals at 3/4 HP after 60 frames', () => {
+  const s = createBattle({ seed: 5, enemies: formation('Walla', 1, 1) }); confirmCustom(s); step(s, {});
+  for (const e of s.enemies) e.chip4 = null; const e = s.enemies[0]; e.chip4 = 'Recov80'; e.hp = 50; s.player.y = (e.y + 1) % 3;
+  let n = 0; for (let i = 0; i < 400 && e.hp === 50; i++) { step(s, {}); s.player.y = (e.y + 1) % 3; if (e.state === 'idle') n++; }
+  assert.equal(e.hp, 130); assert.ok(n >= 60 && n <= 61, '60 frames of its decision at 3/4 HP or less'); assert.equal(e.chip4, null);
+});

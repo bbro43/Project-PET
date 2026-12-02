@@ -4,6 +4,7 @@ import BN6 from '../../data/bn6-viruses.mjs';
 import BN4 from '../../data/bn4-viruses.mjs';
 import BN5V from '../../data/bn5-viruses.mjs';
 import { BN5_VIRUS_FAMILIES, BN5_VIRUS_SPRITE, BN5_VIRUS_BEHAVIOUR, bn5Palette } from './viruses5.mjs';
+import { useVirusChip, assignVirusChips } from './viruschips4.mjs';
 import { BN4_VIRUS_FAMILIES, BN4_VIRUS_SPRITE, BN4_VIRUS_BEHAVIOUR, bn4Palette } from './viruses4.mjs';
 import { AI } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
@@ -352,6 +353,7 @@ const BEHAVIOUR = {
       const dazed = e.blind > 0 || e.confused > 0;
       if (e.c < 7) { if (!dazed) e.c += 1 + Math.floor(api.rng() * 2); return step(); }
       e.c = 0;
+      if (!dazed && useVirusChip(e, api)) { e.think = 1; return; } // 0x80B973A: its chip, if it has one and the time has come
       if (s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Billy' && o.state === 'throw') || s.hazards.some(h => h.owner === e.id && h.billyBall)) return step();
       return go(e, 'throw', 'idle');
     }
@@ -1220,5 +1222,6 @@ export function stepVirus(e, api) {
   e.animT++; e.stateT++;
   if (e.flash) e.flash--;
   if (e.invuln > 0) e.invuln--;
+  if (e.game === 'bn4' || e.family === 'Billy') assignVirusChips(api.s, api); // BN4 battle start: 0x80F576C
   (BEHAVIOUR[e.family] || BN5_VIRUS_BEHAVIOUR[e.family] || BN4_VIRUS_BEHAVIOUR[e.family])(e, api);
 }
