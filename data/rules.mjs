@@ -1289,7 +1289,7 @@ export const BN5_CHIP_BEHAVIOUR = {
   // Bombs and seeds (family 0x12, 0x80EBBA8: throw animation 6, the object on frame 9, the action 0x15 frames; table 0x80EBC64 by subfamily):
   // CrakBom / ParaBom / ResetBom (sub 10 → t3 0x24, 0x80C91A4): a ball to 3 ahead in 0x23 frames (math_getThrowSpeeds); on a
   //   standing panel a t3 3 hit (0xA05FF04: region 4, the column) with r7 0x80C93C8 [params[0]]: 3 (flinch + flash), 0x1000
-  //   (status 0x10, paralysis 90, no flinch), 0xFB0003 (flinch + flash, byte 0xFB — "Reduces power": not traced, labelled);
+  //   (status 0x10, paralysis 90, no flinch), 0xFB0003 (flinch + flash, Bugs 0xFB — "Reduces power": strips a player Navi's form and abilities, 0x80117D4; NetBattle only);
   //   params[0] 1 also cracks the column's 3 panels (sub_80C8A60). Sounds 0x80C932C.
   // Quake1–3 (sub 11 → t3 0x51, 0x80CFE0C): the ball arcs to 3 ahead at 4 px a frame (0x40000, gravity −0x3C00: 30 frames), then
   //   the quake (sprite 0x04/0x02 animation 3, palette 0x80CFFE4 [params[0]]) waits 0x19 frames 48 px up, drops 8 px a frame,
@@ -1302,7 +1302,7 @@ export const BN5_CHIP_BEHAVIOUR = {
   // SeaSeed / LavaSeed (sub 12 / 14 → t3 0x4A, BN6's seed code): panel type 0x80CEDD0 [params[0]] = 10 sea / 8 lava.
   CrakBom: { kind: 'throw', range: 3, flight: 0x23, release: 9, special: 'colbomb', crack: true, hitFlags: 3, anim: 'throw', lock: 22, confidence: 'rom-verified' },
   ParaBom: { kind: 'throw', range: 3, flight: 0x23, release: 9, special: 'colbomb', status: 0x10, hitFlags: 0, anim: 'throw', lock: 22, confidence: 'rom-verified' },
-  ResetBom: { kind: 'throw', range: 3, flight: 0x23, release: 9, special: 'colbomb', hitFlags: 3, anim: 'throw', lock: 22, confidence: 'inferred', note: 'the column hit is ROM; its 0xFB byte (the power cut) is not traced and not applied' },
+  ResetBom: { kind: 'throw', range: 3, flight: 0x23, release: 9, special: 'colbomb', hitFlags: 3, anim: 'throw', lock: 22, confidence: 'rom-verified', note: 'the 0xFB byte is the hit\'s Bugs field (t3 3 +0x68 → CollisionData +0x12, 0x80172D6); the target\'s bug handler (0x80110C0, type 0xFB → 0x80117D4) clears the hit Navi\'s battle Navi stats — form 0x23, flags 0x20000 / 0x40000 / 0x20 / 0x10, stats 0x1B / 0x1C / 0x1D, charge 7, B+Left — unless stat 0x29 guards it. Those are a player Navi\'s stats (NetBattle); the CPU enemies here have none, so it does nothing in the app, as BN5 vs the CPU' },
   Quake1: { kind: 'throw', range: 3, flight: 30, release: 9, special: 'quake', region: 1, pal: 0, anim: 'throw', lock: 22, confidence: 'rom-verified' },
   Quake2: { kind: 'throw', range: 3, flight: 30, release: 9, special: 'quake', region: 4, pal: 6, anim: 'throw', lock: 22, confidence: 'rom-verified' },
   Quake3: { kind: 'throw', range: 3, flight: 30, release: 9, special: 'quake', region: 9, pal: 12, anim: 'throw', lock: 22, confidence: 'rom-verified' },
@@ -1567,7 +1567,7 @@ export const BN5_CHIP_BEHAVIOUR = {
   BigNoise: { kind: 'navichip', navi: 'BigNoise', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   GyroManSP: { kind: 'navichip', navi: 'GyroMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   GyroManDS: { kind: 'navichip', navi: 'GyroMan', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
-  Jealousy: { kind: 'jealousy', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'no enemy in the app holds chips' },
+  Jealousy: { kind: 'jealousy', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'the enemies that hold chips are the BN4 / BN5 viruses given a battle chip (one at most, until used)' },
   Poltrgst: { kind: 'poltrgst', freeze: true, hold: 0, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'which object types 0xD2 0xD3 0xDA 0xE4 0xE5 0xE7 are is not traced; every app object is thrown' },
   WavePit: { kind: 'wavepit', wave: 0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   RedWave: { kind: 'wavepit', wave: 1, anim: 'idle', lock: 20, confidence: 'rom-verified' },

@@ -1233,6 +1233,7 @@ test('BN5 Megas: Poltrgst throws every field object at enemies; Jealousy needs c
   use(s, 'Poltrgst'); assert.equal(d(s).reduce((a, b) => a + b, 0), 300); assert.equal(s.enemies.filter(e => e.kind === 'coil').length, 0);
   s = mk([[4, 0], [5, 1], [4, 2]]); use(s, 'Jealousy'); assert.deepEqual(d(s), [0, 0, 0]);
   s = mk([[4, 0], [5, 1], [4, 2]]); s.enemies[1].chipsHeld = 2; use(s, 'Jealousy'); assert.deepEqual(d(s), [160, 160, 160]);
+  s = mk([[4, 0], [5, 1], [4, 2]]); s.enemies[2].chip4 = 'AreaGrab'; use(s, 'Jealousy'); assert.deepEqual(d(s), [80, 80, 80], 'a virus holding its battle chip counts as one');
 });
 
 test('BN5 BlakWing: 18 wings drop down the enemy columns from caves', () => {

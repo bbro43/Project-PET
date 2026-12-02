@@ -685,7 +685,7 @@ const BEHAVIOUR = {
         e.left = e.confused > 0 ? 1 : P.count.value; e.nRel = e.left; go(e, 'release', 'open'); e.counterT = 16; /* counter window: 0x810F310 */ return; // 0x810F44C: Confused (0x8000) → one bubble
       case 'release':
         if ((e.stateT - 16) % P.gap.value === 0 && e.stateT >= 16 && e.left > 0) {
-          e.left--; setAnim(e, 'shoot'); snd6(api, 0x124); // bubble 0x80CB93A
+          e.left--; setAnim(e, 'shoot'); snd6(api, 0x124); // bubble 0x80CB93A (t3 0x3D: turns at MegaMan's front column toward his row, sub_80CBAFA; no Blind / Confused check in it, so a Blind StarFish's bubbles still aim)
           s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -pv(P.speed, v) / 40, turn: pv(P.speed, v), bubble: true, damage: pv(P.damage, v), sprite: 'starbubble', seq: 'bubble', owner: e.id });
         }
         if (e.left === 0 && e.stateT >= 16 + P.gap.value * (e.nRel ?? P.count.value)) { e.think = P.after.value + (e.blind > 0 ? 0x3C : 0); go(e, 'idle', 'idle'); } // Blind (0x2000): 0x3C longer

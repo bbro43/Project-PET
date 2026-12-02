@@ -1207,7 +1207,7 @@ function startSpecial(s, name, def, damage, element) {
   }
   if (def.kind === 'blinder' || def.kind === 'nrthwind' || def.kind === 'bugcurse') order = [];
   if (def.kind === 'jealousy') { // BN5 t4 0x36 (0x80E443C): N = the most chips held by an opponent (0x80E4562: a Navi's hand, else ChipsHeld +0x1A); N waves, one every 10 frames, on every panel holding an enemy body
-    const n = Math.max(0, ...s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil').map(e => e.chipsHeld || 0));
+    const n = Math.max(0, ...s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil').map(e => e.chipsHeld || (e.chip4 ? 1 : 0))); // a BN4 / BN5 virus holding its battle chip: ChipsHeld +0x1A = 1 until used
     order = Array.from({ length: n }, (_, i) => 1 + 10 * i);
     hold = n ? 10 * n + 0x5A : 0;
   }
