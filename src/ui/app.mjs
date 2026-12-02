@@ -319,7 +319,7 @@ function jackIn() {
   world = createWorld(bank.overworld, saved ? { ...saved, map: saved.map } : undefined); world.enc = bank.overworld.encounters;
   world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(saved?.hp ?? world.maxHp, world.maxHp); // HP carries between battles (owner)
   if (!world.map.walkable(world.x, world.y, world.z)) Object.assign(world, { x: 0, y: 0, z: world.map.floorAt?.(0, 0, 0) ?? 0 });
-  world.links = bank.overworld.appLinks?.(world.group, world.mapNo) || [];
+  world.links = bank.overworld.appLinks?.(world.group, world.mapNo) || []; world.bank = bank; // for the message font
   world.taken = new Set(saved?.taken || []);
   world.md = placeMystery(bank.overworld.mystery(world.group, world.mapNo), world.taken);
   audio.unlock(); worldMusic();
@@ -374,7 +374,7 @@ function worldFrame(now) {
     if (pressed.has('start') && bank.overworld.pet) { pressed.clear(); world.pet = createPetMenu(world.petCursor); audio.play(UI_SOUND.menuSelect); continue; }
     stepWorld(world, held); pressed.clear(); if (world.battle) return worldBattle();
   }
-  if (world.pet) { world.petCursor = world.pet.cursor; drawPetMenu(screen, world.pet, bank.overworld, world, world.maxHp); }
+  if (world.pet) { world.petCursor = world.pet.cursor; drawPetMenu(screen, world.pet, bank.overworld, world, world.maxHp, bank); }
   else drawWorld(screen, world, bank.overworld, bank, world.maxHp);
   if (world.fade) { screen.fillStyle = `rgba(0,0,0,${Math.min(1, (world.fade.t <= WARP_FADE ? world.fade.t : 2 * WARP_FADE - world.fade.t) / WARP_FADE)})`; screen.fillRect(0, 0, 240, 160); }
   raf = requestAnimationFrame(worldFrame);

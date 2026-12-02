@@ -50,6 +50,13 @@ export function stepWorld(w, held) {
   else if (++w.frameT >= w.frameTicks) { w.frame++; w.frameT = 0; }
 }
 
+// Text in the game's own chatbox font when a BN6 ROM's menus are decoded (bank.menus.status.text), so it sits the same on
+// every phone; the browser's font otherwise.
+export function worldText(g, bank, str, x, y, color = '#fff') {
+  const T = bank?.menus?.status?.text;
+  if (T) { const c = T('bold', str); g.drawImage(c, x, y); return c.width; }
+  g.fillStyle = color; g.font = '8px monospace'; g.textBaseline = 'top'; g.fillText(str, x, y); return g.measureText(str).width;
+}
 export function drawWorld(g, w, ow, bank, maxHp) {
   const [sx, sy] = w.map.screen(w.x, w.y, w.z || 0);
   const cx = Math.round(Math.max(120, Math.min(w.map.width - 120, sx))), cy = Math.round(Math.max(80, Math.min(w.map.height - 80, sy)));
@@ -75,7 +82,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   things.sort((a, b) => a.y - b.y).forEach(o => o.draw()); // farther (higher on screen) first
   if (w.msg) { // the message after taking mystery data (app-drawn box)
     g.fillStyle = 'rgba(8,16,40,0.9)'; g.fillRect(16, 118, 208, 30); g.strokeStyle = '#7fd8ff'; g.strokeRect(16.5, 118.5, 207, 29);
-    g.fillStyle = '#fff'; g.font = '8px monospace'; g.textBaseline = 'top'; w.msg.split('\n').forEach((l, i) => g.fillText(l, 24, 123 + 11 * i));
+    w.msg.split('\n').forEach((l, i) => worldText(g, w.bank, l, 22, 121 + 12 * i));
   }
   if (bank?.custom?.hpBox && maxHp) { // the battle HP box at the top left (app choice; the game's overworld shows HP in the PET)
     g.drawImage(bank.custom.hpBox(), 0, 0);
@@ -138,22 +145,22 @@ export function petFade(m) {
   if (m.closing) { m.dim = Math.max(0, (m.dim ?? PET_DIM.max) - PET_DIM.step); return m.dim === 0; }
   m.dim = Math.min(PET_DIM.max, (m.dim ?? 0) + PET_DIM.step); return false;
 }
-export function drawPetMenu(g, m, ow, w, maxHp) {
+export function drawPetMenu(g, m, ow, w, maxHp, bank) {
   const pet = ow.pet;
   drawWorld(g, w, ow, null, null); petDim(g, m.dim ?? 0); // the cyberworld shows through, dimmed
   if (m.closing) return;
   g.drawImage(pet.frame, 0, 0);
   for (let k = 0; k < 8; k++) g.drawImage(pet.button(k, k === m.cursor ? 'cursor' : PET_ACTIONS[k] ? 'normal' : 'disabled'), 32, (3 + 2 * k) * 8);
-  g.font = '8px monospace'; g.textBaseline = 'top';
   const box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.85)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#f8d030'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
-  box(128, 32, 96, 28); g.fillStyle = '#fff'; // HP panel (app-drawn; the game's is a sprite with the map name)
-  g.fillText(`HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 134, 37);
-  g.fillText(`AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 134, 48);
+  box(124, 32, 104, 30); // HP panel (app-drawn; the game's is a sprite with the map name)
+  worldText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 130, 35);
+  worldText(g, bank, `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 130, 47);
   if (m.sub !== null) {
-    box(108, 3 * 8 + 3 * 16, 64, 30);
-    PET_SUB.forEach((s, i) => { g.fillStyle = i === m.sub ? '#f8d030' : '#fff'; g.fillText((i === m.sub ? '▶' : ' ') + s, 112, 3 * 8 + 3 * 16 + 5 + 11 * i); });
+    const y0 = 3 * 8 + 3 * 16; box(108, y0, 86, 32);
+    PET_SUB.forEach((s2, i) => worldText(g, bank, s2, 120, y0 + 4 + 12 * i));
+    const cy = y0 + 9 + 12 * m.sub; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(112, cy - 4); g.lineTo(117, cy); g.lineTo(112, cy + 4); g.closePath(); g.fill(); // the cursor (app-drawn)
   }
-  if (m.msg) { box(40, 120, 160, 22); g.fillStyle = '#fff'; g.fillText(m.msg, 48, 127); }
+  if (m.msg) { box(16, 118, 208, 22); worldText(g, bank, m.msg, 22, 122); }
 }
 
 // Saving to the phone (owner): where MegaMan stands and his HP.
