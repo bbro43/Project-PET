@@ -29,11 +29,12 @@ test('PET menu: cursor wraps, disabled entries pick nothing, MegaMan opens Statu
   const m = createPetMenu();
   assert.equal(petInput(m, 'a'), 'folder');
   petInput(m, 'up'); assert.equal(m.cursor, 7); assert.equal(petInput(m, 'a'), 'save');
-  m.cursor = 1; assert.equal(petInput(m, 'a'), null);
+  m.cursor = 4; assert.equal(petInput(m, 'a'), null); // E-Mail: disabled
+  m.cursor = 1; assert.equal(petInput(m, 'a'), null); assert.deepEqual(m.chips, { cursor: 0 }); petInput(m, 'b'); assert.equal(m.chips, null);
   m.cursor = 3; assert.equal(petInput(m, 'a'), null); assert.equal(m.sub, 0);
   petInput(m, 'down'); assert.equal(petInput(m, 'a'), 'navicust');
   assert.equal(petInput(m, 'b'), 'close');
-  assert.deepEqual(PET_ACTIONS.filter(Boolean), ['folder', 'library', 'megaman', 'save']);
+  assert.deepEqual(PET_ACTIONS.filter(Boolean), ['folder', 'subchip', 'library', 'megaman', 'save']);
 });
 test('cyberworld save round-trips through storage', () => {
   const mem = new Map(), store = { setItem: (k, v) => mem.set(k, v), getItem: k => mem.get(k) ?? null };
@@ -51,16 +52,66 @@ test('PET menu dims the world 2 a frame up to 16, and back on close', () => {
   assert.equal(n, PET_DIM.max / PET_DIM.step - 1); assert.equal(m.dim, 0);
 });
 
-import { placeMystery, takeMystery, mysteryAt, stepWorld as step2 } from '../src/ui/cyberworld.mjs';
-test('mystery data: placed from the game list, taken with A in reach, heals by colour, blocks walking', () => {
-  const list = [{ type: 'blue', flag: 0x1400, places: [[12, 0, 0]] }, { type: 'green', flag: 0x1402, places: [[-100, 0, 0], [-200, 0, 0]] }, { type: 'purple', flag: 0x1411, places: [[0, 300, 0]] }];
+import { placeMystery, takeMystery, mysteryAt, mdReward, msgInput, useSubChip, createSubChips, petFill, SWAP } from '../src/ui/cyberworld.mjs';
+import { SUB, SUBCHIPS } from '../src/rom/subchips.mjs';
+// A stand-in for the ROM text (src/rom/subchips.mjs): each message names its number and item.
+const T = { name: id => 'S' + id.toString(16), menu: (i, id) => [[`menu ${i}` + (id ? ' ' + id.toString(16) : '')]], mystery: (i, id) => i === 5 || i === 54 ? [[`md ${i} a`], [`md ${i} b`]] : [[`md ${i}` + (id ? ' ' + id.toString(16) : '')]] };
+const read = w => { const out = []; while (w.msg) { out.push(...w.msg.pages[w.msg.i]); if (w.msg.ask && w.msg.i === w.msg.pages.length - 1) break; msgInput(w, 'a'); } return out; };
+test('mystery data: placed by the game list and weights; contents swap to SubChips (owner); blue / purple keep theirs', () => {
+  const list = [{ type: 'blue', flag: 0x1400, places: [[12, 0, 0]], contents: [{ kind: 1, weight: 32, value: 9 }] },
+    { type: 'green', flag: 0x1402, places: [[-100, 0, 0], [-200, 0, 0]], weights: [32, 32], contents: [{ kind: 3, weight: 32, value: 100 }] },
+    { type: 'purple', flag: 0x1411, places: [[0, 300, 0]], contents: [{ kind: 2, weight: 32, value: 0x84 }] }];
   const md = placeMystery(list, new Set([0x1411]), () => 0.99);
   assert.deepEqual(md.map(m => [m.type, m.x, m.taken]), [['blue', 12, false], ['green', -200, false], ['purple', 0, true]]);
+  assert.deepEqual(md[2].reward, { item: 0x84, trapped: false }); // a real SubChip stays itself
+  assert.deepEqual(mdReward(list[0]), mdReward(list[0])); // blue: always the same swap
+  assert.ok(SUBCHIPS.includes(md[0].reward.item) && SUBCHIPS.includes(md[1].reward.item));
+  assert.deepEqual(mdReward({ type: 'blue', flag: 1, contents: [{ kind: 11, value: 0x75 }] }), { submem: true, trapped: false });
+  assert.equal(mdReward({ type: 'blue', flag: 1, contents: [{ kind: 6, value: 9 }] }).trapped, true);
+  assert.equal(SWAP.reduce((t, x) => t + x[1], 0), 100);
   const w = { x: 0, y: 0, hp: 100, md };
   assert.equal(mysteryAt(w, 15, 0), true); assert.equal(mysteryAt(w, 0, 0), false);
-  assert.equal(takeMystery(w, 400), 200); assert.equal(w.hp, 300); assert.ok(w.msg.includes('200'));
-  assert.equal(takeMystery(w, 400), null); // the green one is out of reach
-  w.x = -195; assert.equal(takeMystery(w, 400), 100); assert.equal(w.hp, 400);
+  assert.equal(takeMystery(w, T), true); const id = md[0].reward.item;
+  assert.deepEqual(read(w), [`md 17 ${id.toString(16)}`]); assert.equal(w.sub.have[id], 1); assert.equal(md[0].taken, true);
+  assert.equal(takeMystery(w, T), false); // the green one is out of reach
+});
+test('mystery data: full carry stays; SubMem raises the limit; traps start a battle unless Untrap; purple needs Unlocker', () => {
+  const w = { x: 0, y: 0, sub: createSubChips({ have: { [SUB.mini]: 4 } }), md: [{ type: 'blue', flag: 1, x: 0, y: 0, reward: { item: SUB.mini } }] };
+  takeMystery(w, T); assert.deepEqual(read(w), ['md 16 80']); assert.ok(!w.md[0].taken); // "Too many": it stays
+  w.md = [{ type: 'blue', flag: 2, x: 0, y: 0, reward: { submem: true } }]; takeMystery(w, T); read(w); assert.equal(w.sub.max, 5);
+  w.md = [{ type: 'blue', flag: 3, x: 0, y: 0, reward: { item: SUB.full, trapped: true } }]; w.pool = [[{ enemies: [['Mettaur', 0, 4, 2]] }]];
+  takeMystery(w, T); assert.deepEqual(read(w), ['md 54 a', 'md 57']); assert.ok(w.battle); assert.equal(w.md[0].taken, true); assert.equal(w.sub.have[SUB.full], 0);
+  w.battle = null; w.sub.untrap = true; w.md = [{ type: 'blue', flag: 4, x: 0, y: 0, reward: { item: SUB.full, trapped: true } }];
+  takeMystery(w, T); assert.deepEqual(read(w), ['md 54 a', 'md 54 b', 'md 17 81']); assert.equal(w.battle, null); assert.equal(w.sub.untrap, false);
+  w.md = [{ type: 'purple', flag: 5, x: 0, y: 0, reward: { item: SUB.sneak } }];
+  takeMystery(w, T); assert.deepEqual(read(w), ['md 5 a']); assert.ok(!w.md[0].taken); // no Unlocker
+  w.sub.have[SUB.unlock] = 1; takeMystery(w, T); assert.deepEqual(read(w), ['md 5 a', 'md 5 b']); msgInput(w, 'a'); // Yes
+  assert.deepEqual(read(w), ['md 8 85', 'md 17 82']); assert.equal(w.sub.have[SUB.unlock], 0); assert.equal(w.md[0].taken, true);
+});
+test('SubChips from the PET menu: energy fills 1 HP a frame; SneakRun / LocEnemy / Untrap / Unlocker by the game rules', () => {
+  const w = { hp: 100, sub: createSubChips({ have: Object.fromEntries(SUBCHIPS.map(id => [id, 1])) }), md: [] };
+  assert.deepEqual(useSubChip({ ...w, hp: 400 }, SUB.mini, T, 400).pages, [['menu 6']]); // HP full: not yet
+  const r = useSubChip(w, SUB.mini, T, 400); assert.deepEqual(r.ask, [['menu 7 80']]);
+  const out = r.yes(); assert.equal(out.heal, 50); assert.equal(w.sub.have[SUB.mini], 0);
+  const m = { fill: { left: out.heal, then: out.then } }; let n = 0; while (m.fill) { petFill(m, w, 400); n++; }
+  assert.equal(n, 50); assert.equal(w.hp, 150); assert.deepEqual(m.msg.pages, [['menu 8 80']]);
+  const m2 = { fill: { left: 400, skip: true } }; petFill(m2, w, 400); assert.equal(w.hp, 400); // A / B: all at once
+  useSubChip(w, SUB.sneak, T, 400).yes(); assert.equal(w.sub.sneak, 6000); assert.deepEqual(useSubChip(w, SUB.sneak, T, 400), null); // none left
+  w.sub.have[SUB.sneak] = 1; assert.deepEqual(useSubChip(w, SUB.sneak, T, 400).pages, [['menu 11 82']]); // in use
+  assert.deepEqual(useSubChip(w, SUB.loc, T, 400).pages, [['menu 13']]); // no last battle yet
+  w.sub.last = { enemies: [] }; useSubChip(w, SUB.loc, T, 400).yes(); assert.equal(w.sub.loc, 6000); assert.equal(w.sub.locBattle, w.sub.last);
+  assert.deepEqual(useSubChip(w, SUB.unlock, T, 400).pages, [['menu 12']]); // no locked data here
+  w.md = [{ type: 'purple', taken: false }]; const u = useSubChip(w, SUB.unlock, T, 400).yes(); assert.equal(u.close, true); assert.equal(w.sub.unlock, true);
+  useSubChip(w, SUB.untrap, T, 400).yes(); assert.equal(w.sub.untrap, true);
+});
+test('SneakRun drops weak encounters; LocEnemy repeats the last battle half the time', async () => {
+  const { stepWorld } = await import('../src/ui/cyberworld.mjs');
+  const weak = { level: 20, enemies: [] }, strong = { level: 200, enemies: [] };
+  const mk = E => ({ x: 0, y: 0, z: 0, t: 0, dir: 2, count: 0x3F, checked: 0, maxHp: 400, frameTicks: 8, map: { stepTo: () => 0, triggerAt: () => 0 }, enc: { cls: () => 0, rate: () => 32 }, pool: [[E]], sub: createSubChips() });
+  let w = mk(weak); w.sub.sneak = 10; stepWorld(w, new Set(['right'])); assert.equal(w.battle, undefined); assert.equal(w.sub.sneak, 9);
+  w = mk(strong); w.sub.sneak = 10; stepWorld(w, new Set(['right'])); assert.equal(w.battle, strong); assert.equal(w.sub.last, strong);
+  let hits = 0; for (let i = 0; i < 400; i++) { w = mk(weak); w.sub.loc = 10; w.sub.locBattle = strong; stepWorld(w, new Set(['right'])); if (w.battle === strong) hits++; }
+  assert.ok(hits > 150 && hits < 250, `about half: ${hits}`);
 });
 
 import { stepBelt } from '../src/ui/cyberworld.mjs';
@@ -79,4 +130,13 @@ test('cyberworld: a gateway is taken anywhere on its drawn diamond, at its own h
     Object.assign(w, { x, y }); assert.equal(appLinkAt(w), want, `${x},${y}`);
   }
   Object.assign(w, { x: -12, y: -76, z: 32 }); assert.equal(appLinkAt(w), 0, 'another height');
+});
+
+test('PET SubChip list: A asks the game\'s "use it?", Yes uses it (MiniEnrg starts filling), No keeps it', async () => {
+  const { createPetMenu, petInput, createSubChips } = await import('../src/ui/cyberworld.mjs');
+  const w = { hp: 100, sub: createSubChips({ have: { 0x80: 2 } }), md: [] }, ctx = { w, T, maxHp: 400 };
+  const m = createPetMenu(1); petInput(m, 'a', ctx); assert.deepEqual(m.chips, { cursor: 0 });
+  petInput(m, 'a', ctx); assert.deepEqual(m.msg.pages, [['menu 7 80']]); assert.ok(m.msg.ask);
+  petInput(m, 'right', ctx); petInput(m, 'a', ctx); assert.equal(m.msg, null); assert.equal(w.sub.have[0x80], 2); // No
+  petInput(m, 'a', ctx); petInput(m, 'a', ctx); assert.equal(m.fill.left, 50); assert.equal(w.sub.have[0x80], 1); // Yes
 });

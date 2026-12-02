@@ -1,7 +1,7 @@
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
 import { START as NET_START } from './net.mjs';
-import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
+import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -320,7 +320,7 @@ function jackIn() {
   if (saved && !(ow.nets[saved.game || 'bn6']?.map(saved.group, saved.map))) saved = null;
   const at = saved ? { game: saved.game || 'bn6', group: saved.group, map: saved.map, x: saved.x, y: saved.y, z: saved.z, dir: saved.dir ?? 4 } : { ...NET_START };
   world = createWorld(ow, at); world.bank = bank; // (the bank: for the message font)
-  world.taken = new Set(saved?.taken || []);
+  world.taken = new Set(saved?.taken || []); world.sub = createSubChips(saved?.sub); // SubChips carried (saved)
   arrive(world, ow, at); // the map's links, gateways, pads, mystery data, encounter pool, belts
   if (!world.map.walkable(world.x, world.y, world.z)) arrive(world, ow, { ...NET_START });
   world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(saved?.hp ?? world.maxHp, world.maxHp); // HP carries between battles (owner)
@@ -355,9 +355,10 @@ function worldFrame(now) {
     if (world.pet) { // the START PET menu: the world waits
       if (petFade(world.pet)) { world.pet = null; held.clear(); pressed.clear(); continue; }
       if (world.pet.closing) { pressed.clear(); continue; }
-      for (const k of ['up', 'down', 'a', 'b', 'start']) if (pressed.has(k)) {
+      if (world.pet.fill) { petFill(world.pet, world, world.maxHp); if (pressed.has('a') || pressed.has('b')) petInput(world.pet, 'b'); pressed.clear(); continue; } // MiniEnrg / FullEnrg filling HP
+      for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'start']) if (pressed.has(k)) {
         audio.play(k === 'a' ? UI_SOUND.menuSelect : k === 'b' || k === 'start' ? UI_SOUND.menuBack : UI_SOUND.menuCursor);
-        const act = petInput(world.pet, k);
+        const act = petInput(world.pet, k, { w: world, T: bank.overworld.subchips, maxHp: world.maxHp });
         if (act === 'close') { world.pet.closing = true; held.clear(); break; }
         if (act === 'save') { saveWorld(world); world.pet.msg = 'Saved to this phone.'; }
         else if (act) { pressed.clear(); return petOpen(act); }
@@ -371,8 +372,11 @@ function worldFrame(now) {
       continue;
     }
     if (world.warp) { const d = warpDest(world, bank.overworld, world.warp); world.warp = 0; if (d) { world.fade = { t: 0, dest: d }; audio.play(UI_SOUND.menuSelect); continue; } }
-    if (world.msg) { if (pressed.has('a') || pressed.has('b')) { world.msg = null; audio.play(UI_SOUND.menuSelect); } pressed.clear(); continue; } // reading a message: the world waits
-    if (pressed.has('a') && takeMystery(world, world.maxHp) !== null) { pressed.clear(); audio.play(UI_SOUND.heal); continue; } // the recovery sound (app choice)
+    if (world.msg) { // reading a message: the world waits
+      for (const k of ['a', 'b', 'left', 'right']) if (pressed.has(k)) { if (k === 'a' || k === 'b') audio.play(UI_SOUND.menuSelect); msgInput(world, k); }
+      pressed.clear(); if (!world.msg && world.battle) return worldBattle(); continue;
+    }
+    if (pressed.has('a') && takeMystery(world, bank.overworld.subchips)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; }
     if (pressed.has('start') && bank.overworld.pet) { pressed.clear(); world.pet = createPetMenu(world.petCursor); audio.play(UI_SOUND.menuSelect); continue; }
     stepWorld(world, held); pressed.clear(); if (world.sound) { audio.play(world.sound); world.sound = 0; } if (world.battle) return worldBattle();
   }

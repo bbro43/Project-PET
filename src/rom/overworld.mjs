@@ -162,18 +162,26 @@ export function mapWarps(rom, src, group, map) {
 
 // Mystery data (InternetMysteryDataMapGroupEntries, sub_809F9DC / sub_809FB4C): (group, pointer to maps) pairs; each map a
 // list of 12-byte entries (type, ?, event flag, placements, contents), type 1 blue, 3 purple, 5 green; placements 8 bytes each
-// (?, ?, x, y, z as s16). Blue and purple have one placement and stay taken; a green one stands at one of its placements,
+// (?, weight, x, y, z as s16). Blue and purple have one placement and stay taken; a green one stands at one of its placements,
 // picked at random (sub_809FA68), and comes back. Types 2 / 4 / 6 are not used in the Internet maps the app reads.
 export const MD_TYPES = { 1: 'blue', 3: 'purple', 5: 'green' };
 export function mapMysteryData(rom, src, group, map) {
   const hex = h => parseInt(h, 16), s16 = (o) => { const v = u16(rom, o); return v >= 0x8000 ? v - 0x10000 : v; };
+  // BN5 / BN4 (src.mysteryIndexed): one map-list pointer per Internet group, indexed by group − 0x80 (21 groups, 0 = none),
+  // with the same entries. Their SubChip items start at src.subchipBase (BN5 0x70, BN4 0xB0; BN6 0x80): a SubChip content is
+  // given as BN6's in the same place (the six are the same and in the same order in all three games — order unverified).
+  const norm = c => c.kind === 2 && src.subchipBase && c.value >= hex(src.subchipBase) && c.value < hex(src.subchipBase) + 6 ? { ...c, value: 0x80 + c.value - hex(src.subchipBase) } : c;
   for (let t = hex(src.mystery), guard = 0; guard < 64; guard++, t += 8) {
-    const g = u32(rom, t); if (g === 1) break; if (g !== group) continue;
-    const maps = ptr(rom, t + 4), mp = u32(rom, maps + 4 * map); if (!mp || mp >>> 24 !== 8) return [];
+    if (src.mysteryIndexed) { if (group < 0x80 || group > 0x94) return []; t = hex(src.mystery) + 4 * (group - 0x80) - 4; }
+    const g = src.mysteryIndexed ? group : u32(rom, t); if (g === 1) break; if (g !== group) continue;
+    const maps = src.mysteryIndexed ? (u32(rom, t + 4) ? ptr(rom, t + 4) : 0) : ptr(rom, t + 4); if (!maps) return [];
+    const mp = u32(rom, maps + 4 * map); if (!mp || mp >>> 24 !== 8) return [];
     const out = [];
     for (let e = mp & 0x1FFFFFF; rom[e]; e += 12) {
-      const places = []; for (let p = ptr(rom, e + 4); rom[p]; p += 8) places.push([s16(p + 2), s16(p + 4), s16(p + 6)]);
-      if (MD_TYPES[rom[e]]) out.push({ type: MD_TYPES[rom[e]], flag: u16(rom, e + 2), places });
+      const places = [], weights = []; for (let p = ptr(rom, e + 4); rom[p]; p += 8) { places.push([s16(p + 2), s16(p + 4), s16(p + 6)]); weights.push(rom[p + 1]); }
+      // contents: 8-byte entries (kind, weight, ?, chip code, value), 0-ended; green picks one by weight (sub_809FA68)
+      const contents = []; for (let c = ptr(rom, e + 8), g2 = 0; rom[c] && g2 < 32; c += 8, g2++) contents.push(norm({ kind: rom[c], weight: rom[c + 1], value: u16(rom, c + 4) }));
+      if (MD_TYPES[rom[e]]) out.push({ type: MD_TYPES[rom[e]], flag: u16(rom, e + 2), places, weights, contents });
     }
     return out;
   }

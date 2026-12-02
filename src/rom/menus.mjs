@@ -140,7 +140,7 @@ export function describe5(rom, tables, id) {
 const layer = (m, W, H, parts) => { const rgba = new Uint8ClampedArray(W * H * 4); for (const p of parts) drawMap(m, rgba, W, H, ...p); return { rgba, width: W, height: H }; };
 const sprite = (buf, seq = 0) => sequenceFrames(buf, 0, seq).map(rec => decodeFrame(buf, rec));
 
-const TEXT_CHARS = { ' ': 0, '*': 0x25, '-': 0x98, '=': 0x9A, ':': 0x9B, '%': 0x9C, '?': 0x9D, '+': 0x9E, '!': 0xA2, '&': 0xA3, ',': 0xA4, '.': 0xA6, '/': 0xAC, "'": 0xA9 };
+const TEXT_CHARS = { ' ': 0, '*': 0x25, '-': 0x98, '=': 0x9A, ':': 0x9B, '%': 0x9C, '?': 0x9D, '+': 0x9E, '!': 0xA2, '&': 0xA3, ',': 0xA4, '.': 0xA6, '/': 0xAC, "'": 0xA9, '"': 0xAA };
 // STATUS (HandleMegaManStatusMenu8126B4C → sub_8126B6C): palette list off_8127160 (2 entries) and decompAndCopyData list
 // byte_8127188; screen mode 0x1A (byte_8001618): BG1 frame, BG2 the two pages (64 columns: MegaMan page at 0, Folder page
 // at 32; sub_8127060), BG0 the chatbox (tiles 0x600DC80, palette 15). OBJ: HP digits at 0x6011400 (palette 9) and the

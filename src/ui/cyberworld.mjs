@@ -5,6 +5,7 @@ import { OW_MOVE } from '../rom/overworld.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
 import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName } from './net.mjs';
+import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
 
 const DIRS = { 'up': 0, 'up,right': 1, 'right': 2, 'down,right': 3, 'down': 4, 'down,left': 5, 'left': 6, 'up,left': 7 };
 export function directionOf(held) {
@@ -44,12 +45,22 @@ export function stepWorld(w, held) {
     w.trig = tr;
     if (w.warp) return;
   }
+  const S = w.sub; if (S) { if (S.sneak > 0) S.sneak--; if (S.loc > 0 && !--S.loc) S.locBattle = null; } // SubChip timers (S2001c04 +0x24 / +0x28)
   if (w.moving && w.enc) { // sub_80AA4C0
     w.count++;
     if (w.count - w.checked >= 0x40) {
       w.checked = w.count;
       const cls = w.enc.cls(w.group, w.mapNo), pool = w.pool || [mapEncounters(w.group, w.mapNo)].filter(L => L.length); // the map's own game's rates
-      if (cls !== 7 && pool.length && (rng() & 0x1F) < w.enc.rate(w.count, cls)) { w.count = w.checked = 0; w.battle = pickEncounter(pool, () => rng() / 0x100000000); }
+      if (cls !== 7 && pool.length && (rng() & 0x1F) < w.enc.rate(w.count, cls)) {
+        let E = S?.loc > 0 && S.locBattle && rng() & 1 ? S.locBattle : null; // LocEnemy: 1 in 2, the last battle again
+        if (!E) {
+          E = pickEncounter(pool, () => rng() / 0x100000000);
+          // SneakRun: a battle whose level is below (max HP + 4) / 5 doesn't happen (the steps start over)
+          if (E && S?.sneak > 0 && E.level != null && Math.floor(((w.maxHp || 0) + 4) / 5) > E.level) E = null;
+        }
+        w.count = w.checked = 0;
+        if (E) { w.battle = E; if (S) S.last = E; }
+      }
     }
   }
   const [anim, flip] = w.moving ? OW_MOVE[w.run ? 'run' : 'walk'][w.dir] : [w.dir, OW_MOVE.walk[w.dir][1]];
@@ -57,6 +68,17 @@ export function stepWorld(w, held) {
   else if (++w.frameT >= w.frameTicks) { w.frame++; w.frameT = 0; }
 }
 
+// A message box (app-drawn) with the current page of a message from the ROM, and the Yes / No of a question.
+export function drawMsg(g, bank, M) {
+  const lines = typeof M === 'string' ? M.split('\n') : M.pages[M.i] || [], ask = M.ask && M.i === M.pages.length - 1;
+  const h = 8 + 12 * Math.max(1, lines.length + (ask ? 1 : 0)), y = 156 - h;
+  g.fillStyle = 'rgba(8,16,40,0.9)'; g.fillRect(16, y, 208, h); g.strokeStyle = '#7fd8ff'; g.strokeRect(16.5, y + 0.5, 207, h - 1);
+  lines.forEach((l, i) => worldText(g, bank, l, 24, y + 4 + 12 * i));
+  if (ask) {
+    const ay = y + 4 + 12 * lines.length; worldText(g, bank, 'Yes', 40, ay); worldText(g, bank, 'No', 96, ay);
+    const cx = M.sel ? 88 : 32; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(cx, ay + 1); g.lineTo(cx + 5, ay + 5); g.lineTo(cx, ay + 9); g.closePath(); g.fill();
+  }
+}
 // Text in the game's own chatbox font when a BN6 ROM's menus are decoded (bank.menus.status.text), so it sits the same on
 // every phone; the browser's font otherwise.
 export function worldText(g, bank, str, x, y, color = '#fff') {
@@ -88,10 +110,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   } });
   drawWarpPads(g, w, cx, cy); drawAppLinks(g, w, cx, cy);
   things.sort((a, b) => a.y - b.y).forEach(o => o.draw()); // farther (higher on screen) first
-  if (w.msg) { // the message after taking mystery data (app-drawn box)
-    g.fillStyle = 'rgba(8,16,40,0.9)'; g.fillRect(16, 118, 208, 30); g.strokeStyle = '#7fd8ff'; g.strokeRect(16.5, 118.5, 207, 29);
-    w.msg.split('\n').forEach((l, i) => worldText(g, w.bank, l, 22, 121 + 12 * i));
-  }
+  if (w.msg) drawMsg(g, w.bank, w.msg);
   if (bank?.custom?.hpBox && maxHp) { // the battle HP box at the top left (app choice; the game's overworld shows HP in the PET)
     g.drawImage(bank.custom.hpBox(), 0, 0);
     const hp = String(Math.max(0, w.hp ?? maxHp));
@@ -110,14 +129,30 @@ export function mapEncounters(group, map) {
 }
 
 // ---------- the START PET menu (BN6's own frame and buttons, src/rom/petmenu.mjs) ----------
-// The app wires ChipFolder, Library, MegaMan (Status / NaviCust) and Save. SubChip, E-Mail, KeyItem and Comm have nothing
+// The app wires ChipFolder, SubChip, Library, MegaMan (Status / NaviCust) and Save. E-Mail, KeyItem and Comm have nothing
 // behind them in the app yet, so they show in the game's disabled colour and can't be picked (app choice).
-export const PET_ACTIONS = ['folder', null, 'library', 'megaman', null, null, null, 'save'];
+export const PET_ACTIONS = ['folder', 'subchip', 'library', 'megaman', null, null, null, 'save'];
 export const PET_SUB = ['Status', 'NaviCust'];
-export function createPetMenu(cursor = 0) { return { cursor, sub: null, msg: null, msgT: 0 }; }
-// Returns the action picked ('folder', 'library', 'status', 'navicust', 'save', 'close') or null.
-export function petInput(m, k) {
-  if (m.msg) { if (k === 'a' || k === 'b' || k === 'start') m.msg = null; return null; }
+export function createPetMenu(cursor = 0) { return { cursor, sub: null, chips: null, msg: null, msgT: 0, fill: null }; }
+// Returns the action picked ('folder', 'library', 'status', 'navicust', 'save', 'close') or null. ctx { w, T, maxHp } lets
+// the SubChip list use a SubChip (src/rom/subchips.mjs text, useSubChip above).
+export function petInput(m, k, ctx = {}) {
+  if (m.fill) { if (k === 'b' || k === 'a') m.fill.skip = true; return null; }
+  if (m.msg) {
+    if (typeof m.msg === 'string') { if (k === 'a' || k === 'b' || k === 'start') m.msg = null; return null; }
+    msgInput(m, k); if (m.closeAfter && !m.msg) { m.closeAfter = false; return 'close'; } return null;
+  }
+  if (m.chips) {
+    if (k === 'up') m.chips.cursor = (m.chips.cursor + SUBCHIPS.length - 1) % SUBCHIPS.length;
+    else if (k === 'down') m.chips.cursor = (m.chips.cursor + 1) % SUBCHIPS.length;
+    else if (k === 'b' || k === 'start') m.chips = null;
+    else if (k === 'a' && ctx.T) {
+      const r = useSubChip(ctx.w, SUBCHIPS[m.chips.cursor], ctx.T, ctx.maxHp); if (!r) return null;
+      const done = out => { if (out.heal) { m.fill = { left: out.heal, then: out.then }; return; } say(m, out.pages); if (out.close) m.closeAfter = true; };
+      if (r.ask) say(m, r.ask, null, { yes: () => done(r.yes()) }); else done(r);
+    }
+    return null;
+  }
   if (m.sub !== null) {
     if (k === 'up' || k === 'down') m.sub = (m.sub + 1) % PET_SUB.length;
     else if (k === 'b') m.sub = null;
@@ -130,9 +165,18 @@ export function petInput(m, k) {
   else if (k === 'a') {
     const act = PET_ACTIONS[m.cursor];
     if (act === 'megaman') { m.sub = 0; return null; }
+    if (act === 'subchip') { m.chips = { cursor: 0 }; return null; }
     return act;
   }
   return null;
+}
+// One frame of a MiniEnrg / FullEnrg: HP up 1 a frame, all at once on A / B (submenu_subchip_81241A0); then its message.
+export function petFill(m, w, maxHp) {
+  const F = m.fill; if (!F) return false;
+  const step = F.skip ? F.left : 1, hp = w.hp ?? maxHp, add = Math.min(step, maxHp - hp);
+  w.hp = hp + add; F.left -= step;
+  if (F.left <= 0 || w.hp >= maxHp) { m.fill = null; say(m, F.then || []); }
+  return true;
 }
 export function petTap(m, x, y) { // a tap on a button moves the cursor there; a second tap picks it
   for (let k = 0; k < 8; k++) { const by = (3 + 2 * k) * 8; if (x >= 32 && x < 104 && y >= by && y < by + 16) { if (m.cursor === k) return 'a'; m.cursor = k; return null; } }
@@ -160,46 +204,134 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
   g.drawImage(pet.frame, 0, 0);
   for (let k = 0; k < 8; k++) g.drawImage(pet.button(k, k === m.cursor ? 'cursor' : PET_ACTIONS[k] ? 'normal' : 'disabled'), 32, (3 + 2 * k) * 8);
   const box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.85)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#f8d030'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
-  box(124, 32, 104, 30); // HP panel (app-drawn; the game's is a sprite with the map name)
-  worldText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 130, 35);
-  worldText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 130, 47);
+  if (!m.chips) { box(124, 32, 104, 30); // HP panel (app-drawn; the game's is a sprite with the map name)
+    worldText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 130, 35);
+    worldText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 130, 47); }
   if (m.sub !== null) {
     const y0 = 3 * 8 + 3 * 16; box(108, y0, 86, 32);
     PET_SUB.forEach((s2, i) => worldText(g, bank, s2, 120, y0 + 4 + 12 * i));
     const cy = y0 + 9 + 12 * m.sub; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(112, cy - 4); g.lineTo(117, cy); g.lineTo(112, cy + 4); g.closePath(); g.fill(); // the cursor (app-drawn)
   }
-  if (m.msg) { box(16, 118, 208, 22); worldText(g, bank, m.msg, 22, 122); }
+  if (m.chips && ow.subchips) { // the SubChip list (app-drawn panel; names, counts and descriptions from the ROM)
+    const T = ow.subchips, S = w.sub || {}, y0 = 8; box(108, y0, 124, 20 + 12 * SUBCHIPS.length);
+    worldText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 120, y0 + 4);
+    SUBCHIPS.forEach((id, i) => { const n = S.have?.[id] | 0; worldText(g, bank, T.name(id), 120, y0 + 16 + 12 * i); worldText(g, bank, `${n}/${S.max ?? 4}`, 202, y0 + 16 + 12 * i); });
+    const cy = y0 + 21 + 12 * m.chips.cursor; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(112, cy - 4); g.lineTo(117, cy); g.lineTo(112, cy + 4); g.closePath(); g.fill();
+    if (!m.msg && !m.fill) drawMsg(g, bank, { pages: [T.describe(SUBCHIPS[m.chips.cursor])], i: 0 });
+  }
+  if (m.msg) drawMsg(g, bank, m.msg);
 }
 
-// Saving to the phone (owner): where MegaMan stands and his HP.
+// Saving to the phone (owner): where MegaMan stands, his HP, the mystery data taken and the SubChips carried.
 const SAVE_KEY = 'pet.cyberworld';
 export function saveWorld(w, store = globalThis.localStorage) {
-  store?.setItem(SAVE_KEY, JSON.stringify({ game: w.game || 'bn6', group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], at: Date.now() }));
+  store?.setItem(SAVE_KEY, JSON.stringify({ game: w.game || 'bn6', group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], sub: w.sub ? { have: w.sub.have, max: w.sub.max } : undefined, at: Date.now() }));
 }
 export function loadWorld(store = globalThis.localStorage) {
   try { const s = JSON.parse(store?.getItem(SAVE_KEY) || 'null'); return s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : null; } catch { return null; }
 }
 
-// ---------- mystery data (owner: it restores HP) ----------
-// Where they stand comes from the game (src/rom/overworld.mjs mapMysteryData). What they give is the app's: green a quarter
-// of max HP, blue half, purple all of it, rounded up to 10 (owner: "green small, blue more"; amounts app-made). Blue and
-// purple stay taken (saved with the game); green ones come back on the next jack-in, at one of their spots picked at random.
-export const MD_HEAL = { green: 0.25, blue: 0.5, purple: 1 };
+// ---------- mystery data and SubChips (src/rom/subchips.mjs) ----------
+// Where mystery data stands and what it holds come from the game (src/rom/overworld.mjs mapMysteryData). Green data picks a
+// spot and its contents by weight on every jack-in (sub_809FA68); blue and purple keep their first ones and stay taken (in the
+// save). Owner (2 Dec 2026): no chips or Zenny — any content that isn't a SubChip or SubMem becomes a SubChip (app-made,
+// SWAP weights below; blue / purple always swap to the same one), and HP Memory / RegUP / expansions don't change the other
+// modes, so they swap too. Trapped contents (kinds 6, 7) stay traps: a virus battle unless Untrap is armed. Purple data is
+// locked: it needs Unlocker.
+export const SWAP = [[0x80, 40], [0x81, 10], [0x82, 15], [0x83, 15], [0x84, 10], [0x85, 10]]; // app-made weights
 export const MD_REACH = 16, MD_BODY = 8; // app values: how close MegaMan must be to take one; how close he can walk to one
-export function placeMystery(list, taken = new Set(), rnd = Math.random) {
-  return list.map(m => { const [x, y, z] = m.places[Math.floor(rnd() * m.places.length)] || [0, 0, 0]; return { type: m.type, flag: m.flag, x, y, z, taken: m.type !== 'green' && taken.has(m.flag) }; });
+const pickWeighted = (list, w, rnd) => { const tot = list.reduce((t, x) => t + w(x), 0); let r = rnd() * tot; for (const x of list) { r -= w(x); if (r < 0) return x; } return list[list.length - 1]; };
+const seeded = seed => () => { seed = (seed * 1103515245 + 12345) >>> 0; return (seed >>> 8) / 0x1000000; };
+export function mdReward(m, rnd = Math.random) {
+  const c = m.contents?.length ? (m.type === 'green' ? pickWeighted(m.contents, x => x.weight || 1, rnd) : m.contents[0]) : null;
+  if (c?.kind === 2 && SUBCHIPS.includes(c.value)) return { item: c.value, trapped: false };
+  if (c?.kind === 11) return { submem: true, trapped: false };
+  const r = m.type === 'green' ? rnd : seeded(m.flag || 1);
+  return { item: pickWeighted(SWAP, x => x[1], r)[0], trapped: c?.kind === 6 || c?.kind === 7 };
+}
+// Taken blue / purple data is kept by flag: BN6's as the number (older saves), BN5's / BN4's as 'bn5:<flag>' (flags repeat across games).
+export const mdKey = (game, flag) => !game || game === 'bn6' ? flag : `${game}:${flag}`;
+export function placeMystery(list, taken = new Set(), rnd = Math.random, game = 'bn6') {
+  return list.map(m => {
+    const at = m.type === 'green' && m.weights ? pickWeighted(m.places.map((p, i) => i), i => m.weights[i] || 1, rnd) : Math.floor(rnd() * m.places.length);
+    const [x, y, z] = m.places[at] || [0, 0, 0];
+    const key = mdKey(game, m.flag);
+    return { type: m.type, flag: m.flag, key, x, y, z, reward: mdReward(m, rnd), taken: m.type !== 'green' && taken.has(key) };
+  });
 }
 export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && Math.hypot(m.x - x, m.y - y) < MD_BODY); }
-// A pressed: the nearest untaken mystery data within reach is taken; returns the HP it gave (null if none in reach).
-export function takeMystery(w, maxHp) {
+
+// SubChips carried (saved with the game): counts by item, the carry limit (SubMem), and what's running.
+export function createSubChips(saved) {
+  return { have: Object.fromEntries(SUBCHIPS.map(id => [id, Math.max(0, saved?.have?.[id] | 0)])), max: saved?.max ?? SUB_RULES.start, sneak: 0, loc: 0, locBattle: null, untrap: false, unlock: false, last: null };
+}
+const page = (pages, i = 0) => pages[i] || [];
+// A message: pages of lines from the ROM, read one at a time with A / B; `ask` puts the game's Yes / No on its last page;
+// `then` runs once it is read.
+export function say(w, pages, then = null, ask = null) { w.msg = { pages: pages.filter(p => p.length), i: 0, then, ask, sel: 0 }; if (!w.msg.pages.length) { w.msg = null; then?.(); } }
+// A / B / left / right while a message is up. Returns true when it was read through.
+export function msgInput(w, k) {
+  const M = w.msg; if (!M) return false;
+  if (M.ask && M.i === M.pages.length - 1) {
+    if (k === 'left' || k === 'right') { M.sel ^= 1; return false; }
+    if (k === 'b') { w.msg = null; M.ask.no?.(); return true; }
+    if (k === 'a') { w.msg = null; (M.sel ? M.ask.no : M.ask.yes)?.(); return true; }
+    return false;
+  }
+  if (k !== 'a' && k !== 'b') return false;
+  if (++M.i < M.pages.length) return false;
+  w.msg = null; M.then?.(); return true;
+}
+// A pressed: the nearest untaken mystery data within reach is opened. Returns true if there was one.
+export function takeMystery(w, T) {
   let best = null, bd = MD_REACH;
   for (const m of w.md || []) { if (m.taken) continue; const d = Math.hypot(m.x - w.x, m.y - w.y); if (d <= bd) { best = m; bd = d; } }
-  if (!best) return null;
-  best.taken = true; if (best.type !== 'green') (w.taken ||= new Set()).add(best.flag);
-  const before = w.hp ?? maxHp, gain = Math.min(maxHp - before, Math.ceil(maxHp * MD_HEAL[best.type] / 10) * 10);
-  w.hp = before + gain;
-  w.msg = `MegaMan accessed the ${best.type === 'green' ? 'green' : best.type === 'blue' ? 'blue' : 'purple'}\nmystery data. ${gain > 0 ? `Recovered ${gain} HP!` : 'HP is already full.'}`;
-  return gain;
+  if (!best || !T) return !!best;
+  const S = (w.sub ||= createSubChips()), R = best.reward || { item: SUB.mini };
+  const take = () => { best.taken = true; if (best.type !== 'green') (w.taken ||= new Set()).add(best.key ?? best.flag); };
+  const give = (before = []) => {
+    if (R.submem) { take(); S.max++; return say(w, [...before, ...T.mystery(107, SUBMEM)]); }
+    if (S.have[R.item] >= S.max) return say(w, [...before, ...T.mystery(16, R.item)]); // "Too many": it stays
+    take(); S.have[R.item]++; say(w, [...before, ...T.mystery(17, R.item)]);
+  };
+  if (best.type === 'purple') {
+    if (S.unlock) { S.unlock = false; return give(T.mystery(8, SUB.unlock)); }
+    const locked = T.mystery(5, SUB.unlock);
+    if (!S.have[SUB.unlock]) return say(w, [page(locked)]);
+    return say(w, locked, null, { yes: () => { S.have[SUB.unlock]--; give(T.mystery(8, SUB.unlock)); } });
+  }
+  if (R.trapped) {
+    const acc = T.mystery(54, SUB.untrap);
+    if (S.untrap) { S.untrap = false; return give(acc); }
+    take(); // the game sets its flag before the battle
+    return say(w, [page(acc), ...T.mystery(57)], () => { const L = w.pool?.length ? w.pool : [mapEncounters(w.group, w.mapNo)].filter(x => x.length); const E = pickEncounter(L); if (E) { S.last = E; w.battle = E; } });
+  }
+  give();
+  return true;
+}
+// Using a SubChip from the PET's SubChip menu (sub_81245D4 and its six handlers). Returns what the menu should do:
+// { pages } a message, { ask, yes } confirm first, { heal } fill HP, { close } leave the menu.
+export function useSubChip(w, id, T, maxHp) {
+  const S = (w.sub ||= createSubChips());
+  if (!S.have[id]) return null;
+  const hp = w.hp ?? maxHp, inUse = { pages: T.menu(11, id) }, ask = yes => ({ ask: T.menu(7, id), yes });
+  if (id === SUB.mini || id === SUB.full) {
+    if (hp >= maxHp) return { pages: T.menu(6) };
+    return ask(() => { S.have[id]--; return { heal: id === SUB.mini ? SUB_RULES.miniHeal : maxHp, then: T.menu(id === SUB.mini ? 8 : 9, id) }; });
+  }
+  if (id === SUB.sneak) return S.sneak > 0 ? inUse : ask(() => { S.have[id]--; S.sneak = SUB_RULES.timer; return { pages: T.menu(10, id) }; });
+  if (id === SUB.untrap) return S.untrap ? inUse : ask(() => { S.have[id]--; S.untrap = true; return { pages: T.menu(10, id) }; });
+  if (id === SUB.loc) {
+    if (S.loc > 0) return inUse;
+    if (!S.last) return { pages: T.menu(13) };
+    return ask(() => { S.have[id]--; S.loc = SUB_RULES.timer; S.locBattle = S.last; return { pages: T.menu(10, id) }; });
+  }
+  if (id === SUB.unlock) { // the game asks for locked data nearby (sub_809F9BE); the app takes any locked data on this map
+    if (S.unlock) return inUse;
+    if (!(w.md || []).some(m => m.type === 'purple' && !m.taken)) return { pages: T.menu(12) };
+    return ask(() => { S.have[id]--; S.unlock = true; return { pages: T.menu(10, id), close: true }; });
+  }
+  return null;
 }
 
 // ---------- links and warps (the game's own, src/rom/overworld.mjs mapWarps) ----------
@@ -223,7 +355,9 @@ export function arrive(w, ow, d) {
   w.links = [...(net.appLinks?.(d.group, d.map) || []), ...(ow.nets ? gateways(ow, game, d.group, d.map) : [])];
   w.pads = warpPads(map, net.warps(d.group, d.map), game);
   w.trig = map.triggerAt?.(w.x, w.y, w.z) || appLinkAt(w); // arriving on a warp does not set it off
-  w.md = placeMystery(net.mystery?.(d.group, d.map) || [], w.taken || new Set());
+  // a spot the app's floor test doesn't find (4 BN4 green spots) is left out; a green one picks among the rest (app choice)
+  const mdList = (net.mystery?.(d.group, d.map) || []).map(m => { const keep = m.places.map(p => !map.floorAt || map.floorAt(...p) !== null); return keep.every(Boolean) ? m : { ...m, places: m.places.filter((_, i) => keep[i]), weights: m.weights?.filter((_, i) => keep[i]) }; }).filter(m => m.places.length);
+  w.md = placeMystery(mdList, w.taken || new Set(), Math.random, game);
   w.enc = net.encounters || w.enc; w.pool = ow.nets ? encounterPool(game, d.group, d.map) : null; w.beltTable = net.belts || null;
   w.area = ow.nets ? areaName(game, d.group, d.map) : null;
   w.count = w.checked = 0;

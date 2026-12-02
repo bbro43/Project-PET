@@ -169,3 +169,27 @@ test('cyberworld: BN5 and BN4 maps take their songs from their own map music tab
     for (const [g, m, s] of want) assert.equal(mapSong(rom, src, g, m), s, `${id} ${g.toString(16)}-${m}`);
   }
 });
+
+test('SubChips: names, descriptions and messages decode from both BN6 versions', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeSubChips, SUBCHIPS } = await import('../src/rom/subchips.mjs');
+  for (const [re, id] of [[/Falzar/i, 'bn6f'], [/Gregar/i, 'bn6g']]) {
+    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) continue;
+    const T = decodeSubChips(new Uint8Array(readFileSync(join(dir, f))), registry.overworld.sources[id]);
+    assert.deepEqual(SUBCHIPS.map(T.name), ['MiniEnrg', 'FullEnrg', 'SneakRun', 'Untrap', 'LocEnemy', 'Unlocker'], id);
+    assert.deepEqual(T.describe(0x80), ['Recovers 50HP!']);
+    assert.deepEqual(T.menu(7, 0x81), [['You want to', 'use "FullEnrg"?']]);
+    assert.deepEqual(T.mystery(17, 0x82), [['MegaMan got a', 'SubChip:', '"SneakRun"!!!']]);
+    assert.equal(T.mystery(54, 0x83).length, 3); // accessed, Untrap activated, virus deleted
+  }
+});
+
+test('mystery data: BN6, BN5 and BN4 lists read, contents attached, placements on the floor', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap, mapMysteryData } = await import('../src/rom/overworld.mjs');
+  for (const [re, id, g, m, min] of [[/Falzar/i, 'bn6f', 0x90, 0, 3], [/Protoman/i, 'bn5tp', 0x90, 0, 2], [/Red Sun/i, 'bn4rs', 0x91, 0, 2]]) {
+    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) continue;
+    const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id], M = decodeMap(rom, src, g, m);
+    const L = mapMysteryData(rom, src, g, m);
+    assert.ok(L.length >= min, `${id}: ${L.length} mystery data`);
+    for (const e of L) { assert.ok(e.contents.length > 0, `${id} ${e.flag} contents`); for (const p of e.places) assert.notEqual(M.floorAt(...p), null, `${id} ${e.flag} at ${p}`); }
+  }
+});

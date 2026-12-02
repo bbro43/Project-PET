@@ -9,6 +9,7 @@ import { buildMenus, describe5, recipes5 } from './menus.mjs';
 import { decodeSoulFaces, bassFace } from './emotion.mjs';
 import { decodeMap, encounterTable, mapSong, mapMysteryData, mapWarps, mapPaletteAnims, beltTable } from './overworld.mjs';
 import { decodePetMenu } from './petmenu.mjs';
+import { decodeSubChips } from './subchips.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg, decodeBgAnim, SCROLLS } from './battlebg.mjs';
 
@@ -126,6 +127,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       }
       return {
         ...nets.bn6, nets,
+        subchips: decodeSubChips(rom, src), // SubChip names, descriptions and messages (src/rom/subchips.mjs)
         mysterySprite: (() => { // objSpritePtrs[2], palette 0 blue / 1 green / 2 purple (byte_809F0E4)
           if (!src.mysterySprite) return null;
           const md = openBlock(rom, { offset: src.mysterySprite, compression: 'none' }, lz77), pal = { blue: 0, green: 1, purple: 2 }, c = new Map();
