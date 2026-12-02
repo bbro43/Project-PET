@@ -446,6 +446,7 @@ function cusVoltDamage(s, base) { // BN5 0x800EB0E / 14 / 1A: the gauge (>> 7) u
   return base + (g < 0x60 ? Math.floor(100 * g / 0x5F) : g <= 0x7E ? 100 : 0);
 }
 function hitEnemy(s, e, damage, extra = {}) {
+  if (s.virusTrap?.kind === 'element' && extra.element === s.virusTrap.element && !extra.copied && s.enemies.some(o => o.id === s.virusTrap.owner && o.hp > 0)) virusTrapSprings(s, { element: extra.element }); // the catcher sees his attack
   if (!e || e.hp <= 0 || e.airborne || e.invuln > 0 || e.flashInv > 0 || e.fruitInv > 0) return; // invuln: e.g. Trumpy's song; flashInv: a Navi's flashing after a flinching hit
   if (e.owner === 'player') return hitPlacedBomb(s, e, damage, extra);
   if (e.guard) { e.guardHit = true; s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; }
@@ -764,10 +765,12 @@ function useChip(s, chip) {
   const n0 = s.hazards.length, prev = s.srcChip; s.srcChip = chip.name;
   try { return useChipBody(s, chip); } finally { for (let i = n0; i < s.hazards.length; i++) s.hazards[i].srcChip ??= chip.name; s.srcChip = prev; }
 }
-// A BN4 virus's trap (src/battle/viruschips4.mjs, t4 0x2A): an element trap answers MegaMan's chip of its element with t4 0x2B
-// on his panel (the chip still goes); AntiNavi stops his Navi chip (BN6 ids 0xDD–0x118, BN5 family 0x41). True = chip stopped.
+// A BN4 virus's trap (src/battle/viruschips4.mjs, t4 0x2A). An element trap is a catcher on every panel (t3 0x4D); the first
+// attack of his with its element that touches a panel springs t4 0x2B on the panels holding him (his chip still goes): taken
+// here as the moment he uses a chip (charge shots included) of that element, or any hit of that element on an enemy.
+// AntiNavi stops his Navi chip (BN6 ids 0xDD–0x118, BN5 family 0x41). True = chip stopped.
 function virusTrapSprings(s, chip) {
-  const tr = s.virusTrap, d = CHIP_DATA[chip.name] || {}, p = s.player;
+  const tr = s.virusTrap, d = (chip.name && CHIP_DATA[chip.name]) || {}, p = s.player;
   if (!s.enemies.some(e => e.id === tr.owner && e.hp > 0)) { s.virusTrap = null; return false; }
   if (tr.kind === 'navi' && ((d.game !== 'bn5' && d.id >= 0xDD && d.id <= 0x118) || (d.game === 'bn5' && d.family === 0x41))) {
     s.virusTrap = null; s.events.push({ type: 'trap', chip: tr.name, enemy: true }); s.enemyName = { name: tr.name, at: s.tick };

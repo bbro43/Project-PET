@@ -1809,3 +1809,12 @@ test('BN4 virus chips: Walla heals at 3/4 HP after 60 frames', () => {
   let n = 0; for (let i = 0; i < 400 && e.hp === 50; i++) { step(s, {}); s.player.y = (e.y + 1) % 3; if (e.state === 'idle') n++; }
   assert.equal(e.hp, 130); assert.ok(n >= 60 && n <= 61, '60 frames of its decision at 3/4 HP or less'); assert.equal(e.chip4, null);
 });
+
+test('BN4 virus chips: Gaia\'s TimeBomb goes on a free panel of MegaMan\'s column nearest it and blasts his area', () => {
+  const s = createBattle({ seed: 6, enemies: formation('Gaia', 4, 1) }); confirmCustom(s); step(s, {});
+  for (const e of s.enemies) e.chip4 = null; s.enemies[0].chip4 = 'TimeBomb'; s.player.hp = s.player.maxHp = 1000; s.player.x = 0; s.player.y = 1;
+  let bomb = null; for (let i = 0; i < 900 && !bomb; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); s.player.x = 0; s.player.y = 1; bomb = s.enemies.find(o => o.family === 'TimeBomb4'); }
+  assert.equal(bomb.x, 2); const hp0 = s.player.hp;
+  for (let i = 0; i < 300 && s.player.hp === hp0; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); }
+  assert.equal(hp0 - s.player.hp, 150);
+});

@@ -92,16 +92,21 @@ function mine(e, api, D) { // t4 0x29 → sub_80CDF60: a hidden mine on a free s
     return true; } });
 }
 
-function timeBomb(e, api, D) { // t4 0x27 → sub_80E3290: a bomb (HP 50) on a free panel of MegaMan's column nearest it; 210 frames, then his whole area
+function timeBomb(e, api, D) { // t4 0x27 → 0x80E4DE4: 0x80E4CC8 finds the first column from the back (table 0x80E4DE0: from 6, step −1) holding a
+  // standable MegaMan panel (0x10, not 0x20); its free panels (not 0x0F8800A0) make the list, or all its MegaMan panels if none is
+  // free; one at random; on a free solid panel (0x8009EAC 0x10010 / 0x0F800000) t3 0x4B (HP 50), else effect 2 and nothing
   const s = api.s, p = s.player;
-  let col = -1; for (let x = 5; x >= 0; x--) if ([0, 1, 2].some(y => api.side(x, y) === 'p')) { col = x; break; }
-  const free = y => api.side(col, y) === 'p' && standable(s, col, y) && !s.enemies.some(o => o.hp > 0 && o.x === col && o.y === y) && !(p.x === col && p.y === y);
-  const ys = [0, 1, 2].filter(free); if (col < 0 || !ys.length) return;
-  const y = ys.includes(e.y) ? e.y : ys[Math.floor(api.rng() * ys.length)];
+  const mine = (x, y) => api.side(x, y) === 'p' && standable(s, x, y);
+  const free = (x, y) => mine(x, y) && !s.enemies.some(o => o.hp > 0 && o.x === x && o.y === y) && !(p.x === x && p.y === y);
+  let col = -1; for (let x = 5; x >= 0; x--) if ([0, 1, 2].some(y => mine(x, y))) { col = x; break; }
+  if (col < 0) return;
+  let ys = [2, 1, 0].filter(y => free(col, y)); if (!ys.length) ys = [2, 1, 0].filter(y => mine(col, y));
+  const y = ys[Math.floor(api.rng() * ys.length)];
+  if (!free(col, y)) { s.effects.push({ kind: 'puff', x: col, y, t: 0 }); return; }
   api.addEnemy({ kind: 'coil', family: 'TimeBomb4', name: '', owner: e.id, sprite: 'timebombfx', anim: 'idle', palette: 0, state: 'idle', stateT: 0, animT: 0, flip: true, z: 0,
-    x: col, y, drawX: col, drawY: y, hp: D.hp, maxHp: D.hp, stepFn(c) { c.shot = true;
-      if (c.stateT >= D.life) { const cells = []; for (let x = 0; x <= 5; x++) for (let yy = 0; yy < 3; yy++) if (api.side(x, yy) === 'p') cells.push([x, yy]);
-        api.hitPlayerCells(cells, D.damage, {}); s.effects.push({ kind: 'blast', x: c.x, y: c.y, t: 0 }); c.hp = 0; return false; }
+    x: col, y, drawX: col, drawY: y, hp: D.hp, maxHp: D.hp, stepFn(c) { c.shot = true; // 0x80D6BF8: 60 + 60 + 60 + 30 frames, then the area of its panel's side (sound 0xBC, shake 30)
+      if (c.stateT >= D.life) { const side = api.side(c.x, c.y), cells = []; for (let x = 0; x <= 5; x++) for (let yy = 0; yy < 3; yy++) if (api.side(x, yy) === side) cells.push([x, yy]);
+        if (side === 'p') api.hitPlayerCells(cells, D.damage, {}); s.effects.push({ kind: 'blast', x: c.x, y: c.y, t: 0 }); s.effects.push({ kind: 'shake', t: 0, life: 30 }); c.hp = 0; return false; }
       return true; } });
 }
 
