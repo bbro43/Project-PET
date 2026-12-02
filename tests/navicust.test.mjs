@@ -192,12 +192,16 @@ test('Chaos Unison part (owner rule): only with one BN5 Soul; alone, with a Cros
   assert.equal(formOf([S('ToadSoul')]).chaos, undefined);
 });
 
-test('Beast and Chaos parts carry the HP bug (owner rule): none inside the board, one on the frame or the command line', async () => {
-  const { stats, BEASTS, CHAOS_PARTS } = await import('../src/battle/navicust.mjs');
+test('Beast and Chaos parts are 2×6 (owner rule): wherever they fit they reach the frame and bring the HP bug', async () => {
+  const { stats, canPlace, cellsOf, BEASTS, CHAOS_PARTS } = await import('../src/battle/navicust.mjs');
   for (const P of [...BEASTS, ...CHAOS_PARTS]) assert.equal(P.bug, 9, P.name);
-  const soul = { id: 'soul:ToadSoul', variant: 0, x: 1, y: 3, rot: 0 }, at = (x, y) => ({ id: 'chaos:ChaosUnison', variant: 0, x, y, rot: 0 });
-  assert.equal(stats([soul, at(3, 1)]).bugs[9], 0);
-  assert.equal(stats([soul, at(3, 0)]).bugs[9], 1);   // the frame
-  assert.equal(stats([soul, at(4, 3)]).bugs[9], 1);   // the command line
-  assert.ok(stats([soul, at(3, 1)]).chaos);
+  const soul = { id: 'soul:ToadSoul', variant: 0, x: 1, y: 3, rot: 0 };
+  let n = 0;
+  for (const id of ['chaos:ChaosUnison', 'beast:GregarBeast']) for (let rot = 0; rot < 4; rot++) for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+    const part = { id, variant: 0, x, y, rot };
+    if (!canPlace([soul], part)) continue;
+    n++; assert.equal(cellsOf(part).length, 12); const b = stats([soul, part]).bugs[9]; assert.ok(b >= 1 && b <= 2, `${id} at ${x},${y} rot ${rot}`); // the frame, plus one more if it also crosses the command line
+  }
+  assert.ok(n > 0);
+  assert.ok(stats([soul, { id: 'chaos:ChaosUnison', variant: 0, x: 3, y: 1, rot: 0 }]).chaos);
 });

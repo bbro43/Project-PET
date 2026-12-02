@@ -4,12 +4,17 @@
 // then uses it once the battle clock (0x8007BE4) has passed the family's time for that chip, through the chip's own action
 // object (t4) on the enemy side: time stop, dim, chip name, the effect, undim (the BN6 special-chip sequence).
 // Shared families (Mettaur, Lark, …) follow the newer game, so their BN4 chips are not used here.
+// BN5 works the same way (0x810F9E0 at battle start: table by enemy, data/bn5-viruses.mjs `chips`; [0x2A] the chip, [0x1A] its
+// uses; each family's check 0x800D018 then the battle clock 0x8008EC6), with its own families and rules (AI.BN5VirusChips).
 import BN4 from '../../data/bn4-viruses.mjs';
+import BN5 from '../../data/bn5-viruses.mjs';
 import { AI, STATUS_FRAMES, GRAB } from '../../data/rules.mjs';
 import { standable } from './panels.mjs';
 
-const C = () => AI.BN4VirusChips.value;
+const C = () => AI.BN4VirusChips.value, C5 = () => AI.BN5VirusChips.value;
 const FAMILY = BN4.families;
+const cfg = e => e.game === 'bn5' ? C5() : C(); // a virus's own game's rules
+const table = e => e.game === 'bn5' ? BN5.families[e.family]?.variants[e.variant]?.chips : (e.game === 'bn4' || e.family === 'Billy') ? FAMILY[e.family]?.variants[e.variant]?.chips : null;
 
 // Battle start: one chip at most per battle (0x80F576C walks the four enemy slots; a later hit replaces an earlier one).
 export function assignVirusChips(s, api) {
@@ -17,9 +22,9 @@ export function assignVirusChips(s, api) {
   const list = s.enemies.filter(e => e.kind !== 'coil' && e.kind !== 'navi');
   let keep = null;
   for (const e of list.slice(0, 4)) {
-    const fam = e.game === 'bn4' || e.family === 'Billy' ? FAMILY[e.family] : null, table = fam?.variants[e.variant]?.chips;
-    if (!table || !C().families[e.family]) continue;
-    const c = table[Math.floor(api.rng() * 16)];
+    const t = table(e);
+    if (!t || !cfg(e).families[e.family]) continue;
+    const c = t[Math.floor(api.rng() * 16)];
     if (c && c !== 'AntiNavi') keep = [e, c]; // owner, 1 Dec 2026: AntiNavi left out — its roll counts as none
   }
   for (const e of list) e.chip4 = null;
@@ -31,7 +36,7 @@ export function useVirusChip(e, api) {
   const s = api.s;
   assignVirusChips(s, api);
   const name = e.chip4; if (!name || s.efreeze) return false;
-  const rule = C().families[e.family]?.[name]; if (!rule) return false;
+  const rule = cfg(e).families[e.family]?.[name]; if (!rule) return false;
   if (rule.recov) return recover(e, api, name, rule);
   if (s.tick < rule.after) return false;
   if (rule.middleRow && e.y !== 1) return false; // Boomer 0x80BAACC: only from its middle row
@@ -43,8 +48,9 @@ export function useVirusChip(e, api) {
 // Recov80 / Recov150 (Walla 0x80BEA54): at 3/4 HP or less for 60 frames in a row, heal; the name shows without a time stop.
 function recover(e, api, name, rule) {
   const s = api.s;
-  if (e.hp > (e.maxHp >> 1) + (e.maxHp >> 2)) { e.recovT = 0; return false; }
-  e.recovT = (e.recovT || 0) + 1; if (e.recovT < 60) return false;
+  if (rule.half) { if (e.hp > e.maxHp >> 1) return false; } // BN5 (Bugtank 0x8105F7E, Draggin 0x810AF00): at half HP or less, at once
+  else { if (e.hp > (e.maxHp >> 1) + (e.maxHp >> 2)) { e.recovT = 0; return false; }
+  e.recovT = (e.recovT || 0) + 1; if (e.recovT < 60) return false; }
   e.chip4 = null; e.hp = Math.min(e.maxHp, e.hp + rule.recov);
   s.effects.push({ kind: 'heal', x: e.x, y: e.y, t: 0 }); s.enemyName = { name, at: s.tick };
   s.events.push({ type: 'enemyChip', name, target: e.id });
@@ -52,12 +58,17 @@ function recover(e, api, name, rule) {
 }
 
 function run(e, api, name) {
-  const s = api.s, p = s.player, T = C().timing, D = C().chips[name];
+  const s = api.s, p = s.player, T = cfg(e).timing, D = cfg(e).chips[name];
   let hold = D.hold, order = null;
   if (name === 'Geddon1') { // t4 0x1D: every solid panel but its own, shuffled, one every 8 frames
     order = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (standable(s, x, y) && !(x === e.x && y === e.y)) order.push([x, y]);
     for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(api.rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     hold = 8 * order.length + 8;
+  }
+  if (name === 'MetaGel') { // BN5 t4 0x21 from the enemy side: rows shuffled, one every 0xC frames, MegaMan's front panel of each
+    const rows = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(api.rng() * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
+    order = rows.map((y, k) => { let x = 5; while (x >= 0 && api.side(x, y) !== 'p') x--; return x >= 0 ? { x, y, at: D.every * (k + 1) } : null; }).filter(Boolean);
+    hold = D.every * 3 + D.fall + 0x14;
   }
   const at = T.fade + T.name, len = at + hold + T.fadeOut;
   s.effects.push({ kind: 'dim', t: 0, life: len });
@@ -65,6 +76,11 @@ function run(e, api, name) {
   s.efreeze = { t: 0, len, name, nameAt: T.fade, tick: t => {
     const k = t - at;
     if (name === 'Geddon1') { if (k > 0 && k % 8 === 0 && order[k / 8 - 1]) { const [x, y] = order[k / 8 - 1]; api.crackPanel(x, y); } return; }
+    if (name === 'MetaGel') { for (const q of order) if (k === q.at + D.fall) { // t3 0x45: lands, hits MegaMan there, else takes the panel
+      s.effects.push({ kind: 'grabland', x: q.x, y: q.y, t: 0 });
+      if (p.x === q.x && p.y === q.y) { api.hitPlayerCells([[q.x, q.y]], D.damage, {}); continue; }
+      const c = s.panels[q.y][q.x]; if (c.side === 'p' && !s.enemies.some(o => o.hp > 0 && o.x === q.x && o.y === q.y)) { c.side = 'e'; c.stolenT = GRAB.returnTicks.value; }
+    } return; }
     if (k !== (D.at || 0)) return;
     switch (name) {
       case 'Invis': { // t4 0x5D: flashing invisibility (sub_8010474) for 60 × its column (0x80B3C1A multiplies by its panel X, 4–6)
@@ -77,6 +93,11 @@ function run(e, api, name) {
       case 'Mine': mine(e, api, D); break;
       case 'TimeBomb': timeBomb(e, api, D); break;
       case 'PanlGrab': case 'AreaGrab': grab(e, api, D, name === 'AreaGrab'); break;
+      case 'RockCube': { // BN5 family 0x15 sub 6 → t4 0x37 → t3 0x59: a rock cube (HP 200) on the panel ahead of it, if free
+        const x = e.x - 1, y = e.y;
+        if (x >= 0 && standable(s, x, y) && !s.enemies.some(o => o.hp > 0 && o.x === x && o.y === y) && !(p.x === x && p.y === y))
+          api.addEnemy({ kind: 'coil', family: 'Cube', name: 'RockCube', owner: e.id, sprite: 'cubefx', anim: 'rock', palette: 0, flip: false, state: 'idle', stateT: 0, animT: 0, x, y, drawX: x, drawY: y, hp: D.hp, maxHp: D.hp, noHp: true, life: 6000 });
+        break; }
       case 'AntiFire': case 'AntiWatr': case 'AntiElec': case 'AntiWood': s.virusTrap = { kind: 'element', element: D.element, damage: D.damage, name, owner: e.id }; break; // t4 0x2A: one trap a side
     }
   } };

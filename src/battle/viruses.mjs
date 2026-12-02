@@ -1229,6 +1229,6 @@ export function stepVirus(e, api) {
   e.animT++; e.stateT++;
   if (e.flash) e.flash--;
   if (e.invuln > 0) e.invuln--;
-  if (e.game === 'bn4' || e.family === 'Billy') assignVirusChips(api.s, api); // BN4 battle start: 0x80F576C
+  if (e.game === 'bn4' || e.game === 'bn5' || e.family === 'Billy') assignVirusChips(api.s, api); // battle start: BN4 0x80F576C, BN5 0x810F9E0
   (BEHAVIOUR[e.family] || BN5_VIRUS_BEHAVIOUR[e.family] || BN4_VIRUS_BEHAVIOUR[e.family])(e, api);
 }

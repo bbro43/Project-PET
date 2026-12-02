@@ -77,3 +77,17 @@ test('navi-sprites.json blocks match ROM bytes', { skip: !dir && 'ROM_DIR not se
   }
   assert.ok(checked >= 100, `only ${checked} checked`);
 });
+
+test('BN5 P.A. recipes: the library archive reads with codes, five entries a PA (both versions)', async t => {
+  const { recipes5 } = await import('../src/rom/menus.mjs');
+  const fs = await import('node:fs'), d = dir;
+  if (!d) { t.skip('ROM_DIR not set'); return; }
+  for (const [f, at] of [['Protoman', '6EFE48'], ['Colonel', '6F1104']]) {
+    const path = `${d}/Megaman Battle Network 5 - Team ${f} (U).gba`;
+    if (!fs.existsSync(path)) { t.skip('no BN5 ROM'); return; }
+    const R = recipes5(new Uint8Array(fs.readFileSync(path)), at);
+    assert.deepEqual(R.recipe(0, 0), ['Cannon  A', 'Cannon  B', 'Cannon  C']);
+    assert.equal(R.count(19), 2); assert.deepEqual(R.recipe(19, 1), ['Sword   L', 'WideBldeL', 'LongBldeL']);
+    assert.deepEqual(R.recipe(27, 0), ['TimeBom1H', 'TimeBom2H', 'TimeBom3H']);
+  }
+});

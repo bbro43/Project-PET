@@ -2,6 +2,7 @@
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
 import { CHIP_IMPACT, CHIP_IMPACT5, CHIP_SOUND5 } from '../../data/sounds.mjs';
+import ENCOUNTERS from '../../data/bn6-encounters.mjs';
 import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
@@ -36,11 +37,30 @@ function rng(state) {
   return ((t ^ t >>> 14) >>> 0) / 4294967296;
 }
 
-// Endless survival composition (non-canonical): more viruses, then stronger variants.
-export function survivalWave(n, pickFamily = i => PLAYABLE_FAMILIES[i % PLAYABLE_FAMILIES.length]) {
-  const count = Math.min(3, 1 + Math.floor((n - 1) / 2));
-  const variant = Math.min(3, Math.floor((n - 1) / 3));
-  return Array.from({ length: count }, (_, i) => [pickFamily(n + i), variant]);
+// Survival (owner, 1 Dec 2026): five waves of the game's own random virus encounters (data/bn6-encounters.mjs, BN6's
+// formations and panels), then a Navi boss; after each boss MegaMan heals half his max HP and the next round is tougher.
+// Round r (bosses beaten) draws encounters whose strongest virus is version r (1, 2, 3, then SP / Rare), and the boss is
+// the r-th strongest version of a random Navi. Past the game's hardest round (r > 3) the app adds 10% HP a round
+// (app-made; the game has nothing tougher).
+export const SURVIVAL = { waves: 5, heal: 0.5, topRound: 3, hpStep: 0.1 };
+const ENC_TIER = [[], [], [], []];
+for (const E of ENCOUNTERS.encounters) if (E.enemies.every(([f]) => PLAYABLE_FAMILIES.includes(f))) ENC_TIER[Math.min(3, Math.max(...E.enemies.map(e => e[1])))].push(E);
+export const survivalBoss = wave => wave % (SURVIVAL.waves + 1) === 0;
+export function survivalWave(s) {
+  const r = s.round || 0, bonus = 1 + SURVIVAL.hpStep * Math.max(0, r - SURVIVAL.topRound);
+  if (survivalBoss(s.wave)) {
+    const pool = PLAYABLE_NAVIS.filter(n => n !== s.lastBoss); const name = pool[Math.floor(rng(s) * pool.length)]; s.lastBoss = name;
+    const vs = naviVariants(name).slice().sort((a, b) => a.hp - b.hp); // the game's versions, weakest first
+    return { list: [['navi:' + name, vs[Math.min(r, vs.length - 1)].index]], bonus };
+  }
+  const want = BODY_ELEMENT[s.navi?.body], tier = ENC_TIER[Math.min(SURVIVAL.topRound, s.navi?.sneakRun ? Math.max(1, r) : r)]; // SneakRun: no base-version rounds
+  const elem = want && rng(s) < 0.5 ? tier.filter(E => E.enemies.some(([f]) => FAMILY_ELEMENT[f] === want)) : [];
+  const from = elem.length ? elem : tier, E = from[Math.floor(rng(s) * from.length)];
+  return { list: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), bonus, at: E.at };
+}
+function spawnSurvival(s) {
+  const W = survivalWave(s); s.encounter = W.at ?? null; spawn(s, W.list);
+  if (W.bonus > 1) for (const e of s.enemies) { e.maxHp = Math.round(e.maxHp * W.bonus); e.hp = e.maxHp; }
 }
 
 // Navi Customizer results (src/battle/navicust.mjs stats): HP+, Attack / Speed / Charge levels, Custom, SuperArmor,
@@ -52,7 +72,7 @@ const NO_NAVI = { hpPlus: 0, attack: 0, speed: 0, charge: 0, custom: 5, flags: n
 export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0, 1), seed = 1, folder = DEFAULT_FOLDER, regular = null, tag = null, field = 'normal', intro = false, navi = NO_NAVI } = {}) {
   const s = {
     intro, banner: null,
-    tick: 0, seed: seed >>> 0, mode, wave: 1, deleted: 0,
+    tick: 0, seed: seed >>> 0, mode, wave: 1, round: 0, deleted: 0,
     phase: 'custom', phaseT: 0, gauge: 0, events: [],
     player: {
       x: 1, y: 1, hp: Math.floor((val('megamanHp') + (navi.hpPlus || 0)) * (100 + (navi.hpPct || 0)) / 100), maxHp: Math.floor((val('megamanHp') + (navi.hpPlus || 0)) * (100 + (navi.hpPct || 0)) / 100), // hpPct: Silver BassCross +20% (after the programs)
@@ -90,7 +110,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   s.panels = createPanels(field, () => rng(s));
   if (SP?.grassPanels) for (const [x, y] of SP.grassPanels) setPanel(s, x, y, 'grass'); // BN4 FireSoul: t4 0x12 (0x80E3552) turns the middle row and 4 more panels to grass (type 6; at once here, 10 frames in the game)
   s.draw = deal(s, s.folder, regular, tag);
-  spawn(s, mode === 'survival' ? survivalWave(1, k => pickSurvival(s, k)) : enemies);
+  if (mode === 'survival') spawnSurvival(s); else spawn(s, enemies);
   refillHand(s);
   return s;
 }
@@ -139,20 +159,15 @@ function shuffle(s, list) {
   return list;
 }
 
-// Endless survival stands in for the game's random encounters, so the encounter programs act here (the app's
-// reading): OilBody / Fish / Battery / Jungle ("Attracts … Viruses!") make half the picks that element, SneakRun
-// ("No weak enemies") keeps waves above the base versions.
+// Survival stands in for the game's random encounters, so the encounter programs act here (the app's reading):
+// OilBody / Fish / Battery / Jungle ("Attracts … Viruses!") make half the picks an encounter with a virus of that element,
+// SneakRun ("No weak enemies") skips the base-version round.
 const FAMILY_ELEMENT = Object.fromEntries(PLAYABLE_FAMILIES.map(f => [f, createVirus(f, 0, 4, 1, 0).element]));
 const BODY_ELEMENT = { OilBody: 'fire', Fish: 'aqua', Battery: 'elec', Jungle: 'wood' };
-function pickSurvival(s) {
-  const want = BODY_ELEMENT[s.navi?.body], pool = want && rng(s) < 0.5 ? PLAYABLE_FAMILIES.filter(f => FAMILY_ELEMENT[f] === want) : PLAYABLE_FAMILIES;
-  const list = pool.length ? pool : PLAYABLE_FAMILIES;
-  return list[Math.floor(rng(s) * list.length)];
-}
 
 function spawn(s, list) {
-  s.enemies = list.map(([family, variant], i) => {
-    const [x, y] = SLOTS[i];
+  s.enemies = list.map(([family, variant, ex, ey], i) => {
+    const [x, y] = ex === undefined ? SLOTS[i] : [ex, ey]; // an encounter's own panel, else the app's slots
     if (family.startsWith('navi:')) return createNavi(family.slice(5), variant, x, y, s.nextId++);
     const e = createVirus(family, variant, x, y, s.nextId++);
     e.think = 30 + i * 20;
@@ -4603,7 +4618,7 @@ export function step(s, input = {}) {
   s.phaseT++;
   if (s.phase === 'custom') return s;
   if (s.phase === 'wave') {
-    if (s.phaseT >= 90) { s.wave++; spawn(s, survivalWave(s.wave, k => pickSurvival(s, k)).map(([f, v]) => [f, s.navi?.sneakRun ? Math.max(1, v) : v])); openCustom(s); }
+    if (s.phaseT >= 90) { s.wave++; spawnSurvival(s); openCustom(s); }
     return s;
   }
   if (s.banner) { if (++s.banner.t >= BANNER.start) s.banner = null; return s; } // battle frozen under the banner
@@ -4641,7 +4656,11 @@ export function step(s, input = {}) {
   if (s.player.hp <= 0) { s.phase = 'lose'; s.phaseT = 0; s.events.push({ type: 'lose' }); endBattleEffects(s); }
   else if (s.enemies.every(e => e.hp <= 0 || e.kind === 'coil')) {
     if (s.navi?.autoHeal) autoHeal(s);
-    if (s.mode === 'survival') { s.phase = 'wave'; s.phaseT = 0; s.begun = false; s.events.push({ type: 'waveClear', wave: s.wave }); }
+    if (s.mode === 'survival') {
+      s.phase = 'wave'; s.phaseT = 0; s.begun = false; s.cleared = s.wave;
+      if (survivalBoss(s.wave)) { s.round++; const p = s.player, h = Math.min(p.maxHp - p.hp, Math.floor(p.maxHp * SURVIVAL.heal)); p.hp += h; s.events.push({ type: 'survivalHeal', hp: h }); } // after each Navi boss
+      s.events.push({ type: 'waveClear', wave: s.wave, boss: survivalBoss(s.wave) });
+    }
     else { s.phase = 'win'; s.phaseT = 0; s.events.push({ type: 'win' }); endBattleEffects(s); }
   }
   return s;

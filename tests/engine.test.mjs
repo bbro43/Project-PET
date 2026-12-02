@@ -111,17 +111,16 @@ test('custom gauge refills and L reopens custom with hand topped up', () => {
   assert.equal(s.hand.length, 5);
 });
 
-test('survival advances waves and escalates', () => {
-  assert.equal(survivalWave(1).length, 1);
-  assert.equal(survivalWave(5).length, 3);
-  assert.ok(survivalWave(10).every(([, v]) => v === 3), 'reaches Ω variants');
-  const s = start({ mode: 'survival', seed: 9 });
-  s.enemies.forEach(e => (e.hp = 1));
-  step(s, { a: true });
-  assert.equal(s.phase, 'wave');
-  run(s, {}, 90);
-  assert.equal(s.wave, 2);
-  assert.equal(s.phase, 'custom');
+test('survival: the game\'s encounters, a Navi boss after five waves, half HP back, tougher each round', () => {
+  const clear = s => { if (s.phase === 'custom') confirmCustom(s); s.enemies.forEach(e => (e.hp = 0)); s.banner = null; step(s, {}); assert.equal(s.phase, 'wave'); run(s, {}, 90); };
+  const t = start({ mode: 'survival', seed: 4 });
+  assert.ok(t.encounter, 'wave 1 is a ROM encounter'); assert.ok(t.enemies.every(e => e.variant === 0 && e.x >= 3));
+  for (let w = 1; w < 6; w++) clear(t);
+  assert.equal(t.wave, 6); assert.equal(t.enemies.length, 1); assert.equal(t.enemies[0].kind, 'navi');
+  t.player.hp = 100; const max = t.player.maxHp; clear(t);
+  assert.equal(t.round, 1); assert.equal(t.player.hp, Math.min(max, 100 + Math.floor(max / 2)));
+  assert.ok(t.enemies.some(e => e.variant === 1) && t.enemies.every(e => e.variant <= 1), 'round 2 draws version-2 encounters');
+  assert.equal(t.phase, 'custom');
 });
 
 test('simulation is deterministic for identical seeds and inputs', () => {
@@ -1827,3 +1826,20 @@ test('BN6 enemies play their own sounds from their code (Mettaur: 0xA6 with its 
   assert.deepEqual(snd && [snd.id, snd.game], [0xA6, 'bn6']);
 });
 
+
+test('BN5 virus chips: one chip a battle from the BN5 table; Skarab uses its chip after 300 frames, Bugtank heals at half HP', () => {
+  let got = 0;
+  for (let seed = 1; seed <= 30; seed++) {
+    const s = createBattle({ seed, enemies: formation('Skarab', 2, 2) }); confirmCustom(s); step(s, {});
+    const held = s.enemies.filter(e => e.chip4); assert.ok(held.length <= 1); if (held.length) { got++; assert.ok(['Blinder', 'AreaGrab'].includes(held[0].chip4)); }
+  }
+  assert.ok(got > 0);
+  const s = createBattle({ seed: 3, enemies: formation('Skarab', 2, 1) }); confirmCustom(s); step(s, {});
+  for (const e of s.enemies) e.chip4 = null; const e = s.enemies[0]; e.chip4 = 'Blinder'; s.player.hp = s.player.maxHp = 1000;
+  let at = null; for (let i = 0; i < 700 && at === null; i++) { step(s, {}); if (s.phase === 'custom') confirmCustom(s); if (s.events.some(v => v.type === 'enemyChip')) at = s.tick; }
+  assert.ok(at >= 300, 'not before the battle clock reaches 300'); assert.equal(e.chip4, null);
+  const b = createBattle({ seed: 3, enemies: formation('Bugtank', 1, 1) }); confirmCustom(b); step(b, {});
+  for (const o of b.enemies) o.chip4 = null; const t = b.enemies[0]; t.chip4 = 'Recov80'; t.hp = Math.floor(t.maxHp / 2); const h0 = t.hp;
+  for (let i = 0; i < 200 && t.chip4; i++) { step(b, {}); if (b.phase === 'custom') confirmCustom(b); }
+  assert.equal(t.hp, Math.min(t.maxHp, h0 + 80));
+});

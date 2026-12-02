@@ -1,4 +1,5 @@
 import { createLibraryUI } from './library.mjs';
+import { survivalBoss } from '../battle/engine.mjs';
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -24,6 +25,8 @@ const release = self.PROJECT_PET_RELEASE;
 const PREFS = 'project-pet:prefs';
 const prefs = JSON.parse(localStorage.getItem(PREFS) || '{}');
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch {} };
+const showBest = () => { const el = document.querySelector('.pet-mode[data-mode="survival"] small'); if (el) el.textContent = prefs.survivalBest ? `Best: wave ${prefs.survivalBest} cleared` : 'Boss Navi every 6th wave'; };
+showBest();
 
 $('#version').textContent = `App ${release.app} · Asset pack ${release.assets}`;
 for (const f of PLAYABLE_FAMILIES) $('#family').add(new Option(f, f));
@@ -108,7 +111,9 @@ function battleSounds(s, prev) {
     else if (e.type === 'sound') audio.play(e.id, e.game); // a BN4 / BN5 / BN6 enemy's own sound at the frame its code plays it
     else if (e.type === 'win') audio.playMusic(SONG.win);
     else if (e.type === 'lose') audio.playMusic(SONG.lose);
+    else if (e.type === 'waveClear' && e.wave > (prefs.survivalBest || 0)) { prefs.survivalBest = e.wave; s.best = e.wave; savePrefs(); showBest(); } // the best Survival score, kept on this phone
   }
+  if (s.mode === 'survival' && s.phase === 'wave' && s.phaseT === 89) audio.playMusic(survivalBoss(s.wave + 1) ? SONG.boss : SONG.virus);
   if (p.state === 'buster' && p.stateT === 0) audio.play(SFX.buster); // family 0x11 → 0x6A
   const delay = 10, full = s.chargeTime ?? 60;
   if (prev.charge < delay && p.charge >= delay) audio.play(SFX.charging); // t4 0x9 (sub_80E0F5E): charging → 0x71
@@ -225,7 +230,7 @@ function start() {
     : formation($('#family').value, +$('#variant').value, +$('#count').value);
   state = createBattle({ mode: mode === 'navi' ? 'virus' : mode, enemies, field: $('#field').value, seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
   $('#menu').hidden = true; $('#battle').hidden = false;
-  state.bgIndex = bgChoice();
+  state.bgIndex = bgChoice(); state.best = prefs.survivalBest || 0; // Survival's boss waves switch to the boss song (battleSounds)
   audio.unlock(); audio.playMusic(mode === 'navi' ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
   showCustom();
   last = performance.now(); acc = 0;

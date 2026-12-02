@@ -102,6 +102,24 @@ function describe(rom, tables, id) {
   }
   return lines;
 }
+// BN5's P.A. recipes (data/registry.json chipdesc5 `recipes`): an LZ77 archive, a 4-byte size then u16 offsets from there, 5
+// entries a PA in library order; a chip a line, its code the last character (name padded with spaces, or not: "CannonA").
+export function recipes5(rom, at) {
+  const d = lz77(rom, hex(at)), u = o => d[o] | d[o + 1] << 8;
+  const read = (k, v) => {
+    if (4 + 2 * (5 * k + v) + 1 >= d.length) return [];
+    let o = 4 + u(4 + 2 * (5 * k + v)); const lines = [''];
+    for (let g = 0; g < 200 && o < d.length; g++) {
+      const b = d[o++];
+      if (b === 0xE6 || b === 0xE7) break;
+      if (b === 0xE9) { lines.push(''); continue; }
+      if (b >= 0xE4) continue;
+      lines[lines.length - 1] += b === 0 ? ' ' : b <= 10 ? String(b - 1) : b <= 0x24 ? String.fromCharCode(54 + b) : b >= 0x26 && b <= 0x3F ? String.fromCharCode(59 + b) : CHARMAP5[b] ?? '';
+    }
+    return lines.filter(l => l.trim()).map(l => l.slice(0, -1).trimEnd().padEnd(8, ' ') + l.slice(-1));
+  };
+  return { recipe: read, count: k => { let n = 0; while (n < 5 && read(k, n).length) n++; return n; } };
+}
 // BN5's descriptions: the same scripts, a few punctuation codes moved (data/registry.json chipdesc5).
 const CHARMAP5 = { 0x93: '-', 0x95: '=', 0x96: ':', 0x99: '+', 0x9D: '!', 0xA0: '&', 0xA1: ',', 0xA6: "'", 0xA9: '/', 0x25: '*' };
 export function describe5(rom, tables, id) {

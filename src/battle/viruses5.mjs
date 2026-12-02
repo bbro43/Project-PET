@@ -3,6 +3,7 @@
 // Values and their sources are in data/rules.mjs AI (BN5 families). Shared families (Mettaur, Trumpy, WindBox, Catack,
 // Champy) stay BN6's.
 import BN5V from '../../data/bn5-viruses.mjs';
+import { useVirusChip } from './viruschips4.mjs';
 import { AI, GRAB } from '../../data/rules.mjs';
 import { standable, setPanel, crackPanel } from './panels.mjs';
 
@@ -443,7 +444,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
     if (!e.init) { e.init = true; e.vdir = Math.floor(api.rng() * 2); e.hdir = 2 + Math.floor(api.rng() * 2); e.c = 0; e.last = 2; e.think = 1; } // attack list entry 1 0x810B500
     if (e.state !== 'whirl') e.c++; // hook 0x810B5AC
     switch (e.state) {
-      case 'idle': if (--e.think > 0) return; return decide();
+      case 'idle': if (--e.think > 0) return; if (useVirusChip(e, api)) { e.think = 1; return; } return decide(); // its chip first (0x810B6F6), if it has one and the time has come
       case 'move': { const t = e.stateT, n = e.moveN, f = Math.min(1, t / n); e.drawX = e.from[0] + (e.dest[0] - e.from[0]) * f; e.drawY = e.from[1] + (e.dest[1] - e.from[1]) * f;
         if (t === Math.ceil(n / 2)) [e.x, e.y] = e.dest;
         if (t >= n) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'idle', null); e.think = 1; } return; }
@@ -502,9 +503,9 @@ export const BN5_VIRUS_BEHAVIOUR = {
   // free panel beside it, breathes a flame onto the panel beside him and, 10 frames later, onto his panel. Flames stay 60 frames.
   Draggin(e, api) {
     const P = AI.Draggin, s = api.s, p = s.player, v = e.variant;
-    if (!e.init) { e.init = true; e.moves = 3; e.think = 1; } // state 0 0x810AE3C (its chip, 0x810AEEA, not modelled)
+    if (!e.init) { e.init = true; e.moves = 3; e.think = 1; } // state 0 0x810AE3C (its chip, 0x810AEEA: src/battle/viruschips4.mjs)
     switch (e.state) {
-      case 'idle': if (--e.think > 0) return; return decide();
+      case 'idle': if (--e.think > 0) return; if (useVirusChip(e, api)) { e.think = 1; return; } return decide(); // its chip first (0x810AEF0), if it has one and the time has come
       case 'move': { const t = e.stateT - 1; // generic move 0x8104CC0: effects 0x15 / 0x14, 3 frames each
         if (t === 0) fx(api, e, 'warp', e.dest[0], e.dest[1]);
         if (t === 3) { fx(api, e, 'boom', e.x, e.y); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; }
@@ -554,7 +555,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
     if (!e.bug && e.state !== 'collapse') e.count++;
     if (e.broken && e.state !== 'collapse') { e.hidden = false; go(e, 'collapse', null); }
     switch (e.state) {
-      case 'idle': if (--e.think > 0) return; return decide();
+      case 'idle': if (--e.think > 0) return; if (useVirusChip(e, api)) { e.think = 1; return; } return decide(); // its chip first (0x810A36E), if it has one and the time has come
       case 'move': { const t = e.stateT - 1; // generic move 0x8104CC0: animation 1 for 13 (effect 0x15 at the target 3 before its end), effect 0x14, animation 2 for 13, the wait
         if (t === 0) setAnim(e, 'sink');
         if (t === 10) fx(api, e, 'warp', e.dest[0], e.dest[1]);
@@ -570,7 +571,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
         if (t >= 180) { e.airborne = false; e.broken = false; setAnim(e, 'idle'); go(e, 'idle', null); e.think = 1; } return; }
     }
     function decide() { // state 4 0x810A282
-      if (e.count >= pv(P.every, v) && !e.bug) { e.count = 0; return go(e, 'throw', null); } // (its chip, 0x810A368, after 300 frames: an encounter's chip, not modelled)
+      if (e.count >= pv(P.every, v) && !e.bug) { e.count = 0; return go(e, 'throw', null); } // (its chip, 0x810A368, after 300 frames: src/battle/viruschips4.mjs)
       e.wait = pv(P.wait, v);
       const n = [[0, -1], [0, 1], [1, 0], [-1, 0]].map(([dx, dy]) => [e.x + dx, e.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y));
       const d = pick(api, n); if (!d) { e.think = e.wait; return; } // 0x810A39C: a random free panel of the 4 round it (0x8012C26, region 10)
@@ -843,7 +844,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
     if (e.c === undefined) { e.c = 0; e.dir = e.y === 2 ? 0 : e.y === 0 ? 1 : Math.floor(api.rng() * 2); e.ok = true; e.think = 1; }
     if (e.state !== 'shoot') e.c++; // 0x8107FF2: every frame but while paused, frozen or in states 2 / 4
     switch (e.state) {
-      case 'idle': if (--e.think > 0) return; return decide();
+      case 'idle': if (--e.think > 0) return; if (useVirusChip(e, api)) { e.think = 1; return; } return decide(); // its chip first (0x810811A), if it has one and the time has come
       case 'move': { const t = e.stateT, n = e.moveN, f = Math.min(1, t / n); e.drawX = e.from[0] + (e.dest[0] - e.from[0]) * f; e.drawY = e.from[1] + (e.dest[1] - e.from[1]) * f;
         if (t === Math.ceil(n / 2)) [e.x, e.y] = e.dest;
         if (t >= n) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'idle', null); e.think = 1; } return; }
@@ -939,7 +940,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
     const P = AI.MetFire, s = api.s, p = s.player, v = e.variant;
     if (e.c === undefined) { e.c = 0; e.think = 1; }
     switch (e.state) {
-      case 'idle': if (--e.think > 0) return; return decide();
+      case 'idle': if (--e.think > 0) return; if (useVirusChip(e, api)) { e.think = 1; return; } return decide(); // its chip first (0x8106BF0), if it has one and the time has come
       case 'move': { const t = e.stateT - 1; // generic 0x8104CC0: effect 0x15 at the target 3 frames before, effect 0x14 as it goes
         if (t === 0) fx(api, e, 'warp', e.dest[0], e.dest[1]);
         if (t === 3) { fx(api, e, 'boom', e.x, e.y); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; }
@@ -1049,7 +1050,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
     const P = AI.Bugtank, s = api.s, p = s.player, v = e.variant;
     if (e.c === undefined) { e.dir = e.y === 2 ? 0 : e.y === 0 ? 1 : Math.floor(api.rng() * 2); e.c = 0; e.moves = 0; e.think = 40; } // 0x8105E0C
     switch (e.state) {
-      case 'idle': if (--e.think > 0) return; return decide();
+      case 'idle': if (--e.think > 0) return; if (useVirusChip(e, api)) { e.think = 1; return; } return decide(); // its chip first (0x8105F6A), if it has one and the time has come
       case 'slide': { const t = e.stateT, n = e.slideN, f = Math.min(1, t / n);
         e.drawY = e.from + (e.dest - e.from) * f; if (t === Math.ceil(n / 2)) e.y = e.dest;
         if (t >= n) { e.y = e.dest; e.drawY = e.y; setAnim(e, 'idle'); go(e, 'idle', null); e.think = 1; } return; }
@@ -1086,7 +1087,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
     const P = AI.Powie, s = api.s, p = s.player, v = e.variant;
     if (e.c === undefined) { e.c = 0; e.think = 1; }
     switch (e.state) {
-      case 'idle': if (--e.think > 0) return; return decide();
+      case 'idle': if (--e.think > 0) return; if (useVirusChip(e, api)) { e.think = 1; return; } return decide(); // its chip first (0x8105B98), if it has one and the time has come
       case 'wait': if (e.stateT >= pv(P.wait, v)) { go(e, 'idle', null); e.think = 1; e.next = 'hop'; } return;
       case 'hop': { // attack 8 0x81056A8: animation 1 for 5, then a 40-frame arc (6.25 px a frame up, gravity 6.25 / 20); animation 2 to its end
         const H = P.hop.value, t = e.stateT - 1;

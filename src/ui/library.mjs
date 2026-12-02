@@ -63,13 +63,14 @@ export function createLibraryUI({ getBank, onExit }) {
 
   // The P.A. card (object 0x1A, sub_8119E40) at (0x2F, 0x58): frame unk_2024C00 sequence 0 (OBJ palette 2), the recipe in the
   // bold font, 9 tiles × 3 lines from y 31 (unk_2026C00 sequence 0, palette 3), the PA's description in the thin font from y 92
-  // (sequence 2, palette 2). The recipe is BN6's own text (unk_2028000, the first of the PA's entries); a BN5 PA's comes from
-  // the custom screen's recipe table (data/rules.mjs PROGRAM_ADVANCES), names only — an app addition, BN5's text isn't read yet.
+  // (sequence 2, palette 2). The recipe is BN6's own text (unk_2028000, entry 5k + recipe); a BN5 PA's is BN5's own text
+  // (src/rom/menus.mjs recipes5, archive index = its BN5 library number − 301), on BN6's card. A to cycle the recipes.
   function paCard(g, b, L, c) {
-    const bn6 = c.game === 'bn6', n = bn6 ? Math.max(1, L.recipes(c.id - 0x140)) : 1, k = Math.min(n, variant + 1) - 1;
+    const bn6 = c.game === 'bn6', R5 = !bn6 && b.menus.recipes5, k5 = c.number - 301;
+    const n = bn6 ? Math.max(1, L.recipes(c.id - 0x140)) : R5 ? Math.max(1, R5.count(k5)) : 1, k = Math.min(n, variant + 1) - 1;
     const F = L.paFrame(n, k + 1) ?? L.cards[0][0], X = 0x2F, Y = 0x58;
     if (F) g.drawImage(F.image, X - F.originX, Y - F.originY);
-    let lines = bn6 ? L.recipe(c.id - 0x140, k) : [];
+    let lines = bn6 ? L.recipe(c.id - 0x140, k) : R5 ? R5.recipe(k5, k) : [];
     if (!lines.length) { const pa = PROGRAM_ADVANCES.find(r => r[0] === c.name); if (pa) lines = pa[1] === 'codes' ? Array(pa[2]).fill(pa[3][0]) : pa[3].slice(); }
     lines.slice(0, 5).forEach((t, i) => L.bold(g, t.slice(0, 9), X - 38, Y - 57 + 16 * i, 3));
     const desc = b.menus.describe?.(c.id) || [];

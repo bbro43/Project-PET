@@ -5,7 +5,7 @@ import { openBlock, sequenceFrames, decodeFrame } from './sprite.mjs';
 import { buildField } from './field.mjs';
 import { buildChipArt } from './chips.mjs';
 import { buildCustom } from './custom.mjs';
-import { buildMenus, describe5 } from './menus.mjs';
+import { buildMenus, describe5, recipes5 } from './menus.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg } from './battlebg.mjs';
 
@@ -71,7 +71,8 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       if (!m) return null;
       const d6 = m.describe, src5 = from.$chipdesc5, cache = new Map();
       const d5 = src5 ? id => cache.get(id) ?? (cache.set(id, describe5(roms[src5], registry.chipdesc5.sources[src5].descriptions, id)), cache.get(id)) : null;
-      return { ...m, describe: id => id >= 1000 ? d5?.(id - 1000) ?? null : d6?.(id) ?? null };
+      const r5 = src5 && registry.chipdesc5.sources[src5].recipes ? recipes5(roms[src5], registry.chipdesc5.sources[src5].recipes) : null;
+      return { ...m, recipes5: r5, describe: id => id >= 1000 ? d5?.(id - 1000) ?? null : d6?.(id) ?? null };
     })(),
     navicust: from.$navicust ? buildNaviCust(decodeNaviCust(roms[from.$navicust], registry.navicust.sources[from.$navicust])) : null,
     audio: from.$audio ? { rom: roms[from.$audio], table: parseInt(registry.audio.sources[from.$audio].table, 16), source: from.$audio } : null, // m4a music / sound effects (src/ui/audio.mjs)

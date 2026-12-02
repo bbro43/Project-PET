@@ -26422,16 +26422,19 @@
      "735D5C",
      "738488"
     ],
-    "confidence": "rom-verified"
+    "confidence": "rom-verified",
+    "recipes": "6EFE48"
    },
    "bn5tc": {
     "descriptions": [
      "737018",
      "739744"
     ],
-    "confidence": "rom-verified"
+    "confidence": "rom-verified",
+    "recipes": "6F1104"
    }
-  }
+  },
+  "recipesNote": "P.A. recipes: LZ77 archive (TP 0x86EFE48, pointer 0x88… at 0x812C844; TC 0x86F1104 at 0x812C92C): a 4-byte size, then u16 offsets from there, 5 entries a PA in library order (Z-Canon1 = 0); a chip a line (name, padding, code), 0xE9 between lines, 0xE6 ends an entry."
  },
  "audio5": {
   "label": "BN5 m4a song table (sound_MusicTable; found from m4a_SongNumStart 0x814D634 TP / 0x814D71C TC), 8 bytes a song",

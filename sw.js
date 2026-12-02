@@ -8,7 +8,7 @@ const shell = [
   '', 'index.html', 'release.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png',
   'src/ui/app.mjs', 'src/ui/render.mjs', 'src/battle/engine.mjs', 'src/battle/viruses.mjs', 'src/battle/navis.mjs', 'src/battle/navis5.mjs', 'data/bn5-navis.mjs', 'src/battle/navis4.mjs', 'data/bn4-navis.mjs', 'data/bn4-viruses.mjs', 'data/bn5-viruses.mjs', 'src/battle/viruses5.mjs', 'src/battle/viruses4.mjs', 'src/battle/viruschips4.mjs', 'src/battle/panels.mjs',
   'src/rom/gba.mjs', 'src/rom/zip.mjs', 'src/rom/lz77.mjs', 'src/rom/sprite.mjs', 'src/rom/store.mjs', 'src/rom/bank.mjs', 'src/rom/field.mjs', 'src/rom/chips.mjs', 'src/rom/custom.mjs', 'src/rom/menus.mjs', 'src/ui/folder.mjs', 'src/ui/library.mjs', 'src/rom/navicust.mjs', 'src/ui/navicust.mjs', 'src/ui/status.mjs', 'src/ui/guide.mjs', 'src/ui/petcust.mjs', 'src/ui/gamefont.mjs', 'src/ui/audio.mjs', 'src/rom/m4a.mjs', 'src/rom/battlebg.mjs', 'data/sounds.mjs', 'src/battle/navicust.mjs', 'data/bn6-navicust.mjs',
-  'data/rules.mjs', 'data/registry.json', 'data/bn6-viruses.mjs', 'data/bn6-chips.mjs', 'data/bn5-chips.mjs', 'src/battle/chiplist.mjs',
+  'data/rules.mjs', 'data/registry.json', 'data/bn6-viruses.mjs', 'data/bn6-encounters.mjs', 'data/bn6-chips.mjs', 'data/bn5-chips.mjs', 'src/battle/chiplist.mjs',
   'prototype/', 'prototype/index.html', 'prototype/client.mjs', 'prototype/shared/combat.mjs',
 ];
 

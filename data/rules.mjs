@@ -2128,6 +2128,22 @@ export const AI = {
     damage: v([30, 60, 90, 120, 160, 200], 'rom-verified', 'table 0x80C2A32'),
     rest: v([80, 70, 60, 50, 40, 30], 'rom-verified', 'table 0x80C2A2C'),
   },
+  BN5VirusChips: v({
+    timing: { fade: 16, name: 49, fadeOut: 18 },
+    families: {
+      Powie: { Geddon1: { after: 300 } },                                                       // 0x8105B98
+      Bugtank: { Recov80: { recov: 80, half: true }, Recov120: { recov: 120, half: true }, AreaGrab: { after: 300 } }, // 0x8105F6A
+      MetFire: { RockCube: { after: 300 }, AreaGrab: { after: 300 } },                          // 0x8106BF0
+      Lark: { Blinder: { after: 300 }, AntiElec: { after: 300 }, MetaGel: { after: 480 }, Geddon1: { after: 480 } }, // 0x810811A: 0x12C for Blinder / AntiElec, else 0x1E0
+      Skarab: { Blinder: { after: 300 }, AreaGrab: { after: 300 } },                            // 0x810A36E
+      Draggin: { Recov50: { recov: 50, half: true }, AntiWatr: { after: 300 } },                // 0x810AEF0
+      Whirly: { MetaGel: { after: 300 } },                                                      // 0x810B6F6
+    },
+    chips: {
+      Blinder: { hold: 70, at: 10 }, AreaGrab: { hold: 60, damage: 10 }, Geddon1: {}, RockCube: { hold: 60, hp: 200 },
+      MetaGel: { every: 0xC, fall: 32, damage: 10 }, AntiElec: { hold: 60, element: 'elec', damage: 200 }, AntiWatr: { hold: 60, element: 'aqua', damage: 200 },
+    },
+  }, 'rom-verified', 'BN5 virus chips: 0x810F9E0 (TC 0x810FAC8) at battle start — the getter 0x8113AD4 reads a 16-entry table by enemy (actor type, AI index, version), one chip a battle; the families that check it (0x800D018 callers) and their clocks (0x8008EC6 against 0x12C / 0x1E0) or HP tests read from the code. Mettaur and Champy are BN6 here (shared), so their BN5 chips are not used. Zomon\'s AreaGrab (0x81088E2) was already modelled with its family (its timer and 0x8108B7E); MetaGel / AreaGrab damage 10 and the hold times follow BN4\'s, not traced in BN5.'),
   BN4VirusChips: v({
     timing: { fade: 16, name: 49, fadeOut: 18 },
     families: {

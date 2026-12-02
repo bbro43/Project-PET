@@ -5,6 +5,9 @@ Enemy table 0x8014C94 (3 bytes an enemy: version, actor type, AI index; see tool
 indices 1–30 are the virus families, enemies 1 + 6 × (AI − 1) … + 5 (versions 1, 2, 3, EX, SP, and a 6th). Stats through
 enemy_getStruct2 0x800D160 → actor type 0 → AI index → 6 bytes a version (u16 element << 12 | HP, u16 flags | version, u16
 damage). Names from the enemy name archive (0xE6-terminated, found by its offsets table), one entry per enemy index.
+Virus chips (0x810F9E0 TP / 0x810FAC8 TC, at battle start): getter 0x8113AD4 → enemy record → table[actor type][AI] + 32 ×
+version: 16 u16 entries (code << 9 | chip id, 0xFFFF none), one picked by the battle's random number. Chip names from the BN5
+chip name archives (0x8734DC8 / 0x87357FC TP, 0x8736084 / 0x8736AB8 TC).
 Usage: python3 -I tools/extract_bn5_viruses.py TP.gba TC.gba > data/bn5-viruses.mjs
 """
 import json, re, struct, sys
@@ -13,6 +16,9 @@ ELEMENTS = ['none', 'fire', 'aqua', 'elec', 'wood']
 TEXT = {0: ' ', 0x25: '*', 0x93: '-', 0x99: '+'}
 for i in range(10): TEXT[0x01 + i] = str(i)
 for i in range(26): TEXT[0x0B + i] = chr(65 + i); TEXT[0x26 + i] = chr(97 + i)
+CODES = [chr(65 + i) for i in range(26)] + ['*']
+CHIPNAMES = {b'BRBE': (0x734DC8, 0x7357FC), b'BRKE': (0x736084, 0x736AB8)}
+CTEXT = {0: ' ', 0x25: '*', 0x93: '-', 0x99: '+', 0x9E: 'SP', 0x9F: 'DS'}
 SHARED = {'Mettaur', 'Trumpy', 'WindBox', 'Catack', 'Champy'}  # kept as BN6's (owner rule: newest game first)
 
 
@@ -37,6 +43,19 @@ def read(R):
     m = re.search(rb'\x03\x21\x41\x43\x01\x48\x40\x18\xf7\x46', R)
     enemies = u32(R, ((0x8000000 + m.start() + 4 + 4) & ~3) + 4 * R[m.start() + 4])
     names = archive(R)
+    cn = []
+    for base in CHIPNAMES[R[0xAC:0xB0]]:
+        for k in range(struct.unpack_from('<H', R, base)[0] // 2):
+            o = struct.unpack_from('<H', R, base + 2 * k)[0]; t = ''
+            for ch in R[base + o:base + o + 20]:
+                if ch == 0xE6: break
+                t += CTEXT.get(ch, TEXT.get(ch, '?'))
+            cn.append(t)
+    g = re.search(rb'\x41\x78\x82\x78\x03\x78', R).start()  # the chip getter: ldrb r1,[r0,1]; ldrb r2,[r0,2]; ldrb r3,[r0,0]; ldr r0,=table
+    ctab = u32(R, ((0x8000000 + g + 6 + 4) & ~3) + 4 * R[g + 6])
+    def chips(ai, ver):
+        t = u32(R, u32(R, ctab) + 4 * ai) + 0x20 * ver
+        return [None if v == 0xFFFF else cn[v & 0x1FF] for v in struct.unpack_from('<16H', R, t - 0x8000000)]
     def name(i):
         o = struct.unpack_from('<H', R, names + 2 * i)[0]; s = ''
         for b in R[names + o:names + o + 24]:
@@ -50,7 +69,7 @@ def read(R):
             e = enemies - 0x8000000 + 3 * (first + ver)
             assert R[e] == ver and R[e + 1] == 0 and R[e + 2] == ai, (ai, ver)
             a, b, c = struct.unpack_from('<3H', R, p - 0x8000000 + 6 * ver)
-            vs.append({'name': name(first + ver), 'hp': a & 0xFFF, 'element': ELEMENTS[a >> 12], 'damage': c})
+            vs.append({'name': name(first + ver), 'hp': a & 0xFFF, 'element': ELEMENTS[a >> 12], 'damage': c, **({'chips': ch} if any(ch := chips(ai, ver)) else {})})
         fam = re.sub(r'\d.*$|EX$|SP$', '', vs[0]['name'])
         fams[fam] = {'ai': ai, 'enemy': first, 'shared': fam in SHARED, 'variants': vs}
     return fams, hex(table), hex(enemies), hex(0x8000000 + names)
