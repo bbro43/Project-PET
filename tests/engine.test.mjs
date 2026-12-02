@@ -114,13 +114,13 @@ test('custom gauge refills and L reopens custom with hand topped up', () => {
 test('survival: the game\'s encounters, a Navi boss after five waves, half HP back, tougher each round', () => {
   const clear = s => { if (s.phase === 'custom') confirmCustom(s); s.enemies.forEach(e => (e.hp = 0)); s.banner = null; step(s, {}); assert.equal(s.phase, 'wave'); run(s, {}, 90); };
   const t = start({ mode: 'survival', seed: 4 });
-  assert.ok(t.encounter, 'wave 1 is a ROM encounter'); assert.ok(t.enemies.every(e => e.variant === 0 && e.x >= 3));
+  assert.ok(t.encounter, 'wave 1 is a ROM encounter'); assert.ok(['Central Area', 'Robot Control Comp'].includes(t.area)); assert.ok(t.enemies.every(e => e.variant === 0 && e.x >= 3));
   for (let w = 1; w < 6; w++) clear(t);
   assert.equal(t.wave, 6); assert.equal(t.enemies.length, 1); assert.equal(t.enemies[0].kind, 'navi');
   t.player.hp = 100; const max = t.player.maxHp; clear(t);
   assert.equal(t.round, 1); assert.equal(t.player.hp, Math.min(max, 100 + Math.floor(max / 2)));
   assert.equal(t.hand.length + t.draw.length, t.folder.length, 'the whole folder is back after the boss');
-  assert.ok(t.enemies.some(e => e.variant === 1) && t.enemies.every(e => e.variant <= 1), 'round 2 draws version-2 encounters');
+  assert.ok(['Seaside Area', 'Aquarium Comp'].includes(t.area), 'round 2 draws the Seaside stage'); assert.ok(t.enemies.every(e => e.variant <= 1));
   assert.equal(t.phase, 'custom');
 });
 

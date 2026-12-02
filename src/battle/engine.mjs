@@ -38,34 +38,38 @@ function rng(state) {
 }
 
 // Survival (owner, 1 Dec 2026): five waves of the game's own random virus encounters (data/bn6-encounters.mjs, BN6's
-// formations and panels), then a Navi boss; after each boss MegaMan heals half his max HP and the next round is tougher.
-// Round r (bosses beaten) draws encounters whose strongest virus is version r (1, 2, 3, then SP / Rare), and the boss is
-// the r-th strongest version of a random Navi. Past the game's hardest round (r > 3) the app adds 10% HP a round
-// (app-made; the game has nothing tougher).
-export const SURVIVAL = { waves: 5, heal: 0.5, topRound: 3, hpStep: 0.1 };
-// The curve (owner, 2 Dec 2026: wave 2 was too hard): within a version tier each encounter is ranked by the average of its
-// place in the game (ROM order follows the areas) and its total virus HP; the five virus waves of a round take the five
-// fifths of that ranking in turn, easiest first, so every round starts gentle and ends on the tier's hardest (app-made).
-const ENC_TIER = [[], [], [], []];
-ENCOUNTERS.encounters.forEach((E, i) => { if (E.enemies.every(([f]) => PLAYABLE_FAMILIES.includes(f))) ENC_TIER[Math.min(3, Math.max(...E.enemies.map(e => e[1])))].push({ ...E, order: i, hp: E.enemies.reduce((a, [f, v]) => a + createVirus(f, v, 4, 1, 0).maxHp, 0) }); });
-for (const T of ENC_TIER) {
+// formations and panels), then a Navi boss; after each boss MegaMan heals half his max HP, the folder reloads and the next
+// round is tougher. Owner, 2 Dec 2026: the rounds follow the game's areas — round r draws the encounters of story stage r
+// (Central Area, Seaside, Green, Sky / ACDC, Undernet / Underground, Expo, Graveyard, then the post-game rare encounters);
+// within a round the five waves rise through that stage's encounters, ranked by the average of their place in the game
+// (area and map order) and their total virus HP, easiest fifth first (app-made). The boss is a random Navi whose version
+// rises with the rounds. Past the last stage the app adds 10% HP a round (app-made; the game has nothing tougher).
+export const SURVIVAL = { waves: 5, heal: 0.5, topRound: ENCOUNTERS.stages.length - 1, hpStep: 0.1 };
+export const SURVIVAL_STAGES = ENCOUNTERS.stages;
+const ENC_STAGE = ENCOUNTERS.stages.map(() => []);
+ENCOUNTERS.encounters.forEach((E, i) => { if (E.enemies.every(([f]) => PLAYABLE_FAMILIES.includes(f))) ENC_STAGE[E.stage].push({ ...E, order: i, hp: E.enemies.reduce((a, [f, v]) => a + createVirus(f, v, 4, 1, 0).maxHp, 0) }); });
+for (const T of ENC_STAGE) {
   const place = new Map(T.map((E, i) => [E, i])), byHp = T.slice().sort((a, b) => a.hp - b.hp || a.order - b.order), hpRank = new Map(byHp.map((E, i) => [E, i]));
   T.sort((a, b) => (place.get(a) + hpRank.get(a)) - (place.get(b) + hpRank.get(b)) || a.order - b.order);
 }
+// Past the last stage: the Graveyard and the post-game encounters together
+const ENC_LAST = [...ENC_STAGE.at(-2), ...ENC_STAGE.at(-1)].sort((a, b) => a.hp - b.hp || a.order - b.order);
 export const survivalBoss = wave => wave % (SURVIVAL.waves + 1) === 0;
+export const survivalStage = s => Math.min(SURVIVAL.topRound, s.round || 0);
 export function survivalWave(s) {
   const r = s.round || 0, bonus = 1 + SURVIVAL.hpStep * Math.max(0, r - SURVIVAL.topRound);
   if (survivalBoss(s.wave)) {
     const pool = PLAYABLE_NAVIS.filter(n => n !== s.lastBoss); const name = pool[Math.floor(rng(s) * pool.length)]; s.lastBoss = name;
-    const vs = naviVariants(name).slice().sort((a, b) => a.hp - b.hp); // the game's versions, weakest first
-    return { list: [['navi:' + name, vs[Math.min(r, vs.length - 1)].index]], bonus };
+    const vs = naviVariants(name).slice().sort((a, b) => a.hp - b.hp); // the game's versions, weakest first, spread over the stages
+    return { list: [['navi:' + name, vs[Math.min(vs.length - 1, Math.floor(Math.min(r, SURVIVAL.topRound) * vs.length / (SURVIVAL.topRound + 1)))].index]], bonus };
   }
-  const all = ENC_TIER[Math.min(SURVIVAL.topRound, s.navi?.sneakRun ? Math.max(1, r) : r)], k = (s.wave - 1) % (SURVIVAL.waves + 1); // SneakRun: no base-version rounds
-  const tier = all.slice(Math.floor(k * all.length / SURVIVAL.waves), Math.max(Math.floor(k * all.length / SURVIVAL.waves) + 1, Math.floor((k + 1) * all.length / SURVIVAL.waves))); // this wave's fifth
+  const all = r > SURVIVAL.topRound ? ENC_LAST : ENC_STAGE[r], k = (s.wave - 1) % (SURVIVAL.waves + 1);
+  let tier = all.slice(Math.floor(k * all.length / SURVIVAL.waves), Math.max(Math.floor(k * all.length / SURVIVAL.waves) + 1, Math.floor((k + 1) * all.length / SURVIVAL.waves))); // this wave's fifth
+  if (s.navi?.sneakRun) { const strong = tier.filter(E => E.enemies.some(e => e[1] > 0)); if (strong.length) tier = strong; } // SneakRun: no base-version-only encounters
   const want = BODY_ELEMENT[s.navi?.body];
   const elem = want && rng(s) < 0.5 ? tier.filter(E => E.enemies.some(([f]) => FAMILY_ELEMENT[f] === want)) : [];
   const from = elem.length ? elem : tier, E = from[Math.floor(rng(s) * from.length)];
-  return { list: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), bonus, at: E.at };
+  return { list: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), bonus, at: E.at, area: E.area };
 }
 function spawnSurvival(s) {
   // Each game encounter is a new battle, so the area starts as the game's (MegaMan columns 0–2, enemies 3–5): stolen panels go
@@ -74,7 +78,7 @@ function spawnSurvival(s) {
     for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { const c = s.panels[y][x]; c.side = x < 3 ? 'p' : 'e'; c.stolenT = 0; }
     const p = s.player; if (p && p.x > 2) { p.x = 2; if (p.drawX !== undefined) p.drawX = p.x; }
   }
-  const W = survivalWave(s); s.encounter = W.at ?? null; spawn(s, W.list);
+  const W = survivalWave(s); s.encounter = W.at ?? null; s.area = W.area ?? null; spawn(s, W.list);
   if (W.bonus > 1) for (const e of s.enemies) { e.maxHp = Math.round(e.maxHp * W.bonus); e.hp = e.maxHp; }
 }
 

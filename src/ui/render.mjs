@@ -1013,6 +1013,7 @@ export function render(g, s, bank) {
   }
   if (s.mode === 'survival' && !romText(g, bank, `WAVE ${s.wave}`, 240, 0, 'right')) text(g, `WAVE ${s.wave}`, 237, 12, '#ffe070', 'right');
   if (s.mode === 'survival' && s.best && !romText(g, bank, `BEST ${s.best}`, 240, 14, 'right')) text(g, `BEST ${s.best}`, 237, 21, '#9cf', 'right');
+  if (s.mode === 'survival' && s.area && !romText(g, bank, s.area, 240, 28, 'right')) text(g, s.area, 237, 30, '#fff', 'right'); // the encounter's area
   // Enemy names, top right, in the game's battle text font
   if (s.mode !== 'survival') s.enemies.filter(e => e.hp > 0 && e.kind !== 'coil').forEach((e, i) => { if (!romText(g, bank, e.name, 240, i * 14, 'right')) text(g, e.name, 237, 12 + i * 9, '#fff', 'right'); });
   { const f = s.efreeze, k = f?.name ? f.t - (f.nameAt || 0) : -1; // an enemy's named time stop: BN4 window 0x2037CE0 (0x8014934): zooms in 9, holds 30, zooms out 9; OAM y 0x20, x centred (0x801650C / 0x80151FC)
