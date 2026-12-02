@@ -1,6 +1,6 @@
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
-import { createWorld, stepWorld, drawWorld } from './cyberworld.mjs';
+import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -245,7 +245,7 @@ const navi = loadNaviCust();
 let folderOpen = false, screenUI = null;
 // The Regular only counts if it still fits the Regular memory (RegUP parts can be removed).
 const regularThatFits = f => { const i = equippedRegular(f), c = equippedFolder(f)[i]; return i != null && c && (CHIP_DATA[c[0]]?.mb ?? 99) <= naviStats(navi).reg ? i : null; };
-const folderUI = createFolderUI({ getBank: () => bank, folders, onExit: () => quit(), limits: () => naviStats(navi), rename: askName });
+const folderUI = createFolderUI({ getBank: () => bank, folders, onExit: () => leaveScreen(), limits: () => naviStats(navi), rename: askName });
 // Renaming a folder (app addition): up to 8 letters, digits, spaces, dots and dashes — the battle text font has these.
 let renameDone = null;
 function askName(current, done) {
@@ -260,9 +260,9 @@ $('#rename form').addEventListener('submit', e => {
   closeRename();
 });
 $('#rename-cancel').addEventListener('click', closeRename);
-const naviUI = createNaviCustUI({ getBank: () => bank, navi, onExit: () => quit() });
-const libraryUI = createLibraryUI({ getBank: () => bank, onExit: () => quit() });
-const statusUI = createStatusUI({ getBank: () => bank, navi, stats: () => naviStats(navi), onExit: () => quit() });
+const naviUI = createNaviCustUI({ getBank: () => bank, navi, onExit: () => leaveScreen() });
+const libraryUI = createLibraryUI({ getBank: () => bank, onExit: () => leaveScreen() });
+const statusUI = createStatusUI({ getBank: () => bank, navi, stats: () => naviStats(navi), onExit: () => leaveScreen() });
 const menuButtons = on => document.querySelectorAll('.menu-only').forEach(b => { b.hidden = !on; });
 function openScreen(ui) {
   folderOpen = true; screenUI = ui; state = null; menuButtons(true);
@@ -282,6 +282,7 @@ function folderFrame() {
   }
   for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'l', 'r', 'select', 'start']) if (pressed.has(k)) { screenUI.input(k, held); audio.play(['up', 'down', 'left', 'right'].includes(k) ? UI_SOUND.menuCursor : k === 'a' ? UI_SOUND.menuSelect : k === 'b' ? UI_SOUND.menuBack : null); }
   pressed.clear();
+  if (!folderOpen) return; // the screen was left (back to the cyberworld)
   screenUI.draw(screen);
   raf = requestAnimationFrame(folderFrame);
 }
@@ -290,10 +291,18 @@ $('#navicust-btn').addEventListener('click', () => openScreen(naviUI));
 $('#library-btn').addEventListener('click', () => { libraryUI.open?.(); openScreen(libraryUI); });
 $('#status-btn').addEventListener('click', () => openScreen(statusUI));
 $('#screen').addEventListener('click', ev => {
+  if (world?.pet && !folderOpen) { const r = $('#screen').getBoundingClientRect(); if (petTap(world.pet, (ev.clientX - r.left) * 240 / r.width, (ev.clientY - r.top) * 160 / r.height) === 'a') pressed.add('a'); return; }
   if (!folderOpen) return;
   const r = $('#screen').getBoundingClientRect();
   screenUI.tap((ev.clientX - r.left) * 240 / r.width, (ev.clientY - r.top) * 160 / r.height);
 });
+// A screen opened from the cyberworld's PET menu goes back to the PET menu; from the home menu, back home.
+function leaveScreen() {
+  if (!world) return quit();
+  folderOpen = false; menuButtons(false); $('[data-k="start"]').hidden = false;
+  showForm(); world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(world.hp ?? world.maxHp, world.maxHp); // the Navi Customizer may change max HP
+  held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
+}
 function quit() {
   folderOpen = false; menuButtons(false); world = null;
   cancelAnimationFrame(raf); state = null; audio.stopMusic();
@@ -305,7 +314,11 @@ $('#start').addEventListener('click', start);
 let world = null;
 function jackIn() {
   if (!bank?.overworld) { alert('Import a BN6 ROM (Gregar or Falzar) to jack in to the cyberworld.'); return; }
-  world = createWorld(bank.overworld); world.enc = bank.overworld.encounters; world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = world.maxHp; // HP carries between battles (owner)
+  const saved = loadWorld(); // progress saved on the phone (PET menu → Save)
+  world = createWorld(bank.overworld, saved ? { ...saved, map: saved.map } : undefined); world.enc = bank.overworld.encounters;
+  world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(saved?.hp ?? world.maxHp, world.maxHp); // HP carries between battles (owner)
+  if (!world.map.walkable(world.x, world.y)) Object.assign(world, { x: 0, y: 0 });
+  $('[data-k="start"]').hidden = !bank.overworld.pet;
   $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
   audio.unlock(); held.clear(); pressed.clear();
   last = performance.now(); acc = 0;
@@ -329,11 +342,31 @@ function backToWorld(won) {
 function worldFrame(now) {
   if (!world) return;
   acc = Math.min(acc + now - last, 250); last = now;
-  while (acc >= FRAME_MS) { acc -= FRAME_MS; stepWorld(world, held); pressed.clear(); if (world.battle) return worldBattle(); }
-  drawWorld(screen, world, bank.overworld, bank, world.maxHp);
+  while (acc >= FRAME_MS) {
+    acc -= FRAME_MS;
+    if (world.pet) { // the START PET menu: the world waits
+      for (const k of ['up', 'down', 'a', 'b', 'start']) if (pressed.has(k)) {
+        audio.play(k === 'a' ? UI_SOUND.menuSelect : k === 'b' || k === 'start' ? UI_SOUND.menuBack : UI_SOUND.menuCursor);
+        const act = petInput(world.pet, k);
+        if (act === 'close') { world.pet = null; held.clear(); break; }
+        if (act === 'save') { saveWorld(world); world.pet.msg = 'Saved to this phone.'; }
+        else if (act) { pressed.clear(); return petOpen(act); }
+      }
+      pressed.clear(); continue;
+    }
+    if (pressed.has('start') && bank.overworld.pet) { pressed.clear(); world.pet = createPetMenu(world.petCursor); audio.play(UI_SOUND.menuSelect); continue; }
+    stepWorld(world, held); pressed.clear(); if (world.battle) return worldBattle();
+  }
+  if (world.pet) { world.petCursor = world.pet.cursor; drawPetMenu(screen, world.pet, bank.overworld, world, world.maxHp); }
+  else drawWorld(screen, world, bank.overworld, bank, world.maxHp);
   raf = requestAnimationFrame(worldFrame);
 }
 $('#jackin').addEventListener('click', jackIn);
+function petOpen(act) {
+  const ui = { folder: folderUI, library: libraryUI, status: statusUI, navicust: naviUI }[act];
+  if (act === 'library') libraryUI.open?.();
+  openScreen(ui);
+}
 // In the cyberworld the D-pad reads 8 ways (the game walks diagonally): the touch point's angle from the pad's centre
 // picks up / down / left / right or two of them (app choice for a touch screen).
 {

@@ -23,3 +23,21 @@ test('cyberworld: Central Area 1 has its own random encounters from the game', a
   assert.ok(L.length > 20);
   assert.ok(L.every(E => E.area === 'Central Area' && E.enemies.every(e => e[2] >= 4)));
 });
+
+import { createPetMenu, petInput, saveWorld, loadWorld, PET_ACTIONS } from '../src/ui/cyberworld.mjs';
+test('PET menu: cursor wraps, disabled entries pick nothing, MegaMan opens Status / NaviCust', () => {
+  const m = createPetMenu();
+  assert.equal(petInput(m, 'a'), 'folder');
+  petInput(m, 'up'); assert.equal(m.cursor, 7); assert.equal(petInput(m, 'a'), 'save');
+  m.cursor = 1; assert.equal(petInput(m, 'a'), null);
+  m.cursor = 3; assert.equal(petInput(m, 'a'), null); assert.equal(m.sub, 0);
+  petInput(m, 'down'); assert.equal(petInput(m, 'a'), 'navicust');
+  assert.equal(petInput(m, 'b'), 'close');
+  assert.deepEqual(PET_ACTIONS.filter(Boolean), ['folder', 'library', 'megaman', 'save']);
+});
+test('cyberworld save round-trips through storage', () => {
+  const mem = new Map(), store = { setItem: (k, v) => mem.set(k, v), getItem: k => mem.get(k) ?? null };
+  assert.equal(loadWorld(store), null);
+  saveWorld({ group: 0x90, mapNo: 0, x: 12, y: -40, dir: 3, hp: 77 }, store);
+  const s = loadWorld(store); assert.equal(s.x, 12); assert.equal(s.y, -40); assert.equal(s.hp, 77); assert.equal(s.map, 0);
+});

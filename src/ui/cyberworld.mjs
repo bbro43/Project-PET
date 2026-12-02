@@ -69,3 +69,58 @@ export function mapEncounters(group, map) {
   if (!byMap.has(k)) byMap.set(k, (ENC.maps[k] || []).map(i => ENC.encounters[i]).filter(E => E.stage !== 7 && E.enemies.every(([f]) => PLAYABLE_FAMILIES.includes(f))));
   return byMap.get(k);
 }
+
+// ---------- the START PET menu (BN6's own frame and buttons, src/rom/petmenu.mjs) ----------
+// The app wires ChipFolder, Library, MegaMan (Status / NaviCust) and Save. SubChip, E-Mail, KeyItem and Comm have nothing
+// behind them in the app yet, so they show in the game's disabled colour and can't be picked (app choice).
+export const PET_ACTIONS = ['folder', null, 'library', 'megaman', null, null, null, 'save'];
+export const PET_SUB = ['Status', 'NaviCust'];
+export function createPetMenu(cursor = 0) { return { cursor, sub: null, msg: null, msgT: 0 }; }
+// Returns the action picked ('folder', 'library', 'status', 'navicust', 'save', 'close') or null.
+export function petInput(m, k) {
+  if (m.msg) { if (k === 'a' || k === 'b' || k === 'start') m.msg = null; return null; }
+  if (m.sub !== null) {
+    if (k === 'up' || k === 'down') m.sub = (m.sub + 1) % PET_SUB.length;
+    else if (k === 'b') m.sub = null;
+    else if (k === 'a') { const s = m.sub; m.sub = null; return s ? 'navicust' : 'status'; }
+    return null;
+  }
+  if (k === 'up') m.cursor = (m.cursor + 7) % 8;
+  else if (k === 'down') m.cursor = (m.cursor + 1) % 8;
+  else if (k === 'b' || k === 'start') return 'close';
+  else if (k === 'a') {
+    const act = PET_ACTIONS[m.cursor];
+    if (act === 'megaman') { m.sub = 0; return null; }
+    return act;
+  }
+  return null;
+}
+export function petTap(m, x, y) { // a tap on a button moves the cursor there; a second tap picks it
+  for (let k = 0; k < 8; k++) { const by = (3 + 2 * k) * 8; if (x >= 32 && x < 104 && y >= by && y < by + 16) { if (m.cursor === k) return 'a'; m.cursor = k; return null; } }
+  return null;
+}
+export function drawPetMenu(g, m, ow, w, maxHp) {
+  const pet = ow.pet;
+  g.fillStyle = '#10204a'; g.fillRect(0, 0, 240, 160); // the backdrop behind the frame (app colour)
+  g.drawImage(pet.frame, 0, 0);
+  for (let k = 0; k < 8; k++) g.drawImage(pet.button(k, k === m.cursor ? 'cursor' : PET_ACTIONS[k] ? 'normal' : 'disabled'), 32, (3 + 2 * k) * 8);
+  g.font = '8px monospace'; g.textBaseline = 'top';
+  const box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.85)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#f8d030'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
+  box(128, 32, 96, 28); g.fillStyle = '#fff'; // HP panel (app-drawn; the game's is a sprite with the map name)
+  g.fillText(`HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 134, 37);
+  g.fillText(`AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 134, 48);
+  if (m.sub !== null) {
+    box(108, 3 * 8 + 3 * 16, 64, 30);
+    PET_SUB.forEach((s, i) => { g.fillStyle = i === m.sub ? '#f8d030' : '#fff'; g.fillText((i === m.sub ? '▶' : ' ') + s, 112, 3 * 8 + 3 * 16 + 5 + 11 * i); });
+  }
+  if (m.msg) { box(40, 120, 160, 22); g.fillStyle = '#fff'; g.fillText(m.msg, 48, 127); }
+}
+
+// Saving to the phone (owner): where MegaMan stands and his HP.
+const SAVE_KEY = 'pet.cyberworld';
+export function saveWorld(w, store = globalThis.localStorage) {
+  store?.setItem(SAVE_KEY, JSON.stringify({ group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, at: Date.now() }));
+}
+export function loadWorld(store = globalThis.localStorage) {
+  try { const s = JSON.parse(store?.getItem(SAVE_KEY) || 'null'); return s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : null; } catch { return null; }
+}

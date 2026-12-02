@@ -26534,7 +26534,7 @@
  },
  "overworld": {
   "label": "BN6 cyberworld (src/rom/overworld.mjs)",
-  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite. Encounters (sub_80AA4C0): rates byte_8020C5C (17 rows × 8 classes, out of 32), each map's class byte_8020CE4[(group − 0x80) × 16 + map] (7 = none).",
+  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite. Encounters (sub_80AA4C0): rates byte_8020C5C (17 rows × 8 classes, out of 32), each map's class byte_8020CE4[(group − 0x80) × 16 + map] (7 = none). PET menu (sub_811EC68): tiles to VRAM 0x600D000/0x600D340, two palette rows (BG 14/15, each version its own), PET_Gfx_tileIds 744 entries (30×20 frame + 8 buttons of 9×2). Button colours (sub_811F11C literals): cursor, normal, disabled — Falzar 0x7BFE/0x537F/0x5A7A, Gregar 0x7BFE/0x4B8D/0x52AB.",
   "sources": {
    "bn6f": {
     "mapBG": "329C4",
@@ -26542,7 +26542,12 @@
     "megaman": "430534",
     "confidence": "rom-verified",
     "rates": "20C5C",
-    "rateClass": "20CE4"
+    "rateClass": "20CE4",
+    "petTiles": "6C9DCC",
+    "petTiles2": "6CA10C",
+    "petPal": "6C9D8C",
+    "petMap": "6CAC4C",
+    "petColors": "11F178"
    },
    "bn6g": {
     "mapBG": "329C4",
@@ -26550,7 +26555,12 @@
     "megaman": "42FD60",
     "confidence": "rom-verified",
     "rates": "20C5C",
-    "rateClass": "20CE4"
+    "rateClass": "20CE4",
+    "petTiles": "6C7D18",
+    "petTiles2": "6C8058",
+    "petPal": "6C7CD8",
+    "petMap": "6C8B98",
+    "petColors": "120F54"
    }
   }
  }
