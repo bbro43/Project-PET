@@ -5,8 +5,11 @@
 // x_screen = x + y, y_screen = (y − x) / 2 − z, from the map's centre. Walls: decompressCoordEventData_8030aa4 →
 // pt_803354C[group][map] → LZ77 coordinate data, section 0: a count, then (cell key, shape offset) pairs; cell key =
 // (y >> 3 + 0x7F) × 0xFE + (x >> 3 + 0x7F) (sub_8030DA2), shapes 4 bytes (z, flags, height, wall type 1–0x10,
-// checkCollision_8030b6a; flags & 0x80: only until event flag 0x1640 + n, open here). The app blocks a wall cell whole and lets MegaMan walk the cells the map draws a floor on
-// (an approximation: the game tests each wall's exact line, sub_8031388 …).
+// checkCollision_8030b6a). Traced (sub_8030E14 and its kin: a line through (r2, r4)–(r3, r5) in the cell's 0–0x20 space,
+// sub_80310EC): types 1–4 are one-sided lines on a cell edge whose blocked side is the whole cell (MegaMan is pushed out),
+// so the cell is blocked; corners 5–8 are two-sided lines on two edges (only crossing them is stopped), so the cell itself is
+// walkable; 9–0x10 are thin walls, kept as blocked cells. A wall with flags & 0x80 stands only until event flag 0x1640 + n
+// (the story's gates) and is open here. MegaMan walks the cells the map draws a floor on.
 import { lz77 } from './lz77.mjs';
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
@@ -38,7 +41,7 @@ export function decodeMap(rom, src, group, map) {
   const n = u32(D, s0), wall = new Set();
   for (let i = 0; i < n; i++) { // a wall whose flags byte has 0x80 stands only until event flag 0x1640 + (flags & 0x7F) is set
     const key = u16(D, s0 + 4 + 4 * i), shape = s0 + 4 + u16(D, s0 + 4 + 4 * i + 2); // (the story's gates): the app opens them all
-    if (!(D[shape + 1] & 0x80)) wall.add(key);
+    if (!(D[shape + 1] & 0x80) && !(D[shape + 3] >= 5 && D[shape + 3] <= 8)) wall.add(key); // corners 5–8 only stop entering across their edges
   }
   const screen = (x, y, z = 0) => [x + y + W / 2, (y - x) / 2 - z + H / 2];
   const walk = new Uint8Array(0xFE * 0xFE);
