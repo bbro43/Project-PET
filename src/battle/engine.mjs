@@ -3,6 +3,7 @@
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
 import { CHIP_IMPACT, CHIP_IMPACT5, CHIP_SOUND5 } from '../../data/sounds.mjs';
 import ENCOUNTERS from '../../data/bn6-encounters.mjs';
+import BN54 from '../../data/bn5-bn4-encounters.mjs';
 import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
@@ -46,29 +47,57 @@ function rng(state) {
 // rises with the rounds. Past the last stage the app adds 10% HP a round (app-made; the game has nothing tougher).
 export const SURVIVAL = { waves: 5, heal: 0.5, topRound: ENCOUNTERS.stages.length - 1, hpStep: 0.1 };
 export const SURVIVAL_STAGES = ENCOUNTERS.stages;
+// Owner, 2 Dec 2026 (Survival follow-ups): BN5's and BN4's encounters (data/bn5-bn4-encounters.mjs) and BN6's small computers
+// and homepages join the stages. Their areas aren't named here, so each map goes to the story stage (1–7) whose BN6
+// encounters' median total HP is closest to its own (app-made placement); a wave picks one of the games that has
+// encounters in its fifth, at even odds, then an encounter of it.
+const encHp = E => E.enemies.reduce((a, [f, v]) => a + createVirus(f, v, 4, 1, 0).maxHp, 0);
+const median = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; };
 const ENC_STAGE = ENCOUNTERS.stages.map(() => []);
-ENCOUNTERS.encounters.forEach((E, i) => { if (E.enemies.every(([f]) => PLAYABLE_FAMILIES.includes(f))) ENC_STAGE[E.stage].push({ ...E, order: i, hp: E.enemies.reduce((a, [f, v]) => a + createVirus(f, v, 4, 1, 0).maxHp, 0) }); });
-for (const T of ENC_STAGE) {
-  const place = new Map(T.map((E, i) => [E, i])), byHp = T.slice().sort((a, b) => a.hp - b.hp || a.order - b.order), hpRank = new Map(byHp.map((E, i) => [E, i]));
-  T.sort((a, b) => (place.get(a) + hpRank.get(a)) - (place.get(b) + hpRank.get(b)) || a.order - b.order);
+const ok = E => E.enemies.every(([f]) => PLAYABLE_FAMILIES.includes(f));
+ENCOUNTERS.encounters.forEach((E, i) => { if (ok(E) && E.stage != null) ENC_STAGE[E.stage].push({ ...E, game: 'bn6', order: i, hp: encHp(E) }); });
+{
+  const story = ENC_STAGE.slice(0, -1).map(T => median(T.map(E => E.hp))), byArea = new Map();
+  ENCOUNTERS.encounters.forEach((E, i) => { if (ok(E) && E.stage == null) (byArea.get(E.area) || byArea.set(E.area, []).get(E.area)).push({ ...E, game: 'bn6', order: i }); });
+  BN54.encounters.forEach((E, i) => { if (ok(E)) (byArea.get(E.area) || byArea.set(E.area, []).get(E.area)).push({ ...E, game: E.area.slice(0, 3).toLowerCase(), order: i }); });
+  for (const list of byArea.values()) {
+    for (const E of list) E.hp = encHp(E);
+    const m = median(list.map(E => E.hp)); let best = 0;
+    story.forEach((v, k) => { if (Math.abs(v - m) < Math.abs(story[best] - m)) best = k; });
+    for (const E of list) ENC_STAGE[best].push({ ...E, stage: best });
+  }
 }
-// Past the last stage: the Graveyard and the post-game encounters together
+for (const T of ENC_STAGE) { // rank: place in its own game (percentile) + total HP (percentile)
+  const n = T.length, per = {}; for (const E of T) (per[E.game] ||= []).push(E);
+  const place = new Map(); for (const L of Object.values(per)) L.sort((a, b) => a.order - b.order).forEach((E, i) => place.set(E, i / L.length));
+  const hp = new Map(T.slice().sort((a, b) => a.hp - b.hp || a.order - b.order).map((E, i) => [E, i / n]));
+  T.sort((a, b) => (place.get(a) + hp.get(a)) - (place.get(b) + hp.get(b)) || a.order - b.order);
+}
+// Past the last stage: the Graveyard stage and the post-game encounters together
+export const SURVIVAL_POOLS = ENC_STAGE; // for tests and the notes
 const ENC_LAST = [...ENC_STAGE.at(-2), ...ENC_STAGE.at(-1)].sort((a, b) => a.hp - b.hp || a.order - b.order);
+// Bosses by stage (owner, 2 Dec 2026): every Navi version the app has, weakest first by HP, split into as many bands as
+// stages; stage r's boss is a random one of band r (app-made).
+const BOSS_BANDS = (() => {
+  const all = PLAYABLE_NAVIS.flatMap(n => naviVariants(n).map(v => ({ name: n, index: v.index, hp: v.hp }))).sort((a, b) => a.hp - b.hp);
+  const k = ENCOUNTERS.stages.length; return Array.from({ length: k }, (_, b) => all.slice(Math.floor(b * all.length / k), Math.floor((b + 1) * all.length / k)));
+})();
 export const survivalBoss = wave => wave % (SURVIVAL.waves + 1) === 0;
 export const survivalStage = s => Math.min(SURVIVAL.topRound, s.round || 0);
 export function survivalWave(s) {
   const r = s.round || 0, bonus = 1 + SURVIVAL.hpStep * Math.max(0, r - SURVIVAL.topRound);
   if (survivalBoss(s.wave)) {
-    const pool = PLAYABLE_NAVIS.filter(n => n !== s.lastBoss); const name = pool[Math.floor(rng(s) * pool.length)]; s.lastBoss = name;
-    const vs = naviVariants(name).slice().sort((a, b) => a.hp - b.hp); // the game's versions, weakest first, spread over the stages
-    return { list: [['navi:' + name, vs[Math.min(vs.length - 1, Math.floor(Math.min(r, SURVIVAL.topRound) * vs.length / (SURVIVAL.topRound + 1)))].index]], bonus };
+    const band = BOSS_BANDS[Math.min(r, SURVIVAL.topRound)], pool = band.filter(b => b.name !== s.lastBoss), B = (pool.length ? pool : band)[Math.floor(rng(s) * (pool.length || band.length))];
+    s.lastBoss = B.name; return { list: [['navi:' + B.name, B.index]], bonus };
   }
   const all = r > SURVIVAL.topRound ? ENC_LAST : ENC_STAGE[r], k = (s.wave - 1) % (SURVIVAL.waves + 1);
   let tier = all.slice(Math.floor(k * all.length / SURVIVAL.waves), Math.max(Math.floor(k * all.length / SURVIVAL.waves) + 1, Math.floor((k + 1) * all.length / SURVIVAL.waves))); // this wave's fifth
   if (s.navi?.sneakRun) { const strong = tier.filter(E => E.enemies.some(e => e[1] > 0)); if (strong.length) tier = strong; } // SneakRun: no base-version-only encounters
   const want = BODY_ELEMENT[s.navi?.body];
   const elem = want && rng(s) < 0.5 ? tier.filter(E => E.enemies.some(([f]) => FAMILY_ELEMENT[f] === want)) : [];
-  const from = elem.length ? elem : tier, E = from[Math.floor(rng(s) * from.length)];
+  let from = elem.length ? elem : tier;
+  const games = [...new Set(from.map(E => E.game))], g = games[Math.floor(rng(s) * games.length)]; from = from.filter(E => E.game === g); // even odds per game
+  const E = from[Math.floor(rng(s) * from.length)];
   return { list: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), bonus, at: E.at, area: E.area };
 }
 function spawnSurvival(s) {
