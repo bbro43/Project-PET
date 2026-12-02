@@ -41,3 +41,12 @@ test('cyberworld save round-trips through storage', () => {
   saveWorld({ group: 0x90, mapNo: 0, x: 12, y: -40, dir: 3, hp: 77 }, store);
   const s = loadWorld(store); assert.equal(s.x, 12); assert.equal(s.y, -40); assert.equal(s.hp, 77); assert.equal(s.map, 0);
 });
+
+import { petFade, PET_DIM } from '../src/ui/cyberworld.mjs';
+test('PET menu dims the world 2 a frame up to 16, and back on close', () => {
+  const m = createPetMenu(); const seen = [];
+  for (let i = 0; i < 10; i++) { petFade(m); seen.push(m.dim); }
+  assert.deepEqual(seen, [2, 4, 6, 8, 10, 12, 14, 16, 16, 16]);
+  m.closing = true; let n = 0; while (!petFade(m)) n++;
+  assert.equal(n, PET_DIM.max / PET_DIM.step - 1); assert.equal(m.dim, 0);
+});

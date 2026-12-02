@@ -99,9 +99,25 @@ export function petTap(m, x, y) { // a tap on a button moves the cursor there; a
   for (let k = 0; k < 8; k++) { const by = (3 + 2 * k) * 8; if (x >= 32 && x < 104 && y >= by && y < by + 16) { if (m.cursor === k) return 'a'; m.cursor = k; return null; } }
   return null;
 }
+// Opening the menu dims the cyberworld behind it the way the game does (LoadGFXAnim byte_811EA68 / byte_811EAB8, palette
+// transform 4 = sub_3005F56): every colour channel of the overworld's palettes minus 2, 4, … 16 (of 31), one step a
+// frame; closing runs it back (byte_811EB04). The PET frame and buttons are not dimmed.
+export const PET_DIM = { max: 16, step: 2 };
+export function petDim(g, sub) {
+  if (sub <= 0) return;
+  const img = g.getImageData(0, 0, 240, 160), d = img.data;
+  for (let i = 0; i < d.length; i += 4) for (let c = 0; c < 3; c++) d[i + c] = Math.max(0, Math.round(d[i + c] * 31 / 255) - sub) * 255 / 31;
+  g.putImageData(img, 0, 0);
+}
+// One frame of the open / close fade; returns true once a closing menu has faded out.
+export function petFade(m) {
+  if (m.closing) { m.dim = Math.max(0, (m.dim ?? PET_DIM.max) - PET_DIM.step); return m.dim === 0; }
+  m.dim = Math.min(PET_DIM.max, (m.dim ?? 0) + PET_DIM.step); return false;
+}
 export function drawPetMenu(g, m, ow, w, maxHp) {
   const pet = ow.pet;
-  g.fillStyle = '#10204a'; g.fillRect(0, 0, 240, 160); // the backdrop behind the frame (app colour)
+  drawWorld(g, w, ow, null, null); petDim(g, m.dim ?? 0); // the cyberworld shows through, dimmed
+  if (m.closing) return;
   g.drawImage(pet.frame, 0, 0);
   for (let k = 0; k < 8; k++) g.drawImage(pet.button(k, k === m.cursor ? 'cursor' : PET_ACTIONS[k] ? 'normal' : 'disabled'), 32, (3 + 2 * k) * 8);
   g.font = '8px monospace'; g.textBaseline = 'top';

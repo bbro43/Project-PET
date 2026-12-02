@@ -1,6 +1,6 @@
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
-import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
+import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -345,10 +345,12 @@ function worldFrame(now) {
   while (acc >= FRAME_MS) {
     acc -= FRAME_MS;
     if (world.pet) { // the START PET menu: the world waits
+      if (petFade(world.pet)) { world.pet = null; held.clear(); pressed.clear(); continue; }
+      if (world.pet.closing) { pressed.clear(); continue; }
       for (const k of ['up', 'down', 'a', 'b', 'start']) if (pressed.has(k)) {
         audio.play(k === 'a' ? UI_SOUND.menuSelect : k === 'b' || k === 'start' ? UI_SOUND.menuBack : UI_SOUND.menuCursor);
         const act = petInput(world.pet, k);
-        if (act === 'close') { world.pet = null; held.clear(); break; }
+        if (act === 'close') { world.pet.closing = true; held.clear(); break; }
         if (act === 'save') { saveWorld(world); world.pet.msg = 'Saved to this phone.'; }
         else if (act) { pressed.clear(); return petOpen(act); }
       }
