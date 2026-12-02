@@ -768,14 +768,10 @@ function useChip(s, chip) {
 // A BN4 virus's trap (src/battle/viruschips4.mjs, t4 0x2A). An element trap is a catcher on every panel (t3 0x4D); the first
 // attack of his with its element that touches a panel springs t4 0x2B on the panels holding him (his chip still goes): taken
 // here as the moment he uses a chip (charge shots included) of that element, or any hit of that element on an enemy.
-// AntiNavi stops his Navi chip (BN6 ids 0xDD–0x118, BN5 family 0x41). True = chip stopped.
+// (AntiNavi is left out, owner 1 Dec 2026.) Never stops the chip.
 function virusTrapSprings(s, chip) {
   const tr = s.virusTrap, d = (chip.name && CHIP_DATA[chip.name]) || {}, p = s.player;
   if (!s.enemies.some(e => e.id === tr.owner && e.hp > 0)) { s.virusTrap = null; return false; }
-  if (tr.kind === 'navi' && ((d.game !== 'bn5' && d.id >= 0xDD && d.id <= 0x118) || (d.game === 'bn5' && d.family === 0x41))) {
-    s.virusTrap = null; s.events.push({ type: 'trap', chip: tr.name, enemy: true }); s.enemyName = { name: tr.name, at: s.tick };
-    s.effects.push({ kind: 'note', x: p.x, y: p.y, t: 0 }); return true;
-  }
   if (tr.kind === 'element' && (chip.element ?? d.element) === tr.element) {
     s.virusTrap = null; s.events.push({ type: 'trap', chip: tr.name, enemy: true }); s.enemyName = { name: tr.name, at: s.tick };
     s.effects.push({ kind: 'blast', x: p.x, y: p.y, t: 0 }); hitPlayer(s, tr.damage, { element: tr.element });

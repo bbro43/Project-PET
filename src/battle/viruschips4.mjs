@@ -20,7 +20,7 @@ export function assignVirusChips(s, api) {
     const fam = e.game === 'bn4' || e.family === 'Billy' ? FAMILY[e.family] : null, table = fam?.variants[e.variant]?.chips;
     if (!table || !C().families[e.family]) continue;
     const c = table[Math.floor(api.rng() * 16)];
-    if (c) keep = [e, c];
+    if (c && c !== 'AntiNavi') keep = [e, c]; // owner, 1 Dec 2026: AntiNavi left out — its roll counts as none
   }
   for (const e of list) e.chip4 = null;
   if (keep) keep[0].chip4 = keep[1];
@@ -77,8 +77,7 @@ function run(e, api, name) {
       case 'Mine': mine(e, api, D); break;
       case 'TimeBomb': timeBomb(e, api, D); break;
       case 'PanlGrab': case 'AreaGrab': grab(e, api, D, name === 'AreaGrab'); break;
-      case 'AntiFire': case 'AntiWatr': case 'AntiElec': case 'AntiWood': s.virusTrap = { kind: 'element', element: D.element, damage: D.damage, name, owner: e.id }; break;
-      case 'AntiNavi': s.virusTrap = { kind: 'navi', damage: D.damage, name, owner: e.id }; break; // t4 0x2A: one trap a side
+      case 'AntiFire': case 'AntiWatr': case 'AntiElec': case 'AntiWood': s.virusTrap = { kind: 'element', element: D.element, damage: D.damage, name, owner: e.id }; break; // t4 0x2A: one trap a side
     }
   } };
 }
