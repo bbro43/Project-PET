@@ -26420,5 +26420,31 @@
     "confidence": "rom-verified"
    }
   }
+ },
+ "audio5": {
+  "label": "BN5 m4a song table (sound_MusicTable; found from m4a_SongNumStart 0x814D634 TP / 0x814D71C TC), 8 bytes a song",
+  "sources": {
+   "bn5tc": {
+    "table": "8155BF4",
+    "confidence": "rom-verified"
+   },
+   "bn5tp": {
+    "table": "8155B0C",
+    "confidence": "rom-verified"
+   }
+  }
+ },
+ "audio4": {
+  "label": "BN4 m4a song table (sound_MusicTable; found from m4a_SongNumStart 0x8112848 RS / 0x811285C BM; PlaySoundEffect 0x8000560), 8 bytes a song",
+  "sources": {
+   "bn4rs": {
+    "table": "8155FF8",
+    "confidence": "rom-verified"
+   },
+   "bn4bm": {
+    "table": "815600C",
+    "confidence": "rom-verified"
+   }
+  }
  }
 }

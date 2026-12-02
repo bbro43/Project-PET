@@ -36,7 +36,7 @@ export const SOURCE_ORDER = ['bn6g', 'bn6f', 'bn5tc', 'bn5tp', 'bn4rs', 'bn4bm']
 export function pickSources(registry, imported, order = SOURCE_ORDER) {
   const ids = [...order.filter(id => imported.includes(id)), ...imported.filter(id => !order.includes(id))];
   const pick = {};
-  for (const part of ['field', 'field5', 'field4', 'chipart', 'chipart5', 'chipdesc5', 'customscreen', 'menus', 'navicust', 'audio', 'battlebg', 'battlebg5', 'battlebg4']) { // battle field panels, chip icons and pictures
+  for (const part of ['field', 'field5', 'field4', 'chipart', 'chipart5', 'chipdesc5', 'customscreen', 'menus', 'navicust', 'audio', 'audio5', 'audio4', 'battlebg', 'battlebg5', 'battlebg4']) { // battle field panels, chip icons and pictures
     const id = ids.find(id => registry[part]?.sources[id]);
     if (id) Object.defineProperty(pick, '$' + part, { value: id, enumerable: false });
   }
@@ -75,6 +75,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     })(),
     navicust: from.$navicust ? buildNaviCust(decodeNaviCust(roms[from.$navicust], registry.navicust.sources[from.$navicust])) : null,
     audio: from.$audio ? { rom: roms[from.$audio], table: parseInt(registry.audio.sources[from.$audio].table, 16), source: from.$audio } : null, // m4a music / sound effects (src/ui/audio.mjs)
+    audioBy: Object.fromEntries([['bn6', 'audio'], ['bn5', 'audio5'], ['bn4', 'audio4']].filter(([, k]) => from['$' + k]).map(([g, k]) => [g, { rom: roms[from['$' + k]], table: parseInt(registry[k].sources[from['$' + k]].table, 16), source: from['$' + k] }])), // each game's own sound effects
     battleBg: (() => { // battle backgrounds by key 'bn6:7', 'bn5:3', 'bn4:12' (a bare number is BN6)
       const g = {};
       for (const [game, part] of [['bn6', 'battlebg'], ['bn5', 'battlebg5'], ['bn4', 'battlebg4']]) {

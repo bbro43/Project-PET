@@ -3308,6 +3308,7 @@ function virusApi(s) {
     hitPlayerAt(x, y, damage, opts) { elemTrapSees(s, opts); guardianHitAt(s, [[x, y]]); objectsHitAt(s, [[x, y]], damage); if (p.x === x && p.y === y && p.state !== 'vanish') hitPlayer(s, damage, opts); },
     hitPlayerCells(cells, damage, opts) { elemTrapSees(s, opts); guardianHitAt(s, cells); objectsHitAt(s, cells, damage); if (p.state !== 'vanish' && cells.some(([x, y]) => p.x === x && p.y === y)) hitPlayer(s, damage, opts); },
     rng: () => rng(s),
+    sound: (id, game = 'bn6') => { s.events.push({ type: 'sound', id, game }); }, // a sound effect by its number in that game's table
     coils: owner => s.enemies.filter(c => c.kind === 'coil' && c.owner === owner.id && c.hp > 0),
     addEnemy(o) { o.id = s.nextId++; s.enemies.push(o); return o; },
     removeEnemy(o, how) { if (o.hp <= 0) return; o.hp = 0; s.effects.push({ kind: how === 'explode' ? 'blast' : 'delete', x: o.x, y: o.y, t: 0 }); },

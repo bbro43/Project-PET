@@ -8,6 +8,7 @@ import { standable, setPanel, crackPanel } from './panels.mjs';
 
 export const BN5_VIRUS_FAMILIES = ['Powie', 'Bugtank', 'Handi', 'Dominerd', 'MetFire', 'Shakey', 'NinJoy', 'Lark', 'BomBoy', 'Zomon', 'CanGard', 'Drixol', 'Batty', 'Skarab', 'Draggin', 'Whirly', 'Marina', 'Flashy', 'Eleogre', 'Cactikil', 'WuNote', 'Appley', 'BigBrute', 'TinHawk', 'Bladia'];
 export const BN5_VIRUS_SPRITE = Object.fromEntries(Object.keys(BN5V.families).map(f => [f, 'bn5' + f.toLowerCase()]));
+const snd = (api, id) => api.sound(id, 'bn5'); // a BN5 sound effect at the frame its code plays it (src/ui/audio.mjs)
 const PAL_STEP = { Powie: 3, Bugtank: 1, Handi: 1, Dominerd: 1, MetFire: 2, Shakey: 3, NinJoy: 1, Lark: 1, BomBoy: 1, Zomon: 1, CanGard: 1, Drixol: 1, Batty: 1, Skarab: 1, Draggin: 3, Whirly: 1, Marina: 1, Flashy: 2, Eleogre: 1, Cactikil: 1, WuNote: 1, Appley: 1, BigBrute: 1, TinHawk: 1, Bladia: 1 }; // enemy_getStruct1 byte 2
 export const bn5Palette = (family, v) => v * (PAL_STEP[family] ?? 1);
 
@@ -55,11 +56,11 @@ export const BN5_VIRUS_BEHAVIOUR = {
       if (t === 0) setAnim(e, 'raise');
       if (t === R) e.tgt = [Math.max(0, Math.min(5, p.x)), p.y];
       if (t >= R && t < R + M) { const k = R + M - t;
-        if (k === 12) e.counterT = 20; if (k === 7) setAnim(e, 'slam'); // sound 0x10B
+        if (k === 12) e.counterT = 20; if (k === 7) { setAnim(e, 'slam'); snd(api, 0x10A); } // 0x810E810: sound 0x10A
         if (k & 4) (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = col(); return h.t < 1; } }); }
       if (t === R + M) { s.effects.push({ kind: 'shake', t: 0, life: 30 }); for (const [x, y] of col()) crackPanel(s, x, y); // sub_80C8A60 ×3
         const [tx, ty] = e.tgt; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn5bladiafx', seq: 'slam', x: tx, y: ty, z: 8 }; return h.t < 24; } }); // effect 0x60
-        api.hitPlayerCells(col(), pv(P.damage, v)); } // t3 0x3 record 0x4505FF04 (region 4), sound 0xE5
+        api.hitPlayerCells(col(), pv(P.damage, v)); snd(api, 0xE5); } // t3 0x3 record 0x4505FF04 (region 4), sound 0xE5 (0x810E884)
       if (t === R + M + 10) setAnim(e, 'idle');
       if (t >= R + M + pv(P.after, v)) { go(e, 'idle', null); e.think = 1; }
     }
@@ -89,7 +90,8 @@ export const BN5_VIRUS_BEHAVIOUR = {
     }
     function dive() { // attack 9 0x810DE86
       const t = e.stateT - 1, D = e.D;
-      if (t === 0) { const tx = Math.max(0, Math.min(5, p.x + 1)), dist = Math.max(0, e.x - tx); // the panel in front of MegaMan from its side
+      if (t === 0) { snd(api, 0x127); const tx = Math.max(0, Math.min(5, p.x + 1)), dist = Math.max(0, e.x - tx); // 0x810DFA4: sound 0x127
+ // the panel in front of MegaMan from its side
         const n = dist === 0 ? Math.ceil(40 / e.speed) : Math.ceil((dist * 40 + 4) / e.speed);
         e.D = { tx, dist, n, mark: pv(P.mark, v), from: e.x, k: 0, phase: 'mark', reach: dist < 2 ? 0 : dist < 4 ? 1 : 2 }; setAnim(e, 'fly'); return; }
       if (D.phase === 'mark') { D.k++; if (!(D.k & 4)) { const l = []; for (let i = 0, x = D.tx - 1; i < D.reach + 2; i++, x++) if (x >= 0 && x <= 5 && api.side(x, e.y) !== 'e') l.push([x, e.y]);
@@ -141,7 +143,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
       const t = e.stateT - 1, M = e.wait, life = pv(P.life, v);
       if (t < M) { if ((M - t) & 4) (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = cross(); return h.t < 1; } });
         if (t === M - 5) e.counterT = 20; return; }
-      if (t === M) { setAnim(e, 'blow'); const d = pv(P.damage, v); // t3 0x61 on each (0x80D2266, sprite 0x10/0x03), sound 0xF7
+      if (t === M) { setAnim(e, 'blow'); snd(api, 0xF7); const d = pv(P.damage, v); // t3 0x61 on each (0x80D2266, sprite 0x10/0x03), sound 0xF7
         for (const [x, y] of cross()) { let hit = false; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
           h.draw = { key: 'bn5brutefire', seq: h.t < 6 ? 'rise' : h.t < life - 3 ? 'burn' : 'fall', t: h.t < 6 ? h.t : h.t < life - 3 ? h.t - 6 : h.t - life + 3, x, y, z: 0 };
           if (!hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d); } return h.t < life; } }); } }
@@ -185,13 +187,14 @@ export const BN5_VIRUS_BEHAVIOUR = {
       if (t >= W + after + 12 + 9) { e.attacking = false; setAnim(e, 'idle'); go(e, 'idle', null); e.think = 1; }
     }
     function apple() { // t3 0xAC (0x80DBB64 → 0x80DBA0C, sprite 0x10/0x39): from 16 px ahead, 104 px in (count × 3) frames, region 1; sound 0x126
+      snd(api, 0x126);
       const n = pv(P.count, v) * 3, d = pv(P.damage, v), y = e.y; let fx0 = e.x - 0.4, k = 0;
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { k++; fx0 -= 2.6 / n; const x = Math.round(fx0);
         h.draw = { key: 'bn5apple', seq: 'roll', x: fx0, y, z: 0, flip: true };
         if (x >= 0 && x <= 5 && p.x === x && p.y === y && p.invuln <= 0) { api.hitPlayerCells([[x, y]], d, { element: 'wood' }); return false; }
         if (x >= 0 && x <= 5 && api.at(x, y) && api.at(x, y).kind === 'coil') return false;
         if (k < n) return x >= 0;
-        fx(api, e, 'boom', x, y); if (x >= 0 && x <= 5 && standable(s, x, y)) setPanel(s, x, y, 'grass'); // effect 0x14; standable → effect 6, panel type 6 (grass), sound 0x11B
+        fx(api, e, 'boom', x, y); if (x >= 0 && x <= 5 && standable(s, x, y)) { setPanel(s, x, y, 'grass'); snd(api, 0x11B); } // effect 0x14; standable → effect 6, panel type 6 (grass), sound 0x11B
         return false; } });
     }
   },
@@ -240,7 +243,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
       const S = 23 + 1;
       if (t >= S && t < S + 40 && !((S + 40 - t) & 4)) (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = [[e.x - 1, e.y], [e.x - 2, e.y]].filter(([x]) => x >= 0); return h.t < 1; } }); // region 2 (0x8104A64)
       if (t === S + 35) e.counterT = 20;
-      if (t === S + 40) { setAnim(e, 'strike'); hit(e.x - 1, e.y, 40, d); } // sound 0x125
+      if (t === S + 40) { setAnim(e, 'strike'); hit(e.x - 1, e.y, 40, d); snd(api, 0x125); } // sound 0x125 (0x810CEFE)
       if (t === S + 48) hit(e.x - 2, e.y, 31, d);
       if (t === S + 80) setAnim(e, 'ready');
       if (t === S + 86) { setAnim(e, 'back'); [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; if (e.used && e.used.hp > 0) { e.used.hidden = false; e.used.airborne = false; } e.used = null; }
@@ -263,7 +266,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
       const t = e.stateT - 1, H = e.H;
       if (t === 0) { setAnim(e, 'crouch'); e.counterT = 20; const k = dazed(e) ? 2 : 1;
         e.H = { sp: pv(P.speed, v) / k, g: pv(P.gravity, v) / k, home: [e.x, e.y], phase: 'crouch', hit: new Set() }; return; }
-      if (H.phase === 'crouch') { if (t < 20) return; // 20 frames, then sound 0xF5, animation 2; a 6-frame lead-in a panel ahead
+      if (H.phase === 'crouch') { if (t < 20) return; snd(api, 0xF5); // 20 frames, then sound 0xF5, animation 2; a 6-frame lead-in a panel ahead
         setAnim(e, 'jump'); H.phase = 'lead'; H.k = 0; H.fx = e.x; H.per = Math.max(1, Math.floor(40 / H.sp) - 1);
         H.vz0 = -H.g * H.per / 2; return; } // math_getThrowSpeeds: up and down again in one panel's time
       if (H.phase === 'lead') { H.k++; if (H.k === 2) { setAnim(e, 'spin'); e.z = 12; } H.fx -= 1 / 6; e.drawX = H.fx;
@@ -274,7 +277,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
         if (H.k > 20) { e.z -= H.vz; H.vz += 0.28; if (e.z < 16) { e.z = 0; e.airborne = false; setAnim(e, 'idle'); H.phase = 'rest'; H.k = 0; } } return; } // 0x810C96A
       if (H.phase === 'rest') { if (++H.k >= 20) { e.H = null; go(e, 'idle', null); e.think = 1; } }
     }
-    function land() { const x = Math.round(e.H.fx); // 0x810C8E8: the panel standable and free of objects (0x10 / 0x3800000) → on; else home
+    function land() { snd(api, 0xF6); const x = Math.round(e.H.fx); // 0x810C8E8: the panel standable and free of objects (0x10 / 0x3800000) → on; else home
       if (x < 0 || x > 5 || !standable(s, x, e.y) || (api.at(x, e.y) && api.at(x, e.y) !== e)) { e.H.phase = 'home'; e.H.k = 0; return; }
       e.x = x; body(); }
     function body() { const x = Math.round(e.H.fx); if (p.x === x && p.y === e.y && (e.z || 0) < 24 && !e.H.hit.has(x)) { e.H.hit.add(x); api.hitPlayerAt(x, e.y, e.damage, { element: 'wood' }); } }
@@ -312,7 +315,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
       if (t < C) { if (!((C - t) & 4)) (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.lit = [[e.col, 0], [e.col, 1], [e.col, 2]]; return h.t < 1; } });
         if (t === C - 15) e.counterT = 20; return; }
       if (t === C) { const rows = [0, 2, 1]; // 0x810C2D2: rows 1, 3, 2 (every row is in the field)
-        setAnim(e, 'strike'); for (const y of rows) strike(e.col, y, y === 1 ? 'bolt2' : 'bolt'); } // sound 0xBA; t3 0x6F types 0 / 1, 100 frames
+        setAnim(e, 'strike'); snd(api, 0xBA); for (const y of rows) strike(e.col, y, y === 1 ? 'bolt2' : 'bolt'); } // sound 0xBA; t3 0x6F types 0 / 1, 100 frames
       if (t === C + 30 + 70) setAnim(e, 'idle');
       if (t >= C + 30 + 70 + 90) { e.attacking = false; go(e, 'idle', null); e.think = 1; }
     }
@@ -352,7 +355,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
       if (t === 3) { fx(api, e, 'boom', e.x, e.y); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; }
       if (t >= 6 && t < F.a && !((F.a - t) & 4)) lit(ring(PLUS)); // region 9, every other 4 frames (0x8104A64)
       if (t === F.a - 5) e.counterT = 20;
-      if (t === F.a) { setAnim(e, 'flash'); burst([[0, -1], [0, 1], [1, 0], [-1, 0]], A); } // region 10, sound 0xBA
+      if (t === F.a) { setAnim(e, 'flash'); snd(api, 0xBA); burst([[0, -1], [0, 1], [1, 0], [-1, 0]], A); } // region 10, sound 0xBA (0x810BF1A)
       if (t === F.b) setAnim(e, 'idle');
       if (B) { if (t > F.b && t < F.c && !((F.c - t) & 4)) lit(ring(X)); // region 11
         if (t === F.c) { setAnim(e, 'flash'); burst([[1, -1], [-1, 1], [1, 1], [-1, -1]], B); } // region 12
@@ -407,10 +410,10 @@ export const BN5_VIRUS_BEHAVIOUR = {
     }
     function mine() { // t3 0x8F (0x80D86BA → 0x80D8484, sprite 0x10/0x41, HP 1): 15 frames, then a panel a step (50 frames) diagonally, bouncing off rows 0 / 2
       const d = pv(P.damage, v), n = M.step, sx = e.x - 1; let vy = e.y === 2 ? -1 : e.y === 0 ? 1 : (api.rng() < 0.5 ? -1 : 1);
-      e.mines++;
+      e.mines++; snd(api, 0x123); // 0x80D8572
       const m = api.addEnemy({ kind: 'coil', family: 'MarinaMine', name: '', owner: e.id, sprite: 'bn5marinamine', anim: 'thrown', palette: 0, state: 'idle', stateT: 0, animT: 0, flip: true, z: 0,
         x: sx, y: e.y, drawX: sx, drawY: e.y, hp: 1, maxHp: 1, stepFn(c) {
-          const t = c.stateT; if (c.hp <= 0) { e.mines--; return false; } // shot: gone (sound 0x124)
+          const t = c.stateT; if (c.hp <= 0) { e.mines--; snd(api, 0x124); return false; } // shot: gone (sound 0x124)
           if (c.caught != null) { if (t - c.caught >= 20) { burst(c); e.mines--; c.hp = 0; return false; } return true; }
           if (t === 10) c.anim = 'drift';
           if (t < 15) return true;
@@ -420,7 +423,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
           if (k + 1 === Math.floor(n / 2)) [c.x, c.y] = c.to;
           if (k + 1 === n) { [c.x, c.y] = c.to; if (c.y !== 1) vy = -vy; } // off the top or bottom row it turns back
           if (!standable(s, c.x, c.y)) { e.mines--; return false; }
-          if (p.x === c.x && p.y === c.y && p.invuln <= 0) { api.hitPlayerCells([[c.x, c.y]], d, { element: 'aqua' }); c.caught = t; c.anim = 'caught'; c.animT = 0; } // sound 0x124, animation 1, 20 frames
+          if (p.x === c.x && p.y === c.y && p.invuln <= 0) { api.hitPlayerCells([[c.x, c.y]], d, { element: 'aqua' }); c.caught = t; c.anim = 'caught'; c.animT = 0; snd(api, 0x124); } // sound 0x124, animation 1, 20 frames
           void i; return true; } });
       void m;
     }
@@ -468,7 +471,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
           const opts = [0, 2].map(y => [c + 1, y]).filter(([x, y]) => x <= 5 && api.side(x, y) === 'e' && standable(s, x, y) && (!api.at(x, y) || api.at(x, y) === e) && !s.enemies.some(o => o !== e && o.family === 'Whirly' && o.tx === x && o.ty === y));
           W.start = pick(api, opts) || [e.x, e.y]; [e.tx, e.ty] = W.start; if (W.start[0] !== e.x || W.start[1] !== e.y) fx(api, e, 'warp', W.start[0], W.start[1]); }
         if (t === 20) { if (W.start[0] !== e.x || W.start[1] !== e.y) fx(api, e, 'boom', e.x, e.y);
-          [e.x, e.y] = W.start; e.drawX = e.x; e.drawY = e.y; e.sprite0 = e.sprite; e.sprite = 'bn5whirlpool'; setAnim(e, 'spin'); // sound 0xF4
+          [e.x, e.y] = W.start; e.drawX = e.x; e.drawY = e.y; e.sprite0 = e.sprite; e.sprite = 'bn5whirlpool'; setAnim(e, 'spin'); snd(api, 0xF4); // sound 0xF4
           W.phase = 'wait'; W.k = 10; W.d = 0; W.hit = new Set(); }
         return;
       }
@@ -525,7 +528,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
       const F = 20; // 20 frames, then 30 marking (MegaMan's panel too from 20 left; counter window 20 at 5 left)
       if (t >= F && t < F + 30) { if (!((F + 30 - t) & 4)) mark(e.side); if (F + 30 - t <= 20 && !((F + 30 - t) & 4)) mark(e.tgt); }
       if (t === F + 25) e.counterT = 20;
-      if (t === F + 30) { setAnim(e, 'breathe'); flame(e.side); } // sound 0xF7
+      if (t === F + 30) { setAnim(e, 'breathe'); flame(e.side); snd(api, 0xF7); } // sound 0xF7 (0x810ACFE)
       if (t > F + 30 && t < F + 40 && !((F + 40 - t) & 4)) mark(e.tgt);
       if (t === F + 40) flame(e.tgt);
       if (t >= F + 40 + 45) { setAnim(e, 'idle'); done(); }
@@ -557,7 +560,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
         if (t === 10) fx(api, e, 'warp', e.dest[0], e.dest[1]);
         if (t === 13) { fx(api, e, 'boom', e.x, e.y); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'rise'); }
         if (t === 26) { setAnim(e, 'idle'); go(e, 'idle', null); e.think = e.wait; } return; }
-      case 'throw': { const t = e.stateT - 1; // attack 10 0x810A13A: not while Blind / Confused; animation 3, counter window 20; 40 frames, the bone 8 in (sound 0xB7)
+      case 'throw': { const t = e.stateT - 1; if (t === 8) snd(api, 0xB7); // attack 10 0x810A13A: not while Blind / Confused; animation 3, counter window 20; 40 frames, the bone 8 in (sound 0xB7)
         if (t === 0) { if (dazed(e)) { go(e, 'idle', null); e.think = 1; return; } setAnim(e, 'throw'); e.counterT = 20; }
         if (t === 8) bone();
         if (t >= 40) { setAnim(e, 'idle'); go(e, 'idle', null); e.think = 1; } return; }
@@ -626,6 +629,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
       if (t >= 35 + 2 * (after >> 1)) { fly(); }
     }
     function wave() { // t3 0x6A (0x80D32D0, sprite 0x10/0x3A), sound 0xF2: along the row hitting its panel (region 1) with the status
+      snd(api, 0xF2);
       const d = pv(P.damage, v), y = e.y, st = e.status, sp = e.speed; let fx0 = e.x - 1, burst = -1, at = null;
       const hitOpts = st ? { status: st } : {};
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
@@ -637,7 +641,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
         if (h.t - burst < 8) return true;
         (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(g) { g.draw = { key: 'bn5battyburst', seq: 'burst', x: at[0], y: at[1], z: 8 }; return g.t < 34; } }); // effect 0x56
         const ring = []; for (const dx of [-1, 0, 1]) for (const dy of [-1, 0, 1]) if ((dx || dy) && at[0] + dx >= 0 && at[0] + dx <= 5 && at[1] + dy >= 0 && at[1] + dy <= 2) ring.push([at[0] + dx, at[1] + dy]);
-        api.hitPlayerCells(ring, d, hitOpts); return false; } }); // t3 0x3 record 0x0405FF10: region 0x10, the wave's status, sound 0xF3
+        api.hitPlayerCells(ring, d, hitOpts); snd(api, 0xF3); return false; } }); // t3 0x3 record 0x0405FF10: region 0x10, the wave's status, sound 0xF3
     }
   },
   // Drixol (AI 16, attack list 0x8109978): steps up and down its column. When MegaMan is in its row it revs up for 30 frames
@@ -663,7 +667,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
     function drill() { // attack 9 0x8109634
       const t = e.stateT - 1, sp = pv(P.drill, v) / 40;
       if (t === 0) { setAnim(e, 'ready'); e.hitCells = new Set(); e.phase = 'rev'; e.n = 0; }
-      if (e.phase === 'rev') { if (t === 20) e.counterT = 20; if (t === 30) { setAnim(e, 'drill'); e.phase = 'row'; e.fx = e.x; } return; } // sound 0xF0
+      if (e.phase === 'rev') { if (t === 20) e.counterT = 20; if (t === 30) { setAnim(e, 'drill'); e.phase = 'row'; e.fx = e.x; } if (t === 0) snd(api, 0xF0); return; } // sound 0xF0 (0x81096C4)
       if (e.phase === 'row') { // sub 4: along the row (body collision 0x39) until the panel is off the field
         e.fx -= sp; e.drawX = e.fx; const x = Math.round(e.fx); if (x >= 0 && x !== e.x && !api.at(x, e.y)) e.x = x;
         if (x >= 0 && api.at(x, e.y) && api.at(x, e.y) !== e) { e.phase = 'home'; e.n = 0; return; } // 0x8109716: something in its way
@@ -672,7 +676,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
       }
       if (e.phase === 'under') { e.n++; // sub 8: 45 frames; 5 in, it picks MegaMan's column (0x810980C) and comes down it
         if (e.n === 5) { e.cx = Math.max(0, Math.min(5, p.x)); e.drawX = e.cx; }
-        if (e.n === 45) { e.hidden = false; e.fy = -0.67; e.phase = 'col'; } return; } // 16 px into the field, sound 0xF1
+        if (e.n === 45) { e.hidden = false; e.fy = -0.67; e.phase = 'col'; snd(api, 0xF1); } return; } // 16 px into the field, sound 0xF1
       if (e.phase === 'col') { e.fy += sp * 40 / 24; e.drawY = e.fy; const y = Math.round(e.fy); body(e.cx, y);
         if (e.fy >= 3.5) { e.hidden = true; e.phase = 'home'; e.n = 0; } return; }
       if (e.phase === 'home') { e.n++; e.hidden = true; // sub 0x10: 30 frames, effect 0x15 at home at 3, then home and 30 more
@@ -713,7 +717,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
         t++; const x = Math.round(fx0);
         if (t < n) { h.draw = { key: 'bn5canshell', seq: 'fly', x: fx0, y, z: 0, flip: true }; return true; }
         h.draw = { key: 'bn5canshell', seq: 'land', x, y, z: 0, flip: true };
-        if (t === n + 1) sh.done = true; // reports to CanGard, sound 0xAE
+        if (t === n + 1) { sh.done = true; snd(api, 0xAE); } // reports to CanGard, sound 0xAE
         if (t === n + 11) { api.hitPlayerCells([[x, y]], d); fxAt('bn5fx1', 'boom', x, y, 18); return false; }
         return true; } });
       go(e, 'wait', null);
@@ -757,13 +761,14 @@ export const BN5_VIRUS_BEHAVIOUR = {
       }
       if (e.grabT <= 0 && [0, 1, 2, 3, 4, 5].filter(x => api.side(x, e.y) === 'p').length > 2) { grab(); e.think = 1; return; } // 0x8108B7E
       if (api.rng() < 0.5 && p.y === e.y) { let x = e.x; while (x - 1 >= 0 && api.side(x - 1, e.y) === 'e') x--;
-        if (clear(x)) { e.tx = x; e.home = e.x; e.phase = 'dash'; e.think = 1; return; } } // sound 0xEF
+        if (clear(x)) { e.tx = x; e.home = e.x; e.phase = 'dash'; e.think = 1; snd(api, 0xEF); return; } } // sound 0xEF
       let y = e.y + (e.dir ? 1 : -1); if (!free(e.x, y)) { e.dir ^= 1; y = e.y + (e.dir ? 1 : -1); } // 0x81089D8
       const then = { think: pv(P.wait, v), early: true }; // state 0xC: wait, cut short when MegaMan lines up (attack 7)
       if (!free(e.x, y)) { e.think = then.think; e.early = true; return; }
       slide(e.x, y, pv(P.speed, v), then);
     }
     function cut(k) { // 0x81087A4: effect 0x17 / 0x16 12 px up on the panel ahead, t3 0x3 there (record 0x0705FF02 / 04: region 2 / 4), sound 0xB0
+      snd(api, 0xB0);
       const x = e.x - 1, y = e.y, cells = e.wide ? [[x, y - 1], [x, y], [x, y + 1]] : [[x, y], [x - 1, y]];
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn5protoslash', seq: e.wide ? 'slash' : 'long', x, y, z: 12, flip: true, vflip: !!k }; return h.t < 15; } });
       api.hitPlayerCells(cells.filter(([cx, cy]) => cx >= 0 && cy >= 0 && cy <= 2), pv(P.damage, v));
@@ -803,7 +808,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
       if (e.phase === 4) { // state 4: the bomb still next to it → attack 10, else back to the front, else wait
         if (b && b.x === e.x - 1) {
           const x = e.x - 1, own = x >= 0 && api.side(x, e.y) === 'e';
-          if (!own) { light(b); setAnim(e, 'kick'); e.kickT = 12; e.phase = 8; e.think = 12; return; } // 0x80CD1EA
+          if (!own) { light(b); setAnim(e, 'kick'); snd(api, 0x10F); e.kickT = 12; e.phase = 8; e.think = 12; return; } // 0x80CD1EA (sound 0x10F, 0x80CD066)
           if (standable(s, x, e.y) && x - 1 >= 0 && standable(s, x - 1, e.y) && !api.at(x - 1, e.y)) { e.from = e.x; e.dest = x; e.moveN = Math.ceil(40 / pv(P.speed, v)); go(e, 'push', null); return; }
           e.phase = 8; e.think = 1; return;
         }
@@ -818,15 +823,16 @@ export const BN5_VIRUS_BEHAVIOUR = {
     function setBomb() { // 0x8108274: the panel ahead must be standable and free (0x800B350 0x10 / 0xF880080)
       const x = e.x - 1, y = e.y; if (x < 0 || !standable(s, x, y) || api.at(x, y)) return;
       const d = pv(P.damage, v);
+      snd(api, 0x112); // t3 0x3E 0x80CCED2
       e.bomb = api.addEnemy({ kind: 'coil', family: 'BomBoyBomb', name: '', owner: e.id, sprite: 'bn5bbomb', anim: 'bomb', palette: 0, state: 'idle', stateT: 0, animT: 0, flip: true, z: 0,
         x, y, drawX: x, drawY: y, hp: B.hp, maxHp: B.hp, damage: d, stepFn(c) {
-          if (!c.lit) return true;
+          if (c.hp <= 0) { snd(api, 0x70); return false; } if (!c.lit) return true; // shot down: sound 0x70 (0x80CD0B8)
           c.fuse--; c.shade = (c.fuse & 4) ? { add: B.flash } : undefined;
           if (c.fuse <= 0) { blast(c); c.hp = 0; return false; } return true; } });
     }
     function light(b) { b.lit = true; b.fuse = B.fuse; e.bomb = null; }
     function blast(c) { // 0x80CCFDA type 0: sound 0xC3, t3 0x3 over the area the bomb is on (region 0x81 / 0x82), explosions there, a 30-frame shake
-      const side = api.side(c.x, c.y), cells = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === side) cells.push([x, y]);
+      snd(api, 0xC3); const side = api.side(c.x, c.y), cells = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === side) cells.push([x, y]);
       if (side === 'p') api.hitPlayerCells(cells, c.damage); s.effects.push({ kind: 'blast', x: c.x, y: c.y, t: 0 }); s.effects.push({ kind: 'shake', t: 0, life: 30 });
     }
   },
@@ -859,6 +865,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
       let d = 2; if (free(e.x + 1)) d = 3; if (free(e.x - 1)) d = 2 + Math.floor(api.rng() * 2); return d;
     }
     function wave() { // t3 0x3B types 0–2 (0x80CC790, sprite 0x10/0x1D): 9 frames rising, 15 waiting, then down the row hitting a column
+      snd(api, 0xA7); // 0x80CC876
       const W = P.wave.value, type = pv(P.type, v), speed = W.speed[type], d = pv(P.damage, v), y = e.y; let fx = e.x - 1; const hit = new Set(); e.waveOut = true;
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
         if (h.t >= 9 + 15) fx -= speed / 40;
@@ -974,7 +981,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
         if (t === hold) { setAnim(e, 'shut'); }
         if (t === hold + 1) { fxAt(e.x, e.y, 'boom'); e.home = [e.x, e.y]; e.x = e.tx; e.drawX = e.x; setAnim(e, 'open'); }
         const T = hold + 1 + wait;
-        if (t === T) setAnim(e, 'bite');
+        if (t === T) { setAnim(e, 'bite'); snd(api, 0x122); } // 0x8106514: sound 0x122
         if (t === T + 7) e.counterT = 20;
         if (t === T + 15) { api.hitPlayerAt(e.x, e.y, e.damage); }
         if (t === T + c + 7) fxAt(e.home[0], e.home[1], 'warp');
@@ -1024,11 +1031,14 @@ export const BN5_VIRUS_BEHAVIOUR = {
     function setBomb() { // t3 0x4B on the panel ahead, record 0x80CEEE4 [type]: HP 3 / 5 / 10, a decoy HP 1
       const x = e.x - 1, y = e.y; if (x < 0 || !standable(s, x, y) || api.at(x, y)) return;
       const R = P.bomb.value, decoy = e.type & 1, hp = decoy ? 1 : R.hp[e.type >> 1] ?? 3, d = pv(P.damage, v);
+      snd(api, 0x94); // t3 0x4B 0x80CEFC2
       e.bomb = api.addEnemy({ kind: 'coil', family: 'TimeBomb5', name: '', owner: e.id, sprite: 'bn5timebomb', anim: decoy ? 'decoy' : 'bomb', palette: 0, state: 'idle', stateT: 0, animT: 0, flash: 0, discharge: 0, flip: true, z: 0,
-        x, y, drawX: x, drawY: y, hp, maxHp: hp, decoy: !!decoy, damage: d, stepFn(c) { c.shot = true;
+        x, y, drawX: x, drawY: y, hp, maxHp: hp, decoy: !!decoy, damage: d, stepFn(c) { c.shot = true; // ticks 0x80CF130–0x80CF184: sound 0xC1, 0xC1, 0xC2 (not a decoy)
+          if (c.stateT === 60 || c.stateT === 120) snd(api, 0xC1); if (c.stateT === 180 && !c.decoy) snd(api, 0xC2);
           if (!c.decoy && c.stateT === R.count) { blast(c); c.hp = 0; return false; } return true; } });
     }
     function blast(c) { // 0x80CF2D6: the whole opposing area (region 0x81 / 0x82), sound 0xC3, a shake
+      snd(api, 0xC3);
       const cells = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p') cells.push([x, y]);
       api.hitPlayerCells(cells, c.damage); s.effects.push({ kind: 'blast', x: c.x, y: c.y, t: 0 }); s.effects.push({ kind: 'shake', t: 0, life: 30 });
     }
@@ -1045,7 +1055,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
         if (t >= n) { e.y = e.dest; e.drawY = e.y; setAnim(e, 'idle'); go(e, 'idle', null); e.think = 1; } return; }
       case 'fire': { const F = P.fire.value, t = e.stateT - 1;
         if (t === 0) { setAnim(e, 'fire'); e.counterT = 20; e.tx = p.x; e.ty = p.y; e.flight = F.flight[Math.min(5, Math.abs(e.tx - e.x))]; }
-        if (t === 3) bomb();
+        if (t === 3) { bomb(); snd(api, 0xAE); } // 0x8105D9A: sound 0xAE
         if (t >= e.flight) { setAnim(e, 'idle'); go(e, 'idle', null); e.think = pv(P.after, v) || 1; } return; }
     }
     function step() { // 0x8105FAC: the panel above / below (by its direction), else the other way
@@ -1100,6 +1110,7 @@ export const BN5_VIRUS_BEHAVIOUR = {
         if (t === L) { e.z = 0; e.airborne = false; e.counterT = 15; setAnim(e, 'stomp');
           api.hitPlayerAt(e.x, e.y, e.damage); }
         if (t === L + 2 && standable(s, e.x, e.y)) { // 0x810593C: shake, sound 0xC0, the shock (region by version), the panel cracks
+          snd(api, 0xC0);
           s.effects.push({ kind: 'shake', t: 0, life: 20 });
           const R = OFF[pv(P.shock, v)]; if (R.length) api.hitPlayerCells(R.map(([dx, dy]) => [e.x + dx, e.y + dy]), e.damage);
           if (api.panelType(e.x, e.y) === 'cracked') e.breakLater = true; else api.crackPanel(e.x, e.y);

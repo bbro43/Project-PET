@@ -363,6 +363,7 @@ const BEHAVIOUR = {
       e.dest = opts.length ? opts[Math.floor(api.rng() * opts.length)] : [e.x, e.y]; go(e, 'vanish', 'vanish');
     }
     function ball() { // t3 0x2A 0x80D2000
+      api.sound(0xAD, 'bn4'); // 0x80D20B0
       const B = P.ball.value, d = B.damage[v], status = B.status[v];
       s.hazards.push({ kind: 'fn', owner: e.id, billyBall: true, t: 0, fx: e.x - 1, fy: e.y, left: B.steps[v], k: 0, step(h) {
         if (h.k === 0) { // 0x80D2176: a step toward MegaMan's column, or (in it) toward his row
@@ -389,7 +390,7 @@ const BEHAVIOUR = {
       case 'idle': if (--e.think > 0) return; return decide();
       case 'hop': case 'strike': {
         const J = e.state === 'hop' ? H : A, t = e.stateT - 1; // stepVirus counts the first frame as 1
-        if (t === 0) { setAnim(e, 'crouch'); e.airborne = true; e.from = [e.x, e.y]; }
+        if (t === 0) { setAnim(e, 'crouch'); e.airborne = true; e.from = [e.x, e.y]; api.sound(0xC3, 'bn4'); } // 0x80B90E8: sound 0xC3
         if (t === 2) setAnim(e, 'air');
         const f = Math.min(1, t / J.frames);
         e.drawX = e.from[0] + (e.dest[0] - e.from[0]) * f; e.drawY = e.from[1] + (e.dest[1] - e.from[1]) * f;

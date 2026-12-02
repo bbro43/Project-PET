@@ -12,6 +12,7 @@ export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
 const rnd = (api, n) => Math.floor(api.rng() * n);
+const snd = (api, id) => api.sound(id, 'bn5'); // a BN5 sound effect at the frame its code plays it (src/ui/audio.mjs)
 const pick = (list, api) => list.length ? list[rnd(api, list.length)] : null;
 const PANEL = 40; // px a column
 
@@ -59,7 +60,7 @@ function gyroman(e, api) {
     case 'propeller':
       if (e.stateT === 0) { setAnim(e, 'throw'); counter(e, 10); }
       if (e.stateT === P.propeller.value.throwAnim) {
-        const sp = pv(P.propeller.value.speed, v), y = e.y, x0 = e.x - 0.4, dmgP = dmg('propeller');
+        const sp = pv(P.propeller.value.speed, v), y = e.y, x0 = e.x - 0.4, dmgP = dmg('propeller'); snd(api, 0x102); // 0x80F4474
         obj(api, e, { fx: x0, y, hit: false, step(h) { h.fx -= sp / PANEL; const x = Math.round(h.fx); if (!h.hit && x === p.x && y === p.y) { h.hit = true; api.hitPlayerCells([[p.x, p.y]], dmgP); } h.draw = { key: 'bn5propeller', seq: 'spin', x: h.fx, y, z: P.propeller.value.z, flip: true }; return h.fx > -1; } });
         m.throws = (m.throws || 0) + 1;
       }
@@ -75,6 +76,7 @@ function gyroman(e, api) {
     case 'wind': {
       const W = P.wind.value;
       if (e.stateT === 0) { setAnim(e, 'aim'); counter(e, 0x14); }
+      if (e.stateT === W.charge) snd(api, 0x103); // 0x80F464E
       if (e.stateT === W.charge) obj(api, e, { x: e.x - 1, y: e.y, step(h) {
         const k = h.t / W.gap;
         if (Number.isInteger(k) && k < 3) api.hitPlayerCells(W.pulses[k].map((on, i) => on ? [h.x - i, h.y] : null).filter(Boolean), dmg('wind'));
@@ -86,8 +88,8 @@ function gyroman(e, api) {
     }
     // ---- 0xA: gunship bomb run along the middle row
     case 'bombup':
-      if (e.stateT === 0) { setAnim(e, 'transform'); e.airborne = true; } // collision region off
-      if (e.stateT >= P.bombRun.value.transform) { e.fx = e.x; m.lastCol = e.x; go(e, 'bombfly', 'heli'); }
+      if (e.stateT === 0) { setAnim(e, 'transform'); e.airborne = true; snd(api, 0x14C); } // collision region off; sound 0x14C (0x80F47CE)
+      if (e.stateT >= P.bombRun.value.transform) { e.fx = e.x; m.lastCol = e.x; go(e, 'bombfly', 'heli'); snd(api, 0x104); } // 0x80F4800
       return;
     case 'bombfly': {
       e.fx -= pv(P.bombRun.value.speed, v) / PANEL; e.drawX = e.fx; e.airborne = true;
@@ -104,7 +106,7 @@ function gyroman(e, api) {
       const t = e.stateT - G.transform;
       if (t === 0) setAnim(e, 'helifire');
       if (t >= 0 && t < G.shots * G.gap && t % G.gap === 0) {
-        const [tx, ty] = e.target, d = dmg('gun');
+        const [tx, ty] = e.target, d = dmg('gun'); snd(api, 0xB9); // 0x80F4A24
         obj(api, e, { lit: [[tx, ty]], step(h) { if (h.t === 0) api.hitPlayerCells([[tx, ty]], d); h.draw = { key: 'bn5gunspark', seq: 'spark', x: tx, y: ty, z: 8 }; return h.t < 10; } });
       }
       if (t === G.shots * G.gap) setAnim(e, 'heli');
@@ -146,10 +148,10 @@ function gyroman(e, api) {
     if (r <= one) rows.push(col === p.x ? p.y : rnd(api, 3));
     else if (r <= two) { if (col === p.x) rows.push(p.y, pair[p.y][rnd(api, 2)]); else rows.push(...pair[rnd(api, 3)]); }
     else rows.push(0, 1, 2);
-    const B = P.bombRun.value, d = dmg('bomb');
+    const B = P.bombRun.value, d = dmg('bomb'); snd(api, 0x105); // 0x80F4C1E
     for (const y of rows) obj(api, e, { x: col, y, lit: [[col, y]], step(h) {
       const z = Math.max(0, B.z - 4 * h.t);
-      if (h.t === B.fall) { if (standable(s, col, y)) { api.hitPlayerCells([[col, y]], d); s.effects.push({ kind: 'blast', x: col, y, t: 0 }); } }
+      if (h.t === B.fall) { if (standable(s, col, y)) { api.hitPlayerCells([[col, y]], d); s.effects.push({ kind: 'blast', x: col, y, t: 0 }); snd(api, 0x70); } } // 0x80C7E3C
       h.draw = h.t < B.fall ? { key: 'bn5bomb', seq: 'fall', x: col, y, z, flip: true } : null;
       if (h.t >= B.fall) h.lit = null;
       return h.t < B.fall + B.blast; } });

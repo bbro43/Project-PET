@@ -91,7 +91,7 @@ $('#com-btn').addEventListener('click', () => { if (side !== 'home') showSide('h
 // ---------- ROMs and sprites ----------
 let registry, bank = null;
 // Music and sound effects from the BN6 ROM (m4a, src/ui/audio.mjs). Song numbers: dism-exe/bn6f SoundOffsets.inc.
-const audio = createAudio({ getRom: () => bank?.audio?.rom, getTable: () => bank?.audio?.table, prefs });
+const audio = createAudio({ getRom: () => bank?.audio?.rom, getTable: () => bank?.audio?.table, getSource: g => bank?.audioBy?.[g] || null, prefs });
 const SONG = { virus: 0x15, boss: 0x16, win: 0x19, lose: 0x1A };
 const SFX = { buster: 0x6A, playerHit: 0x6B, enemyHit: 0x6D, delete: 0x6C, charging: 0x71, charged: 0x72, battleStart: 0x78 };
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => audio.unlock(), { once: false, passive: true }); // browsers start audio only from a tap or key
@@ -103,6 +103,7 @@ function battleSounds(s, prev) {
     else if (e.type === 'delete') audio.play(SFX.delete);
     else if (e.type === 'chip' && CHIP_SOUND[e.name] != null) audio.play(CHIP_SOUND[e.name]); // the chip coming out
     else if (e.type === 'heal') audio.play(UI_SOUND.heal);
+    else if (e.type === 'sound') audio.play(e.id, e.game); // a BN4 / BN5 / BN6 enemy's own sound at the frame its code plays it
     else if (e.type === 'win') audio.playMusic(SONG.win);
     else if (e.type === 'lose') audio.playMusic(SONG.lose);
   }

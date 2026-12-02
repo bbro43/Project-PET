@@ -7,7 +7,7 @@ import { songHeader, resolveVoice, sample, wave, Track } from '../rom/m4a.mjs';
 
 const FRAME = 1 / 59.7275, MIXER_RATE = 13379;
 
-export function createAudio({ getRom, getTable, prefs, context = null }) {
+export function createAudio({ getRom, getTable, getSource = null, prefs, context = null }) { // getSource(game): { rom, table } of BN5 / BN4 for their own sounds
   let ctx = null, music = null, musicId = null, gainM = null, gainS = null;
   const sfx = new Set(), buffers = new WeakMap();
 
@@ -57,8 +57,8 @@ export function createAudio({ getRom, getTable, prefs, context = null }) {
 
   // One playing song (music or a sound effect).
   class Song {
-    constructor(rom, id, out, { loop }) {
-      const h = songHeader(rom, getTable(), id);
+    constructor(rom, id, out, { loop, table = getTable() }) {
+      const h = songHeader(rom, table, id);
       this.ok = !!h; if (!h) return;
       Object.assign(this, { rom, h, out, loop, tempo: 150, acc: 0, t: ctx.currentTime + 0.05, stopped: false, live: new Set() });
       this.tracks = h.tracks.map(p => { const T = new Track(rom, p); T.notes = []; T.panner = ctx.createStereoPanner(); T.gain = ctx.createGain(); T.gain.connect(T.panner); T.panner.connect(out); return T; });
@@ -153,11 +153,12 @@ export function createAudio({ getRom, getTable, prefs, context = null }) {
       const s = new Song(getRom(), id, gainM, { loop: true }); if (s.ok) music = s;
     },
     stopMusic() { musicId = null; music?.stop(); music = null; },
-    play(id) {
+    play(id, game = 'bn6') { // game: whose sound table the number is from ('bn6', 'bn5', 'bn4'); nothing plays without that ROM
       if (id == null) return;
-      if (!(prefs.sfx ?? 80) || !ensure() || !getRom() || !getTable()) return;
-      for (const s of sfx) if (s.h?.id === id && ctx.currentTime - s.started < 0.03) return; // the same effect twice in a frame
-      const s = new Song(getRom(), id, gainS, { loop: false }); if (!s.ok) return;
+      const src = game === 'bn6' ? { rom: getRom(), table: getTable() } : getSource?.(game);
+      if (!(prefs.sfx ?? 80) || !ensure() || !src?.rom || !src.table) return;
+      for (const s of sfx) if (s.h?.id === id && s.rom === src.rom && ctx.currentTime - s.started < 0.03) return; // the same effect twice in a frame
+      const s = new Song(src.rom, id, gainS, { loop: false, table: src.table }); if (!s.ok) return;
       s.started = ctx.currentTime; sfx.add(s);
       if (sfx.size > 12) { const first = sfx.values().next().value; first.stop(); sfx.delete(first); }
     },

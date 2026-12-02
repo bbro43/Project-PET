@@ -17,6 +17,7 @@ const go = (e, state, anim) => { e.state = state; e.stateT = 0; if (anim) setAni
 const dazed = e => e.blind > 0 || e.confused > 0;
 const pv = (param, v) => Array.isArray(param.value) ? param.value[v] : param.value;
 const KIND = { grass: 1, ice: 2, lava: 3, poison: 4 }, KIND_PANEL = [null, 'grass', 'ice', 'lava', 'poison'];
+const snd = (api, id) => api.sound(id, 'bn4'); // a BN4 sound effect at the frame its code plays it (src/ui/audio.mjs)
 const pick = (api, l) => l.length ? l[Math.floor(api.rng() * l.length)] : null;
 // BN4 warp effects t4 0 types 0x13–0x16 (sprite 0x14/0x0D animations 0–3), 4 frames
 const warp = (api, e, seq, x, y, z = 8) => (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn4warp', seq, x, y, z }; return h.t < 4; } });
@@ -35,7 +36,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
     const P = AI.Elmperor, s = api.s, p = s.player, v = e.variant;
     if (!e.init) { e.init = true; e.think = 90; e.kind = 0; } // 0x80C28D4
     const k = KIND[panelAt(s, e.x, e.y)?.type] || 0; // 0x80C2922: flags 0x400 / 0x800 / 0x1000 / 0x100
-    if (k !== e.kind) { e.kind = k; if (k) flame(); } // state 9 0x80C2A50, sound 0xFC
+    if (k !== e.kind) { e.kind = k; if (k) { flame(); snd(api, 0xFC); } } // state 9 0x80C2A50, sound 0xFC
     switch (e.state) {
       case 'idle': if (--e.think > 0) return; if (attacking(s, e, 'Elmperor')) { e.think = 10; return; }
         e.attacking = true; e.tgt = [p.x, p.y]; go(e, 'mark', null); return;
@@ -46,7 +47,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
         if (t >= 35) { setAnim(e, 'idle'); e.attacking = false; go(e, 'idle', null); e.think = pv(P.rest, v); } return; }
     }
     function pillar(x, y) { // t3 0x79 0x80DC678 (sound 0x9D)
-      const d = pv(P.damage, v), kind = e.kind; let hit = false;
+      const d = pv(P.damage, v), kind = e.kind; let hit = false; snd(api, 0x9D);
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
         h.draw = { key: 'bn4elmpillar', seq: 'pillar', x, y, z: 0, pal: kind, flip: true };
         if (!hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d, {}); }
@@ -65,20 +66,20 @@ export const BN4_VIRUS_BEHAVIOUR = {
   Walla(e, api) {
     const P = AI.Walla, s = api.s, p = s.player, v = e.variant;
     switch (e.state) {
-      case 'idle': if (useVirusChip(e, api) || dazed(e) || p.y !== e.y) return; go(e, 'throw', 'throw'); return; // 0x80BE970 (its chip first, 0x80BE9EE)
+      case 'idle': if (useVirusChip(e, api) || dazed(e) || p.y !== e.y) return; go(e, 'throw', 'throw'); snd(api, 0xB7); return; // 0x80BEAEA // 0x80BE970 (its chip first, 0x80BE9EE)
       case 'throw': { const t = e.stateT; // 0x80BEAD4, sound 0xB7
         if (t === 5) e.counterT = 10;
-        if (t === 12) { balls(); e.wait = 140; }
+        if (t === 12) { balls(); snd(api, 0xC8); e.wait = 140; } // t3 0x3C start (0x80CDD28)
         if (t > 12) { if (e.wait === 80) setAnim(e, 'recover'); if (--e.wait < 0) { go(e, 'idle', 'idle'); } } return; }
     }
     function balls() { // t3 0x3C 0x80D4B04, twice (+0x100 for the second)
       const d = pv(P.damage, v), sp = pv(P.speed, v) / 40, x0 = e.x - 1;
       for (const k of [0, 1]) { const y = k === 0 ? e.y : (e.y === 0 ? 1 : e.y - 1), wait = k ? 50 : 20; let fx = e.x - 0.2, fy = e.y - 1 / 3;
         (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { const t = h.t;
-          if (t <= 10) { fx += (x0 - (e.x - 0.2)) / 10; fy += (y - (e.y - 1 / 3)) / 10; } else if (t > 10 + wait) fx -= sp; // sound 0xA6
+          if (t === 11 + wait) snd(api, 0xA6); if (t <= 10) { fx += (x0 - (e.x - 0.2)) / 10; fy += (y - (e.y - 1 / 3)) / 10; } else if (t > 10 + wait) fx -= sp; // sound 0xA6 (0x80D4CE4)
           const x = Math.round(fx), yy = Math.round(fy); if (x < 0 || x > 5) return false;
           h.draw = { key: 'bn4wallaball', seq: t > 10 + wait ? 'roll' : 'spin', x: fx, y: fy, z: 0, flip: true };
-          if (p.x === x && p.y === yy && p.invuln <= 0) { api.hitPlayerCells([[x, yy]], d, {}); return false; } // effect 0xF, sound 0x70
+          if (p.x === x && p.y === yy && p.invuln <= 0) { api.hitPlayerCells([[x, yy]], d, {}); snd(api, 0x70); return false; } // effect 0xF, sound 0x70
           return true; } });
       }
     }
@@ -90,13 +91,13 @@ export const BN4_VIRUS_BEHAVIOUR = {
   Moloko(e, api) {
     const P = AI.Moloko, s = api.s, p = s.player, v = e.variant;
     if (!e.init) { e.init = true; e.wool = pv(P.wool, v); e.lastHp = e.hp; go(e, 'charge', 'charge'); e.M = { k: 0 }; } // 0x80B5DA8
-    if (e.hp < e.lastHp && e.wool > 0) { e.wool = Math.max(0, e.wool - (e.lastHp - e.hp)); if (!e.wool) e.shearT = 12; } e.lastHp = e.hp; // 0x80B5DE4, sound 0xC5
+    if (e.hp < e.lastHp && e.wool > 0) { e.wool = Math.max(0, e.wool - (e.lastHp - e.hp)); if (!e.wool) { e.shearT = 12; snd(api, 0xC5); } } e.lastHp = e.hp; // 0x80B5DE4, sound 0xC5
     const look = n => e.wool > 0 ? n : n + 'Shorn';
     if (e.shearT > 0 && --e.shearT >= 0) setAnim(e, e.shearT ? 'shear' : look(e.state === 'rush' || e.state === 'charge' ? 'charge' : 'idle'));
     const ok = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && !obstacle(x, y); // 0x8009EAC (0x10, not 0x3800000)
     switch (e.state) {
-      case 'idle': if (--e.think > 0) return; go(e, 'charge', look('charge')); return;
-      case 'charge': if (e.stateT >= 60) { go(e, 'rush', null); e.fx = e.x; } return; // 0x80B5E88: 60 frames, sound 0xC6 → 0xC7
+      case 'idle': if (--e.think > 0) return; go(e, 'charge', look('charge')); snd(api, 0xC6); return; // 0x80B5EB2
+      case 'charge': if (e.stateT >= 60) { go(e, 'rush', null); e.fx = e.x; snd(api, 0xC7); } return; // 0x80B5ED6 // 0x80B5E88: 60 frames, sound 0xC6 → 0xC7
       case 'rush': return rush();
       case 'hidden': if (e.stateT < 20) return; return reenter();
       case 'home': { const t = e.stateT; if (t === 1) warp(api, e, 'e16', e.home[0], e.home[1], 8); // 0x80B6108: effect 0x16 there, 0x15 here
@@ -116,7 +117,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
       const x = Math.round(e.fx); const molo = y => s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Moloko' && o.x === x && o.y === y);
       let y = p.y; if (!ok(x, y) || molo(y)) { y = pick(api, [0, 1, 2].filter(r => ok(x, r) && !molo(r))); }
       e.hidden = false; if (y == null) { [e.x, e.y] = [x, e.home[1]]; return goHome(); }
-      e.y = y; e.x = x; e.drawX = e.fx; e.drawY = y; go(e, 'rush', null);
+      e.y = y; e.x = x; e.drawX = e.fx; e.drawY = y; go(e, 'rush', null); snd(api, 0xC7); // 0x80B6078
     }
     function goHome() { e.drawX = e.x; go(e, 'home', null); }
   },
@@ -138,7 +139,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
       if (e.fire > 0) { e.fire--; if (e.fire === 50) setAnim(e, 'idle'); return; }
       const out = s.enemies.filter(o => o.family === 'CirKill').reduce((n, o) => n + (o.shots || 0), 0);
       if (dazed(e) || p.y !== e.y || out >= 2) return;
-      setAnim(e, 'fire'); e.fire = 55; e.shots++; const y = e.y, d = pv(P.damage, v), sp = pv(P.speed, v) / 40; let fx = e.x - 1, n = 0;
+      setAnim(e, 'fire'); e.fire = 55; e.shots++; snd(api, 0xF9); /* 0x80BD430 */ const y = e.y, d = pv(P.damage, v), sp = pv(P.speed, v) / 40; let fx = e.x - 1, n = 0;
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn4cirfx', seq: 'flash', x: e.x - 0.5, y, z: 16, flip: true }; return h.t < 6; } }); // effect 0x46, sound 0xF9
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { // t3 0x0B variant 10 + version / 2
         const x0 = Math.round(fx); fx -= sp; const x = Math.round(fx); if (x !== x0 && ++n >= 8) { e.shots--; return false; }
@@ -167,7 +168,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
     }
     function crawl() { // state 8 0x80BF278
       const C = e.C, t = e.stateT - 1;
-      if (C.phase === 'in') { if (t === 0) warp(api, e, 'e14', e.tgt[0], e.tgt[1], 16); // sound 0xF6
+      if (C.phase === 'in') { if (t === 0) { warp(api, e, 'e14', e.tgt[0], e.tgt[1], 16); snd(api, 0xF6); } // sound 0xF6 (0x80BF2DA)
         if (t === 3) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.tgt; e.drawX = e.x; e.drawY = e.y;
           C.dir = C.prev = e.y === 0 ? 1 : 0; C.turns = 1; face(); } // 0x80BF2F6: down from the top row, else up
         if (t === 13) e.counterT = 10;
@@ -204,7 +205,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
     function body() { if (p.x === e.x && p.y === e.y && p.invuln <= 0) api.hitPlayerAt(e.x, e.y, e.damage, { element: 'wood' }); }
     function web() { // 0x80BF5F8: not the first version, the only Spidy, turn count 3, the last or new direction across, fewer than 2 out
       const C = e.C; if (v === 0 || C.turns !== 3 || (C.prev < 2 && C.dir < 2) || e.webs >= 2 || s.enemies.some(o => o !== e && o.hp > 0 && o.family === 'Spidy')) return;
-      const x = e.x, y = e.y, dmg = pv(P.webDamage, v); e.webs++;
+      const x = e.x, y = e.y, dmg = pv(P.webDamage, v); e.webs++; snd(api, 0xF7);
       api.addEnemy({ kind: 'coil', family: 'SpidyWeb', name: '', owner: e.id, sprite: 'bn4web', anim: 'spin', palette: 0, state: 'idle', stateT: 0, animT: 0, flip: true, z: 0, game: 'bn4',
         x, y, drawX: x, drawY: y, hp: 1, maxHp: 1, stepFn(c) { if (c.stateT === 12) { c.anim = 'web'; c.animT = 0; } // 0x80D4D30: HP 1, 120 frames, sound 0xF7
           if (c.hp <= 0 || c.stateT >= 120) { e.webs--; return false; }
@@ -253,6 +254,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
       const spot = (x, y) => { if (x < 0 || x > 5 || y < 0 || y > 2 || !standable(s, x, y)) return; let hit = false; // 0x80D3B6C: a panel with flag 0x10
         (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn4wx' + kind, seq: 'fx', x, y, z: 0 };
           if (!hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d, { element: el, ...(st ? { status: st } : {}) }); } return h.t < 40; } }); };
+      snd(api, 0x11F); snd(api, [0xA8, 0xE5, 0xE6, 0xAD][kind]); // 0x80D3AB8; the kind's own (table 0x80D3E64)
       spot(x0, y0);
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { if (h.t === 15) for (const dy of [0, -1, 1]) spot(x0 - 1, y0 + dy); return h.t < 15; } });
     }
@@ -290,7 +292,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
       if (t === 3) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.tgt; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'charge'); }
       if (t >= 3 && t < 3 + C && (t - 3) % 5 === 0) { const x = e.x, y = e.y; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { h.draw = { key: 'bn4kilbyfx', seq: 'spark', x, y, z: 16, pal: v }; return h.t < 12; } }); } // effect 0x2D
       const S = 3 + C;
-      if (t === S) { setAnim(e, 'strike'); e.counterT = 10; } // sound 0xCD
+      if (t === S) { setAnim(e, 'strike'); e.counterT = 10; snd(api, 0xCD); } // 0x80BC90E: sound 0xCD
       if (t === S + 4) stab(e.x, e.y + 1, d);
       if (t === S + 6) stab(e.x, e.y + 2, d);
       if (t === S + 31) setAnim(e, 'after');
@@ -314,7 +316,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
         if (t >= n) { [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; go(e, 'idle', null); e.think = 1; } return; }
       case 'throw': { const t = e.stateT - 1; // attack 9 0x80B9FD4: 50 frames, animation 1 (counter window 20), 21 frames, the ball (sound 0xCB), animation 2, 60 frames
         if (t === 50) { setAnim(e, 'ready'); e.counterT = 20; }
-        if (t === 71) ball();
+        if (t === 71) { ball(); snd(api, 0xCB); } // 0x80BA05C: sound 0xCB
         if (t === 71 + 21) setAnim(e, 'throw');
         if (t >= 71 + 60) { setAnim(e, 'idle'); go(e, 'idle', null); e.think = 1; } return; }
     }
@@ -328,9 +330,10 @@ export const BN4_VIRUS_BEHAVIOUR = {
       if (!d) { e.think = 90; return; } e.prev = [e.x, e.y]; e.from = [e.x, e.y]; e.dest = d; e.moveN = pv(P.slide, v); go(e, 'move', null);
     }
     function ball() { // t3 0x2E (0x80D2B08 → 0x80D2788, sprite 0x10/0x12, sound 0xC0): records 0x80D2768: a panel every n frames
+      snd(api, 0xC0);
       const d = pv(P.damage, v), n = P.step.value[v]; let cx = e.x, cy = e.y, dx = -1, dy = api.rng() < 0.5 ? -1 : 1, k = 0, tx = cx, ty = cy, last = null; e.ballOut = true;
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
-        if (k === 0) { if (cy + dy < 0 || cy + dy > 2) dy = -dy; if (cx + dx < 0) dx = -dx; tx = cx + dx; ty = cy + dy; } // 0x80D29BC: off the rows and MegaMan's back wall (sound 0xCC)
+        if (k === 0) { if (cy + dy < 0 || cy + dy > 2 || cx + dx < 0) snd(api, 0xCC); if (cy + dy < 0 || cy + dy > 2) dy = -dy; if (cx + dx < 0) dx = -dx; tx = cx + dx; ty = cy + dy; } // 0x80D29BC: off the rows and MegaMan's back wall (sound 0xCC)
         k++; const f = k / n, fx0 = cx + (tx - cx) * f, fy = cy + (ty - cy) * f;
         if (k === Math.floor(n / 2)) { if (tx > 5 || !standable(s, tx, ty)) { e.ballOut = false; return false; } } // off the field / a bad panel: effect 0x15, gone
         if (k >= n) { cx = tx; cy = ty; k = 0; }
@@ -364,11 +367,11 @@ export const BN4_VIRUS_BEHAVIOUR = {
     function zap() { // attack 9 0x80BEE6A
       const t = e.stateT - 1;
       if (t === 0) warp(api, e, 'e14', e.dest[0], e.dest[1], 16);
-      if (t === 3) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'pull'); } // sound 0xF8
+      if (t === 3) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'pull'); snd(api, 0xF8); } // sound 0xF8 (0x80BEF36)
       if (t > 3 && t <= 33 && (t - 3) % 4 === 0 && p.y === e.y && p.x < e.x && !p.slide && p.state !== 'vanish') { // 0x80BF04A: t3 0x3 region 8 along the row, 0 damage (the pull: our reading)
         const nx = p.x + 1; if (nx < e.x && api.side(nx, p.y) === 'p' && standable(s, nx, p.y) && !api.at(nx, p.y)) p.slide = [1, 0]; }
       if (t === 33) { setAnim(e, 'zap'); e.counterT = 10; }
-      if (t === 37) { const x = e.x - 1; let n = 0; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { if (!n && p.x === x && p.y === e.y && p.invuln <= 0) { n = 1; api.hitPlayerCells([[x, e.y]], pv(P.damage, v), { element: 'elec' }); } return h.t < 8; } }); } // record 0x04050301, sound 0xB8
+      if (t === 37) { snd(api, 0xB8); const x = e.x - 1; let n = 0; (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { if (!n && p.x === x && p.y === e.y && p.invuln <= 0) { n = 1; api.hitPlayerCells([[x, e.y]], pv(P.damage, v), { element: 'elec' }); } return h.t < 8; } }); } // record 0x04050301, sound 0xB8
       if (t === 53) { setAnim(e, 'idle'); warp(api, e, 'e14', e.home[0], e.home[1], 16); }
       if (t === 56) { warp(api, e, 'e13', e.x, e.y, 16); [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; }
       if (t >= 59 + 30) { go(e, 'idle', null); e.think = 1; }
@@ -409,6 +412,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
       if (t >= e.caught + 9) { e.caught = 0; setAnim(e, 'idle'); go(e, 'idle', null); e.think = Math.max(1, pv(P.after, v)); }
     }
     function boomerang(straight) { // t3 0x32 (0x80D3430 → 0x80D3234, sprite 0x10/0x14) from the panel ahead 16 px up, records 0x80D31EC, sound 0xAB
+      snd(api, 0xAB);
       const d = pv(P.damage, v), vx = P.speed.value[v] / 40, vy = (e.y === 2 ? -1 : 1) * P.across.value[v] / 24; let fx0 = e.x - 1, fy = e.y, ph = 0, last = null;
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
         if (ph === 0) { fx0 -= vx; if (!straight && fx0 <= 0) { fx0 = 0; ph = 1; } }
@@ -443,15 +447,16 @@ export const BN4_VIRUS_BEHAVIOUR = {
       e.from = e.y; e.dest = y; e.moveN = pv(P.slide, v); go(e, 'move', null);
     }
     function bubble() { // t3 0x2F (0x80D2D58 → 0x80D2B28, sprite 0x10/0x0B), sound 0xC9: animation 0, then bounces down the row
+      snd(api, 0xC9);
       const d = pv(P.damage, v), sp = P.speed.value[v] / 40, per = pv(P.bounce, v), g = P.gravity.value[v], y = e.y; let fx0 = e.x - 1, z = 0, vz = 3.5, k = -1;
       const b = e.bubble = {};
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
         if (k < 0) { h.draw = { key: 'bn4bubble', seq: 'bubble', x: fx0, y, z: 0, flip: true }; if (h.t >= 12) k = 0; return true; }
         fx0 -= sp; z += vz; vz -= g; k++;
-        if (k >= per) { k = 0; z = 0; vz = 3.5; const x = Math.round(fx0); if (x < 0 || x > 5 || !standable(s, x, y)) { e.bubble = null; return false; } } // sound 0xCA
+        if (k >= per) { k = 0; z = 0; vz = 3.5; snd(api, 0xCA); const x = Math.round(fx0); if (x < 0 || x > 5 || !standable(s, x, y)) { e.bubble = null; return false; } } // sound 0xCA
         const x = Math.round(fx0); if (x < 0) { e.bubble = null; return false; }
         h.draw = { key: 'bn4bubble', seq: 'bounce', x: fx0, y, z: Math.max(0, z), flip: true };
-        if (p.x === x && p.y === y && p.invuln <= 0) { api.hitPlayerCells([[x, y]], d, { element: 'aqua' }); splash(api, e, P.splash.value[v >> 1], x, y, d, { element: 'aqua' }); e.bubble = null; return false; } // sound 0x9F, effect 0x25
+        if (p.x === x && p.y === y && p.invuln <= 0) { api.hitPlayerCells([[x, y]], d, { element: 'aqua' }); splash(api, e, P.splash.value[v >> 1], x, y, d, { element: 'aqua' }); snd(api, 0x9F); e.bubble = null; return false; } // sound 0x9F, effect 0x25
         void b; return true; } });
     }
   },
@@ -513,10 +518,10 @@ export const BN4_VIRUS_BEHAVIOUR = {
       if (t < 30) { e.guard = false; setAnim(e, (t >> 1) & 1 ? 'guard' : 'idle'); return; } // 30 frames, animations 0 / 1 by turns, flag 1 off
       if (t === 30) setAnim(e, 'idle');
       if (t === 30 + 22) e.counterT = 14;
-      if (t === 60) setAnim(e, 'slam'); // sound 0x123
+      if (t === 60) { setAnim(e, 'slam'); snd(api, 0x122); } // 0x80BB4A4: sound 0x122
       const S = 66; // 6 frames on: the hammer's hit on the panel ahead (t3 0x7C record 0x1505FF01, region 1) for 90 − 6 frames
       if (t === S) { e.hx = e.x - 1; e.ground = e.hx >= 0 && standable(s, e.hx, e.y);
-        if (e.ground) { s.effects.push({ kind: 'shake', t: 0, life: 40 }); cracks(); } } // sound 0xA2
+        if (e.ground) { s.effects.push({ kind: 'shake', t: 0, life: 40 }); cracks(); snd(api, 0xA2); } } // 0x80BB518: sound 0xA2
       if (t >= S && t < 60 + 90 && e.hx >= 0 && p.x === e.hx && p.y === e.y && !e.hit) { e.hit = true; api.hitPlayerCells([[e.hx, e.y]], d); }
       if (e.ground && t >= S && t <= 60 + 40 && v > 0 && p.hp > 0) p.immobile = Math.max(p.immobile || 0, 4); // t3 0x3 region 0x84, status 0x43 (held), while 90 → 50
       if (e.ground && t === 60 + 30) rocks(d);
@@ -531,7 +536,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
         (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) { vz += 1 / 16; z -= vz;
           h.draw = { key: 'bn4rock', seq: 'rock', x, y, z: Math.max(0, z) };
           if (z < 30 && !hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerCells([[x, y]], d); }
-          if (z <= 0) { warp(api, e, 'e15', x, y, 0); return false; } return true; } }); } // landing: debris, sound 0xA3
+          if (z <= 0) { warp(api, e, 'e15', x, y, 0); snd(api, 0xA3); return false; } return true; } }); } // landing: debris, sound 0xA3 (0x80D0A16)
     }
   },
   // VolGear (t1 8, 0x80B6208; fire): moves up and down its column, toward MegaMan's row when it can. In his row, or after 8 or
@@ -570,7 +575,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
         if (t >= 50 + 10 + 20) done(); return; }
       if (t === 20) { e.marks = targets(); e.counterT = 20; } // attack 0xA 0x80B66E2
       if (t > 20 && t < 60 && !((60 - t) & 4)) lit(api, e, e.marks);
-      if (t === 60) for (const [x, y] of e.marks) pillar(x, y, d); // sound 0x9D
+      if (t === 60) { for (const [x, y] of e.marks) pillar(x, y, d); snd(api, 0x9D); } // 0x80B67AA / t3 0x19 0x80CFFFA: sound 0x9D
       if (t === 70) setAnim(e, 'after');
       if (t >= 90) done();
     }
@@ -582,7 +587,7 @@ export const BN4_VIRUS_BEHAVIOUR = {
     }
     function tower(x, y, d, T) { // t3 0x1A (0x80D014E, record 0x80D013C by version / 2: sprite 0x10/0x0A, 80 frames; the next tower a panel on,
       if (x < 0 || x > 5 || !standable(s, x, y)) return; //   a row toward MegaMan's row, after 24 / 22 / 20 frames), region 1, sound 0x9D
-      const next = T.next[v >> 1]; let hit = false;
+      const next = T.next[v >> 1]; let hit = false; snd(api, 0x9D); // 0x80D021E
       (s.spawning || s.hazards).push({ kind: 'fn', owner: e.id, t: 0, step(h) {
         h.draw = { key: 'bn4volfire', seq: h.t < 3 ? 'rise' : h.t < T.life - 3 ? 'burn' : 'fall', t: h.t < 3 ? h.t : h.t < T.life - 3 ? h.t - 3 : h.t - T.life + 3, x, y, z: 0 };
         if (h.t === next) tower(x - 1, y + Math.sign(p.y - y), d, T);
