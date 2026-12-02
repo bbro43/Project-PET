@@ -26461,5 +26461,75 @@
     "confidence": "rom-verified"
    }
   }
+ },
+ "emotionsouls": {
+  "label": "BN5 / BN4 emotion window Soul faces (src/rom/emotion.mjs)",
+  "note": "Face = 4 + the Soul's slot in its version (BN5 0x801AF70, BN4 0x8016A20); window code BN5 0x8019614 (TC 0x801960C), BN4 0x8014B78: 8 face tiles at faces + 0x100 × slot, side piece at side + 0x80 × (N − turns), palette palettes + 32 × face (BN5 dark set + 0x160 under Chaos, 0x80125F6). Which Soul each slot is was read from the pictures, which follow each game's Soul order (visual-candidate). sidePiece: the app's Souls last the whole battle, so the side piece is the one with no number (app choice).",
+  "sources": {
+   "bn5tp": {
+    "faces": "7404F8",
+    "side": "740AF8",
+    "palettes": "7417F8",
+    "sidePiece": 0,
+    "dark": true,
+    "souls": [
+     "ProtoSoul",
+     "GyroSoul",
+     "SearchSoul",
+     "NapalmSoul",
+     "MagnetSoul",
+     "MeddySoul"
+    ],
+    "confidence": "rom-verified"
+   },
+   "bn5tc": {
+    "faces": "7417FC",
+    "side": "741DFC",
+    "palettes": "742AFC",
+    "sidePiece": 0,
+    "dark": true,
+    "souls": [
+     "ColonelSoul",
+     "ShadowSoul",
+     "NumberSoul",
+     "TomahawkSoul",
+     "KnightSoul",
+     "ToadSoul"
+    ],
+    "confidence": "rom-verified"
+   },
+   "bn4rs": {
+    "faces": "70B8E0",
+    "side": "70BEE0",
+    "palettes": "70C1E0",
+    "sidePiece": 0,
+    "dark": false,
+    "souls": [
+     "RollSoul",
+     "GutsSoul",
+     "WindSoul",
+     "SearchSoul4",
+     "FireSoul",
+     "ThunderSoul"
+    ],
+    "confidence": "rom-verified"
+   },
+   "bn4bm": {
+    "faces": "70B3D4",
+    "side": "70B9D4",
+    "palettes": "70BCD4",
+    "sidePiece": 0,
+    "dark": false,
+    "souls": [
+     "ProtoSoul4",
+     "NumberSoul4",
+     "MetalSoul",
+     "JunkSoul",
+     "AquaSoul",
+     "WoodSoul"
+    ],
+    "confidence": "rom-verified"
+   }
+  }
  }
 }

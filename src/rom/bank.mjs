@@ -6,6 +6,7 @@ import { buildField } from './field.mjs';
 import { buildChipArt } from './chips.mjs';
 import { buildCustom } from './custom.mjs';
 import { buildMenus, describe5, recipes5 } from './menus.mjs';
+import { decodeSoulFaces } from './emotion.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg } from './battlebg.mjs';
 
@@ -66,6 +67,8 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       return { icon: pick('icon'), picture: pick('picture') };
     })(),
     custom: from.$customscreen ? buildCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]) : null,
+    emotionBy: Object.fromEntries(['bn6g', 'bn6f'].filter(id => roms[id] && registry.customscreen?.sources[id]).map(id => [id, buildCustom(roms[id], registry.customscreen.sources[id]).emotion])), // each version's own Cross / Beast faces
+    soulFaces: registry.emotionsouls ? Object.fromEntries(Object.entries(decodeSoulFaces(roms, registry.emotionsouls.sources)).map(([n, f]) => [n, { normal: toCanvas(f.normal), dark: f.dark && toCanvas(f.dark) }])) : {}, // BN5 / BN4 Soul emotion faces (src/rom/emotion.mjs)
     menus: (() => {
       const m = from.$menus ? buildMenus(roms[from.$menus], registry.menus.sources[from.$menus]) : null;
       if (!m) return null;

@@ -6,6 +6,15 @@ import { frameAt } from '../rom/bank.mjs';
 import { val } from '../../data/rules.mjs';
 import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget } from '../battle/engine.mjs';
 import { EMOTION, ARM_POSITIONS, BASS_CROSS } from '../../data/rules.mjs';
+// BN6's emotion face by form (sub_801E6A8): byte_801E700[transformation]; a tired Cross (TF 1–10) +5, a Beast (0xB / 0xC) in
+// Full Synchro +1. BN5 / BN4 Souls show their own face from those ROMs (bank.soulFaces; BassCross keeps MegaMan's).
+const FORM_FACE = [0, 5, 6, 7, 8, 9, 5, 6, 7, 8, 9, 0x14, 0x14, 0xF, 0x10, 0x11, 0x12, 0x13, 0xF, 0x10, 0x11, 0x12, 0x13, 0x16, 0x16];
+export function emotionFace(s) {
+  const m = EMOTION.faces.value[emotionOf(s)], tf = s.form?.tf;
+  if (!tf) return m;
+  const f = FORM_FACE[tf] ?? m;
+  return tf >= 1 && tf <= 10 && m === 2 ? f + 5 : (tf === 0xB || tf === 0xC) && m === 3 ? f + 1 : f;
+}
 
 // Deleted enemies: drawn into a scratch canvas, then pixelated (mosaic) and faded like the game.
 let scratch, small;
@@ -981,8 +990,14 @@ export function render(g, s, bank) {
   if (bank?.custom) { // HP box (byte_801EDFC) and HP in the game's white 8×16 digits (dword_86E411C)
     if (bank.custom.hpBox) g.drawImage(bank.custom.hpBox(), 0, 0);
     else { g.fillStyle = '#e8f0f8'; g.fillRect(2, 1, 42, 18); g.fillStyle = '#304068'; g.fillRect(3, 2, 40, 16); }
-    const face = EMOTION.faces.value[emotionOf(s)]; // emotion window (sub_801CDEC): 48×16 at (0, 18)
-    if (bank.custom.emotion && s.emotion) g.drawImage(bank.custom.emotion(face), 0, 18);
+    if (s.emotion) { // emotion window (sub_801CDEC): 48×16 at (0, 18), the form's own face (emotionFace)
+      const soul = s.form?.soul && bank.soulFaces?.[s.form.name], tf = s.form?.tf || 0;
+      // Each BN6 version's ROM holds its own side's Cross / Beast / Beast Cross faces (the table entries are shared by
+      // position), so Gregar's forms take Gregar's art and Falzar's take Falzar's, when both ROMs are imported.
+      const by = bank.emotionBy?.[(tf >= 1 && tf <= 5) || tf === 0xB || (tf >= 0xD && tf <= 0x11) ? 'bn6g' : tf ? 'bn6f' : ''] || bank.custom.emotion;
+      const img = soul ? (s.chaos && soul.dark ? soul.dark : soul.normal) : by?.(emotionFace(s));
+      if (img) g.drawImage(img, 0, 18);
+    }
     const hp = String(Math.max(0, p.hp));
     for (let k = 0; k < hp.length; k++) g.drawImage((bank.custom.hpDigit || bank.custom.digit)(+hp[k], 0), 41 - 8 * (hp.length - k), 0);
   } else {
