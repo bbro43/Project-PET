@@ -26534,7 +26534,7 @@
  },
  "overworld": {
   "label": "BN6 cyberworld (src/rom/overworld.mjs)",
-  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite. Encounters (sub_80AA4C0): rates byte_8020C5C (17 rows × 8 classes, out of 32), each map's class byte_8020CE4[(group − 0x80) × 16 + map] (7 = none). PET menu (sub_811EC68): tiles to VRAM 0x600D000/0x600D340, two palette rows (BG 14/15, each version its own), PET_Gfx_tileIds 744 entries (30×20 frame + 8 buttons of 9×2). Button colours (sub_811F11C literals): cursor, normal, disabled — Falzar 0x7BFE/0x537F/0x5A7A, Gregar 0x7BFE/0x4B8D/0x52AB. Music: off_80360E4[0] → (group, per-map song bytes), 0xFF-ended; Central Area 0x13 (SONG_NETWORK); a group not listed plays the area's own byte table (CentralArea byte_8071F10 = 0x13). Mystery data: InternetMysteryDataMapGroupEntries (group, maps → 12-byte entries: type 1 blue / 3 purple / 5 green, flag, placements of 8 bytes (?, ?, x, y, z) — a green one picks one placement at random; contents not used: HP instead, app-made). Mystery data sprite objSpritePtrs[2] (ns_set_sprite_with_category 0x02 0x1C), palette by type byte_809F0E4 (blue 0, green 1, purple 2). Backdrop: each area's loader (CentralArea_LoadBGAnim) — BGAnimData per map (tiles to char base 0x6008000, palette 0), the 4-bit tile animation from the area's GFX anim list (CentralArea_LoadGFXAnims, its tile copies into the backdrop), scroll BGScrollCB_BG3Diagonal3to2Scroll (counters −8 / −4 a frame, >> 4).",
+  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite. Encounters (sub_80AA4C0): rates byte_8020C5C (17 rows × 8 classes, out of 32), each map's class byte_8020CE4[(group − 0x80) × 16 + map] (7 = none). PET menu (sub_811EC68): tiles to VRAM 0x600D000/0x600D340, two palette rows (BG 14/15, each version its own), PET_Gfx_tileIds 744 entries (30×20 frame + 8 buttons of 9×2). Button colours (sub_811F11C literals): cursor, normal, disabled — Falzar 0x7BFE/0x537F/0x5A7A, Gregar 0x7BFE/0x4B8D/0x52AB. Music: off_80360E4[0] → (group, per-map song bytes), 0xFF-ended; Central Area 0x13 (SONG_NETWORK); a group not listed plays the area's own byte table (CentralArea byte_8071F10 = 0x13). Mystery data: InternetMysteryDataMapGroupEntries (group, maps → 12-byte entries: type 1 blue / 3 purple / 5 green, flag, placements of 8 bytes (?, ?, x, y, z) — a green one picks one placement at random; contents not used: HP instead, app-made). Mystery data sprite objSpritePtrs[2] (ns_set_sprite_with_category 0x02 0x1C), palette by type byte_809F0E4 (blue 0, green 1, purple 2). Backdrop: each area's loader (CentralArea_LoadBGAnim) — BGAnimData per map (tiles to char base 0x6008000, palette 0), the 4-bit tile animation from the area's GFX anim list (CentralArea_LoadGFXAnims, its tile copies into the backdrop), scroll BGScrollCB_BG3Diagonal3to2Scroll (counters −8 / −4 a frame, >> 4). Areas (tools/locate_bn6_net.py): per Internet group the warp table (<Area>_EnterMapGroup), BG scroll-callback table (16 bytes a map; +4 = the BG3 callback: 0x80019D1 BGScrollCB_BG3Diagonal3to2Scroll, 0x8001A47 BGScrollCB_BG3SlowRightScroll, 0x80019B3 nullsub_36), BGAnimData table (<Area>_LoadBGAnim) and GFX animation table (<Area>_LoadGFXAnims). wallFloors: maps whose floor art is see-through (Lan's homepage), bounded by their walls alone.",
   "sources": {
    "bn6f": {
     "mapBG": "329C4",
@@ -26552,12 +26552,94 @@
     "mystery": "A336C",
     "mysterySprite": "49D164",
     "areas": {
+     "88": {
+      "warps": "6BFF8",
+      "scrollTable": "6C394",
+      "bgAnim": "6C408",
+      "gfx": "6C2F4"
+     },
+     "8c": {
+      "warps": "6D6B0",
+      "scrollTable": "6DA90",
+      "bgAnim": "6DB94",
+      "gfx": "6DA10"
+     },
+     "8d": {
+      "warps": "6FA98",
+      "scrollTable": "6FD8C",
+      "bgAnim": "6FE90",
+      "gfx": "6FD0C"
+     },
      "90": {
+      "warps": "71584",
+      "scrollTable": "71C68",
       "bgAnim": "71C9C",
-      "gfx": "71BF8",
-      "scroll": "diagonal"
+      "gfx": "71BF8"
+     },
+     "91": {
+      "warps": "74F30",
+      "scrollTable": "75568",
+      "bgAnim": "7559C",
+      "gfx": "754F4"
+     },
+     "92": {
+      "warps": "77618",
+      "scrollTable": "77E18",
+      "bgAnim": "77E3C",
+      "gfx": "77D9C"
+     },
+     "93": {
+      "warps": "790A4",
+      "scrollTable": "79420",
+      "bgAnim": "79444",
+      "gfx": "793AC"
+     },
+     "94": {
+      "warps": "79F74",
+      "scrollTable": "7AA34",
+      "bgAnim": "7AA68",
+      "gfx": "7A988"
+     },
+     "95": {
+      "warps": "7C82C",
+      "scrollTable": "7CF5C",
+      "bgAnim": "7CFA0",
+      "gfx": "7CEA4"
+     },
+     "96": {
+      "warps": "7EA6C",
+      "scrollTable": "7EE0C",
+      "bgAnim": "7EE40",
+      "gfx": "7ED80"
      }
-    }
+    },
+    "scrollFns": {
+     "80019D1": "diagonal",
+     "8001A47": "slowRight",
+     "80019B3": "none"
+    },
+    "wallFloors": [
+     "88-0"
+    ],
+    "appLinks": [
+     {
+      "a": {
+       "group": 148,
+       "map": 0,
+       "x": -132,
+       "y": 324,
+       "z": 0
+      },
+      "b": {
+       "group": 148,
+       "map": 0,
+       "x": -68,
+       "y": 260,
+       "z": 0
+      },
+      "why": "Sky Area 1: the entrance side and the rest of the area are joined in the game by something the app does not draw yet (likely the area's lift objects 0xD9 / 0xDA); app-made link pad pair at the nearest points of the two parts until those are decoded"
+     }
+    ]
    },
    "bn6g": {
     "mapBG": "329C4",
@@ -26575,12 +26657,94 @@
     "mystery": "A484C",
     "mysterySprite": "49C510",
     "areas": {
+     "88": {
+      "warps": "6CE74",
+      "scrollTable": "6D210",
+      "bgAnim": "6D284",
+      "gfx": "6D170"
+     },
+     "8c": {
+      "warps": "6E40C",
+      "scrollTable": "6E7F0",
+      "bgAnim": "6E8F0",
+      "gfx": "6E76C"
+     },
+     "8d": {
+      "warps": "70924",
+      "scrollTable": "70C18",
+      "bgAnim": "70D1C",
+      "gfx": "70B98"
+     },
      "90": {
+      "warps": "72410",
+      "scrollTable": "72AF4",
       "bgAnim": "72B28",
-      "gfx": "72A84",
-      "scroll": "diagonal"
+      "gfx": "72A84"
+     },
+     "91": {
+      "warps": "76058",
+      "scrollTable": "76690",
+      "bgAnim": "766C4",
+      "gfx": "7661C"
+     },
+     "92": {
+      "warps": "787AC",
+      "scrollTable": "78FA8",
+      "bgAnim": "78FCC",
+      "gfx": "78F2C"
+     },
+     "93": {
+      "warps": "7A210",
+      "scrollTable": "7A58C",
+      "bgAnim": "7A5B0",
+      "gfx": "7A518"
+     },
+     "94": {
+      "warps": "7B0E0",
+      "scrollTable": "7BBA4",
+      "bgAnim": "7BBD8",
+      "gfx": "7BAF8"
+     },
+     "95": {
+      "warps": "7D994",
+      "scrollTable": "7E0C8",
+      "bgAnim": "7E10C",
+      "gfx": "7E00C"
+     },
+     "96": {
+      "warps": "7FB2C",
+      "scrollTable": "7FECC",
+      "bgAnim": "7FF00",
+      "gfx": "7FE40"
      }
-    }
+    },
+    "scrollFns": {
+     "80019D1": "diagonal",
+     "8001A47": "slowRight",
+     "80019B3": "none"
+    },
+    "wallFloors": [
+     "88-0"
+    ],
+    "appLinks": [
+     {
+      "a": {
+       "group": 148,
+       "map": 0,
+       "x": -132,
+       "y": 324,
+       "z": 0
+      },
+      "b": {
+       "group": 148,
+       "map": 0,
+       "x": -68,
+       "y": 260,
+       "z": 0
+      },
+      "why": "Sky Area 1: the entrance side and the rest of the area are joined in the game by something the app does not draw yet (likely the area's lift objects 0xD9 / 0xDA); app-made link pad pair at the nearest points of the two parts until those are decoded"
+     }
+    ]
    }
   }
  }

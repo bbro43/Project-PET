@@ -1,6 +1,6 @@
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
-import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, placeMystery, takeMystery, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
+import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -314,11 +314,14 @@ $('#start').addEventListener('click', start);
 let world = null;
 function jackIn() {
   if (!bank?.overworld) { alert('Import a BN6 ROM (Gregar or Falzar) to jack in to the cyberworld.'); return; }
-  const saved = loadWorld(); // progress saved on the phone (PET menu → Save)
+  let saved = loadWorld(); // progress saved on the phone (PET menu → Save)
+  if (saved && !bank.overworld.map(saved.group, saved.map)) saved = null;
   world = createWorld(bank.overworld, saved ? { ...saved, map: saved.map } : undefined); world.enc = bank.overworld.encounters;
   world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(saved?.hp ?? world.maxHp, world.maxHp); // HP carries between battles (owner)
-  if (!world.map.walkable(world.x, world.y)) Object.assign(world, { x: 0, y: 0 });
-  world.md = placeMystery(bank.overworld.mystery(world.group, world.mapNo), new Set(saved?.taken || []));
+  if (!world.map.walkable(world.x, world.y, world.z)) Object.assign(world, { x: 0, y: 0, z: world.map.floorAt?.(0, 0, 0) ?? 0 });
+  world.links = bank.overworld.appLinks?.(world.group, world.mapNo) || [];
+  world.taken = new Set(saved?.taken || []);
+  world.md = placeMystery(bank.overworld.mystery(world.group, world.mapNo), world.taken);
   audio.unlock(); worldMusic();
   $('[data-k="start"]').hidden = !bank.overworld.pet;
   $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
@@ -359,6 +362,13 @@ function worldFrame(now) {
       }
       pressed.clear(); continue;
     }
+    if (world.fade) { // a warp: to black, move, back (app timing)
+      const f = world.fade; f.t++; pressed.clear();
+      if (f.t === WARP_FADE) { const song = bank.overworld.song(world.group, world.mapNo); arrive(world, bank.overworld, f.dest); if (bank.overworld.song(world.group, world.mapNo) !== song) worldMusic(); }
+      if (f.t >= 2 * WARP_FADE) world.fade = null;
+      continue;
+    }
+    if (world.warp) { const d = warpDest(world, bank.overworld, world.warp); world.warp = 0; if (d) { world.fade = { t: 0, dest: d }; audio.play(UI_SOUND.menuSelect); continue; } }
     if (world.msg) { if (pressed.has('a') || pressed.has('b')) { world.msg = null; audio.play(UI_SOUND.menuSelect); } pressed.clear(); continue; } // reading a message: the world waits
     if (pressed.has('a') && takeMystery(world, world.maxHp) !== null) { pressed.clear(); audio.play(UI_SOUND.heal); continue; } // the recovery sound (app choice)
     if (pressed.has('start') && bank.overworld.pet) { pressed.clear(); world.pet = createPetMenu(world.petCursor); audio.play(UI_SOUND.menuSelect); continue; }
@@ -366,6 +376,7 @@ function worldFrame(now) {
   }
   if (world.pet) { world.petCursor = world.pet.cursor; drawPetMenu(screen, world.pet, bank.overworld, world, world.maxHp); }
   else drawWorld(screen, world, bank.overworld, bank, world.maxHp);
+  if (world.fade) { screen.fillStyle = `rgba(0,0,0,${Math.min(1, (world.fade.t <= WARP_FADE ? world.fade.t : 2 * WARP_FADE - world.fade.t) / WARP_FADE)})`; screen.fillRect(0, 0, 240, 160); }
   raf = requestAnimationFrame(worldFrame);
 }
 $('#jackin').addEventListener('click', jackIn);

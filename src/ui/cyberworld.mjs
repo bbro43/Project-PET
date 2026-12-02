@@ -14,7 +14,7 @@ export function directionOf(held) {
 
 export function createWorld(ow, where = { group: 0x90, map: 0, x: 0, y: 0, dir: 4 }) {
   const map = ow.map(where.group, where.map);
-  return { map, group: where.group, mapNo: where.map, x: where.x, y: where.y, dir: where.dir, moving: false, run: false, t: 0, anim: where.dir, flip: OW_MOVE.walk[where.dir][1], frame: 0, frameT: 0, frameTicks: 4, count: 0, checked: 0, hp: where.hp ?? null };
+  return { map, group: where.group, mapNo: where.map, x: where.x, y: where.y, z: where.z ?? map.floorAt?.(where.x, where.y, 0) ?? 0, dir: where.dir, moving: false, run: false, t: 0, anim: where.dir, flip: OW_MOVE.walk[where.dir][1], frame: 0, frameT: 0, frameTicks: 4, count: 0, checked: 0, hp: where.hp ?? null };
 }
 
 // One game frame. Moves along the direction's step if the destination is walkable; against a wall, tries each axis alone
@@ -25,10 +25,17 @@ export function stepWorld(w, held) {
   if (d !== null) {
     w.dir = d;
     const [, , dx, dy] = OW_MOVE[w.run ? 'run' : 'walk'][d];
-    const ok = (x, y) => (w.map.canStep ?? ((x0, y0, x1, y1) => w.map.walkable(x1, y1)))(w.x, w.y, x, y) && !mysteryAt(w, x, y);
-    if (ok(w.x + dx, w.y + dy)) { w.x += dx; w.y += dy; w.moving = true; }
-    else if (dx && ok(w.x + dx, w.y)) { w.x += dx; w.moving = true; }
-    else if (dy && ok(w.x, w.y + dy)) { w.y += dy; w.moving = true; }
+    const to = (x, y) => mysteryAt(w, x, y) ? null : w.map.stepTo ? w.map.stepTo(w.x, w.y, x, y, w.z || 0) : (w.map.walkable(x, y) ? 0 : null);
+    let z;
+    if ((z = to(w.x + dx, w.y + dy)) !== null) { w.x += dx; w.y += dy; w.z = z; w.moving = true; }
+    else if (dx && (z = to(w.x + dx, w.y)) !== null) { w.x += dx; w.z = z; w.moving = true; }
+    else if (dy && (z = to(w.x, w.y + dy)) !== null) { w.y += dy; w.z = z; w.moving = true; }
+  }
+  if (w.moving && w.map.triggerAt) { // a warp trigger entered (not one MegaMan arrived on)
+    const tr = w.map.triggerAt(w.x, w.y, w.z || 0) || appLinkAt(w);
+    if (tr && tr !== w.trig) w.warp = tr;
+    w.trig = tr;
+    if (w.warp) return;
   }
   if (w.moving && w.enc) { // sub_80AA4C0
     w.count++;
@@ -44,7 +51,7 @@ export function stepWorld(w, held) {
 }
 
 export function drawWorld(g, w, ow, bank, maxHp) {
-  const [sx, sy] = w.map.screen(w.x, w.y);
+  const [sx, sy] = w.map.screen(w.x, w.y, w.z || 0);
   const cx = Math.round(Math.max(120, Math.min(w.map.width - 120, sx))), cy = Math.round(Math.max(80, Math.min(w.map.height - 80, sy)));
   const bd = ow.backdrop?.(w.group, w.mapNo);
   if (bd) { // the area's backdrop (BG3): fixed to the screen, scrolled by its callback, tiled
@@ -64,6 +71,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     if (w.flip) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
     else g.drawImage(f.canvas, px - f.originX, py - f.originY);
   } });
+  drawAppLinks(g, w, cx, cy);
   things.sort((a, b) => a.y - b.y).forEach(o => o.draw()); // farther (higher on screen) first
   if (w.msg) { // the message after taking mystery data (app-drawn box)
     g.fillStyle = 'rgba(8,16,40,0.9)'; g.fillRect(16, 118, 208, 30); g.strokeStyle = '#7fd8ff'; g.strokeRect(16.5, 118.5, 207, 29);
@@ -151,7 +159,7 @@ export function drawPetMenu(g, m, ow, w, maxHp) {
 // Saving to the phone (owner): where MegaMan stands and his HP.
 const SAVE_KEY = 'pet.cyberworld';
 export function saveWorld(w, store = globalThis.localStorage) {
-  store?.setItem(SAVE_KEY, JSON.stringify({ group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, taken: (w.md || []).filter(m => m.taken && m.type !== 'green').map(m => m.flag), at: Date.now() }));
+  store?.setItem(SAVE_KEY, JSON.stringify({ group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], at: Date.now() }));
 }
 export function loadWorld(store = globalThis.localStorage) {
   try { const s = JSON.parse(store?.getItem(SAVE_KEY) || 'null'); return s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : null; } catch { return null; }
@@ -172,9 +180,44 @@ export function takeMystery(w, maxHp) {
   let best = null, bd = MD_REACH;
   for (const m of w.md || []) { if (m.taken) continue; const d = Math.hypot(m.x - w.x, m.y - w.y); if (d <= bd) { best = m; bd = d; } }
   if (!best) return null;
-  best.taken = true;
+  best.taken = true; if (best.type !== 'green') (w.taken ||= new Set()).add(best.flag);
   const before = w.hp ?? maxHp, gain = Math.min(maxHp - before, Math.ceil(maxHp * MD_HEAL[best.type] / 10) * 10);
   w.hp = before + gain;
   w.msg = `MegaMan accessed the ${best.type === 'green' ? 'green' : best.type === 'blue' ? 'blue' : 'purple'}\nmystery data. ${gain > 0 ? `Recovered ${gain} HP!` : 'HP is already full.'}`;
   return gain;
+}
+
+// ---------- links and warps (the game's own, src/rom/overworld.mjs mapWarps) ----------
+// The BN6 net: homepages, the two computer groups and the eight areas. Warps to anywhere else (jack-out, the real world,
+// story-only maps) do nothing.
+export const NET_GROUPS = [0x88, 0x8C, 0x8D, 0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96];
+export const WARP_FADE = 12; // frames to black and back (app value)
+export function warpDest(w, ow, idx) {
+  const d = typeof idx === 'string' ? (w.links || [])[+idx.slice(4)]?.to : ow.warps(w.group, w.mapNo)[idx - 1];
+  return d && NET_GROUPS.includes(d.group) && ow.map(d.group, d.map) ? d : null;
+}
+// MegaMan arrives at a warp's destination: the new map, his place, height and facing; its mystery data placed.
+export function arrive(w, ow, d) {
+  const map = ow.map(d.group, d.map);
+  Object.assign(w, { map, group: d.group, mapNo: d.map, x: d.x, y: d.y, dir: d.dir & 7, anim: d.dir & 7, frame: 0, frameT: 0, moving: false, warp: 0 });
+  w.z = map.floorAt?.(d.x, d.y, d.z) ?? d.z;
+  w.links = ow.appLinks?.(d.group, d.map) || [];
+  w.trig = map.triggerAt?.(w.x, w.y, w.z) || appLinkAt(w); // arriving on a warp does not set it off
+  w.md = placeMystery(ow.mystery(d.group, d.map), w.taken || new Set());
+  w.count = w.checked = 0;
+}
+
+// App-made link pads (data/registry.json appLinks): where the game joins two parts of a map with something the app does not
+// draw yet. Standing on the pad's cell is a warp named 'app:<n>'; the pad is drawn as a marked ring (app-drawn).
+export function appLinkAt(w) {
+  const c = v => Math.floor(v / 8);
+  const i = (w.links || []).findIndex(L => c(L.x) === c(w.x) && c(L.y) === c(w.y) && Math.abs((w.z || 0) - L.z) <= 8);
+  return i < 0 ? 0 : 'app:' + i;
+}
+export function drawAppLinks(g, w, cx, cy) {
+  for (const L of w.links || []) {
+    const [x, y] = w.map.screen(L.x, L.y, L.z), px = Math.round(x - cx + 120), py = Math.round(y - cy + 80), a = 0.55 + 0.35 * Math.sin(w.t / 8);
+    g.strokeStyle = `rgba(255,214,64,${a})`; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(px - 12, py); g.lineTo(px, py - 6); g.lineTo(px + 12, py); g.lineTo(px, py + 6); g.closePath(); g.stroke(); g.lineWidth = 1;
+  }
 }

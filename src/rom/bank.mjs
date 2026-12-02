@@ -7,7 +7,7 @@ import { buildChipArt } from './chips.mjs';
 import { decodeCustom, buildCustom } from './custom.mjs';
 import { buildMenus, describe5, recipes5 } from './menus.mjs';
 import { decodeSoulFaces, bassFace } from './emotion.mjs';
-import { decodeMap, encounterTable, mapSong, mapMysteryData } from './overworld.mjs';
+import { decodeMap, encounterTable, mapSong, mapMysteryData, mapWarps } from './overworld.mjs';
 import { decodePetMenu } from './petmenu.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg, decodeBgAnim, SCROLLS } from './battlebg.mjs';
@@ -82,6 +82,8 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       return {
         encounters: encounterTable(rom, src),
         song: (group, n) => mapSong(rom, src, group, n),
+        warps: (group, n) => mapWarps(rom, src, group, n),
+        appLinks: (group, n) => (src.appLinks || []).flatMap(L => [[L.a, L.b], [L.b, L.a]]).filter(([f]) => f.group === group && f.map === n).map(([f, t]) => ({ ...f, to: { ...t, dir: 4, type: 'app' } })), // app-made link pads
         mystery: (group, n) => mapMysteryData(rom, src, group, n),
         mysterySprite: (() => { // objSpritePtrs[2], palette 0 blue / 1 green / 2 purple (byte_809F0E4)
           if (!src.mysterySprite) return null;
@@ -94,20 +96,22 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
             const a = src.areas?.[group.toString(16)]; if (!a) return null;
             const k = group * 64 + n; if (cache.has(k)) return cache.get(k);
             const hex = h => parseInt(h, 16), rd = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
-            const p = rd(hex(a.bgAnim) + 4 * n), list = rd(hex(a.gfx) + 4 * n) & 0x1FFFFFF, b = p & 0x1FFFFFF;
+            const p = rd(hex(a.bgAnim) + 4 * n), list = a.gfx ? rd(hex(a.gfx) + 4 * n) & 0x1FFFFFF : 0, b = p & 0x1FFFFFF;
+            if (p >>> 24 !== 8) { cache.set(k, null); return null; }
             const gdst = rd(b + 4), size = rd(rd(b) & 0x1FFFFFF) * 4, anims = [];
-            for (let i = 0; i < 8; i++) { // the area's GFX animations that copy tiles into the backdrop's tiles
+            for (let i = 0; list && i < 8; i++) { // the area's GFX animations that copy tiles into the backdrop's tiles
               const s = rd(list + 4 * i); if (!s || s === 0xFFFFFFFF) break;
               const o = s & 0x1FFFFFF, dest = rd(o + 4);
               if (rom[o + 8] === 4 && dest >= gdst && dest < gdst + size) anims.push(s);
             }
-            const d = decodeBgAnim(rom, p, anims, { charBase: 0x6008000 }), frames = new Map(), [dx, dy] = SCROLLS[a.scroll] || [0, 0];
+            const fn = a.scrollTable ? rd(hex(a.scrollTable) + 16 * n + 4).toString(16).toUpperCase() : null, scroll = src.scrollFns?.[fn] || 'none';
+            const d = decodeBgAnim(rom, p, anims, { charBase: 0x6008000 }), frames = new Map(), [dx, dy] = SCROLLS[scroll] || [0, 0];
             const v = { width: d.width, height: d.height, canvas: t => { const key = d.key(t); if (!frames.has(key)) frames.set(key, toCanvas({ width: d.width, height: d.height, rgba: d.paint(t) })); return frames.get(key); }, scroll: t => [(dx * t) >> 4, (dy * t) >> 4] };
             cache.set(k, v); return v;
           };
         })(),
         pet: pet && { frame: toCanvas(pet.frame), button: (k, st) => btns.get(k + st) ?? (btns.set(k + st, toCanvas(pet.button(k, st))), btns.get(k + st)) }, // the START PET menu (src/rom/petmenu.mjs)
-        map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { const m = decodeMap(rom, src, group, n); maps.set(k, { ...m, canvas: toCanvas(m) }); } return maps.get(k); },
+        map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { let m = null; try { m = decodeMap(rom, src, group, n); } catch { m = null; } maps.set(k, m && { ...m, canvas: toCanvas(m) }); } return maps.get(k); }, // null: no such map
         megaman: seq => seqs.get(seq) ?? (seqs.set(seq, sequenceFrames(mm.data, mm.block, seq).map(r => { const f = decodeFrame(mm.data, r, { clearFrom: 16 }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; })), seqs.get(seq)),
       };
     })(),

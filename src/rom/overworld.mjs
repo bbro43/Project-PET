@@ -1,5 +1,5 @@
 // BN6 cyberworld maps and MegaMan's overworld sprite, decoded on the player's device (data/registry.json overworld).
-// initMapTilesState_803037c: off_80329C4[group − 0x80] → 16-byte MapBGDescriptor per map (tileset, palette, tilemap);
+// initMapTilesState_803037c: off_80329C4[group − 0x80] → 12-byte MapBGDescriptor per map (tileset, palette, tilemap);
 // decompAndCopyMapTiles_8030472: 13 palettes from palette + 4; two LZ77 tilesets at their VRAM offsets; the tilemap header
 // (width, height in tiles) then an LZ77 tilemap of two layers. Screen position of a world point (sub_80303FC):
 // x_screen = x + y, y_screen = (y − x) / 2 − z, from the map's centre. Walls: decompressCoordEventData_8030aa4 →
@@ -16,11 +16,12 @@ const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
 const ptr = (b, o) => u32(b, o) & 0x1FFFFFF;
 export const BODY = 3; // half-width of MegaMan's feet in world units (app value)
+export const STEP = 8; // the most one step may rise or fall (app value; the game's stairs rise 4 a cell)
 export const CELL = 8, KEY = (cx, cy) => (cy + 0x7F) * 0xFE + cx + 0x7F;
 
 export function decodeMap(rom, src, group, map) {
   const hex = h => parseInt(h, 16), g = group - 0x80;
-  const desc = ptr(rom, hex(src.mapBG) + 4 * g) + 16 * map;
+  const desc = ptr(rom, hex(src.mapBG) + 4 * g) + 12 * map; // MapBGDescriptor: 12 bytes (tileset, palette, tilemap)
   const ts = ptr(rom, desc), pal = ptr(rom, desc + 4), tm = ptr(rom, desc + 8);
   const w = rom[tm], h = rom[tm + 1], T = lz77(rom, tm + 12);
   const vram = new Uint8Array(0x10000);
@@ -38,34 +39,63 @@ export function decodeMap(rom, src, group, map) {
       }
     }
   }
-  // walls (coordinate data section 0)
-  const cd = ptr(rom, ptr(rom, hex(src.coords) + 4 * g) + 4 * map), D = lz77(rom, cd + 0x10), s0 = u32(rom, cd);
-  const n = u32(D, s0), wall = new Set();
-  for (let i = 0; i < n; i++) { // a wall whose flags byte has 0x80 stands only until event flag 0x1640 + (flags & 0x7F) is set
-    const key = u16(D, s0 + 4 + 4 * i), shape = s0 + 4 + u16(D, s0 + 4 + 4 * i + 2); // (the story's gates): the app opens them all
-    if (!(D[shape + 1] & 0x80) && !(D[shape + 3] >= 5 && D[shape + 3] <= 8)) wall.add(key); // corners 5–8 only stop entering across their edges
-  }
+  // Coordinate data (decompressCoordEventData_8030aa4): four sections, each a count then (cell key, shape offset) pairs sorted
+  // by key, a shape being 4 bytes (z as s8, a byte, height, type). Section 0 walls, 1 floor heights, 3 triggers (warps).
+  const cd = ptr(rom, ptr(rom, hex(src.coords) + 4 * g) + 4 * map), D = lz77(rom, cd + 0x10);
+  const section = s => { const at = u32(rom, cd + 4 * s), n = u32(D, at), out = new Map();
+    for (let i = 0; i < n; i++) { const key = u16(D, at + 4 + 4 * i), sh = at + 4 + u16(D, at + 6 + 4 * i), z = D[sh] > 127 ? D[sh] - 256 : D[sh];
+      if (!out.has(key)) out.set(key, []); out.get(key).push({ z, b: D[sh + 1], h: D[sh + 2], type: D[sh + 3] }); }
+    return out; };
+  // Walls only stand at their own heights: a wall at z with height h blocks a floor at f when z <= f < z + h (shapes from
+  // checkCollision_8030b6a). A wall whose flags byte has 0x80 stands only until event flag 0x1640 + (flags & 0x7F) is set
+  // (the story's gates): the app opens them all.
+  const walls = section(0), floors = section(1), triggers = section(3);
+  const blockedAt = (k, f) => (walls.get(k) || []).some(w => !(w.b & 0x80) && !(w.type >= 5 && w.type <= 8) && w.z <= f && f < w.z + Math.max(1, w.h));
+  // Floor heights (checkZCoordModifiers_8031612): a cell's layers, each z + height (flat 0x11, stairs 0x13 / 0x14 and the
+  // ramps give z .. z + height across the cell; the app uses z + height for the whole cell). No layer: height 0.
+  const heights = k => { const L = floors.get(k); return L ? [...new Set(L.map(e => e.z + e.h))] : [0]; };
   const screen = (x, y, z = 0) => [x + y + W / 2, (y - x) / 2 - z + H / 2];
-  const walk = new Uint8Array(0xFE * 0xFE);
+  // Walkable heights per cell: a floor the map draws at that height that no wall covers. A few maps draw their floor in
+  // see-through tiles (Lan's homepage: the backdrop shows through); there the walls alone bound it (src.wallFloors).
+  const wallsOnly = (src.wallFloors || []).includes(`${group.toString(16)}-${map}`);
+  const walk = new Map();
   for (let cy = -0x7F; cy < 0x7F; cy++) for (let cx = -0x7F; cx < 0x7F; cx++) {
-    const k = KEY(cx, cy); if (wall.has(k)) continue;
-    const [X, Y] = screen(cx * CELL + 4, cy * CELL + 4), xi = X | 0, yi = Y | 0;
-    if (xi < 0 || yi < 0 || xi >= W || yi >= H) continue;
-    if (rgba[(yi * W + xi) * 4 + 3]) walk[k] = 1;
+    const k = KEY(cx, cy), ok = [];
+    for (const f of heights(k)) {
+      if (blockedAt(k, f)) continue;
+      const [X, Y] = screen(cx * CELL + 4, cy * CELL + 4, f), xi = X | 0, yi = Y | 0;
+      if (wallsOnly) { ok.push(f); continue; }
+      if (xi < 0 || yi < 0 || xi >= W || yi >= H) continue;
+      if (rgba[(yi * W + xi) * 4 + 3]) ok.push(f);
+    }
+    if (ok.length) walk.set(k, ok);
   }
-  const cellOk = (cx, cy) => walk[KEY(cx, cy)] === 1, cellOf = v => Math.floor(v / CELL), walkable = (x, y) => cellOk(cellOf(x), cellOf(y));
-  // A step between two points: the end cell must be walkable, and a step into a diagonal cell must not squeeze between two
-  // blocked cells. That squeeze is how MegaMan stepped onto a corner wall's cell at a floor's tip and from there off the
-  // floor; in the game the corner's two lines run its cell's full edges, so the shared point is shut too.
-  const stepPoint = (x0, y0, x1, y1) => {
-    const a = cellOf(x0), b = cellOf(x1), c = cellOf(y0), d = cellOf(y1);
-    if (!cellOk(b, d)) return false;
-    return a === b || c === d || (cellOk(b, c) && cellOk(a, d));
+  const cellOf = v => Math.floor(v / CELL);
+  // The floor MegaMan stands on in a cell when coming from height z: the walkable height nearest z within STEP (stairs rise 4
+  // a cell), or null.
+  const floorIn = (cx, cy, z) => { if (cx < -0x7F || cx >= 0x7F || cy < -0x7F || cy >= 0x7F) return null; const L = walk.get(KEY(cx, cy)); if (!L) return null; let best = null;
+    for (const f of L) if (Math.abs(f - z) <= STEP && (best === null || Math.abs(f - z) < Math.abs(best - z))) best = f; return best; };
+  const walkable = (x, y, z) => z === undefined ? walk.has(KEY(cellOf(x), cellOf(y))) : floorIn(cellOf(x), cellOf(y), z) !== null;
+  // A step between two points from height z: the end cell must have a floor near z, and a step into a diagonal cell must not
+  // squeeze between two blocked cells. That squeeze is how MegaMan stepped onto a corner wall's cell at a floor's tip and
+  // from there off the floor; in the game the corner's two lines run its cell's full edges, so the shared point is shut too.
+  const stepPoint = (x0, y0, x1, y1, z) => {
+    const a = cellOf(x0), b = cellOf(x1), c = cellOf(y0), d = cellOf(y1), f = floorIn(b, d, z);
+    if (f === null) return null;
+    return a === b || c === d || (floorIn(b, c, z) !== null && floorIn(a, d, z) !== null) ? f : null;
   };
   // MegaMan has some width: the step must hold for points BODY units around his feet too, so he stops a little inside a
-  // rim instead of on its line (app value; the game's own player radius is not traced).
-  const canStep = (x0, y0, x1, y1) => stepPoint(x0, y0, x1, y1) && [[-BODY, -BODY], [BODY, -BODY], [-BODY, BODY], [BODY, BODY]].every(([p, q]) => stepPoint(x0 + p, y0 + q, x1 + p, y1 + q));
-  return { width: W, height: H, rgba, walk, screen, walkable, canStep };
+  // rim instead of on its line (app value; the game's own player radius is not traced). Returns his new height, or null.
+  const stepTo = (x0, y0, x1, y1, z = 0) => {
+    const f = stepPoint(x0, y0, x1, y1, z); if (f === null) return null;
+    return [[-BODY, -BODY], [BODY, -BODY], [-BODY, BODY], [BODY, BODY]].every(([p, q]) => stepPoint(x0 + p, y0 + q, x1 + p, y1 + q, f) !== null) ? f : null;
+  };
+  const canStep = (x0, y0, x1, y1, z = 0) => stepTo(x0, y0, x1, y1, z) !== null;
+  // A trigger under (x, y, z): its number (1–15 are warps into the area's warp table; others are story events), or 0. The
+  // game tests a shape inside the cell (checkCoordinateTrigger_8031a7a); the app takes the whole cell.
+  const triggerAt = (x, y, z = 0) => { for (const t of triggers.get(KEY(cellOf(x), cellOf(y))) || []) if (t.b >= 1 && t.b <= 15 && z >= t.z - 8 && z <= t.z + t.h + 8) return t.b; return 0; };
+  const floorAt = (x, y, z = 0) => floorIn(cellOf(x), cellOf(y), z);
+  return { width: W, height: H, rgba, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, triggers };
 }
 
 // Overworld movement (byte_809CF5C walk / byte_809CFBC run): direction d → animation, flip, step per frame (world units).
@@ -90,10 +120,27 @@ export function encounterTable(rom, src) {
 // SONG_NETWORK for the normal Internet areas); the app uses 0x13 for those until each area's table is read.
 export const SONG_NETWORK = 0x13;
 export function mapSong(rom, src, group, map) {
-  const hex = h => parseInt(h, 16);
-  let q = ptr(rom, hex(src.music));
-  for (let guard = 0; guard < 64 && rom[q] !== 0xFF; guard++, q += 8) if (rom[q] === group) return rom[ptr(rom, q + 4) + map];
-  return SONG_NETWORK;
+  // off_80360E4 holds one such list per stretch of the story; the app plays the song a map has in most of them (Central
+  // Area: SONG_NETWORK; its story-only 0x21 SONG_CYBERBEASTS is left out).
+  const hex = h => parseInt(h, 16), count = new Map();
+  for (let c = 0; c < 128; c++) {
+    const p = u32(rom, hex(src.music) + 4 * c); if (p === 0) continue; if (p >>> 24 !== 8) break;
+    for (let q = p & 0x1FFFFFF, guard = 0; guard < 64 && u32(rom, q) !== 0xFFFFFFFF; guard++, q += 8)
+      if ((u32(rom, q) & 0xFF) === group) { const s = rom[ptr(rom, q + 4) + map]; if (s && s !== 0xFF) count.set(s, (count.get(s) || 0) + 1); break; }
+  }
+  let best = SONG_NETWORK, n = 0; for (const [s, k] of count) if (k > n) { best = s; n = k; }
+  return best;
+}
+
+// A map's warps (each area's warp table, set by <Area>_EnterMapGroup; read by the trigger code at 0x8005900): 16 bytes each
+// — destination group, map, warp type, facing direction, then x, y, z as 16.16 numbers. Trigger n uses entry n − 1. Types
+// seen: 0 a walk-off link to the next map, 8 a warp pad to a homepage / computer and back, 0xC a teleporter inside the map,
+// 0x10 jack-out (group 0), 0x18 Underground's special entrance.
+export function mapWarps(rom, src, group, map) {
+  const a = src.areas?.[group.toString(16)]; if (!a?.warps) return [];
+  const t = u32(rom, parseInt(a.warps, 16) + 4 * map); if (t >>> 24 !== 8) return [];
+  const s32 = o => { const v = u32(rom, o); return (v >= 0x80000000 ? v - 0x100000000 : v) / 65536; };
+  return Array.from({ length: 15 }, (_, i) => { const o = (t & 0x1FFFFFF) + 16 * i; return { group: rom[o], map: rom[o + 1], type: rom[o + 2], dir: rom[o + 3], x: Math.round(s32(o + 4)), y: Math.round(s32(o + 8)), z: Math.round(s32(o + 12)) }; });
 }
 
 // Mystery data (InternetMysteryDataMapGroupEntries, sub_809F9DC / sub_809FB4C): (group, pointer to maps) pairs; each map a

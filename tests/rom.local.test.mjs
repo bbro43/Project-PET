@@ -109,3 +109,25 @@ test('cyberworld: a long random walk never leaves the floor (Central Area 1 and 
     }
   }
 });
+
+test('cyberworld: the whole BN6 net is reachable from Central Area 1 through the game\'s links (+ app link pads)', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap, mapWarps } = await import('../src/rom/overworld.mjs');
+  const { NET_GROUPS } = await import('../src/ui/cyberworld.mjs');
+  const f = readdirSync(dir).find(n => /Falzar/i.test(n) && n.endsWith('.gba')); if (!f) return;
+  const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources.bn6f;
+  const maps = new Map(), get = (g, m) => { const k = g + '-' + m; if (!maps.has(k)) { let v = null; try { v = decodeMap(rom, src, g, m); } catch { v = null; } maps.set(k, v); } return maps.get(k); };
+  const links = (src.appLinks || []).flatMap(L => [[L.a, L.b], [L.b, L.a]]);
+  // explore (map, cell, height) states; warps and app links move between maps
+  const seen = new Set(), q = [], push = (g, m, x, y, z) => { const M = get(g, m); if (!M) return; const fz = M.floorAt(x, y, z); if (fz === null) return; const k = `${g}-${m}:${Math.floor(x / 8)},${Math.floor(y / 8)},${fz}`; if (!seen.has(k)) { seen.add(k); q.push([g, m, Math.floor(x / 8), Math.floor(y / 8), fz]); } };
+  push(0x90, 0, 0, 0, 0);
+  const reachedMaps = new Set();
+  while (q.length) {
+    const [g, m, cx, cy, z] = q.pop(), M = get(g, m); reachedMaps.add(`${g.toString(16)}-${m}`);
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nz = M.stepTo(cx * 8 + 4, cy * 8 + 4, (cx + a) * 8 + 4, (cy + b) * 8 + 4, z); if (nz !== null) push(g, m, (cx + a) * 8 + 4, (cy + b) * 8 + 4, nz); }
+    const t = M.triggerAt(cx * 8 + 4, cy * 8 + 4, z);
+    if (t) { const d = mapWarps(rom, src, g, m)[t - 1]; if (d && NET_GROUPS.includes(d.group)) push(d.group, d.map, d.x, d.y, d.z); }
+    for (const [from, to] of links) if (from.group === g && from.map === m && Math.floor(from.x / 8) === cx && Math.floor(from.y / 8) === cy) push(to.group, to.map, to.x, to.y, to.z);
+  }
+  for (const k of ['90-0', '90-1', '90-2', '91-0', '91-1', '91-2', '92-0', '92-1', '93-0', '93-1', '94-0', '94-1', '94-2', '95-0', '95-1', '95-2', '88-0', '88-1', '88-3', '88-5', '88-6'])
+    assert.ok(reachedMaps.has(k), `map ${k} not reachable`);
+});
