@@ -20,7 +20,9 @@ export function createWorld(ow, where = { group: 0x90, map: 0, x: 0, y: 0, dir: 
 // One game frame. Moves along the direction's step if the destination is walkable; against a wall, tries each axis alone
 // so MegaMan slides along it (app choice; the game's own wall tests are per line).
 export function stepWorld(w, held) {
-  const d = directionOf(held); w.t++;
+  w.t++;
+  if (stepBelt(w)) return; // on a moving walkway: carried, input locked
+  const d = directionOf(held);
   w.run = held.has('b'); w.moving = false;
   if (d !== null) {
     w.dir = d;
@@ -28,8 +30,12 @@ export function stepWorld(w, held) {
     const to = (x, y) => mysteryAt(w, x, y) ? null : w.map.stepTo ? w.map.stepTo(w.x, w.y, x, y, w.z || 0) : (w.map.walkable(x, y) ? 0 : null);
     let z;
     if ((z = to(w.x + dx, w.y + dy)) !== null) { w.x += dx; w.y += dy; w.z = z; w.moving = true; }
-    else if (dx && (z = to(w.x + dx, w.y)) !== null) { w.x += dx; w.z = z; w.moving = true; }
-    else if (dy && (z = to(w.x, w.y + dy)) !== null) { w.y += dy; w.z = z; w.moving = true; }
+    else { // against a wall: slide along one axis. When both are open, take the one that climbs or descends (onto stairs),
+      // otherwise alternate frame by frame so a screen direction still goes that way along an edge (app choice).
+      const zx = dx ? to(w.x + dx, w.y) : null, zy = dy ? to(w.x, w.y + dy) : null, cz = w.z || 0;
+      let pick = zx !== null && zy !== null ? (zx !== cz && zy === cz ? 'x' : zy !== cz && zx === cz ? 'y' : (w.t & 1 ? 'x' : 'y')) : zx !== null ? 'x' : zy !== null ? 'y' : null;
+      if (pick === 'x') { w.x += dx; w.z = zx; w.moving = true; } else if (pick === 'y') { w.y += dy; w.z = zy; w.moving = true; }
+    }
   }
   if (w.moving && w.map.triggerAt) { // a warp trigger entered (not one MegaMan arrived on)
     const tr = w.map.triggerAt(w.x, w.y, w.z || 0) || appLinkAt(w);
@@ -66,6 +72,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     for (let y = -oy; y < 160; y += bd.height) for (let x = -ox; x < 240; x += bd.width) g.drawImage(img, x, y);
   } else { g.fillStyle = '#04122a'; g.fillRect(0, 0, 240, 160); }
   g.drawImage(w.map.canvas, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160);
+  for (const A of w.map.palAnims || []) { const c = A.canvas(w.t), ox = A.x - (cx - 120), oy = A.y - (cy - 80); if (ox < 240 && oy < 160 && ox + c.width > 0 && oy + c.height > 0) g.drawImage(c, ox, oy); } // glowing pads and lights
   const frames = ow.megaman(w.anim), f = frames[w.frame % frames.length]; if (!f) return;
   w.frameTicks = f.ticks || 4;
   const px = Math.round(sx - cx + 120), py = Math.round(sy - cy + 80);
@@ -78,7 +85,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     if (w.flip) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
     else g.drawImage(f.canvas, px - f.originX, py - f.originY);
   } });
-  drawAppLinks(g, w, cx, cy);
+  drawWarpPads(g, w, cx, cy); drawAppLinks(g, w, cx, cy);
   things.sort((a, b) => a.y - b.y).forEach(o => o.draw()); // farther (higher on screen) first
   if (w.msg) { // the message after taking mystery data (app-drawn box)
     g.fillStyle = 'rgba(8,16,40,0.9)'; g.fillRect(16, 118, 208, 30); g.strokeStyle = '#7fd8ff'; g.strokeRect(16.5, 118.5, 207, 29);
@@ -208,7 +215,7 @@ export function arrive(w, ow, d) {
   const map = ow.map(d.group, d.map);
   Object.assign(w, { map, group: d.group, mapNo: d.map, x: d.x, y: d.y, dir: d.dir & 7, anim: d.dir & 7, frame: 0, frameT: 0, moving: false, warp: 0 });
   w.z = map.floorAt?.(d.x, d.y, d.z) ?? d.z;
-  w.links = ow.appLinks?.(d.group, d.map) || [];
+  w.links = ow.appLinks?.(d.group, d.map) || []; w.pads = warpPads(map, ow.warps(d.group, d.map));
   w.trig = map.triggerAt?.(w.x, w.y, w.z) || appLinkAt(w); // arriving on a warp does not set it off
   w.md = placeMystery(ow.mystery(d.group, d.map), w.taken || new Set());
   w.count = w.checked = 0;
@@ -226,5 +233,48 @@ export function drawAppLinks(g, w, cx, cy) {
     const [x, y] = w.map.screen(L.x, L.y, L.z), px = Math.round(x - cx + 120), py = Math.round(y - cy + 80), a = 0.55 + 0.35 * Math.sin(w.t / 8);
     g.strokeStyle = `rgba(255,214,64,${a})`; g.lineWidth = 2;
     g.beginPath(); g.moveTo(px - 12, py); g.lineTo(px, py - 6); g.lineTo(px + 12, py); g.lineTo(px, py + 6); g.closePath(); g.stroke(); g.lineWidth = 1;
+  }
+}
+
+// ---------- moving walkways (belts; the game's player code at 0x809D8F4) ----------
+// A belt is a start row (trigger 0x48–0x4B) and an end row (0x4C–0x4F) with nothing between. Stepping onto the start row
+// carries MegaMan the belt's way (table entry ((v − 0x48) & 3) + 4: facing, 4 units a frame), input locked and walls and
+// floor ignored (sub_809D964), until he has reached the end row and is off it again (sub_809D9A0); the belt's sound every
+// 6 frames. Stepping onto an end row alone only carries him across it. Returns true while carried.
+export function stepBelt(w) {
+  const B = w.beltTable, at = w.map.beltAt; if (!B || !at) return false;
+  const v = at(w.x, w.y, w.z || 0);
+  if (!w.belt) { if (!v) return false; w.belt = { t: 0, dir: ((v - 0x48) & 3) + 4, end: v >= 0x4C }; }
+  const b = w.belt;
+  if (v >= 0x4C) b.end = true;
+  else if (b.end && !v) { w.belt = null; return false; } // past the end row: walking again
+  const [face, vx, vy] = B[b.dir];
+  b.t++; if (b.t % 6 === 1) w.sound = 0x98;
+  w.x += vx; w.y += vy; w.dir = face & 7;
+  const f = w.map.floorAt?.(w.x, w.y, w.z || 0); if (f !== null && f !== undefined) w.z = f;
+  w.moving = false; const anim = face & 7; if (anim !== w.anim) { w.anim = anim; w.frame = 0; w.frameT = 0; } // standing pose while carried
+  if (b.t > 600) w.belt = null; // safety: never carried forever (app)
+  return true;
+}
+
+// ---------- warp pad markers (owner: gateways must be identifiable) ----------
+// The game draws its warp pads as plain light squares. The app outlines each warp pad (warp types 8, to a homepage or
+// computer, and 0xC, a teleporter inside the map) with a pulsing gold diamond around its trigger cells (app-drawn).
+export function warpPads(map, warps) {
+  const by = new Map();
+  for (const [k, L] of map.triggers || []) for (const t of L) {
+    if (t.b < 1 || t.b > 15) continue; const d = warps[t.b - 1]; if (!d || (d.type !== 8 && d.type !== 0xC) || !NET_GROUPS.includes(d.group)) continue;
+    const cx = k % 0xFE - 0x7F, cy = Math.floor(k / 0xFE) - 0x7F, id = t.b + ':' + t.z;
+    const b = by.get(id) || { x0: cx, x1: cx, y0: cy, y1: cy, z: t.z }; b.x0 = Math.min(b.x0, cx); b.x1 = Math.max(b.x1, cx); b.y0 = Math.min(b.y0, cy); b.y1 = Math.max(b.y1, cy); by.set(id, b);
+  }
+  return [...by.values()];
+}
+export function drawWarpPads(g, w, cx, cy) {
+  const a = 0.7 + 0.3 * Math.sin(w.t / 7); // never fades out
+  for (const P of w.pads || []) {
+    const pts = [[P.x0, P.y0], [P.x1 + 1, P.y0], [P.x1 + 1, P.y1 + 1], [P.x0, P.y1 + 1]].map(([x, y]) => { const [X, Y] = w.map.screen(x * 8, y * 8, P.z); return [X - cx + 120, Y - cy + 80]; });
+    if (pts.every(([x, y]) => x < -20 || x > 260 || y < -20 || y > 180)) continue;
+    g.fillStyle = `rgba(255,214,64,${0.12 + 0.1 * Math.sin(w.t / 7)})`; g.strokeStyle = `rgba(255,214,64,${a})`; g.lineWidth = 2; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); g.stroke();
+    g.strokeStyle = `rgba(255,255,255,${a * 0.6})`; g.lineWidth = 1; g.beginPath(); pts.forEach(([x, y], i) => { const [mx, my] = [(pts[0][0] + pts[2][0]) / 2, (pts[0][1] + pts[2][1]) / 2]; const X = mx + (x - mx) * 0.6, Y = my + (y - my) * 0.6; i ? g.lineTo(X, Y) : g.moveTo(X, Y); }); g.closePath(); g.stroke();
   }
 }

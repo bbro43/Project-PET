@@ -62,3 +62,12 @@ test('mystery data: placed from the game list, taken with A in reach, heals by c
   assert.equal(takeMystery(w, 400), null); // the green one is out of reach
   w.x = -195; assert.equal(takeMystery(w, 400), 100); assert.equal(w.hp, 400);
 });
+
+import { stepBelt } from '../src/ui/cyberworld.mjs';
+test('belts: the start row carries MegaMan past the end row, input-free, then he walks again', () => {
+  const B = Array.from({ length: 8 }, (_, i) => [[1, 3, 5, 7][i & 3], [4, 0, -4, 0][i & 3], [0, 4, 0, -4][i & 3]]);
+  const beltAt = (x, y) => Math.floor(y / 8) === -1 ? 0x4B : Math.floor(y / 8) === -5 ? 0x4F : 0; // start row y −1, end row y −5 (moving −y)
+  const w = { x: 4, y: -4, z: 0, t: 0, map: { beltAt, floorAt: () => 0 }, beltTable: B };
+  let n = 0; while (stepBelt(w) && n < 100) n++;
+  assert.ok(w.y < -40 && w.y >= -48, `stopped past the end row (y ${w.y})`); assert.equal(w.belt, null); assert.equal(w.dir, 7);
+});

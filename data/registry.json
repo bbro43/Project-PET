@@ -26534,7 +26534,7 @@
  },
  "overworld": {
   "label": "BN6 cyberworld (src/rom/overworld.mjs)",
-  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite. Encounters (sub_80AA4C0): rates byte_8020C5C (17 rows × 8 classes, out of 32), each map's class byte_8020CE4[(group − 0x80) × 16 + map] (7 = none). PET menu (sub_811EC68): tiles to VRAM 0x600D000/0x600D340, two palette rows (BG 14/15, each version its own), PET_Gfx_tileIds 744 entries (30×20 frame + 8 buttons of 9×2). Button colours (sub_811F11C literals): cursor, normal, disabled — Falzar 0x7BFE/0x537F/0x5A7A, Gregar 0x7BFE/0x4B8D/0x52AB. Music: off_80360E4[0] → (group, per-map song bytes), 0xFF-ended; Central Area 0x13 (SONG_NETWORK); a group not listed plays the area's own byte table (CentralArea byte_8071F10 = 0x13). Mystery data: InternetMysteryDataMapGroupEntries (group, maps → 12-byte entries: type 1 blue / 3 purple / 5 green, flag, placements of 8 bytes (?, ?, x, y, z) — a green one picks one placement at random; contents not used: HP instead, app-made). Mystery data sprite objSpritePtrs[2] (ns_set_sprite_with_category 0x02 0x1C), palette by type byte_809F0E4 (blue 0, green 1, purple 2). Backdrop: each area's loader (CentralArea_LoadBGAnim) — BGAnimData per map (tiles to char base 0x6008000, palette 0), the 4-bit tile animation from the area's GFX anim list (CentralArea_LoadGFXAnims, its tile copies into the backdrop), scroll BGScrollCB_BG3Diagonal3to2Scroll (counters −8 / −4 a frame, >> 4). Areas (tools/locate_bn6_net.py): per Internet group the warp table (<Area>_EnterMapGroup), BG scroll-callback table (16 bytes a map; +4 = the BG3 callback: 0x80019D1 BGScrollCB_BG3Diagonal3to2Scroll, 0x8001A47 BGScrollCB_BG3SlowRightScroll, 0x80019B3 nullsub_36), BGAnimData table (<Area>_LoadBGAnim) and GFX animation table (<Area>_LoadGFXAnims). wallFloors: maps whose floor art is see-through (Lan's homepage), bounded by their walls alone.",
+  "note": "off_80329C4 map BG descriptors by Internet group; pt_803354C coordinate data (walls); npcSpritePtrs (SpritePointersList + 0x18) entry 0x37 = MegaMan's overworld sprite. Same addresses in both versions except the sprite. Encounters (sub_80AA4C0): rates byte_8020C5C (17 rows × 8 classes, out of 32), each map's class byte_8020CE4[(group − 0x80) × 16 + map] (7 = none). PET menu (sub_811EC68): tiles to VRAM 0x600D000/0x600D340, two palette rows (BG 14/15, each version its own), PET_Gfx_tileIds 744 entries (30×20 frame + 8 buttons of 9×2). Button colours (sub_811F11C literals): cursor, normal, disabled — Falzar 0x7BFE/0x537F/0x5A7A, Gregar 0x7BFE/0x4B8D/0x52AB. Music: off_80360E4[0] → (group, per-map song bytes), 0xFF-ended; Central Area 0x13 (SONG_NETWORK); a group not listed plays the area's own byte table (CentralArea byte_8071F10 = 0x13). Mystery data: InternetMysteryDataMapGroupEntries (group, maps → 12-byte entries: type 1 blue / 3 purple / 5 green, flag, placements of 8 bytes (?, ?, x, y, z) — a green one picks one placement at random; contents not used: HP instead, app-made). Mystery data sprite objSpritePtrs[2] (ns_set_sprite_with_category 0x02 0x1C), palette by type byte_809F0E4 (blue 0, green 1, purple 2). Backdrop: each area's loader (CentralArea_LoadBGAnim) — BGAnimData per map (tiles to char base 0x6008000, palette 0), the 4-bit tile animation from the area's GFX anim list (CentralArea_LoadGFXAnims, its tile copies into the backdrop), scroll BGScrollCB_BG3Diagonal3to2Scroll (counters −8 / −4 a frame, >> 4). Areas (tools/locate_bn6_net.py): per Internet group the warp table (<Area>_EnterMapGroup), BG scroll-callback table (16 bytes a map; +4 = the BG3 callback: 0x80019D1 BGScrollCB_BG3Diagonal3to2Scroll, 0x8001A47 BGScrollCB_BG3SlowRightScroll, 0x80019B3 nullsub_36), BGAnimData table (<Area>_LoadBGAnim) and GFX animation table (<Area>_LoadGFXAnims). wallFloors: maps whose floor art is see-through (Lan's homepage), bounded by their walls alone. Belts (moving walkways): trigger values 0x48–0x4F (sub_809E46E); n = value − 0x48, n ≤ 3 → n + 4; table byte_809D07C (Falzar) 12 bytes each (facing, vx, vy as 16.16): +x / +y / −x / −y at 4 a frame (sub_809D92C); carried without walls or input while on 0x4C–0x4F (sub_809D9A0), sound 0x98 every 6 frames (sub_809D964).",
   "sources": {
    "bn6f": {
     "mapBG": "329C4",
@@ -26620,7 +26620,8 @@
     },
     "wallFloors": [
      "88-0"
-    ]
+    ],
+    "belts": "9D07C"
    },
    "bn6g": {
     "mapBG": "329C4",
@@ -26706,7 +26707,8 @@
     },
     "wallFloors": [
      "88-0"
-    ]
+    ],
+    "belts": "9E5B4"
    }
   }
  }

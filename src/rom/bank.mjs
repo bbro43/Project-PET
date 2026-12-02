@@ -7,7 +7,7 @@ import { buildChipArt } from './chips.mjs';
 import { decodeCustom, buildCustom } from './custom.mjs';
 import { buildMenus, describe5, recipes5 } from './menus.mjs';
 import { decodeSoulFaces, bassFace } from './emotion.mjs';
-import { decodeMap, encounterTable, mapSong, mapMysteryData, mapWarps } from './overworld.mjs';
+import { decodeMap, encounterTable, mapSong, mapMysteryData, mapWarps, mapPaletteAnims, beltTable } from './overworld.mjs';
 import { decodePetMenu } from './petmenu.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg, decodeBgAnim, SCROLLS } from './battlebg.mjs';
@@ -83,6 +83,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
         encounters: encounterTable(rom, src),
         song: (group, n) => mapSong(rom, src, group, n),
         warps: (group, n) => mapWarps(rom, src, group, n),
+        belts: beltTable(rom, src),
         appLinks: (group, n) => (src.appLinks || []).flatMap(L => [[L.a, L.b], [L.b, L.a]]).filter(([f]) => f.group === group && f.map === n).map(([f, t]) => ({ ...f, to: { ...t, dir: 4, type: 'app' } })), // app-made link pads
         mystery: (group, n) => mapMysteryData(rom, src, group, n),
         mysterySprite: (() => { // objSpritePtrs[2], palette 0 blue / 1 green / 2 purple (byte_809F0E4)
@@ -111,7 +112,9 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
           };
         })(),
         pet: pet && { frame: toCanvas(pet.frame), button: (k, st) => btns.get(k + st) ?? (btns.set(k + st, toCanvas(pet.button(k, st))), btns.get(k + st)) }, // the START PET menu (src/rom/petmenu.mjs)
-        map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { let m = null; try { m = decodeMap(rom, src, group, n); } catch { m = null; } maps.set(k, m && { ...m, canvas: toCanvas(m) }); } return maps.get(k); }, // null: no such map
+        map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { let m = null; try { m = decodeMap(rom, src, group, n); } catch { m = null; } if (m) { // the map's palette animations as overlay canvases, one per step (warp pads, floor lights)
+            m.palAnims = mapPaletteAnims(rom, src, group, n, m).map(A => { const fr = new Map(); return { ...A, canvas: t => { const k2 = A.step(t); if (!fr.has(k2)) fr.set(k2, toCanvas(A.paint(k2))); return fr.get(k2); } }; }); }
+          maps.set(k, m && { ...m, canvas: toCanvas(m) }); } return maps.get(k); }, // null: no such map
         megaman: seq => seqs.get(seq) ?? (seqs.set(seq, sequenceFrames(mm.data, mm.block, seq).map(r => { const f = decodeFrame(mm.data, r, { clearFrom: 16 }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; })), seqs.get(seq)),
       };
     })(),

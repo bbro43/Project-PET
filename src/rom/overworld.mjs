@@ -12,6 +12,7 @@
 // cell and off the floor; 9–0x10 are thin walls, kept as blocked cells. A wall with flags & 0x80 stands only until event flag 0x1640 + n
 // (the story's gates) and is open here. MegaMan walks the cells the map draws a floor on.
 import { lz77 } from './lz77.mjs';
+import { readAnim, stepAt } from './battlebg.mjs';
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
 const ptr = (b, o) => u32(b, o) & 0x1FFFFFF;
@@ -27,7 +28,7 @@ export function decodeMap(rom, src, group, map) {
   const vram = new Uint8Array(0x10000);
   for (let i = 0; i < 2; i++) { const off = u32(rom, ts + 12 * i + 4), at = u32(rom, ts + 12 * i + 8), t = lz77(rom, ts + off); vram.set(t.subarray(0, Math.min(t.length, 0x10000 - at)), at); }
   const colors = Array.from({ length: 13 * 16 }, (_, i) => { const v = u16(rom, pal + 4 + 2 * i); return [(v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3]; });
-  const W = w * 8, H = h * 8, rgba = new Uint8ClampedArray(W * H * 4);
+  const W = w * 8, H = h * 8, rgba = new Uint8ClampedArray(W * H * 4), pix = new Uint8Array(W * H).fill(255); // pix: palette row × 16 + colour
   for (const layer of [1, 0]) { // layer 1 under layer 0
     const base = layer * w * h * 2;
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
@@ -35,7 +36,7 @@ export function decodeMap(rom, src, group, map) {
       for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
         const c = (vram[o + y * 4 + (x >> 1)] >> (4 * (x & 1))) & 15; if (!c) continue;
         const p = ((ty * 8 + (vf ? 7 - y : y)) * W + tx * 8 + (hf ? 7 - x : x)) * 4, col = colors[pl + c] || [0, 0, 0];
-        rgba[p] = col[0]; rgba[p + 1] = col[1]; rgba[p + 2] = col[2]; rgba[p + 3] = 255;
+        rgba[p] = col[0]; rgba[p + 1] = col[1]; rgba[p + 2] = col[2]; rgba[p + 3] = 255; pix[p >> 2] = pl + c;
       }
     }
   }
@@ -64,7 +65,8 @@ export function decodeMap(rom, src, group, map) {
   const wallsOnly = (src.wallFloors || []).includes(`${group.toString(16)}-${map}`);
   const drawnCache = new Map();
   const drawn = (cx, cy, f) => { const key = `${cx},${cy},${f}`; if (drawnCache.has(key)) return drawnCache.get(key);
-    let ok = wallsOnly; if (!ok) { const [X, Y] = screen(cx * CELL + 4, cy * CELL + 4, f), xi = X | 0, yi = Y | 0; ok = xi >= 0 && yi >= 0 && xi < W && yi < H && rgba[(yi * W + xi) * 4 + 3] > 0; }
+    let ok = wallsOnly || (triggers.get(KEY(cx, cy)) || []).some(t => t.b >= 0x48 && t.b <= 0x4F); // belt rows span gaps
+    if (!ok) { const [X, Y] = screen(cx * CELL + 4, cy * CELL + 4, f), xi = X | 0, yi = Y | 0; ok = xi >= 0 && yi >= 0 && xi < W && yi < H && rgba[(yi * W + xi) * 4 + 3] > 0; }
     drawnCache.set(key, ok); return ok; };
   const cellOf = v => Math.floor(v / CELL);
   // MegaMan coming into a cell at height z: walls stop him at the height he has (checkCollision runs before his height is
@@ -100,8 +102,10 @@ export function decodeMap(rom, src, group, map) {
   // A trigger under (x, y, z): its number (1–15 are warps into the area's warp table; others are story events), or 0. The
   // game tests a shape inside the cell (checkCoordinateTrigger_8031a7a); the app takes the whole cell.
   const triggerAt = (x, y, z = 0) => { for (const t of triggers.get(KEY(cellOf(x), cellOf(y))) || []) if (t.b >= 1 && t.b <= 15 && z >= t.z - 8 && z <= t.z + t.h + 8) return t.b; return 0; };
+  // A moving-walkway (belt) trigger under (x, y, z): 0x48–0x4F, or 0.
+  const beltAt = (x, y, z = 0) => { for (const t of triggers.get(KEY(cellOf(x), cellOf(y))) || []) if (t.b >= 0x48 && t.b <= 0x4F && z >= t.z - 8 && z <= t.z + t.h + 8) return t.b; return 0; };
   const floorAt = (x, y, z = 0) => floorIn(cellOf(x), cellOf(y), z);
-  return { width: W, height: H, rgba, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, triggers };
+  return { width: W, height: H, rgba, pix, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, beltAt, triggers };
 }
 
 // Overworld movement (byte_809CF5C walk / byte_809CFBC run): direction d → animation, flip, step per frame (world units).
@@ -167,4 +171,34 @@ export function mapMysteryData(rom, src, group, map) {
     return out;
   }
   return [];
+}
+
+// The map's palette animations (the area's GFX animation list, <Area>_LoadGFXAnims: palette copies, gfx_anim_pal_copy, into the
+// map's palette rows at 0x3001960 + 0x20 × row; decompAndCopyMapTiles loads the 13 rows there). They make warp pads, floor
+// lights and the like glow. Returns, per animated row, the box of the map's pixels in that row and its colours at each step.
+export function mapPaletteAnims(rom, src, group, map, M) {
+  const a = src.areas?.[group.toString(16)]; if (!a?.gfx) return [];
+  const list = u32(rom, parseInt(a.gfx, 16) + 4 * map); if (list >>> 24 !== 8) return [];
+  const out = [];
+  for (let i = 0; i < 16; i++) {
+    const s = u32(rom, (list & 0x1FFFFFF) + 4 * i); if (!s || s === 0xFFFFFFFF || s >>> 24 !== 8) break;
+    const A = readAnim(rom, s); if (A.cmd !== 0 || !A.steps.length) continue;
+    const row = (A.p0 - 0x3001960) / 32; if (!Number.isInteger(row) || row < 0 || row > 12) continue;
+    let x0 = M.width, y0 = M.height, x1 = -1, y1 = -1;
+    for (let p = 0; p < M.pix.length; p++) if ((M.pix[p] >> 4) === row) { const x = p % M.width, y = (p / M.width) | 0; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    if (x1 < 0) continue;
+    const colorsAt = k => Array.from({ length: 16 }, (_, c) => { const v = u16(rom, (A.steps[k].ptr & 0x1FFFFFF) + 2 * c); return [(v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3]; });
+    const paint = k => { const C = colorsAt(k), w = x1 - x0 + 1, h = y1 - y0 + 1, rgba = new Uint8ClampedArray(w * h * 4);
+      for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = M.pix[(y0 + y) * M.width + x0 + x]; if (v === 255 || (v >> 4) !== row) continue; const c = C[v & 15], o = (y * w + x) * 4; rgba[o] = c[0]; rgba[o + 1] = c[1]; rgba[o + 2] = c[2]; rgba[o + 3] = 255; }
+      return { width: w, height: h, rgba }; };
+    out.push({ row, x: x0, y: y0, step: t => stepAt(A, t), paint, steps: A.steps.length });
+  }
+  return out;
+}
+
+// The belt table (sub_809D92C): for belt value v, entry ((v − 0x48) & 3) + 4 → [facing, vx, vy] in world units a frame.
+export function beltTable(rom, src) {
+  if (!src.belts) return null;
+  const at = parseInt(src.belts, 16), s32 = o => { const v = u32(rom, o); return (v >= 0x80000000 ? v - 0x100000000 : v) / 65536; };
+  return Array.from({ length: 8 }, (_, i) => [rom[at + 12 * i], s32(at + 12 * i + 4), s32(at + 12 * i + 8)]);
 }

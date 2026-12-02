@@ -15,7 +15,19 @@ const palette = (rom, o) => Array.from({ length: 16 }, (_, i) => color(u16(rom, 
 export const SCROLLS = { diagonal: [-8, -4], up: [0, -4], down: [0, 4], slowRight: [1, 0], fastLeft: [-8, 0], none: [0, 0] };
 
 // One GFX animation as a list of steps: { ptr, ticks } and where it loops back to (null: it stops on its last step).
-function readAnim(rom, s) {
+// Which step an animation shows at a frame (LoadGFXAnim applies step 0; each expiry moves on, looping as scripted).
+export function stepAt(A, tick) {
+  let i = 0, t = tick;
+  for (let guard = 0; guard < 10000; guard++) {
+    if (t < A.steps[i].ticks) return i;
+    t -= A.steps[i].ticks;
+    if (i + 1 < A.steps.length) i++;
+    else if (A.loop == null) return i;
+    else { const lo = A.loop, cyc = A.steps.slice(lo).reduce((s2, st) => s2 + st.ticks, 0); i = lo; if (cyc) t %= cyc; }
+  }
+  return i;
+}
+export function readAnim(rom, s) {
   const o = off(s), cmd = rom[o + 8], p0 = u32(rom, o), p1 = u32(rom, o + 4), count = rom[o + 10];
   const steps = []; let a = o + 12, loop = 0;
   for (let guard = 0; guard < 256; guard++) {
@@ -48,18 +60,7 @@ export function decodeBgAnim(rom, p, animPtrs, { bn4 = false, charBase = 0x60000
   const w = rom[off(tm)], h = rom[off(tm) + 1], map = lz77(rom, off(tm) + 0xC);
   const base = ps ? palette(rom, off(ps) + 4) : Array.from({ length: 16 }, (_, i) => [i * 16, i * 16, i * 16]);
   const anims = animPtrs.map(s => readAnim(rom, s));
-  // Which step each animation shows at a frame (LoadGFXAnim applies step 0; each expiry moves on, looping as scripted).
-  const stepAt = (A, tick) => {
-    let i = 0, t = tick;
-    for (let guard = 0; guard < 10000; guard++) {
-      if (t < A.steps[i].ticks) return i;
-      t -= A.steps[i].ticks;
-      if (i + 1 < A.steps.length) i++;
-      else if (A.loop == null) return i;
-      else { const lo = A.loop, cyc = A.steps.slice(lo).reduce((s2, st) => s2 + st.ticks, 0); i = lo; if (cyc) t %= cyc; }
-    }
-    return i;
-  };
+
   const key = tick => anims.map(A => A.steps.length ? stepAt(A, tick) : 0).join(',');
   // The whole w×h map (RGBA) with each animation at the given step.
   function paint(tick) {
