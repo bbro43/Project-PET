@@ -249,6 +249,9 @@ test('net NPCs: every placed NPC has a line and a sprite in its own game', { ski
     let n = 0, empty = [];
     for (const r of NPCS.filter(r => r[0] === game)) {
       const L = T(r[1], r[2], r[6], r[5]); if (!L?.pages?.length) empty.push(`${r[1].toString(16)}-${r[2]} ${r[5]}`);
+      const GM = { bn6: [0x3C, 0x46], bn5: [0x35, 0x3F], bn4: [0x48, 0x4E] }[game]; // generic NPC faces only: no Lan, MegaMan or other story characters
+      if (L?.mugshot != null) assert.ok(L.mugshot >= GM[0] && L.mugshot <= GM[1], `${id} ${r[1].toString(16)}-${r[2]} text ${r[5]}: mugshot ${L.mugshot}`);
+      assert.ok([0, 1, 2, 3, 4, 5, 6, 7].includes(r[4]), `${id} ${r[1].toString(16)}-${r[2]}: animation ${r[4]} (a story pose)`);
       const v = u32(parseInt(src.npcSprites, 16) + 4 * r[3]); const B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77);
       assert.ok(sequenceFrames(B.data, B.block, r[4]).length > 0, `${id} sprite ${r[3]} anim ${r[4]}`); n++;
     }
