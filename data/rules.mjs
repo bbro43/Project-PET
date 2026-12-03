@@ -1061,13 +1061,16 @@ const F = (tf, name, element, weak, bonus, b, shot, a, bLeft, bButton) => ({ tf,
 // that element doubled like SpoutCross / TomahawkCross) and its colours. All app-made: main / accent are the body and trim
 // colours, each made into the sprite's shade ramp; the owner sets his own in the colour editor (src/ui/nncolors.mjs).
 export const NN_COLORS = v({
-  WoodColor: { element: 'wood', main: '#38a858', accent: '#d8b820', label: 'Wood' }, // Normal Navi's own (palette 0: greens 2–6, golds 7–10)
-  HeatColor: { element: 'fire', main: '#d83820', accent: '#f0d040', label: 'Heat' },
-  AquaColor: { element: 'aqua', main: '#2868d8', accent: '#d8e0f0', label: 'Aqua' },
-  ElecColor: { element: 'elec', main: '#e0c020', accent: '#3050c8', label: 'Elec' },
+  WoodColor: { element: 'wood', main: '#38a858', accent: '#d8b820', label: 'Wood', soul: 'WoodSoul' }, // Normal Navi's own (palette 0: greens 2–6, golds 7–10)
+  HeatColor: { element: 'fire', main: '#d83820', accent: '#f0d040', label: 'Heat', soul: 'FireSoul' },
+  AquaColor: { element: 'aqua', main: '#2868d8', accent: '#d8e0f0', label: 'Aqua', soul: 'AquaSoul' },
+  ElecColor: { element: 'elec', main: '#e0c020', accent: '#3050c8', label: 'Elec', soul: 'ThunderSoul' },
   NullColor: { element: null, main: '#788090', accent: '#d8b820', label: 'Null' },
 }, 'app', 'owner request: Normal Navi as an alternative Navi with colour programs instead of the forms; colours app-made, editable');
-export const colorForm = name => { const C = NN_COLORS.value[name]; return C ? { tf: 0, name, element: C.element, weak: null, bonus: 0, b: null, shot: null, a: null, color: true } : null; };
+// A colour program's charge shot (owner, 3 Dec 2026): its element's BN4 Soul's (FireSoul / AquaSoul / WoodSoul /
+// ThunderSoul: damage, element, charge time and attack as that Soul's, below); NullColor keeps the plain charged buster.
+export const colorForm = name => { const C = NN_COLORS.value[name]; if (!C) return null; const S = C.soul && FORMS.value[C.soul];
+  return { tf: 0, name, element: C.element, weak: null, bonus: 0, b: null, shot: S?.shot || null, shotName: S ? C.soul : null, a: null, color: true }; };
 export const FORMS = v(Object.fromEntries([
   F(1, 'HeatCross', 'fire', null, 1, 0x06, { family: 0x27, sub: 1, params: [60, 2, 0, 0], def: { kind: 'burner', life: 60, spread: 2, wide: false, crack: false, anim: 's0a', lock: 66 }, element: 'fire', base: 30, step: 20, times: [70, 60, 50, 45, 40] }, null, null, null),
   F(2, 'ElecCross', 'elec', null, 0, 0x0B, { family: 0x3E, sub: 0, params: [0, 15, 1, 0], def: { kind: 'dollthunder', delay: 10, frames: 15, anim: 's0a', lock: 31 }, element: 'elec', base: 40, step: 20, times: [90, 80, 70, 65, 60] }, 0x0D, null, null),

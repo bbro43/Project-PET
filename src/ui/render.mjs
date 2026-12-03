@@ -2,7 +2,7 @@
 // With a sprite bank (decoded from the player's ROM) original frames are used;
 // otherwise neutral placeholder shapes are drawn.
 // Panel geometry and sprite anchors are approximations pending an on-screen trace.
-import { nnSwap, nnColorsOf } from './nncolors.mjs';
+import { nnSwap, nnColorsOf, nnBusterSwap } from './nncolors.mjs';
 import { frameAt } from '../rom/bank.mjs';
 import { val } from '../../data/rules.mjs';
 import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget } from '../battle/engine.mjs';
@@ -91,7 +91,7 @@ function panels(g, s, bank) {
 const CROSS_PAL = [0, 2, 7, 9, 13, 19, 5, 17, 11, 15, 21], CROSS_ATT = [null, 4, 8, 0xA, 0xC, 0x11, 5, 0xE, 9, 0xD, 0x12];
 const BEAST_SPRITE = { 11: 11, 12: 12, 13: 1, 14: 2, 15: 3, 16: 4, 17: 5, 18: 6, 19: 7, 20: 8, 21: 9, 22: 10 }, WING_PAL = { 12: 0, 18: 2, 19: 4, 20: 6, 21: 8, 22: 0xA };
 function formLook(s, bank) {
-  if (s.playerNavi === 'normal' && bank?.has('normalnavi')) { const c = nnColorsOf(s.form?.color ? s.form.name : null); return { key: 'normalnavi', pal: { base: 0, swap: nnSwap(c.main, c.accent) }, nn: true }; } // Normal Navi (owner, 3 Dec 2026): its colour program's colours
+  if (s.playerNavi === 'normal' && bank?.has('normalnavi')) { const c = nnColorsOf(s.form?.color ? s.form.name : null); return { key: 'normalnavi', pal: { base: 0, swap: nnSwap(c.main, c.accent) }, nn: true, buster: nnBusterSwap(c.main, c.accent) }; } // Normal Navi (owner, 3 Dec 2026): its colour program's colours
   return lookOf(s.form?.soul && (s.chaos || s.player?.dark) ? { ...s.form, chaos: !!s.chaos, dark: !!s.player?.dark && s.form.soul.game === 'bn5' } : s.form, bank); }
 // BN4 Soul overlays (0x800B7E8: table 0x8018068 by Soul → t1 0x57, a sprite drawn over MegaMan playing his animation):
 // FireSoul's head flame (0x10/0x00). NumberSoul's (0x10/0x01) belongs to BN4's NumberSoul, which BN5's replaces here.
@@ -214,21 +214,20 @@ function bn4Arms(p, soul) {
   if (A) return [{ ...A, dx: 0, dz: 0, t: p.animT }];
   return armParts(p, 0).filter(a => a.key !== 'busterarm' && a.key !== 'busterflash');
 }
-// Normal Navi's chip attachments (app choice from its BN4 code: its Cannon is sprite 0x0C/0x01 drawn at its own origin over
-// animation 8, 0x80B5880): MegaMan's arm for the chip becomes BN4's attachment at the body's origin — guns the Cannon arm
-// (HiCannon / M-Cannon its other animations), swords the blade (0x0C/0x00), throws the bomb in hand (0x0C/0x02).
-const NN_CANNON = { HiCannon: 'hicannon', 'M-Cannon': 'mcannon' };
-const NN_GUNS = new Set(['cannonarm', 'vulcanarm', 'airshotarm', 'batcanarm', 'magcoilarm', 'spoutarmfx', 'bn5markarm', 'bn5elemragearm']);
-function nnArms(p) {
-  if (p.state === 'buster') return p.animT >= 1 ? [{ key: 'bn4flash', seq: 'f0', dx: 0, dz: 0, t: p.animT - 1 }] : [];
-  const out = [];
-  for (const a of armParts(p, 0)) {
-    if (NN_GUNS.has(a.key)) out.push({ key: 'bn4cannon', seq: NN_CANNON[p.chip?.name] || 'cannon', dx: 0, dz: 0, t: a.t });
-    else if (a.key === 'swordarm') out.push({ key: 'bn4sword', seq: 'swing', dx: 0, dz: 0, t: a.t });
-    else if (a.key === 'throwball') out.push({ key: 'bn4bomb', seq: 'hold', dx: 0, dz: 0, t: a.t });
-    else if (a.key === 'busterflash') out.push({ key: 'bn4flash', seq: 'f0', dx: 0, dz: 0, t: a.t });
-  }
-  return out;
+// Normal Navi's arms (owner, 3 Dec 2026). BN4 draws its Cannon (sprite 0x0C/0x01) at its own origin over animation 8
+// (0x80B5880); MegaMan's BN6 arms at their own arm positions land on the same spot of that pose (the BN6 Cannon at
+// position 7 covers the BN4 one pixel for pixel), so every other chip keeps MegaMan's weapon there. BN4's own pieces where
+// it has them: the Cannon family (Cannon / HiCannon / M-Cannon animations by the BN6 palette), the sword (0x0C/0x00), the
+// bomb in hand (0x0C/0x02); the BN4 Souls' charge-shot arms for the colour programs' shots; the buster is MegaMan's arm
+// recoloured (src/ui/nncolors.mjs nnBusterSwap).
+const NN_CANNON = ['cannon', 'hicannon', 'mcannon'];
+function nnArms(p, swap) {
+  const A = p.state === 'chip' && BN4_SHOT_ARM[p.chip?.name];
+  if (A) return [{ ...A, dx: 0, dz: 0, t: p.animT }];
+  return armParts(p, 0).map(a => a.key === 'cannonarm' ? { key: 'bn4cannon', seq: NN_CANNON[a.pal] || 'cannon', dx: 0, dz: 0, t: a.t }
+    : a.key === 'swordarm' ? { key: 'bn4sword', seq: 'swing', dx: 0, dz: 0, t: a.t }
+    : a.key === 'throwball' ? { key: 'bn4bomb', seq: 'hold', dx: 0, dz: 0, t: a.t }
+    : a.key === 'busterarm' ? { ...a, pal: { base: 0, swap } } : a);
 }
 function soulArms(p, soul) {
   const B = BASS_CROSS.value[soul.name];
@@ -713,11 +712,12 @@ export function render(g, s, bank) {
       const [an, at] = gap && p.animT >= 2 ? ['vulcanfire', (p.animT - 2) % gap] : [p.anim, p.animT];
       const look = formLook(s, bank), seqN = bank?.seqOf?.(look.key, an), front = !look.att || !look.layers || look.layers[seqN] !== 0;
       const fl = !!p.facingBack, fd = fl ? -1 : 1; // ShadowSoul's charged sword: slashing back from behind the target
+      const parts = look.nn ? nnArms(p, look.buster) : !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
       if (look.wing !== undefined) sprite(g, bank, 'falzarwing', an, at, ax, ay, () => {}, look.wing, fl);
       if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
-      sprite(g, bank, look.key, an, at, ax, ay, placeholderNavi, look.pal, fl);
+      const bodyAn = look.nn && parts.length && !bank?.get(look.key, look.pal)?.[an] ? 'buster' : an; // Normal Navi: a weapon without its own pose takes the gun pose (app)
+      sprite(g, bank, look.key, bodyAn, at, ax, ay, placeholderNavi, look.pal, fl);
       if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
-      const parts = look.nn ? nnArms(p) : !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
       for (const a of parts) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx * fd, ay - a.dz, () => {}, a.pal || 0, fl);
       const mood = emotionOf(s); // Angry: red tint (colour shader 0xF, sub_80143E4); Full Synchro: flashing (sub_8016CA4); app-drawn tints
       if (mood === 'angry' || (mood === 'synchro' && (s.tick >> 2) & 1)) {

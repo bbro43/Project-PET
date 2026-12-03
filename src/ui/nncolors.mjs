@@ -40,6 +40,20 @@ export function nnSwapOW(main, accent) {
   ramp(OW_TRIM, 1, hex(accent)).forEach((c, i) => { out[6 + i] = gba(c); });
   return out;
 }
-// MegaMan's overworld animation (standing 0–7, walking 8–15, running 16–23 by direction) → the NPC's: standing the same,
-// walking / running its four walks (8 + (d − 1) / 2, the odd directions; an even direction takes the next odd one).
-export const nnOWAnim = a => a < 8 ? a : 8 + ((((a & 7) | 1) - 1) >> 1);
+// MegaMan's overworld animation (standing 0–7, walking 8–15, running 16–23 by direction; 0 up, 2 right, 4 down, 6 left) →
+// the NPC sprite's: standing 0–7 and walking 8–11 face the four diagonals (an even direction takes the next odd one,
+// 8 + (d − 1) / 2); straight up it has its own back view (animation 23 walking, 30 standing) and straight down a front
+// view standing (25). It has no front walk and no side views (checked from the sprite's 31 animations), so those use the
+// nearest diagonal.
+export const nnOWAnim = a => { const d = a & 7, moving = a >= 8;
+  if (d === 0) return moving ? 23 : 30;
+  if (d === 4 && !moving) return 25;
+  return moving ? 8 + (((d | 1) - 1) >> 1) : d; };
+// MegaMan's buster arm (BN6 sprite 0x0C/0x03) on Normal Navi (owner, 3 Dec 2026; app recolour): its light blues 2–5 take
+// the body ramp's 3–6, its dark blues 6–9 Normal Navi's own suit greys (its palette 12–15).
+const SUIT = [[0x68, 0x70, 0x80], [0x48, 0x50, 0x70], [0x30, 0x38, 0x48], [0x28, 0x28, 0x38]];
+export function nnBusterSwap(main, accent) {
+  const S = nnSwap(main, accent), out = {};
+  for (let i = 0; i < 4; i++) { out[2 + i] = S[3 + i]; out[6 + i] = SUIT[i]; }
+  return out;
+}
