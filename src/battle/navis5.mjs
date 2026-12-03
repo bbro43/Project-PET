@@ -1172,8 +1172,12 @@ function cloudman(e, api) {
       const sp = pv(P.move.value.speed, v) / 24;
       if (e.stateT === 0) {
         if (e.y !== 1) m.dir = -m.dir;
-        let ny = e.y + m.dir; if (!standable(s, e.x, ny) || api.at(e.x, ny) || ny < 0 || ny > 2) { m.dir = -m.dir; ny = e.y + m.dir; }
-        if (ny < 0 || ny > 2 || !standable(s, e.x, ny) || api.at(e.x, ny)) return done();
+        // the panel test 0x800B350 with table 0x80FF15C (enemy side): flag 0x20 needed, 0xF880080 (characters and support
+        // objects) not allowed — his clouds are attack objects (t3 0x37 / 0x40), so he drifts through them
+        const mine = o => m.clouds.includes(o) || (m.cover || []).includes(o);
+        const blocked = ny => ny < 0 || ny > 2 || !standable(s, e.x, ny) || api.side(e.x, ny) !== 'e' || (api.at(e.x, ny) && !mine(api.at(e.x, ny)));
+        let ny = e.y + m.dir; if (blocked(ny)) { m.dir = -m.dir; ny = e.y + m.dir; }
+        if (blocked(ny)) return done();
         m.fy = e.y; m.ny = ny;
       }
       if (m.ny === undefined) return done();

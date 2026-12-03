@@ -212,3 +212,15 @@ test('GridMan: blocks dash along their row and respawn, dash, cube hops, block d
   assert.ok(blockDash, 'block dash'); assert.ok(respawned, 'block back after 510 frames');
   assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('CloudMan drifts through his own clouds (they are attack objects; 0x800B350 with 0x80FF15C blocks only characters and support objects)', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('CloudMan', 3), seed: 5 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+  let drifts = 0, prev = '';
+  for (let i = 0; i < 6000 && t.phase === 'battle'; i++) {
+    step(t, {});
+    if (e.state === 'drift' && e.stateT === 10) drifts++; // a drift that really moves lasts ~40+ frames
+    prev = e.state;
+  }
+  assert.ok(drifts >= 10, `real drifts: ${drifts}`);
+});

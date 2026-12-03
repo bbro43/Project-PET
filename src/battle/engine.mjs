@@ -488,7 +488,7 @@ function stepSensor(s, o) {
 // A Navi's flinch (sub_80174FE, action 3): animation 1 for 0x18 frames, his attack dropped, back on his panel, then the
 // decision again (action 8). Hazards he already put out stay.
 function navyFlinch(s, e) {
-  if (e.flinchT === NAVI_FLINCH.value.flinch) { e.flinched = true; e.x = Math.round(e.drawX ?? e.x); e.y = Math.round(e.drawY ?? e.y); e.drawX = e.x; e.drawY = e.y; e.z = 0; e.airborne = false; e.after = null; e.anim = 'flinch'; e.animT = 0; }
+  if (e.flinchT === NAVI_FLINCH.value.flinch) { e.flinched = true; e.x = Math.round(e.drawX ?? e.x); e.y = Math.round(e.drawY ?? e.y); e.drawX = e.x; e.drawY = e.y; e.z = 0; e.airborne = false; e.hidden = false; e.after = null; e.anim = 'flinch'; e.animT = 0; }
   else e.animT++;
   if (--e.flinchT > 0) return true;
   e.state = 'idle'; e.stateT = 0; e.anim = 'idle'; e.animT = 0; e.think = 1; e.counterT = 0;
