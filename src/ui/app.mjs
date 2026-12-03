@@ -50,7 +50,7 @@ $('#cpu-navi').addEventListener('change', fillNaviVariants);
 if (prefs.family) $('#family').value = prefs.family;
 fillVariants();
 $('#family').addEventListener('change', fillVariants);
-for (const id of ['navi', 'mode', 'family', 'variant', 'count', 'cpu-navi', 'cpu-variant', 'field']) {
+for (const id of ['mode', 'family', 'variant', 'count', 'cpu-navi', 'cpu-variant', 'field']) {
   if (prefs[id]) $('#' + id).value = prefs[id];
   $('#' + id).addEventListener('change', () => { prefs[id] = $('#' + id).value; savePrefs(); syncMenu(); });
 }
@@ -64,7 +64,7 @@ for (const b of document.querySelectorAll('.pet-mode')) b.addEventListener('clic
 
 // ---------- PET menu: the right-hand side shows the Navi (home), the modes or the settings ----------
 const SAY = {
-  folder: 'Build and equip your chip folders. Select renames one.', guide: 'How your current form plays: buster, charge and chips.', petcust: 'Colors and your own Navi Mark.', library: 'Every chip in the data: Standard, Mega and Giga.',
+  folder: 'Build and equip your chip folders. Select renames one.', guide: 'How your current form plays: buster, charge and chips.', petcust: 'Pick your Navi, its colors, the PET colors and your Navi Mark.', library: 'Every chip in the data: Standard, Mega and Giga.',
   navicust: 'Install programs, and pick a Cross or a Soul.', status: "Check your Navi's HP, buster and programs.",
   mode: 'Choose a battle mode and its options.', com: 'COM is saved for VS mode. Coming later!', settings: 'ROMs, controls and app options.',
 };
@@ -73,10 +73,9 @@ const say = t => renderGameText($('#navigator-text'), t);
 let side = 'home';
 function showSide(name) {
   side = side === name ? 'home' : name;
-  for (const v of ['home', 'mode', 'settings', 'guide', 'petcust']) $('#side-' + v).hidden = v !== side;
-  for (const v of ['mode', 'settings', 'guide', 'petcust']) $('#' + v + '-btn').classList.toggle('on', side === v);
+  for (const v of ['home', 'mode', 'settings', 'guide']) $('#side-' + v).hidden = v !== side;
+  for (const v of ['mode', 'settings', 'guide']) $('#' + v + '-btn').classList.toggle('on', side === v);
   if (side === 'guide') showGuide();
-  if (side === 'petcust') nnEditor();
   $('#exit-btn').hidden = side === 'home'; $('#start').hidden = side !== 'home'; // START sits where EXIT does (owner: START moved over, JACK IN in its old place)
   if (side === 'home') { say(WELCOME); showForm(); }
 }
@@ -90,7 +89,7 @@ $('#exit-btn').addEventListener('click', () => audio.play(UI_SOUND.menuBack));
 $('#mode-btn').addEventListener('click', () => showSide('mode'));
 $('#settings-btn').addEventListener('click', () => showSide('settings'));
 $('#guide-btn').addEventListener('click', () => showSide('guide'));
-$('#petcust-btn').addEventListener('click', () => showSide('petcust'));
+$('#petcust-btn').addEventListener('click', () => openPetCust());
 const petcust = setupPetCust({ $, root: $('#menu'), onSay: t => { $('#mark-note').textContent = t; }, onTheme: retintGameText });
 function showGuide() { const st = naviStats(navi); $('#guide-body').innerHTML = guideHTML(st.formError ? null : st.cross, st); }
 $('#exit-btn').addEventListener('click', () => showSide('home'));
@@ -246,8 +245,34 @@ const folders = loadFolders(DEFAULT_FOLDER);
 // ---------- Navi Customizer (NAVICUSTOMIZER from the BN6 ROM) ----------
 const navi = loadNaviCust();
 // Your Navi (Mode → BATTLE): MegaMan, or Normal Navi with its colour programs instead of the forms (owner, 3 Dec 2026); kept with the Navi Customizer's save.
-$('#navi').value = navi.player === 'normal' ? 'normal' : 'megaman';
-$('#navi').addEventListener('change', () => { navi.player = $('#navi').value === 'normal' ? 'normal' : 'megaman'; saveNaviCust(navi); showForm(); });
+// The PET Customizer: its own window over the PET menu (owner, 3 Dec 2026) — NAVI (Your Navi: MegaMan or Normal Navi, and
+// Normal Navi's colours), COLORS (the PET's colour scheme), MARK (the Navi Mark).
+function setPlayer(p) { navi.player = p === 'normal' ? 'normal' : 'megaman'; saveNaviCust(navi); showForm(); drawChoices(); }
+for (const b of document.querySelectorAll('.pet-choice')) b.addEventListener('click', () => { audio.play(UI_SOUND.menuSelect); setPlayer(b.dataset.navi); });
+function drawChoices(cardsOnly = false) {
+  const nn = navi.player === 'normal', st = naviStats(navi), f = !nn && st.cross && !st.formError ? FORMS.value[st.cross] : null;
+  for (const b of document.querySelectorAll('.pet-choice')) {
+    b.classList.toggle('on', b.dataset.navi === navi.player || (b.dataset.navi === 'megaman' && !nn)); b.setAttribute('aria-pressed', b.classList.contains('on'));
+    const off = document.createElement('canvas'); off.width = off.height = 80; const g = b.querySelector('canvas').getContext('2d');
+    if (!bank) { g.clearRect(0, 0, g.canvas.width, g.canvas.height); continue; }
+    if (b.dataset.navi === 'normal') { if (bank.has?.('normalnavi')) preview(off.getContext('2d'), bank, 'normalnavi', null, nnPalette(nn && !st.formError ? st.cross : null)); }
+    else preview(off.getContext('2d'), bank, 'megaman', f && st.chaos ? { ...f, chaos: true } : f);
+    drawModel(g, off);
+  }
+  if (cardsOnly) return;
+  $('#nn-colors-box').hidden = !nn;
+  if (nn) nnEditor();
+}
+function petTab(name) {
+  for (const b of document.querySelectorAll('.pet-tabs button')) b.classList.toggle('on', b.dataset.tab === name);
+  for (const t of ['navi', 'theme', 'mark']) $('#tab-' + t).hidden = t !== name;
+  $('.pet-win-body').scrollTop = 0;
+}
+for (const b of document.querySelectorAll('.pet-tabs button')) b.addEventListener('click', () => { audio.play(UI_SOUND.menuCursor); petTab(b.dataset.tab); });
+function openPetCust() { if (side !== 'home') showSide('home'); petTab('navi'); drawChoices(); $('#petcust').hidden = false; }
+function closePetCust() { $('#petcust').hidden = true; showForm(); say(WELCOME); }
+$('#petcust-exit').addEventListener('click', () => { audio.play(UI_SOUND.menuBack); closePetCust(); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#petcust').hidden) closePetCust(); });
 // The net's look of Your Navi: Normal Navi in its colour program's colours (src/ui/nncolors.mjs), else MegaMan.
 function syncNaviLook() { if (!world) return; const st = naviStats(navi), c = nnColorsOf(st.formError ? null : st.cross); world.playerNavi = navi.player; world.nnSwap = nnSwapOW(c.main, c.accent); }
 // Normal Navi's colour editor (PET Customizer): a body and a trim colour for each colour program, with its look beside them.
@@ -258,9 +283,9 @@ function nnEditor() {
     const row = document.createElement('div'); row.className = 'nn-row';
     const cv = document.createElement('canvas'); cv.width = cv.height = 64; cv.className = 'nn-look';
     const cur = nnColorsOf(name, saved), pick = (k, label) => { const l = document.createElement('label'); l.textContent = label + ' '; const i = document.createElement('input'); i.type = 'color'; i.value = cur[k];
-      i.addEventListener('input', () => { const all = loadNNColors(); all[name] = { ...nnColorsOf(name, all), [k]: i.value }; saveNNColors(all); draw(); showForm(); }); l.append(i); return l; };
+      i.addEventListener('input', () => { const all = loadNNColors(); all[name] = { ...nnColorsOf(name, all), [k]: i.value }; saveNNColors(all); draw(); showForm(); drawChoices(true); }); l.append(i); return l; };
     const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Reset';
-    reset.addEventListener('click', () => { const all = loadNNColors(); delete all[name]; saveNNColors(all); nnEditor(); showForm(); });
+    reset.addEventListener('click', () => { const all = loadNNColors(); delete all[name]; saveNNColors(all); nnEditor(); showForm(); drawChoices(true); });
     const title = document.createElement('b'); title.textContent = C.label + (C.element ? '' : ' (no element)');
     const draw = () => bank?.has?.('normalnavi') ? preview(cv.getContext('2d'), bank, 'normalnavi', null, nnPalette(name)) : null;
     row.append(cv, title, pick('main', 'Body'), pick('accent', 'Trim'), reset); box.append(row); draw();

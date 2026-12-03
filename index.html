@@ -87,6 +87,8 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .nn-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .3rem 0; }
 .nn-look { width: 48px; height: 48px; image-rendering: pixelated; background: #0a1a33; border-radius: 6px; }
 .nn-row b { min-width: 4.5rem; }
+.pet-opt .nn-row button { width: auto; min-height: 34px; padding: 0 .8rem; margin-left: auto; }
+.nn-row label { flex-direction: row; align-items: center; gap: .3rem; }
 .pet-navi-form { font-size: .8rem; color: #bfe8f0; text-align: center; margin-top: -.3rem; }
 .pet-navigator, .pet-opt { background: #f4f8f8; border: 3px solid var(--box); border-radius: 6px; color: #202830; overflow: hidden; }
 .pet-navigator-head, .pet-boxhead { background: var(--box); color: #fff; font: 900 .85rem/1.5 ui-monospace, monospace; letter-spacing: .12em; padding: 0 .4rem; }
@@ -136,6 +138,24 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .pet-palette button { width: 26px; height: 26px; min-height: 0; padding: 0; border: 2px solid #203040; border-radius: 4px; }
 .pet-palette button.on { outline: 3px solid var(--rim); }
 .pet-palette input { width: 26px; height: 26px; padding: 0; border: 0; }
+.pet-window { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column; gap: .5rem; background: var(--bg); padding: calc(.5rem + env(safe-area-inset-top, 0px)) calc(.5rem + env(safe-area-inset-right, 0px)) calc(.5rem + env(safe-area-inset-bottom, 0px)) calc(.5rem + env(safe-area-inset-left, 0px)); }
+.pet-window[hidden] { display: none; }
+.pet-win-head { align-self: flex-start; background: var(--bg2); border: 4px solid var(--rim); border-radius: 14px 30px 4px 4px; padding: .3rem 1.2rem; color: var(--yel); font: 900 1.2rem/1.2 system-ui, sans-serif; letter-spacing: .15em; }
+.pet-win-head .gf { height: 1.6em; }
+.pet-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: .35rem; }
+.pet-tabs button { min-height: 44px; background: var(--cy); color: #f4ffff; border: 3px solid var(--rim-d); border-radius: 8px; font: 800 .9rem system-ui, sans-serif; }
+.pet-tabs button.on { background: var(--cy-hi); border-color: var(--rim); box-shadow: 0 0 0 2px var(--rim); }
+.pet-tabs .gf { height: 1.4em; }
+.pet-win-body { flex: 1; overflow-y: auto; border: 5px solid var(--rim); border-radius: 12px; background: var(--bg2); padding: .5rem; box-shadow: inset 0 0 0 2px var(--rim-d); }
+.pet-tab { display: flex; flex-direction: column; gap: .55rem; max-width: 640px; margin: 0 auto; }
+.pet-tab[hidden] { display: none; }
+.pet-window > .pet-exit { align-self: flex-end; }
+.pet-choices { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
+.pet-choice { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .4rem; min-height: 0; background: #0b2c40; border: 3px solid #9ab; border-radius: 8px; color: #e8f4ff; }
+.pet-choice > canvas { width: 100%; max-width: 160px; aspect-ratio: 5 / 4; image-rendering: pixelated; }
+.pet-choice small { color: #a8c8d8; font-size: .72rem; }
+.pet-choice b .gf { height: 1.5em; }
+.pet-choice.on { border-color: var(--rim); box-shadow: 0 0 0 3px var(--rim); background: #12405a; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
 .pet-dialog { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: grid; place-items: center; }
 .pet-dialog form { width: min(90vw, 320px); background: #f4f8f8; border: 3px solid var(--box, #38c048); border-radius: 8px; overflow: hidden; display: flex; flex-direction: column; gap: .5rem; padding-bottom: .5rem; }
@@ -199,44 +219,6 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
       </div>
     </section>
 
-    <section class="pet-side" id="side-petcust" hidden>
-      <div class="pet-opt" id="nn-colors-box">
-        <div class="pet-boxhead" data-gf="bold">NORMAL NAVI COLORS</div>
-        <div id="nn-colors"></div>
-        <p class="muted">Each colour program's body and trim colours (Mode → Your Navi: Normal Navi). Kept on this phone.</p>
-      </div>
-      <div class="pet-opt">
-        <div class="pet-boxhead" data-gf="bold">COLOR SCHEME</div>
-        <div class="pet-swatches" id="theme-presets"></div>
-        <div class="pet-colors" id="theme-colors"></div>
-        <button id="theme-reset" type="button">Reset colors</button>
-      </div>
-      <div class="pet-opt">
-        <div class="pet-boxhead" data-gf="bold">NAVI MARK</div>
-        <div class="pet-sizes" id="mark-size" hidden></div>
-        <div class="pet-mark-tools">
-          <canvas id="mark-edit" width="16" height="16" aria-label="Navi Mark editor"></canvas>
-          <div class="pet-palette" id="mark-palette"></div>
-        </div>
-        <div class="row2">
-          <label class="file">Upload<input id="mark-upload" type="file" accept="image/*"></label>
-          <button id="mark-clear" type="button">Clear</button>
-        </div>
-        <div class="row2">
-          <button id="mark-save" type="button">Save mark</button>
-          <button id="mark-default" type="button">Default</button>
-        </div>
-        <p class="muted" id="mark-note">Draw on the 64×64 grid (tap or drag), upload a picture, or pick a mark below. The mark shows under the Navigator box.</p>
-        <div class="pet-boxhead" data-gf="bold">MARKS</div>
-        <div class="pet-marks" id="mark-library"></div>
-        <div class="row2">
-          <label class="file">Add marks<input id="mark-import" type="file" accept=".zip,image/*" multiple></label>
-          <button id="mark-lib-clear" type="button">Remove added</button>
-        </div>
-        <p class="muted" id="mark-lib-note">Add a .zip of mark pictures (or the pictures themselves). They're kept on this phone only.</p>
-      </div>
-    </section>
-
     <section class="pet-side" id="side-mode" hidden>
       <div class="pet-boxhead" data-gf="bold">MODE</div>
       <button class="pet-mode" type="button" data-mode="virus"><b data-gf="chat">Virus Battle</b><small data-gf="chat">Pick a virus formation</small></button>
@@ -256,7 +238,6 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
       </div>
       <div class="pet-opt">
         <div class="pet-boxhead" data-gf="bold">BATTLE</div>
-        <label>Your Navi <select id="navi"><option value="megaman">MegaMan.EXE</option><option value="normal">Normal Navi</option></select></label>
         <label>Field <select id="field">
           <option value="normal">Normal</option><option value="cracked">Cracked</option><option value="grass">Grass</option>
           <option value="ice">Ice</option><option value="holy">Holy</option><option value="poison">Poison</option>
@@ -303,6 +284,67 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
       <button id="exit-btn" class="pet-exit" type="button" hidden><span class="pet-arrow" aria-hidden="true">&#9656;</span><span data-gf="bold" data-tint>EXIT</span></button>
     </div>
   </div>
+<!-- PET Customizer: its own window over the PET menu (owner, 3 Dec 2026), like the Navi Customizer and Library screens -->
+<section class="pet-window" id="petcust" hidden aria-label="PET Customizer">
+  <div class="pet-win-head"><span data-gf="bold" data-tint>PET CUSTOMIZER</span></div>
+  <nav class="pet-tabs" aria-label="PET Customizer pages">
+    <button type="button" data-tab="navi" class="on"><span data-gf="bold">NAVI</span></button>
+    <button type="button" data-tab="theme"><span data-gf="bold">COLORS</span></button>
+    <button type="button" data-tab="mark"><span data-gf="bold">MARK</span></button>
+  </nav>
+  <div class="pet-win-body">
+    <div class="pet-tab" id="tab-navi">
+      <div class="pet-opt">
+        <div class="pet-boxhead" data-gf="bold">YOUR NAVI</div>
+        <div class="pet-choices" id="navi-choices">
+          <button type="button" class="pet-choice" data-navi="megaman"><canvas width="120" height="96"></canvas><b data-gf="bold">MegaMan.EXE</b><small>Crosses, Souls, Beasts</small></button>
+          <button type="button" class="pet-choice" data-navi="normal"><canvas width="120" height="96"></canvas><b data-gf="bold">Normal Navi</b><small>Colour programs</small></button>
+        </div>
+        <p class="muted">Used in battle and on the net. Kept with your Navi Customizer setup.</p>
+      </div>
+      <div class="pet-opt" id="nn-colors-box" hidden>
+        <div class="pet-boxhead" data-gf="bold">NORMAL NAVI COLORS</div>
+        <div id="nn-colors"></div>
+        <p class="muted">Normal Navi's body and trim colours for each colour program (Navi Customizer: WoodCol, HeatCol, AquaCol, ElecCol, NullCol). Kept on this phone.</p>
+      </div>
+    </div>
+    <div class="pet-tab" id="tab-theme" hidden>
+      <div class="pet-opt">
+        <div class="pet-boxhead" data-gf="bold">COLOR SCHEME</div>
+        <div class="pet-swatches" id="theme-presets"></div>
+        <div class="pet-colors" id="theme-colors"></div>
+        <button id="theme-reset" type="button">Reset colors</button>
+      </div>
+    </div>
+    <div class="pet-tab" id="tab-mark" hidden>
+      <div class="pet-opt">
+        <div class="pet-boxhead" data-gf="bold">NAVI MARK</div>
+        <div class="pet-sizes" id="mark-size" hidden></div>
+        <div class="pet-mark-tools">
+          <canvas id="mark-edit" width="16" height="16" aria-label="Navi Mark editor"></canvas>
+          <div class="pet-palette" id="mark-palette"></div>
+        </div>
+        <div class="row2">
+          <label class="file">Upload<input id="mark-upload" type="file" accept="image/*"></label>
+          <button id="mark-clear" type="button">Clear</button>
+        </div>
+        <div class="row2">
+          <button id="mark-save" type="button">Save mark</button>
+          <button id="mark-default" type="button">Default</button>
+        </div>
+        <p class="muted" id="mark-note">Draw on the 64×64 grid (tap or drag), upload a picture, or pick a mark below. The mark shows under the Navigator box.</p>
+        <div class="pet-boxhead" data-gf="bold">MARKS</div>
+        <div class="pet-marks" id="mark-library"></div>
+        <div class="row2">
+          <label class="file">Add marks<input id="mark-import" type="file" accept=".zip,image/*" multiple></label>
+          <button id="mark-lib-clear" type="button">Remove added</button>
+        </div>
+        <p class="muted" id="mark-lib-note">Add a .zip of mark pictures (or the pictures themselves). They're kept on this phone only.</p>
+      </div>
+    </div>
+  </div>
+  <button id="petcust-exit" class="pet-exit" type="button"><span class="pet-arrow" aria-hidden="true">&#9656;</span><span data-gf="bold" data-tint>EXIT</span></button>
+</section>
 </main>
   <div id="rename" class="pet-dialog" hidden>
     <form>
