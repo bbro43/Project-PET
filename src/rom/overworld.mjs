@@ -30,7 +30,7 @@ export function decodeMap(rom, src, group, map) {
   const colors = Array.from({ length: 13 * 16 }, (_, i) => { const v = u16(rom, pal + 4 + 2 * i); return [(v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3]; });
   const bpp8 = src.layout === 'bn4'; // BN4's maps use 256-colour tiles (64 bytes a tile, one 208-colour palette)
   const W = w * 8, H = h * 8, rgba = new Uint8ClampedArray(W * H * 4), pix = new Uint8Array(W * H).fill(255); // pix: palette row × 16 + colour
-  for (const layer of [1, 0]) { // layer 1 under layer 0
+  for (const layer of [0, 1]) { // layer 1 (BG2) over layer 0: it holds what stands on the floor — counters, pad centres, bridges, water currents
     const base = layer * w * h * 2;
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
       const e = u16(T, base + 2 * (ty * w + tx)), o = (e & 0x3FF) * (bpp8 ? 64 : 32), hf = e >> 10 & 1, vf = e >> 11 & 1, pl = bpp8 ? 0 : (e >> 12) * 16;
