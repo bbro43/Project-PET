@@ -45,13 +45,14 @@ export function gateways(ow, game, group, map) {
 // placement would pick after the map's `after` gateways, so it keeps clear of them (app choice).
 export function freeSpots(M, n) { return placePads(M, n); }
 export function freeSpot(M, after = 0) { const p = placePads(M, after + 1); return p[after] || p[p.length - 1] || null; }
-// Spread pad spots over the map's largest walkable area, away from its own triggers (app placement).
+// Spread pad spots over the map's largest walkable area (one enclosed by walls), away from its own triggers (app placement).
 function placePads(M, n) {
   const id = new Map(); let best = null;
   for (const [k, L] of M.walk) for (const f of L) {
     const cx = k % 0xFE - 0x7F, cy = Math.floor(k / 0xFE) - 0x7F, key = `${cx},${cy},${f}`; if (id.has(key)) continue;
     const comp = [[cx, cy, f]], q = [[cx, cy, f]]; id.set(key, comp);
     while (q.length) { const [x, y, z] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nz = M.stepTo(x * 8 + 4, y * 8 + 4, (x + a) * 8 + 4, (y + b) * 8 + 4, z); if (nz === null) continue; const kk = `${x + a},${y + b},${nz}`; if (!id.has(kk)) { id.set(kk, comp); comp.push([x + a, y + b, nz]); q.push([x + a, y + b, nz]); } } }
+    if (comp.some(([x, y]) => Math.abs(x) >= 0x7D || Math.abs(y) >= 0x7D)) continue; // open to the grid's edge: the void around a see-through map
     if (!best || comp.length > best.length) best = comp;
   }
   if (!best) return [];

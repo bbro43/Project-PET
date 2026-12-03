@@ -291,3 +291,31 @@ test('cyberworld: the map layer data puts ground objects under the Central Area 
   assert.ok(ca1.behindAt(360, 20, 0)); // behind the NetCafe counter
   assert.equal(ca2.layer0.rgba.length, ca2.rgba.length);
 });
+
+test('cyberworld: every link and gateway of the merged net lands inside its map (not the void round a see-through homepage)', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap, mapWarps } = await import('../src/rom/overworld.mjs');
+  const { resolveDest, gateways, mapKey } = await import('../src/ui/net.mjs');
+  const NET = (await import('../data/cyberworld-net.mjs')).default;
+  const want = { bn6: [/Falzar/i, 'bn6f'], bn5: [/Protoman/i, 'bn5tp'], bn4: [/Red Sun/i, 'bn4rs'] }, nets = {};
+  for (const [game, [re, id]] of Object.entries(want)) {
+    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) return;
+    const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id], cache = new Map();
+    nets[game] = { map: (g, m) => { const k = g * 64 + m; if (!cache.has(k)) { let v = null; try { v = decodeMap(rom, src, g, m); } catch { v = null; } cache.set(k, v); if (cache.size > 12) cache.delete(cache.keys().next().value); } return cache.get(k); }, warps: (g, m) => mapWarps(rom, src, g, m) };
+  }
+  const ow = { nets }, bad = [];
+  const check = (from, r) => { if (!r) return; const M = nets[r.game].map(r.group, r.map); if (!M) return; const [X, Y] = M.screen(r.x, r.y, r.z || 0); if (X < 0 || Y < 0 || X >= M.width || Y >= M.height) bad.push(`${from} → ${mapKey(r.game, r.group, r.map)} ${r.x},${r.y}`); };
+  for (const game of Object.keys(nets)) for (const g of NET.groups[game]) for (let m = 0; m < NET.maps[game][g]; m++) {
+    if (!nets[game].map(g, m)) continue;
+    nets[game].warps(g, m).forEach(d => d && check(mapKey(game, g, m), resolveDest(ow, { game, group: g, map: m }, d)));
+    for (const L of gateways(ow, game, g, m)) { check(mapKey(game, g, m) + ' pad', L.to.game === game ? null : { game, group: g, map: m, x: L.x, y: L.y, z: L.z }); check(mapKey(game, g, m) + ' gate', resolveDest(ow, { game: L.to.game, group: g, map: m }, L.to)); }
+  }
+  assert.deepEqual([...new Set(bad)], []);
+});
+
+test('cyberworld: a monkey player (random holds, taps, corner jitter, running, every link it finds) breaks nothing', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { execFileSync } = await import('node:child_process');
+  const out = execFileSync(process.execPath, ['--max-old-space-size=1500', new URL('../tools/monkey.mjs', import.meta.url).pathname, dir, '150000', '7'], { encoding: 'utf8' });
+  const lines = out.trim().split('\n');
+  assert.match(lines[0], /frames, \d+ links taken/);
+  assert.deepEqual(lines.slice(1), [], 'issues found');
+});

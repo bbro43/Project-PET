@@ -38,9 +38,9 @@ export function stepWorld(w, held) {
     // slides along them. Mystery data and NPCs stop him where they stand (app check).
     const mv = w.map.move?.(w.x, w.y, w.z || 0, w.x + dx, w.y + dy);
     if (w.map.move) {
-      if (mv && !mysteryAt(w, mv.x, mv.y) && (mv.x !== w.x || mv.y !== w.y)) { w.x = mv.x; w.y = mv.y; w.z = mv.z; w.moving = true; }
+      if (mv && !blockedStep(w, mv.x, mv.y) && (mv.x !== w.x || mv.y !== w.y)) { w.x = mv.x; w.y = mv.y; w.z = mv.z; w.moving = true; }
     } else {
-    const to = (x, y) => mysteryAt(w, x, y) ? null : w.map.stepTo ? w.map.stepTo(w.x, w.y, x, y, w.z || 0) : (w.map.walkable(x, y) ? 0 : null);
+    const to = (x, y) => blockedStep(w, x, y) ? null : w.map.stepTo ? w.map.stepTo(w.x, w.y, x, y, w.z || 0) : (w.map.walkable(x, y) ? 0 : null);
     let z;
     if ((z = to(w.x + dx, w.y + dy)) !== null) { w.x += dx; w.y += dy; w.z = z; w.moving = true; }
     else { // against a wall: slide along one axis. When both are open, take the one that climbs or descends (onto stairs),
@@ -326,6 +326,12 @@ export function placeMystery(list, taken = new Set(), rnd = Math.random, game = 
   });
 }
 export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.merchants || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.navis || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.npcs || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY); }
+// A step is stopped by mystery data, a merchant, a boss Navi or an NPC when it enters one's body from outside. MegaMan
+// already inside one (an arrival on top of it, or pushed in by a wall) moves freely, so he is never trapped (app rule).
+export function blockedStep(w, x, y) {
+  const hit = m => Math.hypot(m.x - x, m.y - y) < MD_BODY && Math.hypot(m.x - w.x, m.y - w.y) >= MD_BODY;
+  return (w.md || []).some(m => !m.taken && hit(m)) || (w.merchants || []).some(hit) || (w.navis || []).some(hit) || (w.npcs || []).some(hit);
+}
 
 // ---------- net merchants (src/rom/shops.mjs; where they stand: data/registry.json overworld.sources.<id>.merchants) ----------
 // A merchant stands where the game's NPC script puts them in a map the merged net keeps; where that map was replaced by
