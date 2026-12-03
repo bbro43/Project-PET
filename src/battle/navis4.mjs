@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel, panelType } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan', 'LaserMan', 'KendoMan', 'VideoMan'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman', SparkMan: 'sparkman', LaserMan: 'laserman', KendoMan: 'kendoman', VideoMan: 'videoman' };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan', 'LaserMan', 'KendoMan', 'VideoMan', 'HeelNavi', 'HeelNaviX'];
+export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman', SparkMan: 'sparkman', LaserMan: 'laserman', KendoMan: 'kendoman', VideoMan: 'videoman', HeelNavi: 'heelnavi', HeelNaviX: 'heelnavi' };
 // 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA, AquaMan k = 0xB, WoodMan k = 0xC
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0), SparkMan: v => (v === 3 ? 3 : 0), LaserMan: v => (v === 3 ? 10 : 0), KendoMan: v => (v === 3 ? 3 : 0), VideoMan: v => (v === 3 ? 5 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
+export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0), SparkMan: v => (v === 3 ? 3 : 0), LaserMan: v => (v === 3 ? 10 : 0), KendoMan: v => (v === 3 ? 3 : 0), VideoMan: v => (v === 3 ? 5 : 0), HeelNavi: v => (v === 3 ? 1 : 0), HeelNaviX: v => (v === 3 ? 1 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -2145,4 +2145,102 @@ function videoman(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman, SparkMan: sparkman, LaserMan: laserman, KendoMan: kendoman, VideoMan: videoman };
+
+// ======================= HeelNavi / HeelNaviX =======================
+// BN4's two "HealNavi" sets (names by the owner): HeelNavi t1 0x35 (AI list 0x80C4048: 8 move, 9 sword, 0xA throw) and
+// HeelNaviX t1 0x1C (AI list 0x80BB6E0: also 0xB summon, and it keeps to its back column). Both use MegaMan's chip
+// attachments: the sword blade (t3 2 record 3) and a bomb in hand (record 4 / 0x2A).
+function heelnavi(e, api) {
+  const X = e.family === 'HeelNaviX', P = NAVI_AI[e.family], s = api.s, p = s.player, v = e.variant, m = e.mem, vi = Math.min(v, 3);
+  m.a ??= 0; m.b ??= 0; m.k ??= 0; m.slots = (m.slots || []).filter(o => o.hp > 0 && s.enemies.includes(o));
+  const dazed4 = () => e.blind > 0 || e.confused > 0; // 0xA000
+  const fxAt = (seq, x, y, z) => obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn4warp', seq, x, y, z }; return h.t < 8; } });
+  const wait = (n, anim = 'idle') => { setAnim(e, anim); go(e, 'idle', null); e.think = n; };
+  const tele = (dest, after) => { // effect 0x14 at the target 22 up, 3; effect 0x13 16 up where it was, the move, animation 5, 3
+    if (e.immobile > 0) return wait(20); // 0x800AD2A
+    m.dest = dest; m.after = after; fxAt('e14', dest[0], dest[1], 22); e.airborne = true; go(e, 'tele', null);
+  };
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; if (e.anim === 'land') setAnim(e, 'idle'); return decide();
+    case 'tele':
+      if (e.stateT === 3) { fxAt('e13', e.x, e.y, 16); [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'land'); }
+      if (e.stateT >= 6) { e.airborne = false; return go(e, m.after, null); }
+      return;
+    case 'moved': { const M = P.move.value; let n = pv(M.after, v) + (dazed4() ? M.dazed : 0); if (X) n += M.jitter[rnd(api, 4)]; return wait(n, 'land'); }
+    case 'sword': {
+      const S = P.sword.value, t = e.stateT - S.ready, cd = S.len - t; // the game's countdown from 41
+      if (t < 0) { if (t === -S.ready + 0) setAnim(e, 'land'); return; }
+      if (t === 0) setAnim(e, 'sword');
+      if (cd === S.counterAt) counter(e, S.counter);
+      if (cd === S.bladeAt) { m.blade = true; const me = m; obj(api, e, { step(g) { if (!me.blade) return false; g.draw = { key: 'bn4sword', seq: 'swing', t: g.t, x: e.drawX ?? e.x, y: e.drawY ?? e.y, z: 0.1, flip: true }; return true; } }); }
+      if (cd === S.hitAt) {
+        const fx = e.x - 1, cells = S.region.map(([dx, dy]) => [fx - dx, e.y + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2);
+        api.hitPlayerCells(cells, pv(S.damage, v), { hitFlags: 3 }); snd(api, 0x8E);
+        if (fx >= 0) obj(api, e, { step(h) { h.draw = { key: 'bn4slash', seq: X ? 'long3' : 'long', t: h.t, x: fx, y: e.y, z: 0, flip: true }; return h.t < 15; } });
+      }
+      if (cd < 0 && cd === -S.after) { m.blade = false; return wait(S.wait, 'land'); }
+      return;
+    }
+    case 'throw': {
+      const T = P.throw.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'throw'); counter(e, T.counter); snd(api, 0x90); m.held = true; const me = m, seq = X ? 'hold4' : 'hold'; obj(api, e, { step(g) { if (!me.held) return false; g.draw = { key: 'bn4bomb', seq, t: g.t, x: e.drawX ?? e.x, y: e.drawY ?? e.y, z: 0.1, flip: true }; return true; } }); }
+      if (t === T.release) { m.held = false; bomb(); }
+      if (t === T.len + T.after) return wait(T.wait);
+      return;
+    }
+    case 'summon': {
+      const Z = P.summon.value, t = e.stateT;
+      if (t === 0) { setAnim(e, 'summon'); counter(e, Z.counter); }
+      if (t === Z.pose) summon();
+      if (t >= Z.pose + Z.after) return wait(1);
+      return;
+    }
+  }
+  function decide() {
+    if (X) { // 0x80BB784
+      if (m.a < P.decision.value.movesTo) {
+        m.a++;
+        if (e.x === 5 && m.slots.length >= 2 && p.y !== e.y) { const W = P.wait.value; return wait(pv(W.time, v), m.slots.length ? 'taunt' : 'idle'); }
+        return tele(moveDest(() => pick(own(api, e, (x, y) => x === 5 && !(x === e.x && y === e.y)), api)), 'moved'); // 0x80BB8A0: its back column
+      }
+      m.a = 0;
+      if (m.b < 2) { m.b++; if (m.b === 1) { const t = swordSpot(); return t ? tele(t, 'sword') : undefined; } return tele(throwSpot(), 'throw'); }
+      m.b = 0; return go(e, 'summon', null);
+    }
+    const D = P.decision.value; // 0x80C40B8
+    if (m.a < D.movesTo) { m.a += D.steps[rnd(api, 4)]; return tele(moveDest(() => { const o = own(api, e, (x, y) => y !== e.y); return pick(o.length ? o : own(api, e, (x, y) => y === e.y && x !== e.x), api); }), 'moved'); } // 0x80B552A
+    m.a = 0;
+    if (m.b < 2) { m.b++; return tele(throwSpot(), 'throw'); }
+    m.b = 0; const t = swordSpot(); return t ? tele(t, 'sword') : undefined;
+  }
+  function moveDest(normal) {
+    if (e.immobile > 0) return [e.x, e.y]; // flag 0x4000: in place
+    const d = dazed4() ? pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api) : normal(); // 0x80B56A4
+    return d || [e.x, e.y];
+  }
+  function swordSpot() { // 0x80BB8FC: the free panel in front of MegaMan (the closest in his row whose panel ahead holds him); Blind / Confused: any own panel
+    if (dazed4()) return pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api);
+    const x = p.x + 1, y = p.y; return x <= 5 && standable(s, x, y) && (!api.at(x, y) || api.at(x, y) === e) && !fieldObject(api, x, y) ? [x, y] : null;
+  }
+  function throwSpot() { return e.immobile > 0 ? [e.x, e.y] : pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api) || [e.x, e.y]; } // 0x80B56A4
+  function bomb() { // 0x80D3A3C (BN6 sub_80CAB28): t3 0x35, the MiniBomb arc from 4 px ahead and 48 up, 40 frames, to MegaMan's panel
+    const T = P.throw.value, d = pv(T.damage, v);
+    let tx = p.x, ty = p.y; if (dazed4()) { const any = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p') any.push([x, y]); [tx, ty] = pick(any, api) || [tx, ty]; } // 0x80B9232
+    const x0 = e.x - 4 / PANEL, y0 = e.y, F = T.flight, hits = T.kind === 2 ? 3 : 1;
+    obj(api, e, { step(h) {
+      if (h.t < F) { const k = h.t / F; h.draw = { key: 'bn4bomb', seq: 'bomb', t: h.t, x: x0 + (tx - x0) * k, y: y0 + (ty - y0) * k, z: 48 * (1 - k) + 64 * k * (1 - k), flip: true }; return true; }
+      h.draw = null; const n = h.t - F;
+      if (n % 7 === 0 && n / 7 < hits) { if (standable(s, tx, ty)) { s.effects.push({ kind: 'blast', x: tx, y: ty, t: 0 }); if (p.x === tx && p.y === ty && p.state !== 'vanish') api.hitPlayerCells([[tx, ty]], d); } }
+      return n < 7 * (hits - 1);
+    } });
+  }
+  function summon() { // 0x80BBFDA
+    const Z = P.summon.value; if (m.slots.length >= Z.most[vi]) return;
+    const list = Z.lists[vi];
+    for (let i = 0; i < 3; i++) { const id = list[m.k]; m.k = (m.k + 1) % 3; if (m.slots.some(o => o.enemyId === id)) continue;
+      const at = pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api); if (!at) return;
+      const o = summonVirus(api, id, at[0], at[1]); if (o) { o.enemyId = id; m.slots.push(o); snd(api, 0xCE); } return; }
+  }
+}
+
+export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman, SparkMan: sparkman, LaserMan: laserman, KendoMan: kendoman, VideoMan: videoman, HeelNavi: heelnavi, HeelNaviX: heelnavi };

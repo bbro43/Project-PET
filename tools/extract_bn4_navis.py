@@ -13,7 +13,7 @@ import json, re, struct, sys
 
 NAVIS = {128: 'Roll', 132: 'GutsMan', 136: 'WindMan', 144: 'FireMan', 148: 'ThunderMan', 160: 'MetalMan', 164: 'JunkMan',
          168: 'AquaMan', 172: 'WoodMan', 176: 'TopMan', 184: 'BurnerMan', 188: 'ColdMan', 192: 'SparkMan', 208: 'LaserMan',
-         212: 'KendoMan', 216: 'VideoMan'}  # BN4 boss Navis not in BN5 / BN6 (SearchMan, ProtoMan, NumberMan, ShadeMan, Bass are; Duo skipped by the owner)
+         212: 'KendoMan', 216: 'VideoMan', 196: 'HeelNavi', 204: 'HeelNaviX'}  # HeelNavi / HeelNaviX: the two BN4 "HealNavi" sets (t1 0x35, t1 0x1C), named by the owner; BN4 boss Navis not in BN5 / BN6 (SearchMan, ProtoMan, NumberMan, ShadeMan, Bass are; Duo skipped by the owner)
 ELEMENTS = ['none', 'fire', 'aqua', 'elec', 'wood']
 VERSIONS = ['', ' V2', ' V3', ' SP']
 

@@ -19503,7 +19503,7 @@
    }
   },
   "bn4slash": {
-   "label": "BN4 sword slashes (effects 0x17 / 0x18 / 0x19: sprite 0x0C/0x14 animations 0 / 1 / 2)",
+   "label": "BN4 sword slashes (effects 0x17 / 0x18 / 0x19 / 0x4B: sprite 0x0C/0x14 animations 0 / 1 / 2 / 3; records 0x80E1698, 4 bytes)",
    "sources": {
     "bn4rs": {
      "offset": "3616EC",
@@ -19531,6 +19531,10 @@
     },
     "sword": {
      "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "long3": {
+     "seq": 3,
      "confidence": "rom-verified"
     }
    }
@@ -19738,6 +19742,59 @@
     }
    }
   },
+  "heelnavi": {
+   "label": "HeelNavi / HeelNaviX (BN4's two \"HealNavi\" sets, sprite 8/0x14; palette 1 for SP (0x80C3FF6 / 0x80BB670)): 3 sword swing (attachment t3 2 record 3), 4 throw (record 4 / 0x2A), 5 after a move, 6 the summon pose (HeelNaviX), 7 the pose while its viruses stand",
+   "sources": {
+    "bn4rs": {
+     "offset": "333F34",
+     "compression": "lz77",
+     "bytes": 22416,
+     "sha256": "ad38480cae45f0fa60d5abe9f66eb84a9cb819d68341462df5669ddf0ea0142e",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "333F34",
+     "compression": "lz77",
+     "bytes": 22416,
+     "sha256": "ad38480cae45f0fa60d5abe9f66eb84a9cb819d68341462df5669ddf0ea0142e",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "hurt": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "sword": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "summon": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "taunt": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    }
+   }
+  },
   "videoman": {
    "label": "VideoMan (BN4 sprite 8/0x17; palette 5 for SP (0x80C2AE0), 3 in FastFwd, 4 in Rewind (t4 0x57)); his screens t3 0x5B (0xB / 0xC, appear 0xE, break 0xD), target block t3 0x5D (0xF–0x11) and projector attachment (0x12) use the same sprite",
    "sources": {
@@ -19832,7 +19889,7 @@
    }
   },
   "bn4bomb": {
-   "label": "BN4 thrown bomb (t3 8 0x80CE0A4: sprite 0x0C/0x02; held: t3 2 record 4, animation 0; thrown MiniBomb animation 3)",
+   "label": "BN4 thrown bomb (t3 8 0x80CE0A4: sprite 0x0C/0x02; held: t3 2 record 4, animation 0, or record 0x2A, animation 4; thrown MiniBomb animation 3)",
    "sources": {
     "bn4rs": {
      "offset": "352380",
@@ -19856,6 +19913,10 @@
     },
     "hold": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "hold4": {
+     "seq": 4,
      "confidence": "rom-verified"
     }
    }

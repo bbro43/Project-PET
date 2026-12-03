@@ -164,7 +164,8 @@ test('Zenny from mystery data (kind 3; 7 trapped), and buying SubChips at a net 
 test('boss Navis: models where the ghosts appear (replaced maps follow the merge), base battle, then 1 in 10 SP ghosts', async () => {
   const { navisFor, ghostsFor, spIndex, stepWorld, createSubChips } = await import('../src/ui/cyberworld.mjs');
   const NAVIS = (await import('../data/cyberworld-navis.mjs')).default;
-  assert.equal(new Set(NAVIS.map(e => e.navi)).size, NAVIS.length); // each Navi once
+  const fixed = NAVIS.filter(e => !e.walk); assert.equal(new Set(fixed.map(e => e.navi)).size, fixed.length); // each standing Navi once (the walking HeelNavis roam several maps)
+  assert.deepEqual(NAVIS.filter(e => e.walk).map(e => `${e.navi} ${e.map}`), ['HeelNavi 0', 'HeelNavi 1', 'HeelNavi 2', 'HeelNaviX 3', 'HeelNaviX 4', 'HeelNaviX 5']);
   const M = { walk: new Map([[0x7F * 0xFE + 0x7F, [0]]]), triggers: new Map(), stepTo: () => null };
   const spot = { x: 4, y: 4, z: 0 };
   const net = await import('../src/ui/net.mjs');

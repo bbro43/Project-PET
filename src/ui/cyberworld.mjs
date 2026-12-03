@@ -358,16 +358,27 @@ export function navisFor(ow, game, group, map, M, beaten = new Set(), after = 0)
     if (!atHome(e, game, group, map)) continue;
     if (e.spOnly) continue; // no model: only its SP ghost (owner)
     const i = k++; if (beaten.has(e.navi) || !M) continue;
-    const at = freeSpot(M, after + i); if (at) out.push({ navi: e.navi, x: at.x, y: at.y, z: at.z, ow: e.ow, owAnim: e.owAnim || 0 });
+    const at = freeSpot(M, after + i); if (at) out.push({ navi: e.navi, x: at.x, y: at.y, z: at.z, ow: e.ow, owAnim: e.owAnim || 0, move: e.walk ? patrol(M, at) : null });
   }
   return out;
+}
+// A walking model (owner, 3 Dec 2026: the HeelNavis roam like the net's NPCs): back and forth along the first odd direction
+// whose 3 steps stay on the floor both ways, in the BN4 NPCs' own walk (speed 6, a minute's wait at each end; walk
+// animation 8 + (direction − 1) / 2, standing animation = direction, as their routines set them). App-made route.
+function patrol(M, at) {
+  for (const d of [1, 3, 5, 7]) {
+    const [sx, sy] = NPC_SUB[d], ok = k => [1, 2, 3].every(i => M.floorAt?.(at.x + k * sx * 8 * i, at.y + k * sy * 8 * i, at.z) === at.z);
+    if (ok(1)) { const b = (d + 4) & 7; return [d, 6, 3, 1, 8 + (d - 1) / 2, 2, 0, 1, d, 3, 60, 1, 8 + (b - 1) / 2, 2, 4, 1, b, 3, 60, 4]; }
+  }
+  return null;
 }
 export const ghostsFor = (game, group, map, beaten = new Set()) => NAVIS.filter(e => (e.spOnly || beaten.has(e.navi)) && atHome(e, game, group, map)).map(e => e.navi); // an SP-only Navi's ghost is there from the start
 // a boss Navi's overworld model: this BN6 version's sprite, else the first imported ROM that has one (BN5 / BN4 Navis)
 export function naviModel(ow, m) {
   if (!m.ow) return null;
-  if (m.ow[ow.version] != null) { const fr = ow.npc?.(m.ow[ow.version], m.owAnim || 0); if (fr?.length) return fr; }
-  for (const [k, id] of Object.entries(m.ow)) { const fr = ow.npcs?.[k]?.(id, m.owAnim || 0); if (fr?.length) return fr; }
+  const a = m.anim ?? m.owAnim ?? 0; // a walking model: its routine's animation
+  if (m.ow[ow.version] != null) { const fr = ow.npc?.(m.ow[ow.version], a); if (fr?.length) return fr; }
+  for (const [k, id] of Object.entries(m.ow)) { const fr = ow.npcs?.[k]?.(id, a); if (fr?.length) return fr; }
   return null;
 }
 
@@ -405,7 +416,7 @@ export function npcsFor(game, group, map, M, after = 0) {
 // sub_809F638 collision test; the app tests its body, MD_BODY). Its height follows the floor.
 const NPC_SUB = [[0, 0], [1, 0], [0, 0], [0, 1], [0, 0], [-1, 0], [0, 0], [0, -1]];
 export function stepNpcs(w) {
-  for (const n of w.npcs || []) {
+  for (const n of [...(w.npcs || []), ...(w.navis || [])]) {
     const M = n.move; if (!M) continue;
     const r = n.run || (n.run = { pc: 3, wait: 0, steps: 0, timer: 0, dir: M[0], ox: n.x, oy: n.y });
     if (r.steps > 0) { // walking one step

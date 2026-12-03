@@ -263,3 +263,20 @@ test('BN4 VideoMan: moves, target blocks, FastFwd / Rewind, replays, screens', (
   for (const st of ['move', 'block', 'ffrw', 'replay']) assert.ok(seen.has(st), st);
   assert.ok(names.has('FastFwd') && names.has('Rewind')); assert.ok(ff); assert.ok(healed); assert.ok(hurt); assert.equal(screens, 2); assert.equal(e.palette === 5 || e.palette === 3 || e.palette === 4, true);
 });
+
+for (const [navi, states, seed] of [['HeelNavi', ['moved', 'sword', 'throw'], 61], ['HeelNaviX', ['moved', 'sword', 'throw', 'summon'], 62]]) {
+  test(`BN4 ${navi}: moves, sword, bomb throw${navi === 'HeelNaviX' ? ', virus summons, back column' : ''}`, () => {
+    const t = createBattle({ mode: 'navi', enemies: naviBattle(navi, 3), seed }); t.phase = 'battle';
+    const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999;
+    const seen = new Set(); let hurt = 0, viruses = 0, cols = new Set();
+    for (let i = 0; i < 20000; i++) {
+      if (i % 400 === 0) { t.player.x = (i / 400) % 3; t.player.y = (t.player.y + 1) % 3; }
+      const hp = t.player.hp; step(t, {}); seen.add(e.state); t.player.invuln = 0; if (t.player.hp < hp) hurt++;
+      viruses = Math.max(viruses, t.enemies.filter(o => o !== e && o.hp > 0 && o.kind !== 'coil').length);
+      if (e.state === 'idle' && e.anim !== 'land') cols.add(e.x);
+    }
+    for (const st of states) assert.ok(seen.has(st), st);
+    assert.ok(hurt > 3, String(hurt)); assert.equal(e.palette, 1); assert.equal(e.sprite, 'heelnavi');
+    if (navi === 'HeelNaviX') { assert.ok(viruses >= 1 && viruses <= 2, String(viruses)); }
+  });
+}

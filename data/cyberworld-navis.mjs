@@ -71,5 +71,10 @@ export default [
   { navi: 'JunkMan', game: 'bn4', group: 0x94, map: 1, src: 'rom', ow: { bn4rs: 0x5A, bn4bm: 0x5A } },
   { navi: 'MetalMan', game: 'bn4', group: 0x94, map: 2, src: 'rom', ow: { bn4rs: 0x55, bn4bm: 0x55 } },
   { navi: 'LaserMan', game: 'bn4', group: 0x94, map: 4, src: 'rom', ow: { bn4rs: 0x5E, bn4bm: 0x5E } },
+  // BN4's two "HealNavi" sets (owner, 3 Dec 2026, named HeelNavi): not in BN4's random battles (story fights), so placed by the
+  // app — the weaker on Undernet 1–3, the stronger on 4–6 — walking like the net's NPCs (walk); A starts the battle, the SP
+  // ghost follows as for the other models. Overworld sprite: BN4's NPC 0x46 (the same block as 0x4D).
+  ...[0, 1, 2].map(map => ({ navi: 'HeelNavi', game: 'bn4', group: 0x94, map, src: 'app', ow: { bn4rs: 0x46, bn4bm: 0x46 }, walk: true })),
+  ...[3, 4, 5].map(map => ({ navi: 'HeelNaviX', game: 'bn4', group: 0x94, map, src: 'app', ow: { bn4rs: 0x46, bn4bm: 0x46 }, walk: true })),
 ];
 export const GHOST_CHANCE = 10; // 1 in 10 of a map's random battles, once its Navi is beaten (owner)
