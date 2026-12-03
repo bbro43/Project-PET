@@ -142,7 +142,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
   } }); }
   for (const n of w.npcs || []) { const [nx, ny] = w.map.screen(n.x, n.y, n.z || 0); things.push({ y: ny, at: n, draw: () => { // a net NPC: its game's NPC sprite, facing its game's way
-    const fr = (ow.nets?.[n.game] || ow).npcSprite?.(n.sprite, n.anim); if (!fr?.length) return;
+    const fr = (ow.nets?.[n.game] || ow).npcSprite?.(n.sprite, n.anim, null, n.palette); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(nx - cx + 120) - fr[k].originX, Math.round(ny - cy + 80) - fr[k].originY);
   } }); }

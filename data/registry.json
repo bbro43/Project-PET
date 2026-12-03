@@ -26863,6 +26863,7 @@
      "data": "47DA0"
     },
     "npcSprites": "32194",
+    "npcVariations": "9E530",
     "merchants": [
      {
       "shop": 2,
@@ -27040,6 +27041,7 @@
      "data": "47D70"
     },
     "npcSprites": "32194",
+    "npcVariations": "9FA68",
     "merchants": [
      {
       "shop": 2,
@@ -27243,6 +27245,7 @@
     "mysteryIndexed": true,
     "subchipBase": "70",
     "npcSprites": "32B90",
+    "npcVariations": "A5ED0",
     "spawnObjects": "3505C",
     "mapObjects": "AD84C",
     "spriteCategories": "32728",
@@ -27374,6 +27377,7 @@
     "mysteryIndexed": true,
     "subchipBase": "70",
     "npcSprites": "32B94",
+    "npcVariations": "A5FB4",
     "spawnObjects": "35060",
     "mapObjects": "AD930",
     "spriteCategories": "3272C",
@@ -27478,6 +27482,7 @@
     "mysteryIndexed": true,
     "subchipBase": "B0",
     "npcSprites": "27CE8",
+    "npcVariations": "A805C",
     "spawnObjects": "29E68",
     "mapObjects": "AE050",
     "spriteCategories": "2793C",
@@ -27582,6 +27587,7 @@
     "mysteryIndexed": true,
     "subchipBase": "B0",
     "npcSprites": "27CEC",
+    "npcVariations": "A8068",
     "spawnObjects": "29E6C",
     "mapObjects": "AE05C",
     "spriteCategories": "27940",

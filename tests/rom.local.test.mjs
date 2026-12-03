@@ -319,3 +319,21 @@ test('cyberworld: a monkey player (random holds, taps, corner jitter, running, e
   assert.match(lines[0], /frames, \d+ links taken/);
   assert.deepEqual(lines.slice(1), [], 'issues found');
 });
+
+test('NPC sprite variations: each game\'s OverworldNPCSpriteVariations table (shared Normal Navi sprites)', { skip: !dir && 'ROM_DIR not set' }, () => {
+  const roms = {};
+  for (const f of readdirSync(dir).filter(f => /\.gba$/i.test(f))) { const rom = new Uint8Array(readFileSync(join(dir, f))); const g = identify(rom); if (g) roms[g.id] = rom; }
+  const want = { bn4rs: { 0x49: [0x18, 0], 0x4A: [0x18, 1], 0x4B: [0x28, 2], 0x4C: [0x30, 3], 0x64: [0x18, 4] }, bn4bm: { 0x49: [0x18, 0], 0x4C: [0x30, 3] },
+    bn5tp: { 0x37: [0x18, 0], 0x3B: [0x30, 6] }, bn5tc: { 0x37: [0x18, 0] }, bn6f: { 0x3E: [0x18, 0], 0x42: [0x30, 6], 0x57: [0x18, 10] }, bn6g: { 0x3E: [0x18, 0] } };
+  let n = 0;
+  for (const [id, exp] of Object.entries(want)) {
+    const rom = roms[id], src = registry.overworld.sources[id]; if (!rom) continue;
+    const got = {}; const a = parseInt(src.npcVariations, 16);
+    for (let p = a; rom[p] !== 0xFF; p += 3) got[rom[p]] ??= [rom[p + 1], rom[p + 2]];
+    let found = false; const w = 0x08000000 + a; for (let q = 0; q < 0x1000000 && !found; q += 4) found = (rom[q] | rom[q + 1] << 8 | rom[q + 2] << 16 | rom[q + 3] << 24) >>> 0 === w;
+    assert.ok(found, `${id} table referenced`);
+    for (const [s, v] of Object.entries(exp)) assert.deepEqual(got[s], v, `${id} sprite ${(+s).toString(16)}`);
+    n++;
+  }
+  assert.ok(n > 0);
+});

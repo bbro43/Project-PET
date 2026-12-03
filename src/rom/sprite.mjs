@@ -58,7 +58,7 @@ export function subanimFirstList(data, rec) {
 }
 
 // clearFrom: palette entries from this index are left transparent (fillers the game supplies from elsewhere).
-export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList(data, rec), clearFrom = 16, hide = 0, swap = null } = {}) { // swap: { index: [r, g, b] } replaces colours of the base palette (app recolours) // hide: sprite_setUnk0x2c bits; bit b hides the b-th OAM entry counted from the end (1 = the last)
+export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList(data, rec), clearFrom = 16, hide = 0, hidden = 0, swap = null } = {}) { // swap: { index: [r, g, b] } replaces colours of the base palette (app recolours) // hide: sprite_setUnk0x2c bits; bit b hides the b-th OAM entry counted from the end (1 = the last) // hidden: an NPC's HiddenOAMPieces word (bn6f NPCCommand_set_sprite: a variation byte << 24); bit 31 − i hides OAM entry i — one NPC sprite carries several overlapping heads and the game shows one
   const tileBytes = u32(data, rec.tiles);
   const tiles = rec.tiles + 4;
   // Each OAM piece adds its own palette offset (high nibble of its 5th byte) to the sprite's palette: the block holds
@@ -86,6 +86,7 @@ export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList
   const rgba = new Uint8ClampedArray(width * height * 4);
   for (const [i, e] of ents.entries()) {
     if (hide & (1 << (ents.length - i))) continue;
+    if (hidden && (hidden >>> (31 - i)) & 1) continue;
     const [w, h] = SIZES[e.shape & 3][e.size & 3];
     const hf = e.size & 0x40, vf = e.size & 0x80, colors = colorsFor(palette + (e.shape >> 4)), clear = e.shape >> 4 ? 16 : clearFrom;
     let n = 0;

@@ -119,20 +119,29 @@ export function npcTexts(rom, src) {
   return (g, m, set, idx) => { const A = arc(g, m, set); if (!A || idx >= A.count) return null; try { return npcLine(A.d, A.at, A.end, idx, game, { chapter: 0x80, area: g, map: m }); } catch { return null; } };
 }
 
-// an overworld NPC sprite table (src.npcSprites; bit 31 of an entry = LZ77): (id, anim) → frames of one animation
+// an overworld NPC sprite table (src.npcSprites; bit 31 of an entry = LZ77): (id, anim) → frames of one animation.
+// Some sprites are shared by several NPC numbers: the game's OverworldNPCSpriteVariations table (src.npcVariations;
+// 3 bytes each: sprite, hidden OAM pieces, palette; 0xFF ends; read by NPCCommand_set_sprite) gives each number the
+// pieces it hides (one of several overlapping heads) and its palette. A script's own palette (set_npc_palette_index)
+// replaces the table's.
 function npcSprites(rom, src) {
   const blocks = new Map(), frames = new Map(), u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
-  return (id, anim = 0, swap = null) => { // swap: an app recolour of its palette (Normal Navi's colours, src/ui/nncolors.mjs)
-    const k = id * 256 + anim + (swap ? ':' + JSON.stringify(swap) : ''); if (frames.has(k)) return frames.get(k);
+  const vars = new Map();
+  for (let p = src.npcVariations ? parseInt(src.npcVariations, 16) : -1; p >= 0 && rom[p] !== 0xFF && vars.size < 128; p += 3) if (!vars.has(rom[p])) vars.set(rom[p], { hidden: (rom[p + 1] << 24) >>> 0, palette: rom[p + 2] });
+  const fn = (id, anim = 0, swap = null, palette = null) => { // swap: an app recolour of its palette (Normal Navi's colours, src/ui/nncolors.mjs)
+    const V = vars.get(id), pal = palette ?? V?.palette ?? 0, hidden = V?.hidden || 0;
+    const k = id * 256 + anim + ':' + pal + (swap ? ':' + JSON.stringify(swap) : ''); if (frames.has(k)) return frames.get(k);
     if (!src.npcSprites) return null;
     let out = null;
     try {
       let B = blocks.get(id);
       if (!B) { const v = u32(parseInt(src.npcSprites, 16) + 4 * id); B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77); blocks.set(id, B); }
-      out = sequenceFrames(B.data, B.block, anim).map(r => { const f = decodeFrame(B.data, r, { swap }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; }).filter(f => f.canvas);
+      out = sequenceFrames(B.data, B.block, anim).map(r => { const f = decodeFrame(B.data, r, { swap, palette: pal, hidden }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; }).filter(f => f.canvas);
     } catch { out = null; }
     frames.set(k, out); return out;
   };
+  fn.variation = id => vars.get(id) || null;
+  return fn;
 }
 
 export function pickSources(registry, imported, order = SOURCE_ORDER) {
