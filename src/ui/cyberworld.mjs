@@ -28,6 +28,7 @@ export function createWorld(ow, where = { group: 0x90, map: 0, x: 0, y: 0, dir: 
 // routine for the ROM): the cell model, trying each axis alone against a wall (app choice).
 export function stepWorld(w, held) {
   w.t++;
+  stepNpcs(w);
   if (stepBelt(w)) return; // on a moving walkway: carried, input locked
   const d = directionOf(held);
   w.run = held.has('b'); w.moving = false;
@@ -284,7 +285,7 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
     const cy = y0 + 21 + 12 * m.chips.cursor; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(112, cy - 4); g.lineTo(117, cy); g.lineTo(112, cy + 4); g.closePath(); g.fill();
     if (!m.msg && !m.fill) drawMsg(g, bank, { pages: [T.describe(SUBCHIPS[m.chips.cursor])], i: 0 });
   }
-  if (m.msg) drawMsg(g, bank, m.msg);
+  if (m.msg) drawChat(g, bank, ow, typeof m.msg === 'string' ? { pages: [m.msg.split('\n')], i: 0 } : m.msg, null); // the SubChip messages (and Save's) in the game's chatbox, as the game shows them over the SubChip screen
 }
 
 // Saving to the phone (owner): where MegaMan stands, his HP, the mystery data taken and the SubChips carried.
@@ -377,7 +378,7 @@ export function naviModel(ow, m) {
 // Sprite and line come from the NPC's own game's ROM.
 export const NPC_THIN = 6;
 const MAIN = { bn6: [0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96], bn5: [0x86, 0x90, 0x91, 0x92, 0x93, 0x94], bn4: [0x90, 0x91, 0x92, 0x93, 0x94] };
-const npcRow = r => ({ game: r[0], group: r[1], map: r[2], sprite: r[3], anim: r[4], text: r[5], set: r[6], archive: r[7], x: r[8], y: r[9], z: r[10], spread: !!r[11] });
+const npcRow = r => ({ game: r[0], group: r[1], map: r[2], sprite: r[3], anim: r[4], text: r[5], set: r[6], archive: r[7], x: r[8], y: r[9], z: r[10], spread: !!r[11], move: r[12] || null, palette: r[13] ?? null });
 const NPC_ROWS = NPCS.map(npcRow);
 export function npcsFor(game, group, map, M, after = 0) {
   const own = [], moved = [];
@@ -392,9 +393,39 @@ export function npcsFor(game, group, map, M, after = 0) {
     for (let i = 0; i < NPC_THIN - own.length - moved.length && pool.length; i++) { h = (h * 1103515245 + 12345) >>> 0; extra.push({ ...pool.splice(h % pool.length, 1)[0] }); }
   }
   const need = moved.length + extra.length, spots = need && M?.walk ? freeSpots(M, after + need).slice(after) : [];
-  [...moved, ...extra].forEach((e, i) => { const s = spots[i] || spots[spots.length - 1]; if (s) Object.assign(e, { x: s.x, y: s.y, z: s.z }); else e.gone = true; });
+  [...moved, ...extra].forEach((e, i) => { const s = spots[i] || spots[spots.length - 1]; if (s) Object.assign(e, { x: s.x, y: s.y, z: s.z, move: null }); else e.gone = true; }); // placed by the app: standing (its walk was laid out for its own map)
   for (const e of own) e.z = M?.floorAt?.(e.x, e.y, e.z) ?? e.z;
   return [...own, ...moved, ...extra].filter(e => !e.gone);
+}
+// ---------- NPCs walking (the game's: NPCCommand_init_movement / change_movement_direction, npc_nonCutsceneMovement*) ----------
+// An NPC with a walk (data/cyberworld-npcs.mjs: start direction, speed, distance, then its routine) runs the routine: set an
+// animation, turn by n eighths from the start direction and walk `distance` steps of 8 units, wait n frames; then again.
+// A step takes ((0x80000 / speed) + 0xFFF) >> 12 frames at speed / 16 units a frame and ends exactly 8 units on (the game
+// snaps it); only the odd directions move (1 +x, 3 +y, 5 −x, 7 −y). Where MegaMan stands in its way it waits (the game's
+// sub_809F638 collision test; the app tests its body, MD_BODY). Its height follows the floor.
+const NPC_SUB = [[0, 0], [1, 0], [0, 0], [0, 1], [0, 0], [-1, 0], [0, 0], [0, -1]];
+export function stepNpcs(w) {
+  for (const n of w.npcs || []) {
+    const M = n.move; if (!M) continue;
+    const r = n.run || (n.run = { pc: 3, wait: 0, steps: 0, timer: 0, dir: M[0], ox: n.x, oy: n.y });
+    if (r.steps > 0) { // walking one step
+      const [sx, sy] = NPC_SUB[r.dir & 7], v = M[1] / 16, nx = n.x + sx * v, ny = n.y + sy * v;
+      if (Math.hypot(nx - w.x, ny - w.y) < MD_BODY && Math.hypot(n.x - w.x, n.y - w.y) >= MD_BODY) continue; // MegaMan in the way: wait
+      n.x = nx; n.y = ny;
+      if (--r.timer <= 0) { r.ox += sx * 8; r.oy += sy * 8; n.x = r.ox; n.y = r.oy; if (--r.steps > 0) r.timer = ((0x80000 / M[1] | 0) + 0xFFF) >> 12; }
+      n.z = w.map?.floorAt?.(n.x, n.y, n.z) ?? n.z;
+      continue;
+    }
+    if (r.wait > 0) { r.wait--; continue; }
+    for (let guard = 0; guard < 16; guard++) { // run the routine to its next wait
+      const op = M[r.pc], a = M[r.pc + 1];
+      if (op === 1) { n.anim = a; r.pc += 2; }
+      else if (op === 2) { r.dir = (M[0] + a) & 7; r.steps = M[2]; r.timer = ((0x80000 / M[1] | 0) + 0xFFF) >> 12; r.ox = n.x; r.oy = n.y; r.pc += 2; break; }
+      else if (op === 3) { r.wait = a; r.pc += 2; break; }
+      else if (op === 4) r.pc = 3; // loop
+      else { n.move = null; break; } // back to its main script: it stands from here (app)
+    }
+  }
 }
 export function npcAt(w) {
   let best = null, bd = MD_REACH + 4;

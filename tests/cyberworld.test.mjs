@@ -221,3 +221,19 @@ test('net NPCs: own spots, left-out ones moved onto the replacing map, thin main
   assert.deepEqual(a, b); assert.equal(a.length, NPC_THIN);
   assert.ok(NPCS.filter(r => r[11]).length >= 40);
 });
+
+test('cyberworld: an NPC walks its game routine (turns from the start direction, 8-unit steps, waits), and waits for MegaMan', async () => {
+  const { stepNpcs } = await import('../src/ui/cyberworld.mjs');
+  const n = { x: 0, y: 0, z: 0, anim: 3, move: [3, 8, 2, 1, 11, 2, 0, 1, 3, 3, 60, 1, 15, 2, 4, 1, 7, 3, 60, 4] }; // the commonest BN6 walk
+  const w = { x: 500, y: 500, npcs: [n] };
+  for (let i = 0; i < 33; i++) stepNpcs(w); // the routine starts the walk, then 2 steps of 16 frames at speed 8 (0.5 a frame)
+  assert.deepEqual([n.x, n.y], [0, 16]); assert.equal(n.anim, 11);
+  stepNpcs(w); assert.equal(n.anim, 3); // stands, waits 60
+  for (let i = 0; i < 60; i++) stepNpcs(w);
+  for (let i = 0; i < 33; i++) stepNpcs(w); // back the other way (turned 4 eighths)
+  assert.deepEqual([n.x, n.y], [0, 0]); assert.equal(n.anim, 15);
+  for (let i = 0; i < 61; i++) stepNpcs(w);
+  w.x = 0; w.y = 9; // MegaMan in the way of its next step
+  for (let i = 0; i < 40; i++) stepNpcs(w);
+  assert.ok(n.y < 2, 'it waits');
+});

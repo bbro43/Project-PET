@@ -35,6 +35,21 @@ OPS = {0x00: ('end', 1), 0x02: ('jump', 5), 0x03: ('free_and_end', 1), 0x04: ('j
        0x50: ('init_diagonal_leap', 5), 0x51: ('init_groundman_minigame_prog', 3), 0x52: ('jack_out', 1), 0x53: ('jump_if_screen_fade_active', 5)}
 LISTS = {'BR6E': 0x347E0, 'BR5E': 0x347E0, 'BRBE': 0x35008, 'BRKE': 0x3500C, 'B4WE': 0x29E14, 'B4BE': 0x29E18}
 
+def route(d, a):
+    """An NPC's movement routine (the script init_movement jumps to; NPCCommand_init_movement, asm/npc.s): its steps as
+    codes — 1 n set animation n, 2 n turn by n eighths from the starting direction and walk the set distance
+    (change_movement_direction), 3 n wait n frames — ending 0 (back to the NPC's main script: stop) or 4 (loop)."""
+    u32 = lambda o: struct.unpack_from('<I', d, o)[0]; out = []; o = a
+    for _ in range(64):
+        op = d[o]
+        if op == 0x16: out += [1, d[o + 1]]; o += 2
+        elif op == 0x39: out += [2, d[o + 1]]; o += 2
+        elif op == 0x10: out += [3, d[o + 1]]; o += 2
+        elif op == 0x02: return out + [4] if (u32(o + 1) & 0x1FFFFFF) == a else out + [0]
+        elif op == 0x3A: return out + [0]
+        else: return out + [0]  # anything else: stop there (app)
+    return out + [0]
+
 def run(d, a, P):
     u32 = lambda o: struct.unpack_from('<I', d, o)[0]; s16 = lambda o: struct.unpack_from('<h', d, o)[0]
     st = {'visible': False}; o = a
@@ -50,7 +65,7 @@ def run(d, a, P):
         if name == 'jump_if_flag_clear': o = u32(o + 3) & 0x1FFFFFF; continue
         if name == 'jump_if_progress_in_range': o = (u32(o + 3) & 0x1FFFFFF) if d[o + 1] <= P <= d[o + 2] else o + n; continue
         if name in ('jump_with_link', 'init_native_callback', 'init_native_callback_with_args', 'pause', 'init_hop', 'wait_anim_frame'): return st
-        if name == 'init_movement': st['move'] = [d[o + 1], d[o + 2], d[o + 3]]; return st
+        if name == 'init_movement': st['move'] = [d[o + 1], d[o + 2], d[o + 3]] + route(d, u32(o + 4) & 0x1FFFFFF); return st
         if name == 'set_active_and_visible': st['visible'] = True
         elif name == 'set_active_and_invisible': st['visible'] = False
         elif name == 'set_sprite': st['sprite'] = d[o + 1]; st.pop('cat', None)
