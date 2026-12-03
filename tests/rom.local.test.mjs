@@ -217,7 +217,7 @@ test('boss Navi overworld models: every listed NPC sprite decodes in its game', 
     const rom = roms[id]; if (!rom) continue;
     const t = parseInt(registry.overworld.sources[id].npcSprites, 16) + 4 * k, v = (rom[t] | rom[t + 1] << 8 | rom[t + 2] << 16 | rom[t + 3] << 24) >>> 0;
     const B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77);
-    const f = decodeFrame(B.data, sequenceFrames(B.data, B.block, 0)[0]); let px = 0; for (let i = 3; i < f.rgba.length; i += 4) if (f.rgba[i]) px++;
+    const f = decodeFrame(B.data, sequenceFrames(B.data, B.block, e.owAnim || 0)[0]); let px = 0; for (let i = 3; i < f.rgba.length; i += 4) if (f.rgba[i]) px++;
     assert.ok(px > 150, `${e.navi} ${id} 0x${k.toString(16)}: ${px} pixels`); n++;
   }
   assert.ok(n > 0);

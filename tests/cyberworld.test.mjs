@@ -188,3 +188,12 @@ test('Navi models: this BN6 version first, else any imported game that has the s
   assert.deepEqual(naviModel(ow, { ow: { bn4rs: 0x55, bn4bm: 0x55 } }), [{ tag: 'bn4rs', id: 0x55 }]);
   assert.equal(naviModel(ow, {}), null);
 });
+
+import { navisFor, ghostsFor } from '../src/ui/cyberworld.mjs';
+test('SP-only Navis (GridMan, TopMan, SparkMan): no model, ghost from the start', () => {
+  assert.deepEqual(ghostsFor('bn5', 0x91, 1), ['GridMan']);
+  assert.deepEqual(ghostsFor('bn4', 0x91, 0), ['TopMan']);
+  assert.ok(!navisFor({}, 'bn5', 0x91, 1, { }).some(m => m.navi === 'GridMan'));
+  if (ghostsFor('bn5', 0x86, 0).includes('SparkMan')) return; // BN4's ACDC Area 3 → BN5's ACDC Area
+  assert.fail('SparkMan ghost not in BN5 ACDC Area');
+});

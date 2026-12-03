@@ -309,17 +309,18 @@ export function navisFor(ow, game, group, map, M, beaten = new Set(), after = 0)
   const out = []; let k = 0;
   for (const e of NAVIS) {
     if (!atHome(e, game, group, map)) continue;
+    if (e.spOnly) continue; // no model: only its SP ghost (owner)
     const i = k++; if (beaten.has(e.navi) || !M) continue;
-    const at = freeSpot(M, after + i); if (at) out.push({ navi: e.navi, x: at.x, y: at.y, z: at.z, ow: e.ow });
+    const at = freeSpot(M, after + i); if (at) out.push({ navi: e.navi, x: at.x, y: at.y, z: at.z, ow: e.ow, owAnim: e.owAnim || 0 });
   }
   return out;
 }
-export const ghostsFor = (game, group, map, beaten = new Set()) => NAVIS.filter(e => beaten.has(e.navi) && atHome(e, game, group, map)).map(e => e.navi);
+export const ghostsFor = (game, group, map, beaten = new Set()) => NAVIS.filter(e => (e.spOnly || beaten.has(e.navi)) && atHome(e, game, group, map)).map(e => e.navi); // an SP-only Navi's ghost is there from the start
 // a boss Navi's overworld model: this BN6 version's sprite, else the first imported ROM that has one (BN5 / BN4 Navis)
 export function naviModel(ow, m) {
   if (!m.ow) return null;
-  if (m.ow[ow.version] != null) { const fr = ow.npc?.(m.ow[ow.version], 0); if (fr?.length) return fr; }
-  for (const [k, id] of Object.entries(m.ow)) { const fr = ow.npcs?.[k]?.(id, 0); if (fr?.length) return fr; }
+  if (m.ow[ow.version] != null) { const fr = ow.npc?.(m.ow[ow.version], m.owAnim || 0); if (fr?.length) return fr; }
+  for (const [k, id] of Object.entries(m.ow)) { const fr = ow.npcs?.[k]?.(id, m.owAnim || 0); if (fr?.length) return fr; }
   return null;
 }
 
