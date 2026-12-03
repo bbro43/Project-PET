@@ -223,19 +223,19 @@ test('boss Navi overworld models: every listed NPC sprite decodes in its game', 
   assert.ok(n > 0);
 });
 
-test('BN6 map objects: every always-shown object on the net decodes, in both versions', { skip: !dir && 'ROM_DIR not set' }, async () => {
+test('map objects: every always-shown object of the BN6, BN5 and BN4 nets decodes, in every version', { skip: !dir && 'ROM_DIR not set' }, async () => {
   const { mapObjects } = await import('../src/rom/overworld.mjs');
   const NET = (await import('../data/cyberworld-net.mjs')).default;
-  for (const [re, id] of [[/Falzar/i, 'bn6f'], [/Gregar/i, 'bn6g']]) {
+  for (const [re, id, game, min] of [[/Falzar/i, 'bn6f', 'bn6', 60], [/Gregar/i, 'bn6g', 'bn6', 60], [/Protoman/i, 'bn5tp', 'bn5', 40], [/Team Colonel/i, 'bn5tc', 'bn5', 40], [/Red Sun/i, 'bn4rs', 'bn4', 25], [/Blue Moon/i, 'bn4bm', 'bn4', 25]]) {
     const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) continue;
     const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id], u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
     let total = 0;
-    for (const g of NET.groups.bn6) for (let m = 0; m < NET.maps.bn6[g]; m++) for (const o of mapObjects(rom, src, g, m)) {
+    for (const g of NET.groups[game]) for (let m = 0; m < NET.maps[game][g]; m++) for (const o of mapObjects(rom, src, g, m)) {
       const v = u32((u32(parseInt(src.spriteCategories, 16) + 4 * o.category) & 0x1FFFFFF) + 4 * o.sprite);
       const B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77);
       assert.ok(sequenceFrames(B.data, B.block, o.anim).length > 0, `${id} ${g.toString(16)}-${m} ${o.sprite}`); total++;
     }
-    assert.ok(mapObjects(rom, src, 0x92, 1).length >= 20, `${id}: Green Area 2`);
-    assert.ok(total > 60, `${id}: ${total} objects`);
+    if (game === 'bn6') assert.ok(mapObjects(rom, src, 0x92, 1).length >= 20, `${id}: Green Area 2`);
+    assert.ok(total > min, `${id}: ${total} objects`);
   }
 });

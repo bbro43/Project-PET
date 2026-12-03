@@ -165,7 +165,7 @@ export function mapWarps(rom, src, group, map) {
 // (?, weight, x, y, z as s16). Blue and purple have one placement and stay taken; a green one stands at one of its placements,
 // picked at random (sub_809FA68), and comes back. Types 2 / 4 / 6 are not used in the Internet maps the app reads.
 export const MD_TYPES = { 1: 'blue', 3: 'purple', 5: 'green' };
-// A map's own map objects (BN6): mapObject_spawnMapObjectsForMap calls InternetSpawnMapObjectJumptable (src.spawnObjects,
+// A map's own map objects (BN6, BN5, BN4 — the same code; BN5 / BN4 tables found from BN6's shapes): mapObject_spawnMapObjectsForMap calls InternetSpawnMapObjectJumptable (src.spawnObjects,
 // one function a group); each function loads its per-map list with `ldr r1, =table`. A list is 20-byte entries
 // (type, index, x, y, z, object id; 16.16 coordinates) up to 0xFF. Type 5 index 0 (ho_80A4984) is a plain sprite object
 // from OverworldMapObjects (src.mapObjects, 16 bytes: sprite category << 2, sprite id, animation, 0xFF = stands on the floor,
@@ -178,10 +178,11 @@ export function mapObjects(rom, src, group, map) {
   for (let k = 0; k < 0x40 && !table; k += 2) { const w = u16(rom, a + k); if (w >> 11 === 0b01001 && (w >> 8 & 7) === 1) table = ptr(rom, ((a + k + 4) & ~3) + (w & 0xFF) * 4); }
   if (!table) return [];
   const p = u32(rom, table + 4 * map); if (p >>> 24 !== 8) return [];
-  const out = [], s32 = o => u32(rom, o) | 0, OMO = parseInt(src.mapObjects, 16);
+  const out = [], s32 = o => u32(rom, o) | 0, OMO = parseInt(src.mapObjects, 16), bn4 = src.layout === 'bn4', size = bn4 ? 12 : 16;
   for (let o = p & 0x1FFFFFF, n = 0; rom[o] !== 0xFF && n < 100; o += 20, n++) {
     if (rom[o] !== 5 || rom[o + 1] !== 0) continue;
-    const e = OMO + 16 * u32(rom, o + 16); if (u16(rom, e + 10)) continue;
+    const e = OMO + size * u32(rom, o + 16), flag = u16(rom, e + 10);
+    if (bn4 ? flag !== 0xFFFF : flag) continue; // BN4 (12-byte entries) hides an object once its flag is set, so it keeps those with none (-1)
     out.push({ x: s32(o + 4) >> 16, y: s32(o + 8) >> 16, z: s32(o + 12) >> 16, category: rom[e] >> 2, sprite: rom[e + 1], anim: rom[e + 2], floor: rom[e + 3] === 0xFF, palette: rom[e + 8] });
   }
   return out;

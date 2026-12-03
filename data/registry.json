@@ -26996,7 +26996,10 @@
     "mystery": "AD7F4",
     "mysteryIndexed": true,
     "subchipBase": "70",
-    "npcSprites": "32B90"
+    "npcSprites": "32B90",
+    "spawnObjects": "3505C",
+    "mapObjects": "AD84C",
+    "spriteCategories": "32728"
    },
    "bn5tc": {
     "game": "bn5",
@@ -27120,7 +27123,10 @@
     "mystery": "AD8D8",
     "mysteryIndexed": true,
     "subchipBase": "70",
-    "npcSprites": "32B94"
+    "npcSprites": "32B94",
+    "spawnObjects": "35060",
+    "mapObjects": "AD930",
+    "spriteCategories": "3272C"
    },
    "bn4rs": {
     "game": "bn4",
@@ -27217,7 +27223,10 @@
     "mystery": "ADD34",
     "mysteryIndexed": true,
     "subchipBase": "B0",
-    "npcSprites": "27CE8"
+    "npcSprites": "27CE8",
+    "spawnObjects": "29E68",
+    "mapObjects": "AE050",
+    "spriteCategories": "2793C"
    },
    "bn4bm": {
     "game": "bn4",
@@ -27314,7 +27323,10 @@
     "mystery": "ADD40",
     "mysteryIndexed": true,
     "subchipBase": "B0",
-    "npcSprites": "27CEC"
+    "npcSprites": "27CEC",
+    "spawnObjects": "29E6C",
+    "mapObjects": "AE05C",
+    "spriteCategories": "27940"
    }
   }
  }
