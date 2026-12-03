@@ -3,15 +3,18 @@
 // INFORMATION: the game's descriptions. List: Up/Down pick, A take, Left to the board. Every program uses the game's
 // compressed shape (owner, 30 Nov 2026), so there are no compression codes to enter. Holding a part: D-pad move, L/R turn, A place, B put back.
 // Board: A on a part → Move / Remove; Right (at the edge) or B back to the list. Start: RUN (checks, saves).
+// Select (or the page tab at the top right): the other page (app-made second board; both share the list and the colours).
 import { SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
 const STORE = 'pet.navicust.v1';
 export function loadNaviCust() {
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(s?.parts)) { s.parts = s.parts.filter(p => programOf(p.id) && !LEFT_OUT.has(programOf(p.id).name)); s.compressed = Array.isArray(s.compressed) ? s.compressed : []; return s; } } catch {}
-  return { parts: [], compressed: [] };
+  const ok = p => programOf(p.id) && !LEFT_OUT.has(programOf(p.id).name);
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(s?.parts)) { s.parts = s.parts.filter(ok); s.parts2 = Array.isArray(s.parts2) ? s.parts2.filter(ok) : []; s.compressed = Array.isArray(s.compressed) ? s.compressed : []; return s; } } catch {}
+  return { parts: [], parts2: [], compressed: [] };
 }
-export const saveNaviCust = n => { try { localStorage.setItem(STORE, JSON.stringify({ parts: n.parts, compressed: n.compressed || [] })); } catch {} };
-export const naviStats = n => stats(n.parts);
+export const saveNaviCust = n => { try { localStorage.setItem(STORE, JSON.stringify({ parts: n.parts, parts2: n.parts2 || [], compressed: n.compressed || [] })); } catch {} };
+// Both pages (the second is app-made; owner, 2 Dec 2026): src/battle/navicust.mjs stats.
+export const naviStats = n => stats(n.parts, LAYOUTS[2], n.parts2 || []);
 
 // Programs with nothing to do here (owner decision): VS-only support (Rush, Beat, Tango) and overworld programs.
 export const LEFT_OUT = new Set(['Rush', 'Beat', 'Tango', 'Collect', 'Millions', 'Humor', 'Poem', 'SlipRunr']);
@@ -31,12 +34,13 @@ const CELL = (x, y) => [3 + 20 * x, 19 + 20 * y]; // board cell (x, y) top-left 
 const ROWS = 4;
 
 export function createNaviCustUI({ getBank, navi, onExit }) {
-  let mode = 'list', cur = 0, top = 0, held = null, heldFrom = null, bx = 3, by = 3, menu = 0, msg = null, running = null;
-  navi.compressed ||= [];
+  let mode = 'list', cur = 0, top = 0, held = null, heldFrom = null, bx = 3, by = 3, menu = 0, msg = null, running = null, pg = 0;
+  navi.compressed ||= []; navi.parts2 ||= [];
+  const page = () => pg ? navi.parts2 : navi.parts, both = () => [...navi.parts, ...navi.parts2];
   // The list holds the programs not on the board (nor in hand): a placed program leaves it, a removed one comes back.
   let ENTRIES = ALL;
   const refresh = () => {
-    ENTRIES = ALL.filter(e => !navi.parts.some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant));
+    ENTRIES = ALL.filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant));
     cur = Math.max(0, Math.min(cur, ENTRIES.length - 1)); top = Math.max(0, Math.min(top, cur, Math.max(0, ENTRIES.length - ROWS)));
     if (cur >= top + ROWS) top = cur - ROWS + 1;
   };
@@ -47,6 +51,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
   function input(k, pad) {
     if (running) return; // the RUN animation plays out
     if (msg) { if (k === 'a' || k === 'b' || k === 'start') msg = null; return; }
+    if (k === 'select' && (mode === 'list' || mode === 'board')) { pg ^= 1; mode = mode === 'board' ? 'board' : 'list'; return; } // the other page
     if (mode === 'list') {
       if (k === 'up') { cur = cur > 0 ? cur - 1 : ENTRIES.length - 1; if (cur < top) top = cur; if (cur >= top + ROWS) top = Math.max(0, cur - ROWS + 1); } // up from the top wraps to the bottom
       else if (k === 'down') { cur = cur < ENTRIES.length - 1 ? cur + 1 : 0; if (cur >= top + ROWS) top = cur - ROWS + 1; if (cur < top) top = cur; } // and down from the bottom to the top
@@ -63,15 +68,15 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
       if (step) { held.x = Math.max(-1, Math.min(7, held.x + step[0])); held.y = Math.max(-1, Math.min(7, held.y + step[1])); }
       else if (k === 'r' || k === 'l') held.rot = (held.rot + (k === 'r' ? 1 : 3)) & 3;
       else if (k === 'a') {
-        if (!canPlace(navi.parts, held, layout)) { say("It won't fit|there."); return; }
-        navi.parts.push(held); held = null; mode = heldFrom ? 'board' : 'list'; saveNaviCust(navi); refresh();
-      } else if (k === 'b') { if (heldFrom) navi.parts.push(heldFrom); held = null; mode = heldFrom ? 'board' : 'list'; refresh(); }
+        if (!canPlace(page(), held, layout)) { say("It won't fit|there."); return; }
+        page().push(held); held = null; mode = heldFrom ? 'board' : 'list'; saveNaviCust(navi); refresh();
+      } else if (k === 'b') { if (heldFrom) page().push(heldFrom); held = null; mode = heldFrom ? 'board' : 'list'; refresh(); }
       return;
     }
     if (mode === 'board') {
       const step = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }[k];
       if (step) { if (k === 'right' && bx >= 6) { mode = 'list'; return; } bx = Math.max(0, Math.min(6, bx + step[0])); by = Math.max(0, Math.min(6, by + step[1])); }
-      else if (k === 'a') { if (gridOf(navi.parts)[by][bx]) { mode = 'menu'; menu = 0; } }
+      else if (k === 'a') { if (gridOf(page())[by][bx]) { mode = 'menu'; menu = 0; } }
       else if (k === 'b') mode = 'list';
       else if (k === 'start') runCheck();
       return;
@@ -80,8 +85,8 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
       if (k === 'up' || k === 'down') menu ^= 1;
       else if (k === 'b') mode = 'board';
       else if (k === 'a') {
-        const i = gridOf(navi.parts)[by][bx] - 1; if (i < 0) { mode = 'board'; return; }
-        const [p] = navi.parts.splice(i, 1);
+        const i = gridOf(page())[by][bx] - 1; if (i < 0) { mode = 'board'; return; }
+        const [p] = page().splice(i, 1);
         if (menu === 0) { held = { ...p }; heldFrom = p; mode = 'place'; } else mode = 'board';
         saveNaviCust(navi); refresh();
       }
@@ -94,7 +99,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
   function runCheck() { saveNaviCust(navi); running = { t: 0 }; }
   function runDone() {
     running = null;
-    const s = stats(navi.parts);
+    const s = naviStats(navi);
     if (s.formError) { say(['ERROR!', 'This program', 'cannot be executed.'].join('|')); return; } // owner rule: incompatible Cross / Soul / Beast parts
     const bugs = s.run.levels.map((n, t) => n ? `${BUG_NAMES[t] ? BUG_NAMES[t] + ' bug' : 'Bug type ' + t} Lv${n}` : '').filter(Boolean);
     const N = getBank()?.navicust, game = N?.message?.(1)?.map(l => l.split(/\s{2,}/).pop().trim()).filter(Boolean) || ['OK!', 'RUN complete!'];
@@ -108,6 +113,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
       if (mode === 'place') { if (held.x === gx && held.y === gy) input('a'); else { held.x = gx; held.y = gy; } return; }
       bx = gx; by = gy; mode = 'board'; input('a'); return;
     }
+    if (y < 16 && x >= 206) { input('select'); return; } // the page tab
     if (y < 16) input(mode === 'list' ? 'b' : 'start');
   }
 
@@ -143,7 +149,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
     g.save(); g.imageSmoothingEnabled = false;
     if (!N) { g.fillStyle = '#000'; g.fillRect(0, 0, 240, 160); text(g, 'Import a BN6 ROM', 40, 70); g.restore(); return; }
     // board cells: installed parts, the held part highlighted
-    const parts = navi.parts, grid = gridOf(parts);
+    const parts = page(), grid = gridOf(parts);
     const cells = Array.from({ length: 7 }, (_, y) => Array.from({ length: 7 }, (_, x) => {
       const i = grid[y][x] - 1, frame = layout[y][x] === 3;
       if (i < 0) return { color: 0, frame };
@@ -164,9 +170,13 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
         for (let y = 0; y < 7; y++) for (let xx = 0; xx < 7; xx++) if (grid[y][xx] - 1 === i) cells[y][xx] = { ...cells[y][xx], hi: !!blink };
       }
     }
-    const used = [...new Set(parts.map(colorOf))]; // the colour strip: the board's colours in the order they were placed (unk_2022B70)
+    const used = [...new Set(both().map(colorOf))]; // the colour strip: the board's colours in the order they were placed (unk_2022B70); both pages share it (owner)
     const boardImg = N.board(cells, 0, used);
     g.drawImage(boardImg, 0, 0);
+    { // the page tab (app-drawn): which board is shown; Select or a tap switches
+      g.fillStyle = 'rgba(8,24,48,.9)'; g.fillRect(206, 1, 32, 14); g.strokeStyle = '#a8d8f8'; g.strokeRect(206.5, 1.5, 31, 13);
+      text(g, `${pg + 1}/2`, 210, 2, pg ? '#f8f040' : null);
+    }
     if (running) { // the band (BG3 maps 0 / 1, scrolling right from 252), clipped to the board's command line
       const t = running.t, A = RUN.cell * RUN.cells, B = A + RUN.fast, C = B + RUN.out;
       const scroll = 252 - (t < A ? t : t < B ? A + 2 * (t - A) : A + 2 * RUN.fast + 3 * (t - B));

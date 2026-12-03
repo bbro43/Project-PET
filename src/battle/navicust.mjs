@@ -116,8 +116,9 @@ export function canPlace(parts, part, layout = LAYOUTS[2], skip = -1) {
   return inside;
 }
 
-// The RUN check: which parts work and how many bugs of each type (0–15) the board has.
-export function run(parts, layout = LAYOUTS[2]) {
+// The RUN check: which parts work and how many bugs of each type (0–15) the board has. `colors`: the colours to count for
+// the 4-colour rule (the app's second page shares one count with the first; owner, 2 Dec 2026).
+export function run(parts, layout = LAYOUTS[2], colors = new Set(parts.map(colorOf))) {
   const bugs = Array(16).fill(0), g = gridOf(parts), P = i => byId.get(parts[i].id);
   const onLine = new Set(); for (let x = 0; x < 7; x++) if (g[COMMAND_ROW][x]) onLine.add(g[COMMAND_ROW][x] - 1);
   const programs = [], plus = [];
@@ -142,7 +143,6 @@ export function run(parts, layout = LAYOUTS[2]) {
     for (const j of seen) if (colorOf(parts[j]) === colorOf(p)) bugs[P(j).bug]++;
   });
   // more than 4 colours (sub_813BEA8): 5 → type 0xB + 1, 6 → type 0xC + 2
-  const colors = new Set(parts.map(colorOf));
   if (colors.size === 5) bugs[0xB]++; else if (colors.size > 5) bugs[0xC] += 2;
   // parts on the frame (sub_813C584): each adds its bug type once
   const onFrame = new Set(); for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) if (layout[y][x] === 3 && g[y][x]) onFrame.add(g[y][x] - 1);
@@ -151,10 +151,19 @@ export function run(parts, layout = LAYOUTS[2]) {
   return { programs, plus, bugs, levels: bugs.map(n => Math.min(3, n)), colors: colors.size };
 }
 
+// The second page (app-made, owner, 2 Dec 2026): a second board of the same size and rules with its own command line. Both
+// pages draw on the one list of parts (a part placed on either leaves it), share the 4-colour count, and their programs and
+// Plus Parts apply together under the game's caps; one Cross / Soul and one Beast across both; bugs from both add up.
 // Navi stats after the programs (applyNavicustPrograms_813C684). Starting values from
 // initNaviStats_WithDefaultStatsMaybe_8013438: Custom 5, MegaChips 5, GigaChips 1, Regular memory 4 MB.
-export function stats(parts, layout = LAYOUTS[2]) {
-  const r = run(parts, layout), s = { attack: 0, speed: 0, charge: 0, custom: 5, mega: 5, giga: 1, reg: 4, hpPlus: 0, flags: new Set(), cross: null, bugs: r.levels, bugStop: false, run: r };
+export function stats(parts, layout = LAYOUTS[2], page2 = []) {
+  const colors = new Set([...parts, ...page2].map(colorOf));
+  const r1 = run(parts, layout, colors), r2 = page2.length ? run(page2, layout, new Set()) : null;
+  const all = [...parts, ...page2], off = parts.length; // page 2's indexes follow page 1's
+  const r = r2 ? { programs: [...r1.programs, ...r2.programs.map(i => i + off)], plus: [...r1.plus, ...r2.plus.map(i => i + off)], bugs: r1.bugs.map((n, k) => n + r2.bugs[k]), colors: colors.size } : r1;
+  r.levels = r.bugs.map(n => Math.min(3, n));
+  const s = { attack: 0, speed: 0, charge: 0, custom: 5, mega: 5, giga: 1, reg: 4, hpPlus: 0, flags: new Set(), cross: null, bugs: r.levels, bugStop: false, run: r1, run2: r2 };
+  parts = all;
   const add = (k, n, max) => { s[k] = Math.min(max, s[k] + n); };
   const fx = {
     SuprArmr: () => s.flags.add('superArmor'), Custom1: () => add('custom', 1, 8), Custom2: () => add('custom', 2, 8),

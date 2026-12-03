@@ -205,3 +205,36 @@ test('Beast and Chaos parts are 2×6 (owner rule): wherever they fit they reach 
   assert.ok(n > 0);
   assert.ok(stats([soul, { id: 'chaos:ChaosUnison', variant: 0, x: 3, y: 1, rot: 0 }]).chaos);
 });
+
+test('second page (app-made): shared colour count, programs from both under the caps, one form across both, bugs add up', async () => {
+  const { stats, programOf, PROGRAMS, COMMAND_ROW } = await import('../src/battle/navicust.mjs');
+  const P = n => PROGRAMS.find(p => p.name === n);
+  const at = (name, x, y, variant = 0) => ({ id: P(name).id, variant: P(name).variants[variant].variant, x, y, rot: 0 });
+  // HP+500 on each page's command line: both apply
+  const one = [at('HP+500', 3, COMMAND_ROW)], two = [at('HP+500', 3, COMMAND_ROW, 1)];
+  const s1 = stats(one), s2 = stats(one, undefined, two);
+  assert.equal(s2.hpPlus, s1.hpPlus + 500, `page 2 adds HP (${s1.hpPlus} → ${s2.hpPlus})`);
+  assert.ok(s2.run2, 'page 2 has its own RUN result');
+  // the 4-colour limit counts both pages: colours split 3 + 2 still make 5 (bug type 0xB)
+  const cols = new Map(); for (const p of PROGRAMS) for (const v of p.variants) if (!cols.has(v.color) && p.variants.length && !p.plus) cols.set(v.color, { id: p.id, variant: v.variant });
+  const five = [...cols.values()].slice(0, 5);
+  if (five.length === 5) {
+    const a = five.slice(0, 3).map((q, i) => ({ ...q, x: 1 + 2 * i, y: 1, rot: 0 })), b = five.slice(3).map((q, i) => ({ ...q, x: 1 + 2 * i, y: 5, rot: 0 }));
+    assert.ok(stats(a, undefined, b).bugs[0xB] >= 1, 'five colours across the pages bug');
+    assert.equal(stats(a).bugs[0xB], 0);
+  }
+});
+
+test('MegaMan max HP is capped at 2500 (owner)', async () => {
+  const { megamanMaxHp, HP_CAP } = await import('../src/battle/engine.mjs');
+  assert.equal(HP_CAP, 2500); assert.equal(megamanMaxHp({}), 100); assert.equal(megamanMaxHp({ hpPlus: 1550 }), 1650); assert.equal(megamanMaxHp({ hpPlus: 4650 }), 2500);
+});
+
+test('second page: two Cross parts across the pages cannot be executed; a Cross and its Beast make the Beast Cross', async () => {
+  const { stats, CROSSES, BEASTS, COMMAND_ROW } = await import('../src/battle/navicust.mjs');
+  const c = (P, x) => ({ id: P.id, variant: 0, x, y: COMMAND_ROW, rot: 0 });
+  const heat = CROSSES.find(x => x.name === 'HeatCross'), elec = CROSSES.find(x => x.name === 'ElecCross'), greg = BEASTS.find(x => x.name === 'GregarBeast');
+  assert.ok(stats([c(heat, 3)], undefined, [c(elec, 3)]).formError, 'two Crosses');
+  const s = stats([c(heat, 3)], undefined, [{ id: greg.id, variant: 0, x: 1, y: 1, rot: 0 }]);
+  assert.equal(s.formError, null); assert.equal(s.cross, 'HeatBeast');
+});

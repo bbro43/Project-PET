@@ -15,7 +15,7 @@ const LINES = { attack: 'Attack LV', speed: 'Speed  LV', charge: 'Charge LV', re
 
 export function createStatusUI({ getBank, navi, stats, onExit }) {
   let page = 0, scroll = 0, slide = 0, top = 0;
-  const programs = () => [...new Set(navi.parts.map(p => programOf(p.id)).filter(P => P && !P.cross && !P.regUp).map(P => P.name))];
+  const programs = () => [...new Set([...navi.parts, ...(navi.parts2 || [])].map(p => programOf(p.id)).filter(P => P && !P.cross && !P.regUp).map(P => P.name))];
 
   function input(k) {
     if (k === 'left' && page === 1) page = 0;

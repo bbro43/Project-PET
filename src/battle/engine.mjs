@@ -8,6 +8,10 @@ import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOU
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
+// MegaMan's max HP: base (BN6 new-game 100) + the Navi Customizer's HP+ programs, × BassCross Silver's +20%; capped at 2500
+// (app-made, owner, 2 Dec 2026: the HP cap the way Attack / Speed / Charge stop at 5; the game caps only base HP, at 1000).
+export const HP_CAP = 2500;
+export const megamanMaxHp = (navi = {}) => Math.min(HP_CAP, Math.floor((val('megamanHp') + (navi.hpPlus || 0)) * (100 + (navi.hpPct || 0)) / 100));
 import { createPanels, stepPanels, panelHit, standable, sideAt, crackPanel, breakPanel, setPanel, panelType, FIELDS, magnetDirs } from './panels.mjs';
 export { FIELDS };
 export { hitEnemy as hitEnemyForTest }; // tests only
@@ -123,7 +127,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     tick: 0, seed: seed >>> 0, mode, wave: 1, round: 0, deleted: 0,
     phase: 'custom', phaseT: 0, gauge: 0, events: [],
     player: {
-      x: 1, y: 1, hp: Math.floor((val('megamanHp') + (navi.hpPlus || 0)) * (100 + (navi.hpPct || 0)) / 100), maxHp: Math.floor((val('megamanHp') + (navi.hpPlus || 0)) * (100 + (navi.hpPct || 0)) / 100), // hpPct: Silver BassCross +20% (after the programs)
+      x: 1, y: 1, hp: megamanMaxHp(navi), maxHp: megamanMaxHp(navi), // hpPct: Silver BassCross +20% (after the programs); at most HP_CAP
       state: 'idle', stateT: 0, anim: 'idle', animT: 0, dest: null,
       holdT: 0, charge: 0, prevA: false, invuln: 0, chip: null,
     },
