@@ -81,6 +81,22 @@ function compose(parts) {
 export const SOURCE_ORDER = ['bn6g', 'bn6f', 'bn5tc', 'bn5tp', 'bn4rs', 'bn4bm'];
 
 // Which imported ROM supplies each sprite: the first one in `order` that is imported and mapped.
+// an overworld NPC sprite table (src.npcSprites; bit 31 of an entry = LZ77): (id, anim) → frames of one animation
+function npcSprites(rom, src) {
+  const blocks = new Map(), frames = new Map(), u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
+  return (id, anim = 0) => {
+    const k = id * 256 + anim; if (frames.has(k)) return frames.get(k);
+    if (!src.npcSprites) return null;
+    let out = null;
+    try {
+      let B = blocks.get(id);
+      if (!B) { const v = u32(parseInt(src.npcSprites, 16) + 4 * id); B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77); blocks.set(id, B); }
+      out = sequenceFrames(B.data, B.block, anim).map(r => { const f = decodeFrame(B.data, r); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; }).filter(f => f.canvas);
+    } catch { out = null; }
+    frames.set(k, out); return out;
+  };
+}
+
 export function pickSources(registry, imported, order = SOURCE_ORDER) {
   const ids = [...order.filter(id => imported.includes(id)), ...imported.filter(id => !order.includes(id))];
   const pick = {};
@@ -135,17 +151,8 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
         subchipScreen: (() => { const d = decodeSubChipScreen(rom, src); return d ? toCanvas(d) : null; })(), // the SubChip screen's background (src/rom/subchipscreen.mjs)
         shopScreen: (() => { const d = decodeShopScreen(rom, src); return d ? { backdrop: toCanvas(d.backdrop), list: toCanvas(d.list), zenny: toCanvas(d.zenny) } : null; })(), // the shop screen's backdrop and windows (src/rom/shopscreen.mjs)
         merchants: src.merchants || [],
-        npc: (() => { // an overworld NPC sprite (the table at src.npcSprites; bit 31 of an entry = LZ77), frames of one animation
-          const blocks = new Map(), frames = new Map(), u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
-          return (id, anim = 0) => {
-            const k = id * 256 + anim; if (frames.has(k)) return frames.get(k);
-            if (!src.npcSprites) return null;
-            let B = blocks.get(id);
-            if (!B) { const v = u32(parseInt(src.npcSprites, 16) + 4 * id); B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77); blocks.set(id, B); }
-            let out = null; try { out = sequenceFrames(B.data, B.block, anim).map(r => { const f = decodeFrame(B.data, r); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; }); } catch { out = null; }
-            frames.set(k, out); return out;
-          };
-        })(),
+        npc: npcSprites(rom, src), // this BN6 version's overworld NPC sprites
+        npcs: Object.fromEntries(Object.keys(registry.overworld.sources).filter(k => roms[k] && registry.overworld.sources[k].npcSprites).map(k => [k, npcSprites(roms[k], registry.overworld.sources[k])])), // every imported game's NPC sprites, by ROM id (BN5 / BN4 Navi models)
         mysterySprite: (() => { // objSpritePtrs[2], palette 0 blue / 1 green / 2 purple (byte_809F0E4)
           if (!src.mysterySprite) return null;
           const md = openBlock(rom, { offset: src.mysterySprite, compression: 'none' }, lz77), pal = { blue: 0, green: 1, purple: 2 }, c = new Map();

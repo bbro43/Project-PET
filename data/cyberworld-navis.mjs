@@ -8,8 +8,12 @@
 // Shared Navis use the newest game's version (owner rule): ProtoMan, TomahawkMan, Colonel and Bass are BN6's; BN4's SearchMan,
 // NumberMan, ShadeMan, ProtoMan and Bass and BN5's Colonel are left out. A map the merged net replaced (BN4 ACDC Area, BN5 /
 // BN6 Undernet) sends its Navi to the map that replaced it (src/ui/net.mjs replacedBy).
-// ow: the Navi's own overworld sprite in BN6's NPC table 0x8032194 (matched to its battle sprite by palette; per version);
-// without one (BlastMan, ElementMan, Bass, BN5 / BN4 Navis) the model is the battle sprite's idle frame (app choice).
+// ow: the Navi's own overworld sprite, by ROM id, in that game's NPC table (the overworld sprite list's category 6: BN6 0x8032194,
+// BN5 Team Protoman 0x8032B90 / Team Colonel 0x8032B94, BN4 Red Sun 0x8027CE8 / Blue Moon 0x8027CEC), matched to its battle
+// sprite by palette and checked by eye. A Navi only one version shows on the net has that version's id only (BN5: Team
+// Protoman's own Navis in Team Protoman, Team Colonel's in Team Colonel). The model uses the playing BN6 version's sprite, else
+// any imported game's. Without one (BlastMan, ElementMan, Bass; BN5 GridMan; BN4 TopMan and SparkMan, which no NPC table holds)
+// the model is the battle sprite's idle frame (app choice).
 export default [
   // BN6 — from the ROM
   { navi: 'BlastMan', game: 'bn6', group: 0x90, map: 1, src: 'rom' },
@@ -29,41 +33,41 @@ export default [
   { navi: 'GroundMan', game: 'bn6', group: 0x93, map: 0, src: 'app', ow: { bn6f: 0x4D } },
   { navi: 'DustMan', game: 'bn6', group: 0x93, map: 0, src: 'app', ow: { bn6f: 0x4E } },
   // BN6's versions of Navis BN5 places (BN5's spot)
-  { navi: 'TomahawkMan', game: 'bn5', group: 0x92, map: 2, src: 'rom', ow: { bn6f: 0x4A } },
+  { navi: 'TomahawkMan', game: 'bn5', group: 0x92, map: 2, src: 'rom', ow: { bn6f: 0x4A, bn5tc: 0x48 } },
   { navi: 'ProtoMan', game: 'bn5', group: 0x94, map: 2, src: 'rom', ow: { bn6f: 0x3B, bn6g: 0x3B } },
   { navi: 'Bass', game: 'bn5', group: 0x94, map: 5, src: 'rom' },
   // BN5 — from the ROM
-  { navi: 'KnightMan', game: 'bn5', group: 0x90, map: 0, src: 'rom' },
-  { navi: 'MagnetMan', game: 'bn5', group: 0x90, map: 0, src: 'rom' },
-  { navi: 'BlizzardMan', game: 'bn5', group: 0x86, map: 0, src: 'rom' },
-  { navi: 'GyroMan', game: 'bn5', group: 0x91, map: 0, src: 'rom' },
-  { navi: 'ShadowMan', game: 'bn5', group: 0x91, map: 0, src: 'rom' },
+  { navi: 'KnightMan', game: 'bn5', group: 0x90, map: 0, src: 'rom', ow: { bn5tc: 0x49 } },
+  { navi: 'MagnetMan', game: 'bn5', group: 0x90, map: 0, src: 'rom', ow: { bn5tp: 0x43 } },
+  { navi: 'BlizzardMan', game: 'bn5', group: 0x86, map: 0, src: 'rom', ow: { bn5tp: 0x4C, bn5tc: 0x4C } },
+  { navi: 'GyroMan', game: 'bn5', group: 0x91, map: 0, src: 'rom', ow: { bn5tp: 0x40 } },
+  { navi: 'ShadowMan', game: 'bn5', group: 0x91, map: 0, src: 'rom', ow: { bn5tc: 0x46 } },
   { navi: 'GridMan', game: 'bn5', group: 0x91, map: 1, src: 'rom' },
-  { navi: 'ShadeMan', game: 'bn5', group: 0x86, map: 1, src: 'rom' },
-  { navi: 'CloudMan', game: 'bn5', group: 0x86, map: 2, src: 'rom' },
-  { navi: 'NapalmMan', game: 'bn5', group: 0x92, map: 2, src: 'rom' },
-  { navi: 'NumberMan', game: 'bn5', group: 0x93, map: 1, src: 'rom' },
-  { navi: 'SearchMan', game: 'bn5', group: 0x93, map: 1, src: 'rom' },
-  { navi: 'Meddy', game: 'bn5', group: 0x93, map: 2, src: 'rom' },
-  { navi: 'ToadMan', game: 'bn5', group: 0x93, map: 2, src: 'rom' },
-  { navi: 'LarkMan', game: 'bn5', group: 0x94, map: 1, src: 'rom' },
-  { navi: 'CosmoMan', game: 'bn5', group: 0x86, map: 5, src: 'rom' },
+  { navi: 'ShadeMan', game: 'bn5', group: 0x86, map: 1, src: 'rom', ow: { bn5tp: 0x4B, bn5tc: 0x4B } },
+  { navi: 'CloudMan', game: 'bn5', group: 0x86, map: 2, src: 'rom', ow: { bn5tp: 0x4D, bn5tc: 0x4D } },
+  { navi: 'NapalmMan', game: 'bn5', group: 0x92, map: 2, src: 'rom', ow: { bn5tp: 0x42 } },
+  { navi: 'NumberMan', game: 'bn5', group: 0x93, map: 1, src: 'rom', ow: { bn5tc: 0x47 } },
+  { navi: 'SearchMan', game: 'bn5', group: 0x93, map: 1, src: 'rom', ow: { bn5tp: 0x41 } },
+  { navi: 'Meddy', game: 'bn5', group: 0x93, map: 2, src: 'rom', ow: { bn5tp: 0x44 } },
+  { navi: 'ToadMan', game: 'bn5', group: 0x93, map: 2, src: 'rom', ow: { bn5tc: 0x4A } },
+  { navi: 'LarkMan', game: 'bn5', group: 0x94, map: 1, src: 'rom', ow: { bn5tp: 0x50, bn5tc: 0x50 } },
+  { navi: 'CosmoMan', game: 'bn5', group: 0x86, map: 5, src: 'rom', ow: { bn5tp: 0x4F, bn5tc: 0x4F } },
   // BN4 — from the ROM
   { navi: 'TopMan', game: 'bn4', group: 0x91, map: 0, src: 'rom' },
-  { navi: 'FireMan', game: 'bn4', group: 0x91, map: 1, src: 'rom' },
-  { navi: 'Roll', game: 'bn4', group: 0x91, map: 2, src: 'rom' },
-  { navi: 'AquaMan', game: 'bn4', group: 0x90, map: 0, src: 'rom' },
-  { navi: 'GutsMan', game: 'bn4', group: 0x90, map: 1, src: 'rom' },
+  { navi: 'FireMan', game: 'bn4', group: 0x91, map: 1, src: 'rom', ow: { bn4rs: 0x4F, bn4bm: 0x4F } },
+  { navi: 'Roll', game: 'bn4', group: 0x91, map: 2, src: 'rom', ow: { bn4rs: 0x41, bn4bm: 0x41 } },
+  { navi: 'AquaMan', game: 'bn4', group: 0x90, map: 0, src: 'rom', ow: { bn4rs: 0x51, bn4bm: 0x51 } },
+  { navi: 'GutsMan', game: 'bn4', group: 0x90, map: 1, src: 'rom', ow: { bn4rs: 0x42, bn4bm: 0x42 } },
   { navi: 'SparkMan', game: 'bn4', group: 0x90, map: 2, src: 'rom' },
-  { navi: 'WoodMan', game: 'bn4', group: 0x92, map: 0, src: 'rom' },
-  { navi: 'BurnerMan', game: 'bn4', group: 0x92, map: 1, src: 'rom' },
-  { navi: 'VideoMan', game: 'bn4', group: 0x92, map: 2, src: 'rom' },
-  { navi: 'WindMan', game: 'bn4', group: 0x93, map: 0, src: 'rom' },
-  { navi: 'ThunderMan', game: 'bn4', group: 0x93, map: 1, src: 'rom' },
-  { navi: 'KendoMan', game: 'bn4', group: 0x93, map: 2, src: 'rom' },
-  { navi: 'ColdMan', game: 'bn4', group: 0x93, map: 3, src: 'rom' },
-  { navi: 'JunkMan', game: 'bn4', group: 0x94, map: 1, src: 'rom' },
-  { navi: 'MetalMan', game: 'bn4', group: 0x94, map: 2, src: 'rom' },
-  { navi: 'LaserMan', game: 'bn4', group: 0x94, map: 4, src: 'rom' },
+  { navi: 'WoodMan', game: 'bn4', group: 0x92, map: 0, src: 'rom', ow: { bn4rs: 0x47, bn4bm: 0x47 } },
+  { navi: 'BurnerMan', game: 'bn4', group: 0x92, map: 1, src: 'rom', ow: { bn4rs: 0x57, bn4bm: 0x57 } },
+  { navi: 'VideoMan', game: 'bn4', group: 0x92, map: 2, src: 'rom', ow: { bn4rs: 0x5F, bn4bm: 0x5F } },
+  { navi: 'WindMan', game: 'bn4', group: 0x93, map: 0, src: 'rom', ow: { bn4rs: 0x54, bn4bm: 0x54 } },
+  { navi: 'ThunderMan', game: 'bn4', group: 0x93, map: 1, src: 'rom', ow: { bn4rs: 0x58, bn4bm: 0x58 } },
+  { navi: 'KendoMan', game: 'bn4', group: 0x93, map: 2, src: 'rom', ow: { bn4rs: 0x60, bn4bm: 0x60 } },
+  { navi: 'ColdMan', game: 'bn4', group: 0x93, map: 3, src: 'rom', ow: { bn4rs: 0x56, bn4bm: 0x56 } },
+  { navi: 'JunkMan', game: 'bn4', group: 0x94, map: 1, src: 'rom', ow: { bn4rs: 0x5A, bn4bm: 0x5A } },
+  { navi: 'MetalMan', game: 'bn4', group: 0x94, map: 2, src: 'rom', ow: { bn4rs: 0x55, bn4bm: 0x55 } },
+  { navi: 'LaserMan', game: 'bn4', group: 0x94, map: 4, src: 'rom', ow: { bn4rs: 0x5E, bn4bm: 0x5E } },
 ];
 export const GHOST_CHANCE = 10; // 1 in 10 of a map's random battles, once its Navi is beaten (owner)

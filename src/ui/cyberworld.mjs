@@ -109,8 +109,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     g.drawImage(fr[k].canvas, Math.round(mx - cx + 120) - fr[k].originX, Math.round(my - cy + 80) - fr[k].originY);
   } }; });
   for (const m of w.navis || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, draw: () => { // a boss Navi's model
-    const id = m.ow?.[ow.version], X = Math.round(mx - cx + 120), Y = Math.round(my - cy + 80);
-    const fr = id != null ? ow.npc?.(id, 0) : null;
+    const X = Math.round(mx - cx + 120), Y = Math.round(my - cy + 80), fr = naviModel(ow, m);
     if (fr?.length) { const f = fr[(w.t >> 3) % fr.length]; g.drawImage(f.canvas, X - f.originX, Y - f.originY); return; }
     const N = createNavi(m.navi, 0, 0, 0, 0), seqs = (bank || w.bank)?.get?.(N.sprite, N.palette), F = seqs?.idle || seqs?.[Object.keys(seqs || {})[0]]; // no overworld sprite: the battle sprite's idle frame (app choice)
     const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
@@ -316,6 +315,14 @@ export function navisFor(ow, game, group, map, M, beaten = new Set(), after = 0)
   return out;
 }
 export const ghostsFor = (game, group, map, beaten = new Set()) => NAVIS.filter(e => beaten.has(e.navi) && atHome(e, game, group, map)).map(e => e.navi);
+// a boss Navi's overworld model: this BN6 version's sprite, else the first imported ROM that has one (BN5 / BN4 Navis)
+export function naviModel(ow, m) {
+  if (!m.ow) return null;
+  if (m.ow[ow.version] != null) { const fr = ow.npc?.(m.ow[ow.version], 0); if (fr?.length) return fr; }
+  for (const [k, id] of Object.entries(m.ow)) { const fr = ow.npcs?.[k]?.(id, 0); if (fr?.length) return fr; }
+  return null;
+}
+
 export function placeNavis(w, ow) { // after arriving, and after a model's battle is won
   const after = (gateways(ow, w.game, w.group, w.mapNo) || []).length + (w.merchants || []).filter(m => m.moved).length;
   w.navis = ow.nets ? navisFor(ow, w.game, w.group, w.mapNo, w.map, w.beaten, after) : [];

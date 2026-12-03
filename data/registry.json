@@ -26989,7 +26989,8 @@
     "music": "361C4",
     "mystery": "AD7F4",
     "mysteryIndexed": true,
-    "subchipBase": "70"
+    "subchipBase": "70",
+    "npcSprites": "32B90"
    },
    "bn5tc": {
     "game": "bn5",
@@ -27112,7 +27113,8 @@
     "music": "361C8",
     "mystery": "AD8D8",
     "mysteryIndexed": true,
-    "subchipBase": "70"
+    "subchipBase": "70",
+    "npcSprites": "32B94"
    },
    "bn4rs": {
     "game": "bn4",
@@ -27208,7 +27210,8 @@
     "music": "2AFD0",
     "mystery": "ADD34",
     "mysteryIndexed": true,
-    "subchipBase": "B0"
+    "subchipBase": "B0",
+    "npcSprites": "27CE8"
    },
    "bn4bm": {
     "game": "bn4",
@@ -27304,7 +27307,8 @@
     "music": "2AFD4",
     "mystery": "ADD40",
     "mysteryIndexed": true,
-    "subchipBase": "B0"
+    "subchipBase": "B0",
+    "npcSprites": "27CEC"
    }
   }
  }

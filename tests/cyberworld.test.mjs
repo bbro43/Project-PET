@@ -177,3 +177,14 @@ test('boss Navis: models where the ghosts appear (replaced maps follow the merge
   }
   assert.ok(ghosts > 120 && ghosts < 290, `about 1 in 10: ${ghosts} / 2000`);
 });
+
+import { naviModel } from '../src/ui/cyberworld.mjs';
+test('Navi models: this BN6 version first, else any imported game that has the sprite', () => {
+  const calls = [], mk = tag => (id, a) => (calls.push([tag, id, a]), tag === 'none' ? null : [{ tag, id }]);
+  const ow = { version: 'bn6g', npc: mk('bn6g'), npcs: { bn5tc: mk('bn5tc'), bn4rs: mk('bn4rs') } };
+  assert.deepEqual(naviModel(ow, { ow: { bn6g: 0x4A, bn5tc: 0x48 } }), [{ tag: 'bn6g', id: 0x4A }]);
+  assert.deepEqual(naviModel(ow, { ow: { bn6f: 0x4A, bn5tc: 0x48 } }), [{ tag: 'bn5tc', id: 0x48 }]);
+  assert.deepEqual(naviModel(ow, { ow: { bn5tp: 0x40 } }), null); // Team Protoman not imported: battle-sprite stand-in
+  assert.deepEqual(naviModel(ow, { ow: { bn4rs: 0x55, bn4bm: 0x55 } }), [{ tag: 'bn4rs', id: 0x55 }]);
+  assert.equal(naviModel(ow, {}), null);
+});

@@ -8,7 +8,7 @@ import { createHash } from 'node:crypto';
 import { join } from 'node:path';
 import { identify } from '../src/rom/gba.mjs';
 import { lz77 } from '../src/rom/lz77.mjs';
-import { sequenceCount, sequenceFrames, decodeFrame } from '../src/rom/sprite.mjs';
+import { sequenceCount, sequenceFrames, decodeFrame, openBlock } from '../src/rom/sprite.mjs';
 
 const dir = process.env.ROM_DIR;
 const registry = JSON.parse(readFileSync(new URL('../data/registry.json', import.meta.url)));
@@ -206,4 +206,19 @@ test('SubChip screen background and net shops decode from both BN6 versions', { 
     for (const [k, list] of Object.entries(want)) assert.deepEqual(decodeShop(rom, src, +k).items.map(i => [i.id, i.price]), list, `${id} shop ${k}`);
     assert.deepEqual(decodeShop(rom, src, 2).say(8), [['Not enough', 'Zennys.']]);
   }
+});
+
+test('boss Navi overworld models: every listed NPC sprite decodes in its game', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const navis = (await import('../data/cyberworld-navis.mjs')).default;
+  const files = { bn6f: /Falzar/i, bn6g: /Gregar/i, bn5tp: /Protoman/i, bn5tc: /Team Colonel/i, bn4rs: /Red Sun/i, bn4bm: /Blue Moon/i };
+  const roms = {}; for (const [id, re] of Object.entries(files)) { const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (f) roms[id] = new Uint8Array(readFileSync(join(dir, f))); }
+  let n = 0;
+  for (const e of navis) for (const [id, k] of Object.entries(e.ow || {})) {
+    const rom = roms[id]; if (!rom) continue;
+    const t = parseInt(registry.overworld.sources[id].npcSprites, 16) + 4 * k, v = (rom[t] | rom[t + 1] << 8 | rom[t + 2] << 16 | rom[t + 3] << 24) >>> 0;
+    const B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77);
+    const f = decodeFrame(B.data, sequenceFrames(B.data, B.block, 0)[0]); let px = 0; for (let i = 3; i < f.rgba.length; i += 4) if (f.rgba[i]) px++;
+    assert.ok(px > 150, `${e.navi} ${id} 0x${k.toString(16)}: ${px} pixels`); n++;
+  }
+  assert.ok(n > 0);
 });
