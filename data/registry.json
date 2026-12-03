@@ -26539,6 +26539,8 @@
    "bn6f": {
     "mapBG": "329C4",
     "coords": "3354C",
+    "collision": "8030B6A",
+    "floorHeight": "8031612",
     "megaman": "430534",
     "confidence": "rom-verified",
     "rates": "20C5C",
@@ -26714,6 +26716,8 @@
    "bn6g": {
     "mapBG": "329C4",
     "coords": "3354C",
+    "collision": "8030B6A",
+    "floorHeight": "8031612",
     "megaman": "42FD60",
     "confidence": "rom-verified",
     "rates": "20C5C",
@@ -26890,6 +26894,9 @@
     "game": "bn5",
     "mapBG": "331C8",
     "coords": "33FC0",
+    "collision": "8031640",
+    "belts": "A34B8",
+    "floorHeight": "80320E6",
     "rates": "1D096",
     "rateClass": "1D11E",
     "areas": {
@@ -27018,6 +27025,9 @@
     "game": "bn5",
     "mapBG": "331CC",
     "coords": "33FC4",
+    "collision": "8031644",
+    "belts": "A359C",
+    "floorHeight": "80320EA",
     "rates": "1D092",
     "rateClass": "1D11A",
     "areas": {
@@ -27147,6 +27157,9 @@
     "layout": "bn4",
     "mapBG": "2831C",
     "coords": "28F1C",
+    "collision": "8026852",
+    "belts": "A5C04",
+    "floorHeight": "80272FA",
     "rates": "18960",
     "rateClass": "189E8",
     "areas": {
@@ -27248,6 +27261,9 @@
     "layout": "bn4",
     "mapBG": "28320",
     "coords": "28F20",
+    "collision": "8026856",
+    "belts": "A5C10",
+    "floorHeight": "80272FE",
     "rates": "18960",
     "rateClass": "189E8",
     "areas": {

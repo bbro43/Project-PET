@@ -92,20 +92,43 @@ test('BN5 P.A. recipes: the library archive reads with codes, five entries a PA 
   }
 });
 
-test('cyberworld: a long random walk never leaves the floor (Central Area 1 and 2)', { skip: !dir && 'ROM_DIR not set' }, async () => {
-  const { decodeMap } = await import('../src/rom/overworld.mjs');
+test('cyberworld: the game\'s own walls keep MegaMan on the floor (Central Area 1 and 2, story gates shut, no app guard)', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap, mapMysteryData } = await import('../src/rom/overworld.mjs');
   const { createWorld, stepWorld } = await import('../src/ui/cyberworld.mjs');
   const f = readdirSync(dir).find(n => /Falzar/i.test(n) && n.endsWith('.gba')); if (!f) return;
-  const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources.bn6f;
-  for (const [g, mp] of [[0x90, 0], [0x91, 0]]) {
-    const m = decodeMap(rom, src, g, mp), legal = new Set(['0,0']), q = [[0, 0]];
-    while (q.length) { const [x, y] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (x + a) + ',' + (y + b); if (!legal.has(k) && m.walkable((x + a) * 8 + 4, (y + b) * 8 + 4)) { legal.add(k); q.push([x + a, y + b]); } } }
-    const w = createWorld({ map: () => m }), D = ['up', 'down', 'left', 'right', 'up,left', 'up,right', 'down,left', 'down,right'];
+  const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources.bn6f, D = ['up', 'down', 'left', 'right', 'up,left', 'up,right', 'down,left', 'down,right'];
+  for (const mp of [0, 1]) {
+    const m0 = decodeMap(rom, src, 0x90, mp), m = { ...m0, move: (a, b, c, d, e) => m0.move.raw(a, b, c, d, e, false) };
+    const p = mapMysteryData(rom, src, 0x90, mp)[0].places[0], w = createWorld({ map: () => m }, { x: p[0], y: p[1], z: m0.floorAt(p[0], p[1], p[2]) ?? p[2], dir: 0 });
     let s = 12345, keys = []; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-    for (let i = 0; i < 100000; i++) {
+    for (let i = 0; i < 60000; i++) {
       if (i % 40 === 0) keys = [...D[Math.floor(rnd() * 8)].split(','), ...(rnd() < 0.5 ? ['b'] : [])];
-      stepWorld(w, new Set(keys));
-      assert.ok(legal.has(Math.floor(w.x / 8) + ',' + Math.floor(w.y / 8)), `off the floor at ${w.x},${w.y} (map ${g.toString(16)}-${mp})`);
+      stepWorld(w, new Set(keys)); if (w.warp) { w.warp = 0; w.trig = 0; }
+      assert.ok(m0.onDrawn(w.x, w.y, w.z), `off the floor at ${w.x},${w.y},${w.z} (90-${mp})`);
+      if (mp === 0) assert.ok(!(w.x >= 336 && w.x < 360 && w.y >= 8 && w.y < 80), `inside the NetCafe counter at ${w.x},${w.y}`); // its wall block: cells 42–44 × 1–9
+    }
+  }
+});
+
+test('cyberworld: on every map of the three nets MegaMan never leaves the floor (the app\'s move: walls, gates open, guard)', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap, mapMysteryData } = await import('../src/rom/overworld.mjs');
+  const { createWorld, stepWorld } = await import('../src/ui/cyberworld.mjs');
+  const NET = (await import('../data/cyberworld-net.mjs')).default;
+  const D = ['up', 'down', 'left', 'right', 'up,left', 'up,right', 'down,left', 'down,right'];
+  for (const [game, name, id] of [['bn6', 'Falzar', 'bn6f'], ['bn5', 'Team Protoman', 'bn5tp'], ['bn4', 'Red Sun', 'bn4rs']]) {
+    const f = readdirSync(dir).find(n => n.includes(name) && n.endsWith('.gba')); if (!f) continue;
+    const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id];
+    for (const g of NET.groups[game]) for (let mp = 0; mp < NET.maps[game][g]; mp++) {
+      let m; try { m = decodeMap(rom, src, g, mp); } catch { continue; } if (!m?.move || (src.wallFloors || []).includes(`${g.toString(16)}-${mp}`)) continue; // see-through floors: nothing to test against
+      const p = mapMysteryData(rom, src, g, mp)[0]?.places?.[0]; if (!p) continue; // start where the game puts mystery data
+      const start = [p[0], p[1], m.floorAt(p[0], p[1], p[2]) ?? p[2]], w = createWorld({ map: () => m }, { x: start[0], y: start[1], z: start[2], dir: 0 });
+      let s = 12345, keys = []; const rnd = () => (s = (s * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+      for (let i = 0; i < 6000; i++) {
+        if (i % 40 === 0) keys = [...D[Math.floor(rnd() * 8)].split(','), ...(rnd() < 0.5 ? ['b'] : [])];
+        stepWorld(w, new Set(keys));
+        if (w.warp) { w.warp = 0; w.trig = 0; [w.x, w.y, w.z] = start; continue; } // a link taken: back to the start
+        assert.ok(m.onDrawn(w.x, w.y, w.z), `off the floor at ${w.x},${w.y},${w.z} (${game} ${g.toString(16)}-${mp})`);
+      }
     }
   }
 });

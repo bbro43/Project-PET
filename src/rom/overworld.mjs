@@ -10,9 +10,13 @@
 // so the cell is blocked; corners 5–8 are two-sided lines on two edges (only crossing them is stopped), so the cell itself is
 // walkable — but no step may cut diagonally between two blocked cells (0.239.2), or MegaMan slips onto a floor tip's corner
 // cell and off the floor; 9–0x10 are thin walls, kept as blocked cells. A wall with flags & 0x80 stands only until event flag 0x1640 + n
-// (the story's gates) and is open here. MegaMan walks the cells the map draws a floor on.
+// (the story's gates) and is open here. That cell model (walk, stepTo, floorAt) is used to place things; MegaMan himself
+// moves by the game's own code since 0.257.0 (move: src/rom/collision.mjs runs checkCollision_8030b6a and
+// checkZCoordModifiers_8031612 on the map's data), with the cell model's floor check kept as a guard against open gates.
 import { lz77 } from './lz77.mjs';
 import { readAnim, stepAt } from './battlebg.mjs';
+import { makeCollider } from './collision.mjs';
+const colliders = new WeakMap(); // rom → its collision routine, run as the game's code (src/rom/collision.mjs)
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
 const ptr = (b, o) => u32(b, o) & 0x1FFFFFF;
@@ -113,7 +117,25 @@ export function decodeMap(rom, src, group, map) {
   // A moving-walkway (belt) trigger under (x, y, z): 0x48–0x4F, or 0.
   const beltAt = (x, y, z = 0) => { for (const t of triggers.get(KEY(cellOf(x), cellOf(y))) || []) if (t.b >= 0x48 && t.b <= 0x4F && z >= t.z - 8 && z <= t.z + t.h + 8) return t.b; return 0; };
   const floorAt = (x, y, z = 0) => floorIn(cellOf(x), cellOf(y), z);
-  return { width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, beltAt, triggers };
+  // MegaMan's move by the game's own rule (0x809D390): the walls push the new position back (the game's collision code, run
+  // on its own data), then his height is the cell's floor (checkZCoordModifiers_8031612). As a guard against a gap in the
+  // walls the map must draw something under the point he ends on (app check). Returns { x, y, z } or null (no move).
+  let collide = colliders.get(rom); if (collide === undefined) { collide = src.collision ? makeCollider(rom, parseInt(src.collision, 16), src.floorHeight && parseInt(src.floorHeight, 16)) : null; colliders.set(rom, collide); }
+  const at0 = u32(rom, cd), at1 = u32(rom, cd + 4);
+  // Something drawn within 4 screen pixels of the point (the walls let MegaMan stand a little past a floor tip, and edges
+  // and rails leave thin undrawn seams; app tolerance).
+  const onDrawn = (x, y, f) => { const [X, Y] = screen(x, y, f), xi = X | 0, yi = Y | 0;
+    for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) { const u = xi + a, v = yi + b; if (u >= 0 && v >= 0 && u < W && v < H && rgba[(v * W + u) * 4 + 3] > 0) return true; }
+    return false; };
+  // Story gates are open (see above); a few open onto nothing the map draws, which the guard stops.
+  const moveRaw = collide && ((x0, y0, z, x1, y1, gates = true) => { // the game's rule alone
+    const p = collide(D, at0, x0, y0, z, x1, y1, gates), cx = cellOf(p.x), cy = cellOf(p.y);
+    if (cx < -0x7F || cx >= 0x7F || cy < -0x7F || cy >= 0x7F) return null;
+    return { x: p.x, y: p.y, z: collide.floor ? collide.floor(D, at1, p.x, p.y, z) : zAt(KEY(cx, cy), z), hit: p.hit };
+  });
+  const move = moveRaw && ((x0, y0, z, x1, y1) => { const p = moveRaw(x0, y0, z, x1, y1); return p && (wallsOnly || onDrawn(p.x, p.y, p.z)) ? p : null; });
+  if (move) move.raw = moveRaw;
+  return { width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, beltAt, triggers };
 }
 
 // Overworld movement (byte_809CF5C walk / byte_809CFBC run): direction d → animation, flip, step per frame (world units).

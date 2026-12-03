@@ -23,8 +23,9 @@ export function createWorld(ow, where = { group: 0x90, map: 0, x: 0, y: 0, dir: 
   return { map, net, game: where.game || 'bn6', group: where.group, mapNo: where.map, x: where.x, y: where.y, z: where.z ?? map.floorAt?.(where.x, where.y, 0) ?? 0, dir: where.dir, moving: false, run: false, t: 0, anim: where.dir, flip: OW_MOVE.walk[where.dir][1], frame: 0, frameT: 0, frameTicks: 4, count: 0, checked: 0, hp: where.hp ?? null };
 }
 
-// One game frame. Moves along the direction's step if the destination is walkable; against a wall, tries each axis alone
-// so MegaMan slides along it (app choice; the game's own wall tests are per line).
+// One game frame. MegaMan takes the direction's step and the map's walls (the game's own collision code, map.move) push him
+// back onto their lines, so he slides along walls and round corners as in the game. Without map.move (no collision
+// routine for the ROM): the cell model, trying each axis alone against a wall (app choice).
 export function stepWorld(w, held) {
   w.t++;
   if (stepBelt(w)) return; // on a moving walkway: carried, input locked
@@ -33,6 +34,12 @@ export function stepWorld(w, held) {
   if (d !== null) {
     w.dir = d;
     const [, , dx, dy] = OW_MOVE[w.run ? 'run' : 'walk'][d];
+    // The game's walls (src/rom/collision.mjs): the step is taken, then the walls push MegaMan back onto their lines, so he
+    // slides along them. Mystery data and NPCs stop him where they stand (app check).
+    const mv = w.map.move?.(w.x, w.y, w.z || 0, w.x + dx, w.y + dy);
+    if (w.map.move) {
+      if (mv && !mysteryAt(w, mv.x, mv.y) && (mv.x !== w.x || mv.y !== w.y)) { w.x = mv.x; w.y = mv.y; w.z = mv.z; w.moving = true; }
+    } else {
     const to = (x, y) => mysteryAt(w, x, y) ? null : w.map.stepTo ? w.map.stepTo(w.x, w.y, x, y, w.z || 0) : (w.map.walkable(x, y) ? 0 : null);
     let z;
     if ((z = to(w.x + dx, w.y + dy)) !== null) { w.x += dx; w.y += dy; w.z = z; w.moving = true; }
@@ -41,6 +48,7 @@ export function stepWorld(w, held) {
       const zx = dx ? to(w.x + dx, w.y) : null, zy = dy ? to(w.x, w.y + dy) : null, cz = w.z || 0;
       let pick = zx !== null && zy !== null ? (zx !== cz && zy === cz ? 'x' : zy !== cz && zx === cz ? 'y' : (w.t & 1 ? 'x' : 'y')) : zx !== null ? 'x' : zy !== null ? 'y' : null;
       if (pick === 'x') { w.x += dx; w.z = zx; w.moving = true; } else if (pick === 'y') { w.y += dy; w.z = zy; w.moving = true; }
+    }
     }
   }
   if (w.moving && w.map.triggerAt) { // a warp trigger entered (not one MegaMan arrived on)
