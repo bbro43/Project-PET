@@ -7,7 +7,7 @@ import { buildChipArt } from './chips.mjs';
 import { decodeCustom, buildCustom } from './custom.mjs';
 import { buildMenus, describe5, recipes5 } from './menus.mjs';
 import { decodeSoulFaces, bassFace } from './emotion.mjs';
-import { decodeMap, encounterTable, mapSong, mapMysteryData, mapWarps, mapPaletteAnims, beltTable } from './overworld.mjs';
+import { decodeMap, encounterTable, mapSong, mapMysteryData, mapObjects, mapWarps, mapPaletteAnims, beltTable } from './overworld.mjs';
 import { decodePetMenu } from './petmenu.mjs';
 import { decodeSubChips } from './subchips.mjs';
 import { decodeShop } from './shops.mjs';
@@ -36,6 +36,8 @@ function makeNet(rom, src) {
     belts: beltTable(rom, src),
     appLinks: (group, n) => (src.appLinks || []).flatMap(L => [[L.a, L.b], [L.b, L.a]]).filter(([f]) => f.group === group && f.map === n).map(([f, t]) => ({ ...f, to: { ...t, dir: 4, type: 'app' } })), // app-made link pads
     mystery: (group, n) => src.mystery ? mapMysteryData(rom, src, group, n) : [],
+    objects: (group, n) => mapObjects(rom, src, group, n), // the map's own decor objects (BN6)
+    objectSprite: src.spriteCategories ? objectSprites(rom, src) : null,
     backdrop: (() => { // the area's animated backdrop behind the map (src/rom/battlebg.mjs decodeBgAnim)
       const cache = new Map();
       return (group, n) => {
@@ -81,6 +83,21 @@ function compose(parts) {
 export const SOURCE_ORDER = ['bn6g', 'bn6f', 'bn5tc', 'bn5tp', 'bn4rs', 'bn4bm'];
 
 // Which imported ROM supplies each sprite: the first one in `order` that is imported and mapped.
+// a map object's sprite: category table src.spriteCategories (10 pointers to sprite lists), (category, id, anim, palette) → frames
+function objectSprites(rom, src) {
+  const u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0, blocks = new Map(), frames = new Map();
+  return (cat, id, anim = 0, palette = 0) => {
+    const k = `${cat}:${id}:${anim}:${palette}`; if (frames.has(k)) return frames.get(k);
+    let out = null;
+    try {
+      let B = blocks.get(cat * 256 + id);
+      if (!B) { const v = u32((u32(parseInt(src.spriteCategories, 16) + 4 * cat) & 0x1FFFFFF) + 4 * id); B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77); blocks.set(cat * 256 + id, B); }
+      out = sequenceFrames(B.data, B.block, anim).map(r => { const f = decodeFrame(B.data, r, { palette }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; });
+    } catch { out = null; }
+    frames.set(k, out); return out;
+  };
+}
+
 // an overworld NPC sprite table (src.npcSprites; bit 31 of an entry = LZ77): (id, anim) → frames of one animation
 function npcSprites(rom, src) {
   const blocks = new Map(), frames = new Map(), u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;

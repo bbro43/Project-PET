@@ -114,6 +114,11 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     const N = createNavi(m.navi, 0, 0, 0, 0), seqs = (bank || w.bank)?.get?.(N.sprite, N.palette), F = seqs?.idle || seqs?.[Object.keys(seqs || {})[0]]; // no overworld sprite: the battle sprite's idle frame (app choice)
     const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
   } }); }
+  for (const o of w.objs || []) { const [ox, oy] = w.map.screen(o.x, o.y, o.z || 0); things.push({ y: oy, draw: () => { // a map object (the game's decor)
+    const fr = w.net?.objectSprite?.(o.category, o.sprite, o.anim, o.palette); if (!fr?.length) return;
+    let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
+    g.drawImage(fr[k].canvas, Math.round(ox - cx + 120) - fr[k].originX, Math.round(oy - cy + 80) - fr[k].originY);
+  } }); }
   for (const m of w.merchants || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, draw: () => { // a net merchant: their own NPC sprite, the script's animation
     const fr = ow.npc?.(m.sprite, m.anim || 0); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
@@ -482,6 +487,7 @@ export function arrive(w, ow, d) {
   const mdList = (net.mystery?.(d.group, d.map) || []).map(m => { const keep = m.places.map(p => !map.floorAt || map.floorAt(...p) !== null); return keep.every(Boolean) ? m : { ...m, places: m.places.filter((_, i) => keep[i]), weights: m.weights?.filter((_, i) => keep[i]) }; }).filter(m => m.places.length);
   w.md = placeMystery(mdList, w.taken || new Set(), Math.random, game);
   w.merchants = ow.nets ? merchantsFor(ow, game, d.group, d.map, map) : [];
+  w.objs = (net.objects?.(d.group, d.map) || []).map(o => ({ ...o, z: o.floor ? map.floorAt?.(o.x, o.y, o.z) ?? o.z : o.z })); // the map's own decor objects (BN6)
   placeNavis(w, ow);
   w.enc = net.encounters || w.enc; w.pool = ow.nets ? encounterPool(game, d.group, d.map) : null; w.beltTable = net.belts || null;
   w.area = ow.nets ? areaName(game, d.group, d.map) : null;

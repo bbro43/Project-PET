@@ -26700,7 +26700,10 @@
      "backdrop": "7F0218",
      "list": "7F04D4",
      "zenny": "7F0534"
-    }
+    },
+    "spawnObjects": "3483C",
+    "mapObjects": "A3A44",
+    "spriteCategories": "31CC4"
    },
    "bn6g": {
     "mapBG": "329C4",
@@ -26866,7 +26869,10 @@
      "backdrop": "7EF16C",
      "list": "7EF428",
      "zenny": "7EF488"
-    }
+    },
+    "spawnObjects": "3483C",
+    "mapObjects": "A4F24",
+    "spriteCategories": "31CC4"
    },
    "bn5tp": {
     "game": "bn5",
