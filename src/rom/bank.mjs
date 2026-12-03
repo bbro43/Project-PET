@@ -10,6 +10,7 @@ import { decodeSoulFaces, bassFace } from './emotion.mjs';
 import { decodeMap, encounterTable, mapSong, mapMysteryData, mapWarps, mapPaletteAnims, beltTable } from './overworld.mjs';
 import { decodePetMenu } from './petmenu.mjs';
 import { decodeSubChips } from './subchips.mjs';
+import { decodeShop } from './shops.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg, decodeBgAnim, SCROLLS } from './battlebg.mjs';
 
@@ -128,6 +129,19 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       return {
         ...nets.bn6, nets,
         subchips: decodeSubChips(rom, src), // SubChip names, descriptions and messages (src/rom/subchips.mjs)
+        shop: k => decodeShop(rom, src, k, decodeSubChips(rom, src)?.name), // a shop's stock and messages (src/rom/shops.mjs)
+        merchants: src.merchants || [],
+        npc: (() => { // an overworld NPC sprite (the table at src.npcSprites; bit 31 of an entry = LZ77), frames of one animation
+          const blocks = new Map(), frames = new Map(), u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
+          return (id, anim = 0) => {
+            const k = id * 256 + anim; if (frames.has(k)) return frames.get(k);
+            if (!src.npcSprites) return null;
+            let B = blocks.get(id);
+            if (!B) { const v = u32(parseInt(src.npcSprites, 16) + 4 * id); B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77); blocks.set(id, B); }
+            let out = null; try { out = sequenceFrames(B.data, B.block, anim).map(r => { const f = decodeFrame(B.data, r); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; }); } catch { out = null; }
+            frames.set(k, out); return out;
+          };
+        })(),
         mysterySprite: (() => { // objSpritePtrs[2], palette 0 blue / 1 green / 2 purple (byte_809F0E4)
           if (!src.mysterySprite) return null;
           const md = openBlock(rom, { offset: src.mysterySprite, compression: 'none' }, lz77), pal = { blue: 0, green: 1, purple: 2 }, c = new Map();

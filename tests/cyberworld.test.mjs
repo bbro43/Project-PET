@@ -59,7 +59,7 @@ const T = { name: id => 'S' + id.toString(16), menu: (i, id) => [[`menu ${i}` + 
 const read = w => { const out = []; while (w.msg) { out.push(...w.msg.pages[w.msg.i]); if (w.msg.ask && w.msg.i === w.msg.pages.length - 1) break; msgInput(w, 'a'); } return out; };
 test('mystery data: placed by the game list and weights; contents swap to SubChips (owner); blue / purple keep theirs', () => {
   const list = [{ type: 'blue', flag: 0x1400, places: [[12, 0, 0]], contents: [{ kind: 1, weight: 32, value: 9 }] },
-    { type: 'green', flag: 0x1402, places: [[-100, 0, 0], [-200, 0, 0]], weights: [32, 32], contents: [{ kind: 3, weight: 32, value: 100 }] },
+    { type: 'green', flag: 0x1402, places: [[-100, 0, 0], [-200, 0, 0]], weights: [32, 32], contents: [{ kind: 5, weight: 32, value: 1 }] },
     { type: 'purple', flag: 0x1411, places: [[0, 300, 0]], contents: [{ kind: 2, weight: 32, value: 0x84 }] }];
   const md = placeMystery(list, new Set([0x1411]), () => 0.99);
   assert.deepEqual(md.map(m => [m.type, m.x, m.taken]), [['blue', 12, false], ['green', -200, false], ['purple', 0, true]]);
@@ -139,4 +139,21 @@ test('PET SubChip list: A asks the game\'s "use it?", Yes uses it (MiniEnrg star
   petInput(m, 'a', ctx); assert.deepEqual(m.msg.pages, [['menu 7 80']]); assert.ok(m.msg.ask);
   petInput(m, 'right', ctx); petInput(m, 'a', ctx); assert.equal(m.msg, null); assert.equal(w.sub.have[0x80], 2); // No
   petInput(m, 'a', ctx); petInput(m, 'a', ctx); assert.equal(m.fill.left, 50); assert.equal(w.sub.have[0x80], 1); // Yes
+});
+
+test('Zenny from mystery data (kind 3; 7 trapped), and buying SubChips at a net merchant', async () => {
+  const { takeMystery, mdReward, openShop, shopInput, createSubChips, msgInput } = await import('../src/ui/cyberworld.mjs');
+  assert.deepEqual(mdReward({ type: 'blue', flag: 1, contents: [{ kind: 3, value: 300 }] }), { zenny: 300, trapped: false });
+  assert.deepEqual(mdReward({ type: 'blue', flag: 1, contents: [{ kind: 7, value: 500 }] }), { zenny: 500, trapped: true });
+  const w = { x: 0, y: 0, sub: createSubChips(), md: [{ type: 'blue', flag: 9, x: 0, y: 0, reward: { zenny: 1200 } }] };
+  takeMystery(w, T); assert.equal(w.zenny, 1200); assert.deepEqual(w.msg.pages, [['md 27']]); msgInput(w, 'a');
+  const say = (i, id) => [[`shop ${i}` + (id ? ' ' + id.toString(16) : '')]];
+  const ow = { shop: () => ({ items: [{ kind: 1, id: 0x81, price: 1000 }, { kind: 2, id: 9, price: 600 }, { kind: 1, id: 0x84, price: 7000 }], say }), subchips: { describe: () => ['desc'] } };
+  assert.equal(openShop(w, ow, { shop: 2 }), true); assert.equal(w.shop.items.length, 2); // chips aren't sold (owner)
+  shopInput(w, 'a'); assert.deepEqual(w.shop.msg.pages, [['shop 4 81']]); shopInput(w, 'a'); // Yes
+  assert.deepEqual(w.shop.msg.pages, [['shop 6 81']]); assert.equal(w.zenny, 200); assert.equal(w.sub.have[0x81], 1); shopInput(w, 'a');
+  shopInput(w, 'down'); shopInput(w, 'a'); shopInput(w, 'a'); assert.deepEqual(w.shop.msg.pages, [['shop 8']]); shopInput(w, 'a'); // not enough
+  w.zenny = 99999; w.sub.have[0x84] = 4; shopInput(w, 'a'); shopInput(w, 'a'); assert.deepEqual(w.shop.msg.pages, [['shop 9']]); shopInput(w, 'a'); // can't carry
+  shopInput(w, 'r'); assert.deepEqual(w.shop.line, ['desc']);
+  shopInput(w, 'b'); assert.deepEqual(w.shop.msg.pages, [['shop 2']]); shopInput(w, 'a'); assert.deepEqual(w.shop.msg.pages, [['shop 3']]); shopInput(w, 'a'); assert.equal(w.shop, null);
 });

@@ -4,7 +4,7 @@
 import { OW_MOVE } from '../rom/overworld.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
-import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName } from './net.mjs';
+import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot } from './net.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
 
 const DIRS = { 'up': 0, 'up,right': 1, 'right': 2, 'down,right': 3, 'down': 4, 'down,left': 5, 'left': 6, 'up,left': 7 };
@@ -104,6 +104,11 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(mx - cx + 120) - fr[k].originX, Math.round(my - cy + 80) - fr[k].originY);
   } }; });
+  for (const m of w.merchants || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, draw: () => { // a net merchant: their own NPC sprite, the script's animation
+    const fr = ow.npc?.(m.sprite, m.anim || 0); if (!fr?.length) return;
+    let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
+    g.drawImage(fr[k].canvas, Math.round(mx - cx + 120) - fr[k].originX, Math.round(my - cy + 80) - fr[k].originY);
+  } }); }
   things.push({ y: sy, draw: () => {
     if (w.flip) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
     else g.drawImage(f.canvas, px - f.originX, py - f.originY);
@@ -111,6 +116,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   drawWarpPads(g, w, cx, cy); drawAppLinks(g, w, cx, cy);
   things.sort((a, b) => a.y - b.y).forEach(o => o.draw()); // farther (higher on screen) first
   if (w.msg) drawMsg(g, w.bank, w.msg);
+  if (w.shop) drawShop(g, w.bank, w, ow.subchips);
   if (bank?.custom?.hpBox && maxHp) { // the battle HP box at the top left (app choice; the game's overworld shows HP in the PET)
     g.drawImage(bank.custom.hpBox(), 0, 0);
     const hp = String(Math.max(0, w.hp ?? maxHp));
@@ -206,7 +212,8 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
   const box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.85)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#f8d030'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
   if (!m.chips) { box(124, 32, 104, 30); // HP panel (app-drawn; the game's is a sprite with the map name)
     worldText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 130, 35);
-    worldText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 130, 47); }
+    worldText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 130, 47);
+    box(124, 64, 104, 18); worldText(g, bank, `${w.zenny || 0}z`, 130, 67); } // Zenny (app-drawn)
   if (m.sub !== null) {
     const y0 = 3 * 8 + 3 * 16; box(108, y0, 86, 32);
     PET_SUB.forEach((s2, i) => worldText(g, bank, s2, 120, y0 + 4 + 12 * i));
@@ -225,7 +232,7 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
 // Saving to the phone (owner): where MegaMan stands, his HP, the mystery data taken and the SubChips carried.
 const SAVE_KEY = 'pet.cyberworld';
 export function saveWorld(w, store = globalThis.localStorage) {
-  store?.setItem(SAVE_KEY, JSON.stringify({ game: w.game || 'bn6', group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], sub: w.sub ? { have: w.sub.have, max: w.sub.max } : undefined, at: Date.now() }));
+  store?.setItem(SAVE_KEY, JSON.stringify({ game: w.game || 'bn6', group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], sub: w.sub ? { have: w.sub.have, max: w.sub.max } : undefined, zenny: w.zenny || 0, at: Date.now() }));
 }
 export function loadWorld(store = globalThis.localStorage) {
   try { const s = JSON.parse(store?.getItem(SAVE_KEY) || 'null'); return s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : null; } catch { return null; }
@@ -234,18 +241,19 @@ export function loadWorld(store = globalThis.localStorage) {
 // ---------- mystery data and SubChips (src/rom/subchips.mjs) ----------
 // Where mystery data stands and what it holds come from the game (src/rom/overworld.mjs mapMysteryData). Green data picks a
 // spot and its contents by weight on every jack-in (sub_809FA68); blue and purple keep their first ones and stay taken (in the
-// save). Owner (2 Dec 2026): no chips or Zenny — any content that isn't a SubChip or SubMem becomes a SubChip (app-made,
+// save). Owner (2 Dec 2026): no chips — any content that isn't a SubChip, SubMem or Zenny becomes a SubChip (app-made,
 // SWAP weights below; blue / purple always swap to the same one), and HP Memory / RegUP / expansions don't change the other
 // modes, so they swap too. Trapped contents (kinds 6, 7) stay traps: a virus battle unless Untrap is armed. Purple data is
 // locked: it needs Unlocker.
 export const SWAP = [[0x80, 40], [0x81, 10], [0x82, 15], [0x83, 15], [0x84, 10], [0x85, 10]]; // app-made weights
-export const MD_REACH = 16, MD_BODY = 8; // app values: how close MegaMan must be to take one; how close he can walk to one
+export const MD_REACH = 16, MD_BODY = 8, ZENNY_MAX = 999999; // Zenny cap: the game's 6 digits (app value) // app values: how close MegaMan must be to take one; how close he can walk to one
 const pickWeighted = (list, w, rnd) => { const tot = list.reduce((t, x) => t + w(x), 0); let r = rnd() * tot; for (const x of list) { r -= w(x); if (r < 0) return x; } return list[list.length - 1]; };
 const seeded = seed => () => { seed = (seed * 1103515245 + 12345) >>> 0; return (seed >>> 8) / 0x1000000; };
 export function mdReward(m, rnd = Math.random) {
   const c = m.contents?.length ? (m.type === 'green' ? pickWeighted(m.contents, x => x.weight || 1, rnd) : m.contents[0]) : null;
   if (c?.kind === 2 && SUBCHIPS.includes(c.value)) return { item: c.value, trapped: false };
   if (c?.kind === 11) return { submem: true, trapped: false };
+  if (c?.kind === 3 || c?.kind === 7) return { zenny: c.value, trapped: c.kind === 7 }; // Zenny (owner, 2 Dec 2026: kept, for the net shops); 7 trapped
   const r = m.type === 'green' ? rnd : seeded(m.flag || 1);
   return { item: pickWeighted(SWAP, x => x[1], r)[0], trapped: c?.kind === 6 || c?.kind === 7 };
 }
@@ -259,7 +267,55 @@ export function placeMystery(list, taken = new Set(), rnd = Math.random, game = 
     return { type: m.type, flag: m.flag, key, x, y, z, reward: mdReward(m, rnd), taken: m.type !== 'green' && taken.has(key) };
   });
 }
-export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && Math.hypot(m.x - x, m.y - y) < MD_BODY); }
+export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.merchants || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY); }
+
+// ---------- net merchants (src/rom/shops.mjs; where they stand: data/registry.json overworld.sources.<id>.merchants) ----------
+// A merchant stands where the game's NPC script puts them in a map the merged net keeps; where that map was replaced by
+// another game's (Undernet 1), on a free spot of the replacing map (app choice). A talks to the nearest one in reach.
+export function merchantsFor(ow, game, group, map, M) {
+  const out = [];
+  for (const m of ow.merchants || []) {
+    if (m.game === game && m.group === group && m.map === map && !replacedBy(m.game, m.group, m.map)) out.push({ ...m });
+    else { const P = replacedBy(m.game, m.group, m.map); if (P && P.game === game && P.group === group && P.map === map && M) { const at = freeSpot(M, (gateways(ow, game, group, map) || []).length); if (at) out.push({ ...m, ...at, moved: true }); } }
+  }
+  return out;
+}
+export function merchantAt(w) {
+  let best = null, bd = MD_REACH + 4;
+  for (const m of w.merchants || []) { const d = Math.hypot(m.x - w.x, m.y - w.y); if (d <= bd) { best = m; bd = d; } }
+  return best;
+}
+// The shop (app-drawn panel; the stock, prices and every message from the ROM): Up / Down pick, A buy ("…? Are you sure?"),
+// R the description, B leave ("Leaving already?"). Only SubChips are sold (owner).
+export function openShop(w, ow, m) {
+  const S = ow.shop?.(m.shop); if (!S) return false;
+  const items = S.items.filter(i => i.kind === 1 && SUBCHIPS.includes(i.id));
+  w.shop = { S, items, cursor: 0, msg: null, line: S.say(0)[0] || [], desc: id => ow.subchips?.describe(id) };
+  return true;
+}
+export function shopInput(w, k) {
+  const sh = w.shop; if (!sh) return;
+  if (sh.msg) { msgInput(sh, k); return; }
+  const S = sh.S, it = sh.items[sh.cursor], C = (w.sub ||= createSubChips());
+  if (k === 'up' && sh.items.length) sh.cursor = (sh.cursor + sh.items.length - 1) % sh.items.length;
+  else if (k === 'down' && sh.items.length) sh.cursor = (sh.cursor + 1) % sh.items.length;
+  else if (k === 'r' && it) sh.line = sh.desc?.(it.id) || sh.line;
+  else if (k === 'b') say(sh, S.say(2), null, { yes: () => say(sh, S.say(3), () => { w.shop = null; }), no: () => { sh.line = S.say(1)[0] || sh.line; } });
+  else if (k === 'a' && it) say(sh, S.say(4, it.id), null, { yes: () => {
+    if ((w.zenny || 0) < it.price) return say(sh, S.say(8));
+    if (C.have[it.id] >= C.max) return say(sh, S.say(9));
+    w.zenny -= it.price; C.have[it.id]++; say(sh, S.say(6, it.id), () => { sh.line = S.say(1)[0] || sh.line; });
+  } });
+}
+export function drawShop(g, bank, w, T) {
+  const sh = w.shop; if (!sh) return;
+  const C = w.sub || {}, box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.9)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#7fd8ff'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
+  box(8, 6, 224, 20 + 12 * Math.max(1, sh.items.length));
+  worldText(g, bank, `${w.zenny || 0}z`, 160, 10);
+  sh.items.forEach((it, i) => { const y = 22 + 12 * i; worldText(g, bank, T?.name(it.id) || '', 24, y); worldText(g, bank, `${it.price}z`, 120, y); worldText(g, bank, `${C.have?.[it.id] | 0}/${C.max ?? 4}`, 190, y); });
+  if (sh.items.length) { const cy = 27 + 12 * sh.cursor; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(14, cy - 4); g.lineTo(19, cy); g.lineTo(14, cy + 4); g.closePath(); g.fill(); }
+  drawMsg(g, bank, sh.msg || { pages: [sh.line], i: 0 });
+}
 
 // SubChips carried (saved with the game): counts by item, the carry limit (SubMem), and what's running.
 export function createSubChips(saved) {
@@ -290,6 +346,7 @@ export function takeMystery(w, T) {
   const S = (w.sub ||= createSubChips()), R = best.reward || { item: SUB.mini };
   const take = () => { best.taken = true; if (best.type !== 'green') (w.taken ||= new Set()).add(best.key ?? best.flag); };
   const give = (before = []) => {
+    if (R.zenny) { take(); w.zenny = Math.min(ZENNY_MAX, (w.zenny || 0) + R.zenny); return say(w, [...before, ...T.mystery(27, 0, R.zenny)]); }
     if (R.submem) { take(); S.max++; return say(w, [...before, ...T.mystery(107, SUBMEM)]); }
     if (S.have[R.item] >= S.max) return say(w, [...before, ...T.mystery(16, R.item)]); // "Too many": it stays
     take(); S.have[R.item]++; say(w, [...before, ...T.mystery(17, R.item)]);
@@ -358,6 +415,7 @@ export function arrive(w, ow, d) {
   // a spot the app's floor test doesn't find (4 BN4 green spots) is left out; a green one picks among the rest (app choice)
   const mdList = (net.mystery?.(d.group, d.map) || []).map(m => { const keep = m.places.map(p => !map.floorAt || map.floorAt(...p) !== null); return keep.every(Boolean) ? m : { ...m, places: m.places.filter((_, i) => keep[i]), weights: m.weights?.filter((_, i) => keep[i]) }; }).filter(m => m.places.length);
   w.md = placeMystery(mdList, w.taken || new Set(), Math.random, game);
+  w.merchants = ow.nets ? merchantsFor(ow, game, d.group, d.map, map) : [];
   w.enc = net.encounters || w.enc; w.pool = ow.nets ? encounterPool(game, d.group, d.map) : null; w.beltTable = net.belts || null;
   w.area = ow.nets ? areaName(game, d.group, d.map) : null;
   w.count = w.checked = 0;
