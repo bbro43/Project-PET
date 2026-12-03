@@ -43,6 +43,7 @@ export function gateways(ow, game, group, map) {
 
 // A free spot for something the app places on a map (a merchant moved to another game's map): the next spot the gateway
 // placement would pick after the map's `after` gateways, so it keeps clear of them (app choice).
+export function freeSpots(M, n) { return placePads(M, n); }
 export function freeSpot(M, after = 0) { const p = placePads(M, after + 1); return p[after] || p[p.length - 1] || null; }
 // Spread pad spots over the map's largest walkable area, away from its own triggers (app placement).
 function placePads(M, n) {

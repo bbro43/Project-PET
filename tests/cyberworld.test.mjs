@@ -200,3 +200,24 @@ test('SP-only Navis (GridMan, TopMan, SparkMan): no model, ghost from the start'
   if (ghostsFor('bn5', 0x86, 0).includes('SparkMan')) return; // BN4's ACDC Area 3 → BN5's ACDC Area
   assert.fail('SparkMan ghost not in BN5 ACDC Area');
 });
+
+import { npcsFor, NPC_THIN } from '../src/ui/cyberworld.mjs';
+test('net NPCs: own spots, left-out ones moved onto the replacing map, thin main areas filled with general chatter', async () => {
+  const NPCS = (await import('../data/cyberworld-npcs.mjs')).default;
+  const net = await import('../src/ui/net.mjs');
+  const M = { walk: new Map([[0, [0]]]), floorAt: () => 0 };
+  // BN5 ACDC Area 1 keeps its own NPCs where the game puts them and takes BN6's and BN4's ACDC Area NPCs on free spots
+  const own = NPCS.filter(r => r[0] === 'bn5' && r[1] === 0x90 && r[2] === 0).length;
+  const moved = NPCS.filter(r => { const P = net.replacedBy(r[0], r[1], r[2]); return P && P.game === 'bn5' && P.group === 0x90 && P.map === 0; }).length;
+  assert.ok(own > 0 && moved > 0);
+  const L = npcsFor('bn5', 0x90, 0, { ...M, walk: null });
+  assert.equal(L.length, own); // no free spots without a walk map: the moved ones wait
+  // a main area with few NPCs of its own is filled up to NPC_THIN with general-chatter NPCs, the same ones each time
+  const thin = [['bn6', 0x93, 1], ['bn6', 0x96, 1], ['bn4', 0x94, 1]].find(([g, gr, m]) => NPCS.filter(r => r[0] === g && r[1] === gr && r[2] === m).length < NPC_THIN);
+  assert.ok(thin);
+  const cells = new Map(); for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) cells.set((x + 0x7F) + (y + 0x7F) * 0xFE, [0]);
+  const fake = { walk: cells, triggers: new Map(), floorAt: () => 0, stepTo: (fx, fy, tx, ty) => cells.has((Math.floor(tx / 8) + 0x7F) + (Math.floor(ty / 8) + 0x7F) * 0xFE) ? 0 : null };
+  const a = npcsFor(...thin, fake).map(n => `${n.game}${n.text}`), b = npcsFor(...thin, fake).map(n => `${n.game}${n.text}`);
+  assert.deepEqual(a, b); assert.equal(a.length, NPC_THIN);
+  assert.ok(NPCS.filter(r => r[11]).length >= 40);
+});

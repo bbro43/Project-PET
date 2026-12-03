@@ -4,7 +4,8 @@
 import { OW_MOVE } from '../rom/overworld.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
-import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot } from './net.mjs';
+import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot, freeSpots } from './net.mjs';
+import NPCS from '../../data/cyberworld-npcs.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
 import { SUBCHIP_SCREEN } from '../rom/subchipscreen.mjs';
 import NAVIS, { GHOST_CHANCE } from '../../data/cyberworld-navis.mjs';
@@ -73,6 +74,17 @@ export function stepWorld(w, held) {
 }
 
 // A message box (app-drawn) with the current page of a message from the ROM, and the Yes / No of a question.
+// A message in the game's ordinary chatbox (BN6's, src/rom/shopscreen.mjs) with a mugshot on its left when there is one;
+// the app-drawn box when the chatbox isn't decoded.
+export function drawChat(g, bank, ow, M, face) {
+  const CB = ow?.shopScreen?.chatbox; if (!CB) { drawMsg(g, bank, M); return; }
+  g.drawImage(CB, 0, 96); const f = face?.[0], tx = f ? 52 : 16;
+  if (f) g.drawImage(f.canvas, 26 - f.originX, 130 - f.originY);
+  const lines = M.pages[M.i] || [], ask = M.ask && M.i === M.pages.length - 1;
+  lines.slice(0, ask ? 2 : 3).forEach((l, i) => worldText(g, bank, l, tx, 108 + 16 * i, '#000', 'chat'));
+  if (ask) { const ay = 108 + 16 * Math.min(lines.length, 2); worldText(g, bank, 'Yes', tx + 12, ay, '#000', 'chat'); worldText(g, bank, 'No', tx + 68, ay, '#000', 'chat');
+    const cx = M.sel ? tx + 60 : tx + 4; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(cx, ay + 2); g.lineTo(cx + 5, ay + 6); g.lineTo(cx, ay + 10); g.closePath(); g.fill(); }
+}
 export function drawMsg(g, bank, M) {
   const lines = typeof M === 'string' ? M.split('\n') : M.pages[M.i] || [], ask = M.ask && M.i === M.pages.length - 1;
   const h = 8 + 12 * Math.max(1, lines.length + (ask ? 1 : 0)), y = 156 - h;
@@ -114,6 +126,11 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     const N = createNavi(m.navi, 0, 0, 0, 0), seqs = (bank || w.bank)?.get?.(N.sprite, N.palette), F = seqs?.idle || seqs?.[Object.keys(seqs || {})[0]]; // no overworld sprite: the battle sprite's idle frame (app choice)
     const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
   } }); }
+  for (const n of w.npcs || []) { const [nx, ny] = w.map.screen(n.x, n.y, n.z || 0); things.push({ y: ny, draw: () => { // a net NPC: its game's NPC sprite, facing its game's way
+    const fr = (ow.nets?.[n.game] || ow).npcSprite?.(n.sprite, n.anim); if (!fr?.length) return;
+    let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
+    g.drawImage(fr[k].canvas, Math.round(nx - cx + 120) - fr[k].originX, Math.round(ny - cy + 80) - fr[k].originY);
+  } }); }
   for (const o of w.objs || []) { const [ox, oy] = w.map.screen(o.x, o.y, o.z || 0); things.push({ y: oy, draw: () => { // a map object (the game's decor)
     const fr = w.net?.objectSprite?.(o.category, o.sprite, o.anim, o.palette); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
@@ -130,7 +147,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   } });
   drawWarpPads(g, w, cx, cy); drawAppLinks(g, w, cx, cy);
   things.sort((a, b) => a.y - b.y).forEach(o => o.draw()); // farther (higher on screen) first
-  if (w.msg) drawMsg(g, w.bank, w.msg);
+  if (w.msg) drawChat(g, w.bank, ow, w.msg, w.msg.face ? (ow.nets?.[w.msg.face.game] || ow).objectSprite?.(8, w.msg.face.id, 0) : null);
   if (bank?.custom?.hpBox && maxHp) { // the battle HP box at the top left (app choice; the game's overworld shows HP in the PET)
     g.drawImage(bank.custom.hpBox(), 0, 0);
     const hp = String(Math.max(0, w.hp ?? maxHp));
@@ -290,7 +307,7 @@ export function placeMystery(list, taken = new Set(), rnd = Math.random, game = 
     return { type: m.type, flag: m.flag, key, x, y, z, reward: mdReward(m, rnd), taken: m.type !== 'green' && taken.has(key) };
   });
 }
-export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.merchants || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.navis || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY); }
+export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.merchants || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.navis || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.npcs || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY); }
 
 // ---------- net merchants (src/rom/shops.mjs; where they stand: data/registry.json overworld.sources.<id>.merchants) ----------
 // A merchant stands where the game's NPC script puts them in a map the merged net keeps; where that map was replaced by
@@ -329,9 +346,49 @@ export function naviModel(ow, m) {
   return null;
 }
 
+// ---------- the net's NPCs (data/cyberworld-npcs.mjs; owner, 2 Dec 2026) ----------
+// Each stands where its game puts it, facing its game's way; one whose map the merge replaced stands on a free spot of the
+// replacing map. A main area (the games' numbered net areas, not homepages or computers) with fewer than NPC_THIN of its
+// own gets NPCs with general chatter from anywhere on the net, on free spots (app choice), the same ones each visit.
+// Sprite and line come from the NPC's own game's ROM.
+export const NPC_THIN = 6;
+const MAIN = { bn6: [0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96], bn5: [0x86, 0x90, 0x91, 0x92, 0x93, 0x94], bn4: [0x90, 0x91, 0x92, 0x93, 0x94] };
+const npcRow = r => ({ game: r[0], group: r[1], map: r[2], sprite: r[3], anim: r[4], text: r[5], set: r[6], archive: r[7], x: r[8], y: r[9], z: r[10], spread: !!r[11] });
+const NPC_ROWS = NPCS.map(npcRow);
+export function npcsFor(game, group, map, M, after = 0) {
+  const own = [], moved = [];
+  for (const e of NPC_ROWS) {
+    if (e.game === game && e.group === group && e.map === map && !replacedBy(game, group, map)) own.push({ ...e });
+    else { const P = replacedBy(e.game, e.group, e.map); if (P && P.game === game && P.group === group && P.map === map) moved.push({ ...e }); }
+  }
+  let extra = [];
+  if (MAIN[game]?.includes(group) && own.length + moved.length < NPC_THIN) {
+    const pool = NPC_ROWS.filter(e => e.spread && !(e.game === game && e.group === group && e.map === map));
+    let h = (game.charCodeAt(2) * 131 + group * 17 + map * 7) >>> 0;
+    for (let i = 0; i < NPC_THIN - own.length - moved.length && pool.length; i++) { h = (h * 1103515245 + 12345) >>> 0; extra.push({ ...pool.splice(h % pool.length, 1)[0] }); }
+  }
+  const need = moved.length + extra.length, spots = need && M?.walk ? freeSpots(M, after + need).slice(after) : [];
+  [...moved, ...extra].forEach((e, i) => { const s = spots[i] || spots[spots.length - 1]; if (s) Object.assign(e, { x: s.x, y: s.y, z: s.z }); else e.gone = true; });
+  for (const e of own) e.z = M?.floorAt?.(e.x, e.y, e.z) ?? e.z;
+  return [...own, ...moved, ...extra].filter(e => !e.gone);
+}
+export function npcAt(w) {
+  let best = null, bd = MD_REACH + 4;
+  for (const m of w.npcs || []) { const d = Math.hypot(m.x - w.x, m.y - w.y); if (d <= bd) { best = m; bd = d; } }
+  return best;
+}
+// Talking: the NPC's line from its own game's text (src/rom/npctext.mjs), in the game's chatbox with its mugshot if it has one.
+export function talkTo(w, ow, n) {
+  const net = ow.nets?.[n.game] || ow, L = net.npcText?.(n.group, n.map, n.set, n.text);
+  if (!L?.pages?.length) return false;
+  w.msg = { pages: L.pages, i: 0, face: L.mugshot != null ? { game: n.game, id: L.mugshot } : null };
+  return true;
+}
+
 export function placeNavis(w, ow) { // after arriving, and after a model's battle is won
   const after = (gateways(ow, w.game, w.group, w.mapNo) || []).length + (w.merchants || []).filter(m => m.moved).length;
   w.navis = ow.nets ? navisFor(ow, w.game, w.group, w.mapNo, w.map, w.beaten, after) : [];
+  w.npcs = ow.nets ? npcsFor(w.game, w.group, w.mapNo, w.map, after + (w.navis || []).length) : [];
   w.ghosts = ghostsFor(w.game, w.group, w.mapNo, w.beaten);
 }
 export function naviAt(w) {
@@ -390,14 +447,7 @@ export function drawShop(g, bank, w, T, ow = {}) {
     const C = w.sub || {};
     sh.items.forEach((it, i) => { const y = 12 + 16 * i; worldText(g, bank, T?.name(it.id) || '', lx + 16, y); worldText(g, bank, `${it.price}z`, lx + 92, y); worldText(g, bank, String(C.have?.[it.id] | 0), lx + 148, y); });
     if (sh.items.length && col === SHOP_COL) { const cy = 18 + 16 * sh.cursor; g.fillStyle = '#f8f8f8'; g.strokeStyle = '#183048'; g.beginPath(); g.moveTo(5, cy - 4); g.lineTo(10, cy); g.lineTo(5, cy + 4); g.closePath(); g.fill(); g.stroke(); }
-    const M = sh.msg || { pages: [sh.line], i: 0 }, CB = G.chatbox, face = sh.S.mugshot != null ? ow.objectSprite?.(8, sh.S.mugshot, 0) : null;
-    if (CB && face?.length) { // the game's ordinary chatbox with the merchant's mugshot (placed as the STATUS screen places MegaMan's)
-      g.drawImage(CB, 0, 96); const f = face[0]; g.drawImage(f.canvas, 26 - f.originX, 130 - f.originY);
-      const lines = M.pages[M.i] || [], ask = M.ask && M.i === M.pages.length - 1;
-      lines.slice(0, ask ? 2 : 3).forEach((l, i) => worldText(g, bank, l, 52, 108 + 16 * i, '#000', 'chat'));
-      if (ask) { const ay = 108 + 16 * Math.min(lines.length, 2); worldText(g, bank, 'Yes', 64, ay, '#000', 'chat'); worldText(g, bank, 'No', 120, ay, '#000', 'chat');
-        const cx = M.sel ? 112 : 56; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(cx, ay + 2); g.lineTo(cx + 5, ay + 6); g.lineTo(cx, ay + 10); g.closePath(); g.fill(); }
-    } else drawMsg(g, bank, M);
+    drawChat(g, bank, ow, sh.msg || { pages: [sh.line], i: 0 }, sh.S.mugshot != null ? ow.objectSprite?.(8, sh.S.mugshot, 0) : null);
     const fade = sh.closing ? Math.max(0, sh.closing - 16) / SHOP_FADE : 1 - Math.min(1, (sh.t ?? SHOP_FADE) / SHOP_FADE);
     if (fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, fade)})`; g.fillRect(0, 0, 240, 160); }
     return;

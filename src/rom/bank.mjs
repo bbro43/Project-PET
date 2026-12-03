@@ -7,6 +7,7 @@ import { buildChipArt } from './chips.mjs';
 import { decodeCustom, buildCustom } from './custom.mjs';
 import { buildMenus, describe5, recipes5 } from './menus.mjs';
 import { decodeSoulFaces, bassFace } from './emotion.mjs';
+import { npcLine } from './npctext.mjs';
 import { decodeMap, encounterTable, mapSong, mapMysteryData, mapObjects, mapWarps, mapPaletteAnims, beltTable } from './overworld.mjs';
 import { decodePetMenu } from './petmenu.mjs';
 import { decodeSubChips } from './subchips.mjs';
@@ -37,6 +38,8 @@ function makeNet(rom, src) {
     appLinks: (group, n) => (src.appLinks || []).flatMap(L => [[L.a, L.b], [L.b, L.a]]).filter(([f]) => f.group === group && f.map === n).map(([f, t]) => ({ ...f, to: { ...t, dir: 4, type: 'app' } })), // app-made link pads
     mystery: (group, n) => src.mystery ? mapMysteryData(rom, src, group, n) : [],
     objects: (group, n) => mapObjects(rom, src, group, n), // the map's own decor objects (BN6)
+    npcSprite: src.npcSprites ? npcSprites(rom, src) : null, // this game's NPC sprites (data/cyberworld-npcs.mjs)
+    npcText: src.npcText ? npcTexts(rom, src) : null,
     objectSprite: src.spriteCategories ? objectSprites(rom, src) : null,
     backdrop: (() => { // the area's animated backdrop behind the map (src/rom/battlebg.mjs decodeBgAnim)
       const cache = new Map();
@@ -96,6 +99,24 @@ function objectSprites(rom, src) {
     } catch { out = null; }
     frames.set(k, out); return out;
   };
+}
+
+// An NPC's line (src/rom/npctext.mjs): the map's text archive for a text set — src.npcText: per Internet group, per map, per
+// set (BN6 / BN5 5 sets, BN4 3), LZ77; BN6 / BN5 archives start with a 4-byte header, BN4's don't.
+export function npcTexts(rom, src) {
+  const u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0, game = src.game || 'bn6', cache = new Map();
+  const arc = (g, m, set) => {
+    const k = `${g}-${m}-${set}`; if (cache.has(k)) return cache.get(k); let A = null;
+    try {
+      const t = u32(parseInt(src.npcText, 16) + 4 * (g - 0x80)), per = u32((t & 0x1FFFFFF) + 4 * m), a = u32((per & 0x1FFFFFF) + 4 * set);
+      if (t >>> 24 === 8 && per >>> 24 === 8 && a >>> 24 === 8) {
+        const d = lz77(rom, a & 0x1FFFFFF), base = game === 'bn4' ? 0 : 4, u16 = o => d[o] | d[o + 1] << 8;
+        A = { d, at: i => base + u16(base + 2 * i), end: i => base + u16(base + 2 * i + 2), count: (u16(base) - (base ? 0 : 0)) / 2 };
+      }
+    } catch { A = null; }
+    cache.set(k, A); return A;
+  };
+  return (g, m, set, idx) => { const A = arc(g, m, set); if (!A || idx >= A.count) return null; try { return npcLine(A.d, A.at, A.end, idx, game, { chapter: 0x80, area: g, map: m }); } catch { return null; } };
 }
 
 // an overworld NPC sprite table (src.npcSprites; bit 31 of an entry = LZ77): (id, anim) → frames of one animation

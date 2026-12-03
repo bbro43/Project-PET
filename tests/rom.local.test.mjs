@@ -239,3 +239,19 @@ test('map objects: every always-shown object of the BN6, BN5 and BN4 nets decode
     assert.ok(total > min, `${id}: ${total} objects`);
   }
 });
+
+test('net NPCs: every placed NPC has a line and a sprite in its own game', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { npcTexts } = await import('../src/rom/bank.mjs');
+  const NPCS = (await import('../data/cyberworld-npcs.mjs')).default;
+  for (const [re, id, game] of [[/Falzar/i, 'bn6f', 'bn6'], [/Gregar/i, 'bn6g', 'bn6'], [/Protoman/i, 'bn5tp', 'bn5'], [/Team Colonel/i, 'bn5tc', 'bn5'], [/Red Sun/i, 'bn4rs', 'bn4'], [/Blue Moon/i, 'bn4bm', 'bn4']]) {
+    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) continue;
+    const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id], T = npcTexts(rom, src), u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
+    let n = 0, empty = [];
+    for (const r of NPCS.filter(r => r[0] === game)) {
+      const L = T(r[1], r[2], r[6], r[5]); if (!L?.pages?.length) empty.push(`${r[1].toString(16)}-${r[2]} ${r[5]}`);
+      const v = u32(parseInt(src.npcSprites, 16) + 4 * r[3]); const B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77);
+      assert.ok(sequenceFrames(B.data, B.block, r[4]).length > 0, `${id} sprite ${r[3]} anim ${r[4]}`); n++;
+    }
+    assert.ok(empty.length <= n * 0.02, `${id}: ${empty.length} of ${n} without a line: ${empty.slice(0, 8)}`);
+  }
+});
