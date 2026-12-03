@@ -9,12 +9,13 @@ import BN5V from '../../data/bn5-viruses.mjs';
 import { identify, extractRoms, sha1Hex } from '../rom/gba.mjs';
 import { saveRom, loadRom, listRoms } from '../rom/store.mjs';
 import { buildBank, pickSources, SOURCE_ORDER } from '../rom/bank.mjs';
-import { render, preview } from './render.mjs';
-import { FORMS, formTitle } from '../../data/rules.mjs';
+import { render, preview, nnPalette } from './render.mjs';
+import { FORMS, formTitle, NN_COLORS } from '../../data/rules.mjs';
 import { createAudio } from './audio.mjs';
 import { CHIP_SOUND, CHIP_SOUND5, UI_SOUND } from '../../data/sounds.mjs';
 import { createFolderUI, loadFolders, equippedFolder, equippedRegular, equippedTag } from './folder.mjs';
-import { createNaviCustUI, loadNaviCust, naviStats } from './navicust.mjs';
+import { createNaviCustUI, loadNaviCust, saveNaviCust, naviStats } from './navicust.mjs';
+import { loadNNColors, saveNNColors, nnColorsOf, nnSwapOW } from './nncolors.mjs';
 import { createStatusUI } from './status.mjs';
 import { guideHTML } from './guide.mjs';
 import { setupPetCust } from './petcust.mjs';
@@ -75,6 +76,7 @@ function showSide(name) {
   for (const v of ['home', 'mode', 'settings', 'guide', 'petcust']) $('#side-' + v).hidden = v !== side;
   for (const v of ['mode', 'settings', 'guide', 'petcust']) $('#' + v + '-btn').classList.toggle('on', side === v);
   if (side === 'guide') showGuide();
+  if (side === 'petcust') nnEditor();
   $('#exit-btn').hidden = side === 'home'; $('#start').hidden = side !== 'home'; // START sits where EXIT does (owner: START moved over, JACK IN in its old place)
   if (side === 'home') { say(WELCOME); showForm(); }
 }
@@ -167,12 +169,13 @@ async function loadBank() {
 }
 // The main screen shows MegaMan in the form his Navi Customizer makes, and its name.
 function showForm() {
-  const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null;
-  preview($('#navi-preview').getContext('2d'), bank, $('#navi').value, f && st.chaos && !st.formError ? { ...f, chaos: true } : f);
-  renderGameText($('#navi-form'), st.formError ? 'Form: ERROR' : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
+  const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null, nn = navi.player === 'normal' && bank?.has?.('normalnavi'); // Normal Navi: its colour program (owner, 3 Dec 2026)
+  if (nn) preview($('#navi-preview').getContext('2d'), bank, 'normalnavi', null, nnPalette(st.formError ? null : st.cross));
+  else preview($('#navi-preview').getContext('2d'), bank, 'megaman', f && st.chaos && !st.formError ? { ...f, chaos: true } : f);
+  renderGameText($('#navi-form'), st.formError ? 'Form: ERROR' : navi.player === 'normal' ? `Color: ${st.cross ? NN_COLORS.value[st.cross]?.label : 'Wood'}` : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
   const hp = 100 + (st.hpPlus || 0); renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
   drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
-  petcust?.suggest($('#navi-preview'), f && !st.formError ? formTitle(f.name) : 'MegaMan');
+  petcust?.suggest($('#navi-preview'), nn ? 'Normal Navi' : f && !st.formError ? formTitle(f.name) : 'MegaMan');
   if (side === 'guide') showGuide();
 }
 function drawModel(g, src) { // the model box: every form at the same 2× scale (owner, 30 Nov 2026); a form too tall keeps its feet and loses the top
@@ -242,6 +245,27 @@ function start() {
 const folders = loadFolders(DEFAULT_FOLDER);
 // ---------- Navi Customizer (NAVICUSTOMIZER from the BN6 ROM) ----------
 const navi = loadNaviCust();
+// Your Navi (Mode → BATTLE): MegaMan, or Normal Navi with its colour programs instead of the forms (owner, 3 Dec 2026); kept with the Navi Customizer's save.
+$('#navi').value = navi.player === 'normal' ? 'normal' : 'megaman';
+$('#navi').addEventListener('change', () => { navi.player = $('#navi').value === 'normal' ? 'normal' : 'megaman'; saveNaviCust(navi); showForm(); });
+// The net's look of Your Navi: Normal Navi in its colour program's colours (src/ui/nncolors.mjs), else MegaMan.
+function syncNaviLook() { if (!world) return; const st = naviStats(navi), c = nnColorsOf(st.formError ? null : st.cross); world.playerNavi = navi.player; world.nnSwap = nnSwapOW(c.main, c.accent); }
+// Normal Navi's colour editor (PET Customizer): a body and a trim colour for each colour program, with its look beside them.
+function nnEditor() {
+  const box = $('#nn-colors'); if (!box) return; box.textContent = '';
+  const saved = loadNNColors();
+  for (const [name, C] of Object.entries(NN_COLORS.value)) {
+    const row = document.createElement('div'); row.className = 'nn-row';
+    const cv = document.createElement('canvas'); cv.width = cv.height = 64; cv.className = 'nn-look';
+    const cur = nnColorsOf(name, saved), pick = (k, label) => { const l = document.createElement('label'); l.textContent = label + ' '; const i = document.createElement('input'); i.type = 'color'; i.value = cur[k];
+      i.addEventListener('input', () => { const all = loadNNColors(); all[name] = { ...nnColorsOf(name, all), [k]: i.value }; saveNNColors(all); draw(); showForm(); }); l.append(i); return l; };
+    const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Reset';
+    reset.addEventListener('click', () => { const all = loadNNColors(); delete all[name]; saveNNColors(all); nnEditor(); showForm(); });
+    const title = document.createElement('b'); title.textContent = C.label + (C.element ? '' : ' (no element)');
+    const draw = () => bank?.has?.('normalnavi') ? preview(cv.getContext('2d'), bank, 'normalnavi', null, nnPalette(name)) : null;
+    row.append(cv, title, pick('main', 'Body'), pick('accent', 'Trim'), reset); box.append(row); draw();
+  }
+}
 // The menu screens (chip folder, Navi Customizer) share the battle canvas and the pad.
 let folderOpen = false, screenUI = null;
 // The Regular only counts if it still fits the Regular memory (RegUP parts can be removed).
@@ -301,7 +325,7 @@ $('#screen').addEventListener('click', ev => {
 function leaveScreen() {
   if (!world) return quit();
   folderOpen = false; menuButtons(false); $('[data-k="start"]').hidden = false;
-  showForm(); world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(world.hp ?? world.maxHp, world.maxHp); // the Navi Customizer may change max HP
+  showForm(); syncNaviLook(); world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(world.hp ?? world.maxHp, world.maxHp); // the Navi Customizer may change max HP
   held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
 function quit() {
@@ -319,7 +343,7 @@ function jackIn() {
   let saved = loadWorld(); // progress saved on the phone (PET menu → Save)
   if (saved && !(ow.nets[saved.game || 'bn6']?.map(saved.group, saved.map))) saved = null;
   const at = saved ? { game: saved.game || 'bn6', group: saved.group, map: saved.map, x: saved.x, y: saved.y, z: saved.z, dir: saved.dir ?? 4 } : { ...NET_START };
-  world = createWorld(ow, at); world.bank = bank; // (the bank: for the message font)
+  world = createWorld(ow, at); world.bank = bank; syncNaviLook(); // (the bank: for the message font)
   world.taken = new Set(saved?.taken || []); world.sub = createSubChips(saved?.sub); world.zenny = saved?.zenny | 0; world.beaten = new Set(saved?.beaten || []); // SubChips carried, Zenny and the boss Navis beaten (saved)
   arrive(world, ow, at); // the map's links, gateways, pads, mystery data, encounter pool, belts
   if (!world.map.walkable(world.x, world.y, world.z)) arrive(world, ow, { ...NET_START });

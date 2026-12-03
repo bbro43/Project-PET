@@ -122,14 +122,14 @@ export function npcTexts(rom, src) {
 // an overworld NPC sprite table (src.npcSprites; bit 31 of an entry = LZ77): (id, anim) → frames of one animation
 function npcSprites(rom, src) {
   const blocks = new Map(), frames = new Map(), u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
-  return (id, anim = 0) => {
-    const k = id * 256 + anim; if (frames.has(k)) return frames.get(k);
+  return (id, anim = 0, swap = null) => { // swap: an app recolour of its palette (Normal Navi's colours, src/ui/nncolors.mjs)
+    const k = id * 256 + anim + (swap ? ':' + JSON.stringify(swap) : ''); if (frames.has(k)) return frames.get(k);
     if (!src.npcSprites) return null;
     let out = null;
     try {
       let B = blocks.get(id);
       if (!B) { const v = u32(parseInt(src.npcSprites, 16) + 4 * id); B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77); blocks.set(id, B); }
-      out = sequenceFrames(B.data, B.block, anim).map(r => { const f = decodeFrame(B.data, r); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; }).filter(f => f.canvas);
+      out = sequenceFrames(B.data, B.block, anim).map(r => { const f = decodeFrame(B.data, r, { swap }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; }).filter(f => f.canvas);
     } catch { out = null; }
     frames.set(k, out); return out;
   };
@@ -228,8 +228,9 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     sources: [...new Set([...Object.values(from), from.$field, from.$chipart, from.$chipart5, from.$chipdesc5, from.$customscreen, from.$menus, from.$navicust].filter(Boolean))],
     crossLayers: registry.tables?.crossLayers?.value || null, // off_80C42D4 (Cross attachments in front of / behind MegaMan)
     seqOf: (key, role) => blocks[key]?.roles[role]?.seq ?? null, // a role's sequence number
-    get(key, palette = 0) {
-      const id = key + ':' + palette;
+    get(key, palette = 0) { // palette: a number, or { base, swap } (an app recolour of that palette: src/ui/nncolors.mjs)
+      const id = key + ':' + (palette && typeof palette === 'object' ? JSON.stringify(palette) : palette), swap = palette && typeof palette === 'object' ? palette.swap : null;
+      if (swap) palette = palette.base || 0;
       if (cache.has(id)) return cache.get(id);
       const b = blocks[key];
       if (!b) return null;
@@ -239,14 +240,14 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
         if (stack && stack.length > 1) {
           const layers = stack.map(off => sequenceFrames(b.data, b.block, typeof off === 'object' ? off.seq : seq + off)); // {seq} = a fixed sequence (shadow)
           sequences[role] = layers[0].map((rec, i) => {
-            const parts = layers.map(l => decodeFrame(b.data, l[Math.min(i, l.length - 1)], { palette }));
+            const parts = layers.map(l => decodeFrame(b.data, l[Math.min(i, l.length - 1)], { palette, swap }));
             const c = compose(parts);
             return { image: c.canvas, originX: c.originX, originY: c.originY, ticks: rec.ticks, loop: !!(rec.flags & 0x40) };
           });
           continue;
         }
         sequences[role] = sequenceFrames(b.data, b.block, seq + (stack && typeof stack[0] === 'number' ? stack[0] : 0)).map(rec => {
-          const f = decodeFrame(b.data, rec, { palette, clearFrom: b.clearFrom });
+          const f = decodeFrame(b.data, rec, { palette, clearFrom: b.clearFrom, swap });
           return { image: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks, loop: !!(f.flags & 0x40) };
         });
       }

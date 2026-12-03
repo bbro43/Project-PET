@@ -58,7 +58,7 @@ export function subanimFirstList(data, rec) {
 }
 
 // clearFrom: palette entries from this index are left transparent (fillers the game supplies from elsewhere).
-export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList(data, rec), clearFrom = 16, hide = 0 } = {}) { // hide: sprite_setUnk0x2c bits; bit b hides the b-th OAM entry counted from the end (1 = the last)
+export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList(data, rec), clearFrom = 16, hide = 0, swap = null } = {}) { // swap: { index: [r, g, b] } replaces colours of the base palette (app recolours) // hide: sprite_setUnk0x2c bits; bit b hides the b-th OAM entry counted from the end (1 = the last)
   const tileBytes = u32(data, rec.tiles);
   const tiles = rec.tiles + 4;
   // Each OAM piece adds its own palette offset (high nibble of its 5th byte) to the sprite's palette: the block holds
@@ -69,7 +69,7 @@ export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList
       const colors = [];
       for (let i = 0; i < 16; i++) {
         const c = u16(data, rec.palettes + 4 + 2 * (16 * k + i));
-        colors.push([(c & 31) * 255 / 31 | 0, (c >> 5 & 31) * 255 / 31 | 0, (c >> 10 & 31) * 255 / 31 | 0]);
+        colors.push(swap && k === palette && swap[i] ? swap[i] : [(c & 31) * 255 / 31 | 0, (c >> 5 & 31) * 255 / 31 | 0, (c >> 10 & 31) * 255 / 31 | 0]);
       }
       pals.set(k, colors);
     }

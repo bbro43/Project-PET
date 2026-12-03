@@ -1056,6 +1056,18 @@ const F = (tf, name, element, weak, bonus, b, shot, a, bLeft, bButton) => ({ tf,
 // Charge-shot animations (sNN = MegaMan's animation 0xNN, set by each family's handler: 0x27 sub_80ECD44 0xA, 0x3E 0xA,
 // 0x45 0xF, 0x56 0x14 then 0x15 after 9 frames, 0x25 0xB, 0x4A 0x12 then 0x13 after 15, 0x3F 5, 0x4D 0x16, 0 at 33, 0xA at
 // 41, 0x57 0xE); `anims` are the later changes by frame.
+// Normal Navi's colour programs (owner, 3 Dec 2026): Normal Navi (BN4's NormalNavi battle sprite) can stand in for MegaMan.
+// It has no Souls, Crosses, Beast Out or Chaos; instead a colour program sets its element (weakness, and charged chips of
+// that element doubled like SpoutCross / TomahawkCross) and its colours. All app-made: main / accent are the body and trim
+// colours, each made into the sprite's shade ramp; the owner sets his own in the colour editor (src/ui/nncolors.mjs).
+export const NN_COLORS = v({
+  WoodColor: { element: 'wood', main: '#38a858', accent: '#d8b820', label: 'Wood' }, // Normal Navi's own (palette 0: greens 2–6, golds 7–10)
+  HeatColor: { element: 'fire', main: '#d83820', accent: '#f0d040', label: 'Heat' },
+  AquaColor: { element: 'aqua', main: '#2868d8', accent: '#d8e0f0', label: 'Aqua' },
+  ElecColor: { element: 'elec', main: '#e0c020', accent: '#3050c8', label: 'Elec' },
+  NullColor: { element: null, main: '#788090', accent: '#d8b820', label: 'Null' },
+}, 'app', 'owner request: Normal Navi as an alternative Navi with colour programs instead of the forms; colours app-made, editable');
+export const colorForm = name => { const C = NN_COLORS.value[name]; return C ? { tf: 0, name, element: C.element, weak: null, bonus: 0, b: null, shot: null, a: null, color: true } : null; };
 export const FORMS = v(Object.fromEntries([
   F(1, 'HeatCross', 'fire', null, 1, 0x06, { family: 0x27, sub: 1, params: [60, 2, 0, 0], def: { kind: 'burner', life: 60, spread: 2, wide: false, crack: false, anim: 's0a', lock: 66 }, element: 'fire', base: 30, step: 20, times: [70, 60, 50, 45, 40] }, null, null, null),
   F(2, 'ElecCross', 'elec', null, 0, 0x0B, { family: 0x3E, sub: 0, params: [0, 15, 1, 0], def: { kind: 'dollthunder', delay: 10, frames: 15, anim: 's0a', lock: 31 }, element: 'elec', base: 40, step: 20, times: [90, 80, 70, 65, 60] }, 0x0D, null, null),

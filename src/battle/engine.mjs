@@ -4,7 +4,7 @@
 import { CHIP_IMPACT, CHIP_IMPACT5, CHIP_SOUND5 } from '../../data/sounds.mjs';
 import ENCOUNTERS from '../../data/bn6-encounters.mjs';
 import BN54 from '../../data/bn5-bn4-encounters.mjs';
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, colorForm, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
@@ -134,7 +134,8 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     enemies: [], hazards: [], effects: [], nextId: 1, turns: {},
     folder: folder.map(([name, code], i) => ({ id: i, chip: CHIP_DATA[name]?.id ?? 0, name, code })),
     draw: [], hand: [], picked: [], queue: [], busterUp: 0,
-    form: FORMS.value[navi.cross] || null, // the Cross part on the command line: element, weakness, buster bonus (sub_801086C, sub_801265A)
+    form: FORMS.value[navi.cross] || colorForm(navi.cross) || null, // the Cross part on the command line: element, weakness, buster bonus (sub_801086C, sub_801265A); Normal Navi: its colour program (app)
+    playerNavi: navi.player || 'megaman', // MegaMan or Normal Navi (owner, 3 Dec 2026)
     navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, custom: navi.custom ?? 5, bLeft: navi.bLeft || null, body: navi.body || null,
       ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal'].map(f => [f, !!navi.flags?.has(f)])) },
   };
@@ -799,6 +800,7 @@ function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
     if (s.form.soul.game === 'bn4') return (C.icons || [C.icon]).includes(d.icon) && (!C.attack || (d.flags & 2)) && (C.anyFlag || !(d.flags & 1));
     return d.id < 0x190 && !(d.flags & 1) && !(d.flags & 0x20) && d.icon === C.icon;
   }
+  if (s.form.color) return !!s.form.element && !!(d.flags & 2) && !(d.flags & 1) && d.icon === s.form.element; // Normal Navi's colour (app): its element's attack chips charge, like SpoutCross
   if (!CHIP_CHARGE.value[s.form.a]) return false;
   const ok = (d.flags & 2) && !(d.flags & 1);
   if (s.form.a === 0x11) return !!ok && (d.icon === 'sword' || (d.id >= 0x4C && d.id <= 0x4F)); // SlashCross / SlashBeast
@@ -877,7 +879,7 @@ function useChipBody(s, chip) {
   const formBonus = damage > 0 && chip.name?.[0] !== '#' && !chip.buster && !chip.chaos ? formChipBonus(s, data, chip) : 0; // a Chaos attack: 0x800FE78 sets Unk_06 = 0, and none of 0x800FF48's doubles // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
   const mood = emotionOf(s);
   if (chip.charged && s.form?.a === 0x11 && (data.family === 0x53 || data.family === 0x54)) damage += 40; // sub_8012C7C: SlashCross charged (VarSwrd / NeoVari keep their attack)
-  const formDouble = chip.charged && damage > 0 && ((s.form?.a === 0x1F && data.element === 'aqua') || (s.form?.a === 0x20 && data.element === 'wood')); // sub_8012B4E / sub_8012AFA
+  const formDouble = chip.charged && damage > 0 && ((s.form?.a === 0x1F && data.element === 'aqua') || (s.form?.a === 0x20 && data.element === 'wood') || (s.form?.color && data.element === s.form.element)); // sub_8012B4E / sub_8012AFA
   if ((data.flags & 2) && damage > 0 && formDouble && !(mood === 'synchro' || mood === 'angry')) { damage *= 2; s.events.push({ type: 'chargedChip', name: chip.name }); }
   const soulC = chip.charged && s.form?.soul ? SOUL_CHIP.value[s.form.name] : null, real = chip.name?.[0] !== '#' && !chip.chaos;
   const atk = real && (data.flags & 2) && !(data.flags & 1); // an attack chip, not flag 1

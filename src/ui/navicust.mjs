@@ -4,17 +4,17 @@
 // compressed shape (owner, 30 Nov 2026), so there are no compression codes to enter. Holding a part: D-pad move, L/R turn, A place, B put back.
 // Board: A on a part → Move / Remove; Right (at the edge) or B back to the list. Start: RUN (checks, saves).
 // Select (or the page tab at the top right): the other page (app-made second board; both share the list and the colours).
-import { SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
+import { SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
 const STORE = 'pet.navicust.v1';
 export function loadNaviCust() {
   const ok = p => programOf(p.id) && !LEFT_OUT.has(programOf(p.id).name);
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(s?.parts)) { s.parts = s.parts.filter(ok); s.parts2 = Array.isArray(s.parts2) ? s.parts2.filter(ok) : []; s.compressed = Array.isArray(s.compressed) ? s.compressed : []; return s; } } catch {}
-  return { parts: [], parts2: [], compressed: [] };
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(s?.parts)) { s.player = s.player === 'normal' ? 'normal' : 'megaman'; s.parts = s.parts.filter(ok); s.parts2 = Array.isArray(s.parts2) ? s.parts2.filter(ok) : []; s.compressed = Array.isArray(s.compressed) ? s.compressed : []; return s; } } catch {}
+  return { parts: [], parts2: [], compressed: [], player: 'megaman' };
 }
-export const saveNaviCust = n => { try { localStorage.setItem(STORE, JSON.stringify({ parts: n.parts, parts2: n.parts2 || [], compressed: n.compressed || [] })); } catch {} };
+export const saveNaviCust = n => { try { localStorage.setItem(STORE, JSON.stringify({ parts: n.parts, parts2: n.parts2 || [], compressed: n.compressed || [], player: n.player || 'megaman' })); } catch {} };
 // Both pages (the second is app-made; owner, 2 Dec 2026): src/battle/navicust.mjs stats.
-export const naviStats = n => stats(n.parts, LAYOUTS[2], n.parts2 || []);
+export const naviStats = n => stats(n.parts, LAYOUTS[2], n.parts2 || [], n.player || 'megaman'); // player: MegaMan or Normal Navi (Settings → Your Navi)
 
 // Programs with nothing to do here (owner decision): VS-only support (Rush, Beat, Tango) and overworld programs.
 export const LEFT_OUT = new Set(['Rush', 'Beat', 'Tango', 'Collect', 'Millions', 'Humor', 'Poem', 'SlipRunr']);
@@ -25,6 +25,7 @@ const ALL = [
   ...SOULS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true })),
   ...BEASTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, plus: true })),
   ...CHAOS_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, plus: true })),
+  ...COLOR_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, colorPart: true })),
   ...REGUPS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true })),
 ];
 // Bug types by the Navi stat their effect sets (byte_813CC18): 1 ProcessingBug (0x31), 2 EmotionBug (0x24),
@@ -40,7 +41,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
   // The list holds the programs not on the board (nor in hand): a placed program leaves it, a removed one comes back.
   let ENTRIES = ALL;
   const refresh = () => {
-    ENTRIES = ALL.filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant));
+    ENTRIES = ALL.filter(e => (e.colorPart ? navi.player === 'normal' : !(e.cross && navi.player === 'normal'))).filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant));
     cur = Math.max(0, Math.min(cur, ENTRIES.length - 1)); top = Math.max(0, Math.min(top, cur, Math.max(0, ENTRIES.length - ROWS)));
     if (cur >= top + ROWS) top = cur - ROWS + 1;
   };

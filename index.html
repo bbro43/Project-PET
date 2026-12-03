@@ -84,6 +84,9 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .pet-hp { background: #0a2032; border: 3px solid #e8f4ff; border-radius: 8px; text-align: center; font: 800 clamp(1.1rem, 5vw, 1.6rem)/1.6 ui-monospace, monospace; color: #e8f4ff; letter-spacing: .08em; }
 .pet-model { background: #0b2c40; border: 3px solid #e8f4ff; border-radius: 8px; display: grid; place-items: center; aspect-ratio: 4 / 3; }
 #navi-model { width: 100%; height: auto; image-rendering: pixelated; }
+.nn-row { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; margin: .3rem 0; }
+.nn-look { width: 48px; height: 48px; image-rendering: pixelated; background: #0a1a33; border-radius: 6px; }
+.nn-row b { min-width: 4.5rem; }
 .pet-navi-form { font-size: .8rem; color: #bfe8f0; text-align: center; margin-top: -.3rem; }
 .pet-navigator, .pet-opt { background: #f4f8f8; border: 3px solid var(--box); border-radius: 6px; color: #202830; overflow: hidden; }
 .pet-navigator-head, .pet-boxhead { background: var(--box); color: #fff; font: 900 .85rem/1.5 ui-monospace, monospace; letter-spacing: .12em; padding: 0 .4rem; }
@@ -197,6 +200,11 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
     </section>
 
     <section class="pet-side" id="side-petcust" hidden>
+      <div class="pet-opt" id="nn-colors-box">
+        <div class="pet-boxhead" data-gf="bold">NORMAL NAVI COLORS</div>
+        <div id="nn-colors"></div>
+        <p class="muted">Each colour program's body and trim colours (Mode → Your Navi: Normal Navi). Kept on this phone.</p>
+      </div>
       <div class="pet-opt">
         <div class="pet-boxhead" data-gf="bold">COLOR SCHEME</div>
         <div class="pet-swatches" id="theme-presets"></div>
@@ -248,7 +256,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
       </div>
       <div class="pet-opt">
         <div class="pet-boxhead" data-gf="bold">BATTLE</div>
-        <label>Your Navi <select id="navi"><option value="megaman">MegaMan.EXE</option></select></label>
+        <label>Your Navi <select id="navi"><option value="megaman">MegaMan.EXE</option><option value="normal">Normal Navi</option></select></label>
         <label>Field <select id="field">
           <option value="normal">Normal</option><option value="cracked">Cracked</option><option value="grass">Grass</option>
           <option value="ice">Ice</option><option value="holy">Holy</option><option value="poison">Poison</option>

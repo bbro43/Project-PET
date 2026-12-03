@@ -19742,6 +19742,172 @@
     }
    }
   },
+  "normalnavi": {
+   "label": "Normal Navi (BN4 sprite 8/0x11, the NormalNavi enemies' t1 5): 0 idle, 1 hit, 3 / 4 warp in / out, 5 the sword swing, 6 the throw, 8 the gun arm (its Cannon: attachment t3 2 record 0–2, sprite 0x0C/0x01, 0x80B5914) — as the player's Navi (owner, 3 Dec 2026) its chip poses: swords 5, throws 6, guns 8 (app choice beyond those three)",
+   "sources": {
+    "bn4rs": {
+     "offset": "32D4CC",
+     "compression": "lz77",
+     "bytes": 21868,
+     "sha256": "7fb49809d0cff54cb96869764fac0ebc791cec204f6d6c6d5dd2144120784e15",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "32D4CC",
+     "compression": "lz77",
+     "bytes": 21868,
+     "sha256": "7fb49809d0cff54cb96869764fac0ebc791cec204f6d6c6d5dd2144120784e15",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "hurt": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "slash": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "charge-hold": {
+     "seq": 7,
+     "confidence": "app"
+    },
+    "buster": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "cannon": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "airshot": {
+     "seq": 8,
+     "confidence": "app"
+    },
+    "vulcan": {
+     "seq": 8,
+     "confidence": "app"
+    },
+    "vulcanfire": {
+     "seq": 8,
+     "confidence": "app"
+    },
+    "magcoil": {
+     "seq": 8,
+     "confidence": "app"
+    },
+    "batcan": {
+     "seq": 8,
+     "confidence": "app"
+    },
+    "crack": {
+     "seq": 5,
+     "confidence": "app"
+    },
+    "drill": {
+     "seq": 5,
+     "confidence": "app"
+    },
+    "windrack": {
+     "seq": 5,
+     "confidence": "app"
+    },
+    "moonblade": {
+     "seq": 5,
+     "confidence": "app"
+    },
+    "s00": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "s01": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "s02": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "s03": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "s04": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "s05": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "s06": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "s07": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "s08": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4cannon": {
+   "label": "BN4 Cannon arm (t3 2 records 0 / 1 / 2 → sprite 0x0C/0x01, animations 0 / 1 / 2: Cannon / HiCannon / M-Cannon; 14 animations, by stat 0x23), drawn at the body's own origin",
+   "sources": {
+    "bn4rs": {
+     "offset": "34CC4C",
+     "compression": "none",
+     "bytes": 22324,
+     "sha256": "e8c8b67a6485c87d73d093f07e6ff1e269eac82c1d47ef11cbcf4f951c62205a",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "34CC4C",
+     "compression": "none",
+     "bytes": 22324,
+     "sha256": "e8c8b67a6485c87d73d093f07e6ff1e269eac82c1d47ef11cbcf4f951c62205a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "cannon": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "hicannon": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "mcannon": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
   "heelnavi": {
    "label": "HeelNavi / HeelNaviX (BN4's two \"HealNavi\" sets, sprite 8/0x14; palette 1 for SP (0x80C3FF6 / 0x80BB670)): 3 sword swing (attachment t3 2 record 3), 4 throw (record 4 / 0x2A), 5 after a move, 6 the summon pose (HeelNaviX), 7 the pose while its viruses stand",
    "sources": {
