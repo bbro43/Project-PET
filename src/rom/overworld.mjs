@@ -30,6 +30,7 @@ export function decodeMap(rom, src, group, map) {
   const colors = Array.from({ length: 13 * 16 }, (_, i) => { const v = u16(rom, pal + 4 + 2 * i); return [(v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3]; });
   const bpp8 = src.layout === 'bn4'; // BN4's maps use 256-colour tiles (64 bytes a tile, one 208-colour palette)
   const W = w * 8, H = h * 8, rgba = new Uint8ClampedArray(W * H * 4), pix = new Uint8Array(W * H).fill(255); // pix: palette row × 16 + colour
+  const layers = [new Uint8ClampedArray(W * H * 4), new Uint8ClampedArray(W * H * 4)]; // each layer alone, for drawing objects between them
   for (const layer of [0, 1]) { // layer 1 (BG2) over layer 0: it holds what stands on the floor — counters, pad centres, bridges, water currents
     const base = layer * w * h * 2;
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
@@ -38,6 +39,7 @@ export function decodeMap(rom, src, group, map) {
         const c = bpp8 ? vram[o + y * 8 + x] : (vram[o + y * 4 + (x >> 1)] >> (4 * (x & 1))) & 15; if (!c) continue;
         const p = ((ty * 8 + (vf ? 7 - y : y)) * W + tx * 8 + (hf ? 7 - x : x)) * 4, col = colors[pl + c] || [0, 0, 0];
         rgba[p] = col[0]; rgba[p + 1] = col[1]; rgba[p + 2] = col[2]; rgba[p + 3] = 255; pix[p >> 2] = bpp8 ? Math.min(c, 254) : pl + c;
+        const L = layers[layer]; L[p] = col[0]; L[p + 1] = col[1]; L[p + 2] = col[2]; L[p + 3] = 255;
       }
     }
   }
@@ -51,7 +53,12 @@ export function decodeMap(rom, src, group, map) {
   // Walls only stand at their own heights: a wall at z with height h blocks a floor at f when z <= f < z + h (shapes from
   // checkCollision_8030b6a). A wall whose flags byte has 0x80 stands only until event flag 0x1640 + (flags & 0x7F) is set
   // (the story's gates): the app opens them all.
-  const walls = section(0), floors = section(1), triggers = section(3);
+  const walls = section(0), floors = section(1), triggers = section(3), behind = section(2);
+  // Layer priority (section 2; checkLayerPriority_80318b0, called by applyLayerEffectToOWObject_8035694 for MegaMan and every
+  // overworld object): where a cell has a shape whose height range holds the object's height, the object gets OAM priority
+  // 3 — drawn under layer 1 (the counters, bridges and decks) — instead of 2. The game tests which side of the shape's line
+  // the object stands on; the app takes the whole cell (approximation).
+  const behindAt = (x, y, z = 0) => (behind.get(KEY(x >> 3, y >> 3)) || []).some(e => e.z <= z && z <= e.z + e.h);
   const blockedAt = (k, f) => (walls.get(k) || []).some(w => !(w.b & 0x80) && !(w.type >= 5 && w.type <= 8) && w.z <= f && f < w.z + Math.max(1, w.h));
   // Floor heights (checkZCoordModifiers_8031612, applied to MegaMan every frame by the player code at 0x809D3E0): of a
   // cell's layers, those whose base z is at most MegaMan's current height count, and the one with the highest base gives
@@ -106,7 +113,7 @@ export function decodeMap(rom, src, group, map) {
   // A moving-walkway (belt) trigger under (x, y, z): 0x48–0x4F, or 0.
   const beltAt = (x, y, z = 0) => { for (const t of triggers.get(KEY(cellOf(x), cellOf(y))) || []) if (t.b >= 0x48 && t.b <= 0x4F && z >= t.z - 8 && z <= t.z + t.h + 8) return t.b; return 0; };
   const floorAt = (x, y, z = 0) => floorIn(cellOf(x), cellOf(y), z);
-  return { width: W, height: H, rgba, pix, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, beltAt, triggers };
+  return { width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, beltAt, triggers };
 }
 
 // Overworld movement (byte_809CF5C walk / byte_809CFBC run): direction d → animation, flip, step per frame (world units).

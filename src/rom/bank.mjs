@@ -64,7 +64,7 @@ function makeNet(rom, src) {
     map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { let m = null; try { m = decodeMap(rom, src, group, n); } catch { m = null; } if (m) { // the map's palette animations as overlay canvases, one per step (warp pads, floor lights)
         const p = bgRecord(group, n), base = p ? rd((p & 0x1FFFFFF) + (bn4 ? 0x1C : 0x14)) : 0x3001960; // the map palette rows start where the backdrop's palette goes
         m.palAnims = mapPaletteAnims(rom, src, group, n, m, base).map(A => { const fr = new Map(); return { ...A, canvas: t => { const k2 = A.step(t); if (!fr.has(k2)) fr.set(k2, toCanvas(A.paint(k2))); return fr.get(k2); } }; }); }
-      maps.set(k, m && { ...m, canvas: toCanvas(m) }); } return maps.get(k); }, // null: no such map
+      maps.set(k, m && { ...m, canvas: toCanvas(m), canvas0: m.layer0 && toCanvas(m.layer0), canvas1: m.layer1 && toCanvas(m.layer1) }); } return maps.get(k); }, // null: no such map
   };
   return net;
 }

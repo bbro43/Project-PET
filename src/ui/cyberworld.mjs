@@ -110,43 +110,53 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     const img = bd.canvas(w.t), [hx, vy] = bd.scroll(w.t), ox = ((hx % bd.width) + bd.width) % bd.width, oy = ((vy % bd.height) + bd.height) % bd.height;
     for (let y = -oy; y < 160; y += bd.height) for (let x = -ox; x < 240; x += bd.width) g.drawImage(img, x, y);
   } else { g.fillStyle = '#04122a'; g.fillRect(0, 0, 240, 160); }
-  g.drawImage(w.map.canvas, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160);
-  for (const A of w.map.palAnims || []) { const c = A.canvas(w.t), ox = A.x - (cx - 120), oy = A.y - (cy - 80); if (ox < 240 && oy < 160 && ox + c.width > 0 && oy + c.height > 0) g.drawImage(c, ox, oy); } // glowing pads and lights
+  // The map's two layers with the objects between them (OAM priority by the map's layer data, src/rom/overworld.mjs behindAt):
+  // layer 0, the objects under layer 1, layer 1, the palette animations, then the rest.
+  const layered = w.map.canvas0 && w.map.canvas1 && w.map.behindAt;
+  const palAnims = () => { for (const A of w.map.palAnims || []) { const c = A.canvas(w.t), ox = A.x - (cx - 120), oy = A.y - (cy - 80); if (ox < 240 && oy < 160 && ox + c.width > 0 && oy + c.height > 0) g.drawImage(c, ox, oy); } }; // glowing pads and lights
+  g.drawImage(layered ? w.map.canvas0 : w.map.canvas, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160);
+  if (!layered) palAnims();
   const frames = ow.megaman(w.anim), f = frames[w.frame % frames.length]; if (!f) return;
   w.frameTicks = f.ticks || 4;
   const px = Math.round(sx - cx + 120), py = Math.round(sy - cy + 80);
-  const things = (w.md || []).filter(m => !m.taken).map(m => { const [mx, my] = w.map.screen(m.x, m.y, m.z); return { y: my, draw: () => {
+  const things = (w.md || []).filter(m => !m.taken).map(m => { const [mx, my] = w.map.screen(m.x, m.y, m.z); return { y: my, at: m, draw: () => {
     const fr = ow.mysterySprite?.(m.type); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(mx - cx + 120) - fr[k].originX, Math.round(my - cy + 80) - fr[k].originY);
   } }; });
-  for (const m of w.navis || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, draw: () => { // a boss Navi's model
+  for (const m of w.navis || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, at: m, draw: () => { // a boss Navi's model
     const X = Math.round(mx - cx + 120), Y = Math.round(my - cy + 80), fr = naviModel(ow, m);
     if (fr?.length) { const f = fr[(w.t >> 3) % fr.length]; g.drawImage(f.canvas, X - f.originX, Y - f.originY); return; }
     const N = createNavi(m.navi, 0, 0, 0, 0), seqs = (bank || w.bank)?.get?.(N.sprite, N.palette), F = seqs?.idle || seqs?.[Object.keys(seqs || {})[0]]; // no overworld sprite: the battle sprite's idle frame (app choice)
     const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
   } }); }
-  for (const n of w.npcs || []) { const [nx, ny] = w.map.screen(n.x, n.y, n.z || 0); things.push({ y: ny, draw: () => { // a net NPC: its game's NPC sprite, facing its game's way
+  for (const n of w.npcs || []) { const [nx, ny] = w.map.screen(n.x, n.y, n.z || 0); things.push({ y: ny, at: n, draw: () => { // a net NPC: its game's NPC sprite, facing its game's way
     const fr = (ow.nets?.[n.game] || ow).npcSprite?.(n.sprite, n.anim); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(nx - cx + 120) - fr[k].originX, Math.round(ny - cy + 80) - fr[k].originY);
   } }); }
-  for (const o of w.objs || []) { const [ox, oy] = w.map.screen(o.x, o.y, o.z || 0); things.push({ y: oy, draw: () => { // a map object (the game's decor)
+  for (const o of w.objs || []) { const [ox, oy] = w.map.screen(o.x, o.y, o.z || 0); things.push({ y: oy, at: o, draw: () => { // a map object (the game's decor)
     const fr = w.net?.objectSprite?.(o.category, o.sprite, o.anim, o.palette); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(ox - cx + 120) - fr[k].originX, Math.round(oy - cy + 80) - fr[k].originY);
   } }); }
-  for (const m of w.merchants || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, draw: () => { // a net merchant: their own NPC sprite, the script's animation
+  for (const m of w.merchants || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, at: m, draw: () => { // a net merchant: their own NPC sprite, the script's animation
     const fr = ow.npc?.(m.sprite, m.anim || 0); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(mx - cx + 120) - fr[k].originX, Math.round(my - cy + 80) - fr[k].originY);
   } }); }
-  things.push({ y: sy, draw: () => {
+  things.push({ y: sy, at: w, draw: () => {
     if (w.flip) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
     else g.drawImage(f.canvas, px - f.originX, py - f.originY);
   } });
   drawWarpPads(g, w, cx, cy); drawAppLinks(g, w, cx, cy);
-  things.sort((a, b) => a.y - b.y).forEach(o => o.draw()); // farther (higher on screen) first
+  things.sort((a, b) => a.y - b.y); // farther (higher on screen) first
+  if (layered) {
+    const under = o => o.at && w.map.behindAt(Math.round(o.at.x), Math.round(o.at.y), o.at.z || 0);
+    things.filter(under).forEach(o => o.draw());
+    g.drawImage(w.map.canvas1, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160); palAnims();
+    things.filter(o => !under(o)).forEach(o => o.draw());
+  } else things.forEach(o => o.draw());
   if (w.msg) drawChat(g, w.bank, ow, w.msg, w.msg.face ? (ow.nets?.[w.msg.face.game] || ow).objectSprite?.(8, w.msg.face.id, 0) : null);
   if (bank?.custom?.hpBox && maxHp) { // the battle HP box at the top left (app choice; the game's overworld shows HP in the PET)
     g.drawImage(bank.custom.hpBox(), 0, 0);

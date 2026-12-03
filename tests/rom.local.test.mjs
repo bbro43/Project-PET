@@ -258,3 +258,13 @@ test('net NPCs: every placed NPC has a line and a sprite in its own game', { ski
     assert.ok(empty.length <= n * 0.02, `${id}: ${empty.length} of ${n} without a line: ${empty.slice(0, 8)}`);
   }
 });
+
+test('cyberworld: the map layer data puts ground objects under the Central Area 2 bridge and the NetCafe counter', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap } = await import('../src/rom/overworld.mjs');
+  const f = readdirSync(dir).find(n => /Battle Network 6 - Cybeast Falzar/.test(n)), rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources.bn6f;
+  const ca2 = decodeMap(rom, src, 0x90, 1), ca1 = decodeMap(rom, src, 0x90, 0);
+  assert.ok(ca2.behindAt(-92, -100, 0) && ca2.floorAt(-92, -100, 0) === 0); // the walkway under the bridge, walkable at the ground
+  assert.ok(!ca2.behindAt(-92, -44, 64)); // on the bridge: in front
+  assert.ok(ca1.behindAt(360, 20, 0)); // behind the NetCafe counter
+  assert.equal(ca2.layer0.rgba.length, ca2.rgba.length);
+});
