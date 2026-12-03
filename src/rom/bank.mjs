@@ -129,7 +129,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
         const k = ids.find(i => roms[i] && registry.overworld.sources[i]); if (k) nets[game] = makeNet(roms[k], registry.overworld.sources[k]);
       }
       return {
-        ...nets.bn6, nets,
+        ...nets.bn6, nets, version: id, // which BN6 version's art (its own overworld NPC sprites)
         subchips: decodeSubChips(rom, src), // SubChip names, descriptions and messages (src/rom/subchips.mjs)
         shop: k => decodeShop(rom, src, k, decodeSubChips(rom, src)?.name), // a shop's stock and messages (src/rom/shops.mjs)
         subchipScreen: (() => { const d = decodeSubChipScreen(rom, src); return d ? toCanvas(d) : null; })(), // the SubChip screen's background (src/rom/subchipscreen.mjs)

@@ -7,6 +7,8 @@ import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
 import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot } from './net.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
 import { SUBCHIP_SCREEN } from '../rom/subchipscreen.mjs';
+import NAVIS, { GHOST_CHANCE } from '../../data/cyberworld-navis.mjs';
+import { naviVariants, createNavi } from '../battle/navis.mjs';
 
 const DIRS = { 'up': 0, 'up,right': 1, 'right': 2, 'down,right': 3, 'down': 4, 'down,left': 5, 'left': 6, 'up,left': 7 };
 export function directionOf(held) {
@@ -54,6 +56,7 @@ export function stepWorld(w, held) {
       const cls = w.enc.cls(w.group, w.mapNo), pool = w.pool || [mapEncounters(w.group, w.mapNo)].filter(L => L.length); // the map's own game's rates
       if (cls !== 7 && pool.length && (rng() & 0x1F) < w.enc.rate(w.count, cls)) {
         let E = S?.loc > 0 && S.locBattle && rng() & 1 ? S.locBattle : null; // LocEnemy: 1 in 2, the last battle again
+        if (!E && w.ghosts?.length && rng() % GHOST_CHANCE === 0) { const n = w.ghosts[rng() % w.ghosts.length]; E = { navi: n, variant: spIndex(n), ghost: true }; } // a beaten Navi's SP ghost (owner)
         if (!E) {
           E = pickEncounter(pool, () => rng() / 0x100000000);
           // SneakRun: a battle whose level is below (max HP + 4) / 5 doesn't happen (the steps start over)
@@ -105,6 +108,13 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(mx - cx + 120) - fr[k].originX, Math.round(my - cy + 80) - fr[k].originY);
   } }; });
+  for (const m of w.navis || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, draw: () => { // a boss Navi's model
+    const id = m.ow?.[ow.version], X = Math.round(mx - cx + 120), Y = Math.round(my - cy + 80);
+    const fr = id != null ? ow.npc?.(id, 0) : null;
+    if (fr?.length) { const f = fr[(w.t >> 3) % fr.length]; g.drawImage(f.canvas, X - f.originX, Y - f.originY); return; }
+    const N = createNavi(m.navi, 0, 0, 0, 0), seqs = (bank || w.bank)?.get?.(N.sprite, N.palette), F = seqs?.idle || seqs?.[Object.keys(seqs || {})[0]]; // no overworld sprite: the battle sprite's idle frame (app choice)
+    const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
+  } }); }
   for (const m of w.merchants || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, draw: () => { // a net merchant: their own NPC sprite, the script's animation
     const fr = ow.npc?.(m.sprite, m.anim || 0); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
@@ -241,7 +251,7 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
 // Saving to the phone (owner): where MegaMan stands, his HP, the mystery data taken and the SubChips carried.
 const SAVE_KEY = 'pet.cyberworld';
 export function saveWorld(w, store = globalThis.localStorage) {
-  store?.setItem(SAVE_KEY, JSON.stringify({ game: w.game || 'bn6', group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], sub: w.sub ? { have: w.sub.have, max: w.sub.max } : undefined, zenny: w.zenny || 0, at: Date.now() }));
+  store?.setItem(SAVE_KEY, JSON.stringify({ game: w.game || 'bn6', group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], sub: w.sub ? { have: w.sub.have, max: w.sub.max } : undefined, zenny: w.zenny || 0, beaten: [...(w.beaten || [])], at: Date.now() }));
 }
 export function loadWorld(store = globalThis.localStorage) {
   try { const s = JSON.parse(store?.getItem(SAVE_KEY) || 'null'); return s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : null; } catch { return null; }
@@ -276,7 +286,7 @@ export function placeMystery(list, taken = new Set(), rnd = Math.random, game = 
     return { type: m.type, flag: m.flag, key, x, y, z, reward: mdReward(m, rnd), taken: m.type !== 'green' && taken.has(key) };
   });
 }
-export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.merchants || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY); }
+export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.merchants || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.navis || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY); }
 
 // ---------- net merchants (src/rom/shops.mjs; where they stand: data/registry.json overworld.sources.<id>.merchants) ----------
 // A merchant stands where the game's NPC script puts them in a map the merged net keeps; where that map was replaced by
@@ -288,6 +298,33 @@ export function merchantsFor(ow, game, group, map, M) {
     else { const P = replacedBy(m.game, m.group, m.map); if (P && P.game === game && P.group === group && P.map === map && M) { const at = freeSpot(M, (gateways(ow, game, group, map) || []).length); if (at) out.push({ ...m, ...at, moved: true }); } }
   }
   return out;
+}
+// ---------- boss Navis (data/cyberworld-navis.mjs; owner, 2 Dec 2026) ----------
+// A Navi's model stands on the map where its game's ghost appears (a free spot there: the ROM gives the map, not a place);
+// A talks to it and starts a battle with its base version. Beating it removes the model (kept in the save), and from then on
+// each of that map's random battles has a 1 in GHOST_CHANCE chance of being its SP ghost (several beaten: one at random).
+const homeOf = e => { const P = replacedBy(e.game, e.group, e.map); return P || { game: e.game, group: e.group, map: e.map }; };
+const atHome = (e, game, group, map) => { const h = homeOf(e); return h.game === game && h.group === group && h.map === map; };
+export const spIndex = navi => Math.max(0, naviVariants(navi).findIndex(v => /SP/.test(v.name)));
+export function navisFor(ow, game, group, map, M, beaten = new Set(), after = 0) {
+  const out = []; let k = 0;
+  for (const e of NAVIS) {
+    if (!atHome(e, game, group, map)) continue;
+    const i = k++; if (beaten.has(e.navi) || !M) continue;
+    const at = freeSpot(M, after + i); if (at) out.push({ navi: e.navi, x: at.x, y: at.y, z: at.z, ow: e.ow });
+  }
+  return out;
+}
+export const ghostsFor = (game, group, map, beaten = new Set()) => NAVIS.filter(e => beaten.has(e.navi) && atHome(e, game, group, map)).map(e => e.navi);
+export function placeNavis(w, ow) { // after arriving, and after a model's battle is won
+  const after = (gateways(ow, w.game, w.group, w.mapNo) || []).length + (w.merchants || []).filter(m => m.moved).length;
+  w.navis = ow.nets ? navisFor(ow, w.game, w.group, w.mapNo, w.map, w.beaten, after) : [];
+  w.ghosts = ghostsFor(w.game, w.group, w.mapNo, w.beaten);
+}
+export function naviAt(w) {
+  let best = null, bd = MD_REACH + 4;
+  for (const m of w.navis || []) { const d = Math.hypot(m.x - w.x, m.y - w.y); if (d <= bd) { best = m; bd = d; } }
+  return best;
 }
 export function merchantAt(w) {
   let best = null, bd = MD_REACH + 4;
@@ -437,6 +474,7 @@ export function arrive(w, ow, d) {
   const mdList = (net.mystery?.(d.group, d.map) || []).map(m => { const keep = m.places.map(p => !map.floorAt || map.floorAt(...p) !== null); return keep.every(Boolean) ? m : { ...m, places: m.places.filter((_, i) => keep[i]), weights: m.weights?.filter((_, i) => keep[i]) }; }).filter(m => m.places.length);
   w.md = placeMystery(mdList, w.taken || new Set(), Math.random, game);
   w.merchants = ow.nets ? merchantsFor(ow, game, d.group, d.map, map) : [];
+  placeNavis(w, ow);
   w.enc = net.encounters || w.enc; w.pool = ow.nets ? encounterPool(game, d.group, d.map) : null; w.beltTable = net.belts || null;
   w.area = ow.nets ? areaName(game, d.group, d.map) : null;
   w.count = w.checked = 0;

@@ -157,3 +157,23 @@ test('Zenny from mystery data (kind 3; 7 trapped), and buying SubChips at a net 
   shopInput(w, 'r'); assert.deepEqual(w.shop.line, ['desc']);
   shopInput(w, 'b'); assert.deepEqual(w.shop.msg.pages, [['shop 2']]); shopInput(w, 'a'); assert.deepEqual(w.shop.msg.pages, [['shop 3']]); shopInput(w, 'a'); assert.equal(w.shop, null);
 });
+
+test('boss Navis: models where the ghosts appear (replaced maps follow the merge), base battle, then 1 in 10 SP ghosts', async () => {
+  const { navisFor, ghostsFor, spIndex, stepWorld, createSubChips } = await import('../src/ui/cyberworld.mjs');
+  const NAVIS = (await import('../data/cyberworld-navis.mjs')).default;
+  assert.equal(new Set(NAVIS.map(e => e.navi)).size, NAVIS.length); // each Navi once
+  const M = { walk: new Map([[0x7F * 0xFE + 0x7F, [0]]]), triggers: new Map(), stepTo: () => null };
+  const spot = { x: 4, y: 4, z: 0 };
+  const net = await import('../src/ui/net.mjs');
+  // BN5 ACDC Area 1 gets KnightMan and MagnetMan from BN5, and BN4's AquaMan (BN4 ACDC Area 1 is replaced by BN5's)
+  const here = NAVIS.filter(e => { const P = net.replacedBy(e.game, e.group, e.map) || e; return P.game === 'bn5' && P.group === 0x90 && P.map === 0; }).map(e => e.navi).sort();
+  assert.deepEqual(here, ['AquaMan', 'KnightMan', 'MagnetMan']);
+  assert.deepEqual(ghostsFor('bn5', 0x90, 0, new Set(['KnightMan', 'HeatMan'])), ['KnightMan']);
+  assert.ok(/SP/.test((await import('../src/battle/navis.mjs')).naviVariants('KnightMan')[spIndex('KnightMan')].name));
+  let ghosts = 0;
+  for (let i = 0; i < 2000; i++) {
+    const w = { x: 0, y: 0, z: 0, t: 0, dir: 2, count: 0x3F, checked: 0, maxHp: 400, frameTicks: 8, map: { stepTo: () => 0, triggerAt: () => 0 }, enc: { cls: () => 0, rate: () => 32 }, pool: [[{ enemies: [] }]], sub: createSubChips(), ghosts: ['KnightMan'] };
+    stepWorld(w, new Set(['right'])); if (w.battle?.ghost) { ghosts++; assert.equal(w.battle.navi, 'KnightMan'); assert.equal(w.battle.variant, spIndex('KnightMan')); }
+  }
+  assert.ok(ghosts > 120 && ghosts < 290, `about 1 in 10: ${ghosts} / 2000`);
+});

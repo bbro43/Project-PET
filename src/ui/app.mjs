@@ -1,7 +1,7 @@
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
 import { START as NET_START } from './net.mjs';
-import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
+import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -320,7 +320,7 @@ function jackIn() {
   if (saved && !(ow.nets[saved.game || 'bn6']?.map(saved.group, saved.map))) saved = null;
   const at = saved ? { game: saved.game || 'bn6', group: saved.group, map: saved.map, x: saved.x, y: saved.y, z: saved.z, dir: saved.dir ?? 4 } : { ...NET_START };
   world = createWorld(ow, at); world.bank = bank; // (the bank: for the message font)
-  world.taken = new Set(saved?.taken || []); world.sub = createSubChips(saved?.sub); world.zenny = saved?.zenny | 0; // SubChips carried and Zenny (saved)
+  world.taken = new Set(saved?.taken || []); world.sub = createSubChips(saved?.sub); world.zenny = saved?.zenny | 0; world.beaten = new Set(saved?.beaten || []); // SubChips carried, Zenny and the boss Navis beaten (saved)
   arrive(world, ow, at); // the map's links, gateways, pads, mystery data, encounter pool, belts
   if (!world.map.walkable(world.x, world.y, world.z)) arrive(world, ow, { ...NET_START });
   world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(saved?.hp ?? world.maxHp, world.maxHp); // HP carries between battles (owner)
@@ -334,16 +334,18 @@ function jackIn() {
 // A random encounter: the game's formation on the game's panels; MegaMan keeps the HP he had (owner: HP carries over).
 function worldBattle() {
   const E = world.battle; world.battle = null;
-  state = createBattle({ mode: 'virus', enemies: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
+  state = createBattle({ mode: E.navi ? 'navi' : 'virus', enemies: E.navi ? naviBattle(E.navi, E.variant) : E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) }); // a boss Navi (his model or his ghost) or a virus formation
+  state.worldNavi = E.navi ? E : null;
   if (world.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, world.hp));
   state.world = true; state.bgIndex = bgChoice(); held.clear(); pressed.clear();
-  audio.playMusic(SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
+  audio.playMusic(E.navi ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
   showCustom(); last = performance.now(); acc = 0;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 function backToWorld(won) {
   if (!won) { world = null; state = null; audio.stopMusic(); quit(); return; } // deleted: jacked out (the next JACK IN starts fresh)
-  world.hp = state.player.hp; state = null; audio.stopMusic(); worldMusic(); $('#custom').hidden = true; held.clear(); pressed.clear();
+  world.hp = state.player.hp; const N = state.worldNavi; state = null; audio.stopMusic(); worldMusic();
+  if (N?.model) { world.beaten.add(N.model); placeNavis(world, bank.overworld); } // the model is gone; its ghost now roams this map $('#custom').hidden = true; held.clear(); pressed.clear();
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
 function worldMusic() { const s = world.net?.song?.(world.group, world.mapNo); audio.playMusic(s ?? 0x13, s != null ? world.game || 'bn6' : 'bn6'); } // the area's song from its own game's map music table (BN6 SONG_NETWORK 0x13 if the table has none)
@@ -377,6 +379,7 @@ function worldFrame(now) {
       pressed.clear(); if (!world.msg && world.battle) return worldBattle(); continue;
     }
     if (world.shop) { for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'r']) if (pressed.has(k)) { audio.play(k === 'a' ? UI_SOUND.menuSelect : k === 'b' ? UI_SOUND.menuBack : UI_SOUND.menuCursor); shopInput(world, k); } pressed.clear(); continue; } // at a net merchant: the world waits
+    if (pressed.has('a')) { const n = naviAt(world); if (n) { pressed.clear(); world.battle = { navi: n.navi, variant: 0, model: n.navi }; return worldBattle(); } } // a boss Navi's model: his base version
     if (pressed.has('a')) { const m = merchantAt(world); if (m && openShop(world, bank.overworld, m)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; } }
     if (pressed.has('a') && takeMystery(world, bank.overworld.subchips)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; }
     if (pressed.has('start') && bank.overworld.pet) { pressed.clear(); world.pet = createPetMenu(world.petCursor); audio.play(UI_SOUND.menuSelect); continue; }
