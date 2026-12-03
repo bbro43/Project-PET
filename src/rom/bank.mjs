@@ -166,7 +166,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
         subchips: decodeSubChips(rom, src), // SubChip names, descriptions and messages (src/rom/subchips.mjs)
         shop: k => decodeShop(rom, src, k, decodeSubChips(rom, src)?.name), // a shop's stock and messages (src/rom/shops.mjs)
         subchipScreen: (() => { const d = decodeSubChipScreen(rom, src); return d ? toCanvas(d) : null; })(), // the SubChip screen's background (src/rom/subchipscreen.mjs)
-        shopScreen: (() => { const d = decodeShopScreen(rom, src); return d ? { backdrop: toCanvas(d.backdrop), list: toCanvas(d.list), zenny: toCanvas(d.zenny) } : null; })(), // the shop screen's backdrop and windows (src/rom/shopscreen.mjs)
+        shopScreen: (() => { const d = decodeShopScreen(rom, src); return d ? { backdrop: toCanvas(d.backdrop), list: toCanvas(d.list), zenny: toCanvas(d.zenny), chatbox: d.chatbox && toCanvas(d.chatbox) } : null; })(), // the shop screen's backdrop and windows (src/rom/shopscreen.mjs)
         merchants: src.merchants || [],
         npc: npcSprites(rom, src), // this BN6 version's overworld NPC sprites
         npcs: Object.fromEntries(Object.keys(registry.overworld.sources).filter(k => roms[k] && registry.overworld.sources[k].npcSprites).map(k => [k, npcSprites(roms[k], registry.overworld.sources[k])])), // every imported game's NPC sprites, by ROM id (BN5 / BN4 Navi models)

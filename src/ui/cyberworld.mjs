@@ -349,35 +349,57 @@ export function merchantAt(w) {
 export function openShop(w, ow, m) {
   const S = ow.shop?.(m.shop); if (!S) return false;
   const items = S.items.filter(i => i.kind === 1 && SUBCHIPS.includes(i.id));
-  w.shop = { S, items, cursor: 0, msg: null, line: S.say(0)[0] || [], desc: id => ow.subchips?.describe(id) };
+  w.shop = { S, items, cursor: 0, msg: null, line: S.say(0)[0] || [], desc: id => ow.subchips?.describe(id), col: 0, t: 0, closing: 0 };
   return true;
 }
 export function shopInput(w, k) {
   const sh = w.shop; if (!sh) return;
+  if (sh.col < SHOP_COL || sh.closing) return; // sliding in or out
   if (sh.msg) { msgInput(sh, k); return; }
   const S = sh.S, it = sh.items[sh.cursor], C = (w.sub ||= createSubChips());
   if (k === 'up' && sh.items.length) sh.cursor = (sh.cursor + sh.items.length - 1) % sh.items.length;
   else if (k === 'down' && sh.items.length) sh.cursor = (sh.cursor + 1) % sh.items.length;
   else if (k === 'r' && it) sh.line = sh.desc?.(it.id) || sh.line;
-  else if (k === 'b') say(sh, S.say(2), null, { yes: () => say(sh, S.say(3), () => { w.shop = null; }), no: () => { sh.line = S.say(1)[0] || sh.line; } });
+  else if (k === 'b') say(sh, S.say(2), null, { yes: () => say(sh, S.say(3), () => { sh.closing = 1; }), no: () => { sh.line = S.say(1)[0] || sh.line; } });
   else if (k === 'a' && it) say(sh, S.say(4, it.id), null, { yes: () => {
     if ((w.zenny || 0) < it.price) return say(sh, S.say(8));
     if (C.have[it.id] >= C.max) return say(sh, S.say(9));
     w.zenny -= it.price; C.have[it.id]++; say(sh, S.say(6, it.id), () => { sh.line = S.say(1)[0] || sh.line; });
   } });
 }
+// The shop's opening and closing (ShopControl states 1 / 3): the screen fades in from black over 12 frames (SetScreenFade 8,
+// 0xC) while the list window slides in from the left 2 tiles a frame (column [r5+8] − 21, sub_8047800) and the ZENNY box
+// from the right (column 42 − [r5+8], sub_80478D4) until [r5+8] = 21; leaving slides them back out, waits 16 frames and
+// fades to black (0xC, 0xC). The backdrop's BG offsets go down by 1 a frame on both axes (sub_8047134).
+export const SHOP_COL = 21, SHOP_FADE = 12;
+export function stepShop(w) {
+  const sh = w.shop; if (!sh) return;
+  sh.t++;
+  if (!sh.closing) { sh.col = Math.min(SHOP_COL, sh.col + 2); return; }
+  if (sh.col > 0) { sh.col = Math.max(0, sh.col - 2); return; }
+  if (++sh.closing > 16 + SHOP_FADE) w.shop = null;
+}
 export function drawShop(g, bank, w, T, ow = {}) {
   const sh = w.shop; if (!sh) return;
   const G = ow.shopScreen;
-  if (G) { // the game's shop screen: its backdrop (scrolling diagonally, app speed), the item list window and the ZENNY box
-    const ox = (w.t >> 1) % 256, oy = (w.t >> 2) % 256;
-    for (let y = -oy; y < 160; y += 256) for (let x = -ox; x < 240; x += 256) g.drawImage(G.backdrop, x, y);
-    g.drawImage(G.list, 0, 0); g.drawImage(G.zenny, 168, 0);
-    worldText(g, bank, `${w.zenny || 0}z`, 176, 18);
+  if (G) { // the game's shop screen: its backdrop, the item list window and the ZENNY box
+    const t = sh.t ?? w.t, ox = t % 256, oy = t % 256, col = sh.col ?? SHOP_COL, lx = (col - SHOP_COL) * 8, zx = (42 - col) * 8;
+    for (let y = oy - 256; y < 160; y += 256) for (let x = ox - 256; x < 240; x += 256) g.drawImage(G.backdrop, x, y);
+    g.drawImage(G.list, lx, 0); g.drawImage(G.zenny, zx, 0);
+    worldText(g, bank, `${w.zenny || 0}z`, zx + 8, 18);
     const C = w.sub || {};
-    sh.items.forEach((it, i) => { const y = 12 + 16 * i; worldText(g, bank, T?.name(it.id) || '', 16, y); worldText(g, bank, `${it.price}z`, 92, y); worldText(g, bank, String(C.have?.[it.id] | 0), 148, y); });
-    if (sh.items.length) { const cy = 18 + 16 * sh.cursor; g.fillStyle = '#f8f8f8'; g.strokeStyle = '#183048'; g.beginPath(); g.moveTo(5, cy - 4); g.lineTo(10, cy); g.lineTo(5, cy + 4); g.closePath(); g.fill(); g.stroke(); }
-    drawMsg(g, bank, sh.msg || { pages: [sh.line], i: 0 });
+    sh.items.forEach((it, i) => { const y = 12 + 16 * i; worldText(g, bank, T?.name(it.id) || '', lx + 16, y); worldText(g, bank, `${it.price}z`, lx + 92, y); worldText(g, bank, String(C.have?.[it.id] | 0), lx + 148, y); });
+    if (sh.items.length && col === SHOP_COL) { const cy = 18 + 16 * sh.cursor; g.fillStyle = '#f8f8f8'; g.strokeStyle = '#183048'; g.beginPath(); g.moveTo(5, cy - 4); g.lineTo(10, cy); g.lineTo(5, cy + 4); g.closePath(); g.fill(); g.stroke(); }
+    const M = sh.msg || { pages: [sh.line], i: 0 }, CB = G.chatbox, face = sh.S.mugshot != null ? ow.objectSprite?.(8, sh.S.mugshot, 0) : null;
+    if (CB && face?.length) { // the game's ordinary chatbox with the merchant's mugshot (placed as the STATUS screen places MegaMan's)
+      g.drawImage(CB, 0, 96); const f = face[0]; g.drawImage(f.canvas, 26 - f.originX, 130 - f.originY);
+      const lines = M.pages[M.i] || [], ask = M.ask && M.i === M.pages.length - 1;
+      lines.slice(0, ask ? 2 : 3).forEach((l, i) => worldText(g, bank, l, 52, 108 + 16 * i, '#000', 'chat'));
+      if (ask) { const ay = 108 + 16 * Math.min(lines.length, 2); worldText(g, bank, 'Yes', 64, ay, '#000', 'chat'); worldText(g, bank, 'No', 120, ay, '#000', 'chat');
+        const cx = M.sel ? 112 : 56; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(cx, ay + 2); g.lineTo(cx + 5, ay + 6); g.lineTo(cx, ay + 10); g.closePath(); g.fill(); }
+    } else drawMsg(g, bank, M);
+    const fade = sh.closing ? Math.max(0, sh.closing - 16) / SHOP_FADE : 1 - Math.min(1, (sh.t ?? SHOP_FADE) / SHOP_FADE);
+    if (fade > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, fade)})`; g.fillRect(0, 0, 240, 160); }
     return;
   }
   const C = w.sub || {}, box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.9)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#7fd8ff'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };

@@ -1,7 +1,7 @@
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
 import { START as NET_START } from './net.mjs';
-import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
+import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, stepShop, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
 import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -378,7 +378,7 @@ function worldFrame(now) {
       for (const k of ['a', 'b', 'left', 'right']) if (pressed.has(k)) { if (k === 'a' || k === 'b') audio.play(UI_SOUND.menuSelect); msgInput(world, k); }
       pressed.clear(); if (!world.msg && world.battle) return worldBattle(); continue;
     }
-    if (world.shop) { for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'r']) if (pressed.has(k)) { audio.play(k === 'a' ? UI_SOUND.menuSelect : k === 'b' ? UI_SOUND.menuBack : UI_SOUND.menuCursor); shopInput(world, k); } pressed.clear(); continue; } // at a net merchant: the world waits
+    if (world.shop) { stepShop(world); if (!world.shop) { pressed.clear(); continue; } for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'r']) if (pressed.has(k)) { audio.play(k === 'a' ? UI_SOUND.menuSelect : k === 'b' ? UI_SOUND.menuBack : UI_SOUND.menuCursor); shopInput(world, k); } pressed.clear(); continue; } // at a net merchant: the world waits
     if (pressed.has('a')) { const n = naviAt(world); if (n) { pressed.clear(); world.battle = { navi: n.navi, variant: 0, model: n.navi }; return worldBattle(); } } // a boss Navi's model: his base version
     if (pressed.has('a')) { const m = merchantAt(world); if (m && openShop(world, bank.overworld, m)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; } }
     if (pressed.has('a') && takeMystery(world, bank.overworld.subchips)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; }

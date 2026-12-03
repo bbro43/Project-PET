@@ -3,6 +3,7 @@
 // (LZ77), the offset of its stock in the shop data and the number of entries (8). The stock (new-game copy at 0x8047DA0,
 // Gregar 0x8047D70): 8 bytes an entry — kind (1 item, 2 chip, 3 NaviCust program), stock (0xFF = no limit), id (u16),
 // code / colour, ?, price (u16). The app sells only SubChips (owner, 2 Dec 2026).
+// The welcome script shows the merchant's mugshot (ts_mugshot_show 0xF5 0x00 id; mugshotSpritePtrs = sprite category 8).
 // Messages from the shop's archive: 0 welcome, 1 again, 2 leave? (Yes / No), 3 come again, 4 "…"? sure? (Yes / No),
 // 6 bought, 8 not enough Zennys, 9 can't carry more.
 import { archive, readPages } from './subchips.mjs';
@@ -19,5 +20,6 @@ export function decodeShop(rom, src, k, name = () => '') {
     items.push({ kind: rom[o], stock: rom[o + 1], id: u16(rom, o + 2), code: rom[o + 4], price: u16(rom, o + 6) * (type === 1 ? 1 : 100) });
   }
   const A = archive(rom, (text & 0x1FFFFFF).toString(16), true);
-  return { shop: k, type, items, say: (i, item) => readPages(A.d, A.at(i), A.end(i), { item: typeof item === 'number' ? name(item) : item || '', name }) };
+  let mugshot = null; for (let o = A.at(0); o < A.end(0) - 2 && mugshot == null; o++) if (A.d[o] === 0xF5 && A.d[o + 1] === 0) mugshot = A.d[o + 2]; // ts_mugshot_show
+  return { shop: k, type, items, mugshot, say: (i, item) => readPages(A.d, A.at(i), A.end(i), { item: typeof item === 'number' ? name(item) : item || '', name }) };
 }

@@ -142,7 +142,7 @@ test('PET SubChip list: A asks the game\'s "use it?", Yes uses it (MiniEnrg star
 });
 
 test('Zenny from mystery data (kind 3; 7 trapped), and buying SubChips at a net merchant', async () => {
-  const { takeMystery, mdReward, openShop, shopInput, createSubChips, msgInput } = await import('../src/ui/cyberworld.mjs');
+  const { takeMystery, mdReward, openShop, shopInput, stepShop, createSubChips, msgInput } = await import('../src/ui/cyberworld.mjs');
   assert.deepEqual(mdReward({ type: 'blue', flag: 1, contents: [{ kind: 3, value: 300 }] }), { zenny: 300, trapped: false });
   assert.deepEqual(mdReward({ type: 'blue', flag: 1, contents: [{ kind: 7, value: 500 }] }), { zenny: 500, trapped: true });
   const w = { x: 0, y: 0, sub: createSubChips(), md: [{ type: 'blue', flag: 9, x: 0, y: 0, reward: { zenny: 1200 } }] };
@@ -150,12 +150,15 @@ test('Zenny from mystery data (kind 3; 7 trapped), and buying SubChips at a net 
   const say = (i, id) => [[`shop ${i}` + (id ? ' ' + id.toString(16) : '')]];
   const ow = { shop: () => ({ items: [{ kind: 1, id: 0x81, price: 1000 }, { kind: 2, id: 9, price: 600 }, { kind: 1, id: 0x84, price: 7000 }], say }), subchips: { describe: () => ['desc'] } };
   assert.equal(openShop(w, ow, { shop: 2 }), true); assert.equal(w.shop.items.length, 2); // chips aren't sold (owner)
+  shopInput(w, 'a'); assert.equal(w.shop.msg, null); // still sliding in: input waits
+  for (let i = 0; i < 10; i++) stepShop(w); assert.equal(w.shop.col, 20); stepShop(w); assert.equal(w.shop.col, 21); // 2 columns a frame, 11 frames
   shopInput(w, 'a'); assert.deepEqual(w.shop.msg.pages, [['shop 4 81']]); shopInput(w, 'a'); // Yes
   assert.deepEqual(w.shop.msg.pages, [['shop 6 81']]); assert.equal(w.zenny, 200); assert.equal(w.sub.have[0x81], 1); shopInput(w, 'a');
   shopInput(w, 'down'); shopInput(w, 'a'); shopInput(w, 'a'); assert.deepEqual(w.shop.msg.pages, [['shop 8']]); shopInput(w, 'a'); // not enough
   w.zenny = 99999; w.sub.have[0x84] = 4; shopInput(w, 'a'); shopInput(w, 'a'); assert.deepEqual(w.shop.msg.pages, [['shop 9']]); shopInput(w, 'a'); // can't carry
   shopInput(w, 'r'); assert.deepEqual(w.shop.line, ['desc']);
-  shopInput(w, 'b'); assert.deepEqual(w.shop.msg.pages, [['shop 2']]); shopInput(w, 'a'); assert.deepEqual(w.shop.msg.pages, [['shop 3']]); shopInput(w, 'a'); assert.equal(w.shop, null);
+  shopInput(w, 'b'); assert.deepEqual(w.shop.msg.pages, [['shop 2']]); shopInput(w, 'a'); assert.deepEqual(w.shop.msg.pages, [['shop 3']]); shopInput(w, 'a');
+  let n = 0; while (w.shop && n < 100) { stepShop(w); n++; } assert.equal(n, 11 + 16 + 12); // slide out, wait, fade to black
 });
 
 test('boss Navis: models where the ghosts appear (replaced maps follow the merge), base battle, then 1 in 10 SP ghosts', async () => {

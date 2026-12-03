@@ -26,5 +26,22 @@ export function decodeShopScreen(rom, src) {
     }
     return { width: w * 8, height: h * 8, rgba };
   };
-  return { backdrop: layer(S.backdrop, 32, 32, false), list: layer(S.list, 21, 12, true), zenny: layer(S.zenny, 9, 5, true) };
+  return { backdrop: layer(S.backdrop, 32, 32, false), list: layer(S.list, 21, 12, true), zenny: layer(S.zenny, 9, 5, true), chatbox: S.chatbox ? chatbox(rom, S.chatbox) : null };
+}
+// The ordinary chatbox (the one NPCs talk in, not the STATUS screen's NAVIGATOR box): its tiles dword_86BEB20 (0x160 bytes →
+// 0x600DC80) and palette byte_86BEC80 from the chatbox reset (0x8040440), and the last, full-size frame of its opening
+// animation, tilemap byte_86BF240 (30 × 8, BG0 character base 0x6008000, palette 15). Drawn at row 12 (y 96).
+function chatbox(rom, C) {
+  const vram = new Uint8Array(0x10000), pal = []; vram.set(rom.subarray(hex(C.gfx), hex(C.gfx) + 0x160), 0xDC80);
+  for (let i = 0; i < 16; i++) pal.push(u16(rom, hex(C.palette) + 2 * i));
+  const rgba = new Uint8ClampedArray(240 * 64 * 4);
+  for (let k = 0; k < 30 * 8; k++) {
+    const e = u16(rom, hex(C.map) + 2 * k), t = e & 0x3FF, hf = e >> 10 & 1, vf = e >> 11 & 1;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const c = vram[0x8000 + t * 32 + y * 4 + (x >> 1)] >> 4 * (x & 1) & 15; if (!c) continue;
+      const col = pal[c], o = (((k / 30 | 0) * 8 + (vf ? 7 - y : y)) * 240 + (k % 30) * 8 + (hf ? 7 - x : x)) * 4;
+      rgba[o] = (col & 31) * 255 / 31; rgba[o + 1] = (col >> 5 & 31) * 255 / 31; rgba[o + 2] = (col >> 10 & 31) * 255 / 31; rgba[o + 3] = 255;
+    }
+  }
+  return { width: 240, height: 64, rgba };
 }
