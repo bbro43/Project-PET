@@ -6,6 +6,7 @@ import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
 import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot } from './net.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
+import { SUBCHIP_SCREEN } from '../rom/subchipscreen.mjs';
 
 const DIRS = { 'up': 0, 'up,right': 1, 'right': 2, 'down,right': 3, 'down': 4, 'down,left': 5, 'left': 6, 'up,left': 7 };
 export function directionOf(held) {
@@ -81,9 +82,9 @@ export function drawMsg(g, bank, M) {
 }
 // Text in the game's own chatbox font when a BN6 ROM's menus are decoded (bank.menus.status.text), so it sits the same on
 // every phone; the browser's font otherwise.
-export function worldText(g, bank, str, x, y, color = '#fff') {
+export function worldText(g, bank, str, x, y, color = '#fff', font = 'bold') {
   const T = bank?.menus?.status?.text;
-  if (T) { const c = T('bold', str); g.drawImage(c, x, y); return c.width; }
+  if (T) { const c = T(font, str); g.drawImage(c, x, y); return c.width; }
   g.fillStyle = color; g.font = '8px monospace'; g.textBaseline = 'top'; g.fillText(str, x, y); return g.measureText(str).width;
 }
 export function drawWorld(g, w, ow, bank, maxHp) {
@@ -219,7 +220,14 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
     PET_SUB.forEach((s2, i) => worldText(g, bank, s2, 120, y0 + 4 + 12 * i));
     const cy = y0 + 9 + 12 * m.sub; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(112, cy - 4); g.lineTo(117, cy); g.lineTo(112, cy + 4); g.closePath(); g.fill(); // the cursor (app-drawn)
   }
-  if (m.chips && ow.subchips) { // the SubChip list (app-drawn panel; names, counts and descriptions from the ROM)
+  if (m.chips && ow.subchips && ow.subchipScreen) { // the game's SubChip screen (src/rom/subchipscreen.mjs); names, counts, HP and description in the game's fonts
+    const T = ow.subchips, S = w.sub || {}, L = SUBCHIP_SCREEN;
+    g.drawImage(ow.subchipScreen, 0, 0);
+    worldText(g, bank, `${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, L.hp.x, L.hp.y);
+    SUBCHIPS.forEach((id, i) => { const { x, y } = L.slot(i), n = S.have?.[id] | 0; worldText(g, bank, T.name(id), x + 4, y + 2); worldText(g, bank, String(n), x + 80, y + 2); }); // how many carried (the limit: SubMem)
+    const { x: ax, y: ay } = L.slot(m.chips.cursor), cy = ay + 8; g.fillStyle = '#f8f8f8'; g.strokeStyle = '#183048'; g.beginPath(); g.moveTo(ax - 6, cy - 4); g.lineTo(ax - 1, cy); g.lineTo(ax - 6, cy + 4); g.closePath(); g.fill(); g.stroke(); // the cursor (app-drawn)
+    if (!m.msg && !m.fill) (T.menu(m.chips.cursor)[0] || []).forEach((l, i) => worldText(g, bank, l, L.desc.x, L.desc.y + 12 * i, '#fff', 'thin')); // the screen's own short descriptions (CompText86CF994 0–5)
+  } else if (m.chips && ow.subchips) { // the SubChip list (app-drawn panel; names, counts and descriptions from the ROM)
     const T = ow.subchips, S = w.sub || {}, y0 = 8; box(108, y0, 124, 20 + 12 * SUBCHIPS.length);
     worldText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 120, y0 + 4);
     SUBCHIPS.forEach((id, i) => { const n = S.have?.[id] | 0; worldText(g, bank, T.name(id), 120, y0 + 16 + 12 * i); worldText(g, bank, `${n}/${S.max ?? 4}`, 202, y0 + 16 + 12 * i); });

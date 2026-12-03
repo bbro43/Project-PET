@@ -193,3 +193,17 @@ test('mystery data: BN6, BN5 and BN4 lists read, contents attached, placements o
     for (const e of L) { assert.ok(e.contents.length > 0, `${id} ${e.flag} contents`); for (const p of e.places) assert.notEqual(M.floorAt(...p), null, `${id} ${e.flag} at ${p}`); }
   }
 });
+
+test('SubChip screen background and net shops decode from both BN6 versions', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeSubChipScreen } = await import('../src/rom/subchipscreen.mjs');
+  const { decodeShop } = await import('../src/rom/shops.mjs');
+  for (const [re, id] of [[/Falzar/i, 'bn6f'], [/Gregar/i, 'bn6g']]) {
+    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) continue;
+    const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id];
+    const s = decodeSubChipScreen(rom, src), seen = new Set(); for (let i = 0; i < s.rgba.length; i += 4) seen.add(s.rgba[i] << 16 | s.rgba[i + 1] << 8 | s.rgba[i + 2]);
+    assert.ok(seen.size > 12, `${id}: ${seen.size} colours`);
+    const want = { 2: [[0x81, 1000], [0x84, 7000], [0x82, 500]], 8: [[0x81, 1000], [0x85, 4000], [0x83, 800]], 10: [[0x81, 1000], [0x84, 7000], [0x83, 800]] };
+    for (const [k, list] of Object.entries(want)) assert.deepEqual(decodeShop(rom, src, +k).items.map(i => [i.id, i.price]), list, `${id} shop ${k}`);
+    assert.deepEqual(decodeShop(rom, src, 2).say(8), [['Not enough', 'Zennys.']]);
+  }
+});
