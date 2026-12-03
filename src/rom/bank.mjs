@@ -12,6 +12,7 @@ import { decodePetMenu } from './petmenu.mjs';
 import { decodeSubChips } from './subchips.mjs';
 import { decodeShop } from './shops.mjs';
 import { decodeSubChipScreen } from './subchipscreen.mjs';
+import { decodeShopScreen } from './shopscreen.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg, decodeBgAnim, SCROLLS } from './battlebg.mjs';
 
@@ -132,6 +133,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
         subchips: decodeSubChips(rom, src), // SubChip names, descriptions and messages (src/rom/subchips.mjs)
         shop: k => decodeShop(rom, src, k, decodeSubChips(rom, src)?.name), // a shop's stock and messages (src/rom/shops.mjs)
         subchipScreen: (() => { const d = decodeSubChipScreen(rom, src); return d ? toCanvas(d) : null; })(), // the SubChip screen's background (src/rom/subchipscreen.mjs)
+        shopScreen: (() => { const d = decodeShopScreen(rom, src); return d ? { backdrop: toCanvas(d.backdrop), list: toCanvas(d.list), zenny: toCanvas(d.zenny) } : null; })(), // the shop screen's backdrop and windows (src/rom/shopscreen.mjs)
         merchants: src.merchants || [],
         npc: (() => { // an overworld NPC sprite (the table at src.npcSprites; bit 31 of an entry = LZ77), frames of one animation
           const blocks = new Map(), frames = new Map(), u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;

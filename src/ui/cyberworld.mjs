@@ -117,12 +117,13 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   drawWarpPads(g, w, cx, cy); drawAppLinks(g, w, cx, cy);
   things.sort((a, b) => a.y - b.y).forEach(o => o.draw()); // farther (higher on screen) first
   if (w.msg) drawMsg(g, w.bank, w.msg);
-  if (w.shop) drawShop(g, w.bank, w, ow.subchips);
   if (bank?.custom?.hpBox && maxHp) { // the battle HP box at the top left (app choice; the game's overworld shows HP in the PET)
     g.drawImage(bank.custom.hpBox(), 0, 0);
     const hp = String(Math.max(0, w.hp ?? maxHp));
     for (let k = 0; k < hp.length; k++) g.drawImage((bank.custom.hpDigit || bank.custom.digit)(+hp[k], 0), 41 - 8 * (hp.length - k), 0);
   }
+  if (w.shop) drawShop(g, w.bank, w, ow.subchips, ow); // the shop covers the whole screen, the HP box too
+
 }
 
 const rng = () => (Math.random() * 0x100000000) >>> 0;
@@ -315,8 +316,20 @@ export function shopInput(w, k) {
     w.zenny -= it.price; C.have[it.id]++; say(sh, S.say(6, it.id), () => { sh.line = S.say(1)[0] || sh.line; });
   } });
 }
-export function drawShop(g, bank, w, T) {
+export function drawShop(g, bank, w, T, ow = {}) {
   const sh = w.shop; if (!sh) return;
+  const G = ow.shopScreen;
+  if (G) { // the game's shop screen: its backdrop (scrolling diagonally, app speed), the item list window and the ZENNY box
+    const ox = (w.t >> 1) % 256, oy = (w.t >> 2) % 256;
+    for (let y = -oy; y < 160; y += 256) for (let x = -ox; x < 240; x += 256) g.drawImage(G.backdrop, x, y);
+    g.drawImage(G.list, 0, 0); g.drawImage(G.zenny, 168, 0);
+    worldText(g, bank, `${w.zenny || 0}z`, 176, 18);
+    const C = w.sub || {};
+    sh.items.forEach((it, i) => { const y = 12 + 16 * i; worldText(g, bank, T?.name(it.id) || '', 16, y); worldText(g, bank, `${it.price}z`, 92, y); worldText(g, bank, String(C.have?.[it.id] | 0), 148, y); });
+    if (sh.items.length) { const cy = 18 + 16 * sh.cursor; g.fillStyle = '#f8f8f8'; g.strokeStyle = '#183048'; g.beginPath(); g.moveTo(5, cy - 4); g.lineTo(10, cy); g.lineTo(5, cy + 4); g.closePath(); g.fill(); g.stroke(); }
+    drawMsg(g, bank, sh.msg || { pages: [sh.line], i: 0 });
+    return;
+  }
   const C = w.sub || {}, box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.9)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#7fd8ff'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
   box(8, 6, 224, 20 + 12 * Math.max(1, sh.items.length));
   worldText(g, bank, `${w.zenny || 0}z`, 160, 10);
