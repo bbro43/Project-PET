@@ -10,7 +10,7 @@
 // program's colours, like the ROM frames.
 // makeDraft builds a first draft on the device from the BN4 ROM frames (app-made, rough): the front from a front-diagonal
 // frame mirrored about its middle (the walk's halves half a step apart, so the legs alternate), the side from the
-// right-facing diagonal narrowed to 78 %.
+// right-facing diagonal narrowed to 78 %, and row 3 (facing left) that row flipped.
 export const SHEET = { cw: 32, ch: 48, ax: 16, ay: 44, cols: 7, rows: 3, walkTicks: 6, runTicks: 4 };
 const STORE = 'pet.nnsheet.v1';
 export function loadNNSheet() { try { return localStorage.getItem(STORE) || null; } catch { return null; } }
@@ -71,5 +71,7 @@ export function makeDraft(stand, walk) {
   walk.forEach((d, i) => g.putImageData(halves(d, walk[(i + 3) % 6]), (i + 1) * cw, 0));
   g.putImageData(squeeze(stand), 0, ch);
   walk.forEach((d, i) => g.putImageData(squeeze(d), (i + 1) * cw, ch));
+  // row 3: the right-facing row flipped about each cell's middle, so all 21 cells start filled (owner, 3 Dec 2026)
+  for (let k = 0; k < cols; k++) { const d = g.getImageData(k * cw, ch, cw, ch); g.putImageData(build(x => [d, 2 * ax - 1 - x]), k * cw, 2 * ch); }
   return out.toDataURL('image/png');
 }
