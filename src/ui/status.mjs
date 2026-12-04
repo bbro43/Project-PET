@@ -83,7 +83,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     if (face) { const f = face[0]; g.drawImage(f.image, 26 - f.originX, 130 - f.originY); }
     text(g, LINES.say, 52, 108, 'chat');
     if (s.formError) text(g, 'Form: ERROR', 52, 124, 'chat'); // app addition: the form the Navi Customizer makes
-    else if (navi?.player === 'normal') text(g, `Color: ${NN_COLORS.value[s.cross]?.label || 'Wood'}`, 52, 124, 'chat');
+    else if (navi?.player === 'normal') text(g, `Form: ${NN_COLORS.value[s.cross]?.label || 'Wood'}`, 52, 124, 'chat');
     else if (s.cross) text(g, `Form: ${s.chaos ? 'Chaos ' : ''}${formTitle(s.cross)}`, 52, 124, 'chat');
     g.restore();
   }
