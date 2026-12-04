@@ -2,7 +2,8 @@
 // net: its NPC sprite (BN4 0x49, BN5 0x37, BN6 0x3E) has the four diagonals, a back view walking (23) and standing (30) and
 // a squat front stand (25). The missing views come from a sheet the player keeps on the phone (like the Navi Marks; never
 // in the repo or on the site):
-//   a PNG of 32 × 48 cells, feet at (16, 44) in each cell;
+//   a PNG of 7 × 3 cells of 48 × 56 with the feet at (24, 50) — the layout of the reference sheets (owner, 3 Dec 2026) —
+//   or the first layout, 32 × 48 with the feet at (16, 44) (told apart by the picture's width);
 //   row 0: facing the camera — column 0 standing, columns 1–6 the walk;
 //   row 1: facing right — column 0 standing, columns 1–6 the walk (facing left is its mirror);
 //   row 2 (optional): facing left, used in place of the mirror where it has frames.
@@ -11,7 +12,9 @@
 // makeDraft builds a first draft on the device from the BN4 ROM frames (app-made, rough): the front from a front-diagonal
 // frame mirrored about its middle (the walk's halves half a step apart, so the legs alternate), the side from the
 // right-facing diagonal narrowed to 78 %, and row 3 (facing left) that row flipped.
-export const SHEET = { cw: 32, ch: 48, ax: 16, ay: 44, cols: 7, rows: 3, walkTicks: 6, runTicks: 4 };
+export const LAYOUTS = [{ cw: 48, ch: 56, ax: 24, ay: 50 }, { cw: 32, ch: 48, ax: 16, ay: 44 }];
+export const SHEET = { ...LAYOUTS[0], cols: 7, rows: 3, walkTicks: 6, runTicks: 4 }; // new drafts use the first layout
+const layoutOf = img => LAYOUTS.find(L => img.width >= L.cw * SHEET.cols && img.height >= L.ch * 2) || null;
 const STORE = 'pet.nnsheet.v1';
 export function loadNNSheet() { try { return localStorage.getItem(STORE) || null; } catch { return null; } }
 export function saveNNSheet(url) { try { if (url) localStorage.setItem(STORE, url); else localStorage.removeItem(STORE); return true; } catch { return false; } }
@@ -21,13 +24,15 @@ const imageOf = url => new Promise((ok, bad) => { const i = new Image(); i.onloa
 
 // The sheet as cells: rgba of each 32 × 48 cell, null where the cell is empty.
 export async function readSheet(url) {
-  const img = await imageOf(url), { cw, ch, cols, rows } = SHEET;
-  if (img.width < cw * cols || img.height < ch * 2) throw new Error(`The sheet must be at least ${cw * cols} × ${ch * 2} pixels`);
+  const img = await imageOf(url), L = layoutOf(img), { cols, rows } = SHEET;
+  if (!L) throw new Error(`The sheet must be 7 × 3 cells of 48 × 56 (${48 * cols} × ${56 * rows} pixels) or of 32 × 48 (${32 * cols} × ${48 * rows})`);
+  const { cw, ch } = L;
   const c = canvas(cw * cols, ch * rows), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
   const out = [];
   for (let r = 0; r < rows; r++) { const row = []; for (let k = 0; k < cols; k++) {
     const d = r * ch < img.height ? g.getImageData(k * cw, r * ch, cw, ch) : null; row.push(d && d.data.some((v, i) => i % 4 === 3 && v) ? d : null);
   } out.push(row); }
+  out.layout = L;
   return out;
 }
 
@@ -36,7 +41,7 @@ export async function readSheet(url) {
 export function sheetFrames(cells, palette, swap) {
   const key = c => c.join(','), map = new Map();
   if (swap && palette) for (const [i, c] of Object.entries(swap)) if (palette[i]) map.set(key(palette[i]), c);
-  const { cw, ch, ax, ay } = SHEET, made = new Map();
+  const { cw, ch, ax, ay } = cells.layout || SHEET, made = new Map();
   const frame = (r, k, mirror, ticks) => {
     const d = cells[r]?.[k]; if (!d) return null;
     const id = r * 16 + k; let c = made.get(id);
@@ -57,7 +62,7 @@ export function sheetFrames(cells, palette, swap) {
 }
 
 // A first draft from the BN4 frames (rgba cells built by the caller from the ROM: stand = the right-facing front diagonal,
-// walk = its six walk frames, each already placed in a 32 × 48 cell with the feet at (16, 44)).
+// walk = its six walk frames, each already placed in a SHEET cell (48 × 56, feet at (24, 50)).
 export function makeDraft(stand, walk) {
   const { cw, ch, ax, cols, rows } = SHEET, out = canvas(cw * cols, ch * rows), g = out.getContext('2d');
   const px = (d, x, y) => (y * cw + x) * 4;
