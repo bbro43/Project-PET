@@ -24472,6 +24472,7 @@
     },
     "tileBase": 163,
     "tilemap": "6DFA98",
+    "edge": "6E0498",
     "palettes": "6E08F8",
     "palette0": "6E09F8",
     "paletteAnims": [
@@ -24685,6 +24686,7 @@
     },
     "tileBase": 163,
     "tilemap": "6DDA1C",
+    "edge": "6DE41C",
     "palettes": "6DE87C",
     "palette0": "6DE97C",
     "paletteAnims": [

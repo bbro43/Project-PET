@@ -44,6 +44,11 @@ const TYPE_NUMBER = { none: 0, broken: 1, normal: 2, cracked: 3, poison: 4, holy
 const BN5_TYPE = { magnet: 5, sea: 10 }; // BN5 panel types BN6 doesn't have
 const BN4_TYPE = { metal: 5, sand: 10, lava: 8, darkhole: 11 }; // BN4 panel types BN6 / BN5 don't have (0xB dark hole: LaserMan's DarkLaser)
 function panels(g, s, bank) {
+  if (bank?.field?.edge) for (let x = 0; x < 6; x++) { // the field's front edge under the bottom row (BN6 sub_800C100; not under a missing panel)
+    const c = s.panels?.[2]?.[x]; if (c?.hidden || c?.type === 'none') continue;
+    const red = ((c?.side ?? (x < 3 ? 'p' : 'e')) === 'p') !== !!(c?.blinkT & 4), e = bank.field.edge(red ? 0 : 1);
+    if (e) g.drawImage(e, x * PANEL_W, FIELD_Y + 3 * PANEL_H);
+  }
   for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) {
     if (s.panels?.[y]?.[x]?.hidden) continue; // object_hidePanel (Cybeast Falzar's area)
     const c0 = s.panels?.[y]?.[x], red = ((c0?.side ?? (x < 3 ? 'p' : 'e')) === 'p') !== !!(c0?.blinkT & 4), /* a returned panel blinks (Unk_07 ^ timer bit 2) */ px = x * PANEL_W, py = FIELD_Y + y * PANEL_H, c = s.panels?.[y]?.[x], type = c?.type || 'normal';

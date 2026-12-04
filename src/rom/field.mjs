@@ -46,13 +46,33 @@ export function decodeField(rom, src) {
     return rgba;
   }
   const palsOf = (type, side, row) => [...new Set(entries(type, side, row).map(e => e.pal))];
-  return { paint, entries, palsOf, frameKey };
+  // The field's front edge: 5 tiles × 1 under each bottom-row panel, one row per side (byte_86E0498 in Falzar; drawn by
+  // sub_800C100 one tile row below a panel whose flag +0xC is set; a missing panel clears it, sub_800C138).
+  function paintEdge(side, tick = 0) {
+    const rgba = new Uint8ClampedArray(40 * 8 * 4); if (!src.edge) return rgba;
+    for (let i = 0; i < 5; i++) {
+      const v = u16(rom, hex(src.edge) + 32 * side + 2 * i), e = { tile: (v & 0x3ff) - src.tileBase, hf: (v >> 10) & 1, vf: (v >> 11) & 1, pal: v >> 12 };
+      if (e.tile < 0 || e.tile * 32 + 32 > tiles.length) continue;
+      const pal = paletteAt(e.pal, tick);
+      for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+        const sx = e.hf ? 7 - x : x, sy = e.vf ? 7 - y : y, b = tiles[e.tile * 32 + sy * 4 + (sx >> 1)], c = (b >> ((sx & 1) * 4)) & 15;
+        if (!c) continue; const px = (y * 40 + i * 8 + x) * 4, col = pal[c]; rgba[px] = col[0]; rgba[px + 1] = col[1]; rgba[px + 2] = col[2]; rgba[px + 3] = 255;
+      }
+    }
+    return rgba;
+  }
+  return { paint, paintEdge, hasEdge: !!src.edge, entries, palsOf, frameKey };
 }
 
 // Canvas cache for the renderer.
 export function buildField(rom, src) {
   const f = decodeField(rom, src), cache = new Map();
   return {
+    edge(side) { // the field's front edge under a bottom-row panel (40 × 8), or null
+      if (!f.hasEdge) return null; const key = 'edge.' + side; let c = cache.get(key);
+      if (!c) { c = document.createElement('canvas'); c.width = 40; c.height = 8; c.getContext('2d').putImageData(new ImageData(f.paintEdge(side), 40, 8), 0, 0); cache.set(key, c); }
+      return c;
+    },
     panel(type, side, row, tick) {
       const pals = f.palsOf(type, side, row), key = `${type}.${side}.${row}.${f.frameKey(pals, tick)}`;
       let c = cache.get(key);
