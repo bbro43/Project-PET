@@ -155,6 +155,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .pet-choice > canvas { width: 100%; max-width: 160px; aspect-ratio: 5 / 4; image-rendering: pixelated; }
 .pet-choice small { color: #a8c8d8; font-size: .72rem; }
 .pet-choice b .gf { height: 1.5em; }
+#nn-sheet-view { width: 100%; image-rendering: pixelated; background: #0b2c40; border-radius: 6px; }
 .pet-choice.on { border-color: var(--rim); box-shadow: 0 0 0 3px var(--rim); background: #12405a; }
 .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .35rem; }
 .pet-dialog { position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.55); display: grid; place-items: center; }
@@ -306,6 +307,20 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
         <div class="pet-boxhead" data-gf="bold">NORMAL NAVI COLORS</div>
         <div id="nn-colors"></div>
         <p class="muted">Normal Navi's body and trim colours for each colour program (Navi Customizer: WoodCol, HeatCol, AquaCol, ElecCol, NullCol). Kept on this phone.</p>
+      </div>
+      <div class="pet-opt" id="nn-sheet-box" hidden>
+        <div class="pet-boxhead" data-gf="bold">NET SPRITES</div>
+        <canvas id="nn-sheet-view" width="224" height="96" aria-label="Normal Navi's net sprite sheet"></canvas>
+        <p class="muted" id="nn-sheet-note"></p>
+        <div class="row2">
+          <button id="nn-sheet-draft" type="button">Make draft</button>
+          <label class="file">Load sheet<input id="nn-sheet-load" type="file" accept="image/png,image/*"></label>
+        </div>
+        <div class="row2">
+          <button id="nn-sheet-save" type="button">Download sheet</button>
+          <button id="nn-sheet-clear" type="button">Remove</button>
+        </div>
+        <p class="muted">BN4 has no front or side view of Normal Navi on the net. This sheet fills them: 32×48 cells, feet at (16, 44); row 1 facing the camera, row 2 facing right (left is its mirror; an optional row 3 faces left); in each row, column 1 standing and columns 2–7 walking. Empty cells keep the game's own frames. Draw in Normal Navi's colours and the colour programs recolour it. Kept on this phone.</p>
       </div>
     </div>
     <div class="pet-tab" id="tab-theme" hidden>

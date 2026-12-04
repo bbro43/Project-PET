@@ -141,6 +141,9 @@ function npcSprites(rom, src) {
     frames.set(k, out); return out;
   };
   fn.variation = id => vars.get(id) || null;
+  const block = id => { let B = blocks.get(id); if (!B) { const v = u32(parseInt(src.npcSprites, 16) + 4 * id); B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77); blocks.set(id, B); } return B; };
+  fn.raw = (id, anim) => { const V = vars.get(id), B = block(id); return sequenceFrames(B.data, B.block, anim).map(r => decodeFrame(B.data, r, { palette: V?.palette ?? 0, hidden: V?.hidden || 0 })); }; // decoded frames (rgba), for the app's Normal Navi sheet draft
+  fn.palette = id => { const V = vars.get(id), B = block(id), r = sequenceFrames(B.data, B.block, 0)[0], k = V?.palette ?? 0; return Array.from({ length: 16 }, (_, i) => { const c = B.data[r.palettes + 4 + 2 * (16 * k + i)] | B.data[r.palettes + 5 + 2 * (16 * k + i)] << 8; return [(c & 31) * 255 / 31 | 0, (c >> 5 & 31) * 255 / 31 | 0, (c >> 10 & 31) * 255 / 31 | 0]; }); };
   return fn;
 }
 

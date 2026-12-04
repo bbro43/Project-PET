@@ -15,10 +15,11 @@ import { createAudio } from './audio.mjs';
 import { CHIP_SOUND, CHIP_SOUND5, UI_SOUND } from '../../data/sounds.mjs';
 import { createFolderUI, loadFolders, equippedFolder, equippedRegular, equippedTag } from './folder.mjs';
 import { createNaviCustUI, loadNaviCust, saveNaviCust, naviStats } from './navicust.mjs';
-import { loadNNColors, saveNNColors, nnColorsOf, nnSwapOW } from './nncolors.mjs';
+import { loadNNColors, saveNNColors, nnColorsOf, nnSwapOW, NN_OW_SPRITE } from './nncolors.mjs';
 import { createStatusUI } from './status.mjs';
 import { guideHTML } from './guide.mjs';
 import { setupPetCust } from './petcust.mjs';
+import { SHEET, loadNNSheet, saveNNSheet, readSheet, sheetFrames, makeDraft } from './nnsheet.mjs';
 import { applyGameFont, renderGameText, retintGameText } from './gamefont.mjs';
 import { RULES } from '../../data/rules.mjs';
 const FRAME_MS = 1000 / RULES.tickRate.value; // one battle step per GBA frame (59.7275 a second)
@@ -260,8 +261,8 @@ function drawChoices(cardsOnly = false) {
     drawModel(g, off);
   }
   if (cardsOnly) return;
-  $('#nn-colors-box').hidden = !nn;
-  if (nn) nnEditor();
+  $('#nn-colors-box').hidden = !nn; $('#nn-sheet-box').hidden = !nn;
+  if (nn) { nnEditor(); refreshNNSheet(); }
 }
 function petTab(name) {
   for (const b of document.querySelectorAll('.pet-tabs button')) b.classList.toggle('on', b.dataset.tab === name);
@@ -274,7 +275,36 @@ function closePetCust() { $('#petcust').hidden = true; showForm(); say(WELCOME);
 $('#petcust-exit').addEventListener('click', () => { audio.play(UI_SOUND.menuBack); closePetCust(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#petcust').hidden) closePetCust(); });
 // The net's look of Your Navi: Normal Navi in its colour program's colours (src/ui/nncolors.mjs), else MegaMan.
-function syncNaviLook() { if (!world) return; const st = naviStats(navi), c = nnColorsOf(st.formError ? null : st.cross); world.playerNavi = navi.player; world.nnSwap = nnSwapOW(c.main, c.accent); }
+function syncNaviLook() { if (!world) return; const st = naviStats(navi), c = nnColorsOf(st.formError ? null : st.cross); world.playerNavi = navi.player; world.nnSwap = nnSwapOW(c.main, c.accent);
+  const npc = bank?.overworld?.nets?.bn4?.npcSprite; world.nnSheet = nnCells && npc ? sheetFrames(nnCells, npc.palette(NN_OW_SPRITE), world.nnSwap) : null; }
+// Normal Navi's net sprite sheet (src/ui/nnsheet.mjs): the views BN4 lacks, from a PNG kept on the phone.
+let nnCells = null;
+const sheetNote = t => { $('#nn-sheet-note').textContent = t; };
+async function refreshNNSheet() {
+  const url = loadNNSheet(), g = $('#nn-sheet-view').getContext('2d'); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.imageSmoothingEnabled = false;
+  if (!url) { nnCells = null; sheetNote('No sheet: front and side use the nearest diagonal.'); syncNaviLook(); return; }
+  try { nnCells = await readSheet(url); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, g.canvas.width, g.canvas.width * i.height / i.width); i.src = url;
+    const n = nnCells.flat().filter(Boolean).length; sheetNote(`Sheet loaded: ${n} frame${n === 1 ? '' : 's'}.`); }
+  catch (e) { nnCells = null; sheetNote(e.message); }
+  syncNaviLook();
+}
+const cellOf = f => { const { cw, ch, ax, ay } = SHEET, d = new ImageData(cw, ch); for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) { const X = ax - f.originX + x, Y = ay - f.originY + y; if (X < 0 || Y < 0 || X >= cw || Y >= ch) continue; const a = (y * f.width + x) * 4, b = (Y * cw + X) * 4; for (let c = 0; c < 4; c++) d.data[b + c] = f.rgba[a + c]; } return d; };
+$('#nn-sheet-draft').addEventListener('click', async () => {
+  const npc = bank?.overworld?.nets?.bn4?.npcSprite; if (!npc) { sheetNote('Import a BN4 ROM to make the draft.'); return; }
+  if (loadNNSheet() && !confirm('Replace your sheet with a new draft?')) return;
+  try { saveNNSheet(makeDraft(cellOf(npc.raw(NN_OW_SPRITE, 2)[0]), npc.raw(NN_OW_SPRITE, 9).map(cellOf))); } catch { sheetNote('Could not make the draft.'); return; }
+  await refreshNNSheet();
+});
+$('#nn-sheet-load').addEventListener('change', async e => {
+  const file = e.target.files?.[0]; e.target.value = ''; if (!file) return;
+  const url = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(file); });
+  try { await readSheet(url); } catch (err) { sheetNote(err.message); return; }
+  if (!saveNNSheet(url)) { sheetNote('The sheet is too big to keep on this phone.'); return; }
+  await refreshNNSheet();
+});
+$('#nn-sheet-save').addEventListener('click', () => { const url = loadNNSheet(); if (!url) { sheetNote('No sheet yet: make a draft or load one.'); return; } const a = document.createElement('a'); a.href = url; a.download = 'normalnavi-net-sheet.png'; a.click(); });
+$('#nn-sheet-clear').addEventListener('click', () => { if (loadNNSheet() && confirm('Remove the sheet from this phone?')) { saveNNSheet(null); refreshNNSheet(); } });
+setTimeout(refreshNNSheet, 0); // a saved sheet is read once at start (the net uses it from the first jack-in)
 // Normal Navi's colour editor (PET Customizer): a body and a trim colour for each colour program, with its look beside them.
 function nnEditor() {
   const box = $('#nn-colors'); if (!box) return; box.textContent = '';
