@@ -2,7 +2,7 @@
 // With a sprite bank (decoded from the player's ROM) original frames are used;
 // otherwise neutral placeholder shapes are drawn.
 // Panel geometry and sprite anchors are approximations pending an on-screen trace.
-import { nnSwap, nnColorsOf, nnBusterSwap } from './nncolors.mjs';
+import { nnSwap, nnColorsOf, nnBusterSwap, nnMugSwap } from './nncolors.mjs';
 import { frameAt } from '../rom/bank.mjs';
 import { val } from '../../data/rules.mjs';
 import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget } from '../battle/engine.mjs';
@@ -1014,7 +1014,8 @@ export function render(g, s, bank) {
       // Each BN6 version's ROM holds its own side's Cross / Beast / Beast Cross faces (the table entries are shared by
       // position), so Gregar's forms take Gregar's art and Falzar's take Falzar's, when both ROMs are imported.
       const by = bank.emotionBy?.[(tf >= 1 && tf <= 5) || tf === 0xB || (tf >= 0xD && tf <= 0x11) ? 'bn6g' : tf ? 'bn6f' : ''] || bank.custom.emotion;
-      const img = s.form?.bass && bank.bassFace ? bank.bassFace(s.form.name.startsWith('Gold') ? 'gold' : 'silver', emotionFace(s)) // app-made BassCross faces
+      const nc = s.playerNavi === 'normal' && bank.nnFace ? nnColorsOf(s.form?.color ? s.form.name : null) : null; // Normal Navi: its app-made face in its colours
+      const img = nc ? bank.nnFace(emotionFace(s), nnMugSwap(nc.main, nc.accent)) : s.form?.bass && bank.bassFace ? bank.bassFace(s.form.name.startsWith('Gold') ? 'gold' : 'silver', emotionFace(s)) // app-made BassCross faces
         : soul ? (s.chaos && soul.dark ? soul.dark : soul.normal) : by?.(emotionFace(s));
       if (img) g.drawImage(img, 0, 18);
     }

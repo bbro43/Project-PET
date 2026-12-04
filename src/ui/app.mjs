@@ -174,7 +174,7 @@ function showForm() {
   renderGameText($('#navi-form'), st.formError ? 'Form: ERROR' : navi.player === 'normal' ? `Color: ${st.cross ? NN_COLORS.value[st.cross]?.label : 'Wood'}` : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
   const hp = 100 + (st.hpPlus || 0); renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
   drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
-  petcust?.suggest($('#navi-preview'), nn ? 'Normal Navi' : f && !st.formError ? formTitle(f.name) : 'MegaMan');
+  petcust?.suggest($('#navi-preview'), nn ? 'NormalNavi.EXE' : f && !st.formError ? formTitle(f.name) : 'MegaMan');
   if (side === 'guide') showGuide();
 }
 function drawModel(g, src) { // the model box: every form at the same 2× scale (owner, 30 Nov 2026); a form too tall keeps its feet and loses the top

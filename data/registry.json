@@ -4915,6 +4915,31 @@
     }
    }
   },
+  "mugshotnormalnavi": {
+   "label": "Normal Navi's mugshot (BN4 mugshot list, category 8 entry 0x49 = the green round-helmet Normal Navi NPC's; mugshots share the NPC sprite numbers)",
+   "sources": {
+    "bn4rs": {
+     "offset": "4DDD1C",
+     "compression": "none",
+     "bytes": 1316,
+     "sha256": "62f31a38fed0b06f0fa216f2051a497a5635723d95ae3de7bae5bdabbb9ef5cf",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "4DDCA4",
+     "compression": "none",
+     "bytes": 1316,
+     "sha256": "62f31a38fed0b06f0fa216f2051a497a5635723d95ae3de7bae5bdabbb9ef5cf",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "face": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
   "blkbombfx": {
    "label": "BlkBomb (t3 0x4A sub_80CD50C): sprite 0x0C/0x24, animation 0",
    "sources": {

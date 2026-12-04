@@ -25,6 +25,12 @@ export function nnSwap(main, accent) {
   ramp(TRIM, 1, hex(accent)).forEach((c, i) => { out[7 + i] = gba(c); });
   return out;
 }
+// Normal Navi's BN4 mugshot (NPC 0x49's) in a colour program's colours (app): its greens 12, 6, 7, 9, 10 take the body ramp
+// (battle slots 2–6), its golds 3, 4, 5 and brown 8 the trim ramp (7–10). Wood in its own colours keeps the mugshot as it is.
+export function nnMugSwap(main, accent) {
+  const W = NN_COLORS.value.WoodColor; if (main.toLowerCase() === W.main.toLowerCase() && accent.toLowerCase() === W.accent.toLowerCase()) return null;
+  const S = nnSwap(main, accent); return { 12: S[2], 6: S[3], 7: S[4], 9: S[5], 10: S[6], 3: S[7], 4: S[8], 5: S[9], 8: S[10] };
+}
 const STORE = 'pet.nncolors.v1';
 export function loadNNColors() { try { const s = JSON.parse(localStorage.getItem(STORE)); if (s && typeof s === 'object') return s; } catch {} return {}; }
 export function saveNNColors(c) { try { localStorage.setItem(STORE, JSON.stringify(c)); } catch {} }

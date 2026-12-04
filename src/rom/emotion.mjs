@@ -48,3 +48,24 @@ export function bassFace(img, kind) {
   }
   return { rgba, width: img.width, height: img.height };
 }
+
+// Normal Navi's emotion faces (owner, 3 Dec 2026: app-made, no game has one): the visor and eyes of its BN4 mugshot (NPC
+// 0x49's, in its colour program's colours) set into BN6's own window for that mood — its frame and panel (blue normal, red
+// angry, grey tired, Full Synchro's neon) are kept; the face area is where BN6's normal window shows MegaMan (left of its
+// light-blue panel on each row, inside the frame). Tired dims the face, Full Synchro brightens it.
+// The face's right edge on each row: where the panel starts in BN6's normal window (rows 3–14; rows 1–2 continue row 3).
+const NN_EDGE = [0, 32, 32, 32, 32, 32, 31, 31, 31, 31, 31, 30, 29, 28, 28, 0];
+export function nnFace(win, mug, mood) {
+  const W = win.width, H = win.height, A = win.rgba, out = new Uint8ClampedArray(A);
+  const at = (x, y) => (y * W + x) * 4, same = (p, q) => A[p] === A[q] && A[p + 1] === A[q + 1] && A[p + 2] === A[q + 2] && A[p + 3] === A[q + 3];
+  const panel = at(W - 6, H >> 1), frame = at(10, 0); // the panel's colour (right side) and the frame's (top edge)
+  const cx = Math.max(0, Math.round((mug.width - 34) / 2)), cy = Math.min(Math.max(0, mug.height - H), 11), k = mood === 2 ? 0.72 : mood === 3 ? 1.18 : 1;
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 2; x++) {
+    const p = at(x, y); if (!A[p + 3] || (x <= 3 && same(p, frame))) continue; // the left edge's frame stays
+    if (x >= NN_EDGE[y]) { if (mood !== 3 && x < NN_EDGE[y] + 10 && !same(p, panel)) for (let c = 0; c < 4; c++) out[p + c] = A[panel + c]; continue; } // MegaMan's hair or helmet over the panel: panel colour (Full Synchro keeps its line art)
+    const mx = x + cx, my = y + cy; if (mx >= mug.width || my >= mug.height) continue;
+    const q = (my * mug.width + mx) * 4; if (!mug.rgba[q + 3]) continue;
+    for (let c = 0; c < 3; c++) out[p + c] = Math.min(255, mug.rgba[q + c] * k); out[p + 3] = 255;
+  }
+  return { rgba: out, width: W, height: H };
+}

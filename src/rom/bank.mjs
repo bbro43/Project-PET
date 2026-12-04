@@ -6,7 +6,7 @@ import { buildField } from './field.mjs';
 import { buildChipArt } from './chips.mjs';
 import { decodeCustom, buildCustom } from './custom.mjs';
 import { buildMenus, describe5, recipes5 } from './menus.mjs';
-import { decodeSoulFaces, bassFace } from './emotion.mjs';
+import { decodeSoulFaces, bassFace, nnFace } from './emotion.mjs';
 import { npcLine } from './npctext.mjs';
 import { decodeMap, encounterTable, mapSong, mapMysteryData, mapObjects, mapWarps, mapPaletteAnims, beltTable } from './overworld.mjs';
 import { decodePetMenu } from './petmenu.mjs';
@@ -181,6 +181,12 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     bassFace: from.$customscreen ? (() => { // BassCross emotion faces (app-made recolor of BN6's, src/rom/emotion.mjs)
       const d = decodeCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]), cache = new Map();
       return (kind, face) => cache.get(kind + face) ?? (cache.set(kind + face, d.hud?.emotion ? toCanvas(bassFace(d.hud.emotion(face), kind)) : null), cache.get(kind + face));
+    })() : null,
+    nnFace: from.$customscreen && registry.sprites.mugshotnormalnavi ? (() => { // Normal Navi's emotion faces (app-made from its BN4 mugshot and BN6's windows, src/rom/emotion.mjs)
+      const id = ['bn4rs', 'bn4bm'].find(k => roms[k] && registry.sprites.mugshotnormalnavi.sources[k]); if (!id) return null;
+      const d = decodeCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]); if (!d.hud?.emotion) return null;
+      const B = openBlock(roms[id], registry.sprites.mugshotnormalnavi.sources[id], lz77), rec = sequenceFrames(B.data, B.block, 0)[0], cache = new Map();
+      return (mood, swap = null) => { const k = mood + ':' + JSON.stringify(swap); if (!cache.has(k)) cache.set(k, toCanvas(nnFace(d.hud.emotion(mood), decodeFrame(B.data, rec, { swap }), mood))); return cache.get(k); };
     })() : null,
     overworld: (() => { // the cyberworld (src/rom/overworld.mjs): every imported game's net; BN6 also gives MegaMan, the PET menu and mystery data art
       const id = ['bn6g', 'bn6f'].find(i => roms[i] && registry.overworld?.sources[i]); if (!id) return null;

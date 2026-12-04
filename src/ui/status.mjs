@@ -9,7 +9,8 @@
 import { frameAt } from '../rom/bank.mjs';
 import { programOf } from '../battle/navicust.mjs';
 import { drawForm, nnPalette } from './render.mjs';
-import { FORMS, formTitle } from '../../data/rules.mjs';
+import { FORMS, formTitle, NN_COLORS } from '../../data/rules.mjs';
+import { nnColorsOf, nnMugSwap } from './nncolors.mjs';
 
 const LINES = { attack: 'Attack LV', speed: 'Speed  LV', charge: 'Charge LV', reg: 'Reg.Mem ', mega: 'MegaChip ', giga: 'GigaChip ', shot: 'Pwr ChargeS', none: 'None', say: 'Here is my status.' };
 
@@ -76,10 +77,13 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     }
     // the chatbox (BG0 rows 12–19) with MegaMan's mugshot
     g.drawImage(S.chatbox, 0, 96);
-    const face = bank.get?.('mugshotmegaman')?.face;
+    const nnMug = navi?.player === 'normal' && bank.has?.('mugshotnormalnavi'); // Normal Navi: its BN4 mugshot in its colour program's colours (owner, 3 Dec 2026)
+    const nc = nnMug ? nnColorsOf(s.formError ? null : s.cross) : null, ms = nc && nnMugSwap(nc.main, nc.accent);
+    const face = nnMug ? bank.get('mugshotnormalnavi', ms ? { base: 0, swap: ms } : 0)?.face : bank.get?.('mugshotmegaman')?.face;
     if (face) { const f = face[0]; g.drawImage(f.image, 26 - f.originX, 130 - f.originY); }
     text(g, LINES.say, 52, 108, 'chat');
     if (s.formError) text(g, 'Form: ERROR', 52, 124, 'chat'); // app addition: the form the Navi Customizer makes
+    else if (navi?.player === 'normal') text(g, `Color: ${NN_COLORS.value[s.cross]?.label || 'Wood'}`, 52, 124, 'chat');
     else if (s.cross) text(g, `Form: ${s.chaos ? 'Chaos ' : ''}${formTitle(s.cross)}`, 52, 124, 'chat');
     g.restore();
   }
