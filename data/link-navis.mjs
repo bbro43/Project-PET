@@ -29,5 +29,5 @@ export const LINK_NAVIS = v([
   { ...N('TenguMan', 'TenguMan', 'bn6f', 8, 0x42, 'ThrustTengu', 40, 10, 407, 'FTornado', 10, 10, { floatShoes: 1, airShoes: 1, bLeft: 0x10 }), face: [2, 12] },
   { ...N('GroundMan', 'GroundMan', 'bn6f', 9, 0x4A, 'DrillAttacker', 10, 10, 408, 'RC Brakr', 30, 10, { superArmor: 1 }), face: [2, 12] },
   { ...N('DustMan', 'DustMan', 'bn6f', 10, 0x49, 'ScrapReborn', 60, 20, 409, 'DustBrk', 80, 30, { superArmor: 1 }), face: [2, 16] },
-  { ...N('ProtoMan', 'Blues', 'both', 11, 0x32, 'WideSword', 60, 20, 81, 'StepSwrd', 60, 20, { bLeft: 0x34 }), face: [2, 16] }, // his special part adds the regular StepSwrd chip (its own 160 damage): no ChipData 400–409 entry for him
+  { ...N('ProtoMan', 'Blues', 'both', 11, 0x32, 'WideSword', 60, 20, 81, 'StepSwrd', 60, 20, { bLeft: 0x34 }), face: [2, 16] }, // his special part adds the regular StepSwrd chip (its own 160 damage): no ChipData 400–409 entry for him (owner OK, 5 Dec 2026)
 ], 'rom-verified', 'byte_80210DD (default stats), off_80117D4 (B power attack inits), byte_80212D4 (damage), powerAttackChargeTimes_8020404, naviBattleSpritePtrs, ChipData 400–409; BN6 US Falzar / Gregar identical');
