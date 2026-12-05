@@ -21337,7 +21337,7 @@
    }
   },
   "bn5colonelslash": {
-   "label": "Colonel's slash (BN5 effect 0x49 / 0x4A, table 0x80DFC94: sprite 0x10/0x1F animation 1 / 2)",
+   "label": "Colonel's slash (BN5 effect 0x48 / 0x49 / 0x4A, table 0x80DFC94: sprite 0x10/0x1F animation 0 / 1 / 2)",
    "sources": {
     "bn5tp": {
      "offset": "355074",
@@ -21361,6 +21361,10 @@
     },
     "fwd": {
      "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "slash": {
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }
@@ -24000,6 +24004,31 @@
    },
    "sequences": {
     "suck": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5fx5d": {
+   "label": "BN5 effect 0x5D (table 0x80DFC94: sprite 0x14/0x1E, animation 0): ToadMan's vanish / reappear",
+   "sources": {
+    "bn5tp": {
+     "offset": "399C34",
+     "compression": "none",
+     "bytes": 2528,
+     "sha256": "eea0e566c369ec51f4495452e72256feab280029d110104e17f4b7272d41451e",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "399C34",
+     "compression": "none",
+     "bytes": 2528,
+     "sha256": "eea0e566c369ec51f4495452e72256feab280029d110104e17f4b7272d41451e",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "puff": {
      "seq": 0,
      "confidence": "rom-verified"
     }

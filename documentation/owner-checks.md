@@ -5,16 +5,22 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 
 ## Open
 
-1. **MagnetMan — missile target (0.285.0).** The game clears the missile's target before firing, so I aim it at the nearest
-   enemy ahead. If his missile in your game goes somewhere else (e.g. always straight, or at a different enemy), tell me.
-2. **ToadMan — where he lands (0.286.0).** He vanishes and reappears just in front of the first enemy ahead, top row
-   first. If in your game he picks a different enemy or panel, tell me.
-3. **NapalmMan — machine gun (0.286.0).** Holding B fires a 5-damage shot every 9 frames that hits the first enemy in his
-   row immediately; the game's bullet flies, which isn't drawn yet. Tell me if the rate feels off.
-4. **KnightMan — RoyalWreck (0.286.0).** He uses KnightSoul's swinging ball. Tell me if his ball path looks different.
+Nothing open right now.
 
 ## Closed
 
+- **MagnetMan — missile target.** Answered from game code (0.287.0): his attack's init clears the target (0x800F9CE), so the
+  missile's target pointer is empty and the turn check reads a junk panel far past the field. It never turns: the missile flies
+  straight down his row. The app now does the same.
+- **ToadMan — where he lands.** Answered from game code (0x80F1C20): columns from the one ahead of him outward, rows top first;
+  the first enemy (not a rock or other object) whose panel behind it is floor with nothing on it. The app matched; rocks no
+  longer count as targets, and his vanish / reappear puff (effect 0x5D) is now drawn.
+- **NapalmMan — machine gun.** Answered from game code (0x80C6C5C): the bullet is unseen and moves one panel a frame from the
+  panel ahead until it hits. The app now flies it the same way instead of hitting at once.
+- **KnightMan — RoyalWreck.** Answered from game code: his attack and KnightSoul's both call the same ball spawner (0x80C768A,
+  t3 0x17) with the same fixed settings, so the ball's path is identical.
+- **Colonel — slash effect.** Answered from game code (0x80F8AA4): effect 0x48 at the target panel = sprite 0x10/0x1F
+  animation 0, the same sheet as the CPU Colonel's slashes. Now drawn.
 - **ProtoMan — special chip.** Owner, 5 Dec 2026: StepSwrd is fine. His special part keeps adding the regular StepSwrd chip.
 - **ChargeMan — CrazyLocomotive blink.** Answered from game code: object_setInvulnerableTime sets only
   OBJECT_FLAGS_INVULNERABLE (0x8) and its timer; the blink is a separate flag, OBJECT_FLAGS_FLASHING (0x200, with

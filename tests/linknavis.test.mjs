@@ -260,7 +260,7 @@ test('BN5 SearchMan: SearchSoul\'s scope shots at the nearest enemy, 5 × 10', (
   for (let i = 0; i < 80; i++) step(s, {});
   assert.equal(1000 - e.hp, 5 * 10); assert.equal(p.state, 'idle');
 });
-for (const [name, chip, x, y, expect] of [['MagnetMan', null, 4, 0, 40], ['Meddy', null, 4, 1, 80], ['Colonel', null, 4, 1, 50]]) test(`BN5 ${name}: charged attack lands`, () => {
+for (const [name, chip, x, y, expect] of [['MagnetMan', null, 4, 1, 40], ['Meddy', null, 4, 1, 80], ['Colonel', null, 4, 1, 50]]) test(`BN5 ${name}: charged attack lands`, () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: name, flags: new Set() } }); confirmCustom(s);
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = x; e.y = y;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); e.hp = 1000; step(s, {});

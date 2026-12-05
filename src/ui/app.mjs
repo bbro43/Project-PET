@@ -182,13 +182,13 @@ function showForm() {
   petcust?.suggest($('#navi-preview'), L ? L.name + '.EXE' : nn ? 'NormalNavi.EXE' : f && !st.formError ? formTitle(f.name) : 'MegaMan');
   if (side === 'guide') showGuide();
 }
-function drawModel(g, src, fit = false) { // the model box: every form at the same 2× scale (owner, 30 Nov 2026); a form too tall keeps its feet and loses the top. fit: a Navi choice card shows the whole Navi (owner, 5 Dec 2026: HeatMan is bigger than most)
+function drawModel(g, src, fit = false) { // the model box: every form at the same 2× scale (owner, 30 Nov 2026); a Navi too tall or wide is scaled down to fit (owner, 5 Dec 2026: ElecMan was cut off). fit: a Navi choice card shows the whole Navi (owner, 5 Dec 2026: HeatMan is bigger than most)
   const W = src.width, H = src.height, d = src.getContext('2d').getImageData(0, 0, W, H).data;
   let x0 = W, y0 = H, x1 = -1, y1 = -1;
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3]) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = y; }
   const C = g.canvas; g.clearRect(0, 0, C.width, C.height); g.imageSmoothingEnabled = false;
   if (x1 < 0) return;
-  const w = x1 - x0 + 1, h = y1 - y0 + 1, k = fit ? Math.min(8 / 3, (C.width - 4) / w, (C.height - 4) / h) : 2; // a card: MegaMan's old size (2× on a 120-wide card), smaller only if the Navi would not fit
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, k = Math.min(fit ? 8 / 3 : 2, (C.width - 4) / w, (C.height - 4) / h); // a card: MegaMan's old size (2× on a 120-wide card), smaller only if the Navi would not fit
   const top = h * k <= C.height - 8 ? Math.round((C.height - h * k) / 2) : C.height - 4 - h * k;
   g.drawImage(src, x0, y0, w, h, Math.round((C.width - w * k) / 2), top, w * k, h * k);
 }

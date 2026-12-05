@@ -97,3 +97,17 @@ chip / Soul attack family (SearchMan 0x3B — SearchSoul's charge; ShadowMan's B
   0x12 for 2 (sound 0xE1); animation 0x13 — on its 8th frame region 0x4050201 on the panel ahead — 0xC; 5; animation 4 for
   4; home, animation 3 for 4; animation 0 for 0x14. The app's panel choice is simplified (columns from his own, rows top first,
   the panel must be solid and free); the per-row checks in 0x800B350 aren't fully traced.
+
+## Follow-up — 0.287.0
+- MagnetMan: the init clears AttackVars +0x2C (0x800F9CE); 0x80F11BC passes it as the missile's target (+0x50); 0x80D2716
+  reads the target's panel through that null pointer (BIOS open bus at 0x12 / 0x13, a value far past the field), so the
+  missile is never level with its target and flies straight down his row.
+- NapalmMan: spawn_t3_0x12 (0x80C6D26) with Param1 0x13 (table 0x80C6B20 row [2, 0, 88, …]); the bullet (0x80C6C5C) moves
+  one panel a frame from the panel ahead, unseen, until it hits.
+- KnightMan: 0x80FC0BE and KnightSoul (0x80EEB48) call the same ball spawner (0x80C768A, t3 0x17) with the same fixed
+  settings (+0xE 0, +0x60 0).
+- ToadMan: 0x80F1C20 — columns outward from the one ahead, rows top first (0x800B350 tests): a panel with flag 0x4000000
+  (enemy being; mask by side from 0x80F1C98) whose panel behind has 0x10 and none of 0xF800000. Effect 0x5D (sprite
+  0x14/0x1E) where he vanishes and where he lands.
+- Colonel: 0x80F8AA4 spawns effect 0x48 + Unk_03 at the target panel; table 0x80DFC94 entry 0x48 = sprite 0x10/0x1F
+  animation 0 (bn5colonelslash 'slash').

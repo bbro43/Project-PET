@@ -708,6 +708,7 @@ export function render(g, s, bank) {
     draw.push({ y: fy + (d.z ? -0.4 : 0.05), fn: () => sprite(g, bank, d.key, seq, h.fading && d.end ? s.tick - h.until + (h.fade || 0) : t, ax + (d.dx || 0), ay - z - (d.z || 0), () => {}, d.pal || 0, !!d.flip) });
   }
   for (const f of s.effects) if (f.kind === 'bfx' && f.t < f.life && f.t >= 0) {
+    if (f.once) { const fr = bank?.get(f.key, f.pal || 0)?.[f.seq]; if (fr && !fr[fr.length - 1].loop && f.t >= fr.reduce((n, q) => n + q.ticks, 0)) continue; } // an effect object that ends with its animation
     const o = f.follow !== undefined ? s.enemies.find(e => e.id === f.follow) : null;
     if (f.follow !== undefined && (!o || o.hp <= 0 || o.hidden)) continue;
     const [ax, ay] = anchor(o ? o.drawX ?? o.x : f.x, o ? o.drawY ?? o.y : f.y);

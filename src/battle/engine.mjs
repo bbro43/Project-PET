@@ -1358,14 +1358,18 @@ function linkPowerAttack(s) {
     // 8th frame region 0x4050201 on the panel ahead, 0xC; 5; animation 4 for 4; home, animation 3 for 4; animation 0 for 0x14.
     // No such panel → straight to animation 4 and home.
     const element = 'aqua', x0 = p.x, y0 = p.y;
-    let land = null; for (let x = x0 + 1; x <= 5 && !land; x++) for (const y of [0, 1, 2]) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.hp > 0 && x - 1 >= 0 && linkSolid(s, x - 1, y) && !s.enemies.some(o => o.hp > 0 && covers(o, x - 1, y)) && !(x - 1 === x0 && y === y0 ? false : false)) { land = [x - 1, y]; break; } }
+    // 0x80F1C20: columns from the one ahead of him to the field's edge, rows top first; the first panel holding an enemy being (flag
+    // 0x4000000 — not an object) whose panel behind it is a floor panel (0x10) with no being or object on it (0xF800000; he is gone
+    // from his own panel by then). None → he comes straight back.
+    let land = null; for (let x = x0 + 1; x <= 5 && !land; x++) for (const y of [0, 1, 2]) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.kind !== 'coil' && linkSolid(s, x - 1, y) && !s.enemies.some(o => o.hp > 0 && covers(o, x - 1, y))) { land = [x - 1, y]; break; } }
+    const puff = (x, y) => s.effects.push({ kind: 'bfx', key: 'bn5fx5d', seq: 'puff', x, y, z: 0, t: 0, life: 120, once: true }); // effect 0x5D (sprite 0x14/0x1E)
     p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 1e9, charge: true }; setAnim(p, 's04');
     let T = 0;
     s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
       const t = h.t;
-      if (t === 4) { p.away = true; p.intangible = true; s.events.push({ type: 'sound', id: 0xE2, game: 'bn5' }); }
+      if (t === 4) { p.away = true; p.intangible = true; puff(x0, y0); s.events.push({ type: 'sound', id: 0xE2, game: 'bn5' }); }
       if (t === 4 + 0x1E) {
-        if (land) { [p.x, p.y] = land; p.away = false; p.intangible = false; setAnim(p, 's12'); s.events.push({ type: 'sound', id: 0xE1, game: 'bn5' }); T = t + 2; }
+        if (land) { [p.x, p.y] = land; p.away = false; p.intangible = false; setAnim(p, 's12'); puff(p.x, p.y); s.events.push({ type: 'sound', id: 0xE1, game: 'bn5' }); T = t + 2; }
         else T = t - 1000;
       }
       if (T > 0 && t === T) setAnim(p, 's13');
@@ -1380,12 +1384,14 @@ function linkPowerAttack(s) {
   }
   if (L.name === 'MagnetMan') { // power attack 0x26 (0x800F9BA: damage index 8, elec) → attack 7 (0x80F1158): animation 0xC for 5 (counter 0xA);
     // a magnet missile t3 0x63 (0x80D26D4, Param1 4) 20 px ahead at z 0x10, 4 px a frame, turning toward its target's row at 0x26666
-    // once level with or past it (0x80D2708); 0x1E, idle. Its target (AttackVars +0x2C) is taken as the nearest enemy ahead (app).
+    // once level with or past it (0x80D2708); 0x1E, idle. Its target (AttackVars +0x2C) is cleared by the init (0x800F9CE), so the
+    // missile's target pointer is null: 0x80D2716 reads the target's panel from address 0x12 / 0x13 (BIOS, open bus — 0x5E / 0xA3
+    // or similar, far past the field), so it is never level and the missile flies straight down his row.
     const element = 'elec', x0 = p.x, y0 = p.y;
     p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 5 + 0x1E, charge: true }; setAnim(p, 's0c');
     s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
       if (h.t !== 5) return h.t < 5;
-      const tg = foesOf(s).filter(e => e.x > x0).sort((a, b) => a.x - b.x || Math.abs(a.y - y0) - Math.abs(b.y - y0))[0];
+      const tg = null;
       let fx = x0 + 0.5, fy = y0, turned = 0;
       s.events.push({ type: 'sound', id: 0xFF, game: 'bn5' });
       spawn({ step: f => {
@@ -1601,6 +1607,7 @@ function useChipBody(s, chip) {
         if (c.length) { tx = c[0].x; ty = c[0].y; break; }
       }
     }
+    if (tx !== null && def.slashFx) s.effects.push({ kind: 'bfx', key: 'bn5colonelslash', seq: 'slash', x: tx, y: ty, z: 0, t: -def.at, life: 120, once: true }); // Colonel: effect 0x48 + Unk_03 at the target panel (0x80F8AA4; table 0x80DFC94 → sprite 0x10/0x1F animation 0)
     if (tx !== null) for (let k = 0; k < (def.hits || 1); k++) s.hazards.push({ kind: 'formarea', owner: 'player', at: s.tick + def.at + k * (def.gap || 0), x: tx, y: ty, region: def.region, damage, element, secondary: chip.secondary || undefined, sword: def.region === 0x1F, hitFx: def.hitFx });
   }
   else if (def.kind === 'soultornado' && !s.effects.push({ kind: 'bfx', key: 'bn5tornado', seq: 'spin', x: p.x + 1, y: p.y, z: -15, dx: 38, t: -def.at, life: def.gap * def.steps.length })) {} // the tornado (t3 0x1E 0x80C81xx, BN5 sprite 0x10/0x0C): on the panel ahead, 38 px further on and 15 down
@@ -3860,10 +3867,10 @@ function stepPlayer(s, input) {
     s.events.push({ type: 'soulBoost', soul: 'GutsSoul' }); return;
   }
   if (s.link?.traits?.bButton === 0x44 && input.a && p.state === 'idle') { // NapalmMan's B (0x800FBC0 → attack 7 0x80F0F6C): held, a shot every
-    // 9 frames — animation 0xE, sound 0xB9 and a bullet (t3 0x12, 0x80C6ADA) down the row on the 2nd frame; damage index 6
+    // 9 frames — animation 0xE, sound 0xB9 and a bullet (t3 0x12, spawned by 0x80C6D26 with Param1 0x13) down the row on the 2nd frame; damage index 6
     const lvl = Math.min(5, 1 + s.navi.attack + s.busterUp), n = s.link.bAttack.steps[Math.round((lvl - 1) * 1.5)];
     p.state = 'chip'; p.stateT = 0; p.chip = { name: '#NapalmGun', lock: 9, charge: true }; setAnim(p, 's0e'); p.holdT = 0; p.charge = 0;
-    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => { if (h.t === 1) { s.events.push({ type: 'sound', id: 0xB9, game: 'bn5' }); hitEnemy(s, rowTarget(s, p.x, p.y), n, { fx: 'buster', element: 'fire', chip: true }); } return h.t < 1; } });
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => { if (h.t === 1) { s.events.push({ type: 'sound', id: 0xB9, game: 'bn5' }); spawn({ kind: 'soulshot', at: s.tick, fx: p.x + 1, y: p.y, region: 1, damage: n, element: 'fire' }); } return h.t < 1; } }); // the bullet: one panel a frame from the panel ahead (0x80C6C5C), unseen until it hits
     return;
   }
   if (p.state !== 'idle') { if (releasedA) { p.holdT = 0; p.charge = 0; } return; }
