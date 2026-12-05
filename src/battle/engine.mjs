@@ -1327,6 +1327,11 @@ function linkPowerAttack(s) {
     for (const [x, y] of cells) s.hazards.push(linkBolt(s, x, y, damage, element));
     return;
   }
+  if (L.name === 'ProtoMan') { // WideSword (power attack 0x32, sub_801206E): loc_80126EA loads chip 0x48 (WideSwrd) as the attack — its family,
+    // timing and region — with the damage replaced by byte_80212D4[0x14] (60 + 20 × level)
+    useChip(s, { name: '#WideSword', code: '*', def: chipBehaviour('WideSwrd'), data: CHIP_DATA.WideSwrd, damage, charge: true });
+    return;
+  }
   // not built yet: the plain charged buster, so the Navi still plays
   p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
   hitEnemy(s, rowTarget(s, p.x, p.y), 10 * (1 + s.navi.attack + s.busterUp), { fx: 'charge' }); p.busterWait = busterWait(s, p);

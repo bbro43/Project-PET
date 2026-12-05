@@ -160,3 +160,11 @@ error. Their effects then follow the board's normal rules (a program off the com
   front of their area, the crush only lands when he stands next to it.
 - Attacks 11 / 12 (a junk vacuum, sound 0xAD, animation 0x1C …) are not selected by his default stats (B+Left 0xFF); left out.
 - Own ability: SuperArmor → SuprArmr pre-installed.
+
+## ProtoMan (index 11; no attacks 9 / 10 of his own) — 0.283.0
+- His table off_80EA710 stops at attack 8. Power attack 0x32 (sub_801206E) runs loc_80126EA with chip 0x48 (WideSwrd): the
+  chip's own family, timing and region, damage byte_80212D4[0x14] = 60 + 20 × level. The app runs the WideSwrd chip
+  behaviour with that damage.
+- No ChipData 400–409 entry: his special part adds the regular StepSwrd chip (81) at its own damage (unverified choice; see
+  documentation/owner-checks.md). B+Left 0x34 → Shield pre-installed. Net sprite 0x3B in both versions.
+- Default stats byte 13 (0x32) and byte 15 (0x2D for him; 0x29 ChargeMan, 0x20 SpoutMan, 0x1F TomahawkMan) are not decoded.

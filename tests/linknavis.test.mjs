@@ -230,3 +230,13 @@ test('DustMan: DustBrk pulls his row in and crushes the panel ahead', () => {
   step(s, { b: true }); for (let i = 0; i < 120; i++) step(s, {});
   assert.equal(e.x, 3); assert.equal(1000 - e.hp, 80 + 30 * 1); assert.equal(p.state, 'idle');
 });
+test('ProtoMan: WideSword power attack cuts the column ahead at 60 + 20 × level; Shield pre-installed; StepSwrd special', async () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'ProtoMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 2; e.y = 0;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); e.hp = 1000; step(s, {});
+  for (let i = 0; i < 60; i++) step(s, {});
+  assert.equal(1000 - e.hp, 60 + 20 * 1);
+  const { requiredPrograms, SPECIAL_PARTS } = await import('../src/battle/navicust.mjs');
+  assert.deepEqual(requiredPrograms('ProtoMan').map(P => P.name), ['Shield']);
+  assert.equal(SPECIAL_PARTS.find(P => P.special === 'ProtoMan').name, 'StepSwrd');
+});
