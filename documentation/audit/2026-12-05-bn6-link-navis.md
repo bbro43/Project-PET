@@ -58,8 +58,9 @@ Data: data/link-navis.mjs.
 ## DElecSwd stop test, third check (traced 0.274.0)
 sub_80F0BD2's last call, GetRandomRelativePanelFiltered(panel ahead, filter 0x4000000 for the player side, list 4 =
 byte_80198F4: (0,0), (0,-1), (0,+1)), only uses the match count in r2, so nothing is random: the dash stops when an enemy
-holds the panel ahead or either panel diagonally ahead. The slash region (t3 3 → t3 0x4 shape, one panel) still only
-reaches the panel ahead, so a diagonal enemy stops him but is not hit.
+holds the panel ahead or either panel diagonally ahead. Correction (0.275.0): object_spawnCollisionRegion's r4 low byte is
+the collision Region, an index into PanelOffsetListsPointerTable (_object_removeCollisionData / sub_300777C); 0x7050304 →
+region 4 = the same three panels, so the slash hits the whole column ahead (a WideSword shape).
 
 ## SlashMan (index 3, attacks sub_80F0C48 / sub_80F0CB0)
 - TripleEdge: animation 0xC, 0xF frames, then 0x1E. sub_80F0E3A spawns kunai t3 0x62 with Param1 0 on the panel ahead and
@@ -70,4 +71,13 @@ reaches the panel ahead, so a diagonal enemy stops him but is not hit.
   cleared after a hit, re-armed on each new panel), sound 0x164, 0xA frames; a loop at 0x40000 per frame steered by
   byte_80F0F50 at panel centres: down to the bottom row, forward until a column holds an enemy (sub_80F0F78) or the back
   column, up to the top row, back to his own column, down to his own row. A panel lacking 0x10010 or carrying 0x800000
-  ends it (0x800000 is not modelled: its meaning is unconfirmed). Animation 7, home, 0x14 frames.
+  ends it. 0x800000 traced (0.275.0): panel flags' upper half is the OR of the SelfCollisionTypeFlags of objects on the panel (sub_3007978); in byte_8019C7C the type set by object_setupCollisionData's r1 that carries it for objects is 0xE (0x810082), used by RockCube (t3 0x59, spawnRockCube_80074FA) and t3 0x3E, 0x6E, 0x7D, 0x98, 0xA3 — so an obstacle on the panel ends the loop. Navis and viruses (type 1: 0x8410080 / 0x4210080) and attack regions (types 4–12) don't carry it. Animation 7, home, 0x14 frames.
+
+## EraseMan (index 4, attacks sub_80F0FB4 / sub_80F1056) — 0.275.0
+- HexSickle: animation 0x13 for 0x14; animation 0x14, sound 0xC7, 0xA frames — at the 5th, region 0x705FF04 (region 4,
+  the column) two panels ahead, hit modifiers 3, no status, with effect 0x64 (table 0x80E0398: sprite 0xC/0x14 animation 0,
+  palette 6, z 0x18); then 0x1E, animation 0. 50 + 20 × level, no element.
+- EDeletBm: animation 0x11 for 9; animation 0x12, sub_80F1148 → t3 0xC3 (Param1 1 straight, Param2 0x3C, Param3 1) on
+  panels 1–5 ahead in his row, stopping at the first invalid panel, sound 0xBA; each beam: collision type 0x16, status 0x10
+  (paralysis), cleared after a hit, gone if he leaves attack 10; 0x3C, then 0x1E. 30 + 20 × level.
+- DElecSwd also: r7 0x1001 → status 0x10 (paralysis) on the slash, effect 0x16 = sprite 0xC/0x14 animation 0, palette 0.

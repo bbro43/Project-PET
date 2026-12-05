@@ -902,7 +902,7 @@ function linkSpecial(s, chip) {
     // 0x1FF03: hits once on each panel he enters), sound 0x164, 0xA frames; then a loop at 4 px a frame (0x40000): down to the
     // bottom row, forward until a column holds an enemy (sub_80F0F78) or the back column, up to the top row, back to his own
     // column, then down to his own row (byte_80F0F50); turns are taken at panel centres (sub_800E708). A panel without 0x10010
-    // ends it early (0x800000 not modelled); animation 7, he warps home, 0x14 frames, idle.
+    // or carrying 0x800000 (an obstacle: RockCube and the like) ends it early; animation 7, he warps home, 0x14 frames, idle.
     const element = CHIP_DATA[chip.name]?.element || 'none', x0 = p.x, y0 = p.y;
     p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's12');
     const LEGS = [[null, 2, 1, 0], [5, null, 0, -1], [null, 0, -1, 0], ['home', null, 0, 1], ['homeY']]; // [turn at x, turn at y, then dx, dy]
@@ -921,7 +921,7 @@ function linkSpecial(s, chip) {
       else if (phase === 2) {
         const ox = fx, oy = fy; fx += vx * 4 / 40; fy += vy * 4 / 24;
         const nx = Math.round(fx), ny = Math.round(fy);
-        if (!linkSolid(s, nx, ny)) phase = 3;
+        if (!linkSolid(s, nx, ny) || s.enemies.some(o => o.hp > 0 && o.kind === 'coil' && covers(o, nx, ny))) phase = 3; // 0x800000: an obstacle's own collision type 0xE (0x810082, RockCube t3 0x59)
         else {
           const c = vx ? Math.round(ox + vx * 0.5) : Math.round(oy + vy * 0.5), crossed = vx ? (fx - c) * vx >= 0 && (ox - c) * vx < 0 : (fy - c) * vy >= 0 && (oy - c) * vy < 0;
           if (crossed) { if (vx) fx = c; else fy = c; if (turn(Math.round(fx), Math.round(fy))) phase = 3; }
@@ -933,6 +933,21 @@ function linkSpecial(s, chip) {
       return true; } });
     return true;
   }
+  if (L.name === 'EraseMan') { // EDeletBm (sub_80F1056): animation 0x11 for 9 frames; animation 0x12, a beam (sub_80F1148 → t3 0xC3, Param1 1
+    // straight, Param2 0x3C frames) on each panel 1–5 ahead in his row until one is off the field, sound 0xBA; each beam hits
+    // once (region cleared on a hit), paralysis (status 0x10); 0x3C frames, then 0x1E, idle
+    const element = CHIP_DATA[chip.name]?.element || 'none', x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 9 + 0x3C + 0x1E }; setAnim(p, 's11');
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      if (h.t === 9) {
+        setAnim(p, 's12'); s.events.push({ type: 'sound', id: 0xBA, game: 'bn6' });
+        for (let r = 1; r <= 5 && x0 + r <= 5; r++) { const bx = x0 + r; let done = false;
+          spawn({ step: f => { if (!done) { const e = at(s, bx, y0); if (e && e.owner !== 'player') { done = true; hitEnemy(s, e, damage, { element, chip: true, paralyze: STATUS_FRAMES[0x10] }); } }
+            f.draw = { key: 'erasebeam', seq: 'straight', t: f.t, x: bx, y: y0, z: 0x28 }; return f.t < 0x3C; } }); }
+      }
+      return h.t < 9; } });
+    return true;
+  }
   if (L.name === 'ElecMan') { // DElecSwd (sub_80F09B8)
     const element = CHIP_DATA[chip.name]?.element || 'elec', x0 = p.x, y0 = p.y;
     p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's10');
@@ -942,7 +957,7 @@ function linkSpecial(s, chip) {
       if (x + 2 > 5) return true;
       // third test: GetRandomRelativePanelFiltered with offset list 4 ((0,0), (0,-1), (0,+1)) round the panel ahead and the
       // enemy-held flag 0x4000000 — only its count is used, so nothing random: stop when an enemy stands on the panel ahead
-      // or either panel diagonally ahead. The slash itself (t3 0x4 region, one panel) still only reaches the panel ahead.
+      // or either panel diagonally ahead — the same three panels the slash covers (region 4).
       return foesOf(s).some(o => [-1, 0, 1].some(d => covers(o, x + 1, y0 + d)));
     };
     let fx = x0, phase = blocked(x0) ? 1 : 0, t1 = 0;
@@ -954,7 +969,8 @@ function linkSpecial(s, chip) {
       }
       if (phase === 1) { // animation 0x11, 0x14 frames: the sword (region at the panel ahead, sound 0xB0, slash effect 0x16)
         phase = 2; t1 = h.t; setAnim(p, 's11'); s.events.push({ type: 'sound', id: 0xB0, game: 'bn6' });
-        const e = at(s, p.x + 1, y0); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true, sword: true });
+        for (const d of [0, -1, 1]) { const e = at(s, p.x + 1, y0 + d); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true, sword: true, paralyze: STATUS_FRAMES[0x10] }); } // region 4 (byte_80198F4): the column ahead; r7 0x1001 → status 0x10 (paralysis)
+        const sx = p.x + 1; s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: f => { f.draw = { key: 'swordfx', seq: 'wide', t: f.t, x: sx, y: y0, z: 16 }; return f.t < 16; } }); // effect 0x16: sprite 0xC/0x14 animation 0
         return true;
       }
       if (phase === 2 && h.t >= t1 + 0x14) { phase = 3; t1 = h.t; setAnim(p, 's03'); p.x = x0; p.drawX = null; return true; } // animation 3: back home (3 frames)
@@ -989,6 +1005,19 @@ function linkPowerAttack(s) {
     const element = LINK_ELEMENT[0];
     p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 0xF + 0x1E, charge: true }; setAnim(p, 's0c');
     for (const [x, y] of [[p.x + 1, p.y], [p.x, p.y - 1], [p.x, p.y + 1]]) if (x >= 0 && x <= 5 && y >= 0 && y <= 2) s.hazards.push(linkKunai(s, x, y, damage, element));
+    return;
+  }
+  if (L.name === 'EraseMan') { // HexSickle (sub_80F0FB4): animation 0x13 for 0x14 frames; animation 0x14, sound 0xC7, and 5 frames on the
+    // region 0x705FF04 (region 4: the column) two panels ahead with effect 0x64 (sprite 0xC/0x14 animation 0, palette 6); 0x1E, idle
+    const element = LINK_ELEMENT[0], x2 = p.x + 2, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 0x14 + 0xA + 0x1E, charge: true }; setAnim(p, 's13');
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      if (h.t === 0x14) { if (p.chip?.name === '#' + B.name) setAnim(p, 's14'); s.events.push({ type: 'sound', id: 0xC7, game: 'bn6' }); }
+      if (h.t === 0x14 + 5) {
+        for (const d of [0, -1, 1]) { const e = at(s, x2, y0 + d); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true, sword: true }); }
+        if (x2 <= 5) spawn({ step: f => { f.draw = { key: 'swordfx', seq: 'wide', t: f.t, x: x2, y: y0, z: 24, pal: 6 }; return f.t < 16; } });
+      }
+      return h.t < 0x14 + 5; } });
     return;
   }
   if (L.name === 'ElecMan') { // Thunderbolt (sub_80F094C): animation 0x12 for 0x14 frames with a bolt (t3 0x64, sub_80F0B32 → sub_80D0F0C) on every panel an enemy holds (flag 0x4000000); animation 0x13 for 0x1E, idle
