@@ -181,3 +181,19 @@ test('Link Navi own programs: pre-installed, required on a board, then working',
   const moved = { parts: [], parts2: n.parts, player: 'TomahawkMan' }; // on page 2 instead: still fine
   assert.equal(stats(moved.parts, LAYOUTS[2], moved.parts2, 'TomahawkMan').formError, null);
 });
+test('TenguMan: ThrustTengu hits the 3 panels ahead, paralysing at the third', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'TenguMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player; p.x = 1; p.y = 1; p.invuln = 1e9; const a = s.enemies[0]; s.enemies = [a, { ...a, id: 999 }]; const b = s.enemies[1];
+  a.hp = b.hp = 1000; a.ai = b.ai = null; a.x = 3; a.y = 0; b.x = 4; b.y = 0;
+  p.y = 0; for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); a.hp = b.hp = 1000; step(s, {});
+  assert.equal(p.chip?.name, '#ThrustTengu'); assert.equal(1000 - a.hp, 50); assert.equal(1000 - b.hp, 50); assert.ok(b.paralyzed > 0);
+});
+test('TenguMan: FTornado puts a 3-hit tornado on every enemy ahead; his own B+Left gust', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'TenguMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player; p.invuln = 1e9; for (const e of s.enemies) { e.hp = 1000; e.ai = null; }
+  s.hand = [{ id: 99, chip: 407, name: 'FTornado', code: 'F' }]; s.queue = [s.hand[0]];
+  step(s, { b: true }); for (let i = 0; i < 80; i++) step(s, {});
+  for (const e of s.enemies) assert.equal(1000 - e.hp, 3 * 20);
+  for (let i = 0; i < 30; i++) step(s, { a: true }); step(s, { a: true, dir: 'left' });
+  assert.ok(s.hazards.some(h => h.kind === 'windgust'));
+});

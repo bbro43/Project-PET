@@ -23929,6 +23929,31 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "tengufx": {
+   "label": "FTornado's gust on TenguMan (effect 0x41, table 0x80E0398: sprite 0x0C/0x28, animation 1, palette 1)",
+   "sources": {
+    "bn6f": {
+     "offset": "322920",
+     "compression": "none",
+     "bytes": 2996,
+     "sha256": "f5fa091d48908a8e7276dbf48ce9af7128104f3fe2c2f14efd5f803d760d6f79",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "321E98",
+     "compression": "none",
+     "bytes": 2996,
+     "sha256": "f5fa091d48908a8e7276dbf48ce9af7128104f3fe2c2f14efd5f803d760d6f79",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "gust": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

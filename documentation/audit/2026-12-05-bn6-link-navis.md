@@ -124,3 +124,14 @@ AirShoes → AirShoes, SuperArmor → SuprArmr, UnderShirt → UnderSht, B+Left 
 with TenguMan). On choosing the Navi (or loading), each missing one is placed on page 1, else page 2 — command line first,
 never on the frame. They can be moved between the two boards but not removed; if one is off both boards, RUN reports an
 error. Their effects then follow the board's normal rules (a program off the command line doesn't run).
+
+## TenguMan (index 8, attacks sub_80F19D4 / sub_80F1A46) — 0.280.0
+- ThrustTengu (init sub_8012210: no element): animation 0x16, sound 0xFB, sub_80F1ADE: region 0x400FF01 on panels 1–3 ahead
+  in his row with r7 byte_80F1B18 = 3, 3, 0x1000 (the third: hit modifier 0, status 0x10 paralysis); 0x1E, then animation 7
+  for 0x14.
+- FTornado: animation 0x10, sound 0xB8, effect 0x41 on him (sprite 0xC/0x28 animation 1, palette 1, z 0x20);
+  sub_80F1B24: t3 0x60 (sprite 0x10/0x42) on every panel ahead of him whose flags meet 0x5800000 (an enemy, an obstacle);
+  each lives 0x1E frames with region 0x1200FF01 every 0xC frames from the first (3 hits). sub_80F1B78: region 0x102FF80 at
+  (0, 0), damage 0, region byte 0x80 (no panel list) — no visible effect; not modelled. 0x1E, then animation 7 for 0x14.
+- Own abilities: FloatShoes and AirShoes as pre-installed programs; B+Left 0x10 (default stats) is TenguCross's gust
+  (power attack 0x10, sub_80CD4AC) and has no program, so it is innate.

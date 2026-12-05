@@ -1067,6 +1067,21 @@ function linkSpecial(s, chip) {
       return t < 0x10 + 0x1E; } });
     return true;
   }
+  if (L.name === 'TenguMan') { // FTornado (sub_80F1A46): animation 0x10, sound 0xB8, effect 0x41 on him (sprite 0xC/0x28 animation 1, palette 1,
+    // z 0x20) and sub_80F1B24: a tornado t3 0x60 (sprite 0x10/0x42) on every panel ahead of him holding an enemy or an obstacle
+    // (flags 0x5800000), each 0x1E frames with region 0x1200FF01 every 0xC frames from the first (3 hits); 0x1E, then animation
+    // 7 for 0x14, idle. (sub_80F1B78's region 0x102FF80 has damage 0 and no panel list — not modelled.)
+    const element = CHIP_DATA[chip.name]?.element || 'wood', x0 = p.x;
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 0x1E + 0x14 }; setAnim(p, 's10');
+    s.events.push({ type: 'sound', id: 0xB8, game: 'bn6' });
+    const cells = []; for (let y = 0; y <= 2; y++) for (let x = x0 + 1; x <= 5; x++) if (s.enemies.some(o => o.hp > 0 && o.owner !== 'player' && covers(o, x, y))) cells.push([x, y]);
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      if (h.t === 0) for (const [x, y] of cells) spawn({ step: f => { if (f.t % 0xC === 0) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); } f.draw = { key: 'tornado', seq: 'spin', t: f.t, x, y }; return f.t < 0x1E; } });
+      if (h.t === 0x1E) setAnim(p, 's07');
+      h.draw = h.t < 24 ? { key: 'tengufx', seq: 'gust', t: h.t, x: p.x, y: p.y, z: 0x20, pal: 1 } : null;
+      return h.t < 0x1E; } });
+    return true;
+  }
   if (L.name === 'ElecMan') { // DElecSwd (sub_80F09B8)
     const element = CHIP_DATA[chip.name]?.element || 'elec', x0 = p.x, y0 = p.y;
     p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's10');
@@ -1193,6 +1208,15 @@ function linkPowerAttack(s) {
       }
       if (t === 0x1E * 2 && mine) setAnim(p, 's07');
       return t < 0x1E * 2; } });
+    return;
+  }
+  if (L.name === 'TenguMan') { // ThrustTengu (sub_80F19D4, init sub_8012210): animation 0x16, sound 0xFB, regions 0x400FF01 on the 3 panels ahead
+    // (byte_80F1B18: the first two hit modifier 3, the third none but status 0x10, paralysis), 0x1E frames; animation 7 for 0x14
+    const element = LINK_ELEMENT[0], x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 0x1E + 0x14, charge: true }; setAnim(p, 's16');
+    s.events.push({ type: 'sound', id: 0xFB, game: 'bn6' });
+    for (let r = 1; r <= 3; r++) { const e = at(s, x0 + r, y0); if (e && e.owner !== 'player') hitEnemy(s, e, damage, r < 3 ? { element, chip: true } : { element, chip: true, hitFlags: 0, paralyze: STATUS_FRAMES[0x10] }); }
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => { if (h.t === 0x1E && p.chip?.name === '#' + B.name) setAnim(p, 's07'); return h.t < 0x1E; } });
     return;
   }
   if (L.name === 'ElecMan') { // Thunderbolt (sub_80F094C): animation 0x12 for 0x14 frames with a bolt (t3 0x64, sub_80F0B32 → sub_80D0F0C) on every panel an enemy holds (flag 0x4000000); animation 0x13 for 0x1E, idle
@@ -3718,7 +3742,7 @@ function stepPlayer(s, input) {
   // B+Left (BLeftAbility, power attacks 0x3B / 0x8B / 0x3D): with B held, Left uses the program instead of moving
   const leftNow = input.dir === 'left' && p.prevDir !== 'left';
   p.prevDir = input.dir;
-  if (s.form && input.a && leftNow && s.form.bLeft === 0x10 && !(p.chipLockout > 0)) { // TenguCross / TenguBeast (power attack 0x10 → family 0x1C sub 0x14, sub_80CD4AC)
+  if (((s.form && s.form.bLeft === 0x10) || s.link?.traits?.bLeft === 0x10) && input.a && leftNow && !(p.chipLockout > 0)) { // TenguMan's own B+Left 0x10 (default stats; no program carries it) // TenguCross / TenguBeast (power attack 0x10 → family 0x1C sub 0x14, sub_80CD4AC)
     for (const y of [0, 1, 2]) s.hazards.push({ kind: 'windgust', owner: 'player', fx: 5, y, dir: -1, hit: [] }); // gusts from the enemy back column toward MegaMan, mode 1 (Fan)
     p.state = 'chip'; p.stateT = 0; p.chip = { name: '#TenguWind', lock: 8, charge: true, lockoutAfter: 0x28 }; // 8 frames, then the 0x28 chip lockout (Unk_05)
     p.holdT = 0; p.charge = 0; setAnim(p, 'idle'); s.events.push({ type: 'bLeft', ability: 'TenguCross' });
