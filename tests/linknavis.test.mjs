@@ -136,3 +136,18 @@ test('ChargeMan: VolcChrg drops rocks on the enemies first', () => {
   for (const e of s.enemies) assert.equal(1000 - e.hp, 30 + 10 * 1);
   assert.equal(p.state, 'idle');
 });
+test('SpoutMan: AquaHose lobs a water bomb two panels ahead, splashing it and the panel beyond', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'SpoutMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; e.hp = 1000; e.ai = null; e.x = 4; e.y = 1; p.invuln = 1e9;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#AquaHose'); e.hp = 1000;
+  for (let i = 0; i < 60; i++) step(s, {});
+  assert.equal(1000 - e.hp, 20 + 20 * 1); assert.equal(p.state, 'idle');
+});
+test('SpoutMan: DripShwr lands 3 ahead and sprinkles around him', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'SpoutMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = s.enemies.slice(0, 1); const e = s.enemies[0]; e.hp = 1000; e.ai = null; e.x = 5; e.y = 1;
+  s.hand = [{ id: 99, chip: 405, name: 'DripShwr', code: 'D' }]; s.queue = [s.hand[0]];
+  step(s, { b: true }); let seen = false; for (let i = 0; i < 200; i++) { step(s, {}); if (p.x === 4) seen = true; }
+  assert.ok(seen); assert.equal(p.x, 1); assert.equal(p.state, 'idle');
+  assert.equal(1000 - e.hp, 3 * (20 + 10 * 1)); // horizontal turns at 0, 40, 80 frames
+});

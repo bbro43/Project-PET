@@ -94,3 +94,14 @@ region 4 = the same three panels, so the slash hits the whole column ahead (a Wi
   the first 5 get a rock t3 0x86 (sprite 0x10/0x55): from 10 px ahead, z 0x30, thrown in 0x2D frames with gravity
   0xFFFFC000, its target flashing; landing on a field panel: SOUND_HIT_BOMB_1 (0x70), effect 0 and region 0xA050101 for 5
   frames. Sound 0x146; then 0x1E.
+
+## SpoutMan (index 6, attacks sub_80F153C / sub_80F15CE) — 0.277.0
+- AquaHose: animation 0x13 for 8; animation 0x14, water bomb t3 0x22 (sub_80C86B0, Param1 2) — 0x18 px ahead, z 0x10, 4 px a
+  frame for 14 frames; on a solid landing panel sound 0x11D and splash t3 0x23 there (cracking) and on the next panel if solid
+  — effect 0x2A on him (sprite 0x10/0x23 animation 0), sound 0x12D; 0x1E, animation 0. 20 + 20 × level, aqua.
+- DripShwr: animation 0x11, 0x12 after 5, 0x23 in all; object_canMove and the panel 3 ahead with 0x10 set and 0xF880080
+  clear → reserve it, collision cleared, 2 frames, stand there; sprinkler t3 0x29 (sub_80C92CC; r4 4 | 2 << 8 | 0xA << 16):
+  Timer 0xA × 4 × 2 + 0xA = 90, turns every 0xA frames, animation byte_80C92C4 (player: 0 1 2 3), offsets byte_80C93B0 via
+  byte_80C93C4 (player: sets 0 3 2 1 = horizontal, ↗↙, vertical, ↖↘), each turn region 0x4050201 on both panels for 0xA
+  frames, highlighted; sound 0x128 every 0x10. Then animation 4 for 6, animation 3 home for 8. Else 2 frames, animation 3
+  for 8, no attack. 20 + 10 × level.

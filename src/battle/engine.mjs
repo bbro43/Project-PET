@@ -898,6 +898,35 @@ function linkVolcRock(s, x0, y0, tx, ty, damage, element) {
     }
     return false; } };
 }
+// SpoutMan's water bomb (t3 0x22): from 0x18 px ahead and z 0x10, 4 px a frame for (0x50 − 0x18) / 4 = 14 frames; landing on a
+// solid panel (0x10): sound 0x11D and a splash t3 0x23 there (Param2 1: cracks it) and on the panel beyond if solid
+function linkWaterBomb(s, x0, y0, damage, element) {
+  return { kind: 'fn', owner: 'player', t: 0, step: h => {
+    const t = h.t;
+    if (t < 14) { h.draw = { key: 'bubblebomb', seq: 'fly', t, x: x0 + 0.6 + t * 0.1, y: y0, z: 16 - 16 * t / 14 }; return true; }
+    h.draw = null; const x = x0 + 2;
+    if (x <= 5 && linkSolid(s, x, y0)) {
+      s.events.push({ type: 'sound', id: 0x11D, game: 'bn6' });
+      for (const xx of [x, x + 1]) { if (xx > 5 || !linkSolid(s, xx, y0)) continue; const e = at(s, xx, y0); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); s.effects.push({ kind: 'splash', x: xx, y: y0, t: 0 }); }
+      crackPanel(s, x, y0);
+    }
+    return false; } };
+}
+// DripShwr's sprinkler (t3 0x29, player side): turns every 0xA frames through horizontal, ↗↙, vertical, ↘↖ (animations 0–3;
+// offsets byte_80C93B0 via byte_80C93C4) for 90 frames; each turn a 0xA-frame region 0x4050201 on the two panels (gone after a
+// hit), both flashing; sound 0x128 every 0x10 frames
+function linkSprinkler(s, x, y, damage, element) {
+  const SETS = [[[-1, 0], [1, 0]], [[1, -1], [-1, 1]], [[0, -1], [0, 1]], [[-1, -1], [1, 1]]], KEYS = ['horizontal', 'rising', 'vertical', 'falling'];
+  let hit = [];
+  return { kind: 'fn', owner: 'player', t: 0, step: h => {
+    const t = h.t; if (t >= 90) return false;
+    const d = Math.floor(t / 0xA) % 4, cells = SETS[d].map(([dx, dy]) => [x + dx, y + dy]).filter(([cx, cy]) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2);
+    if (t % 0xA === 0) hit = cells.map(() => false);
+    if (t % 0x10 === 0) s.events.push({ type: 'sound', id: 0x128, game: 'bn6' });
+    cells.forEach(([cx, cy], i) => { if (hit[i]) return; const e = at(s, cx, cy); if (e && e.owner !== 'player') { hit[i] = true; hitEnemy(s, e, damage, { element, chip: true }); } });
+    h.lit = cells; h.draw = { key: 'sprinkler', seq: KEYS[d], t: t % 0xA, x, y };
+    return true; } };
+}
 // A Link Navi's special chip (ChipData 400–409 → AI attack 10): damage base + step × level (+ the chip's AttackBoost).
 function linkSpecial(s, chip) {
   const p = s.player, L = s.link, C = L?.chip;
@@ -990,6 +1019,27 @@ function linkSpecial(s, chip) {
         s.events.push({ type: 'sound', id: 0x146, game: 'bn6' });
       }
       return h.t < 0x1E - 0xB; } });
+    return true;
+  }
+  if (L.name === 'SpoutMan') { // DripShwr (sub_80F15CE): animation 0x11, 0x12 after 5, 0x23 frames in all; then, if he can move and the
+    // panel 3 ahead is solid and free (set 0x10, clear 0xF880080), he leaves his collision behind and lands there 2 frames later
+    // with a sprinkler t3 0x29 (Param1 4, Param2 2 turns, Param3 0xA: 0xA × 4 × 2 + 0xA = 90 frames); animation 4 for 6, then
+    // animation 3 home for 8. If not, only animation 3 for 8 after 2 frames.
+    const element = CHIP_DATA[chip.name]?.element || 'aqua', x0 = p.x, y0 = p.y, tx = x0 + 3;
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's11');
+    let phase = 0, t1 = 0;
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      if (phase === 0 && h.t === 5) setAnim(p, 's12');
+      if (phase === 0 && h.t >= 0x23) {
+        const free = tx <= 5 && linkSolid(s, tx, y0) && !s.enemies.some(o => o.hp > 0 && covers(o, tx, y0));
+        phase = free ? 1 : 9; t1 = h.t; if (free) p.intangible = true;
+      }
+      if (phase === 1 && h.t >= t1 + 2) { phase = 2; t1 = h.t; p.x = tx; spawn(linkSprinkler(s, tx, y0, damage, element)); }
+      if (phase === 2 && h.t >= t1 + 90) { phase = 3; t1 = h.t; setAnim(p, 's04'); }
+      if (phase === 3 && h.t >= t1 + 6) { phase = 4; t1 = h.t; setAnim(p, 's03'); p.x = x0; p.intangible = false; }
+      if (phase === 9 && h.t >= t1 + 2) { phase = 4; t1 = h.t; setAnim(p, 's03'); }
+      if (phase === 4 && h.t >= t1 + 8) { setAnim(p, 'idle'); if (p.chip) p.chip.lock = p.stateT; return false; }
+      return true; } });
     return true;
   }
   if (L.name === 'ElecMan') { // DElecSwd (sub_80F09B8)
@@ -1089,6 +1139,19 @@ function linkPowerAttack(s) {
       if (phase === 2 && h.t >= t1 + 3) { phase = 3; t1 = h.t; setAnim(p, 'idle'); }
       if (phase === 3 && h.t >= t1 + 0x1E) { if (p.chip) p.chip.lock = p.stateT; return false; }
       return true; } });
+    return;
+  }
+  if (L.name === 'SpoutMan') { // AquaHose (sub_80F153C): animation 0x13 for 8 frames; animation 0x14, a water bomb (t3 0x22 Param1 2) from his
+    // panel, effect 0x2A (sprite 0x10/0x23 animation 0) on him, sound 0x12D; 0x1E, idle
+    const element = LINK_ELEMENT[2], x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 8 + 0x1E, charge: true }; setAnim(p, 's13');
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      if (h.t < 8) return true;
+      if (p.chip?.name === '#' + B.name) setAnim(p, 's14');
+      s.events.push({ type: 'sound', id: 0x12D, game: 'bn6' });
+      spawn({ step: f => { f.draw = { key: 'bubblebomb', seq: 'splash', t: f.t, x: x0, y: y0 }; return f.t < 12; } });
+      spawn(linkWaterBomb(s, x0, y0, damage, element));
+      return false; } });
     return;
   }
   if (L.name === 'ElecMan') { // Thunderbolt (sub_80F094C): animation 0x12 for 0x14 frames with a bolt (t3 0x64, sub_80F0B32 → sub_80D0F0C) on every panel an enemy holds (flag 0x4000000); animation 0x13 for 0x1E, idle
