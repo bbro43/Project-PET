@@ -1,0 +1,42 @@
+# BN6 Link Navis — what the ROMs hold (5 Dec 2026)
+
+The owner's revised plan makes BN6's Link Navis playable. The Link Navi system shipped only in Japan, but the US ROMs keep
+its battle code and data; the Japanese ROMs (Rockman EXE 6 Dennoujuu Gregar BR5J / Falzar BR6J, imported by the owner)
+hold the same tables byte for byte (stats 0x214F1, damage 0x216E8, charge times 0x20A0C in both JP versions).
+
+## The Navi index
+
+`GameState +CurPETNavi` (GetCurPETNavi, 135 callers in bn6f) picks the Navi; its NaviStats +0x29 (NaviIndex) indexes:
+
+| index | Navi (JP) | battle sprite (naviBattleSpritePtrs) | B power attack | special chip |
+|---|---|---|---|---|
+| 1 | HeatMan (FlameMan) | battleSpriteFlameMan | 0x40 HeatArm | 400 HeatPres |
+| 2 | ElecMan | battleSpriteElecMan | 0x44 | 401 DElecSwd |
+| 3 | SlashMan | battleSpriteSlashMan | 0x43 | 402 RSlash |
+| 4 | EraseMan (KillerMan) | sprite_828324C | 0x47 | 403 EDeletBm |
+| 5 | ChargeMan | sprite_828F18C | 0x48 | 404 VolcChrg |
+| 6 | SpoutMan (AquaMan) | battleSpriteSpoutMan | 0x41 | 405 DripShwr |
+| 7 | TomahawkMan | sprite_829D818 | 0x45 | 406 ETomahwk |
+| 8 | TenguMan | sprite_82A5AF0 | 0x42 | 407 FTornado |
+| 9 | GroundMan | sprite_82B0690 | 0x4A | 408 RC Brakr |
+| 10 | DustMan | sprite_82BA7BC | 0x49 | 409 DustBrk |
+| 11 | ProtoMan (Blues) | battleSpriteProtoMan | 0x32 WideSword | StepSwrd |
+
+- Sprite: sub_800FC9E — transformation 0 loads sprite category 8 (naviBattleSpritePtrs) at the Navi index. The Navi
+  sprites' animation slots follow MegaMan's (idle 0, hurt 1–2, warp 3, attack poses 4–0x14), so the player code drives them.
+- Default stats: byte_80210DD + 16 × index (init_8013B64): HP / 2, SuperArmor, FloatShoes, AirShoes, UnderShirt, FstBarr,
+  Mega / Giga levels, BButton, BPwrAtk, B+Left, … HeatMan / ElecMan float; TenguMan floats, AirShoes and B+Left 0x10;
+  TomahawkMan / GroundMan / DustMan SuperArmor; ProtoMan B+Left 0x34 (Shield). HP is not used (owner: MegaMan's baseline).
+- B power attack: off_80117D4[BPwrAtk] sets the damage and returns AI attack 9 = the Navi's own function in
+  PlayerObjectAIAttackJumptables (HeatMan sub_80F070E …). Damage byte_80212D4[k] = base + step × level, level =
+  Attack + 1 (+ form bonus) capped at 5 (sub_8012642): HeatArm 20+20, Thunderbolt 40+20, TripleEdge 10+10, HexSickle
+  50+20, CrazyLocomotive 20+10, AquaHose 20+20, TomahawkSwing 100+20, ThrustTengu 40+10, DrillAttacker 10+10, ScrapReborn
+  60+20, WideSword 60+20. Charge time powerAttackChargeTimes_8020404 (halfwords, BPwrAtk × 10 + Charge × 2).
+- Special chips: ChipData 400–409 (family 10 subfamily 3) run AI attack 10; damage byte_80212D4[k + 1]: HeatPres 50+20,
+  DElecSwd 40+20, RSlash 80+20, EDeletBm 30+20, VolcChrg 30+10, DripShwr 20+10, ETomahwk 100+30, FTornado 10+10,
+  RC Brakr 30+10, DustBrk 80+30. ProtoMan uses StepSwrd. DustMan's table has two more attacks (11, 12).
+- Net sprites: the US NPC tables already hold each Navi's 8-direction stand / walk set (BN6 Gregar 0x47 HeatMan, 0x49
+  ElecMan, 0x4B SlashMan, 0x50 EraseMan, 0x4F ChargeMan; Falzar 0x48 SpoutMan, 0x4A TomahawkMan, 0x4C TenguMan, 0x4D
+  GroundMan, 0x4E DustMan; 0x3B ProtoMan).
+
+Data: data/link-navis.mjs.
