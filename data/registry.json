@@ -23871,6 +23871,31 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "volcrock": {
+   "label": "ChargeMan's VolcChrg rock (t3 0x86 sub_80D5D78): sprite 0x10/0x55, animation 0",
+   "sources": {
+    "bn6f": {
+     "offset": "395034",
+     "compression": "none",
+     "bytes": 1580,
+     "sha256": "156983328bcf6994b8aa018c81511869ee1653ef5588e85a3a4dcf2c4574c468",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3945AC",
+     "compression": "none",
+     "bytes": 1580,
+     "sha256": "156983328bcf6994b8aa018c81511869ee1653ef5588e85a3a4dcf2c4574c468",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

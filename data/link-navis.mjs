@@ -23,7 +23,7 @@ export const LINK_NAVIS = v([
   { ...N('ElecMan', 'ElecMan', 'bn6g', 2, 0x44, 'Thunderbolt', 40, 20, 401, 'DElecSwd', 40, 20, { floatShoes: 1 }, 'elec'), face: [2, 19] },
   { ...N('SlashMan', 'SlashMan', 'bn6g', 3, 0x43, 'TripleEdge', 10, 10, 402, 'RSlash', 80, 20), face: [2, 16] },
   { ...N('EraseMan', 'KillerMan', 'bn6g', 4, 0x47, 'HexSickle', 50, 20, 403, 'EDeletBm', 30, 20), face: [2, 10] },
-  N('ChargeMan', 'ChargeMan', 'bn6g', 5, 0x48, 'CrazyLocomotive', 20, 10, 404, 'VolcChrg', 30, 10),
+  { ...N('ChargeMan', 'ChargeMan', 'bn6g', 5, 0x48, 'CrazyLocomotive', 20, 10, 404, 'VolcChrg', 30, 10, {}, 'fire'), face: [2, 8] },
   N('SpoutMan', 'AquaMan', 'bn6f', 6, 0x41, 'AquaHose', 20, 20, 405, 'DripShwr', 20, 10),
   N('TomahawkMan', 'TomahawkMan', 'bn6f', 7, 0x45, 'TomahawkSwing', 100, 20, 406, 'ETomahwk', 100, 30, { superArmor: 1 }),
   N('TenguMan', 'TenguMan', 'bn6f', 8, 0x42, 'ThrustTengu', 40, 10, 407, 'FTornado', 10, 10, { floatShoes: 1, airShoes: 1, bLeft: 0x10 }),

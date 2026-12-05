@@ -870,6 +870,34 @@ function linkKunai(s, x, y, damage, element) {
     h.draw = { key: 'kunai', seq: t < 0x14 ? 'spin' : 'fly', t: t < 0x14 ? t : t - 0x14, x: fx, y, z: 20 };
     return !gone; } };
 }
+// ChargeMan's train car (t3 0xAC, Param1 0, Param4 0xFF): from his starting panel at the given speed, 1 + n px up; region
+// 0x6050A01 (one panel) on each new panel; gone at a panel without 0x10 or after |7 − x| × 0x28 / speed frames (sub_80DB04C)
+function linkCar(s, x0, y, n, damage, element, speed, stop = { v: false }) {
+  let fx = x0, px = x0; const T = Math.floor((6 - x0) * 40 / speed);
+  return { kind: 'fn', owner: 'player', t: 0, step: h => {
+    if (stop.v || h.t >= T) return false;
+    if (h.t > 0) fx += speed / 40;
+    const nx = Math.round(fx);
+    if (nx <= 5 && !linkSolid(s, nx, y)) return false;
+    if (nx !== px) { px = nx; if (nx <= 5) { const e = at(s, nx, y); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); } }
+    h.draw = nx <= 5 ? { key: 'traincar', seq: 'coal', t: h.t, x: fx, y, z: n + 1 } : null;
+    return true; } };
+}
+// VolcChrg's rock (t3 0x86): thrown from 10 px ahead of him, z 0x30, to its panel in 0x2D frames (gravity 0xFFFFC000), the
+// panel flashing; on landing, if the panel is on the field: SOUND_HIT_BOMB_1, effect 0 and region 0xA050101 (one panel, 5 frames)
+function linkVolcRock(s, x0, y0, tx, ty, damage, element) {
+  const T = 0x2D, vz = (0.125 * T * T - 0x30) / T;
+  return { kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+    const t = h.t, u = Math.min(1, t / T);
+    if (t <= T) { h.lit = (t >> 2) & 1 ? null : [[tx, ty]]; h.draw = { key: 'volcrock', seq: 'fly', t, x: x0 + 0.25 + (tx - x0 - 0.25) * u, y: y0 + (ty - y0) * u, z: Math.max(0, 0x30 + vz * t - 0.125 * t * t) }; return true; }
+    h.lit = null; h.draw = null;
+    if (tx <= 5 && ty >= 0 && ty <= 2) {
+      s.events.push({ type: 'sound', id: 0x70, game: 'bn6' }); // SOUND_HIT_BOMB_1
+      spawn({ step: f => { f.draw = { key: 'smallblastfx', seq: 'burst', t: f.t, x: tx, y: ty }; return f.t < 20; } });
+      const e = at(s, tx, ty); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true });
+    }
+    return false; } };
+}
 // A Link Navi's special chip (ChipData 400–409 → AI attack 10): damage base + step × level (+ the chip's AttackBoost).
 function linkSpecial(s, chip) {
   const p = s.player, L = s.link, C = L?.chip;
@@ -948,6 +976,22 @@ function linkSpecial(s, chip) {
       return h.t < 9; } });
     return true;
   }
+  if (L.name === 'ChargeMan') { // VolcChrg (sub_80F1334): animation 6 for 0x1E frames; at the 19th, sub_80F13B4: up to 5 rocks — the enemy
+    // panels holding an enemy (scan y 3→1, x 6→1), then the other enemy panels shuffled, then the off-field column — sound 0x146;
+    // then 0x1E, idle
+    const element = CHIP_DATA[chip.name]?.element || 'fire', x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 0x3C }; setAnim(p, 's06');
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      if (h.t === 0x1E - 0xB) {
+        const held = [], free = [];
+        for (let y = 2; y >= 0; y--) for (let x = 5; x >= 0; x--) { if (sideAt(s, x, y) !== 'e') continue; (foesOf(s).some(o => covers(o, x, y)) ? held : free).push([x, y]); }
+        const list = [...held, ...shuffle(s, free), [6, 0], [6, 1], [6, 2]].slice(0, 5);
+        for (const [tx, ty] of list) spawn(linkVolcRock(s, x0, y0, tx, ty, damage, element));
+        s.events.push({ type: 'sound', id: 0x146, game: 'bn6' });
+      }
+      return h.t < 0x1E - 0xB; } });
+    return true;
+  }
   if (L.name === 'ElecMan') { // DElecSwd (sub_80F09B8)
     const element = CHIP_DATA[chip.name]?.element || 'elec', x0 = p.x, y0 = p.y;
     p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's10');
@@ -1018,6 +1062,33 @@ function linkPowerAttack(s) {
         if (x2 <= 5) spawn({ step: f => { f.draw = { key: 'swordfx', seq: 'wide', t: f.t, x: x2, y: y0, z: 24, pal: 6 }; return f.t < 16; } });
       }
       return h.t < 0x14 + 5; } });
+    return;
+  }
+  if (L.name === 'ChargeMan') { // CrazyLocomotive (sub_80F1198): untouchable (invulnerable 0xFFFF, body damage 0), animation 0xF, sound 0xE4,
+    // running 6 px a frame (0x60000) for |7 − x| × 0x28 / 6 frames; at the first two panel centres a car (t3 0xAC) starts from his
+    // panel; region 0x6050A01 on each new panel; a field panel he can't stand on stops him (animation 4 for 3, cars removed);
+    // then he warps home (animation 3, 3 frames) and stands 0x1E
+    const element = LINK_ELEMENT[1], x0 = p.x, y0 = p.y, SP = 6, T = Math.floor((6 - x0) * 40 / SP);
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 1e9, charge: true }; setAnim(p, 's0f'); p.intangible = true;
+    s.events.push({ type: 'sound', id: 0xE4, game: 'bn6' });
+    let phase = 0, t1 = 0, fx = x0, px = x0, cars = 0; const stop = { v: false };
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      if (phase === 0) {
+        const ox = fx; fx += SP / 40; const nx = Math.round(fx);
+        if (Math.floor(fx) !== Math.floor(ox) && cars < 2) spawn(linkCar(s, x0, y0, cars++, damage, element, SP, stop)); // sub_800E708 → sub_80F14BC
+        if (nx <= 5 && !linkSolid(s, nx, y0)) { phase = 1; t1 = h.t; setAnim(p, 's04'); stop.v = true; }
+        else {
+          p.drawX = fx; if (nx <= 5) p.x = nx;
+          if (nx !== px) { px = nx; if (nx <= 5) { const e = at(s, nx, y0); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); } }
+          if (h.t + 1 >= T) { phase = 2; t1 = h.t; }
+        }
+        if (phase === 0) return true;
+      }
+      if (phase === 1 && h.t >= t1 + 3) { phase = 2; t1 = h.t; }
+      if (phase === 2 && h.t === t1) { setAnim(p, 's03'); p.x = x0; p.drawX = null; p.intangible = false; return true; }
+      if (phase === 2 && h.t >= t1 + 3) { phase = 3; t1 = h.t; setAnim(p, 'idle'); }
+      if (phase === 3 && h.t >= t1 + 0x1E) { if (p.chip) p.chip.lock = p.stateT; return false; }
+      return true; } });
     return;
   }
   if (L.name === 'ElecMan') { // Thunderbolt (sub_80F094C): animation 0x12 for 0x14 frames with a bolt (t3 0x64, sub_80F0B32 → sub_80D0F0C) on every panel an enemy holds (flag 0x4000000); animation 0x13 for 0x1E, idle

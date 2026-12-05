@@ -121,3 +121,18 @@ test('EraseMan: EDeletBm beams his row and paralyses', () => {
   assert.equal(1000 - e.hp, 30 + 20 * 1); assert.ok(e.paralyzed > 0 || e.status?.paralyze > 0 || e.para > 0, JSON.stringify(Object.keys(e)));
   for (let i = 0; i < 120; i++) step(s, {}); assert.equal(1000 - e.hp, 50); assert.equal(p.state, 'idle');
 });
+test('ChargeMan: CrazyLocomotive runs his row with two cars and warps home', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'ChargeMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; e.hp = 1000; e.ai = null; e.x = 4; e.y = 1; p.invuln = 1e9;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#CrazyLocomotive'); e.hp = 1000; // (the first press's buster shot)
+  let maxX = 0, cars = 0; for (let i = 0; i < 100; i++) { step(s, {}); maxX = Math.max(maxX, p.x); cars = Math.max(cars, s.hazards.filter(h => h.draw?.key === 'traincar').length); }
+  assert.equal(maxX, 5); assert.equal(cars, 2); assert.equal(1000 - e.hp, 3 * (20 + 10 * 1)); assert.equal(p.x, 1); assert.equal(p.state, 'idle');
+});
+test('ChargeMan: VolcChrg drops rocks on the enemies first', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'ChargeMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player; p.invuln = 1e9; for (const e of s.enemies) { e.hp = 1000; e.ai = null; }
+  s.hand = [{ id: 99, chip: 404, name: 'VolcChrg', code: 'V' }]; s.queue = [s.hand[0]];
+  step(s, { b: true }); for (let i = 0; i < 100; i++) step(s, {});
+  for (const e of s.enemies) assert.equal(1000 - e.hp, 30 + 10 * 1);
+  assert.equal(p.state, 'idle');
+});

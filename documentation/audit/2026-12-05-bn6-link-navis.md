@@ -81,3 +81,16 @@ region 4 = the same three panels, so the slash hits the whole column ahead (a Wi
   panels 1–5 ahead in his row, stopping at the first invalid panel, sound 0xBA; each beam: collision type 0x16, status 0x10
   (paralysis), cleared after a hit, gone if he leaves attack 10; 0x3C, then 0x1E. 30 + 20 × level.
 - DElecSwd also: r7 0x1001 → status 0x10 (paralysis) on the slash, effect 0x16 = sprite 0xC/0x14 animation 0, palette 0.
+
+## ChargeMan (index 5, attacks sub_80F1198 / sub_80F1334) — 0.276.0
+- CrazyLocomotive: invulnerable 0xFFFF and body damage 0 (object_updateCollisionData 1, 2, 0), animation 0xF, sound 0xE4,
+  6 px a frame (0x60000) for |7 − x| × 0x28 / 6 frames (sub_80F146E). At each panel centre (sub_800E708) while fewer than 2,
+  a car t3 0xAC (sub_80DB014; Param2 = car number → 1 + n px up; Param4 0xFF so it outlives him; speed in ExtraVars) starts
+  from his starting panel. Each new panel: region 0x6050A01 (sub_80F149C). A field panel that isn't solid stops him
+  (animation 4 for 3, cars stopped by sub_80DB03E); then animation 3 home for 3, animation 0 for 0x1E. Fire.
+  In the app he is untouchable without the invincibility flicker (unconfirmed whether the game flickers here).
+- VolcChrg: animation 6 for 0x1E; at the 19th frame sub_80F13B4 lists enemy panels holding an enemy (0x4000020, scan y 3→1,
+  x 6→1), then the other enemy panels (set 0x20, clear 0x4000000) shuffled by ShuffleByteList_PrimaryRNG, then (7, 1–3);
+  the first 5 get a rock t3 0x86 (sprite 0x10/0x55): from 10 px ahead, z 0x30, thrown in 0x2D frames with gravity
+  0xFFFFC000, its target flashing; landing on a field panel: SOUND_HIT_BOMB_1 (0x70), effect 0 and region 0xA050101 for 5
+  frames. Sound 0x146; then 0x1E.
