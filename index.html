@@ -214,15 +214,15 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
       <div class="pet-mark-wrap"><canvas id="pet-mark" width="128" height="128" aria-label="Navi Mark"></canvas></div>
     </section>
 
-    <section class="pet-side" id="side-guide" hidden>
-      <div class="pet-opt pet-guide">
-        <div class="pet-boxhead" data-gf="bold">RECOMMENDATIONS</div>
-        <div id="guide-body"></div>
-      </div>
-    </section>
 
-    <section class="pet-side" id="side-mode" hidden>
-      <div class="pet-boxhead" data-gf="bold">MODE</div>
+
+      <button id="start" class="pet-start" type="button"><span class="pet-arrow" aria-hidden="true">&#187;</span><span data-gf="bold" data-tint>START</span></button>
+    </div>
+  </div>
+<!-- Mode, Recommendations and Settings: their own windows over the PET menu, like the PET Customizer (owner, 5 Dec 2026) -->
+<section class="pet-window" id="win-mode" hidden aria-label="Mode">
+  <div class="pet-win-head"><span data-gf="bold" data-tint>MODE</span></div>
+  <div class="pet-win-body"><div class="pet-tab">
       <button class="pet-mode" type="button" data-mode="virus"><b data-gf="chat">Virus Battle</b><small data-gf="chat">Pick a virus formation</small></button>
       <button class="pet-mode" type="button" data-mode="navi"><b data-gf="chat">Navi Battle</b><small data-gf="chat">A CPU Navi opponent</small></button>
       <button class="pet-mode" type="button" data-mode="survival"><b data-gf="chat">Survival</b><small data-gf="chat">Boss Navi every 6th wave</small></button>
@@ -246,9 +246,22 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
           <option value="volcano">Volcano</option><option value="sea">Sea</option><option value="magnet">Magnet</option><option value="metal">Metal</option><option value="sand">Sand</option><option value="lava">Lava</option><option value="mixed">Mixed</option>
         </select></label>
       </div>
-    </section>
-
-    <section class="pet-side" id="side-settings" hidden>
+  </div></div>
+  <button class="pet-exit win-exit" type="button"><span class="pet-arrow" aria-hidden="true">&#9656;</span><span data-gf="bold" data-tint>EXIT</span></button>
+</section>
+<section class="pet-window" id="win-guide" hidden aria-label="Recommendations">
+  <div class="pet-win-head"><span data-gf="bold" data-tint>RECOMMENDATIONS</span></div>
+  <div class="pet-win-body"><div class="pet-tab">
+      <div class="pet-opt pet-guide">
+        <div class="pet-boxhead" data-gf="bold">RECOMMENDATIONS</div>
+        <div id="guide-body"></div>
+      </div>
+  </div></div>
+  <button class="pet-exit win-exit" type="button"><span class="pet-arrow" aria-hidden="true">&#9656;</span><span data-gf="bold" data-tint>EXIT</span></button>
+</section>
+<section class="pet-window" id="win-settings" hidden aria-label="Settings">
+  <div class="pet-win-head"><span data-gf="bold" data-tint>SETTINGS</span></div>
+  <div class="pet-win-body"><div class="pet-tab">
       <div class="pet-opt">
         <div class="pet-boxhead" data-gf="bold">GAME DATA</div>
         <p>Original sprites are decoded on this phone from your own Battle Network ROMs (.gba or .zip). Files stay on this device and are never uploaded.</p>
@@ -283,11 +296,9 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
         <a href="./prototype/">Signal Yard (original prototype)</a>
         <p class="muted" id="version"></p>
       </div>
-    </section>
-      <button id="start" class="pet-start" type="button"><span class="pet-arrow" aria-hidden="true">&#187;</span><span data-gf="bold" data-tint>START</span></button>
-      <button id="exit-btn" class="pet-exit" type="button" hidden><span class="pet-arrow" aria-hidden="true">&#9656;</span><span data-gf="bold" data-tint>EXIT</span></button>
-    </div>
-  </div>
+  </div></div>
+  <button class="pet-exit win-exit" type="button"><span class="pet-arrow" aria-hidden="true">&#9656;</span><span data-gf="bold" data-tint>EXIT</span></button>
+</section>
 <!-- PET Customizer: its own window over the PET menu (owner, 3 Dec 2026), like the Navi Customizer and Library screens -->
 <section class="pet-window" id="petcust" hidden aria-label="PET Customizer">
   <div class="pet-win-head"><span data-gf="bold" data-tint>PET CUSTOMIZER</span></div>

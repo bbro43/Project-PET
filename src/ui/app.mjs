@@ -71,13 +71,13 @@ const SAY = {
 };
 const WELCOME = 'Welcome to Project PET! Select a function.';
 const say = t => renderGameText($('#navigator-text'), t);
-let side = 'home';
+let side = 'home'; // which window is open over the PET menu ('home' = none)
+const WINS = ['mode', 'settings', 'guide'];
+// Mode, Recommendations and Settings open as their own windows over the PET menu, like the PET Customizer (owner, 5 Dec 2026).
 function showSide(name) {
-  side = side === name ? 'home' : name;
-  for (const v of ['home', 'mode', 'settings', 'guide']) $('#side-' + v).hidden = v !== side;
-  for (const v of ['mode', 'settings', 'guide']) $('#' + v + '-btn').classList.toggle('on', side === v);
+  side = name === 'home' || side === name ? 'home' : name;
+  for (const v of WINS) $('#win-' + v).hidden = v !== side;
   if (side === 'guide') showGuide();
-  $('#exit-btn').hidden = side === 'home'; $('#start').hidden = side !== 'home'; // START sits where EXIT does (owner: START moved over, JACK IN in its old place)
   if (side === 'home') { say(WELCOME); showForm(); }
 }
 for (const b of document.querySelectorAll('.pet-item')) {
@@ -86,14 +86,14 @@ for (const b of document.querySelectorAll('.pet-item')) {
   b.addEventListener('pointerleave', () => { if (side === 'home') say(WELCOME); });
   b.addEventListener('click', () => { audio.unlock(); audio.play(b.getAttribute('aria-disabled') === 'true' ? UI_SOUND.refuse : UI_SOUND.menuSelect); });
 }
-$('#exit-btn').addEventListener('click', () => audio.play(UI_SOUND.menuBack));
+for (const b of document.querySelectorAll('.win-exit')) b.addEventListener('click', () => { audio.play(UI_SOUND.menuBack); showSide('home'); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && side !== 'home') showSide('home'); });
 $('#mode-btn').addEventListener('click', () => showSide('mode'));
 $('#settings-btn').addEventListener('click', () => showSide('settings'));
 $('#guide-btn').addEventListener('click', () => showSide('guide'));
 $('#petcust-btn').addEventListener('click', () => openPetCust());
 const petcust = setupPetCust({ $, root: $('#menu'), onSay: t => { $('#mark-note').textContent = t; }, onTheme: retintGameText });
 function showGuide() { const st = naviStats(navi); $('#guide-body').innerHTML = guideHTML(st.formError ? null : st.cross, st); }
-$('#exit-btn').addEventListener('click', () => showSide('home'));
 $('#com-btn').addEventListener('click', () => { if (side !== 'home') showSide('home'); say(SAY.com); });
 
 // ---------- ROMs and sprites ----------
@@ -534,7 +534,7 @@ function drawBgPreview() {
   const img = B.image(bgPrevT), [hx, vy] = B.scroll(bgPrevT), ox = ((hx % B.width) + B.width) % B.width, oy = ((vy % B.height) + B.height) % B.height;
   for (let y = -oy; y < c.height; y += B.height) for (let x = -ox; x < c.width; x += B.width) g.drawImage(img, x, y);
 }
-setInterval(() => { if (!$('#side-settings')?.hidden && !state) { bgPrevT += 6; drawBgPreview(); } }, 100);
+setInterval(() => { if (!$('#win-settings')?.hidden && !state) { bgPrevT += 6; drawBgPreview(); } }, 100);
 { const el = $('#pad-tilt'); if (el) { el.value = prefs.padTilt ? 'grid' : 'screen'; el.addEventListener('change', () => { prefs.padTilt = el.value === 'grid'; savePrefs(); }); } }
 $('#battle-bg')?.addEventListener('change', e => { prefs.battleBg = e.target.value; savePrefs(); drawBgPreview(); });
 fillBgSelect();
