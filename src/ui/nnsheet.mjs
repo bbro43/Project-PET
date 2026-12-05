@@ -6,7 +6,9 @@
 //   or the first layout, 32 × 48 with the feet at (16, 44) (told apart by the picture's width);
 //   row 0: facing the camera — column 0 standing, columns 1–6 the walk;
 //   row 1: facing right — column 0 standing, columns 1–6 the walk (facing left is its mirror);
-//   row 2 (optional): facing left, used in place of the mirror where it has frames.
+//   row 2 (optional): facing left, used in place of the mirror where it has frames;
+//   or 8 rows, one per direction (owner, 4 Dec 2026): up, up-right, right, down-right, down, down-left, left, up-left —
+//   then the sheet stands in for every direction it has frames for (the game's own diagonals and back views included).
 // An empty cell keeps the game's own frame for that direction. Pixels in Normal Navi's own palette colours take its colour
 // program's colours, like the ROM frames.
 // makeDraft builds a first draft on the device from the BN4 ROM frames (app-made, rough): the front from a front-diagonal
@@ -24,9 +26,9 @@ const imageOf = url => new Promise((ok, bad) => { const i = new Image(); i.onloa
 
 // The sheet as cells: rgba of each 32 × 48 cell, null where the cell is empty.
 export async function readSheet(url) {
-  const img = await imageOf(url), L = layoutOf(img), { cols, rows } = SHEET;
+  const img = await imageOf(url), L = layoutOf(img), { cols } = SHEET;
   if (!L) throw new Error(`The sheet must be 7 × 3 cells of 48 × 56 (${48 * cols} × ${56 * rows} pixels) or of 32 × 48 (${32 * cols} × ${48 * rows})`);
-  const { cw, ch } = L;
+  const { cw, ch } = L, rows = Math.min(8, Math.floor(img.height / ch)) >= 8 ? 8 : SHEET.rows;
   const c = canvas(cw * cols, ch * rows), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0);
   const out = [];
   for (let r = 0; r < rows; r++) { const row = []; for (let k = 0; k < cols; k++) {
@@ -52,7 +54,7 @@ export function sheetFrames(cells, palette, swap) {
   };
   return anim => {
     const d = anim & 7, moving = anim >= 8, ticks = anim >= 16 ? SHEET.runTicks : SHEET.walkTicks;
-    const rows = d === 4 ? [[0, false]] : d === 2 ? [[1, false]] : d === 6 ? [[2, false], [1, true]] : null; if (!rows) return null;
+    const rows = cells.length >= 8 ? [[d, false]] : d === 4 ? [[0, false]] : d === 2 ? [[1, false]] : d === 6 ? [[2, false], [1, true]] : null; if (!rows) return null;
     for (const [r, mirror] of rows) {
       const fr = (moving ? [1, 2, 3, 4, 5, 6] : [0]).map(k => frame(r, k, mirror, moving ? ticks : 4)).filter(Boolean);
       if (fr.length) return fr;

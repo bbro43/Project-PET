@@ -283,7 +283,7 @@ const sheetNote = t => { $('#nn-sheet-note').textContent = t; };
 async function refreshNNSheet() {
   const url = loadNNSheet(), g = $('#nn-sheet-view').getContext('2d'); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.imageSmoothingEnabled = false;
   if (!url) { nnCells = null; sheetNote('No sheet: front and side use the nearest diagonal.'); syncNaviLook(); return; }
-  try { nnCells = await readSheet(url); const i = new Image(); i.onload = () => g.drawImage(i, 0, 0, g.canvas.width, g.canvas.width * i.height / i.width); i.src = url;
+  try { nnCells = await readSheet(url); const i = new Image(); i.onload = () => { g.canvas.height = Math.round(g.canvas.width * i.height / i.width); g.imageSmoothingEnabled = false; g.drawImage(i, 0, 0, g.canvas.width, g.canvas.height); }; i.src = url;
     const n = nnCells.flat().filter(Boolean).length; sheetNote(`Sheet loaded: ${n} frame${n === 1 ? '' : 's'}.`); }
   catch (e) { nnCells = null; sheetNote(e.message); }
   syncNaviLook();
