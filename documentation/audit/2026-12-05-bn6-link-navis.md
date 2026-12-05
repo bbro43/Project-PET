@@ -105,3 +105,15 @@ region 4 = the same three panels, so the slash hits the whole column ahead (a Wi
   byte_80C93C4 (player: sets 0 3 2 1 = horizontal, ↗↙, vertical, ↖↘), each turn region 0x4050201 on both panels for 0xA
   frames, highlighted; sound 0x128 every 0x10. Then animation 4 for 6, animation 3 home for 8. Else 2 frames, animation 3
   for 8, no attack. 20 + 10 × level.
+
+## TomahawkMan (index 7, attacks sub_80F17C4 / sub_80F18AC) — 0.278.0
+- TomahawkSwing: tomahawkmanBPwrAtk_init_8012258 sets Unk_0c / Unk_0d = 0x1E. Animation 0xF for 0x1E; animation 0x10, sound
+  0x10A, 0x1E frames — at the 10th region 0x700FF11 (list 0x11 = byte_8019975: the two columns ahead, three rows) at the panel
+  ahead, damage + AttackBoost, and effect 0x33 (sprite 0xC/0x15 animation 1, z 0x10); animation 7 for 0x1E. Wood.
+- ETomahwk: animation 0x11 for 0x10 with t4 0x32 (sub_80E40C2: sprite 0x10/0x2A animation 6, following him; Unk_30's action
+  1 → animation 7, 2 → gone); animation 0x12 for 0x1E — at the 10th camera shake (2, 0x1E), sound 0x10C and sub_80F197A:
+  t3 0x6A on panels 1–6 ahead until invalid, Param1 (r − 1) × 5 frames delay, then effect 0x34 (sprite 0x10/0x2C animation
+  0), object_breakPanel_dup3 (empty solid panel → type 1 broken; occupied → type 3 cracked; sound 0x97), region 1 for 0xA
+  frames; animation 7 for 0x1E.
+- Traits (bytes 1–4 / 10 of byte_80210DD: SuperArmor etc.) are recorded in data/link-navis.mjs but not applied, per the
+  owner's "baseline equal to MegaMan" rule.

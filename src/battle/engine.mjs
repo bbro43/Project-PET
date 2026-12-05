@@ -1042,6 +1042,31 @@ function linkSpecial(s, chip) {
       return true; } });
     return true;
   }
+  if (L.name === 'TomahawkMan') { // ETomahwk (sub_80F18AC): animation 0x11 for 0x10 with his eagle over him (t4 0x32: sprite 0x10/0x2A
+    // animation 6, 7 from the swing, gone after); animation 0x12 for 0x1E — at the 10th a 0x1E shake, sound 0x10C and sub_80F197A:
+    // t3 0x6A on each panel 1–6 ahead in his row (stopping off the field), (r − 1) × 5 frames apart: effect 0x34, the panel broken
+    // (object_breakPanel_dup3: cracked if something stands there), region 1 for 0xA frames (once); animation 7 for 0x1E, idle
+    const element = CHIP_DATA[chip.name]?.element || 'wood', x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 0x10 + 0x1E + 0x1E }; setAnim(p, 's11');
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      const t = h.t;
+      if (t === 0x10) setAnim(p, 's12');
+      if (t === 0x10 + 10) {
+        s.effects.push({ kind: 'shake', t: 0, life: 0x1E }); s.events.push({ type: 'sound', id: 0x10C, game: 'bn6' });
+        for (let r = 1; r <= 6 && x0 + r <= 5; r++) { const x = x0 + r, wait = (r - 1) * 5 + 1; let done = false;
+          spawn({ step: f => {
+            if (f.t < wait) return true;
+            const k = f.t - wait;
+            if (k === 0) { breakPanel(s, x, y0); s.events.push({ type: 'sound', id: 0x97, game: 'bn6' }); }
+            if (!done && k < 0xA) { const e = at(s, x, y0); if (e && e.owner !== 'player') { done = true; hitEnemy(s, e, damage, { element, chip: true }); } }
+            f.draw = { key: 'tmhkwavefx', seq: 'strike', t: k, x, y: y0 }; return k < 24; } });
+        }
+      }
+      if (t === 0x10 + 0x1E) setAnim(p, 's07');
+      h.draw = t < 0x10 + 0x1E ? { key: 'eagle', seq: t < 0x10 ? 'hold' : 'dive', t: t < 0x10 ? t : t - 0x10, x: p.x, y: p.y } : null;
+      return t < 0x10 + 0x1E; } });
+    return true;
+  }
   if (L.name === 'ElecMan') { // DElecSwd (sub_80F09B8)
     const element = CHIP_DATA[chip.name]?.element || 'elec', x0 = p.x, y0 = p.y;
     p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's10');
@@ -1152,6 +1177,22 @@ function linkPowerAttack(s) {
       spawn({ step: f => { f.draw = { key: 'bubblebomb', seq: 'splash', t: f.t, x: x0, y: y0 }; return f.t < 12; } });
       spawn(linkWaterBomb(s, x0, y0, damage, element));
       return false; } });
+    return;
+  }
+  if (L.name === 'TomahawkMan') { // TomahawkSwing (sub_80F17C4, init tomahawkmanBPwrAtk_init_8012258): animation 0xF for 0x1E; animation 0x10,
+    // sound 0x10A, and at the 10th frame region 0x700FF11 (list 0x11: the two columns ahead) with effect 0x33 (sprite 0xC/0x15
+    // animation 1, z 0x10) on the panel ahead; after 0x1E, animation 7 for 0x1E, idle
+    const element = LINK_ELEMENT[4], x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 0x1E * 3, charge: true }; setAnim(p, 's0f');
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      const t = h.t, mine = p.chip?.name === '#' + B.name;
+      if (t === 0x1E && mine) { setAnim(p, 's10'); s.events.push({ type: 'sound', id: 0x10A, game: 'bn6' }); }
+      if (t === 0x1E + 10 && mine) {
+        for (const [dx, dy] of [[1, 0], [1, -1], [1, 1], [2, 0], [2, -1], [2, 1]]) { const e = at(s, x0 + dx, y0 + dy); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true, sword: true }); }
+        spawn({ step: f => { f.draw = { key: 'tmhkchopfx', seq: 'chop', t: f.t, x: x0 + 1, y: y0, z: 16 }; return f.t < 24; } });
+      }
+      if (t === 0x1E * 2 && mine) setAnim(p, 's07');
+      return t < 0x1E * 2; } });
     return;
   }
   if (L.name === 'ElecMan') { // Thunderbolt (sub_80F094C): animation 0x12 for 0x14 frames with a bolt (t3 0x64, sub_80F0B32 → sub_80D0F0C) on every panel an enemy holds (flag 0x4000000); animation 0x13 for 0x1E, idle

@@ -2538,20 +2538,20 @@
    }
   },
   "eagle": {
-   "label": "TomahawkMan eagle (object type3 0x40, sprite 0x10/0x2A)",
+   "label": "TomahawkMan eagle (object type3 0x40, sprite 0x10/0x2A); ETomahwk's eagle over him (t4 0x32 sub_80E3FFC) is animations 6 then 7",
    "sources": {
     "bn6f": {
      "offset": "373D70",
      "compression": "none",
-     "bytes": 9713,
-     "sha256": "5c38a2908925ace7a8a22a4f26c9aa024b1fb215005b3900884ee435692f5039",
+     "bytes": 9716,
+     "sha256": "c9cb9dd5974bf0e052538daec6e5a3e33bd5ca176cbac62a5dab3d8abfffbab9",
      "confidence": "rom-verified"
     },
     "bn6g": {
      "offset": "3732E8",
      "compression": "none",
-     "bytes": 9713,
-     "sha256": "5c38a2908925ace7a8a22a4f26c9aa024b1fb215005b3900884ee435692f5039",
+     "bytes": 9716,
+     "sha256": "c9cb9dd5974bf0e052538daec6e5a3e33bd5ca176cbac62a5dab3d8abfffbab9",
      "confidence": "rom-verified"
     }
    },
@@ -2575,6 +2575,14 @@
     "toaxe": {
      "seq": 4,
      "confidence": "visual-candidate"
+    },
+    "hold": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "dive": {
+     "seq": 7,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -23892,6 +23900,31 @@
    },
    "sequences": {
     "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "tmhkwavefx": {
+   "label": "ETomahwk strike on each panel (effect 0x34, table 0x80E0398: sprite 0x10/0x2C, animation 0)",
+   "sources": {
+    "bn6f": {
+     "offset": "376A24",
+     "compression": "none",
+     "bytes": 3600,
+     "sha256": "412c7e69dfff3472fd09b9c47ac4b2b34382324cc3a3333d731b5cda6f294840",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "375F9C",
+     "compression": "none",
+     "bytes": 3600,
+     "sha256": "412c7e69dfff3472fd09b9c47ac4b2b34382324cc3a3333d731b5cda6f294840",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "strike": {
      "seq": 0,
      "confidence": "rom-verified"
     }

@@ -151,3 +151,18 @@ test('SpoutMan: DripShwr lands 3 ahead and sprinkles around him', () => {
   assert.ok(seen); assert.equal(p.x, 1); assert.equal(p.state, 'idle');
   assert.equal(1000 - e.hp, 3 * (20 + 10 * 1)); // horizontal turns at 0, 40, 80 frames
 });
+test('TomahawkMan: TomahawkSwing chops the 2×3 block ahead', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'TomahawkMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; e.hp = 1000; e.ai = null; e.x = 3; e.y = 0; p.invuln = 1e9;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#TomahawkSwing'); e.hp = 1000;
+  for (let i = 0; i < 100; i++) step(s, {});
+  assert.equal(1000 - e.hp, 100 + 20 * 1); assert.equal(p.state, 'idle');
+});
+test('TomahawkMan: ETomahwk strikes and breaks his row ahead', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'TomahawkMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = s.enemies.slice(0, 1); const e = s.enemies[0]; e.hp = 1000; e.ai = null; e.x = 4; e.y = 1;
+  s.hand = [{ id: 99, chip: 406, name: 'ETomahwk', code: 'E' }]; s.queue = [s.hand[0]];
+  step(s, { b: true }); for (let i = 0; i < 120; i++) step(s, {});
+  assert.equal(1000 - e.hp, 100 + 30 * 1); assert.equal(p.state, 'idle');
+  assert.equal(s.panels[1][2].type ?? s.panels[2]?.[1]?.type, 'broken');
+});
