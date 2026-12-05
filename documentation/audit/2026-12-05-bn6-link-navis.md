@@ -40,3 +40,17 @@ hold the same tables byte for byte (stats 0x214F1, damage 0x216E8, charge times 
   GroundMan, 0x4E DustMan; 0x3B ProtoMan).
 
 Data: data/link-navis.mjs.
+
+## Battle mechanics found so far
+
+- B button: BButton (stats byte 8) is 0 for every Link Navi, as for MegaMan, so tapping B fires the normal buster; holding
+  B charges the Navi's B power attack instead of the charged buster.
+- HeatArm (sub_80F070E): animation 0x15 for 8 frames, then 0x10 and fire columns (sub_80F08BA → sub_80C8DE0, the floor
+  flame HeatMan's own attack uses) on the solid panel ahead and the three panels two ahead (rows −1 … +1); 0x1E frames,
+  then idle. HeatPres (sub_80F0778): a leap 3 panels ahead (math_getThrowSpeeds, 0x14 frames), landing on a hole
+  (panel flag 0x10 clear) takes another path; not read further yet.
+- Chip boosts: sub_800EF34 calls sub_800F09E for a Link Navi: a chip of the Navi's kind (ChipData +6, flags +9 bit 2 set,
+  bit 1 clear) gets bonus entry 0xC … 0x12 (the forms' bonus table, sub_800F49E): HeatMan kind 0, ElecMan 2, SlashMan 5,
+  … DustMan 9. To finish when each Navi is built.
+- Sprite poses: the Navi battle sprites' animation slots line up with MegaMan's (0 idle, 1–2 hurt, 3 warp, attack poses up
+  to 0x15), so the player's chip code can drive them by number.
