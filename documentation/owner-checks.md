@@ -5,14 +5,17 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 
 ## Open
 
-1. **ChargeMan — CrazyLocomotive blink (0.276.0).** The game makes him invulnerable while he charges. In the app he doesn't
-   blink during the run. If your game shows him blinking, I'll match it.
-2. **TenguMan — pale after FTornado (0.280.0).** Right after FTornado he looks pale/washed out for a moment. Probably his own
-   ROM animation 7, not confirmed.
-3. **GroundMan — hidden during DrillAttacker (0.281.0).** He isn't visible while his three drills are out. Probably his own
-   burrow animation (0xF) from the ROM, not confirmed.
-4. **GroundMan — RC Brakr's nine rocks (0.281.0).** The rocks were checked by the unit tests only, not watched in the
-   browser. Try it with his row clear of enemies.
+(none)
+
 ## Closed
 
 - **ProtoMan — special chip.** Owner, 5 Dec 2026: StepSwrd is fine. His special part keeps adding the regular StepSwrd chip.
+- **ChargeMan — CrazyLocomotive blink.** Answered from game code: object_setInvulnerableTime sets only
+  OBJECT_FLAGS_INVULNERABLE (0x8) and its timer; the blink is a separate flag, OBJECT_FLAGS_FLASHING (0x200, with
+  FlashingInvisTimer, 0x801B318), which this attack never sets. So he doesn't blink — the app matches.
+- **TenguMan — pale after FTornado.** Not his animation (animation 7 draws normally). It was the app's Full Synchro flash:
+  ThrustTengu had landed a counter hit just before in that test. Working as intended.
+- **GroundMan — hidden during DrillAttacker.** Answered from the ROM: his animation 0xF is a single blank 8×8 frame, so the
+  game hides him while the drills (drawn from his own sprite, animations 0x15–0x18) are out. The app matches.
+- **GroundMan — RC Brakr's nine rocks.** Watched in the browser with his row clear: he drives to the back, rocks fall on the
+  enemies one after another (40 each at level 1) and crack their panels.
