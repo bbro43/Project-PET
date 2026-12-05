@@ -5,7 +5,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 
 ## Open
 
-(none)
+1. **MagnetMan — missile target (0.285.0).** The game clears the missile's target before firing, so I aim it at the nearest
+   enemy ahead. If his missile in your game goes somewhere else (e.g. always straight, or at a different enemy), tell me.
 
 ## Closed
 
