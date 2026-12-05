@@ -128,7 +128,8 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   g.drawImage(layered ? w.map.canvas0 : w.map.canvas, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160);
   if (!layered) palAnims();
   const nnOW = w.playerNavi === 'normal' && ow.nets?.bn4?.npcSprite; // Normal Navi on the net: BN4's green NPC Navi in its colour program's colours (app)
-  const frames = (w.playerNavi === 'normal' && w.nnSheet?.(w.anim)) || (nnOW && ow.nets.bn4.npcSprite(NN_OW_SPRITE, nnOWAnim(w.anim), w.nnSwap)?.map(q => ({ ...q, ticks: q.ticks || 4 }))) || ow.megaman(w.anim), f = frames[w.frame % frames.length]; if (!f) return; // the owner's sheet first for the views BN4 lacks (src/ui/nnsheet.mjs)
+  const linkOW = w.link && naviModel(ow, { ow: w.link.ow, anim: w.anim })?.map(q => ({ ...q, ticks: q.ticks || 4 })); // a BN6 Link Navi: its own net sprite (owner, 5 Dec 2026)
+  const frames = linkOW || (w.playerNavi === 'normal' && w.nnSheet?.(w.anim)) || (nnOW && ow.nets.bn4.npcSprite(NN_OW_SPRITE, nnOWAnim(w.anim), w.nnSwap)?.map(q => ({ ...q, ticks: q.ticks || 4 }))) || ow.megaman(w.anim), f = frames[w.frame % frames.length]; if (!f) return; // the owner's sheet first for the views BN4 lacks (src/ui/nnsheet.mjs)
   w.frameTicks = f.ticks || 4;
   const px = Math.round(sx - cx + 120), py = Math.round(sy - cy + 80);
   const things = (w.md || []).filter(m => !m.taken).map(m => { const [mx, my] = w.map.screen(m.x, m.y, m.z); return { y: my, at: m, draw: () => {

@@ -6,6 +6,7 @@ import ENCOUNTERS from '../../data/bn6-encounters.mjs';
 import BN54 from '../../data/bn5-bn4-encounters.mjs';
 import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, colorForm, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
+import { LINK_NAVIS } from '../../data/link-navis.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
 // MegaMan's max HP: base (BN6 new-game 100) + the Navi Customizer's HP+ programs, × BassCross Silver's +20%; capped at 2500
@@ -135,7 +136,8 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     folder: folder.map(([name, code], i) => ({ id: i, chip: CHIP_DATA[name]?.id ?? 0, name, code })),
     draw: [], hand: [], picked: [], queue: [], busterUp: 0,
     form: FORMS.value[navi.cross] || colorForm(navi.cross) || null, // the Cross part on the command line: element, weakness, buster bonus (sub_801086C, sub_801265A); Normal Navi: its colour program (app)
-    playerNavi: navi.player || 'megaman', // MegaMan or Normal Navi (owner, 3 Dec 2026)
+    playerNavi: navi.player || 'megaman', // MegaMan, Normal Navi (owner, 3 Dec 2026) or a BN6 Link Navi (owner, 5 Dec 2026)
+    link: LINK_NAVIS.value.find(L => L.name === navi.player) || null, // a Link Navi: its own sprite and B power attack (data/link-navis.mjs); MegaMan's baseline otherwise (owner)
     navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, custom: navi.custom ?? 5, bLeft: navi.bLeft || null, body: navi.body || null,
       ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal'].map(f => [f, !!navi.flags?.has(f)])) },
   };
@@ -152,6 +154,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   }
   if (s.navi.firstBarrier) s.player.barrier = val('firstBarrierHp'); // FstBarr: "Start with Barrier" (loc_80138D2 → sub_80E0D98)
   s.chargeTime = CHARGE_TIMES[s.navi.charge];
+  if (s.link) { s.form = null; s.chargeTime = s.link.bAttack.charge[s.navi.charge]; } // a Link Navi: no forms; its B power attack's charge time (powerAttackChargeTimes_8020404[BPwrAtk × 5 + Charge])
   if (s.form?.shot?.def) { // the form's charge shot (sub_800FEEC → B power attack) and its charge time (powerAttackChargeTimes_8020404)
     s.chargeTime = s.form.shot.times[s.navi.charge];
     s.formShot = true;
@@ -827,6 +830,35 @@ function formChipBonus(s, d, chip) {
   if (T) return T[2];
   if (tf >= 11 && tf <= 22 && d.icon === 'none' && !f1) return 30; // a Beast form: no-icon chips (battle mode 1 excepted)
   return 0;
+}
+// A Link Navi's B power attack (data/link-navis.mjs; documentation/audit/2026-12-05-bn6-link-navis.md). Damage
+// base + step × level, level = Attack + 1 (+ busterUp) capped at 5 (sub_8012642); element AttackVars Unk_02.
+const LINK_ELEMENT = ['none', 'fire', 'aqua', 'elec', 'wood'];
+function linkPowerAttack(s) {
+  const p = s.player, L = s.link, B = L.bAttack, lvl = Math.min(5, 1 + s.navi.attack + s.busterUp), damage = B.base + B.step * lvl;
+  s.events.push({ type: 'chargeShot', link: L.name, name: B.name });
+  if (L.name === 'HeatMan') { // HeatArm (sub_80F070E): animation 0x15 for 8 frames, then 0x10 and the floor flames (sub_80F08BA → sub_80C8DE0, burn 0x1E), 0x1E frames, idle
+    const element = LINK_ELEMENT[1];
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 8 + 0x1E, charge: true }; setAnim(p, 's15');
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      if (h.t === 8) {
+        if (p.state === 'chip' && p.chip?.name === '#' + B.name) setAnim(p, 's10');
+        const solid = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y);
+        if (solid(p.x + 1, p.y)) { // sub_80F08BA: nothing at all unless the panel ahead stands
+          const cells = [[p.x + 1, p.y], ...[-1, 0, 1].map(d => [p.x + 2, p.y + d])].filter(([x, y]) => solid(x, y));
+          for (const [x, y] of cells) spawn({ step: (f) => { // the floor flame t3 0x26: rise 5, burn 0x1E, fall 2; hits on the burn
+            f.draw = { key: 'firepillar', seq: f.t < 5 ? 'rise' : f.t < 5 + 0x1E ? 'burn' : 'fall', t: f.t < 5 ? f.t : f.t < 5 + 0x1E ? f.t - 5 : f.t - 5 - 0x1E, x, y };
+            if (f.t === 5) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, charge: true }); }
+            return f.t < 5 + 0x1E + 2; } });
+        }
+        return false;
+      }
+      return true; } });
+    return;
+  }
+  // not built yet: the plain charged buster, so the Navi still plays
+  p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
+  hitEnemy(s, rowTarget(s, p.x, p.y), 10 * (1 + s.navi.attack + s.busterUp), { fx: 'charge' }); p.busterWait = busterWait(s, p);
 }
 function useChip(s, chip) {
   const d5 = CHIP_DATA[chip.name];
@@ -3278,6 +3310,7 @@ function stepPlayer(s, input) {
       s.events.push({ type: 'chaosAttack', name: s.chaos.chip, soul: s.form.name }); useChip(s, chaosChip(s)); return;
     }
     if (full && s.chargeShot) { useChip(s, { ...s.chargeShot, charge: true }); s.events.push({ type: 'chargeShot' }); return; } // a charge-shot chip's attack (sub_80117BA)
+    if (full && s.link) { linkPowerAttack(s); return; } // a Link Navi's B power attack (AI attack 9)
     if (full && s.formShot) { // the form's B power attack: damage base + step × min(5, buster level) (sub_8012642)
       const F = s.form.shot, lvl = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form.bonus || 0)));
       useChip(s, { id: -1, name: `#${s.form.shotName || s.form.name}`, code: '*', damage: F.base + F.step * lvl, element: F.element || 'none', secondary: F.secondary || null, charge: true });

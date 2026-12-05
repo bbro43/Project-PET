@@ -1,7 +1,7 @@
 // Builds drawable sprite sequences from an imported ROM using data/registry.json.
 // Sequences are decoded lazily per (sprite, palette) so virus variants get their own colours.
 import { lz77 } from './lz77.mjs';
-import { openBlock, sequenceFrames, decodeFrame } from './sprite.mjs';
+import { openBlock, sequenceFrames, decodeFrame, sequenceCount } from './sprite.mjs';
 import { buildField } from './field.mjs';
 import { buildChipArt } from './chips.mjs';
 import { decodeCustom, buildCustom } from './custom.mjs';
@@ -167,6 +167,15 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
   for (const [key, id] of Object.entries(from)) {
     const sprite = registry.sprites[key];
     blocks[key] = { ...openBlock(roms[id], sprite.sources[id], lz77), roles: sprite.sequences, layers: sprite.layers, clearFrom: sprite.clearFrom };
+  }
+  // A BN6 Link Navi played as Your Navi (owner, 5 Dec 2026): its battle sprite's animation slots line up with MegaMan's, so
+  // 'link:<key>' gives every sequence by number (s00, s01, …) for the player's poses.
+  for (const key of ['heatman', 'elecman', 'slashman', 'eraseman', 'chargeman', 'spoutman', 'tomahawkman', 'tenguman', 'groundman', 'dustman', 'protoman']) {
+    const b = blocks[key]; if (!b || registry.sprites[key]?.layers) continue;
+    const n = sequenceCount(b.data, b.block), roles = {};
+    for (let i = 0; i < n; i++) roles['s' + i.toString(16).padStart(2, '0')] = { seq: i };
+    roles.idle = { seq: 0 }; // a pose the sprite lacks falls back to standing
+    blocks['link:' + key] = { ...b, roles, layers: null };
   }
   return {
     field: from.$field ? buildField(roms[from.$field], registry.field.sources[from.$field]) : null,

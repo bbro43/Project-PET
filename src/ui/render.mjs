@@ -95,7 +95,11 @@ function panels(g, s, bank) {
 // a Beast is its own sprite (byte_800FCBC); the Falzar Beasts add wings (t1 0x57, sprite 0x0C/0x0A, palette by form, behind).
 const CROSS_PAL = [0, 2, 7, 9, 13, 19, 5, 17, 11, 15, 21], CROSS_ATT = [null, 4, 8, 0xA, 0xC, 0x11, 5, 0xE, 9, 0xD, 0x12];
 const BEAST_SPRITE = { 11: 11, 12: 12, 13: 1, 14: 2, 15: 3, 16: 4, 17: 5, 18: 6, 19: 7, 20: 8, 21: 9, 22: 10 }, WING_PAL = { 12: 0, 18: 2, 19: 4, 20: 6, 21: 8, 22: 0xA };
+// A BN6 Link Navi (owner, 5 Dec 2026): its own battle sprite (naviBattleSpritePtrs), posed by MegaMan's animation numbers;
+// no MegaMan arms (the Navi's sprite has its own weapon poses).
+const linkRole = (bank, an) => /^s[0-9a-f]{2}$/.test(an) ? an : 's' + (bank?.seqOf?.('megaman', an) ?? 0).toString(16).padStart(2, '0');
 function formLook(s, bank) {
+  if (s.link && bank?.has('link:' + s.link.key)) return { key: 'link:' + s.link.key, pal: 0, link: true };
   if (s.playerNavi === 'normal' && bank?.has('normalnavi')) { const c = nnColorsOf(s.form?.color ? s.form.name : null); return { key: 'normalnavi', pal: { base: 0, swap: nnSwap(c.main, c.accent) }, nn: true, buster: nnBusterSwap(c.main, c.accent) }; } // Normal Navi (owner, 3 Dec 2026): its colour program's colours
   return lookOf(s.form?.soul && (s.chaos || s.player?.dark) ? { ...s.form, chaos: !!s.chaos, dark: !!s.player?.dark && s.form.soul.game === 'bn5' } : s.form, bank); }
 // BN4 Soul overlays (0x800B7E8: table 0x8018068 by Soul → t1 0x57, a sprite drawn over MegaMan playing his animation):
@@ -717,10 +721,10 @@ export function render(g, s, bank) {
       const [an, at] = gap && p.animT >= 2 ? ['vulcanfire', (p.animT - 2) % gap] : [p.anim, p.animT];
       const look = formLook(s, bank), seqN = bank?.seqOf?.(look.key, an), front = !look.att || !look.layers || look.layers[seqN] !== 0;
       const fl = !!p.facingBack, fd = fl ? -1 : 1; // ShadowSoul's charged sword: slashing back from behind the target
-      const parts = look.nn ? nnArms(p, look.buster) : !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
+      const parts = look.link ? [] : look.nn ? nnArms(p, look.buster) : !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
       if (look.wing !== undefined) sprite(g, bank, 'falzarwing', an, at, ax, ay, () => {}, look.wing, fl);
       if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
-      const bodyAn = look.nn && parts.length && !bank?.get(look.key, look.pal)?.[an] ? 'buster' : an; // Normal Navi: a weapon without its own pose takes the gun pose (app)
+      const bodyAn = look.link ? linkRole(bank, an) : look.nn && parts.length && !bank?.get(look.key, look.pal)?.[an] ? 'buster' : an; // Normal Navi: a weapon without its own pose takes the gun pose (app)
       sprite(g, bank, look.key, bodyAn, at, ax, ay, placeholderNavi, look.pal, fl);
       if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
       for (const a of parts) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx * fd, ay - a.dz, () => {}, a.pal || 0, fl);
@@ -728,7 +732,7 @@ export function render(g, s, bank) {
       if (mood === 'angry' || (mood === 'synchro' && (s.tick >> 2) & 1)) {
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = mood === 'angry' ? 0.35 : 0.45;
         const c = document.createElement('canvas'); c.width = c.height = 96; const cg = c.getContext('2d');
-        sprite(cg, bank, formLook(s, bank).key, an, at, 48, 80, () => {}, formLook(s, bank).pal); cg.globalCompositeOperation = 'source-in'; cg.fillStyle = mood === 'angry' ? '#ff3020' : '#80c8ff'; cg.fillRect(0, 0, 96, 96);
+        sprite(cg, bank, formLook(s, bank).key, look.link ? linkRole(bank, an) : an, at, 48, 80, () => {}, formLook(s, bank).pal); cg.globalCompositeOperation = 'source-in'; cg.fillStyle = mood === 'angry' ? '#ff3020' : '#80c8ff'; cg.fillRect(0, 0, 96, 96);
         g.drawImage(c, ax - 48, ay - 80); g.restore();
       }
       // Navi Customizer abilities: the game's barrier (t4 0x7) and guard (t3 0x2B) sprites; app-drawn without a ROM
@@ -746,7 +750,7 @@ export function render(g, s, bank) {
       if (p.frozen && p.paralyzed > 0) { g.fillStyle = 'rgba(180,230,255,.55)'; g.fillRect(ax - 12, ay - 34, 24, 34); } // frozen on ice
       else if (p.paralyzed > 0 && (s.tick >> 1) & 1) { // paralysis: flicker bright
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6;
-        sprite(g, bank, formLook(s, bank).key, p.anim, p.animT, ax, ay, () => {}, formLook(s, bank).pal); g.restore();
+        sprite(g, bank, formLook(s, bank).key, look.link ? linkRole(bank, p.anim) : p.anim, p.animT, ax, ay, () => {}, formLook(s, bank).pal); g.restore();
       }
     } });
   }
@@ -1020,7 +1024,7 @@ export function render(g, s, bank) {
       // position), so Gregar's forms take Gregar's art and Falzar's take Falzar's, when both ROMs are imported.
       const by = bank.emotionBy?.[(tf >= 1 && tf <= 5) || tf === 0xB || (tf >= 0xD && tf <= 0x11) ? 'bn6g' : tf ? 'bn6f' : ''] || bank.custom.emotion;
       const nc = s.playerNavi === 'normal' && bank.nnFace ? nnColorsOf(s.form?.color ? s.form.name : null) : null; // Normal Navi: its app-made face in its colours
-      const img = nc ? bank.nnFace(emotionFace(s), nnMugSwap(nc.main, nc.accent)) : s.form?.bass && bank.bassFace ? bank.bassFace(s.form.name.startsWith('Gold') ? 'gold' : 'silver', emotionFace(s)) // app-made BassCross faces
+      const img = s.link ? null : nc ? bank.nnFace(emotionFace(s), nnMugSwap(nc.main, nc.accent)) : s.form?.bass && bank.bassFace ? bank.bassFace(s.form.name.startsWith('Gold') ? 'gold' : 'silver', emotionFace(s)) // app-made BassCross faces
         : soul ? (s.chaos && soul.dark ? soul.dark : soul.normal) : by?.(emotionFace(s));
       if (img) g.drawImage(img, 0, 18);
     }

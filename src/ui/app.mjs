@@ -19,6 +19,7 @@ import { loadNNColors, saveNNColors, nnColorsOf, nnSwapOW, NN_OW_SPRITE } from '
 import { createStatusUI } from './status.mjs';
 import { guideHTML } from './guide.mjs';
 import { setupPetCust } from './petcust.mjs';
+import { LINK_NAVIS } from '../../data/link-navis.mjs';
 import { SHEET, loadNNSheet, saveNNSheet, readSheet, sheetFrames, makeDraft } from './nnsheet.mjs';
 import { applyGameFont, renderGameText, retintGameText } from './gamefont.mjs';
 import { RULES } from '../../data/rules.mjs';
@@ -170,12 +171,14 @@ async function loadBank() {
 // The main screen shows MegaMan in the form his Navi Customizer makes, and its name.
 function showForm() {
   const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null, nn = navi.player === 'normal' && bank?.has?.('normalnavi'); // Normal Navi: its colour program (owner, 3 Dec 2026)
-  if (nn) preview($('#navi-preview').getContext('2d'), bank, 'normalnavi', null, nnPalette(st.formError ? null : st.cross));
+  const L = linkOf(navi.player);
+  if (L) preview($('#navi-preview').getContext('2d'), bank, L.key);
+  else if (nn) preview($('#navi-preview').getContext('2d'), bank, 'normalnavi', null, nnPalette(st.formError ? null : st.cross));
   else preview($('#navi-preview').getContext('2d'), bank, 'megaman', f && st.chaos && !st.formError ? { ...f, chaos: true } : f);
-  renderGameText($('#navi-form'), st.formError ? 'Form: ERROR' : navi.player === 'normal' ? `Form: ${st.cross ? NN_COLORS.value[st.cross]?.label : 'Wood'}` : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
+  renderGameText($('#navi-form'), L ? 'Link Navi' : st.formError ? 'Form: ERROR' : navi.player === 'normal' ? `Form: ${st.cross ? NN_COLORS.value[st.cross]?.label : 'Wood'}` : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
   const hp = 100 + (st.hpPlus || 0); renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
   drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
-  petcust?.suggest($('#navi-preview'), nn ? 'NormalNavi.EXE' : f && !st.formError ? formTitle(f.name) : 'MegaMan');
+  petcust?.suggest($('#navi-preview'), L ? L.name + '.EXE' : nn ? 'NormalNavi.EXE' : f && !st.formError ? formTitle(f.name) : 'MegaMan');
   if (side === 'guide') showGuide();
 }
 function drawModel(g, src) { // the model box: every form at the same 2× scale (owner, 30 Nov 2026); a form too tall keeps its feet and loses the top
@@ -248,15 +251,17 @@ const navi = loadNaviCust();
 // Your Navi (Mode → BATTLE): MegaMan, or Normal Navi with its colour programs instead of the forms (owner, 3 Dec 2026); kept with the Navi Customizer's save.
 // The PET Customizer: its own window over the PET menu (owner, 3 Dec 2026) — NAVI (Your Navi: MegaMan or Normal Navi, and
 // Normal Navi's colours), COLORS (the PET's colour scheme), MARK (the Navi Mark).
-function setPlayer(p) { navi.player = p === 'normal' ? 'normal' : 'megaman'; saveNaviCust(navi); showForm(); drawChoices(); }
+const linkOf = p => LINK_NAVIS.value.find(L => L.name === p) || null; // a BN6 Link Navi as Your Navi (owner, 5 Dec 2026)
+function setPlayer(p) { navi.player = p === 'normal' || linkOf(p) ? p : 'megaman'; saveNaviCust(navi); showForm(); drawChoices(); }
 for (const b of document.querySelectorAll('.pet-choice')) b.addEventListener('click', () => { audio.play(UI_SOUND.menuSelect); setPlayer(b.dataset.navi); });
 function drawChoices(cardsOnly = false) {
   const nn = navi.player === 'normal', st = naviStats(navi), f = !nn && st.cross && !st.formError ? FORMS.value[st.cross] : null;
   for (const b of document.querySelectorAll('.pet-choice')) {
-    b.classList.toggle('on', b.dataset.navi === navi.player || (b.dataset.navi === 'megaman' && !nn)); b.setAttribute('aria-pressed', b.classList.contains('on'));
+    b.classList.toggle('on', b.dataset.navi === (navi.player || 'megaman')); b.setAttribute('aria-pressed', b.classList.contains('on'));
     const off = document.createElement('canvas'); off.width = off.height = 80; const g = b.querySelector('canvas').getContext('2d');
     if (!bank) { g.clearRect(0, 0, g.canvas.width, g.canvas.height); continue; }
     if (b.dataset.navi === 'normal') { if (bank.has?.('normalnavi')) preview(off.getContext('2d'), bank, 'normalnavi', null, nnPalette(nn && !st.formError ? st.cross : null)); }
+    else if (linkOf(b.dataset.navi)) preview(off.getContext('2d'), bank, linkOf(b.dataset.navi).key);
     else preview(off.getContext('2d'), bank, 'megaman', f && st.chaos ? { ...f, chaos: true } : f);
     drawModel(g, off);
   }
@@ -275,7 +280,7 @@ function closePetCust() { $('#petcust').hidden = true; showForm(); say(WELCOME);
 $('#petcust-exit').addEventListener('click', () => { audio.play(UI_SOUND.menuBack); closePetCust(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#petcust').hidden) closePetCust(); });
 // The net's look of Your Navi: Normal Navi in its colour program's colours (src/ui/nncolors.mjs), else MegaMan.
-function syncNaviLook() { if (!world) return; const st = naviStats(navi), c = nnColorsOf(st.formError ? null : st.cross); world.playerNavi = navi.player; world.nnSwap = nnSwapOW(c.main, c.accent);
+function syncNaviLook() { if (!world) return; const st = naviStats(navi), c = nnColorsOf(st.formError ? null : st.cross); world.playerNavi = navi.player; world.link = linkOf(navi.player); world.nnSwap = nnSwapOW(c.main, c.accent);
   const npc = bank?.overworld?.nets?.bn4?.npcSprite; world.nnSheet = nnCells && npc ? sheetFrames(nnCells, npc.palette(NN_OW_SPRITE), world.nnSwap) : null; }
 // Normal Navi's net sprite sheet (src/ui/nnsheet.mjs): the views BN4 lacks, from a PNG kept on the phone.
 let nnCells = null;

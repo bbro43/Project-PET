@@ -4,12 +4,13 @@
 // compressed shape (owner, 30 Nov 2026), so there are no compression codes to enter. Holding a part: D-pad move, L/R turn, A place, B put back.
 // Board: A on a part → Move / Remove; Right (at the edge) or B back to the list. Start: RUN (checks, saves).
 // Select (or the page tab at the top right): the other page (app-made second board; both share the list and the colours).
+import { LINK_NAVIS } from '../../data/link-navis.mjs';
 import { SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
 const STORE = 'pet.navicust.v1';
 export function loadNaviCust() {
   const ok = p => programOf(p.id) && !LEFT_OUT.has(programOf(p.id).name);
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(s?.parts)) { s.player = s.player === 'normal' ? 'normal' : 'megaman'; s.parts = s.parts.filter(ok); s.parts2 = Array.isArray(s.parts2) ? s.parts2.filter(ok) : []; s.compressed = Array.isArray(s.compressed) ? s.compressed : []; return s; } } catch {}
+  try { const s = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(s?.parts)) { s.player = s.player === 'normal' || LINK_NAVIS.value.some(L => L.name === s.player) ? s.player : 'megaman'; s.parts = s.parts.filter(ok); s.parts2 = Array.isArray(s.parts2) ? s.parts2.filter(ok) : []; s.compressed = Array.isArray(s.compressed) ? s.compressed : []; return s; } } catch {}
   return { parts: [], parts2: [], compressed: [], player: 'megaman' };
 }
 export const saveNaviCust = n => { try { localStorage.setItem(STORE, JSON.stringify({ parts: n.parts, parts2: n.parts2 || [], compressed: n.compressed || [], player: n.player || 'megaman' })); } catch {} };
@@ -41,7 +42,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
   // The list holds the programs not on the board (nor in hand): a placed program leaves it, a removed one comes back.
   let ENTRIES = ALL;
   const refresh = () => {
-    ENTRIES = ALL.filter(e => (e.colorPart ? navi.player === 'normal' : !(e.cross && navi.player === 'normal'))).filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant));
+    ENTRIES = ALL.filter(e => (e.colorPart ? navi.player === 'normal' : !(e.cross && (navi.player || 'megaman') !== 'megaman'))) // Link Navis (owner, 5 Dec 2026): no Soul / Cross / Beast / Chaos / colour parts.filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant));
     cur = Math.max(0, Math.min(cur, ENTRIES.length - 1)); top = Math.max(0, Math.min(top, cur, Math.max(0, ENTRIES.length - ROWS)));
     if (cur >= top + ROWS) top = cur - ROWS + 1;
   };
