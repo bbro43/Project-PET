@@ -1332,6 +1332,30 @@ function linkPowerAttack(s) {
     useChip(s, { name: '#WideSword', code: '*', def: chipBehaviour('WideSwrd'), data: CHIP_DATA.WideSwrd, damage, charge: true });
     return;
   }
+  if (B.soul) { // a BN5 Navi whose power attack init returns a Soul's charge family (BN5 0x800F370 table): the same attack code
+    const d0 = chipBehaviour('#' + B.soul); useChip(s, { id: -1, name: '#' + B.name, code: '*', def: B.soulDef ? { ...d0, ...B.soulDef } : d0, damage, element: L.element || 'none', charge: true });
+    return;
+  }
+  if (L.name === 'MagnetMan') { // power attack 0x26 (0x800F9BA: damage index 8, elec) → attack 7 (0x80F1158): animation 0xC for 5 (counter 0xA);
+    // a magnet missile t3 0x63 (0x80D26D4, Param1 4) 20 px ahead at z 0x10, 4 px a frame, turning toward its target's row at 0x26666
+    // once level with or past it (0x80D2708); 0x1E, idle. Its target (AttackVars +0x2C) is taken as the nearest enemy ahead (app).
+    const element = 'elec', x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 5 + 0x1E, charge: true }; setAnim(p, 's0c');
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      if (h.t !== 5) return h.t < 5;
+      const tg = foesOf(s).filter(e => e.x > x0).sort((a, b) => a.x - b.x || Math.abs(a.y - y0) - Math.abs(b.y - y0))[0];
+      let fx = x0 + 0.5, fy = y0, turned = 0;
+      s.events.push({ type: 'sound', id: 0xFF, game: 'bn5' });
+      spawn({ step: f => {
+        if (!turned) { fx += 4 / 40; if (tg && tg.hp > 0 && Math.round(fx) >= tg.x && tg.y !== Math.round(fy)) { turned = Math.sign(tg.y - fy); fx = Math.round(fx); } }
+        else fy += turned * 2.4 / 24;
+        const x = Math.round(fx), y = Math.round(fy), e = at(s, x, y);
+        if (e && e.owner !== 'player') { hitEnemy(s, e, damage, { element, chip: true }); s.effects.push({ kind: 'blast', x, y, t: 0 }); s.events.push({ type: 'sound', id: 0x85, game: 'bn5' }); return false; }
+        f.draw = { key: 'bn5magmissile', seq: turned ? (turned < 0 ? 'up' : 'down') : 'side', t: f.t, x: fx, y: fy, z: 16 };
+        return fx < 6.6 && fy > -0.6 && fy < 2.6; } });
+      return false; } });
+    return;
+  }
   if (L.name === 'GyroMan') { // BN5 power attack 0x28 (0x800F9D6: damage 0x801D74F[2], attack 8 = 0x80F0B6E): animation 0x11 for 4 frames;
     // the tornado t3 0x1E (0x80C828C, as GyroSoul's) on the panel ahead, sound 0x103; 0x1E frames, idle. The tornado hits its
     // three steps 8 frames apart (0x80C82A2, offsets 0x80C82FC: ahead +0/+1/+2, then +1/+2, then +2), region 0x4705FF01.

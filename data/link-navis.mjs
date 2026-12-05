@@ -18,9 +18,9 @@ const OW = { HeatMan: 0x47, ElecMan: 0x49, SlashMan: 0x4B, EraseMan: 0x50, Charg
 // element: the B attack's / special chip's (AttackVars Unk_02: 1 fire, 2 aqua, 3 elec, 4 wood), filled as each Navi is decoded
 const N = (name, jp, version, index, bAttack, bName, base, step, chip, chipName, cBase, cStep, traits = {}, element = null) =>
   ({ name, element, jp, version, index, sprite: index, key: name.toLowerCase(), ow: version === 'both' ? { bn6f: OW[name], bn6g: OW[name] } : { [version]: OW[name] }, bAttack: { id: bAttack, name: bName, base, step, charge: CHARGE[bAttack] }, chip: chip == null ? null : { id: chip, name: chipName, base: cBase, step: cStep }, traits });
-const OW5 = { GyroMan: 0x40, SearchMan: 0x41, NapalmMan: 0x42, MagnetMan: 0x43, Meddy: 0x44, ShadowMan: 0x46, NumberMan: 0x47, KnightMan: 0x49, ToadMan: 0x4A };
-const B5 = (name, version, index, bAttack, bName, steps, charge, traits = {}, element = null, spriteKey = name.toLowerCase()) =>
-  ({ name, element, game: 'bn5', version, index, key: name.toLowerCase(), spriteKey, ow: { [version]: OW5[name] }, bAttack: { id: bAttack, name: bName, steps, charge }, chip: null, traits });
+const OW5 = { Colonel: 0x45, GyroMan: 0x40, SearchMan: 0x41, NapalmMan: 0x42, MagnetMan: 0x43, Meddy: 0x44, ShadowMan: 0x46, NumberMan: 0x47, KnightMan: 0x49, ToadMan: 0x4A };
+const B5 = (name, version, index, bAttack, bName, steps, charge, traits = {}, element = null, spriteKey = name.toLowerCase(), soul = null, soulDef = null) => // soul: the same attack code as that Soul's charge (soulDef: its own timings)
+  ({ name, element, game: 'bn5', version, index, key: name.toLowerCase(), spriteKey, ow: { [version]: OW5[name] }, bAttack: { id: bAttack, name: bName, steps, charge, soul, soulDef }, chip: null, traits });
 export const LINK_NAVIS = v([
   { ...N('HeatMan', 'FlameMan', 'bn6g', 1, 0x40, 'HeatArm', 20, 20, 400, 'HeatPres', 50, 20, { floatShoes: 1 }, 'fire'), face: [2, 10] },
   { ...N('ElecMan', 'ElecMan', 'bn6g', 2, 0x44, 'Thunderbolt', 40, 20, 401, 'DElecSwd', 40, 20, { floatShoes: 1 }, 'elec'), face: [2, 19] },
@@ -38,4 +38,8 @@ export const LINK_NAVIS = v([
   // 7-step story counter (0x203C870), the app walks the 7 steps by buster level 1–5 (owner: step round((level − 1) × 1.5));
   // charge times 0x801CA6C (halfwords, id × 5 + Charge). No special chip part (owner). documentation/audit/2026-12-05-bn5-liberation-navis.md.
   { ...B5('GyroMan', 'bn5tp', 2, 0x28, 'Tornado', [20, 20, 20, 30, 30, 30, 30], [80, 75, 70, 65, 60], { floatShoes: 1, airShoes: 1, bButton: 0x43 }), face: [2, 14] },
+  { ...B5('SearchMan', 'bn5tp', 3, 0x3F, 'ScopeGun', [10, 10, 10, 10, 10, 10, 15], [110, 105, 100, 95, 90], {}, null, 'searchman', 'SearchSoul'), face: [2, 14] }, // 0x800FB1A → family 0x3B: SearchSoul's charge shot
+  { ...B5('MagnetMan', 'bn5tp', 5, 0x26, 'MagMissile', [40, 40, 40, 50, 50, 60, 60], [70, 65, 60, 55, 50], { superArmor: 1, floatShoes: 1, airShoes: 1 }, 'elec'), face: [2, 20] },
+  { ...B5('Meddy', 'bn5tp', 6, 0x3B, 'Capsule', [80, 80, 80, 80, 80, 80, 100], [60, 55, 50, 45, 40], {}, null, 'meddy', 'MeddySoul', { at: 8, lock: 8 + 0xC + 0xF, anim: 's06' }), face: [2, 14] }, // attack 7 0x80F1424: t3 0xC (MeddySoul's capsule) 3 ahead
+  { ...B5('Colonel', 'bn5tc', 7, 0x46, 'ScreenDivide', [50, 50, 60, 60, 70, 70, 70], [120, 115, 110, 105, 100], {}, null, 'bn5colonel', 'ColonelSoul', { at: 10, lock: 1 + 0x15 + 5, anim: 's05' }), face: [2, 12] }, // attack 7 0x80F89AE: ColonelSoul's target (0x80BA54C), region 0x1F
 ], 'rom-verified', 'byte_80210DD (default stats), off_80117D4 (B power attack inits), byte_80212D4 (damage), powerAttackChargeTimes_8020404, naviBattleSpritePtrs, ChipData 400–409; BN6 US Falzar / Gregar identical');

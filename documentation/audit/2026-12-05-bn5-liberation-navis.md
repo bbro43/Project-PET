@@ -43,3 +43,30 @@ Soul / Cross / colour parts; **no special chip part**; the charged attack's dama
   sound 0xB9, a bomb t3 0x1C (0x80C7F94) on every panel holding an enemy (filter 0x4000000), damage Attack + 1; 0xA frames.
 - Attacks 7 and 9 are his Navi chip's (0x80BAE8A), not reached from the buttons.
 - FloatShoes + AirShoes pre-installed.
+
+## The power attack's return value (0.285.0)
+Each init in 0x800F370 returns the attack to run: a small number is the Navi's own attack in his table (GyroMan 8,
+MagnetMan 7, Meddy 7, Colonel 7, NumberMan 7, ToadMan 8, ShadowMan 9, KnightMan 9, NapalmMan's B 7); a larger one is a
+chip / Soul attack family (SearchMan 0x3B — SearchSoul's charge; ShadowMan's B+Left 0x3D).
+
+## SearchMan (index 3) — 0.285.0
+- 0x3F (0x800FB1A): damage index 4 [10 ×6, 15], charge [110, 105, 100, 95, 90], family 0x3B = SearchSoul's charged shot
+  (scope on the nearest enemy, 5 shots). His own attacks 7 / 8 belong to his Navi chip.
+
+## MagnetMan (index 5) — 0.285.0
+- 0x26 (0x800F9BA): damage index 8 [40, 40, 40, 50, 50, 60, 60], elec, charge [70, 65, 60, 55, 50] → attack 7 (0x80F1158):
+  animation 0xC for 5 (counter window 0xA); t3 0x63 magnet missile (0x80D26D4, Param1 4) 20 px ahead, z 0x10, 4 px a frame,
+  turning toward its target's row at 0x26666 once level with or past it (0x80D2708); 0x1E. The target is AttackVars +0x2C,
+  which the init clears; the app aims at the nearest enemy ahead (unconfirmed). The missile's own HP is not modelled (enemies
+  don't shoot it here). SuperArmor, FloatShoes, AirShoes pre-installed.
+
+## Meddy (index 6) — 0.285.0
+- 0x3B (0x800FAA2): damage index 0xA [80 ×6, 100], charge [60, 55, 50, 45, 40] → attack 7 (0x80F1424): animation 6 for 8;
+  t3 0xC (0x80C62D8 — MeddySoul's capsule) 3 panels ahead, sound 0xB2; 0xC, then animation 0 for 0xF.
+
+## Colonel (index 7, Team Colonel) — 0.285.0
+- 0x46 (0x800FC0C): damage index 0xD [50, 50, 60, 60, 70, 70, 70], charge [120, 115, 110, 105, 100]; target 0x80BA54C (the
+  first enemy panel ahead in his row, else 3 ahead — as ColonelSoul) → attack 7 (0x80F89AE): animation 0x18 (Unk_18 = 0
+  frames), animation 5 with t1 0x5 (his saber), 0x15 frames — at the 9th region 0x705FF1F (0x80F8AF4) on the target and
+  effect 0x48; sound 0xC7; then 5 frames, animation 0. The app reuses ColonelSoul's attack with these timings; effect 0x48's
+  slash is not drawn yet. Net sprite / mugshot 0x45 in Team Colonel.
