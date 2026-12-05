@@ -54,3 +54,20 @@ Data: data/link-navis.mjs.
   … DustMan 9. To finish when each Navi is built.
 - Sprite poses: the Navi battle sprites' animation slots line up with MegaMan's (0 idle, 1–2 hurt, 3 warp, attack poses up
   to 0x15), so the player's chip code can drive them by number.
+
+## DElecSwd stop test, third check (traced 0.274.0)
+sub_80F0BD2's last call, GetRandomRelativePanelFiltered(panel ahead, filter 0x4000000 for the player side, list 4 =
+byte_80198F4: (0,0), (0,-1), (0,+1)), only uses the match count in r2, so nothing is random: the dash stops when an enemy
+holds the panel ahead or either panel diagonally ahead. The slash region (t3 3 → t3 0x4 shape, one panel) still only
+reaches the panel ahead, so a diagonal enemy stops him but is not hit.
+
+## SlashMan (index 3, attacks sub_80F0C48 / sub_80F0CB0)
+- TripleEdge: animation 0xC, 0xF frames, then 0x1E. sub_80F0E3A spawns kunai t3 0x62 with Param1 0 on the panel ahead and
+  the panels above and below him (each only if valid). Param1 0: region strikes (0x405FF01) on its panel at 0 and 10
+  frames, spin 0x14 (byte_80D0914), armed 0xA (byte_80D0950, no homing — sub_80D0A80 needs Param1 1), fly 6 px a frame
+  (byte_80D0A54), gone on a hit or off the field. Sounds 0xB7, 0xB3.
+- RSlash: animation 0x12 for 0x14; collision cleared, animation 0x13, hitbox t3 0x69 riding with him (region 0x1FF03,
+  cleared after a hit, re-armed on each new panel), sound 0x164, 0xA frames; a loop at 0x40000 per frame steered by
+  byte_80F0F50 at panel centres: down to the bottom row, forward until a column holds an enemy (sub_80F0F78) or the back
+  column, up to the top row, back to his own column, down to his own row. A panel lacking 0x10010 or carrying 0x800000
+  ends it (0x800000 is not modelled: its meaning is unconfirmed). Animation 7, home, 0x14 frames.

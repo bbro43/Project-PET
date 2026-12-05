@@ -571,7 +571,7 @@ function hitEnemy(s, e, damage, extra = {}) {
 export function hitPlayer(s, damage, opts = {}) {
   const p = s.player;
   elemTrapSees(s, opts);
-  if (p.invuln > 0 || p.invis > 0 || p.hp <= 0) return; // invisible (colour bug): attacks pass through
+  if (p.invuln > 0 || p.invis > 0 || p.intangible || p.hp <= 0) return; // intangible: no collision region (RSlash); invisible (colour bug): attacks pass through
   const element = opts.element ?? s.attacker?.element;
   if (p.state === 'guard') { // Shield / Reflect (attack family 0x2B): the hit is blocked; Reflect answers with a 50-damage shot
     s.events.push({ type: 'guard' }); s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); p.guardHitT = 12; // the guard's hit animation
@@ -852,6 +852,24 @@ function linkBolt(s, x, y, damage, element) {
     if (h.t === 0x14) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); }
     return h.t < 0x14 + 30; } };
 }
+// SlashMan's TripleEdge kunai (t3 0x62, Param1 0): two strikes on its own panel (region 0x405FF01, at 0 and 10 frames, sound
+// 0xB7), spins 0x14 frames, armed 0xA (animation 1, its body hits), then flies forward 6 px a frame (sound 0xB3) until it hits
+// something or leaves the field. No homing (that needs Param1 1, the Navi chip's kunai).
+function linkKunai(s, x, y, damage, element) {
+  let fx = x, gone = false;
+  const hitHere = () => { const e = at(s, Math.round(fx), y); if (e && e.owner !== 'player') { hitEnemy(s, e, damage, { element, chip: true }); return true; } return false; };
+  return { kind: 'fn', owner: 'player', t: 0, step: h => {
+    if (gone) return false;
+    const t = h.t;
+    if (t === 0) s.events.push({ type: 'sound', id: 0xB7, game: 'bn6' });
+    if (t === 0 || t === 10) hitHere(); // the region object, not the kunai: the kunai stays
+    if (t === 0x1E) s.events.push({ type: 'sound', id: 0xB3, game: 'bn6' });
+    if (t > 0x1E) fx += 6 / 40;
+    if (Math.round(fx) > 5) return false;
+    if (t >= 0x14 && hitHere()) gone = true; // its own collision region: gone on a hit
+    h.draw = { key: 'kunai', seq: t < 0x14 ? 'spin' : 'fly', t: t < 0x14 ? t : t - 0x14, x: fx, y, z: 20 };
+    return !gone; } };
+}
 // A Link Navi's special chip (ChipData 400–409 → AI attack 10): damage base + step × level (+ the chip's AttackBoost).
 function linkSpecial(s, chip) {
   const p = s.player, L = s.link, C = L?.chip;
@@ -879,13 +897,53 @@ function linkSpecial(s, chip) {
       return true; } });
     return true;
   }
+  if (L.name === 'SlashMan') { // RSlash (sub_80F0CB0)
+    // animation 0x12 for 0x14 frames; then no collision, animation 0x13, the hitbox t3 0x69 rides with him (sub_80D19D4, region
+    // 0x1FF03: hits once on each panel he enters), sound 0x164, 0xA frames; then a loop at 4 px a frame (0x40000): down to the
+    // bottom row, forward until a column holds an enemy (sub_80F0F78) or the back column, up to the top row, back to his own
+    // column, then down to his own row (byte_80F0F50); turns are taken at panel centres (sub_800E708). A panel without 0x10010
+    // ends it early (0x800000 not modelled); animation 7, he warps home, 0x14 frames, idle.
+    const element = CHIP_DATA[chip.name]?.element || 'none', x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's12');
+    const LEGS = [[null, 2, 1, 0], [5, null, 0, -1], [null, 0, -1, 0], ['home', null, 0, 1], ['homeY']]; // [turn at x, turn at y, then dx, dy]
+    let phase = 0, t1 = 0, fx = x0, fy = y0, vx = 0, vy = 0, leg = 0, px = x0, py = y0;
+    const enter = () => { const e = at(s, px, py); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true, sword: true }); };
+    const turn = (cx, cy) => { // sub_80F0EC0 at a panel centre: true = done
+      const L2 = LEGS[leg];
+      if (leg === 3) { if (cx !== x0) return false; if (cy === y0) return true; }
+      else if (leg === 4) return cy === y0;
+      else if (!(leg === 1 && foesOf(s).some(o => [0, 1, 2].some(y => covers(o, cx, y)))) && (L2[0] != null ? cx !== L2[0] : cy !== L2[1])) return false;
+      vx = L2[2]; vy = L2[3]; leg++; return false;
+    };
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
+      if (phase === 0 && h.t >= 0x14) { phase = 1; t1 = h.t; setAnim(p, 's13'); p.intangible = true; s.events.push({ type: 'sound', id: 0x164, game: 'bn6' }); }
+      else if (phase === 1 && h.t >= t1 + 0xA) { phase = 2; if (y0 === 2) { vx = 1; leg = 1; } else vy = 1; } // sub_80F0E96
+      else if (phase === 2) {
+        const ox = fx, oy = fy; fx += vx * 4 / 40; fy += vy * 4 / 24;
+        const nx = Math.round(fx), ny = Math.round(fy);
+        if (!linkSolid(s, nx, ny)) phase = 3;
+        else {
+          const c = vx ? Math.round(ox + vx * 0.5) : Math.round(oy + vy * 0.5), crossed = vx ? (fx - c) * vx >= 0 && (ox - c) * vx < 0 : (fy - c) * vy >= 0 && (oy - c) * vy < 0;
+          if (crossed) { if (vx) fx = c; else fy = c; if (turn(Math.round(fx), Math.round(fy))) phase = 3; }
+          p.drawX = fx; p.drawY = fy;
+          if (nx !== px || ny !== py) { px = nx; py = ny; p.x = nx; p.y = ny; enter(); }
+        }
+        if (phase === 3) { t1 = h.t; setAnim(p, 's07'); p.x = x0; p.y = y0; p.drawX = null; p.drawY = null; p.intangible = false; }
+      } else if (phase === 3 && h.t >= t1 + 0x14) { setAnim(p, 'idle'); if (p.chip) p.chip.lock = p.stateT; return false; }
+      return true; } });
+    return true;
+  }
   if (L.name === 'ElecMan') { // DElecSwd (sub_80F09B8)
     const element = CHIP_DATA[chip.name]?.element || 'elec', x0 = p.x, y0 = p.y;
     p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's10');
     const blocked = x => { // sub_80F0BD2: stop with something on the panel ahead, or with no panel two ahead
       if (x + 1 > 5) return true;
       if (at(s, x + 1, y0) || s.enemies.some(o => o.hp > 0 && o.kind === 'coil' && covers(o, x + 1, y0))) return true;
-      return x + 2 > 5; // (its third test, GetRandomRelativePanelFiltered, is not traced)
+      if (x + 2 > 5) return true;
+      // third test: GetRandomRelativePanelFiltered with offset list 4 ((0,0), (0,-1), (0,+1)) round the panel ahead and the
+      // enemy-held flag 0x4000000 — only its count is used, so nothing random: stop when an enemy stands on the panel ahead
+      // or either panel diagonally ahead. The slash itself (t3 0x4 region, one panel) still only reaches the panel ahead.
+      return foesOf(s).some(o => [-1, 0, 1].some(d => covers(o, x + 1, y0 + d)));
     };
     let fx = x0, phase = blocked(x0) ? 1 : 0, t1 = 0;
     s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
@@ -924,6 +982,13 @@ function linkPowerAttack(s) {
         return false;
       }
       return true; } });
+    return;
+  }
+  if (L.name === 'SlashMan') { // TripleEdge (sub_80F0C48): animation 0xC for 0xF frames; kunai (sub_80F0E3A → sub_80D0996, t3 0x62)
+    // on the panel ahead and the panels above and below him, each only if on the field; then 0x1E frames, idle
+    const element = LINK_ELEMENT[0];
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 0xF + 0x1E, charge: true }; setAnim(p, 's0c');
+    for (const [x, y] of [[p.x + 1, p.y], [p.x, p.y - 1], [p.x, p.y + 1]]) if (x >= 0 && x <= 5 && y >= 0 && y <= 2) s.hazards.push(linkKunai(s, x, y, damage, element));
     return;
   }
   if (L.name === 'ElecMan') { // Thunderbolt (sub_80F094C): animation 0x12 for 0x14 frames with a bolt (t3 0x64, sub_80F0B32 → sub_80D0F0C) on every panel an enemy holds (flag 0x4000000); animation 0x13 for 0x1E, idle

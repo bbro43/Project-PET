@@ -71,3 +71,29 @@ test('ElecMan: DElecSwd dashes to the enemy in his row, slashes it, warps home',
   for (let i = 0; i < 60; i++) step(s, {});
   assert.equal(p.x, x0); assert.equal(p.state, 'idle');
 });
+test('ElecMan: DElecSwd stops beside a diagonal enemy and swings at the empty panel ahead', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'ElecMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.y = 1; e.hp = 1000; e.ai = null; e.x = 4; e.y = 0; p.invuln = 1e9;
+  s.hand = [{ id: 99, chip: 401, name: 'DElecSwd', code: 'E' }]; s.queue = [s.hand[0]];
+  step(s, { b: true });
+  let maxX = p.x; for (let i = 0; i < 60; i++) { step(s, {}); maxX = Math.max(maxX, p.x); }
+  assert.equal(maxX, 3); assert.equal(e.hp, 1000);
+});
+test('SlashMan: TripleEdge kunai strike their panels twice, then fly and hit', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'SlashMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; e.hp = 1000; e.ai = null; e.x = 4; e.y = 0; p.invuln = 1e9;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#TripleEdge');
+  assert.equal(s.hazards.filter(h => h.kind === 'fn').length, 3);
+  for (let i = 0; i < 120; i++) step(s, {});
+  const lvl = 1, dmg = 10 + 10 * lvl; assert.equal(1000 - e.hp, dmg); // the upper kunai (x 1, y 0) flies into it
+});
+test('SlashMan: RSlash loops down, forward to the enemy column, up, back and home', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'SlashMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; e.hp = 1000; e.ai = null; e.x = 4; e.y = 1;
+  s.hand = [{ id: 99, chip: 402, name: 'RSlash', code: 'R' }]; s.queue = [s.hand[0]];
+  step(s, { b: true });
+  const seen = new Set(); for (let i = 0; i < 400; i++) { step(s, {}); seen.add(p.x + ',' + p.y); }
+  for (const c of ['1,2', '4,2', '4,0', '1,0']) assert.ok(seen.has(c), c);
+  assert.ok(!seen.has('5,2'));
+  assert.equal(1000 - e.hp, 80 + 20 * 1); assert.equal(p.x, 1); assert.equal(p.y, 1); assert.equal(p.state, 'idle');
+});
