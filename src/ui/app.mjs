@@ -438,7 +438,9 @@ function backToWorld(won) {
 function worldMusic() { const s = world.net?.song?.(world.group, world.mapNo); audio.playMusic(s ?? 0x13, s != null ? world.game || 'bn6' : 'bn6'); } // the area's song from its own game's map music table (BN6 SONG_NETWORK 0x13 if the table has none)
 // Net D-pad "Along the grid" (Settings): on the net the pad turns 45° so its buttons point along the floor's diagonals;
 // menus, messages and shops keep it straight (owner, 5 Dec 2026).
-const padTilt = on => document.body.classList.toggle('pad-tilt', !!on);
+// Only while the net itself is running: a battle started from the net keeps its normal pad (owner, 5 Dec 2026).
+let netTilt = false;
+const padTilt = on => { netTilt = !!on; document.body.classList.toggle('pad-tilt', netTilt); };
 function worldFrame(now) {
   if (!world) return;
   world.tilt = !!prefs.padTilt; padTilt(world.tilt && !world.pet && !world.msg && !world.shop);
@@ -494,7 +496,7 @@ function petOpen(act) {
   const pad = document.querySelector('#pad .dpad'), dirs = ['up', 'down', 'left', 'right'];
   const set = e => {
     const r = pad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    const a = (Math.atan2(dy, dx) * 180 / Math.PI + 360 + 22.5 - (world?.tilt ? 45 : 0)) % 360, sector = Math.floor(a / 45); // 0 right, 1 down-right, …
+    const a = (Math.atan2(dy, dx) * 180 / Math.PI + 360 + 22.5 - (netTilt ? 45 : 0)) % 360, sector = Math.floor(a / 45); // 0 right, 1 down-right, …
     const want = [['right'], ['down', 'right'], ['down'], ['down', 'left'], ['left'], ['up', 'left'], ['up'], ['up', 'right']][sector];
     for (const k of dirs) if (want.includes(k)) { if (!held.has(k)) press(k); } else if (held.has(k)) lift(k);
   };
