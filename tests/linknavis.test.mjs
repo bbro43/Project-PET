@@ -166,3 +166,18 @@ test('TomahawkMan: ETomahwk strikes and breaks his row ahead', () => {
   assert.equal(1000 - e.hp, 100 + 30 * 1); assert.equal(p.state, 'idle');
   assert.equal(s.panels[1][2].type ?? s.panels[2]?.[1]?.type, 'broken');
 });
+test('Link Navi own programs: pre-installed, required on a board, then working', async () => {
+  const { installRequired, requiredPrograms } = await import('../src/battle/navicust.mjs');
+  assert.deepEqual(requiredPrograms('TomahawkMan').map(P => P.name), ['SuprArmr']);
+  assert.deepEqual(requiredPrograms('HeatMan').map(P => P.name), ['FlotShoe']);
+  assert.deepEqual(requiredPrograms('ProtoMan').map(P => P.name), ['Shield']);
+  assert.deepEqual(requiredPrograms('SlashMan'), []); assert.deepEqual(requiredPrograms('megaman'), []);
+  assert.equal(stats([], LAYOUTS[2], [], 'TomahawkMan').formError?.error, 'required');
+  const n = { parts: [], parts2: [], player: 'TomahawkMan' };
+  assert.ok(installRequired(n)); assert.equal(n.parts.length, 1);
+  const st = stats(n.parts, LAYOUTS[2], n.parts2, 'TomahawkMan');
+  assert.equal(st.formError, null); assert.ok(st.flags.has('superArmor'));
+  installRequired(n); assert.equal(n.parts.length, 1); // already there: nothing added
+  const moved = { parts: [], parts2: n.parts, player: 'TomahawkMan' }; // on page 2 instead: still fine
+  assert.equal(stats(moved.parts, LAYOUTS[2], moved.parts2, 'TomahawkMan').formError, null);
+});

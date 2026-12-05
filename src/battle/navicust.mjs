@@ -167,6 +167,27 @@ export function run(parts, layout = LAYOUTS[2], colors = new Set(parts.map(color
 // Plus Parts apply together under the game's caps; one Cross / Soul and one Beast across both; bugs from both add up.
 // Navi stats after the programs (applyNavicustPrograms_813C684). Starting values from
 // initNaviStats_WithDefaultStatsMaybe_8013438: Custom 5, MegaChips 5, GigaChips 1, Regular memory 4 MB.
+// A Link Navi's own abilities (owner, 5 Dec 2026): its default-stat traits (byte_80210DD) come as pre-installed programs that
+// must stay on one of the two boards — they can be moved between them, not removed; missing → RUN error.
+const TRAIT_PROGRAMS = { floatShoes: 'FlotShoe', airShoes: 'AirShoes', superArmor: 'SuprArmr', underShirt: 'UnderSht', bLeft: { 0x34: 'Shield' } };
+export function requiredPrograms(player) {
+  const L = LINK_NAVIS.value.find(L => L.name === player); if (!L) return [];
+  return Object.entries(L.traits || {}).map(([k, v]) => typeof TRAIT_PROGRAMS[k] === 'string' ? TRAIT_PROGRAMS[k] : TRAIT_PROGRAMS[k]?.[v])
+    .filter(Boolean).map(name => PROGRAMS.find(P => P.name === name)).filter(Boolean);
+}
+// Put any missing required program on a board: page 1 then page 2, command-line rows first so it runs; true if all fit.
+export function installRequired(n, layout = LAYOUTS[2]) {
+  n.parts2 ||= []; let ok = true;
+  for (const P of requiredPrograms(n.player)) {
+    if ([...n.parts, ...n.parts2].some(q => q.id === P.id)) continue;
+    const rows = [COMMAND_ROW, ...[0, 1, 2, 3, 4, 5, 6].filter(y => y !== COMMAND_ROW)];
+    let placed = false;
+    for (const page of [n.parts, n.parts2]) { for (const y of rows) { for (let x = 0; x < 7 && !placed; x++) for (let rot = 0; rot < 4 && !placed; rot++) {
+      const q = { id: P.id, variant: P.variants[0].variant, x, y, rot }; if (canPlace(page, q, layout) && cellsOf(q).every(([cx, cy]) => layout[cy][cx] !== 3)) { page.push(q); placed = true; } } if (placed) break; } if (placed) break; }
+    if (!placed) ok = false;
+  }
+  return ok;
+}
 export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman') { // player: 'megaman' or 'normal' (Normal Navi)
   const colors = new Set([...parts, ...page2].map(colorOf));
   const r1 = run(parts, layout, colors), r2 = page2.length ? run(page2, layout, new Set()) : null;
@@ -207,6 +228,8 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
   const f = formOf(forms); s.cross = f.form; s.chaos = !!f.chaos; s.formError = f.error ? f : null; s.player = player;
   const wrong = forms.filter(P => (player !== 'megaman' && player !== 'normal') || (P.form === 'color') !== (player === 'normal')); // a colour program on MegaMan, a form on Normal Navi; a Link Navi takes no form part at all (owner, 5 Dec 2026)
   if (wrong.length) { s.cross = null; s.chaos = false; s.formError = { form: null, error: 'navi', parts: wrong.map(P => P.name) }; }
+  const missing = requiredPrograms(player).filter(P => !all.some(q => q.id === P.id)); // a Link Navi's own programs off both boards
+  if (missing.length) s.formError = { form: s.cross, error: 'required', parts: missing.map(P => P.name) };
   const B = BASS_CROSS.value[s.cross]; // the Patch Card's effects, after the programs (TREZ: Patch Cards apply after NaviCust changes)
   if (B) { s.hpPlus += B.hpPlus || 0; s.hpPct = B.hpPct || 0; for (const k of B.flags) s.flags.add(k); s.mega = Math.max(0, s.mega - B.megaMinus); }
   if (s.bugStop) s.bugs = Array(16).fill(0); // BugStop: bug effects are skipped (sub_813CBCC → sub_813C490)

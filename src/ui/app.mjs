@@ -15,6 +15,7 @@ import { createAudio } from './audio.mjs';
 import { CHIP_SOUND, CHIP_SOUND5, UI_SOUND } from '../../data/sounds.mjs';
 import { createFolderUI, loadFolders, equippedFolder, equippedRegular, equippedTag } from './folder.mjs';
 import { createNaviCustUI, loadNaviCust, saveNaviCust, naviStats } from './navicust.mjs';
+import { installRequired } from '../battle/navicust.mjs';
 import { loadNNColors, saveNNColors, nnColorsOf, nnSwapOW, NN_OW_SPRITE } from './nncolors.mjs';
 import { createStatusUI } from './status.mjs';
 import { guideHTML } from './guide.mjs';
@@ -247,12 +248,12 @@ function start() {
 // ---------- chip folder (CHIP FOLDER / FOLDER EDIT from the BN6 ROM) ----------
 const folders = loadFolders(DEFAULT_FOLDER);
 // ---------- Navi Customizer (NAVICUSTOMIZER from the BN6 ROM) ----------
-const navi = loadNaviCust();
+const navi = loadNaviCust(); if (installRequired(navi) !== null) saveNaviCust(navi); // a Link Navi's own programs (owner, 5 Dec 2026)
 // Your Navi (Mode → BATTLE): MegaMan, or Normal Navi with its colour programs instead of the forms (owner, 3 Dec 2026); kept with the Navi Customizer's save.
 // The PET Customizer: its own window over the PET menu (owner, 3 Dec 2026) — NAVI (Your Navi: MegaMan or Normal Navi, and
 // Normal Navi's colours), COLORS (the PET's colour scheme), MARK (the Navi Mark).
 const linkOf = p => LINK_NAVIS.value.find(L => L.name === p) || null; // a BN6 Link Navi as Your Navi (owner, 5 Dec 2026)
-function setPlayer(p) { navi.player = p === 'normal' || linkOf(p) ? p : 'megaman'; saveNaviCust(navi); showForm(); drawChoices(); }
+function setPlayer(p) { navi.player = p === 'normal' || linkOf(p) ? p : 'megaman'; installRequired(navi); saveNaviCust(navi); showForm(); drawChoices(); }
 for (const b of document.querySelectorAll('.pet-choice')) b.addEventListener('click', () => { audio.play(UI_SOUND.menuSelect); setPlayer(b.dataset.navi); });
 function drawChoices(cardsOnly = false) {
   const nn = navi.player === 'normal', st = naviStats(navi), f = !nn && st.cross && !st.formError ? FORMS.value[st.cross] : null;

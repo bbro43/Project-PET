@@ -5,7 +5,7 @@
 // Board: A on a part → Move / Remove; Right (at the edge) or B back to the list. Start: RUN (checks, saves).
 // Select (or the page tab at the top right): the other page (app-made second board; both share the list and the colours).
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
-import { SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
+import { requiredPrograms, SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
 const STORE = 'pet.navicust.v1';
 export function loadNaviCust() {
@@ -37,7 +37,7 @@ const CELL = (x, y) => [3 + 20 * x, 19 + 20 * y]; // board cell (x, y) top-left 
 const ROWS = 4;
 
 export function createNaviCustUI({ getBank, navi, onExit }) {
-  let mode = 'list', cur = 0, top = 0, held = null, heldFrom = null, bx = 3, by = 3, menu = 0, msg = null, running = null, pg = 0;
+  let mode = 'list', cur = 0, top = 0, held = null, heldFrom = null, heldPage = null, bx = 3, by = 3, menu = 0, msg = null, running = null, pg = 0;
   navi.compressed ||= []; navi.parts2 ||= [];
   const page = () => pg ? navi.parts2 : navi.parts, both = () => [...navi.parts, ...navi.parts2];
   // The list holds the programs not on the board (nor in hand): a placed program leaves it, a removed one comes back.
@@ -54,7 +54,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
   function input(k, pad) {
     if (running) return; // the RUN animation plays out
     if (msg) { if (k === 'a' || k === 'b' || k === 'start') msg = null; return; }
-    if (k === 'select' && (mode === 'list' || mode === 'board')) { pg ^= 1; mode = mode === 'board' ? 'board' : 'list'; return; } // the other page
+    if (k === 'select' && (mode === 'list' || mode === 'board' || mode === 'place')) { pg ^= 1; return; } // the other page (a part in hand goes with you)
     if (mode === 'list') {
       if (k === 'up') { cur = cur > 0 ? cur - 1 : ENTRIES.length - 1; if (cur < top) top = cur; if (cur >= top + ROWS) top = Math.max(0, cur - ROWS + 1); } // up from the top wraps to the bottom
       else if (k === 'down') { cur = cur < ENTRIES.length - 1 ? cur + 1 : 0; if (cur >= top + ROWS) top = cur - ROWS + 1; if (cur < top) top = cur; } // and down from the bottom to the top
@@ -73,7 +73,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
       else if (k === 'a') {
         if (!canPlace(page(), held, layout)) { say("It won't fit|there."); return; }
         page().push(held); held = null; mode = heldFrom ? 'board' : 'list'; saveNaviCust(navi); refresh();
-      } else if (k === 'b') { if (heldFrom) page().push(heldFrom); held = null; mode = heldFrom ? 'board' : 'list'; refresh(); }
+      } else if (k === 'b') { if (heldFrom) (heldPage || page()).push(heldFrom); held = null; mode = heldFrom ? 'board' : 'list'; refresh(); }
       return;
     }
     if (mode === 'board') {
@@ -89,8 +89,9 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
       else if (k === 'b') mode = 'board';
       else if (k === 'a') {
         const i = gridOf(page())[by][bx] - 1; if (i < 0) { mode = 'board'; return; }
+        if (menu === 1 && requiredPrograms(navi.player).some(P => P.id === page()[i].id)) { mode = 'board'; say(["This is your Navi's", 'own program. It', 'can only be moved.'].join('|')); return; } // owner, 5 Dec 2026
         const [p] = page().splice(i, 1);
-        if (menu === 0) { held = { ...p }; heldFrom = p; mode = 'place'; } else mode = 'board';
+        if (menu === 0) { held = { ...p }; heldFrom = p; heldPage = page(); mode = 'place'; } else mode = 'board';
         saveNaviCust(navi); refresh();
       }
     }
@@ -103,6 +104,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
   function runDone() {
     running = null;
     const s = naviStats(navi);
+    if (s.formError?.error === 'required') { say(['ERROR!', `Install ${s.formError.parts.join(', ')}`.slice(0, 24), `for ${navi.player}.`].join('|')); return; } // a Link Navi's own program is off both boards
     if (s.formError) { say(['ERROR!', 'This program', 'cannot be executed.'].join('|')); return; } // owner rule: incompatible Cross / Soul / Beast parts
     const bugs = s.run.levels.map((n, t) => n ? `${BUG_NAMES[t] ? BUG_NAMES[t] + ' bug' : 'Bug type ' + t} Lv${n}` : '').filter(Boolean);
     const N = getBank()?.navicust, game = N?.message?.(1)?.map(l => l.split(/\s{2,}/).pop().trim()).filter(Boolean) || ['OK!', 'RUN complete!'];

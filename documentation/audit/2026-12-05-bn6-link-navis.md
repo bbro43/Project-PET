@@ -117,3 +117,10 @@ region 4 = the same three panels, so the slash hits the whole column ahead (a Wi
   frames; animation 7 for 0x1E.
 - Traits (bytes 1–4 / 10 of byte_80210DD: SuperArmor etc.) are recorded in data/link-navis.mjs but not applied, per the
   owner's "baseline equal to MegaMan" rule.
+
+## Link Navi abilities as pre-installed programs (owner, 5 Dec 2026) — 0.279.0
+The default-stat traits are now applied as Navi Customizer programs that come pre-installed: FloatShoes → FlotShoe,
+AirShoes → AirShoes, SuperArmor → SuprArmr, UnderShirt → UnderSht, B+Left 0x34 → Shield (TenguMan's B+Left 0x10 is decoded
+with TenguMan). On choosing the Navi (or loading), each missing one is placed on page 1, else page 2 — command line first,
+never on the frame. They can be moved between the two boards but not removed; if one is off both boards, RUN reports an
+error. Their effects then follow the board's normal rules (a program off the command line doesn't run).
