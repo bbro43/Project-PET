@@ -927,6 +927,34 @@ function linkSprinkler(s, x, y, damage, element) {
     h.lit = cells; h.draw = { key: 'sprinkler', seq: KEYS[d], t: t % 0xA, x, y };
     return true; } };
 }
+// GroundMan's drill (t3 0xC6, sprite 8/9 = his own battle sprite): on its panel from the start (collision type 6, z 0x14,
+// animation 0x15 / 0x17 by Param1), after Param2 frames it flies 8 px a frame for 10 frames (animation 0x16 / 0x18); on a hit
+// (enemy or obstacle) or at the end of the flight it stops and drills: region 0x6050A01 10 and 20 frames on, then gone after 0x1E
+function linkDrill(s, x0, y, kind, wait, damage, element) {
+  let fx = x0, phase = 0, t1 = 0;
+  const strike = x => { const e = at(s, x, y); if (e && e.owner !== 'player') { hitEnemy(s, e, damage, { element, chip: true }); return true; } return false; };
+  return { kind: 'fn', owner: 'player', t: 0, step: h => {
+    const t = h.t, x = Math.round(fx);
+    if (phase < 2 && x <= 5 && strike(x)) { phase = 2; t1 = t; }
+    else if (phase === 0 && t >= wait) phase = 1;
+    else if (phase === 1) { fx += 8 / 40; if (Math.round(fx) > 5) return false; if (t >= wait + 10) { phase = 2; t1 = t; } }
+    if (phase === 2 && (t === t1 + 10 || t === t1 + 20)) strike(Math.round(fx));
+    if (phase === 2 && t >= t1 + 0x1E) return false;
+    h.draw = { key: 'link:groundman', seq: phase === 0 ? (kind ? 's17' : 's15') : (kind ? 's18' : 's16'), t, x: fx, y, z: 0x14 };
+    return true; } };
+}
+// GroundMan's rock (t3 0x80, Param1 0xA): its panel flashes 0xA frames, it falls 0x19 from z 0xA0 (0x65000 a frame), then
+// region 1 and the panel cracks
+function linkRock(s, x, y, damage, element) {
+  return { kind: 'fn', owner: 'player', t: 0, step: h => {
+    const t = h.t;
+    if (t < 10) { h.lit = (t >> 1) & 1 ? null : [[x, y]]; h.draw = null; return true; }
+    h.lit = null;
+    if (t < 10 + 0x19) { h.draw = { key: 'rock', seq: 'fall', t, x, y, z: Math.max(0, 0xA0 - (t - 9) * 0x65000 / 0x10000) }; return true; }
+    if (t === 10 + 0x19) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); if (standable(s, x, y)) crackPanel(s, x, y); }
+    h.draw = { key: 'rock', seq: 'break', t: t - 10 - 0x19, x, y };
+    return t < 10 + 0x19 + 16; } };
+}
 // A Link Navi's special chip (ChipData 400–409 → AI attack 10): damage base + step × level (+ the chip's AttackBoost).
 function linkSpecial(s, chip) {
   const p = s.player, L = s.link, C = L?.chip;
@@ -1082,6 +1110,37 @@ function linkSpecial(s, chip) {
       return h.t < 0x1E; } });
     return true;
   }
+  if (L.name === 'GroundMan') { // RC Brakr (sub_80F1C1C): animation 0x11 for 0xC; animation 0x12, invulnerable, sound 0x1C0, overlay t4 0x61
+    // (sprite 0x10/0x4F); 4 px a frame (0x40000) for |6 − x| × 0x28 / 4 frames; each new panel region 0x6050A01; a panel
+    // lacking 0x10 or carrying 0x7800000 (an enemy / obstacle) stops him at once (state 0xC). Reaching the end: sound 0xE5, then
+    // 9 times: a rock (t3 0x80) on a random panel holding an enemy (0x4000020), shake (1, 0x14), 0x14 frames. Then animation 4
+    // for 4 (overlay gone), animation 3 home for 9, animation 0 for 0x14.
+    const element = CHIP_DATA[chip.name]?.element || 'none', x0 = p.x, y0 = p.y, T = Math.floor((5 - x0) * 40 / 4);
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's11');
+    let phase = 0, t1 = 0, fx = x0, px = x0, rocks = 0;
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      const t = h.t;
+      if (phase === 0 && t >= 0xC) { phase = 1; t1 = t; setAnim(p, 's12'); p.intangible = true; s.events.push({ type: 'sound', id: 0x1C0, game: 'bn6' }); }
+      else if (phase === 1) {
+        fx += 4 / 40; const nx = Math.round(fx);
+        if (nx !== px) { px = nx; const e = at(s, nx, y0); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); }
+        if (nx > 5 || !linkSolid(s, nx, y0) || s.enemies.some(o => o.hp > 0 && covers(o, nx, y0))) { phase = 3; t1 = t; setAnim(p, 's04'); }
+        else { p.drawX = fx; p.x = nx; if (t - t1 >= T) { phase = 2; t1 = t; s.events.push({ type: 'sound', id: 0xE5, game: 'bn6' }); } }
+      } else if (phase === 2 && (t - t1 - 1) % 0x14 === 0) {
+        if (rocks++ >= 9) { phase = 3; t1 = t; setAnim(p, 's04'); }
+        else { // sub_80F1E98
+          const cells = []; for (let y = 2; y >= 0; y--) for (let x = 5; x >= 0; x--) if (sideAt(s, x, y) === 'e' && foesOf(s).some(o => covers(o, x, y))) cells.push([x, y]);
+          if (cells.length) { const [rx, ry] = cells[Math.floor(rng(s) * cells.length)]; spawn(linkRock(s, rx, ry, damage, element)); }
+          s.effects.push({ kind: 'shake', t: 0, life: 0x14 });
+        }
+      }
+      if (phase === 3 && t === t1 + 4) { setAnim(p, 's03'); p.x = x0; p.drawX = null; p.intangible = false; }
+      if (phase === 3 && t === t1 + 4 + 9) setAnim(p, 'idle');
+      if (phase === 3 && t >= t1 + 4 + 9 + 0x14) { if (p.chip) p.chip.lock = p.stateT; return false; }
+      h.draw = phase === 1 || phase === 2 ? { key: 'gmdrillfx', seq: 'run', t, x: p.drawX ?? p.x, y: y0 } : null;
+      return true; } });
+    return true;
+  }
   if (L.name === 'ElecMan') { // DElecSwd (sub_80F09B8)
     const element = CHIP_DATA[chip.name]?.element || 'elec', x0 = p.x, y0 = p.y;
     p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's10');
@@ -1217,6 +1276,16 @@ function linkPowerAttack(s) {
     s.events.push({ type: 'sound', id: 0xFB, game: 'bn6' });
     for (let r = 1; r <= 3; r++) { const e = at(s, x0 + r, y0); if (e && e.owner !== 'player') hitEnemy(s, e, damage, r < 3 ? { element, chip: true } : { element, chip: true, hitFlags: 0, paralyze: STATUS_FRAMES[0x10] }); }
     s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => { if (h.t === 0x1E && p.chip?.name === '#' + B.name) setAnim(p, 's07'); return h.t < 0x1E; } });
+    return;
+  }
+  if (L.name === 'GroundMan') { // DrillAttacker (sub_80F1BA8, init sub_80122DA: no element): animation 0xF, sound 0x14C, a drill t3 0xC6 on
+    // the panels ahead above, level and below (byte_80F1E48: Param1 1 / 0 / 1, waits 0xC / 0 / 0x18), 0x46 frames; animation 7
+    // for 0x14
+    const element = LINK_ELEMENT[0], x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 0x46 + 0x14, charge: true }; setAnim(p, 's0f');
+    s.events.push({ type: 'sound', id: 0x14C, game: 'bn6' });
+    for (const [dy, kind, wait] of [[-1, 1, 0xC], [0, 0, 0], [1, 1, 0x18]]) if (x0 + 1 <= 5 && y0 + dy >= 0 && y0 + dy <= 2) s.hazards.push(linkDrill(s, x0 + 1, y0 + dy, kind, wait, damage, element));
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => { if (h.t === 0x46 && p.chip?.name === '#' + B.name) setAnim(p, 's07'); return h.t < 0x46; } });
     return;
   }
   if (L.name === 'ElecMan') { // Thunderbolt (sub_80F094C): animation 0x12 for 0x14 frames with a bolt (t3 0x64, sub_80F0B32 → sub_80D0F0C) on every panel an enemy holds (flag 0x4000000); animation 0x13 for 0x1E, idle

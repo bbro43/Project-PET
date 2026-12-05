@@ -23954,6 +23954,31 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "gmdrillfx": {
+   "label": "RC Brakr's overlay on GroundMan (t4 0x61 sub_80E7896: sprite 0x10/0x4F, animation 0, follows him)",
+   "sources": {
+    "bn6f": {
+     "offset": "3908A4",
+     "compression": "none",
+     "bytes": 1696,
+     "sha256": "66553d7985468dbedc3371034c37bbf0d7067111b001ef8e063e463c8db9c477",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "38FE1C",
+     "compression": "none",
+     "bytes": 1696,
+     "sha256": "66553d7985468dbedc3371034c37bbf0d7067111b001ef8e063e463c8db9c477",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "run": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

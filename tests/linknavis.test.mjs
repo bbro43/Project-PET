@@ -197,3 +197,22 @@ test('TenguMan: FTornado puts a 3-hit tornado on every enemy ahead; his own B+Le
   for (let i = 0; i < 30; i++) step(s, { a: true }); step(s, { a: true, dir: 'left' });
   assert.ok(s.hazards.some(h => h.kind === 'windgust'));
 });
+test('GroundMan: DrillAttacker drills the enemy ahead three times', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'GroundMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; e.hp = 1000; e.ai = null; e.x = 3; e.y = 1;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#DrillAttacker'); e.hp = 1000;
+  for (let i = 0; i < 120; i++) step(s, {});
+  assert.equal(1000 - e.hp, 3 * (10 + 10 * 1)); assert.equal(p.state, 'idle');
+});
+test('GroundMan: RC Brakr stops at an enemy in his row; with the row clear, nine rocks', () => {
+  let s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'GroundMan', flags: new Set() } }); confirmCustom(s);
+  let p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.x = 4; e.y = 1;
+  s.hand = [{ id: 99, chip: 408, name: 'RC Brakr', code: 'R' }]; s.queue = [s.hand[0]];
+  step(s, { b: true }); for (let i = 0; i < 150; i++) step(s, {});
+  assert.equal(1000 - e.hp, 40); assert.equal(p.x, 1); assert.equal(p.state, 'idle');
+  s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'GroundMan', flags: new Set() } }); confirmCustom(s);
+  p = s.player; e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 4; e.y = 0;
+  s.hand = [{ id: 99, chip: 408, name: 'RC Brakr', code: 'R' }]; s.queue = [s.hand[0]];
+  step(s, { b: true }); for (let i = 0; i < 400; i++) step(s, {});
+  assert.equal(1000 - e.hp, 9 * 40); assert.equal(p.state, 'idle');
+});

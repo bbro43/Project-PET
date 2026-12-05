@@ -27,7 +27,7 @@ export const LINK_NAVIS = v([
   { ...N('SpoutMan', 'AquaMan', 'bn6f', 6, 0x41, 'AquaHose', 20, 20, 405, 'DripShwr', 20, 10, {}, 'aqua'), face: [2, 14] },
   { ...N('TomahawkMan', 'TomahawkMan', 'bn6f', 7, 0x45, 'TomahawkSwing', 100, 20, 406, 'ETomahwk', 100, 30, { superArmor: 1 }, 'wood'), face: [2, 12] },
   { ...N('TenguMan', 'TenguMan', 'bn6f', 8, 0x42, 'ThrustTengu', 40, 10, 407, 'FTornado', 10, 10, { floatShoes: 1, airShoes: 1, bLeft: 0x10 }), face: [2, 12] },
-  N('GroundMan', 'GroundMan', 'bn6f', 9, 0x4A, 'DrillAttacker', 10, 10, 408, 'RC Brakr', 30, 10, { superArmor: 1 }),
+  { ...N('GroundMan', 'GroundMan', 'bn6f', 9, 0x4A, 'DrillAttacker', 10, 10, 408, 'RC Brakr', 30, 10, { superArmor: 1 }), face: [2, 12] },
   N('DustMan', 'DustMan', 'bn6f', 10, 0x49, 'ScrapReborn', 60, 20, 409, 'DustBrk', 80, 30, { superArmor: 1 }),
   N('ProtoMan', 'Blues', 'both', 11, 0x32, 'WideSword', 60, 20, 81, 'StepSwrd', 60, 20, { bLeft: 0x34 }),
 ], 'rom-verified', 'byte_80210DD (default stats), off_80117D4 (B power attack inits), byte_80212D4 (damage), powerAttackChargeTimes_8020404, naviBattleSpritePtrs, ChipData 400–409; BN6 US Falzar / Gregar identical');

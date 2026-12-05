@@ -135,3 +135,16 @@ error. Their effects then follow the board's normal rules (a program off the com
   (0, 0), damage 0, region byte 0x80 (no panel list) — no visible effect; not modelled. 0x1E, then animation 7 for 0x14.
 - Own abilities: FloatShoes and AirShoes as pre-installed programs; B+Left 0x10 (default stats) is TenguCross's gust
   (power attack 0x10, sub_80CD4AC) and has no program, so it is innate.
+
+## GroundMan (index 9, attacks sub_80F1BA8 / sub_80F1C1C) — 0.281.0
+- DrillAttacker (init sub_80122DA: no element): animation 0xF, sound 0x14C, sub_80F1E08: t3 0xC6 (sub_80DDFB6; sprite 8/9 =
+  his own battle sprite, animations 0x15/0x17 then 0x16/0x18 by Param1) on the panels ahead at rows −1, 0, +1 with r4
+  byte_80F1E48 = 0x0C01, 0, 0x1801 (Param1 1/0/1, wait 0xC/0/0x18). Collision type 6 from the start; after the wait 8 px a
+  frame for 0x28 × 2 / 8 = 10 frames; on a hit (0x5800000) or at the end: region off, 0x1E more frames with region 0x6050A01
+  at 10 and 20; gone when he leaves attack 9 or off the field. 0x46, then animation 7 for 0x14. 10 + 10 × level.
+- RC Brakr: animation 0x11 for 0xC; animation 0x12, invulnerable 0xFFFF, overlay t4 0x61 (sprite 0x10/0x4F), sound 0x1C0, 4 px
+  a frame for |6 − x| × 0x28 / 4 frames (sub_80F1E50); new panel → region 0x6050A01 (r7 0x63); panel without 0x10 or with
+  0x7800000 → stop (state 0xC). At the end sound 0xE5 and 9 × (sub_80F1E98: t3 0x80 rock, Param1 0xA, on a random panel
+  holding an enemy (0x4000020); shake 1, 0x14; 0x14 frames). Animation 4 for 4 (overlay off), animation 3 home for 9,
+  animation 0 for 0x14. 30 + 10 × level.
+- Own ability: SuperArmor → SuprArmr pre-installed.
