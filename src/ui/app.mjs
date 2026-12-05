@@ -354,6 +354,7 @@ const openFolder = () => openScreen(folderUI);
 // on-screen pad and the keyboard alike).
 const REPEAT = { delay: 18, every: 5 }, holdT = {};
 function folderFrame() {
+  padTilt(false);
   if (!$('#rename').hidden) { pressed.clear(); screenUI.draw(screen); raf = requestAnimationFrame(folderFrame); return; } // typing a folder name
   for (const k of ['up', 'down', 'left', 'right']) {
     if (!held.has(k) || pressed.has(k)) { holdT[k] = 0; continue; }
@@ -384,6 +385,7 @@ function leaveScreen() {
   held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
 function quit() {
+  padTilt(false);
   folderOpen = false; menuButtons(false); world = null;
   cancelAnimationFrame(raf); state = null; audio.stopMusic();
   $('#battle').hidden = true; $('#menu').hidden = false; $('#custom').hidden = true;
@@ -428,8 +430,12 @@ function backToWorld(won) {
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
 function worldMusic() { const s = world.net?.song?.(world.group, world.mapNo); audio.playMusic(s ?? 0x13, s != null ? world.game || 'bn6' : 'bn6'); } // the area's song from its own game's map music table (BN6 SONG_NETWORK 0x13 if the table has none)
+// Net D-pad "Along the grid" (Settings): on the net the pad turns 45° so its buttons point along the floor's diagonals;
+// menus, messages and shops keep it straight (owner, 5 Dec 2026).
+const padTilt = on => document.body.classList.toggle('pad-tilt', !!on);
 function worldFrame(now) {
   if (!world) return;
+  world.tilt = !!prefs.padTilt; padTilt(world.tilt && !world.pet && !world.msg && !world.shop);
   acc = Math.min(acc + now - last, 250); last = now;
   while (acc >= FRAME_MS) {
     acc -= FRAME_MS;
@@ -482,7 +488,7 @@ function petOpen(act) {
   const pad = document.querySelector('#pad .dpad'), dirs = ['up', 'down', 'left', 'right'];
   const set = e => {
     const r = pad.getBoundingClientRect(), dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
-    const a = (Math.atan2(dy, dx) * 180 / Math.PI + 360 + 22.5) % 360, sector = Math.floor(a / 45); // 0 right, 1 down-right, …
+    const a = (Math.atan2(dy, dx) * 180 / Math.PI + 360 + 22.5 - (world?.tilt ? 45 : 0)) % 360, sector = Math.floor(a / 45); // 0 right, 1 down-right, …
     const want = [['right'], ['down', 'right'], ['down'], ['down', 'left'], ['left'], ['up', 'left'], ['up'], ['up', 'right']][sector];
     for (const k of dirs) if (want.includes(k)) { if (!held.has(k)) press(k); } else if (held.has(k)) lift(k);
   };
@@ -529,6 +535,7 @@ function drawBgPreview() {
   for (let y = -oy; y < c.height; y += B.height) for (let x = -ox; x < c.width; x += B.width) g.drawImage(img, x, y);
 }
 setInterval(() => { if (!$('#side-settings')?.hidden && !state) { bgPrevT += 6; drawBgPreview(); } }, 100);
+{ const el = $('#pad-tilt'); if (el) { el.value = prefs.padTilt ? 'grid' : 'screen'; el.addEventListener('change', () => { prefs.padTilt = el.value === 'grid'; savePrefs(); }); } }
 $('#battle-bg')?.addEventListener('change', e => { prefs.battleBg = e.target.value; savePrefs(); drawBgPreview(); });
 fillBgSelect();
 for (const [id, key, def] of [['#vol-music', 'music', 70], ['#vol-sfx', 'sfx', 80]]) {
@@ -550,6 +557,7 @@ function inputForTick() {
 if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world, go: d => world && arrive(world, bank.overworld, d), warp: d => { if (world) world.fade = { t: 0, dest: d }; }, music: () => audio.nowPlaying() };
 
 function frame(now) {
+  padTilt(false);
   acc = Math.min(acc + now - last, 250); last = now;
   while (acc >= FRAME_MS) {
     acc -= FRAME_MS;

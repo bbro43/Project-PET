@@ -31,7 +31,8 @@ export function stepWorld(w, held) {
   w.t++;
   stepNpcs(w);
   if (stepBelt(w)) return; // on a moving walkway: carried, input locked
-  const d = directionOf(held);
+  let d = directionOf(held);
+  if (d !== null && w.tilt) d = (d + 1) & 7; // Settings → Net D-pad "Along the grid": each button turns 45° clockwise (owner, 5 Dec 2026)
   w.run = held.has('b'); w.moving = false;
   if (d !== null) {
     w.dir = d;

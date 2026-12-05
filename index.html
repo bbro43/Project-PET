@@ -42,6 +42,7 @@ small, .muted { color: #a8bbd8; }
 #pad { position: absolute; left: 50%; transform: translateX(-50%); top: calc(81dvh - 91px); width: 100%; max-width: 560px; display: grid; grid-template-columns: 1fr 1fr; align-items: center; padding: 0 .8rem; }
 .dpad { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 4px; }
 .dpad button, .ab button, .shoulders button { padding: 0; font-weight: 700; background: #1e2b44; border-color: #51698f; touch-action: none; }
+.dpad { transition: transform .15s; } .pad-tilt .dpad { transform: rotate(45deg); }
 .dpad [data-k=up] { grid-area: 1/2 } .dpad [data-k=left] { grid-area: 2/1 } .dpad [data-k=right] { grid-area: 2/3 } .dpad [data-k=down] { grid-area: 3/2 }
 .ab { justify-self: end; display: grid; grid-template-columns: 70px 70px; gap: 10px; transform: rotate(-14deg); }
 .ab button { width: 70px; height: 70px; border-radius: 50%; font-size: 1.2rem; }
@@ -273,6 +274,8 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
       <div class="pet-opt">
         <div class="pet-boxhead" data-gf="bold">CONTROLS</div>
         <p>D-pad move · B buster (hold to charge) · A use chip (hold to charge it in a form) · B+Left form ability · L/R open Custom when the gauge is full.<br>Keyboard: arrows · X = A · Z = B · A/S = L/R · C = Select · Enter = Start.</p>
+        <label>Net D-pad <select id="pad-tilt"><option value="screen">Screen directions</option><option value="grid">Along the grid</option></select></label>
+        <p class="muted">Along the grid: on the net the D-pad turns 45° and each button walks along the floor's diagonals (Up goes up-right, Right goes down-right, Down goes down-left, Left goes up-left). Menus and battles stay as they are.</p>
       </div>
       <div class="pet-opt">
         <div class="pet-boxhead" data-gf="bold">APP</div>
