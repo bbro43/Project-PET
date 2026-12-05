@@ -1336,6 +1336,48 @@ function linkPowerAttack(s) {
     const d0 = chipBehaviour('#' + B.soul); useChip(s, { id: -1, name: '#' + B.name, code: '*', def: B.soulDef ? { ...d0, ...B.soulDef } : d0, damage, element: L.element || 'none', charge: true });
     return;
   }
+  if (L.name === 'ShadowMan') { // power attack 0x24 (0x800F98E: damage index 0xE, Unk_03 1) → attack 9 (0x80F95F0): no collision, up to z 0xA0, sound
+    // 0x107; animation 3 at z 0x30 for 3; animation 0xC, sound 0xB7, one shuriken (sub_80DD91A, t3 0xC2) at the first panel ahead
+    // holding an enemy, own row first (sub_8016218, rows byte_8016298); 0xF, then animation 0xC for 0x14; animation 0, back on
+    // the floor with his collision, 0x14
+    const x0 = p.x, y0 = p.y, order = [[0, 1, 2], [1, 0, 2], [2, 0, 1]][y0];
+    let tg = null; for (let x = x0 + 1; x <= 5 && !tg; x++) for (const y of order) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.hp > 0) { tg = e; break; } }
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 1 + 3 + 0xF + 0x14 + 0x14, charge: true }; setAnim(p, 's03'); p.intangible = true; p.drawZ = 0xA0;
+    s.events.push({ type: 'sound', id: 0x107, game: 'bn5' });
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      const t = h.t;
+      if (t === 1) p.drawZ = 0x30;
+      if (t === 4) { setAnim(p, 's0c'); s.events.push({ type: 'sound', id: 0xB7, game: 'bn5' }); if (tg) spawn({ kind: 'shuriken', owner: 'player', at: s.tick, targets: [tg.id], every: 0, damage }); }
+      if (t === 4 + 0xF + 0x14) { setAnim(p, 'idle'); p.drawZ = 0; p.intangible = false; }
+      return t < 4 + 0xF + 0x14; } });
+    return;
+  }
+  if (L.name === 'ToadMan') { // power attack 0x2E (0x800FA1C: damage index 0x16, aqua) → attack 8 (0x80F19D8): animation 4 for 4; gone (effect 0x5D,
+    // sound 0xE2, no collision) for 0x1E; then on the panel before the first enemy ahead (0x80F1C20: columns from his own,
+    // rows top first; that panel solid and free, 0xF800000 clear), animation 0x12 for 2 (sound 0xE1); animation 0x13 — at the
+    // 8th frame region 0x4050201 on the panel ahead, 0xC; 5; animation 4 for 4; home, animation 3 for 4; animation 0 for 0x14.
+    // No such panel → straight to animation 4 and home.
+    const element = 'aqua', x0 = p.x, y0 = p.y;
+    let land = null; for (let x = x0 + 1; x <= 5 && !land; x++) for (const y of [0, 1, 2]) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.hp > 0 && x - 1 >= 0 && linkSolid(s, x - 1, y) && !s.enemies.some(o => o.hp > 0 && covers(o, x - 1, y)) && !(x - 1 === x0 && y === y0 ? false : false)) { land = [x - 1, y]; break; } }
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 1e9, charge: true }; setAnim(p, 's04');
+    let T = 0;
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
+      const t = h.t;
+      if (t === 4) { p.away = true; p.intangible = true; s.events.push({ type: 'sound', id: 0xE2, game: 'bn5' }); }
+      if (t === 4 + 0x1E) {
+        if (land) { [p.x, p.y] = land; p.away = false; p.intangible = false; setAnim(p, 's12'); s.events.push({ type: 'sound', id: 0xE1, game: 'bn5' }); T = t + 2; }
+        else T = t - 1000;
+      }
+      if (T > 0 && t === T) setAnim(p, 's13');
+      if (T > 0 && t === T + 8) { const e = at(s, p.x + 1, p.y); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); }
+      const end = T > 0 ? T + 0xD + 5 : 4 + 0x1E;
+      if (t === end) { setAnim(p, 's04'); }
+      if (t === end + 4) { [p.x, p.y] = [x0, y0]; p.away = false; p.intangible = false; setAnim(p, 's03'); }
+      if (t === end + 8) setAnim(p, 'idle');
+      if (t >= end + 8 + 0x14) { if (p.chip) p.chip.lock = p.stateT; return false; }
+      return true; } });
+    return;
+  }
   if (L.name === 'MagnetMan') { // power attack 0x26 (0x800F9BA: damage index 8, elec) → attack 7 (0x80F1158): animation 0xC for 5 (counter 0xA);
     // a magnet missile t3 0x63 (0x80D26D4, Param1 4) 20 px ahead at z 0x10, 4 px a frame, turning toward its target's row at 0x26666
     // once level with or past it (0x80D2708); 0x1E, idle. Its target (AttackVars +0x2C) is taken as the nearest enemy ahead (app).
@@ -3817,6 +3859,13 @@ function stepPlayer(s, input) {
     for (let k = 0; k < M.rounds; k++) s.hazards.push({ kind: 'pbuster', owner: 'player', at: s.tick + 1 + k * M.round, damage: M.damage });
     s.events.push({ type: 'soulBoost', soul: 'GutsSoul' }); return;
   }
+  if (s.link?.traits?.bButton === 0x44 && input.a && p.state === 'idle') { // NapalmMan's B (0x800FBC0 → attack 7 0x80F0F6C): held, a shot every
+    // 9 frames — animation 0xE, sound 0xB9 and a bullet (t3 0x12, 0x80C6ADA) down the row on the 2nd frame; damage index 6
+    const lvl = Math.min(5, 1 + s.navi.attack + s.busterUp), n = s.link.bAttack.steps[Math.round((lvl - 1) * 1.5)];
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#NapalmGun', lock: 9, charge: true }; setAnim(p, 's0e'); p.holdT = 0; p.charge = 0;
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => { if (h.t === 1) { s.events.push({ type: 'sound', id: 0xB9, game: 'bn5' }); hitEnemy(s, rowTarget(s, p.x, p.y), n, { fx: 'buster', element: 'fire', chip: true }); } return h.t < 1; } });
+    return;
+  }
   if (p.state !== 'idle') { if (releasedA) { p.holdT = 0; p.charge = 0; } return; }
 
   if (releasedA) {
@@ -3912,9 +3961,10 @@ function stepPlayer(s, input) {
     p.holdT = 0; p.charge = 0; s.events.push({ type: 'bLeft', ability: 'DustCross' });
     return;
   }
-  if (s.form?.soul && SOUL_BLEFT.value[s.form.name] && input.a && leftNow && !(p.bLeftCool > 0)) { // BN5 Soul B+Left (ability table byte 4)
-    const A = SOUL_BLEFT.value[s.form.name];
-    p.holdT = 0; p.charge = 0; s.events.push({ type: 'bLeft', ability: s.form.name });
+  const bLeftSoul = s.form?.soul ? s.form.name : s.link?.traits?.bLeftSoul; // a BN5 Navi whose B+Left is a Soul's (ShadowMan 0x0D → family 0x3D)
+  if (bLeftSoul && SOUL_BLEFT.value[bLeftSoul] && input.a && leftNow && !(p.bLeftCool > 0)) { // BN5 Soul B+Left (ability table byte 4)
+    const A = s.link?.name === 'ShadowMan' ? { ...SOUL_BLEFT.value[bLeftSoul], damage: s.link.bAttack.steps[Math.round((Math.min(5, 1 + s.navi.attack + s.busterUp) - 1) * 1.5)] } : SOUL_BLEFT.value[bLeftSoul]; // ShadowMan: damage index 0xE (0x800F704)
+    p.holdT = 0; p.charge = 0; s.events.push({ type: 'bLeft', ability: bLeftSoul });
     if (A.state === 'magnethold') { // 0x80124D0: every enemy from MegaMan's panel to the row's end: status 0x42
       for (let x = p.x; x <= 5; x++) { const e = at(s, x, p.y); if (e && e.owner !== 'player' && e.hp > 0) { e.immobile = Math.max(e.immobile || 0, STATUS_FRAMES[A.status]); s.effects.push({ kind: 'hit', x, y: p.y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 }); } }
       p.state = 'chip'; p.stateT = 0; p.chip = { name: '#MagnetHold', lock: A.lock, charge: true }; setAnim(p, 'buster'); p.bLeftCool = A.lock + A.cool;
@@ -3924,7 +3974,7 @@ function stepPlayer(s, input) {
     p.antiCounter = A.counter ? A : null; setAnim(p, 'idle');
     return;
   }
-  if (!s.form && s.navi.bLeft && input.a && leftNow && !(p.bLeftCool > 0)) { // a form replaces the B+Left program (sub_800FEEC: the form's byte 4)
+  if (!s.form && !s.link?.traits?.bLeftSoul && s.navi.bLeft && input.a && leftNow && !(p.bLeftCool > 0)) { // a form replaces the B+Left program (sub_800FEEC: the form's byte 4)
     const A = B_LEFT[s.navi.bLeft]; p.antiCounter = null;
     p.state = A.state; p.stateT = 0; p.abilityTicks = A.ticks; p.guardReflect = !!A.reflect; p.reflected = false; p.reflectDamage = null; p.bLeftCool = A.ticks + A.cool;
     p.holdT = 0; p.charge = 0; setAnim(p, 'idle');

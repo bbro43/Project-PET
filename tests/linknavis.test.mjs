@@ -267,3 +267,23 @@ for (const [name, chip, x, y, expect] of [['MagnetMan', null, 4, 0, 40], ['Meddy
   for (let i = 0; i < 120; i++) step(s, {});
   assert.equal(1000 - e.hp, expect); assert.equal(p.state, 'idle');
 });
+for (const [name, x, y, expect] of [['ShadowMan', 4, 2, 60], ['ToadMan', 4, 0, 100], ['KnightMan', 2, 1, 80]]) test(`BN5 ${name}: charged attack lands`, () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: name, flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = x; e.y = y;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); e.hp = 1000; step(s, {});
+  for (let i = 0; i < 160; i++) step(s, {});
+  assert.ok(1000 - e.hp >= expect, `${1000 - e.hp}`); assert.equal(p.state, 'idle'); assert.deepEqual([p.x, p.y], [1, 1]);
+});
+test('BN5 NapalmMan: B held fires a shot every 9 frames, no charged attack', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'NapalmMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 4; e.y = 1;
+  for (let i = 0; i < 90; i++) step(s, { a: true });
+  assert.ok(1000 - e.hp >= 8 * 5 && 1000 - e.hp <= 10 * 5, `${1000 - e.hp}`);
+});
+test('BN5 NumberMan: dice 3 ahead', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'NumberMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 4; e.y = 1;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); e.hp = 1000; step(s, {});
+  for (let i = 0; i < 200; i++) step(s, {});
+  assert.ok(1000 - e.hp >= 10, `${1000 - e.hp}`); assert.equal(p.state, 'idle');
+});

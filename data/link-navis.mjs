@@ -20,7 +20,7 @@ const N = (name, jp, version, index, bAttack, bName, base, step, chip, chipName,
   ({ name, element, jp, version, index, sprite: index, key: name.toLowerCase(), ow: version === 'both' ? { bn6f: OW[name], bn6g: OW[name] } : { [version]: OW[name] }, bAttack: { id: bAttack, name: bName, base, step, charge: CHARGE[bAttack] }, chip: chip == null ? null : { id: chip, name: chipName, base: cBase, step: cStep }, traits });
 const OW5 = { Colonel: 0x45, GyroMan: 0x40, SearchMan: 0x41, NapalmMan: 0x42, MagnetMan: 0x43, Meddy: 0x44, ShadowMan: 0x46, NumberMan: 0x47, KnightMan: 0x49, ToadMan: 0x4A };
 const B5 = (name, version, index, bAttack, bName, steps, charge, traits = {}, element = null, spriteKey = name.toLowerCase(), soul = null, soulDef = null) => // soul: the same attack code as that Soul's charge (soulDef: its own timings)
-  ({ name, element, game: 'bn5', version, index, key: name.toLowerCase(), spriteKey, ow: { [version]: OW5[name] }, bAttack: { id: bAttack, name: bName, steps, charge, soul, soulDef }, chip: null, traits });
+  ({ name, element, game: 'bn5', version, index, key: name.toLowerCase(), spriteKey, ow: { [version]: OW5[name] }, bAttack: { id: bAttack, name: bName, steps, charge: charge || [], soul, soulDef }, chip: null, traits });
 export const LINK_NAVIS = v([
   { ...N('HeatMan', 'FlameMan', 'bn6g', 1, 0x40, 'HeatArm', 20, 20, 400, 'HeatPres', 50, 20, { floatShoes: 1 }, 'fire'), face: [2, 10] },
   { ...N('ElecMan', 'ElecMan', 'bn6g', 2, 0x44, 'Thunderbolt', 40, 20, 401, 'DElecSwd', 40, 20, { floatShoes: 1 }, 'elec'), face: [2, 19] },
@@ -42,4 +42,9 @@ export const LINK_NAVIS = v([
   { ...B5('MagnetMan', 'bn5tp', 5, 0x26, 'MagMissile', [40, 40, 40, 50, 50, 60, 60], [70, 65, 60, 55, 50], { superArmor: 1, floatShoes: 1, airShoes: 1 }, 'elec'), face: [2, 20] },
   { ...B5('Meddy', 'bn5tp', 6, 0x3B, 'Capsule', [80, 80, 80, 80, 80, 80, 100], [60, 55, 50, 45, 40], {}, null, 'meddy', 'MeddySoul', { at: 8, lock: 8 + 0xC + 0xF, anim: 's06' }), face: [2, 14] }, // attack 7 0x80F1424: t3 0xC (MeddySoul's capsule) 3 ahead
   { ...B5('Colonel', 'bn5tc', 7, 0x46, 'ScreenDivide', [50, 50, 60, 60, 70, 70, 70], [120, 115, 110, 105, 100], {}, null, 'bn5colonel', 'ColonelSoul', { at: 10, lock: 1 + 0x15 + 5, anim: 's05' }), face: [2, 12] }, // attack 7 0x80F89AE: ColonelSoul's target (0x80BA54C), region 0x1F
+  { ...B5('NapalmMan', 'bn5tp', 4, null, null, [5, 5, 5, 5, 5, 7, 7], null, { bButton: 0x44 }, 'fire'), face: [2, 20] }, // no power attack (0xFF); B 0x44 → attack 7 0x80F0F6C: a held machine gun
+  { ...B5('ShadowMan', 'bn5tc', 8, 0x24, 'Shuriken', [60, 60, 60, 80, 80, 100, 100], [70, 65, 60, 55, 50], { floatShoes: 1, bLeftSoul: 'ShadowSoul' }), face: [2, 14] }, // attack 9 0x80F95F0; B+Left 0x0D → family 0x3D (ShadowSoul's)
+  { ...B5('NumberMan', 'bn5tc', 9, 0x3D, 'Dice', [10, 10, 10, 10, 10, 20, 20], [130, 125, 120, 115, 110], {}, null, 'numberman', 'NumberSoul', { at: 6, lock: 0x16 + 0x1E, anim: 's06', faces: [1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 6] }), face: [2, 16] }, // attack 7 0x80F15D8: faces 0x80F1664
+  { ...B5('KnightMan', 'bn5tc', 11, 0x10, 'RoyalWreck', [80, 80, 80, 100, 100, 120, 120], [80, 75, 70, 65, 60], { superArmor: 1 }, null, 'knightman', 'KnightSoul', { at: 2, anim: 's12', anims: [], lock: 2 + 0x3A }), face: [2, 18] }, // attack 9 0x80FBFF4: KnightSoul's ball (0x80C768A)
+  { ...B5('ToadMan', 'bn5tc', 12, 0x2E, 'FrogJump', [100, 100, 100, 100, 100, 100, 100], [60, 60, 60, 60, 60], {}, 'aqua'), face: [2, 16] }, // attack 8 0x80F19D8
 ], 'rom-verified', 'byte_80210DD (default stats), off_80117D4 (B power attack inits), byte_80212D4 (damage), powerAttackChargeTimes_8020404, naviBattleSpritePtrs, ChipData 400–409; BN6 US Falzar / Gregar identical');

@@ -7,6 +7,11 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 
 1. **MagnetMan — missile target (0.285.0).** The game clears the missile's target before firing, so I aim it at the nearest
    enemy ahead. If his missile in your game goes somewhere else (e.g. always straight, or at a different enemy), tell me.
+2. **ToadMan — where he lands (0.286.0).** He vanishes and reappears just in front of the first enemy ahead, top row
+   first. If in your game he picks a different enemy or panel, tell me.
+3. **NapalmMan — machine gun (0.286.0).** Holding B fires a 5-damage shot every 9 frames that hits the first enemy in his
+   row immediately; the game's bullet flies, which isn't drawn yet. Tell me if the rate feels off.
+4. **KnightMan — RoyalWreck (0.286.0).** He uses KnightSoul's swinging ball. Tell me if his ball path looks different.
 
 ## Closed
 

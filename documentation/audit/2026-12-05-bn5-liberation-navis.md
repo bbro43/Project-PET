@@ -70,3 +70,30 @@ chip / Soul attack family (SearchMan 0x3B — SearchSoul's charge; ShadowMan's B
   frames), animation 5 with t1 0x5 (his saber), 0x15 frames — at the 9th region 0x705FF1F (0x80F8AF4) on the target and
   effect 0x48; sound 0xC7; then 5 frames, animation 0. The app reuses ColonelSoul's attack with these timings; effect 0x48's
   slash is not drawn yet. Net sprite / mugshot 0x45 in Team Colonel.
+
+## NapalmMan (index 4, Team ProtoMan) — 0.286.0
+- No power attack (BPwrAtk 0xFF). B 0x44 (0x800FBC0) → attack 7 (0x80F0F6C): while B is held, a shot every 9 frames —
+  animation 0xE, sound 0xB9 and a bullet (t3 0x12, 0x80F1062, random height) on the 2nd frame. Damage index 6
+  [5, 5, 5, 5, 5, 7, 7], fire. The app hits the first enemy in his row at once (the bullet's flight isn't drawn).
+
+## ShadowMan (index 8, Team Colonel) — 0.286.0
+- 0x24 (0x800F98E): damage index 0xE [60, 60, 60, 80, 80, 100, 100], charge [70, 65, 60, 55, 50] → attack 9 (0x80F95F0):
+  no collision, up to z 0xA0 (sound 0x107), animation 3 at z 0x30 for 3; animation 0xC, sound 0xB7, one shuriken
+  (sub_80DD91A, t3 0xC2) onto the first enemy ahead, own row first (sub_8016218, row order byte_8016298); 0xF + 0x14; back down.
+- B+Left 0x0D → family 0x3D: ShadowSoul's AntiDmg, with his own damage. FloatShoes pre-installed.
+
+## NumberMan (index 9, Team Colonel) — 0.286.0
+- 0x3D: damage index 0x10 [10 ×5, 20, 20], charge [130, 125, 120, 115, 110] → attack 7 (0x80F15D8): animation 6 for 0x16,
+  dice (0x80C525E — NumberSoul's) 3 ahead on the 6th frame, sound 0xB2; animation 0 for 0x1E. His faces table is his own
+  (0x80F1664: 1 1 2 2 2 3 3 3 3 4 4 4 4 5 5 6).
+
+## KnightMan (index 11, Team Colonel) — 0.286.0
+- 0x10: damage index 0x14 [80, 80, 80, 100, 100, 120, 120], charge [80, 75, 70, 65, 60] → attack 9 (0x80FBFF4), state 8:
+  animation 0x12, 0x3A frames, sound 0x101, ball via 0x80C768A at his panel (KnightSoul's ball). SuperArmor pre-installed.
+
+## ToadMan (index 12, Team Colonel) — 0.286.0
+- 0x2E (0x800FA1C): damage index 0x16 [100 ×7], charge 60 at every level, aqua → attack 8 (0x80F19D8): animation 4 for 4;
+  gone (effect 0x5D, sound 0xE2) for 0x1E; reappears on the panel before the first enemy ahead (0x80F1C20) with animation
+  0x12 for 2 (sound 0xE1); animation 0x13 — on its 8th frame region 0x4050201 on the panel ahead — 0xC; 5; animation 4 for
+  4; home, animation 3 for 4; animation 0 for 0x14. The app's panel choice is simplified (columns from his own, rows top first,
+  the panel must be solid and free); the per-row checks in 0x800B350 aren't fully traced.
