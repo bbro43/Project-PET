@@ -747,3 +747,16 @@ if ('serviceWorker' in navigator) {
   let reloading = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!reloading) { reloading = true; location.reload(); } });
 }
+
+// The Navi Mark sits centred in the PET menu's empty space (owner, 5 Dec 2026): across the whole panel, between the lower of the
+// last menu button / NAVIGATOR box and the JACK IN / START row.
+function placeMark() {
+  const body = document.querySelector('.pet-body'), mark = $('#pet-mark'); if (!body || !mark || !body.offsetParent) return;
+  const B = body.getBoundingClientRect(), top = Math.max($('#settings-btn').getBoundingClientRect().bottom, document.querySelector('.pet-navigator').getBoundingClientRect().bottom) - B.top;
+  const bottom = Math.min($('#jackin').getBoundingClientRect().top, $('#start').getBoundingClientRect().top) - B.top;
+  const size = Math.max(0, Math.min(150, (bottom - top) * 0.85, B.width * 0.45));
+  Object.assign(mark.style, { width: size + 'px', left: (B.width - size) / 2 + 'px', top: top + (bottom - top - size) / 2 + 'px', display: size < 24 ? 'none' : '' });
+}
+addEventListener('resize', placeMark);
+new ResizeObserver(placeMark).observe(document.querySelector('.pet-body'));
+requestAnimationFrame(placeMark);

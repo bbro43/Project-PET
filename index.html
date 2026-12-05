@@ -111,8 +111,9 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .pet-right > .pet-side { flex: 1; }
 .pet-exit { align-self: flex-end; min-height: 48px; min-width: 132px; background: #0a2636; border: 3px solid var(--rim, #f0a818); border-radius: 14px 4px 14px 4px; color: #9ae8f0; font: 900 1.2rem/1 ui-monospace, monospace; letter-spacing: .2em; }
 @media (max-width: 520px) { .pet-body { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); padding: .5rem; gap: .5rem; } .pet-label { padding: .45rem .6rem; } #navigator-text { font-size: .78rem; } }
-.pet-mark-wrap { flex: 1; display: grid; place-items: center; min-height: 110px; }
-#pet-mark { width: min(70%, 150px); aspect-ratio: 1; image-rendering: pixelated; }
+.pet-mark-wrap { flex: 1; min-height: 110px; } /* keeps the room; the mark itself is placed in the panel's empty space (src/ui/app.mjs placeMark) */
+#pet-mark { position: absolute; width: 150px; aspect-ratio: 1; image-rendering: pixelated; }
+.pet-body { position: relative; }
 .pet-guide h3 { margin: .5rem .45rem .1rem; font-size: .9rem; color: #0d5a68; }
 .pet-guide ul { margin: 0 .45rem; padding-left: 1.1rem; font-size: .82rem; }
 .pet-guide li { margin: .15rem 0; }
