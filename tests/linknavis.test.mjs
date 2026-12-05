@@ -26,3 +26,26 @@ test('HeatMan: HeatArm burns the panel ahead and the three two ahead', () => {
   for (let i = 0; i < 20; i++) step(s, {});
   assert.equal(hp0 - e.hp, 20 + 20 * 1); // level = Attack 0 + 1
 });
+
+test('Link Navi special chip part: only for its Navi, adds a 0 MB 31st chip', async () => {
+  const { SPECIAL_PARTS } = await import('../src/battle/navicust.mjs');
+  const part = SPECIAL_PARTS.find(P => P.special === 'HeatMan'); assert.equal(part.name, 'HeatPres');
+  const on = [{ id: part.id, variant: 0, x: 1, y: 1, rot: 0 }];
+  assert.equal(stats(on, LAYOUTS[2], [], 'HeatMan').special, 'HeatPres');
+  assert.equal(stats(on, LAYOUTS[2], [], 'megaman').special, undefined);
+  const folder = Array.from({ length: 30 }, () => ['Cannon', 'A']);
+  const s = createBattle({ folder, navi: { player: 'HeatMan', special: 'HeatPres', flags: new Set() } });
+  assert.equal(s.folder.length, 31); assert.equal(s.folder[30].name, 'HeatPres'); assert.equal(s.folder[30].code, 'H');
+});
+
+test('HeatMan: HeatPres leaps 3 panels, presses the enemy there and burns the four panels round it, then comes back', () => {
+  const s = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { player: 'HeatMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; e.hp = 1000; e.x = p.x + 3; e.y = p.y; e.ai = null; const x0 = p.x;
+  s.hand = [{ id: 99, chip: 400, name: 'HeatPres', code: 'H' }]; s.queue = [s.hand[0]];
+  step(s, { b: true }); step(s, {});
+  for (let i = 0; i < 30 && e.hp === 1000; i++) step(s, {});
+  assert.equal(1000 - e.hp, 50 + 20 * 1);
+  assert.ok(s.hazards.some(h => h.draw?.key === 'firepillar'));
+  for (let i = 0; i < 80; i++) step(s, {});
+  assert.equal(p.x, x0); assert.equal(p.state, 'idle'); assert.equal(p.drawX, null);
+});

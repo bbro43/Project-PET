@@ -1,3 +1,4 @@
+import { LINK_NAVIS } from '../../data/link-navis.mjs';
 // BN6 Navi Customizer rules, following the game's code (dism-exe/bn6f labels; data from data/bn6-navicust.mjs):
 // placement sub_813BB00 / sub_813BB68, the RUN check sub_813BBD4 (command line sub_813BC1C, off the line
 // sub_813BC98, same colours touching sub_813BD24, colour count sub_813BEA8, the frame sub_813C584), and the
@@ -60,6 +61,11 @@ export const CHAOS_PARTS = [{ id: 'chaos:ChaosUnison', name: 'ChaosUnison', shor
 export const COLOR_PARTS = [['WoodColor', 'WoodCol', 6], ['HeatColor', 'HeatCol', 4], ['AquaColor', 'AquaCol', 5], ['ElecColor', 'ElecCol', 2], ['NullColor', 'NullCol', 1]]
   .map(([name, short, color]) => ({ id: `color:${name}`, name, short, cross: true, form: 'color', plus: false, group: 0, bug: 0,
     variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Normal Navi', name.replace('Color', ''), 'Color'] }));
+// A Link Navi's special chip as a Navi Customizer part (owner, 5 Dec 2026): a 1×1 tile, shown only to that Navi; anywhere on
+// the board it adds the chip to the folder as a 0 MB bonus chip (a 31st chip). Colour by the chip's element (app-made).
+const SPECIAL_COLOR = { fire: 4, aqua: 5, elec: 2, wood: 6 };
+export const SPECIAL_PARTS = LINK_NAVIS.value.filter(L => L.chip).map(L => ({ id: `special:${L.name}`, name: L.chip.name, short: L.chip.name.slice(0, 8), special: L.name, plus: true, group: 0, bug: 0,
+  variants: [{ variant: 0, color: SPECIAL_COLOR[L.element] || 1 }], shape: ONE, compressed: ONE, info: [L.name, 'special chip:', L.chip.name] }));
 const BN5_SOULS = new Set(['ProtoSoul', 'GyroSoul', 'SearchSoul', 'NapalmSoul', 'MagnetSoul', 'MeddySoul', 'ColonelSoul', 'ShadowSoul', 'NumberSoul', 'TomahawkSoul', 'KnightSoul', 'ToadSoul']);
 // The form the programs on the command line make (owner rules, 28 Nov 2026): at most one Cross or Soul and at most one
 // Beast; a Beast with a Cross of its own side makes the Beast Cross; a Soul with a Beast, a Cross with the other side's
@@ -82,7 +88,7 @@ export const REGUPS = [1, 2, 3].map(n => ({ id: `regup:${n}`, name: `RegUP${n}`,
   variants: [{ variant: 0, color: 1 }], shape: ONE, compressed: ONE, info: ['Regular', 'memory', `+${n}MB`] }));
 export const REG_MAX = 99;
 
-const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c])]);
+const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c])]);
 export const programOf = id => byId.get(id);
 
 // The shape of an installed part: 7×7, always the game's compressed shape (owner, 30 Nov 2026: no codes to enter), turned 90° clockwise `rot` times
@@ -197,7 +203,7 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
     if (P.group) { if (groups.has(P.group)) continue; groups.add(P.group); }
     fx[P.name]?.();
   }
-  for (const i of r.plus) { const P = byId.get(parts[i].id); if (P.form === 'beast' || P.form === 'chaos') forms.push(P); else fx[P.name]?.(); }
+  for (const i of r.plus) { const P = byId.get(parts[i].id); if (P.special) { if (P.special === player) s.special = P.name; continue; } if (P.form === 'beast' || P.form === 'chaos') forms.push(P); else fx[P.name]?.(); }
   const f = formOf(forms); s.cross = f.form; s.chaos = !!f.chaos; s.formError = f.error ? f : null; s.player = player;
   const wrong = forms.filter(P => (player !== 'megaman' && player !== 'normal') || (P.form === 'color') !== (player === 'normal')); // a colour program on MegaMan, a form on Normal Navi; a Link Navi takes no form part at all (owner, 5 Dec 2026)
   if (wrong.length) { s.cross = null; s.chaos = false; s.formError = { form: null, error: 'navi', parts: wrong.map(P => P.name) }; }

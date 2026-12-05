@@ -1,3 +1,4 @@
+import { LINK_NAVIS } from '../../data/link-navis.mjs';
 // STATUS: the BN6 screen decoded from the ROM (bank.menus.status; sub_8126B6C). Two pages side by side on BG2,
 // Left / Right switch between them (the green page arrow):
 //   MegaMan page: the HP box (OBJ digits, current / max), MegaMan in his box, BUSTER Attack / Speed / Charge LV
@@ -51,7 +52,10 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     const form = s.cross && !s.formError ? (s.chaos ? { ...FORMS.value[s.cross], chaos: true } : FORMS.value[s.cross]) : null; // MegaMan in the form his Navi Customizer makes (app addition)
     g.save(); g.beginPath(); g.rect(12, 35, 88, 57); g.clip(); // inside MegaMan's box (the Falzar wings reach past it)
     const nn = navi?.player === 'normal' && bank.has?.('normalnavi'); // Normal Navi in its colour program's colours (owner, 3 Dec 2026)
-    const drawn = !nn && drawForm(g, bank, form, 56, 84, performance.now() / 16.7 | 0); g.restore();
+    const Ln = LINK_NAVIS.value.find(n => n.name === navi?.player), li = Ln && bank.get?.(Ln.key)?.idle; // a Link Navi: its own battle sprite
+    const drawn = !!li || (!nn && drawForm(g, bank, form, 56, 84, performance.now() / 16.7 | 0));
+    if (li) { const f = frameAt(li, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY); }
+    g.restore();
     if (nn) { const idle = bank.get('normalnavi', nnPalette(s.formError ? null : s.cross))?.idle; if (idle) { const f = frameAt(idle, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY); } } else
     if (!drawn) {
       const idle = bank.get?.('megaman')?.idle;
@@ -79,10 +83,12 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     g.drawImage(S.chatbox, 0, 96);
     const nnMug = navi?.player === 'normal' && bank.has?.('mugshotnormalnavi'); // Normal Navi: its BN4 mugshot in its colour program's colours (owner, 3 Dec 2026)
     const nc = nnMug ? nnColorsOf(s.formError ? null : s.cross) : null, ms = nc && nnMugSwap(nc.main, nc.accent);
-    const face = nnMug ? bank.get('mugshotnormalnavi', ms ? { base: 0, swap: ms } : 0)?.face : bank.get?.('mugshotmegaman')?.face;
+    const L = LINK_NAVIS.value.find(n => n.name === navi?.player), lm = L && bank.linkMug?.(L.ow); // a Link Navi: its own BN6 mugshot (owner, 5 Dec 2026)
+    const face = lm ? [lm] : nnMug ? bank.get('mugshotnormalnavi', ms ? { base: 0, swap: ms } : 0)?.face : bank.get?.('mugshotmegaman')?.face;
     if (face) { const f = face[0]; g.drawImage(f.image, 26 - f.originX, 130 - f.originY); }
     text(g, LINES.say, 52, 108, 'chat');
     if (s.formError) text(g, 'Form: ERROR', 52, 124, 'chat'); // app addition: the form the Navi Customizer makes
+    else if (L) text(g, 'Link Navi', 52, 124, 'chat');
     else if (navi?.player === 'normal') text(g, `Form: ${NN_COLORS.value[s.cross]?.label || 'Wood'}`, 52, 124, 'chat');
     else if (s.cross) text(g, `Form: ${s.chaos ? 'Chaos ' : ''}${formTitle(s.cross)}`, 52, 124, 'chat');
     g.restore();

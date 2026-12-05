@@ -200,6 +200,37 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const B = openBlock(roms[id], registry.sprites.mugshotnormalnavi.sources[id], lz77), rec = sequenceFrames(B.data, B.block, 0)[0], cache = new Map();
       return (mood, swap = null) => { const k = mood + ':' + JSON.stringify(swap); if (!cache.has(k)) cache.set(k, toCanvas(nnFace(d.hud.emotion(mood), decodeFrame(B.data, rec, { swap }), mood))); return cache.get(k); };
     })() : null,
+    // A BN6 Link Navi's emotion faces (owner, 5 Dec 2026; app-made like Normal Navi's — the game's face table has none): its
+    // mugshot (registry linkmugshots: entry = its net sprite id, read from its own version's ROM) in BN6's emotion windows.
+    linkMug: registry.linkmugshots ? (() => { // a Link Navi's mugshot frame (the STATUS chatbox)
+      const cache = new Map();
+      return ow => {
+        const k = JSON.stringify(ow); if (cache.has(k)) return cache.get(k);
+        let fr = null;
+        for (const [v, id] of Object.entries(ow)) {
+          const src = registry.linkmugshots.sources[v]; if (!roms[v] || !src) continue;
+          const R = roms[v], t = parseInt(src.table, 16), ptr = (R[t + 4 * id] | R[t + 4 * id + 1] << 8 | R[t + 4 * id + 2] << 16 | R[t + 4 * id + 3] << 24) >>> 0;
+          try { const B = openBlock(R, { offset: (ptr & 0x1FFFFFF).toString(16), compression: ptr & 0x80000000 ? 'lz77' : 'none' }, lz77), f = decodeFrame(B.data, sequenceFrames(B.data, B.block, 0)[0], {});
+            fr = { ...f, image: toCanvas(f) }; break; } catch { fr = null; }
+        }
+        cache.set(k, fr); return fr;
+      };
+    })() : null,
+    linkFace: from.$customscreen && registry.linkmugshots ? (() => {
+      const d = decodeCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]); if (!d.hud?.emotion) return null;
+      const cache = new Map();
+      return (ow, mood, crop = null) => { // ow: { bn6g: 0x47 } etc.; crop: the face's place in the mugshot
+        const k = JSON.stringify(ow) + mood + crop; if (cache.has(k)) return cache.get(k);
+        let img = null;
+        for (const [v, id] of Object.entries(ow)) {
+          const src = registry.linkmugshots.sources[v]; if (!roms[v] || !src) continue;
+          const R = roms[v], t = parseInt(src.table, 16), ptr = (R[t + 4 * id] | R[t + 4 * id + 1] << 8 | R[t + 4 * id + 2] << 16 | R[t + 4 * id + 3] << 24) >>> 0;
+          try { const B = openBlock(R, { offset: (ptr & 0x1FFFFFF).toString(16), compression: ptr & 0x80000000 ? 'lz77' : 'none' }, lz77);
+            img = toCanvas(nnFace(d.hud.emotion(mood), decodeFrame(B.data, sequenceFrames(B.data, B.block, 0)[0], {}), mood, crop)); break; } catch { img = null; }
+        }
+        cache.set(k, img); return img;
+      };
+    })() : null,
     overworld: (() => { // the cyberworld (src/rom/overworld.mjs): every imported game's net; BN6 also gives MegaMan, the PET menu and mystery data art
       const id = ['bn6g', 'bn6f'].find(i => roms[i] && registry.overworld?.sources[i]); if (!id) return null;
       const rom = roms[id], src = registry.overworld.sources[id], seqs = new Map();

@@ -405,7 +405,7 @@ function jackIn() {
   let saved = loadWorld(); // progress saved on the phone (PET menu → Save)
   if (saved && !(ow.nets[saved.game || 'bn6']?.map(saved.group, saved.map))) saved = null;
   const at = saved ? { game: saved.game || 'bn6', group: saved.group, map: saved.map, x: saved.x, y: saved.y, z: saved.z, dir: saved.dir ?? 4 } : { ...NET_START };
-  world = createWorld(ow, at); world.bank = bank; syncNaviLook(); // (the bank: for the message font)
+  world = createWorld(ow, at); world.bank = bank; syncNaviLook(); // (the bank: for the message font); Your Navi set before arrive() places the net's Navis
   world.taken = new Set(saved?.taken || []); world.sub = createSubChips(saved?.sub); world.zenny = saved?.zenny | 0; world.beaten = new Set(saved?.beaten || []); // SubChips carried, Zenny and the boss Navis beaten (saved)
   arrive(world, ow, at); // the map's links, gateways, pads, mystery data, encounter pool, belts
   if (!world.map.walkable(world.x, world.y, world.z)) arrive(world, ow, { ...NET_START });

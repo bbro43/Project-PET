@@ -27621,5 +27621,18 @@
     "npcText": "5241C"
    }
   }
+ },
+ "linkmugshots": {
+  "label": "BN6 Link Navi mugshots (mugshotSpritePtrs, 0x8032598 in both US versions): entry = the Navi's net sprite id (HeatMan 0x47 … EraseMan 0x50 in Gregar, SpoutMan 0x48 … DustMan 0x4E in Falzar, ProtoMan 0x3B in both); the other version's entries are blank. Used for the app-made emotion faces of a Link Navi played as Your Navi (owner, 5 Dec 2026).",
+  "sources": {
+   "bn6f": {
+    "table": "032598",
+    "confidence": "rom-verified"
+   },
+   "bn6g": {
+    "table": "032598",
+    "confidence": "rom-verified"
+   }
+  }
  }
 }

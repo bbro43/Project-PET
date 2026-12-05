@@ -714,7 +714,7 @@ export function render(g, s, bank) {
     draw.push({ y: (o ? o.drawY ?? o.y : f.y) + 0.06, fn: () => { if (f.blend) { g.save(); g.globalCompositeOperation = f.blend; } sprite(g, bank, f.key, f.seq, f.t, ax + (f.dx || 0) + (f.vx || 0) * f.t + (f.orbit ? f.orbit.r * Math.cos(f.orbit.a0 + f.orbit.da * f.t) : 0), ay - (o ? o.z || 0 : f.z || 0) + (f.orbit ? 0.5 * f.orbit.r * Math.sin(f.orbit.a0 + f.orbit.da * f.t) : 0), () => {}, f.pal || 0, !!f.flip || !!o); if (f.blend) g.restore(); } });
   }
   if (p.hp > 0 && !p.away && !((p.invuln > 0 || p.invis > 0) && p.state !== 'flinch' && (s.tick >> 1) & 1)) { // invisible (colour bug) flashes like invincibility
-    const [ax, ay] = anchor(p.drawX ?? p.x, p.drawY ?? p.y);
+    const [ax, ay0] = anchor(p.drawX ?? p.x, p.drawY ?? p.y), ay = ay0 - Math.round(p.drawZ || 0); // drawZ: a leap (HeatPres)
     draw.push({ y: p.y, fn: () => {
       // Vulcan: raise (animation 0xA), then animation 0xD again for every shot (0x80EBF6E)
       const gap = p.anim === 'vulcan' && p.chip ? chipBehaviour(p.chip.name)?.gap : 0;
@@ -1024,7 +1024,7 @@ export function render(g, s, bank) {
       // position), so Gregar's forms take Gregar's art and Falzar's take Falzar's, when both ROMs are imported.
       const by = bank.emotionBy?.[(tf >= 1 && tf <= 5) || tf === 0xB || (tf >= 0xD && tf <= 0x11) ? 'bn6g' : tf ? 'bn6f' : ''] || bank.custom.emotion;
       const nc = s.playerNavi === 'normal' && bank.nnFace ? nnColorsOf(s.form?.color ? s.form.name : null) : null; // Normal Navi: its app-made face in its colours
-      const img = s.link ? null : nc ? bank.nnFace(emotionFace(s), nnMugSwap(nc.main, nc.accent)) : s.form?.bass && bank.bassFace ? bank.bassFace(s.form.name.startsWith('Gold') ? 'gold' : 'silver', emotionFace(s)) // app-made BassCross faces
+      const img = s.link ? bank.linkFace?.(s.link.ow, emotionFace(s), s.link.face) : nc ? bank.nnFace(emotionFace(s), nnMugSwap(nc.main, nc.accent)) : s.form?.bass && bank.bassFace ? bank.bassFace(s.form.name.startsWith('Gold') ? 'gold' : 'silver', emotionFace(s)) // app-made BassCross faces
         : soul ? (s.chaos && soul.dark ? soul.dark : soul.normal) : by?.(emotionFace(s));
       if (img) g.drawImage(img, 0, 18);
     }

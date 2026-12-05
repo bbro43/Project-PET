@@ -14,10 +14,12 @@ const CHARGE = { 0x40: [90, 80, 70, 65, 60], 0x41: [40, 35, 30, 25, 20], 0x42: [
   0x45: [140, 130, 120, 115, 110], 0x47: [60, 55, 50, 45, 40], 0x48: [120, 110, 100, 95, 90], 0x49: [100, 90, 80, 75, 70], 0x4A: [130, 120, 110, 105, 100], 0x32: [40, 35, 30, 25, 20] };
 // net walking sprite: the Navi's NPC sprite in its version's table (stand 0–7, walk 8–15, run 16–23 like MegaMan's)
 const OW = { HeatMan: 0x47, ElecMan: 0x49, SlashMan: 0x4B, EraseMan: 0x50, ChargeMan: 0x4F, SpoutMan: 0x48, TomahawkMan: 0x4A, TenguMan: 0x4C, GroundMan: 0x4D, DustMan: 0x4E, ProtoMan: 0x3B };
-const N = (name, jp, version, index, bAttack, bName, base, step, chip, chipName, cBase, cStep, traits = {}) =>
-  ({ name, jp, version, index, sprite: index, key: name.toLowerCase(), ow: version === 'both' ? { bn6f: OW[name], bn6g: OW[name] } : { [version]: OW[name] }, bAttack: { id: bAttack, name: bName, base, step, charge: CHARGE[bAttack] }, chip: chip == null ? null : { id: chip, name: chipName, base: cBase, step: cStep }, traits });
+// face (app-made, owner 5 Dec 2026): where the emotion window's face area starts in the Navi's mugshot (its eyes centred)
+// element: the B attack's / special chip's (AttackVars Unk_02: 1 fire, 2 aqua, 3 elec, 4 wood), filled as each Navi is decoded
+const N = (name, jp, version, index, bAttack, bName, base, step, chip, chipName, cBase, cStep, traits = {}, element = null) =>
+  ({ name, element, jp, version, index, sprite: index, key: name.toLowerCase(), ow: version === 'both' ? { bn6f: OW[name], bn6g: OW[name] } : { [version]: OW[name] }, bAttack: { id: bAttack, name: bName, base, step, charge: CHARGE[bAttack] }, chip: chip == null ? null : { id: chip, name: chipName, base: cBase, step: cStep }, traits });
 export const LINK_NAVIS = v([
-  N('HeatMan', 'FlameMan', 'bn6g', 1, 0x40, 'HeatArm', 20, 20, 400, 'HeatPres', 50, 20, { floatShoes: 1 }),
+  { ...N('HeatMan', 'FlameMan', 'bn6g', 1, 0x40, 'HeatArm', 20, 20, 400, 'HeatPres', 50, 20, { floatShoes: 1 }, 'fire'), face: [2, 10] },
   N('ElecMan', 'ElecMan', 'bn6g', 2, 0x44, 'Thunderbolt', 40, 20, 401, 'DElecSwd', 40, 20, { floatShoes: 1 }),
   N('SlashMan', 'SlashMan', 'bn6g', 3, 0x43, 'TripleEdge', 10, 10, 402, 'RSlash', 80, 20),
   N('EraseMan', 'KillerMan', 'bn6g', 4, 0x47, 'HexSickle', 50, 20, 403, 'EDeletBm', 30, 20),

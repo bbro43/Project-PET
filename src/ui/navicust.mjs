@@ -5,7 +5,7 @@
 // Board: A on a part → Move / Remove; Right (at the edge) or B back to the list. Start: RUN (checks, saves).
 // Select (or the page tab at the top right): the other page (app-made second board; both share the list and the colours).
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
-import { SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
+import { SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
 const STORE = 'pet.navicust.v1';
 export function loadNaviCust() {
@@ -28,6 +28,7 @@ const ALL = [
   ...CHAOS_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, plus: true })),
   ...COLOR_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, colorPart: true })),
   ...REGUPS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true })),
+  ...SPECIAL_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true, special: c.special })), // a Link Navi's special chip (owner, 5 Dec 2026)
 ];
 // Bug types by the Navi stat their effect sets (byte_813CC18): 1 ProcessingBug (0x31), 2 EmotionBug (0x24),
 // 4 TurnsUntilCustBugActivates (0x63); the others' stats are unnamed in the disassembly, so they show as numbers.
@@ -42,7 +43,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
   // The list holds the programs not on the board (nor in hand): a placed program leaves it, a removed one comes back.
   let ENTRIES = ALL;
   const refresh = () => {
-    ENTRIES = ALL.filter(e => (e.colorPart ? navi.player === 'normal' : !(e.cross && (navi.player || 'megaman') !== 'megaman'))) // Link Navis (owner, 5 Dec 2026): no Soul / Cross / Beast / Chaos / colour parts.filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant));
+    ENTRIES = ALL.filter(e => e.special ? e.special === navi.player : (e.colorPart ? navi.player === 'normal' : !(e.cross && (navi.player || 'megaman') !== 'megaman'))).filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant)); // a Link Navi (owner, 5 Dec 2026): only its own special chip part; no Soul / Cross / Beast / Chaos / colour parts
     cur = Math.max(0, Math.min(cur, ENTRIES.length - 1)); top = Math.max(0, Math.min(top, cur, Math.max(0, ENTRIES.length - ROWS)));
     if (cur >= top + ROWS) top = cur - ROWS + 1;
   };

@@ -457,9 +457,10 @@ export function talkTo(w, ow, n) {
 
 export function placeNavis(w, ow) { // after arriving, and after a model's battle is won
   const after = (gateways(ow, w.game, w.group, w.mapNo) || []).length + (w.merchants || []).filter(m => m.moved).length;
-  w.navis = ow.nets ? navisFor(ow, w.game, w.group, w.mapNo, w.map, w.beaten, after) : [];
+  const mine = n => n === w.playerNavi; // Your Navi is never on the net as a boss model or ghost (owner, 5 Dec 2026)
+  w.navis = ow.nets ? navisFor(ow, w.game, w.group, w.mapNo, w.map, w.beaten, after).filter(m => !mine(m.navi)) : [];
   w.npcs = ow.nets ? npcsFor(w.game, w.group, w.mapNo, w.map, after + (w.navis || []).length) : [];
-  w.ghosts = ghostsFor(w.game, w.group, w.mapNo, w.beaten);
+  w.ghosts = ghostsFor(w.game, w.group, w.mapNo, w.beaten).filter(n => !mine(n));
 }
 export function naviAt(w) {
   let best = null, bd = MD_REACH + 4;

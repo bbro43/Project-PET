@@ -133,7 +133,8 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
       holdT: 0, charge: 0, prevA: false, invuln: 0, chip: null,
     },
     enemies: [], hazards: [], effects: [], nextId: 1, turns: {},
-    folder: folder.map(([name, code], i) => ({ id: i, chip: CHIP_DATA[name]?.id ?? 0, name, code })),
+    folder: [...folder, ...(navi.special && CHIP_DATA[navi.special] ? [[navi.special, CHIP_DATA[navi.special].codes[0] || '*']] : [])] // a Link Navi's special chip part: a 0 MB bonus chip (a 31st; owner, 5 Dec 2026)
+      .map(([name, code], i) => ({ id: i, chip: CHIP_DATA[name]?.id ?? 0, name, code })),
     draw: [], hand: [], picked: [], queue: [], busterUp: 0,
     form: FORMS.value[navi.cross] || colorForm(navi.cross) || null, // the Cross part on the command line: element, weakness, buster bonus (sub_801086C, sub_801265A); Normal Navi: its colour program (app)
     playerNavi: navi.player || 'megaman', // MegaMan, Normal Navi (owner, 3 Dec 2026) or a BN6 Link Navi (owner, 5 Dec 2026)
@@ -834,6 +835,44 @@ function formChipBonus(s, d, chip) {
 // A Link Navi's B power attack (data/link-navis.mjs; documentation/audit/2026-12-05-bn6-link-navis.md). Damage
 // base + step × level, level = Attack + 1 (+ busterUp) capped at 5 (sub_8012642); element AttackVars Unk_02.
 const LINK_ELEMENT = ['none', 'fire', 'aqua', 'elec', 'wood'];
+const linkSolid = (s, x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y); // panel parameter 0x10
+// the floor flame sub_80C8DE0 (t3 0x26): rise 5, burn (its parameter), fall 2; hits each enemy on its panel once while burning
+function linkFlame(s, x, y, damage, element, burn) {
+  const hit = new Set();
+  return { step: f => {
+    f.draw = { key: 'firepillar', seq: f.t < 5 ? 'rise' : f.t < 5 + burn ? 'burn' : 'fall', t: f.t < 5 ? f.t : f.t < 5 + burn ? f.t - 5 : f.t - 5 - burn, x, y };
+    if (f.t >= 5 && f.t < 5 + burn) { const e = at(s, x, y); if (e && e.owner !== 'player' && !hit.has(e)) { hit.add(e); hitEnemy(s, e, damage, { element, chip: true }); } }
+    return f.t < 5 + burn + 2; } };
+}
+// A Link Navi's special chip (ChipData 400–409 → AI attack 10): damage base + step × level (+ the chip's AttackBoost).
+function linkSpecial(s, chip) {
+  const p = s.player, L = s.link, C = L?.chip;
+  if (!C || chip.name !== C.name) return false;
+  const lvl = Math.min(5, 1 + s.navi.attack + s.busterUp), damage = C.base + C.step * lvl + (chip.plus || 0);
+  if (L.name === 'HeatMan') { // HeatPres (sub_80F0778)
+    const element = LINK_ELEMENT[1], x0 = p.x, y0 = p.y, tx = x0 + 3;
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's12'); p.invuln = Math.max(p.invuln || 0, 21); // no collision region in the air
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      const k = h.t;
+      if (k <= 20) { // leap 3 panels ahead in 0x14 frames, gravity 0xFFFE8000 (math_getThrowSpeeds)
+        const u = k / 20; p.drawX = x0 + 3 * u; p.drawZ = 15 * k - 0.75 * k * k;
+        if (k === 20) {
+          p.drawX = tx; p.drawZ = 0;
+          if (!linkSolid(s, tx, y0)) { h.end = k + 1; return true; } // no panel there: straight back (phase 8)
+          for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) if (linkSolid(s, tx + dx, y0 + dy)) spawn(linkFlame(s, tx + dx, y0 + dy, damage, element, 0x3C)); // sub_80F37D8, burn 0x3C
+          const hit = new Set(); // the press: a collision region on his landing panel for 0x3C frames (object_spawnCollisionRegion), sound 0xC0
+          spawn({ step: f => { const e = at(s, tx, y0); if (e && e.owner !== 'player' && !hit.has(e)) { hit.add(e); hitEnemy(s, e, damage, { element, chip: true }); } return f.t < 0x3C; } });
+          s.events.push({ type: 'sound', id: 0xC0, game: 'bn6' });
+          h.end = k + 0x3C;
+        }
+        return true;
+      }
+      if (k >= h.end) { p.drawX = null; p.drawZ = 0; setAnim(p, 'idle'); if (p.chip) p.chip.lock = p.stateT; return false; } // phase 8: back on his own panel
+      return true; } });
+    return true;
+  }
+  return false;
+}
 function linkPowerAttack(s) {
   const p = s.player, L = s.link, B = L.bAttack, lvl = Math.min(5, 1 + s.navi.attack + s.busterUp), damage = B.base + B.step * lvl;
   s.events.push({ type: 'chargeShot', link: L.name, name: B.name });
@@ -846,10 +885,7 @@ function linkPowerAttack(s) {
         const solid = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y);
         if (solid(p.x + 1, p.y)) { // sub_80F08BA: nothing at all unless the panel ahead stands
           const cells = [[p.x + 1, p.y], ...[-1, 0, 1].map(d => [p.x + 2, p.y + d])].filter(([x, y]) => solid(x, y));
-          for (const [x, y] of cells) spawn({ step: (f) => { // the floor flame t3 0x26: rise 5, burn 0x1E, fall 2; hits on the burn
-            f.draw = { key: 'firepillar', seq: f.t < 5 ? 'rise' : f.t < 5 + 0x1E ? 'burn' : 'fall', t: f.t < 5 ? f.t : f.t < 5 + 0x1E ? f.t - 5 : f.t - 5 - 0x1E, x, y };
-            if (f.t === 5) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, charge: true }); }
-            return f.t < 5 + 0x1E + 2; } });
+          for (const [x, y] of cells) spawn(linkFlame(s, x, y, damage, element, 0x1E));
         }
         return false;
       }
@@ -888,7 +924,8 @@ function virusTrapSprings(s, chip) {
   return false;
 }
 function useChipBody(s, chip) {
-  const p = s.player, def = chip.def || chipBehaviour(chip.name), data = chip.data || CHIP_DATA[chip.name] || { damage: 0, element: 'none' }; // a Chaos attack brings its BN5 Dark Chip's data and behaviour
+  const p = s.player, def = chip.def || chipBehaviour(chip.name), data = chip.data || CHIP_DATA[chip.name] || { damage: 0, element: 'none' };
+  if (s.link && s.link.chip?.name === chip.name && linkSpecial(s, chip)) return; // the Link Navi's own special chip // a Chaos attack brings its BN5 Dark Chip's data and behaviour
   if (isBeast(s) && !chip.lockedOn && !chip.charge && data.beastLock != null && def) { // sub_80EAD9C: the lock-on sequence
     p.state = 'lockjump'; p.stateT = p.lockSeq ? BEAST_LOCK.value.jump - BEAST_LOCK.value.chain : 0; p.lockChip = chip; setAnim(p, 'idle');
     p.lockSeq = p.lockSeq || { t: 0, chain: false }; p.lockSeq.window = BEAST_LOCK.value.window; return;

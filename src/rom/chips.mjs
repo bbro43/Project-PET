@@ -9,7 +9,10 @@ const palette = (rom, o) => Array.from({ length: 16 }, (_, i) => { const c = u16
 // Pure decode: RGBA for a chip's icon (16×16, colour 0 clear) or picture (56×48, opaque).
 export function decodeChipArt(rom, src) {
   const table = hex(src.table), size = 0x2C, iconPal = palette(rom, hex(src.iconPalette));
-  const ptr = (id, k) => u32(rom, table + id * size + 0x20 + 4 * k) & 0x1FFFFFF;
+  // The Link Navis' special chips (400–409) share their Navi chip's picture tiles but point at no usable palette in the US
+  // ROMs, so they take that Navi chip's art whole (owner, 5 Dec 2026): HeatPres = HeatMan (227), … DustBrk = DustMan (254).
+  const artOf = id => id >= 400 && id <= 409 ? 227 + 3 * (id - 400) : id;
+  const ptr = (id, k) => u32(rom, table + artOf(id) * size + 0x20 + 4 * k) & 0x1FFFFFF;
   function tiles(off, tw, th, pal, clear) {
     const w = tw * 8, h = th * 8, rgba = new Uint8ClampedArray(w * h * 4);
     for (let t = 0; t < tw * th; t++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
