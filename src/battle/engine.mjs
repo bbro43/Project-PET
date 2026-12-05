@@ -1141,6 +1141,27 @@ function linkSpecial(s, chip) {
       return true; } });
     return true;
   }
+  if (L.name === 'DustMan') { // DustBrk (sub_80F1FA0): animation 0x12, vacuum t4 0x72 (sprite 0x10/0x59) on him, sound 0xAD, 0x1E frames — every
+    // frame sub_80F20A0: region 0x1E05FF01 (damage 0, hit modifier 0x10: pulled one panel toward him, sub_800F598) on each
+    // enemy panel (0x20) of his row; then animation 0x14 with his arm t4 0x71 (sprite 8/0xA animation 0x15), 0x28 frames — at
+    // the 10th region 0x6050A01 on the panel ahead, sound 0x17B; then 0x1E, animation 0
+    const element = CHIP_DATA[chip.name]?.element || 'none', x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 0x1E + 0x28 + 0x1E }; setAnim(p, 's12');
+    s.events.push({ type: 'sound', id: 0xAD, game: 'bn6' });
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
+      const t = h.t;
+      if (t < 0x1E) {
+        if (t % 4 === 0) for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && !e.cells && e.y === y0 && sideAt(s, e.x, e.y) === 'e').sort((a, b) => a.x - b.x)) {
+          const nx = e.x - 1; if (nx > x0 && sideAt(s, nx, y0) === 'e' && standable(s, nx, y0) && !at(s, nx, y0)) { e.x = nx; e.drawX = nx; }
+        }
+        h.draw = { key: 'dustvacfx', seq: 'suck', t, x: x0, y: y0 };
+      } else h.draw = t < 0x1E + 0x28 ? { key: 'link:dustman', seq: 's15', t: t - 0x1E, x: x0, y: y0 } : null;
+      if (t === 0x1E) setAnim(p, 's14');
+      if (t === 0x1E + 10) { s.events.push({ type: 'sound', id: 0x17B, game: 'bn6' }); const e = at(s, x0 + 1, y0); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); }
+      if (t === 0x1E + 0x28 + 0x1E) setAnim(p, 'idle');
+      return t < 0x1E + 0x28 + 0x1E; } });
+    return true;
+  }
   if (L.name === 'ElecMan') { // DElecSwd (sub_80F09B8)
     const element = CHIP_DATA[chip.name]?.element || 'elec', x0 = p.x, y0 = p.y;
     p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's10');
@@ -1286,6 +1307,16 @@ function linkPowerAttack(s) {
     s.events.push({ type: 'sound', id: 0x14C, game: 'bn6' });
     for (const [dy, kind, wait] of [[-1, 1, 0xC], [0, 0, 0], [1, 1, 0x18]]) if (x0 + 1 <= 5 && y0 + dy >= 0 && y0 + dy <= 2) s.hazards.push(linkDrill(s, x0 + 1, y0 + dy, kind, wait, damage, element));
     s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => { if (h.t === 0x46 && p.chip?.name === '#' + B.name) setAnim(p, 's07'); return h.t < 0x46; } });
+    return;
+  }
+  if (L.name === 'DustMan') { // ScrapReborn (sub_80F1F18, init sub_80122C2: no element): animation 0x17, sound 0xFF, t3 0xB0 (sub_80DB800,
+    // Param1 0) from his panel — the same scrap as DustCross's charge shot: slides 6 px a frame to the first panel holding an
+    // enemy (or the back column) and smashes it, cracking it; 0x23 frames, then animation 0 for 0x1E
+    const element = LINK_ELEMENT[0];
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 0x23 + 0x1E, charge: true }; setAnim(p, 's17');
+    s.events.push({ type: 'sound', id: 0xFF, game: 'bn6' });
+    s.hazards.push({ kind: 'formcrush', owner: 'player', fx: p.x + 1, y: p.y, speed: 6 / 40, stop: null, damage, element });
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => { if (h.t === 0x23 && p.chip?.name === '#' + B.name) setAnim(p, 'idle'); return h.t < 0x23; } });
     return;
   }
   if (L.name === 'ElecMan') { // Thunderbolt (sub_80F094C): animation 0x12 for 0x14 frames with a bolt (t3 0x64, sub_80F0B32 → sub_80D0F0C) on every panel an enemy holds (flag 0x4000000); animation 0x13 for 0x1E, idle

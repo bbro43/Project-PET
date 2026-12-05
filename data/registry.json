@@ -23979,6 +23979,31 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "dustvacfx": {
+   "label": "DustBrk's vacuum wind on DustMan (t4 0x72 sub_80E887C: sprite 0x10/0x59, animation Param1 = 0, follows him)",
+   "sources": {
+    "bn6f": {
+     "offset": "3971C0",
+     "compression": "none",
+     "bytes": 3720,
+     "sha256": "781351a14d8469249a5d61d72461939c13eee5c9d8b5ce1cae2ef618a099cd2f",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "396738",
+     "compression": "none",
+     "bytes": 3720,
+     "sha256": "781351a14d8469249a5d61d72461939c13eee5c9d8b5ce1cae2ef618a099cd2f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "suck": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

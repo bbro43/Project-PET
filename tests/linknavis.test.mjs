@@ -216,3 +216,17 @@ test('GroundMan: RC Brakr stops at an enemy in his row; with the row clear, nine
   step(s, { b: true }); for (let i = 0; i < 400; i++) step(s, {});
   assert.equal(1000 - e.hp, 9 * 40); assert.equal(p.state, 'idle');
 });
+test('DustMan: ScrapReborn slides to the first enemy in his row and smashes it', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'DustMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 4; e.y = 1;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#ScrapReborn'); e.hp = 1000;
+  for (let i = 0; i < 80; i++) step(s, {});
+  assert.equal(1000 - e.hp, 60 + 20 * 1); assert.equal(p.state, 'idle');
+});
+test('DustMan: DustBrk pulls his row in and crushes the panel ahead', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'DustMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 2; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 5; e.y = 1;
+  s.hand = [{ id: 99, chip: 409, name: 'DustBrk', code: 'D' }]; s.queue = [s.hand[0]];
+  step(s, { b: true }); for (let i = 0; i < 120; i++) step(s, {});
+  assert.equal(e.x, 3); assert.equal(1000 - e.hp, 80 + 30 * 1); assert.equal(p.state, 'idle');
+});

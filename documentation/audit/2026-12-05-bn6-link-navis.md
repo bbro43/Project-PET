@@ -148,3 +148,15 @@ error. Their effects then follow the board's normal rules (a program off the com
   holding an enemy (0x4000020); shake 1, 0x14; 0x14 frames). Animation 4 for 4 (overlay off), animation 3 home for 9,
   animation 0 for 0x14. 30 + 10 × level.
 - Own ability: SuperArmor → SuprArmr pre-installed.
+
+## DustMan (index 10, attacks sub_80F1F18 / sub_80F1FA0; 11 sub_80F20F8 and 12 sub_80F2274 not reached) — 0.282.0
+- ScrapReborn (init sub_80122C2: no element): animation 0x17, sound 0xFF, t3 0xB0 (sub_80DB800, Param1 0) — DustCross's
+  crusher (app hazard 'formcrush'); 0x23 frames, animation 0 for 0x1E. 60 + 20 × level.
+- DustBrk: animation 0x12, t4 0x72 (sprite 0x10/0x59, animation Param1 0) on him, sound 0xAD; 0x1E frames, each running
+  sub_80F20A0: region 0x1E05FF01 (damage 0, r7 0x10 = hit modifier 0x10: pulled one panel toward the attacker,
+  sub_800F598) on each enemy panel (set 0x20) of his row. The app pulls every 4 frames (the pull's own move time is not
+  traced). Then animation 0x14 with t4 0x71 (sprite 8/0xA — his own — animation 0x15), 0x28 frames: at the 10th region
+  0x6050A01 (r7 3) on the panel ahead, sound 0x17B; 0x1E, animation 0. 80 + 30 × level. Since pulled enemies stop at the
+  front of their area, the crush only lands when he stands next to it.
+- Attacks 11 / 12 (a junk vacuum, sound 0xAD, animation 0x1C …) are not selected by his default stats (B+Left 0xFF); left out.
+- Own ability: SuperArmor → SuprArmr pre-installed.
