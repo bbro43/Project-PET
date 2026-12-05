@@ -20,7 +20,7 @@ const N = (name, jp, version, index, bAttack, bName, base, step, chip, chipName,
   ({ name, element, jp, version, index, sprite: index, key: name.toLowerCase(), ow: version === 'both' ? { bn6f: OW[name], bn6g: OW[name] } : { [version]: OW[name] }, bAttack: { id: bAttack, name: bName, base, step, charge: CHARGE[bAttack] }, chip: chip == null ? null : { id: chip, name: chipName, base: cBase, step: cStep }, traits });
 export const LINK_NAVIS = v([
   { ...N('HeatMan', 'FlameMan', 'bn6g', 1, 0x40, 'HeatArm', 20, 20, 400, 'HeatPres', 50, 20, { floatShoes: 1 }, 'fire'), face: [2, 10] },
-  N('ElecMan', 'ElecMan', 'bn6g', 2, 0x44, 'Thunderbolt', 40, 20, 401, 'DElecSwd', 40, 20, { floatShoes: 1 }),
+  { ...N('ElecMan', 'ElecMan', 'bn6g', 2, 0x44, 'Thunderbolt', 40, 20, 401, 'DElecSwd', 40, 20, { floatShoes: 1 }, 'elec'), face: [2, 19] },
   N('SlashMan', 'SlashMan', 'bn6g', 3, 0x43, 'TripleEdge', 10, 10, 402, 'RSlash', 80, 20),
   N('EraseMan', 'KillerMan', 'bn6g', 4, 0x47, 'HexSickle', 50, 20, 403, 'EDeletBm', 30, 20),
   N('ChargeMan', 'ChargeMan', 'bn6g', 5, 0x48, 'CrazyLocomotive', 20, 10, 404, 'VolcChrg', 30, 10),

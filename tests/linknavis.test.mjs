@@ -49,3 +49,25 @@ test('HeatMan: HeatPres leaps 3 panels, presses the enemy there and burns the fo
   for (let i = 0; i < 80; i++) step(s, {});
   assert.equal(p.x, x0); assert.equal(p.state, 'idle'); assert.equal(p.drawX, null);
 });
+
+test('ElecMan: Thunderbolt strikes every enemy\'s panel after its 0x14-frame flash', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 3), navi: { player: 'ElecMan', flags: new Set() } }); confirmCustom(s);
+  s.player.invuln = 1e9; for (const e of s.enemies) { e.hp = 1000; e.ai = null; }
+  assert.equal(s.chargeTime, 110);
+  for (let i = 0; i < s.chargeTime + 5; i++) step(s, { a: true });
+  step(s, {}); assert.equal(s.player.chip?.name, '#Thunderbolt');
+  for (const e of s.enemies) e.hp = 1000; // (the first press's buster shot)
+  for (let i = 0; i < 0x14 + 3; i++) step(s, {});
+  for (const e of s.enemies) assert.equal(1000 - e.hp, 40 + 20 * 1);
+});
+
+test('ElecMan: DElecSwd dashes to the enemy in his row, slashes it, warps home', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'ElecMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; e.hp = 1000; e.ai = null; e.x = 5; e.y = p.y; const x0 = p.x; p.invuln = 1e9;
+  s.hand = [{ id: 99, chip: 401, name: 'DElecSwd', code: 'E' }]; s.queue = [s.hand[0]];
+  step(s, { b: true });
+  let maxX = p.x; for (let i = 0; i < 60; i++) { step(s, {}); maxX = Math.max(maxX, p.x); }
+  assert.equal(maxX, 4); assert.equal(1000 - e.hp, 40 + 20 * 1);
+  for (let i = 0; i < 60; i++) step(s, {});
+  assert.equal(p.x, x0); assert.equal(p.state, 'idle');
+});

@@ -844,6 +844,14 @@ function linkFlame(s, x, y, damage, element, burn) {
     if (f.t >= 5 && f.t < 5 + burn) { const e = at(s, x, y); if (e && e.owner !== 'player' && !hit.has(e)) { hit.add(e); hitEnemy(s, e, damage, { element, chip: true }); } }
     return f.t < 5 + burn + 2; } };
 }
+// ElecMan's bolt (t3 0x64): flashes its panel 0x14 frames, then strikes it (region 1); drawn with his Navi chip's bolt
+function linkBolt(s, x, y, damage, element) {
+  return { kind: 'fn', owner: 'player', t: 0, step: h => {
+    if (h.t < 0x14) { h.lit = [[x, y]]; h.draw = null; } // the panel flashes
+    else { h.lit = null; h.draw = { key: 'elecchipbolt', seq: 'strike', t: h.t - 0x14, x, y }; }
+    if (h.t === 0x14) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); }
+    return h.t < 0x14 + 30; } };
+}
 // A Link Navi's special chip (ChipData 400–409 → AI attack 10): damage base + step × level (+ the chip's AttackBoost).
 function linkSpecial(s, chip) {
   const p = s.player, L = s.link, C = L?.chip;
@@ -871,6 +879,32 @@ function linkSpecial(s, chip) {
       return true; } });
     return true;
   }
+  if (L.name === 'ElecMan') { // DElecSwd (sub_80F09B8)
+    const element = CHIP_DATA[chip.name]?.element || 'elec', x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: 1e9 }; setAnim(p, 's10');
+    const blocked = x => { // sub_80F0BD2: stop with something on the panel ahead, or with no panel two ahead
+      if (x + 1 > 5) return true;
+      if (at(s, x + 1, y0) || s.enemies.some(o => o.hp > 0 && o.kind === 'coil' && covers(o, x + 1, y0))) return true;
+      return x + 2 > 5; // (its third test, GetRandomRelativePanelFiltered, is not traced)
+    };
+    let fx = x0, phase = blocked(x0) ? 1 : 0, t1 = 0;
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      if (phase === 0) { // dash 5 px a frame (0x50000), checking each new panel
+        fx += 5 / 40; p.drawX = fx; const nx = Math.floor(fx + 0.5);
+        if (nx !== p.x) { p.x = nx; if (blocked(nx)) { phase = 1; p.drawX = p.x; } }
+        if (phase === 0) return true;
+      }
+      if (phase === 1) { // animation 0x11, 0x14 frames: the sword (region at the panel ahead, sound 0xB0, slash effect 0x16)
+        phase = 2; t1 = h.t; setAnim(p, 's11'); s.events.push({ type: 'sound', id: 0xB0, game: 'bn6' });
+        const e = at(s, p.x + 1, y0); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true, sword: true });
+        return true;
+      }
+      if (phase === 2 && h.t >= t1 + 0x14) { phase = 3; t1 = h.t; setAnim(p, 's03'); p.x = x0; p.drawX = null; return true; } // animation 3: back home (3 frames)
+      if (phase === 3 && h.t >= t1 + 3) { phase = 4; t1 = h.t; setAnim(p, 'idle'); return true; }
+      if (phase === 4 && h.t >= t1 + 0x1E) { if (p.chip) p.chip.lock = p.stateT; return false; }
+      return true; } });
+    return true;
+  }
   return false;
 }
 function linkPowerAttack(s) {
@@ -890,6 +924,14 @@ function linkPowerAttack(s) {
         return false;
       }
       return true; } });
+    return;
+  }
+  if (L.name === 'ElecMan') { // Thunderbolt (sub_80F094C): animation 0x12 for 0x14 frames with a bolt (t3 0x64, sub_80F0B32 → sub_80D0F0C) on every panel an enemy holds (flag 0x4000000); animation 0x13 for 0x1E, idle
+    const element = LINK_ELEMENT[3];
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 0x14 + 0x1E, charge: true }; setAnim(p, 's12');
+    const cells = foesOf(s).map(e => [e.x, e.y]);
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => { if (h.t === 0x14 && p.state === 'chip' && p.chip?.name === '#' + B.name) setAnim(p, 's13'); return h.t < 0x14; } });
+    for (const [x, y] of cells) s.hazards.push(linkBolt(s, x, y, damage, element));
     return;
   }
   // not built yet: the plain charged buster, so the Navi still plays
