@@ -52,7 +52,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     const form = s.cross && !s.formError ? (s.chaos ? { ...FORMS.value[s.cross], chaos: true } : FORMS.value[s.cross]) : null; // MegaMan in the form his Navi Customizer makes (app addition)
     g.save(); g.beginPath(); g.rect(12, 35, 88, 57); g.clip(); // inside MegaMan's box (the Falzar wings reach past it)
     const nn = navi?.player === 'normal' && bank.has?.('normalnavi'); // Normal Navi in its colour program's colours (owner, 3 Dec 2026)
-    const Ln = LINK_NAVIS.value.find(n => n.name === navi?.player), li = Ln && bank.get?.(Ln.key)?.idle; // a Link Navi: its own battle sprite
+    const Ln = LINK_NAVIS.value.find(n => n.name === navi?.player), li = Ln && (bank.get?.('link:' + Ln.key)?.idle || bank.get?.(Ln.key)?.idle); // a Link Navi: its own battle sprite
     const drawn = !!li || (!nn && drawForm(g, bank, form, 56, 84, performance.now() / 16.7 | 0));
     if (li) { const f = frameAt(li, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY); }
     g.restore();
@@ -88,7 +88,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     if (face) { const f = face[0]; g.drawImage(f.image, 26 - f.originX, 130 - f.originY); }
     text(g, LINES.say, 52, 108, 'chat');
     if (s.formError) text(g, 'Form: ERROR', 52, 124, 'chat'); // app addition: the form the Navi Customizer makes
-    else if (L) text(g, 'Link Navi', 52, 124, 'chat');
+    else if (L) text(g, L.game === 'bn5' ? 'Team Navi' : 'Link Navi', 52, 124, 'chat');
     else if (navi?.player === 'normal') text(g, `Form: ${NN_COLORS.value[s.cross]?.label || 'Wood'}`, 52, 124, 'chat');
     else if (s.cross) text(g, `Form: ${s.chaos ? 'Chaos ' : ''}${formTitle(s.cross)}`, 52, 124, 'chat');
     g.restore();

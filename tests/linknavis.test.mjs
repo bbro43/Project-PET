@@ -5,7 +5,7 @@ import { stats, LAYOUTS, CROSSES } from '../src/battle/navicust.mjs';
 import { LINK_NAVIS } from '../data/link-navis.mjs';
 
 test('Link Navis: eleven, in the game\'s index order, with their B power attacks', () => {
-  const L = LINK_NAVIS.value;
+  const L = LINK_NAVIS.value.filter(n => n.game !== 'bn5');
   assert.deepEqual(L.map(n => n.name), ['HeatMan', 'ElecMan', 'SlashMan', 'EraseMan', 'ChargeMan', 'SpoutMan', 'TomahawkMan', 'TenguMan', 'GroundMan', 'DustMan', 'ProtoMan']);
   assert.deepEqual(L.map(n => n.index), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   const H = L[0].bAttack; assert.equal(H.name, 'HeatArm'); assert.deepEqual([H.base, H.step], [20, 20]); assert.deepEqual(H.charge, [90, 80, 70, 65, 60]);
@@ -239,4 +239,16 @@ test('ProtoMan: WideSword power attack cuts the column ahead at 60 + 20 × level
   const { requiredPrograms, SPECIAL_PARTS } = await import('../src/battle/navicust.mjs');
   assert.deepEqual(requiredPrograms('ProtoMan').map(P => P.name), ['Shield']);
   assert.equal(SPECIAL_PARTS.find(P => P.special === 'ProtoMan').name, 'StepSwrd');
+});
+test('BN5 GyroMan: tornado charge at his 7-step damage walked by buster level; B over a hole drops bombs', async () => {
+  const L = LINK_NAVIS.value.find(L => L.name === 'GyroMan');
+  assert.equal(L.game, 'bn5'); assert.equal(L.chip, null); assert.deepEqual(L.bAttack.charge, [80, 75, 70, 65, 60]);
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'GyroMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 4; e.y = 1;
+  assert.equal(s.chargeTime, 80);
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); e.hp = 1000; step(s, {}); assert.equal(p.chip?.name, '#Tornado');
+  for (let i = 0; i < 60; i++) step(s, {});
+  assert.equal(1000 - e.hp, 3 * 20); // level 1 → step 0 (20); the enemy 3 ahead is in all three steps
+  const { requiredPrograms } = await import('../src/battle/navicust.mjs');
+  assert.deepEqual(requiredPrograms('GyroMan').map(P => P.name).sort(), ['AirShoes', 'FlotShoe']);
 });

@@ -1196,7 +1196,7 @@ function linkSpecial(s, chip) {
   return false;
 }
 function linkPowerAttack(s) {
-  const p = s.player, L = s.link, B = L.bAttack, lvl = Math.min(5, 1 + s.navi.attack + s.busterUp), damage = B.base + B.step * lvl;
+  const p = s.player, L = s.link, B = L.bAttack, lvl = Math.min(5, 1 + s.navi.attack + s.busterUp), damage = B.steps ? B.steps[Math.round((lvl - 1) * 1.5)] : B.base + B.step * lvl; // BN5: its 7 story steps walked by buster level (owner)
   s.events.push({ type: 'chargeShot', link: L.name, name: B.name });
   if (L.name === 'HeatMan') { // HeatArm (sub_80F070E): animation 0x15 for 8 frames, then 0x10 and the floor flames (sub_80F08BA → sub_80C8DE0, burn 0x1E), 0x1E frames, idle
     const element = LINK_ELEMENT[1];
@@ -1330,6 +1330,22 @@ function linkPowerAttack(s) {
   if (L.name === 'ProtoMan') { // WideSword (power attack 0x32, sub_801206E): loc_80126EA loads chip 0x48 (WideSwrd) as the attack — its family,
     // timing and region — with the damage replaced by byte_80212D4[0x14] (60 + 20 × level)
     useChip(s, { name: '#WideSword', code: '*', def: chipBehaviour('WideSwrd'), data: CHIP_DATA.WideSwrd, damage, charge: true });
+    return;
+  }
+  if (L.name === 'GyroMan') { // BN5 power attack 0x28 (0x800F9D6: damage 0x801D74F[2], attack 8 = 0x80F0B6E): animation 0x11 for 4 frames;
+    // the tornado t3 0x1E (0x80C828C, as GyroSoul's) on the panel ahead, sound 0x103; 0x1E frames, idle. The tornado hits its
+    // three steps 8 frames apart (0x80C82A2, offsets 0x80C82FC: ahead +0/+1/+2, then +1/+2, then +2), region 0x4705FF01.
+    const element = 'none', x0 = p.x, y0 = p.y;
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + B.name, lock: 4 + 0x1E, charge: true }; setAnim(p, 's11');
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
+      if (h.t === 4) {
+        s.events.push({ type: 'sound', id: 0x103, game: 'bn5' });
+        if (x0 + 1 <= 5) spawn({ step: f => {
+          const k = Math.floor(f.t / 8);
+          if (f.t % 8 === 1 && k < 3) for (const dx of [[0, 1, 2], [1, 2], [2]][k]) { const e = at(s, x0 + 1 + dx, y0); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); }
+          f.draw = { key: 'bn5tornado', seq: 'spin', t: f.t, x: x0 + 1 + 38 / 40, y: y0, z: -15 }; return f.t < 8 * 3 + 1; } });
+      }
+      return h.t < 4; } });
     return;
   }
   // not built yet: the plain charged buster, so the Navi still plays
@@ -3829,6 +3845,19 @@ function stepPlayer(s, input) {
     return;
   }
   if (pressedA && s.form?.name === 'WindSoul') { useChip(s, { id: -1, name: 'AirShot', code: '*', damage: SOUL_PASSIVE.value.WindSoul.buster, charge: true, buster: true }); return; } // row byte 1 = 0x6B: chip 4 (AirShot), 5 damage
+  if (pressedA && s.link?.traits?.bButton === 0x43 && !linkSolid(s, p.x, p.y)) { // GyroMan's B (0x800FB92): over a panel he can't stand on
+    // (AirShoes), attack 0xA (0x80F0CAC): animation 0x15, sound 0xB9, a bomb t3 0x1C (0x80C7F94) on every panel holding an enemy
+    // (0x4000000), damage Attack + 1; 0xA frames
+    const n = Math.min(10, 1 + s.navi.attack + s.busterUp);
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#GyroBomb', lock: 0xA, charge: true }; setAnim(p, 's15');
+    s.events.push({ type: 'sound', id: 0xB9, game: 'bn5' });
+    for (const e of foesOf(s)) { const [x, y] = [e.x, e.y]; s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
+      h.lit = h.t < 16 ? [[x, y]] : null;
+      if (h.t === 16) { const o = at(s, x, y); if (o && o.owner !== 'player') hitEnemy(s, o, n, { chip: true }); s.effects.push({ kind: 'blast', x, y, t: 0 }); s.events.push({ type: 'sound', id: 0x70, game: 'bn5' }); }
+      h.draw = h.t < 16 ? { key: 'bn5bomb', seq: 'fall', t: h.t, x, y, z: 64 - 4 * h.t, flip: true } : null;
+      return h.t < 20; } }); }
+    return;
+  }
   if (pressedA) {
     p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
     const roll = busterBugRoll(s); // buster bug: a normal shot may misfire (family 0x33) or come out charged (0x16)

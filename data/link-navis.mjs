@@ -18,6 +18,9 @@ const OW = { HeatMan: 0x47, ElecMan: 0x49, SlashMan: 0x4B, EraseMan: 0x50, Charg
 // element: the B attack's / special chip's (AttackVars Unk_02: 1 fire, 2 aqua, 3 elec, 4 wood), filled as each Navi is decoded
 const N = (name, jp, version, index, bAttack, bName, base, step, chip, chipName, cBase, cStep, traits = {}, element = null) =>
   ({ name, element, jp, version, index, sprite: index, key: name.toLowerCase(), ow: version === 'both' ? { bn6f: OW[name], bn6g: OW[name] } : { [version]: OW[name] }, bAttack: { id: bAttack, name: bName, base, step, charge: CHARGE[bAttack] }, chip: chip == null ? null : { id: chip, name: chipName, base: cBase, step: cStep }, traits });
+const OW5 = { GyroMan: 0x40, SearchMan: 0x41, NapalmMan: 0x42, MagnetMan: 0x43, Meddy: 0x44, ShadowMan: 0x46, NumberMan: 0x47, KnightMan: 0x49, ToadMan: 0x4A };
+const B5 = (name, version, index, bAttack, bName, steps, charge, traits = {}, element = null, spriteKey = name.toLowerCase()) =>
+  ({ name, element, game: 'bn5', version, index, key: name.toLowerCase(), spriteKey, ow: { [version]: OW5[name] }, bAttack: { id: bAttack, name: bName, steps, charge }, chip: null, traits });
 export const LINK_NAVIS = v([
   { ...N('HeatMan', 'FlameMan', 'bn6g', 1, 0x40, 'HeatArm', 20, 20, 400, 'HeatPres', 50, 20, { floatShoes: 1 }, 'fire'), face: [2, 10] },
   { ...N('ElecMan', 'ElecMan', 'bn6g', 2, 0x44, 'Thunderbolt', 40, 20, 401, 'DElecSwd', 40, 20, { floatShoes: 1 }, 'elec'), face: [2, 19] },
@@ -30,4 +33,9 @@ export const LINK_NAVIS = v([
   { ...N('GroundMan', 'GroundMan', 'bn6f', 9, 0x4A, 'DrillAttacker', 10, 10, 408, 'RC Brakr', 30, 10, { superArmor: 1 }), face: [2, 12] },
   { ...N('DustMan', 'DustMan', 'bn6f', 10, 0x49, 'ScrapReborn', 60, 20, 409, 'DustBrk', 80, 30, { superArmor: 1 }), face: [2, 16] },
   { ...N('ProtoMan', 'Blues', 'both', 11, 0x32, 'WideSword', 60, 20, 81, 'StepSwrd', 60, 20, { bLeft: 0x34 }), face: [2, 16] }, // his special part adds the regular StepSwrd chip (its own 160 damage): no ChipData 400–409 entry for him (owner OK, 5 Dec 2026)
+  // ---- BN5 Liberation Mission Navis (owner, 5 Dec 2026). BN5 US (TP / TC identical here): default stats 0x801D55F (TP) /
+  // 0x801D55B (TC) + 16 × index; power-attack inits 0x800F370 (TP); damage 0x801D74F[dmg × 7 + step] — BN5 scales it by a
+  // 7-step story counter (0x203C870), the app walks the 7 steps by buster level 1–5 (owner: step round((level − 1) × 1.5));
+  // charge times 0x801CA6C (halfwords, id × 5 + Charge). No special chip part (owner). documentation/audit/2026-12-05-bn5-liberation-navis.md.
+  { ...B5('GyroMan', 'bn5tp', 2, 0x28, 'Tornado', [20, 20, 20, 30, 30, 30, 30], [80, 75, 70, 65, 60], { floatShoes: 1, airShoes: 1, bButton: 0x43 }), face: [2, 14] },
 ], 'rom-verified', 'byte_80210DD (default stats), off_80117D4 (B power attack inits), byte_80212D4 (damage), powerAttackChargeTimes_8020404, naviBattleSpritePtrs, ChipData 400–409; BN6 US Falzar / Gregar identical');

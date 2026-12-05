@@ -170,8 +170,10 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
   }
   // A BN6 Link Navi played as Your Navi (owner, 5 Dec 2026): its battle sprite's animation slots line up with MegaMan's, so
   // 'link:<key>' gives every sequence by number (s00, s01, …) for the player's poses.
-  for (const key of ['heatman', 'elecman', 'slashman', 'eraseman', 'chargeman', 'spoutman', 'tomahawkman', 'tenguman', 'groundman', 'dustman', 'protoman']) {
-    const b = blocks[key]; if (!b || registry.sprites[key]?.layers) continue;
+  // BN5 Liberation Navis likewise (BN5 sprite category 8 by NaviIndex, 0x8032800; slots line up with BN5 MegaMan's): link key → registry key
+  for (const [key, rk] of [...['heatman', 'elecman', 'slashman', 'eraseman', 'chargeman', 'spoutman', 'tomahawkman', 'tenguman', 'groundman', 'dustman', 'protoman'].map(k => [k, k]),
+    ['gyroman', 'gyroman'], ['searchman', 'searchman'], ['napalmman', 'napalmman'], ['magnetman', 'magnetman'], ['meddy', 'meddy'], ['colonel', 'bn5colonel'], ['shadowman', 'shadowman'], ['numberman', 'numberman'], ['knightman', 'knightman'], ['toadman', 'toadman']]) {
+    const b = blocks[rk]; if (!b || registry.sprites[rk]?.layers) continue;
     const n = sequenceCount(b.data, b.block), roles = {};
     for (let i = 0; i < n; i++) roles['s' + i.toString(16).padStart(2, '0')] = { seq: i };
     roles.idle = { seq: 0 }; // a pose the sprite lacks falls back to standing
