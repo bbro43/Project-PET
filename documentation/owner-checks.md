@@ -5,7 +5,11 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 
 ## Open
 
-Nothing open right now.
+1. **BN4 MagBolt (0.291.0).** In the app the bolt just hits the panel ahead. If in your game it also pulls the enemy toward
+   you, tell me.
+2. **BN4 SidBmbo (0.292.0).** The bamboo lance hits only its own panel (3 ahead). If it hits more panels in your game, tell me.
+3. **BN4 AquaUp / GreenWd / Ligtnin (0.292.0).** Towers hit the moment they appear, a column every 10 frames. Tell me if they
+   rise and hit noticeably later.
 
 ## Closed
 
