@@ -120,8 +120,8 @@ export function bn4Attack(s, chip, def, damage, element, H) {
       // Bubble 0xE); after 0x80EC818[Unk_03] frames (10) sound 0x8D and t3 0x12 from the panel ahead, one panel a frame
       // (0x80CF4E0). It stops at the first enemy and bursts there over the region of its row in 0x80CF3DC (by ChipData
       // params[1]: HeatShot / Bubbler 2 = also the panel behind, Heat-V / Bub-V 13 = the two diagonal panels behind, HeatSide /
-      // BublSide 4 = above and below), effect 0x29 (fire) / 0x25 (aqua).
-      const region = [2, 13, 4][def.shape], burst = element === 'fire' ? 'bn4fireburst' : 'bn4bubburst';
+      // BublSide 4 = above and below; HeatSprd / BubSprd 15 = the 3×3 round it — that table's entry is Unk_03), effect 0x29 (fire) / 0x25 (aqua).
+      const region = [2, 13, 4, 15][def.shape], burst = element === 'fire' ? 'bn4fireburst' : 'bn4bubburst';
       let x = x0, started = false;
       arm(element === 'fire' ? 'bn4armheat' : 'bn4armbubble', [[0, 'a0'], [11, 'a1']]);
       fn(h => {
@@ -138,6 +138,25 @@ export function bn4Attack(s, chip, def, damage, element, H) {
         }
         return false;
       });
+      return;
+    }
+    case 'meteors': { // family 0x20 sub 17 (0x80EAE92): the chip ends at once. The target (0x800FC48) is the nearest panel in
+      // MegaMan's row holding an enemy, else the nearest enemy panel in it; none: nothing. t4 0x81 (0x80EADF4) then drops 5 meteors
+      // on it, one every 0x14 frames from the first frame: t3 0x56 Param1 6 (0x80D85AA, entry 6 of 0x80D8580: sprite 0x0C/0x31,
+      // shake 15, the panel left alone), 0x1E frames high up, 0x10 frames down, region 1, effect 0x34, sound 0x70.
+      const foes = H.foesOf(s);
+      let tx = null;
+      for (let x = p.x + 1; x <= 5 && tx == null; x++) if (foes.some(e => e.x === x && e.y === p.y)) tx = x;
+      for (let x = p.x + 1; x <= 5 && tx == null; x++) if (H.sideAt(s, x, p.y) === 'e') tx = x;
+      if (tx == null) return;
+      for (let k = 0; k < 5; k++) s.hazards.push({ kind: 'darkmeteor', owner: 'player', x: tx, y: p.y, start: s.tick + 0x14 * k, land: s.tick + 0x14 * k + 0x1E + 0x10, damage, element, panel: 'none' });
+      return;
+    }
+    case 'repair': { // family 0x20 sub 11 (0x800C720): the chip ends at once. Each of MegaMan's side's 3 object slots holding an object
+      // with HP left goes back to its full HP, with effect 7 and sound 0x9A.
+      for (const o of s.enemies.filter(e => e.owner === 'player' && e.kind === 'coil' && e.hp > 0).slice(0, 3)) {
+        o.hp = o.maxHp; s.effects.push({ kind: 'heal', x: o.x, y: o.y, t: 0 }); // effect 7: sprite 0x0C/0x12, the recovery sparkle s.events.push({ type: 'sound', id: 0x9A, game: 'bn4' });
+      }
       return;
     }
     case 'breath': { // family 0x33 (0x80ED412): body animation 0xD, the arm (t1 0x5 entry 0x17 + row); 6 frames in t3 0x36 (0x80D3A7C) on

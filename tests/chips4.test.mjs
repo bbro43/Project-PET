@@ -43,3 +43,15 @@ test('BN4 family 0x20: Counter hits enemies in a counter window, Molokos run eac
   s = arena(4, 0, [[5, 2]]); setPanel(s, 4, 0, 'cracked'); use(s, 'AquaUp1', 100); assert.deepEqual(lost(s), [110, 0]);
   s = arena(4, 0, [[5, 2]]); setPanel(s, 5, 2, 'grass'); use(s, 'GreenWd1', 100); assert.deepEqual(lost(s), [0, 120]);
 });
+test('BN4 batch 3: FlmCros, MagShok, HeatSprd / BubSprd, Meteors', () => {
+  let s = arena(3, 1, [[2, 1], [4, 1], [3, 0], [5, 1]]); use(s, 'FlmCros1'); assert.deepEqual(lost(s), [300, 300, 300, 300, 0]);
+  s = arena(2, 0, [[2, 2]]); use(s, 'MagShok1'); assert.deepEqual(lost(s), [200, 200]);
+  s = arena(4, 1, [[3, 0], [5, 2], [4, 0]]); use(s, 'HeatSprd'); assert.deepEqual(lost(s), [300, 300, 300, 300]);
+  s = arena(4, 1, [[3, 1]]); use(s, 'Meteors1', 200); assert.deepEqual(lost(s), [0, 250]); // nearest enemy in the row, 5 × 50
+  s = arena(4, 0); use(s, 'Meteors2', 200); assert.equal(1000 - s.enemies[0].hp, 0); // no enemy in the row: the nearest enemy panel
+});
+test('BN4 Repair: MegaMan side objects back to full HP', () => {
+  const s = arena(4, 1); use(s, 'RockCube', 200);
+  const cube = s.enemies.find(e => e.owner === 'player'); assert.ok(cube); cube.hp = 50;
+  use(s, 'Repair', 10); assert.equal(cube.hp, cube.maxHp);
+});

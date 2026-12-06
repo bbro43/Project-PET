@@ -10,6 +10,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 2. **BN4 SidBmbo (0.292.0).** The bamboo lance hits only its own panel (3 ahead). If it hits more panels in your game, tell me.
 3. **BN4 AquaUp / GreenWd / Ligtnin (0.292.0).** Towers hit the moment they appear, a column every 10 frames. Tell me if they
    rise and hit noticeably later.
+4. **BN4 Meteors1–3 (0.293.0).** Five meteors fall one after another on the nearest enemy in your row (or the nearest enemy
+   panel in it). Tell me if in your game they land on different panels.
 
 ## Closed
 

@@ -4928,7 +4928,7 @@ function stepHazards(s) {
         const e = at(s, h.x, h.y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true });
         s.effects.push({ kind: 'blast', x: h.x, y: h.y, t: 0 }, { kind: 'shake', t: 0, life: 15 });
       }
-      if (h.panel === 'crack') crackPanel(s, h.x, h.y); else breakPanel(s, h.x, h.y); return false;
+      if (h.panel === 'crack') crackPanel(s, h.x, h.y); else if (h.panel !== 'none') breakPanel(s, h.x, h.y); return false;
     }
     if (h.kind === 'hotbody') { // BN5 t4 0x57: a wave every 0x1E frames from the last wave's panels to the 8 round them holding foes
       const p = s.player, k = s.tick - h.start;
