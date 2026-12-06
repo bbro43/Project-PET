@@ -3373,6 +3373,22 @@ export const BN4_CHIP_BEHAVIOUR = {
   PanlSht1: { kind: 'navichip', navi: 'PanlSht', freeze: true, hold: 1e6, lead: 0, stay: true, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   PanlSht2: { kind: 'navichip', navi: 'PanlSht', freeze: true, hold: 1e6, lead: 0, stay: true, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   PanlSht3: { kind: 'navichip', navi: 'PanlSht', freeze: true, hold: 1e6, lead: 0, stay: true, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GutPnch1: { kind: 'navichip', navi: 'GutPnch', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GutPnch2: { kind: 'navichip', navi: 'GutPnch', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GutPnch3: { kind: 'navichip', navi: 'GutPnch', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  RollAro1: { kind: 'navichip', navi: 'RollAro', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  RollAro2: { kind: 'navichip', navi: 'RollAro', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  RollAro3: { kind: 'navichip', navi: 'RollAro', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  MetlGer1: { kind: 'navichip', navi: 'MetlGer', freeze: true, hold: 1e6, lead: 0, stay: true, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  MetlGer2: { kind: 'navichip', navi: 'MetlGer', freeze: true, hold: 1e6, lead: 0, stay: true, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  MetlGer3: { kind: 'navichip', navi: 'MetlGer', freeze: true, hold: 1e6, lead: 0, stay: true, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // PopUp (BN4 family 0xC sub 30 → t4 0x3D 0x80E6470 → MegaMan-copy t1 0x5D mode 1, 0x80CD0E2): a white copy of MegaMan for
+  // 0x1E frames, then the same invisibility BN6's Invisibl gives (0x800C126: flag 4 and its timer, the sprite hidden) for 0x1E0
+  // frames, sound 0x109. Its 40 power isn't used by that code.
+  PopUp: { kind: 'invis', freeze: true, hold: 0x1E, ticks: 0x1E0, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // BugChain (BN4 family 0xC sub 31 → t4 0x3F 0x80E65E0, 0x80E6624): acts only when GetBattleEffects is 0x46 or more (the
+  // NetBattle settings), on both sides' Navis (0x800C456 side 0 and 1); vs the CPU it's a 0x3C time stop and nothing else.
+  BugChain: { kind: 'bugcurse', freeze: true, hold: 0x3C, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'NetBattle only' },
   Repair: { kind: 'bn4', attack: 'repair', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   Meteors1: { kind: 'bn4', attack: 'meteors', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   Meteors2: { kind: 'bn4', attack: 'meteors', anim: 'idle', lock: 1, confidence: 'rom-verified' },

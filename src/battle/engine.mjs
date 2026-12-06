@@ -2714,6 +2714,75 @@ const NAVI_SCRIPTS = {
       return j > 0 && list.every(P => P.done);
     };
   },
+  GutPnch(s, sp, A) { // BN4 family 0xC sub 54: t4 0x64 (0x80E90CC) hides MegaMan, 0x1E, then GutsMan t1 0x42 (0x80C83F8; sprite
+    // 0x08/0x02) on his panel: animation 3 and sound 0xB0, 5 frames; then (0x80C8484 — if his panel is valid) animation 0 for 2
+    // frames, animation 0xF and sound 0xA4, and 8 frames on a hit on the panel ahead (0x04050601: region 1, flags 0x21 — the
+    // 0x20 bit not modelled), 0x14 frames on, 0x15 more, animation 0, then animation 4 for 5 frames (0x80C859A).
+    const p = s.player; A.sprite = 'gutsman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = 0;
+    const P = 7, HIT = P + 8, END = P + 0x15 + 0x15 + 5;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
+      if (j === 5) A.anim = 'idle';
+      if (j === P) { A.anim = 'punch'; s.events.push({ type: 'sound', id: 0xA4, game: 'bn4' }); }
+      if (j === HIT) { const e = at(s, A.x + 1, A.y); if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+      if (j === P + 0x2A) A.anim = 'vanish';
+      if (j === END) A.visible = false;
+      return j >= END;
+    };
+  },
+  RollAro(s, sp, A) { // BN4 family 0xC sub 53: t4 0x63 (0x80E8FA0) hides MegaMan, 0x1E, then Roll t1 0x41 (0x80C8120; sprite 0x08/0x01)
+    // on his panel: warp effect 0x2E and sound 0xB0, 0xF frames; animation 7 for 0xA; then the arrow — CPU Roll's t3 0xB, record
+    // 0xF (0x80CE5B0: sprite 0x0C/0x10, 7 px a frame, 8 panels) from 8 px ahead, 36 up — and 6 frames; animation 0 for 0x1E;
+    // animation 4 for 5 and away up 15 px a frame. Its other effect (removing an enemy's chips) has no target vs the CPU.
+    const p = s.player; A.sprite = 'roll'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = 0; sp.fx ??= [];
+    const S = 0x10, F = S + 0xB, I = F + 7, V = I + 0x1F, END = V + 5 + 11;
+    let ar = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; sp.fx.push({ key: 'bn4sparkle', seq: 'sparkle', x: A.x, y: A.y, z: 20, t: 0, life: 16, once: true }); /* effect 0x2E, 0x14 px up */ s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
+      if (j === S) A.anim = 'shoot';
+      if (j === F) { s.events.push({ type: 'sound', id: 0x132, game: 'bn4' }); ar = { fx: A.x + 8 / 40, cell: A.x, n: 0, f: { key: 'bn4arrow', seq: 'fly', x: A.x + 8 / 40, y: A.y, z: 36, t: 0, life: 1e6 } }; sp.fx.push(ar.f); }
+      if (ar && !ar.done) {
+        ar.fx += 7 / 40; ar.f.x = ar.fx; const c = Math.round(ar.fx);
+        if (c !== ar.cell) { ar.cell = c; if (++ar.n > 8 || c > 5) { ar.done = true; ar.f.life = 0; } }
+        const e = !ar.done && at(s, c, A.y);
+        if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); ar.done = true; ar.f.life = 0; }
+      }
+      if (j === I) A.anim = 'idle';
+      if (j === V) A.anim = 'vanish';
+      if (j > V + 5) A.z = (A.z || 0) + 15;
+      if (j === END) { A.visible = false; A.z = 0; }
+      return j >= END && (!ar || ar.done);
+    };
+  },
+  MetlGer(s, sp, A) { // BN4 family 0xC sub 34: t4 0x49 (0x80E7244). In the time stop, the first panel of MegaMan's row from game x 1
+    // that is enemy floor with no object on it (object_getClosestPanelMatchingRowFiltered, 0x30 / 0xF800000) gets a MetalGear t3
+    // 0x76 (0x80DC006 → 0x80DBD94, mode 1: MegaMan's side object; 50 HP — not modelled; 0x708 frames), sound 0xA0, then 0x3C.
+    // The gear rolls 0.5 px a frame toward the back, turning inside the area it stands in like MetalMan's, hitting what it meets.
+    const p = s.player, y = p.y;
+    let gx = null;
+    for (let x = 0; x <= 5 && gx == null; x++) if (sideAt(s, x, y) === 'e' && standable(s, x, y) && !(at(s, x, y) && at(s, x, y).kind === 'coil')) gx = x;
+    return j => {
+      if (j === 0 && gx != null) {
+        s.events.push({ type: 'sound', id: 0xA0, game: 'bn4' });
+        let fx = gx, vx = 0.5 / 40; const area = sideAt(s, gx, y), touching = new Set(), d = sp.damage, el = sp.element;
+        const f = { kind: 'bfx', key: 'bn4metalgear', seq: 'roll', x: gx, y, z: 0, t: 0, life: 0x708 };
+        s.effects.push(f);
+        s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
+          if (h.t >= 0x708) return false;
+          const nx = fx + vx, c = Math.round(nx + Math.sign(vx) * 0.5), gc = Math.round(fx);
+          if (c !== gc && (c < 0 || c > 5 || sideAt(s, c, y) !== area || !standable(s, c, y))) vx = -vx; else fx = nx;
+          f.x = fx; const cx = Math.round(fx);
+          for (const e of s.enemies) if (e.owner !== 'player' && e.hp > 0) {
+            const on = e.x === cx && e.y === y;
+            if (on && !touching.has(e)) hitEnemy(s, e, d, { element: el, chip: true });
+            if (on) touching.add(e); else touching.delete(e);
+          }
+          return true;
+        } });
+      }
+      return j >= 0x3C;
+    };
+  },
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
     // on the panel ahead if it is floor with nothing on it (0x8009EAC 0x10 / 0xF880080). Sound 0xB0; 0xA frames; 0x18 frames
     // (BigHamr flickers animation 1 / 0 by bit 1 of its timer; GodHammr stays on 0); 1; then animation 2 and sound 0x122, and 5

@@ -253,7 +253,7 @@ export function bn4Attack(s, chip, def, damage, element, H) {
     }
     case 'propbom': { // family 0x62 (0x80EE532): MegaMan's animation 0x12; 5 frames in, sound 0x8D and a propeller bomb t3 0x8C
       // (0x80DEB70; sprite 0x10/0x2B, HP 10 — not modelled — one of MegaMan's side's field objects) on the panel ahead; the chip
-      // ends 0x1E later. The bomb waits 5 frames (animation 1, then 0), then flies params[4] << 12 a frame (1.5 px). Touching an
+      // ends 0x1E later. The bomb waits 5 frames (animation 1, then 0), then flies params[4] << 12 a frame (1.5 px; ChipData +0x10 → AIData +0x7C at 0x800D514, confirmed). Touching an
       // enemy it blows up there (its own hit, region 1; effect 0, sound 0xC8); past the screen edge it blows up over region 0x11
       // centred on game panel (5, 2) (0x80DECF6): all 3 rows of the back two columns.
       const speed = (def.speed ?? 24) / 16;

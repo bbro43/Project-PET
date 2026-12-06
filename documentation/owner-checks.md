@@ -15,6 +15,10 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 5. **BN4 Hole / DrkLine (0.294.0).** No hole is made under anyone standing on a panel (you or an enemy). If in your game
    DrkLine opens a hole under an enemy too, tell me.
 6. **BN4 WhitWeb (0.294.0).** Webs last 2 seconds. Tell me if they vanish much sooner in your game.
+7. **BN4 MetlGer (0.298.0).** The gear hits an enemy once each time it rolls onto it. If it keeps grinding an enemy it sits
+   on in your game, tell me.
+8. **BN4 PopUp (0.298.0).** It plays like Invisible for 8 seconds (the code is the same). If MegaMan pops up and attacks in
+   your game, tell me what you see.
 
 ## Closed
 

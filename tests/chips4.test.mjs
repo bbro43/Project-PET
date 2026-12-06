@@ -91,3 +91,14 @@ test('BN4 PanlSht: panels torn up and thrown down their rows', () => {
   let s = arena(4, 1); use(s, 'PanlSht1', 300); assert.equal(1000 - s.enemies[0].hp, 100); assert.equal(panelType(s, 2, 1), 'broken');
   s = arena(4, 0, [[5, 2]]); use(s, 'PanlSht3', 300); assert.deepEqual(lost(s), [80, 80]); // above and below
 });
+test('BN4 GutPnch: GutsMan punches the panel ahead of MegaMan', () => {
+  let s = arena(3, 1); s.enemies[0].x = 2; use(s, 'GutPnch1', 300); assert.equal(1000 - s.enemies[0].hp, 100); // the panel ahead only
+  s = arena(3, 1); use(s, 'GutPnch1', 300); assert.equal(1000 - s.enemies[0].hp, 0);
+});
+test('BN4 RollAro: Roll shoots an arrow down MegaMan row', () => {
+  const s = arena(5, 1); use(s, 'RollAro1', 300); assert.equal(1000 - s.enemies[0].hp, 50);
+});
+test('BN4 MetlGer: a gear on the front enemy panel of the row rolls inside the enemy area hitting what it meets', () => {
+  const s = arena(5, 1); use(s, 'MetlGer1', 400); assert.equal(1000 - s.enemies[0].hp, 100);
+  s.enemies[0].x = 3; for (let i = 0; i < 400; i++) step(s, {}); assert.equal(1000 - s.enemies[0].hp, 300); // it rolls back and forth: two more passes
+});
