@@ -21,6 +21,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    your game, tell me what you see.
 9. **BN4 MetalMan chip (0.303.0).** Right after using it, hold the chip button and tap the D-pad to move MetalMan before he
    punches. Tell me if that doesn't feel like the game.
+10. **BN4 PitRng (0.308.0).** Three boomerangs loop the enemy area: bottom row first, then top, then bottom. Tell me if
+   the order or rows differ in your game.
 
 ## Closed
 

@@ -154,6 +154,34 @@ export const PROGRAM_ADVANCES = [ // off_802BCB0 (sub_8029520, both versions): [
   ["CacDanc2", "codes", 3, ["CactBal2"]],
   ["CacDanc3", "codes", 3, ["CactBal3"]],
   ["PitHoky", "codes", 3, ["AirHoc"]],
+  // BN4 (RS 0x80212B8: 35 entries; 0x103 = 3 chips in order, 3 = 3 of a chip with codes in a run), after BN5's. Names are
+  // the app's: BN4 Boomer3 = Boomer, AirHoc2 = AirHocky, TimeBomb = TimeBom1, PitHoky1 = PitHoky. BN4 Boomer1 (a 60-power
+  // Boomer the app folds into Boomer) can't be told apart, so PitRng1 has no recipe here. P.Driver skipped with Django; DarkNeo waits
+  // for its attack and Dark MegaMan (the BN4 recipe needs him).
+  // As with BN5 (owner, 1 Dec 2026), BN4's own recipes also form the older PAs (PoisPhar, PitHoky, TimeBom+).
+  ["HeatSprd", "chips", 3, ["HeatShot", "Heat-V", "HeatSide"]],
+  ["PoisPhar", "chips", 3, ["Hole", "DrkLine", "Anubis"]],
+  ["HeatSprd", "codes", 3, ["HeatShot"]],
+  ["BubSprd", "codes", 3, ["Bubbler"]],
+  ["HeatSprd", "codes", 3, ["Heat-V"]],
+  ["BubSprd", "codes", 3, ["Bub-V"]],
+  ["HeatSprd", "codes", 3, ["HeatSide"]],
+  ["BubSprd", "codes", 3, ["BublSide"]],
+  ["FlmCros1", "codes", 3, ["FlmLine1"]],
+  ["FlmCros2", "codes", 3, ["FlmLine2"]],
+  ["FlmCros3", "codes", 3, ["FlmLine3"]],
+  ["PitRng2", "codes", 3, ["Boomer2"]],
+  ["PitRng3", "codes", 3, ["Boomer"]],
+  ["BstFang1", "codes", 3, ["TwnFng1"]],
+  ["BstFang2", "codes", 3, ["TwnFng2"]],
+  ["BstFang3", "codes", 3, ["TwnFng3"]],
+  ["PitHoky", "codes", 3, ["AirHoc1"]],
+  ["PitHoky2", "codes", 3, ["AirHocky"]],
+  ["PitHoky3", "codes", 3, ["AirHoc3"]],
+  ["MagShok1", "codes", 3, ["MagBolt1"]],
+  ["MagShok2", "codes", 3, ["MagBolt2"]],
+  ["MagShok3", "codes", 3, ["MagBolt3"]],
+  ["TimeBom+", "codes", 3, ["TimeBom1"]],
 ];
 // Counter hits (bn6f): an attack whose collision byte 7 (StaminaDamageCounterDisabler) has a value in its low 7 bits and not
 // 0x80 hits during the target's counter window (object_setCounterTime) → collision flag 0x40 (0x3007360). sub_800EB26 then
@@ -3437,6 +3465,9 @@ export const BN4_CHIP_BEHAVIOUR = {
   ColdMan: { kind: 'navichip', navi: 'ColdMan4', freeze: true, hold: 1e6, lead: 0xA, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   ColdMnSP: { kind: 'navichip', navi: 'ColdMan4', freeze: true, hold: 1e6, lead: 0xA, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   ColdMnDS: { kind: 'navichip', navi: 'ColdMan4', freeze: true, hold: 1e6, lead: 0xA, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  PitRng1: { kind: 'bn4', attack: 'pitrng', anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  PitRng2: { kind: 'bn4', attack: 'pitrng', anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  PitRng3: { kind: 'bn4', attack: 'pitrng', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   Repair: { kind: 'bn4', attack: 'repair', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   Meteors1: { kind: 'bn4', attack: 'meteors', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   Meteors2: { kind: 'bn4', attack: 'meteors', anim: 'idle', lock: 1, confidence: 'rom-verified' },

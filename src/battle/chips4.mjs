@@ -291,6 +291,12 @@ export function bn4Attack(s, chip, def, damage, element, H) {
       });
       return;
     }
+    case 'pitrng': { // family 0x20 sub 13 (0x80E9A36 → t4 0x6C, 0x80E999C): the chip ends at once; 3 boomerangs t3 0x32 (0x80D3430,
+      // Param 5: 8 / 4.8 px a frame, 0x80D31EC — BN6 Boomer's speeds), one every 0xF frames from the first, at game column 1 in
+      // rows 3, 1, 3 (row 1 + 2 × (count & 1)), 16 up; from the top row it comes down the far column (0x80D3294).
+      for (let k = 0; k < 3; k++) { const fy = k === 1 ? 0 : 2; s.hazards.push({ kind: 'boomer', owner: 'player', fx: 0, fy, down: fy === 0, leg: 0, vx: 8 / 40, vy: 4.8 / 24, last: null, damage, element, wait: 0xF * k }); }
+      return;
+    }
     case 'breath': { // family 0x33 (0x80ED412): body animation 0xD, the arm (t1 0x5 entry 0x17 + row); 6 frames in t3 0x36 (0x80D3A7C) on
       // the panel ahead. Its row (ChipData params[1]: 0 fire, 1 aqua, 2 wood, 3 elec) picks the hit (0x80D3BE4: flinch + flash, the
       // element), the region (0x80D3C0C: 1 / 2 / 4 / 3), the effect (0x80D3BF8) and the panel it leaves (0x80D3DF4). It hits its own

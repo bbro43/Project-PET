@@ -5834,8 +5834,9 @@ function stepHazards(s) {
       return s.tick < h.until;
     }
     if (h.kind === 'boomer') { // sub_80CA408: bottom row out, up the far column, top row back
+      if (h.wait > 0) { h.wait--; return true; }
       if (h.leg === 0) { h.fx += h.vx; if (h.fx >= 5) { h.fx = 5; h.leg = 1; } }
-      else if (h.leg === 1) { h.fy -= h.vy; if (h.fy <= 0) { h.fy = 0; h.leg = 2; } }
+      else if (h.leg === 1) { if (h.down) { h.fy += h.vy; if (h.fy >= 2) { h.fy = 2; h.leg = 2; } } else { h.fy -= h.vy; if (h.fy <= 0) { h.fy = 0; h.leg = 2; } } } // from the top row it comes down (0x80D3294)
       else { h.fx -= h.vx; if (h.fx < -0.5) return false; }
       const x = Math.round(h.fx), y = Math.round(h.fy), key = x * 3 + y;
       if (key !== h.last) { h.last = key; const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, h.damage, { element: h.element, chip: true }); }

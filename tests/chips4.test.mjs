@@ -165,3 +165,15 @@ test('BN4 ColdMan chips: he kicks a field object from behind; it slides into the
   const s = arena(4, 1); use(s, 'RockCube', 200); const cube = s.enemies.find(e => e.kind === 'coil'); assert.ok(cube);
   use(s, 'ColdMan', 600); assert.ok(1000 - s.enemies[0].hp >= 100);
 });
+test('BN4 PitRng: 3 boomerangs, bottom row, top row (comes back along the bottom), bottom row', () => {
+  for (const [x, y, d] of [[3, 2, 600], [3, 0, 600], [5, 1, 600], [4, 1, 0]]) { const s = arena(x, y); use(s, 'PitRng1', 300); assert.equal(1000 - s.enemies[0].hp, d, `${x},${y}`); }
+});
+test('BN4 Program Advance recipes form with the app chip names', async () => {
+  const { programAdvance } = await import('../src/battle/engine.mjs');
+  const pa = l => programAdvance(l.map(([name, code]) => ({ name, code }))).map(c => c.name);
+  assert.deepEqual(pa([['TwnFng1', 'A'], ['TwnFng1', 'B'], ['TwnFng1', 'C']]), ['BstFang1']);
+  assert.deepEqual(pa([['Boomer', 'J'], ['Boomer', 'K'], ['Boomer', 'L']]), ['PitRng3']);
+  assert.deepEqual(pa([['HeatShot', 'B'], ['Heat-V', 'C'], ['HeatSide', 'D']]), ['HeatSprd']);
+  assert.deepEqual(pa([['Hole', '*'], ['DrkLine', '*'], ['Anubis', 'A']]), ['PoisPhar']);
+  assert.deepEqual(pa([['MagBolt2', 'D'], ['MagBolt2', 'E'], ['MagBolt2', 'F']]), ['MagShok2']);
+});
