@@ -19,6 +19,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    on in your game, tell me.
 8. **BN4 PopUp (0.298.0).** It plays like Invisible for 8 seconds (the code is the same). If MegaMan pops up and attacks in
    your game, tell me what you see.
+9. **BN4 MetalMan chip (0.303.0).** Right after using it, hold the chip button and tap the D-pad to move MetalMan before he
+   punches. Tell me if that doesn't feel like the game.
 
 ## Closed
 
