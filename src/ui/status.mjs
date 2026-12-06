@@ -1,3 +1,4 @@
+import { loadKarma, karmaBand, KARMA_LABEL } from '../battle/karma.mjs';
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
 // STATUS: the BN6 screen decoded from the ROM (bank.menus.status; sub_8126B6C). Two pages side by side on BG2,
 // Left / Right switch between them (the green page arrow):
@@ -9,7 +10,7 @@ import { LINK_NAVIS } from '../../data/link-navis.mjs';
 // Text: the game's fonts from the ROM (bold for BUSTER, thin for FOLDER / PROGRM, the chatbox font for the line).
 import { frameAt } from '../rom/bank.mjs';
 import { programOf } from '../battle/navicust.mjs';
-import { drawForm, nnPalette } from './render.mjs';
+import { drawForm, nnPalette, karmaLook } from './render.mjs';
 import { FORMS, formTitle, NN_COLORS } from '../../data/rules.mjs';
 import { nnColorsOf, nnMugSwap } from './nncolors.mjs';
 
@@ -52,13 +53,14 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     const form = s.cross && !s.formError ? (s.chaos ? { ...FORMS.value[s.cross], chaos: true } : FORMS.value[s.cross]) : null; // MegaMan in the form his Navi Customizer makes (app addition)
     g.save(); g.beginPath(); g.rect(12, 35, 88, 57); g.clip(); // inside MegaMan's box (the Falzar wings reach past it)
     const nn = navi?.player === 'normal' && bank.has?.('normalnavi'); // Normal Navi in its colour program's colours (owner, 3 Dec 2026)
-    const Ln = LINK_NAVIS.value.find(n => n.name === navi?.player), li = Ln && (bank.get?.('link:' + Ln.key)?.idle || bank.get?.(Ln.key)?.idle); // a Link Navi: its own battle sprite
-    const drawn = !!li || (!nn && drawForm(g, bank, form, 56, 84, performance.now() / 16.7 | 0));
+    const KL = karmaLook(bank, LINK_NAVIS.value.find(n => n.name === navi?.player)?.key || null, loadKarma()); // karma's look (Evil: the DS colours)
+    const Ln = LINK_NAVIS.value.find(n => n.name === navi?.player), li = Ln && (bank.get?.(KL.key, KL.pal)?.idle || bank.get?.(Ln.key)?.idle); // a Link Navi: its own battle sprite
+    const drawn = !!li || (!nn && (form || !KL.pal) && drawForm(g, bank, form, 56, 84, performance.now() / 16.7 | 0));
     if (li) { const f = frameAt(li, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY); }
     g.restore();
     if (nn) { const idle = bank.get('normalnavi', nnPalette(s.formError ? null : s.cross))?.idle; if (idle) { const f = frameAt(idle, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY); } } else
     if (!drawn) {
-      const idle = bank.get?.('megaman')?.idle;
+      const idle = bank.get?.('megaman', KL.pal)?.idle;
       if (idle) { const f = frameAt(idle, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY); }
     }
     [`${LINES.attack} ${s.attack + 1}`, `${LINES.speed} ${s.speed + 1}`, `${LINES.charge} ${s.charge + 1}`, LINES.shot].forEach((l, i) => text(g, l, 136, 24 + 16 * i));
@@ -91,6 +93,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     else if (L) text(g, L.game === 'bn5' ? 'Team Navi' : 'Link Navi', 52, 124, 'chat');
     else if (navi?.player === 'normal') text(g, `Form: ${NN_COLORS.value[s.cross]?.label || 'Wood'}`, 52, 124, 'chat');
     else if (s.cross) text(g, `Form: ${s.chaos ? 'Chaos ' : ''}${formTitle(s.cross)}`, 52, 124, 'chat');
+    { const k = loadKarma(); text(g, `Karma ${k} ${KARMA_LABEL[karmaBand(k)]}`, 52, 140, 'chat'); } // app addition, always shown (owner, 6 Dec 2026)
     g.restore();
   }
   return { input, tap, draw };

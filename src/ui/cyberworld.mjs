@@ -1,6 +1,7 @@
 // Cyberworld mode (owner, 2 Dec 2026), step 1: BN6 Central Area 1 from the ROM, MegaMan's overworld sprite walking it
 // with the D-pad (B held to run, as in the game). Random encounters, mystery data, boss Navis, the other areas and the
 // BN4 / BN5 maps come in the next steps.
+import { karmaBand, KARMA_START } from '../battle/karma.mjs';
 import { OW_MOVE } from '../rom/overworld.mjs';
 import { NN_OW_SPRITE, nnOWAnim } from './nncolors.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
@@ -128,8 +129,9 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   g.drawImage(layered ? w.map.canvas0 : w.map.canvas, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160);
   if (!layered) palAnims();
   const nnOW = w.playerNavi === 'normal' && ow.nets?.bn4?.npcSprite; // Normal Navi on the net: BN4's green NPC Navi in its colour program's colours (app)
-  const linkOW = w.link && naviModel(ow, { ow: w.link.ow, anim: w.anim })?.map(q => ({ ...q, ticks: q.ticks || 4 })); // a BN6 Link Navi: its own net sprite (owner, 5 Dec 2026)
-  const frames = linkOW || (w.playerNavi === 'normal' && w.nnSheet?.(w.anim)) || (nnOW && ow.nets.bn4.npcSprite(NN_OW_SPRITE, nnOWAnim(w.anim), w.nnSwap)?.map(q => ({ ...q, ticks: q.ticks || 4 }))) || ow.megaman(w.anim), f = frames[w.frame % frames.length]; if (!f) return; // the owner's sheet first for the views BN4 lacks (src/ui/nnsheet.mjs)
+  const evil = karmaBand(w.karma ?? KARMA_START) === 'evil', dark = evil ? { tint: 'dark' } : null; // Evil karma on the net: the game's dark sprite where it has one (BN5 ProtoMan 0x5A), else the app tint
+  const linkOW = w.link && (evil && w.link.netDark && naviModel(ow, { ow: w.link.netDark, anim: w.anim }) || w.link.net && naviModel(ow, { ow: w.link.net, anim: w.anim, swap: dark }) || naviModel(ow, { ow: w.link.ow, anim: w.anim, swap: dark }))?.map(q => ({ ...q, ticks: q.ticks || 4 })); // a playable Navi: its own net sprite (owner, 5 Dec 2026); `net` when another game's sprite has more directions
+  const frames = linkOW || (w.playerNavi === 'normal' && w.nnSheet?.(w.anim)) || (nnOW && ow.nets.bn4.npcSprite(NN_OW_SPRITE, nnOWAnim(w.anim), w.nnSwap)?.map(q => ({ ...q, ticks: q.ticks || 4 }))) || ow.megaman(w.anim, dark), f = frames[w.frame % frames.length]; if (!f) return; // the owner's sheet first for the views BN4 lacks (src/ui/nnsheet.mjs)
   w.frameTicks = f.ticks || 4;
   const px = Math.round(sx - cx + 120), py = Math.round(sy - cy + 80);
   const things = (w.md || []).filter(m => !m.taken).map(m => { const [mx, my] = w.map.screen(m.x, m.y, m.z); return { y: my, at: m, draw: () => {
@@ -381,8 +383,8 @@ export const ghostsFor = (game, group, map, beaten = new Set()) => NAVIS.filter(
 export function naviModel(ow, m) {
   if (!m.ow) return null;
   const a = m.anim ?? m.owAnim ?? 0; // a walking model: its routine's animation
-  if (m.ow[ow.version] != null) { const fr = ow.npc?.(m.ow[ow.version], a); if (fr?.length) return fr; }
-  for (const [k, id] of Object.entries(m.ow)) { const fr = ow.npcs?.[k]?.(id, a); if (fr?.length) return fr; }
+  if (m.ow[ow.version] != null) { const fr = ow.npc?.(m.ow[ow.version], a, m.swap || null); if (fr?.length) return fr; }
+  for (const [k, id] of Object.entries(m.ow)) { const fr = ow.npcs?.[k]?.(id, a, m.swap || null); if (fr?.length) return fr; }
   return null;
 }
 

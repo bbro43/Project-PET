@@ -32,7 +32,7 @@ export const LINK_NAVIS = v([
   { ...N('TenguMan', 'TenguMan', 'bn6f', 8, 0x42, 'ThrustTengu', 40, 10, 407, 'FTornado', 10, 10, { floatShoes: 1, airShoes: 1, bLeft: 0x10 }), face: [2, 12] },
   { ...N('GroundMan', 'GroundMan', 'bn6f', 9, 0x4A, 'DrillAttacker', 10, 10, 408, 'RC Brakr', 30, 10, { superArmor: 1 }), face: [2, 12] },
   { ...N('DustMan', 'DustMan', 'bn6f', 10, 0x49, 'ScrapReborn', 60, 20, 409, 'DustBrk', 80, 30, { superArmor: 1 }), face: [2, 16] },
-  { ...N('ProtoMan', 'Blues', 'both', 11, 0x32, 'WideSword', 60, 20, 81, 'StepSwrd', 60, 20, { bLeft: 0x34 }), face: [2, 16] }, // his special part adds the regular StepSwrd chip (its own 160 damage): no ChipData 400–409 entry for him (owner OK, 5 Dec 2026)
+  { ...N('ProtoMan', 'Blues', 'both', 11, 0x32, 'WideSword', 60, 20, 81, 'StepSwrd', 60, 20, { bLeft: 0x34 }), face: [2, 16], net: { bn5tp: 0x34 }, netDark: { bn5tp: 0x5A } }, // net: BN6's ProtoMan (0x3B) has only the four diagonals (owner, 6 Dec 2026), BN5 Team ProtoMan's 0x34 all eight; 0x5A is BN5's dark ProtoMan // his special part adds the regular StepSwrd chip (its own 160 damage): no ChipData 400–409 entry for him (owner OK, 5 Dec 2026)
   // ---- BN5 Liberation Mission Navis (owner, 5 Dec 2026). BN5 US (TP / TC identical here): default stats 0x801D55F (TP) /
   // 0x801D55B (TC) + 16 × index; power-attack inits 0x800F370 (TP); damage 0x801D74F[dmg × 7 + step] — BN5 scales it by a
   // 7-step story counter (0x203C870), the app walks the 7 steps by buster level 1–5 (owner: step round((level − 1) × 1.5));

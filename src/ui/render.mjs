@@ -2,6 +2,7 @@
 // With a sprite bank (decoded from the player's ROM) original frames are used;
 // otherwise neutral placeholder shapes are drawn.
 // Panel geometry and sprite anchors are approximations pending an on-screen trace.
+import { karmaBand, KARMA_START, MEGAMAN_KARMA_PAL } from '../battle/karma.mjs';
 import { nnSwap, nnColorsOf, nnBusterSwap, nnMugSwap } from './nncolors.mjs';
 import { frameAt } from '../rom/bank.mjs';
 import { val } from '../../data/rules.mjs';
@@ -98,8 +99,34 @@ const BEAST_SPRITE = { 11: 11, 12: 12, 13: 1, 14: 2, 15: 3, 16: 4, 17: 5, 18: 6,
 // A BN6 Link Navi (owner, 5 Dec 2026): its own battle sprite (naviBattleSpritePtrs), posed by MegaMan's animation numbers;
 // no MegaMan arms (the Navi's sprite has its own weapon poses).
 const linkRole = (bank, an) => /^s[0-9a-f]{2}$/.test(an) ? an : 's' + (bank?.seqOf?.('megaman', an) ?? 0).toString(16).padStart(2, '0');
+// Karma's look (owner, 6 Dec 2026: the DS colours): Evil karma draws a Navi in its game's DS colours — the BN5 Team Navis by
+// their Navi chip DS palette (0x800DA8A(n) × 3; KnightMan his own table), ProtoMan and TomahawkMan with their BN5 sprites in
+// theirs, BN6's Link Navis with an app tint (no game has dark colours for them). MegaMan follows BN4's own karma palettes
+// (0x800C052: Good 4, Slightly Evil 3, Evil 2): his BN6 colours mapped to the nearest BN4 colour, then to that palette's.
+const DS_PAL = { gyroman: 3, searchman: 3, napalmman: 9, magnetman: 6, meddy: 6, colonel: 6, shadowman: 3, numberman: 3, knightman: 3, toadman: 3 };
+const DS_SPRITE = { protoman: ['link:protomands', 3], tomahawkman: ['link:tomahawkmands', 6] };
+const mmSwaps = new WeakMap();
+function megamanKarmaSwap(bank, band) {
+  if (!bank?.has?.('bn4megaman') || !bank.paletteColors) return null;
+  let m = mmSwaps.get(bank); if (!m) mmSwaps.set(bank, m = {});
+  if (band in m) return m[band];
+  const six = bank.paletteColors('megaman', 0), four = bank.paletteColors('bn4megaman', 0), to = bank.paletteColors('bn4megaman', MEGAMAN_KARMA_PAL[band]);
+  const d = (a, b) => (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2, out = {};
+  six.forEach((c, i) => { if (!i) return; let j = 1; for (let k = 2; k < 16; k++) if (d(c, four[k]) < d(c, four[j])) j = k; out[i] = to[j]; });
+  return m[band] = out;
+}
+export function karmaLook(bank, linkKey, karma) {
+  const band = karmaBand(karma ?? KARMA_START);
+  if (!linkKey) { if (band === 'neutral') return { key: 'megaman', pal: 0 }; const sw = megamanKarmaSwap(bank, band); return { key: 'megaman', pal: sw ? { base: 0, swap: sw } : 0 }; }
+  const key = bank?.has?.('link:' + linkKey) ? 'link:' + linkKey : linkKey;
+  if (band !== 'evil') return { key, pal: 0 };
+  const D = DS_SPRITE[linkKey]; if (D && bank?.has?.(D[0])) return { key: D[0], pal: D[1] };
+  if (linkKey in DS_PAL) return { key, pal: DS_PAL[linkKey] };
+  return { key, pal: { base: 0, swap: { tint: 'dark' } } };
+}
 function formLook(s, bank) {
-  if (s.link && bank?.has('link:' + s.link.key)) return { key: 'link:' + s.link.key, pal: 0, link: true };
+  if (s.link && bank?.has('link:' + s.link.key)) return { ...karmaLook(bank, s.link.key, s.karma), link: true };
+  if (!s.form && s.playerNavi !== 'normal' && bank) return karmaLook(bank, null, s.karma);
   if (s.playerNavi === 'normal' && bank?.has('normalnavi')) { const c = nnColorsOf(s.form?.color ? s.form.name : null); return { key: 'normalnavi', pal: { base: 0, swap: nnSwap(c.main, c.accent) }, nn: true, buster: nnBusterSwap(c.main, c.accent) }; } // Normal Navi (owner, 3 Dec 2026): its colour program's colours
   return lookOf(s.form?.soul && (s.chaos || s.player?.dark) ? { ...s.form, chaos: !!s.chaos, dark: !!s.player?.dark && s.form.soul.game === 'bn5' } : s.form, bank); }
 // BN4 Soul overlays (0x800B7E8: table 0x8018068 by Soul → t1 0x57, a sprite drawn over MegaMan playing his animation):
@@ -1242,7 +1269,7 @@ export function preview(g, bank, key, form = null, palette = 0) {
   g.clearRect(0, 0, g.canvas.width, g.canvas.height);
   g.imageSmoothingEnabled = false;
   const cx = g.canvas.width / 2, by = g.canvas.height - 10;
-  if (key === 'megaman' && drawForm(g, bank, form, cx, by)) return;
+  if (key === 'megaman' && (form || !palette) && drawForm(g, bank, form, cx, by)) return;
   const f = bank?.get(key, palette)?.idle?.[0];
   if (f) g.drawImage(f.image, Math.round(cx - f.originX), Math.round(by - f.originY));
   else placeholderNavi(g, cx, by);

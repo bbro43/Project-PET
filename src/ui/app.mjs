@@ -1,3 +1,4 @@
+import { KARMA_LABEL, karmaBand, karmaAfter, loadKarma, saveKarma } from '../battle/karma.mjs';
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
 import { START as NET_START } from './net.mjs';
@@ -9,7 +10,7 @@ import BN5V from '../../data/bn5-viruses.mjs';
 import { identify, extractRoms, sha1Hex } from '../rom/gba.mjs';
 import { saveRom, loadRom, listRoms } from '../rom/store.mjs';
 import { buildBank, pickSources, SOURCE_ORDER } from '../rom/bank.mjs';
-import { render, preview, nnPalette } from './render.mjs';
+import { render, preview, nnPalette, karmaLook } from './render.mjs';
 import { FORMS, formTitle, NN_COLORS } from '../../data/rules.mjs';
 import { createAudio } from './audio.mjs';
 import { CHIP_SOUND, CHIP_SOUND5, UI_SOUND } from '../../data/sounds.mjs';
@@ -173,11 +174,13 @@ async function loadBank() {
 function showForm() {
   const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null, nn = navi.player === 'normal' && bank?.has?.('normalnavi'); // Normal Navi: its colour program (owner, 3 Dec 2026)
   const L = linkOf(navi.player);
-  if (L) preview($('#navi-preview').getContext('2d'), bank, L.key);
+  const KL = karmaLook(bank, L ? L.key : null, loadKarma()); // karma's look (Evil: the DS colours)
+  if (L) preview($('#navi-preview').getContext('2d'), bank, KL.key, null, KL.pal);
   else if (nn) preview($('#navi-preview').getContext('2d'), bank, 'normalnavi', null, nnPalette(st.formError ? null : st.cross));
-  else preview($('#navi-preview').getContext('2d'), bank, 'megaman', f && st.chaos && !st.formError ? { ...f, chaos: true } : f);
+  else preview($('#navi-preview').getContext('2d'), bank, 'megaman', f && st.chaos && !st.formError ? { ...f, chaos: true } : f, f ? 0 : KL.pal);
   renderGameText($('#navi-form'), L ? (L.game === 'bn5' ? 'Team Navi' : 'Link Navi') : st.formError ? 'Form: ERROR' : navi.player === 'normal' ? `Form: ${st.cross ? NN_COLORS.value[st.cross]?.label : 'Wood'}` : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
   const hp = 100 + (st.hpPlus || 0); renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
+  const k = loadKarma(); renderGameText($('#karma-text'), `Karma ${k} ${KARMA_LABEL[karmaBand(k)]}`); $('#karma-fill').style.left = (k / 10) + '%'; // always shown (owner, 6 Dec 2026)
   drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
   petcust?.suggest($('#navi-preview'), L ? L.name + '.EXE' : nn ? 'NormalNavi.EXE' : f && !st.formError ? formTitle(f.name) : 'MegaMan');
   if (side === 'guide') showGuide();
@@ -239,7 +242,7 @@ function start() {
     : formation($('#family').value, +$('#variant').value, +$('#count').value);
   state = createBattle({ mode: mode === 'navi' ? 'virus' : mode, enemies, field: $('#field').value, seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
   $('#menu').hidden = true; $('#battle').hidden = false;
-  state.bgIndex = bgChoice(); state.best = prefs.survivalBest || 0; // Survival's boss waves switch to the boss song (battleSounds)
+  state.karma = loadKarma(); state.bgIndex = bgChoice(); state.best = prefs.survivalBest || 0; // Survival's boss waves switch to the boss song (battleSounds)
   audio.unlock(); audio.playMusic(mode === 'navi' ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
   showCustom();
   last = performance.now(); acc = 0;
@@ -281,7 +284,7 @@ function closePetCust() { $('#petcust').hidden = true; showForm(); say(WELCOME);
 $('#petcust-exit').addEventListener('click', () => { audio.play(UI_SOUND.menuBack); closePetCust(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#petcust').hidden) closePetCust(); });
 // The net's look of Your Navi: Normal Navi in its colour program's colours (src/ui/nncolors.mjs), else MegaMan.
-function syncNaviLook() { if (!world) return; const st = naviStats(navi), c = nnColorsOf(st.formError ? null : st.cross); world.playerNavi = navi.player; world.link = linkOf(navi.player); world.nnSwap = nnSwapOW(c.main, c.accent);
+function syncNaviLook() { if (!world) return; const st = naviStats(navi), c = nnColorsOf(st.formError ? null : st.cross); world.playerNavi = navi.player; world.link = linkOf(navi.player); world.karma = loadKarma(); world.nnSwap = nnSwapOW(c.main, c.accent);
   const npc = bank?.overworld?.nets?.bn4?.npcSprite; world.nnSheet = nnCells && npc ? sheetFrames(nnCells, npc.palette(NN_OW_SPRITE), world.nnSwap) : null; }
 // Normal Navi's net sprite sheet (src/ui/nnsheet.mjs): the views BN4 lacks, from a PNG kept on the phone.
 let nnCells = null;
@@ -390,6 +393,8 @@ function leaveScreen() {
   showForm(); syncNaviLook(); world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(world.hp ?? world.maxHp, world.maxHp); // the Navi Customizer may change max HP
   held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
+// Karma (src/battle/karma.mjs): one value for the PET, saved on the phone; set on each battle, updated when it ends.
+function settleKarma(s) { if (!s || s.karmaDone) return; s.karmaDone = true; const k0 = loadKarma(), k = karmaAfter(k0, { darkChip: !!s.darkChip, darkSoul: !!s.darkSoul }); if (k !== k0) saveKarma(k); }
 function quit() {
   padTilt(false);
   folderOpen = false; menuButtons(false); world = null;
@@ -422,7 +427,7 @@ function jackIn() {
 function worldBattle() {
   const E = world.battle; world.battle = null;
   state = createBattle({ mode: E.navi ? 'navi' : 'virus', enemies: E.navi ? naviBattle(E.navi, E.variant) : E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) }); // a boss Navi (his model or his ghost) or a virus formation
-  state.worldNavi = E.navi ? E : null;
+  state.worldNavi = E.navi ? E : null; state.karma = loadKarma();
   if (world.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, world.hp));
   state.world = true; state.bgIndex = bgChoice(); held.clear(); pressed.clear();
   audio.playMusic(E.navi ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
@@ -431,7 +436,7 @@ function worldBattle() {
 }
 function backToWorld(won) {
   if (!won) { world = null; state = null; audio.stopMusic(); quit(); return; } // deleted: jacked out (the next JACK IN starts fresh)
-  world.hp = state.player.hp; const N = state.worldNavi; state = null; audio.stopMusic(); worldMusic();
+  world.hp = state.player.hp; world.karma = loadKarma(); const N = state.worldNavi; state = null; audio.stopMusic(); worldMusic();
   if (N?.model) { world.beaten.add(N.model); placeNavis(world, bank.overworld); } // the model is gone; its ghost now roams this map $('#custom').hidden = true; held.clear(); pressed.clear();
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
@@ -577,7 +582,7 @@ function frame(now) {
   }
   // Owner: 3 seconds after YOU WIN! (it shows once the deletions and ENEMY DELETED! are done) or "MegaMan deleted...", back to the menu.
   const shown = state.phase === 'win' ? DELETE.hold + DELETE.fade + BANNER.deleted : state.phase === 'lose' ? 0 : null;
-  if (shown !== null && state.phaseT >= shown + 180) { if (state.world && world) return backToWorld(state.phase === 'win'); quit(); return; }
+  if (shown !== null && state.phaseT >= shown + 180) { settleKarma(state); if (state.world && world) return backToWorld(state.phase === 'win'); quit(); return; }
   render(screen, state, bank);
   if (state.phase === 'custom' && romCustom()) drawCustom(screen);
   raf = requestAnimationFrame(frame);

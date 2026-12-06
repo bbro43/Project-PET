@@ -25,6 +25,11 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    the order or rows differ in your game.
 11. **BN4 Dark chips (0.309.0).** DrkCanon, DarkBomb, DrkVulcn and DrkSpred work like normal chips (no max HP loss, no
    Dark MegaMan). Tell me if you want the game's Dark Chip costs.
+12. **Karma (0.310.0).** By the game's own rule, karma only climbs back to 500 (Neutral) by itself: above 500 needs an
+   e-Reader Patch Card, so Good (1000) can't be reached here. Tell me if you want a way to raise it (app-made).
+13. **Dark looks (0.310.0).** Set karma below 470 and check each Navi's Evil look: MegaMan, the Team Navis' DS colours,
+   ProtoMan / TomahawkMan's BN5 sprites, the purple tint on BN6 Navis and on the net.
+14. **ProtoMan on the net (0.310.0).** He now walks with BN5's net sprite in all eight directions.
 
 ## Closed
 

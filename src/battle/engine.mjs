@@ -1,6 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
+import { BN4_DARK_CHIPS } from './karma.mjs';
 import { CHIP_IMPACT, CHIP_IMPACT5, CHIP_SOUND5 } from '../../data/sounds.mjs';
 import ENCOUNTERS from '../../data/bn6-encounters.mjs';
 import BN54 from '../../data/bn5-bn4-encounters.mjs';
@@ -1443,6 +1444,7 @@ function useChip(s, chip) {
     const d = CHAOS.value.chips[chip.name];
     chip = { ...chip, damage: chip.damage ?? d.damage, element: d.element, data: { ...d5, ...d, name: chip.name }, def: CHAOS_BEHAVIOUR[chip.name] || chipBehaviour(chip.name) };
   }
+  if (BN4_DARK_CHIPS.has(chip.name)) s.darkChip = true; // karma: a Dark Chip used this battle (src/battle/karma.mjs)
   if (s.virusTrap && virusTrapSprings(s, chip)) return;
   const n0 = s.hazards.length, prev = s.srcChip; s.srcChip = chip.name;
   try { return useChipBody(s, chip); } finally { for (let i = n0; i < s.hazards.length; i++) s.hazards[i].srcChip ??= chip.name; s.srcChip = prev; }

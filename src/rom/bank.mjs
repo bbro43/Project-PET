@@ -172,6 +172,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
   // 'link:<key>' gives every sequence by number (s00, s01, …) for the player's poses.
   // BN5 Liberation Navis likewise (BN5 sprite category 8 by NaviIndex, 0x8032800; slots line up with BN5 MegaMan's): link key → registry key
   for (const [key, rk] of [...['heatman', 'elecman', 'slashman', 'eraseman', 'chargeman', 'spoutman', 'tomahawkman', 'tenguman', 'groundman', 'dustman', 'protoman'].map(k => [k, k]),
+    ['protomands', 'bn5protoman'], ['tomahawkmands', 'bn5tomahawkman'], // Evil karma: their BN5 sprites, for the BN5 DS colours (owner, 6 Dec 2026)
     ['gyroman', 'gyroman'], ['searchman', 'searchman'], ['napalmman', 'napalmman'], ['magnetman', 'magnetman'], ['meddy', 'meddy'], ['colonel', 'bn5colonel'], ['shadowman', 'shadowman'], ['numberman', 'numberman'], ['knightman', 'knightman'], ['toadman', 'toadman']]) {
     const b = blocks[rk]; if (!b || registry.sprites[rk]?.layers) continue;
     const n = sequenceCount(b.data, b.block), roles = {};
@@ -258,7 +259,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
           return type => c.get(type) ?? (c.set(type, sequenceFrames(md.data, md.block, 0).map(r => { const f = decodeFrame(md.data, r, { palette: pal[type] }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; })), c.get(type));
         })(),
         pet: pet && { frame: toCanvas(pet.frame), button: (k, st) => btns.get(k + st) ?? (btns.set(k + st, toCanvas(pet.button(k, st))), btns.get(k + st)) }, // the START PET menu (src/rom/petmenu.mjs)
-        megaman: seq => seqs.get(seq) ?? (seqs.set(seq, sequenceFrames(mm.data, mm.block, seq).map(r => { const f = decodeFrame(mm.data, r, { clearFrom: 16 }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; })), seqs.get(seq)),
+        megaman: (seq, swap = null) => { const k = seq + (swap ? ':' + JSON.stringify(swap) : ''); if (!seqs.has(k)) seqs.set(k, sequenceFrames(mm.data, mm.block, seq).map(r => { const f = decodeFrame(mm.data, r, { clearFrom: 16, swap }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; })); return seqs.get(k); },
       };
     })(),
     soulFaces: registry.emotionsouls ? Object.fromEntries(Object.entries(decodeSoulFaces(roms, registry.emotionsouls.sources)).map(([n, f]) => [n, { normal: toCanvas(f.normal), dark: f.dark && toCanvas(f.dark) }])) : {}, // BN5 / BN4 Soul emotion faces (src/rom/emotion.mjs)
@@ -290,6 +291,11 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     sources: [...new Set([...Object.values(from), from.$field, from.$chipart, from.$chipart5, from.$chipdesc5, from.$chipart4, from.$chipdesc4, from.$customscreen, from.$menus, from.$navicust].filter(Boolean))],
     crossLayers: registry.tables?.crossLayers?.value || null, // off_80C42D4 (Cross attachments in front of / behind MegaMan)
     seqOf: (key, role) => blocks[key]?.roles[role]?.seq ?? null, // a role's sequence number
+    paletteColors(key, palette = 0) { // the 16 colours of one of a sprite's palettes (its first frame's palette block), as [r, g, b]
+      const b = blocks[key]; if (!b) return null;
+      const rec = sequenceFrames(b.data, b.block, 0)[0], u16 = o => b.data[o] | b.data[o + 1] << 8;
+      return Array.from({ length: 16 }, (_, i) => { const c = u16(rec.palettes + 4 + 2 * (16 * palette + i)); return [(c & 31) * 255 / 31 | 0, (c >> 5 & 31) * 255 / 31 | 0, (c >> 10 & 31) * 255 / 31 | 0]; });
+    },
     get(key, palette = 0) { // palette: a number, or { base, swap } (an app recolour of that palette: src/ui/nncolors.mjs)
       const id = key + ':' + (palette && typeof palette === 'object' ? JSON.stringify(palette) : palette), swap = palette && typeof palette === 'object' ? palette.swap : null;
       if (swap) palette = palette.base || 0;

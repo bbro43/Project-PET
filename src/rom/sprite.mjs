@@ -58,6 +58,20 @@ export function subanimFirstList(data, rec) {
 }
 
 // clearFrom: palette entries from this index are left transparent (fillers the game supplies from elsewhere).
+// App tints (swap.tint) applied to every colour of every palette of the sprite.
+// 'dark' (owner, 6 Dec 2026): Evil karma for a Navi the games give no dark colours (BN6's Link Navis): coloured parts turn
+// purple, keeping their lightness a little lower; a part already purple goes to a deeper violet. Greys stay grey, a bit darker.
+const TINTS = {
+  dark([r, g, b]) {
+    const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 510, d = (mx - mn) / 255;
+    if (d < 0.12) return [r * 0.85 | 0, g * 0.8 | 0, b * 0.9 | 0];
+    let h = mx === r ? ((g - b) / 255 / d) % 6 : mx === g ? (b - r) / 255 / d + 2 : (r - g) / 255 / d + 4; h = (h * 60 + 360) % 360;
+    const H = h >= 250 && h <= 330 ? 262 : 285, L = l * 0.82, S = Math.min(1, d / (1 - Math.abs(2 * l - 1) || 1));
+    const C = (1 - Math.abs(2 * L - 1)) * S, X = C * (1 - Math.abs((H / 60) % 2 - 1)), m = L - C / 2;
+    const [a, bb, cc] = H < 300 ? [X, 0, C] : [C, 0, X];
+    return [Math.round((a + m) * 255), Math.round((bb + m) * 255), Math.round((cc + m) * 255)];
+  },
+};
 export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList(data, rec), clearFrom = 16, hide = 0, hidden = 0, swap = null } = {}) { // swap: { index: [r, g, b] } replaces colours of the base palette (app recolours) // hide: sprite_setUnk0x2c bits; bit b hides the b-th OAM entry counted from the end (1 = the last) // hidden: an NPC's HiddenOAMPieces word (bn6f NPCCommand_set_sprite: a variation byte << 24); bit 31 − i hides OAM entry i — one NPC sprite carries several overlapping heads and the game shows one
   const tileBytes = u32(data, rec.tiles);
   const tiles = rec.tiles + 4;
@@ -69,7 +83,8 @@ export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList
       const colors = [];
       for (let i = 0; i < 16; i++) {
         const c = u16(data, rec.palettes + 4 + 2 * (16 * k + i));
-        colors.push(swap && k === palette && swap[i] ? swap[i] : [(c & 31) * 255 / 31 | 0, (c >> 5 & 31) * 255 / 31 | 0, (c >> 10 & 31) * 255 / 31 | 0]);
+        const rgb = [(c & 31) * 255 / 31 | 0, (c >> 5 & 31) * 255 / 31 | 0, (c >> 10 & 31) * 255 / 31 | 0];
+        colors.push(swap && k === palette && swap[i] ? swap[i] : swap?.tint && TINTS[swap.tint] ? TINTS[swap.tint](rgb) : rgb);
       }
       pals.set(k, colors);
     }
