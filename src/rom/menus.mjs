@@ -137,6 +137,24 @@ export function describe5(rom, tables, id) {
   }
   return lines;
 }
+// BN4's descriptions (data/registry.json chipdesc4): 0xE5 ends a script, 0xE8 is a new line, 0xE6 / 0xE7 take one byte and 0xF0
+// two; letters and digits as BN5's, its own punctuation codes.
+const CHARMAP4 = { 0x40: '-', 0x42: '=', 0x43: ':', 0x46: '+', 0x4A: '!', 0x4B: '&', 0x4C: ',', 0x4E: '.', 0x51: "'", 0x54: '/', 0x25: '*' };
+export function describe4(rom, tables, id) {
+  const T = hex(tables[id > 255 ? 1 : 0]), i = id & 0xff;
+  let o = T + u16(rom, T + 2 * i);
+  const lines = [''];
+  for (let guard = 0; guard < 200; guard++) {
+    const b = rom[o++];
+    if (b === 0xE5) break;
+    if (b === 0xE6 || b === 0xE7) { o += 1; continue; }
+    if (b === 0xF0) { o += 2; continue; }
+    if (b === 0xE8) { lines.push(''); continue; }
+    if (b >= 0xE4) continue;
+    lines[lines.length - 1] += b === 0 ? ' ' : b <= 10 ? String(b - 1) : b <= 0x24 ? String.fromCharCode(54 + b) : b >= 0x26 && b <= 0x3F ? String.fromCharCode(59 + b) : CHARMAP4[b] ?? '';
+  }
+  return lines.filter((l, k) => l || k < lines.length - 1);
+}
 const layer = (m, W, H, parts) => { const rgba = new Uint8ClampedArray(W * H * 4); for (const p of parts) drawMap(m, rgba, W, H, ...p); return { rgba, width: W, height: H }; };
 const sprite = (buf, seq = 0) => sequenceFrames(buf, 0, seq).map(rec => decodeFrame(buf, rec));
 

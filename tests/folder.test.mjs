@@ -89,18 +89,27 @@ test('Tagged chips come adjacent, after the first slot', () => {
   }
 });
 
-test('one chip numbering: Standard, Mega, Giga and P.A. pages, BN6 first then BN5, each from 1', async () => {
+test('one chip numbering: Standard, Mega, Giga and P.A. pages, BN6 first, then BN5, then BN4, each from 1', async () => {
   const { ALL_CHIPS } = await import('../src/battle/chiplist.mjs');
   const { LIBRARY_PAGES } = await import('../src/ui/library.mjs');
   assert.deepEqual(LIBRARY_PAGES.map(p => p.label), ['StdChip', 'MegaChip', 'GigaChip', 'P.A.Memo']);
-  assert.deepEqual(LIBRARY_PAGES.map(p => p.chips.length), [302, 109, 16, 48]);
+  assert.deepEqual(LIBRARY_PAGES.map(p => p.chips.length), [392, 159, 20, 65]);
   for (const p of LIBRARY_PAGES) {
     assert.deepEqual(p.chips.map(c => c.no), p.chips.map((_, i) => i + 1));
-    const first5 = p.chips.findIndex(c => c.game === 'bn5');
-    assert.ok(first5 > 0 && p.chips.slice(first5).every(c => c.game === 'bn5'), p.label);
+    const first5 = p.chips.findIndex(c => c.game === 'bn5'), first4 = p.chips.findIndex(c => c.game === 'bn4');
+    assert.ok(first5 > 0 && first4 > first5 && p.chips.slice(first5, first4).every(c => c.game === 'bn5') && p.chips.slice(first4).every(c => c.game === 'bn4'), p.label);
   }
   const by = n => ALL_CHIPS.find(c => c.name === n);
   assert.equal(by('Cannon').no, 1); assert.equal(by('GigaCan1').no, 1);
   assert.ok(!LIBRARY_PAGES[3].chips.some(c => c.name === 'MstrCros' || c.name === 'CrosOver'));
   assert.ok(by('Cannon').order < by('Roll').order && by('Roll').order < by('Bass').order); // the ID sort follows the numbering
+});
+test('BN4 chips: only chips the app lacks under any name (owner, 6 Dec 2026)', async () => {
+  const { ALL_CHIPS } = await import('../src/battle/chiplist.mjs');
+  const bn4 = ALL_CHIPS.filter(c => c.game === 'bn4'), others = new Set(ALL_CHIPS.filter(c => c.game !== 'bn4').map(c => c.name));
+  assert.equal(bn4.length, 161);
+  for (const c of bn4) assert.ok(!others.has(c.name), c.name);
+  for (const dup of ['GunSol1', 'Ball', 'Thunder1', 'AirHoc2', 'Boomer1', 'Boomer3', 'HawkCut1', 'TimeBomb', 'ShotStar', 'SrchMnSP', 'ProtoMSP', 'PitHoky1', 'Marking', 'P.Driver'])
+    assert.ok(!bn4.some(c => c.name === dup), dup);
+  for (const n of ['Thunder2', 'HawkCut2', 'AirHoc1', 'GutsMan', 'RedSun', 'DarkNeo']) assert.ok(bn4.some(c => c.name === n), n);
 });

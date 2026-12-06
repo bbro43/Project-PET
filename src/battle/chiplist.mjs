@@ -4,6 +4,7 @@
 // (letters before digits as the games do, case ignored), an app addition since no game holds both.
 import BN6 from '../../data/bn6-chips.mjs';
 import BN5 from '../../data/bn5-chips.mjs';
+import BN4 from '../../data/bn4-chips.mjs';
 
 const key = s => s.toLowerCase();
 function merge(a, b) { // a, b: each in its own game's ABCDE order
@@ -20,22 +21,26 @@ function merge(a, b) { // a, b: each in its own game's ABCDE order
 const NOT_IN_LIBRARY = new Set([153, 275, 276, 277, 281, 282, 283, 284, 285, 286, 287, 288, 289, 290, 311, 312, 313, 315, 316, 317, 318, 319]);
 const bn6 = BN6.chips.map(c => ({ ...c, game: 'bn6', ...(/^Django[23]?$/.test(c.name) || NOT_IN_LIBRARY.has(c.id) ? { hidden: true } : {}) })); // owner (1 Dec 2026): Django skipped entirely (BN6's has no code in the US ROMs)
 const bn5 = BN5.chips.map(c => ({ ...c, game: 'bn5', bn5abc: c.abc, order: 1000 + c.bn5, library: c.pa ? 0 : 1 }));
-const named = merge(bn6.filter(c => c.name && c.abc && !c.hidden).sort((x, y) => x.abc - y.abc), bn5.filter(c => !c.pa).sort((x, y) => x.bn5abc - y.bn5abc));
+// BN4's (owner, 6 Dec 2026): only chips neither newer game has, under any name (tools/extract_bn4_chips.py), ids 2000 + BN4 id,
+// after BN5's in chip order.
+const bn4 = BN4.chips.map(c => ({ ...c, game: 'bn4', bn4abc: c.abc, order: 2000 + c.bn4, library: c.pa ? 0 : 1 }));
+const named = merge(merge(bn6.filter(c => c.name && c.abc && !c.hidden).sort((x, y) => x.abc - y.abc), bn5.filter(c => !c.pa).sort((x, y) => x.bn5abc - y.bn5abc)), bn4.filter(c => !c.pa).sort((x, y) => x.bn4abc - y.bn4abc));
 named.forEach((c, k) => { c.abc = k + 1; });
 // One numbering for every chip the app has (owner, 1 Dec 2026): the Library's sections, Standard, Mega, Giga and P.A., each
 // numbered from 1 — BN6's chips in their BN6 Library order (ChipData +0x15), then BN5's in their BN5 order (its chip number).
 // `no` is the number in its section; `order` (the ID sort) runs through the sections in that order. An app addition: no game
 // holds both games' chips. BN6's Secret chips (none of them in the Pack) have no section; the owner left that page out.
 export const LIB_SECTIONS = ['standard', 'mega', 'giga', 'pa'];
-const sectionOf = c => c.game === 'bn5' ? (c.pa ? 'pa' : c.class) : c.class === 4 ? 'pa' : c.class;
+const sectionOf = c => c.game !== 'bn6' ? (c.pa ? 'pa' : c.class) : c.class === 4 ? 'pa' : c.class;
 const LEFT_OUT = new Set(['MstrCros', 'CrosOver']); // owner (28 Nov 2026): these two PAs are left out of the app
 let seq = 0;
 for (const sec of LIB_SECTIONS) {
-  const inSec = c => sectionOf(c) === sec && c.name && !c.hidden && !LEFT_OUT.has(c.name) && (c.game === 'bn5' ? true : c.library > 0 && (sec === 'pa' || c.codes.length));
-  const a = bn6.filter(inSec).sort((x, y) => x.library - y.library || x.id - y.id), b = bn5.filter(inSec).sort((x, y) => x.number - y.number || x.id - y.id);
-  [...a, ...b].forEach((c, k) => { c.section = sec; c.no = k + 1; c.order = ++seq; });
+  const inSec = c => sectionOf(c) === sec && c.name && !c.hidden && !LEFT_OUT.has(c.name) && (c.game !== 'bn6' ? true : c.library > 0 && (sec === 'pa' || c.codes.length));
+  const a = bn6.filter(inSec).sort((x, y) => x.library - y.library || x.id - y.id), b = bn5.filter(inSec).sort((x, y) => x.number - y.number || x.id - y.id), b4 = bn4.filter(inSec).sort((x, y) => x.number - y.number || x.id - y.id);
+  [...a, ...b, ...b4].forEach((c, k) => { c.section = sec; c.no = k + 1; c.order = ++seq; });
 }
-for (const c of [...bn6, ...bn5]) if (!c.section) c.order = 10000 + (c.order ?? 0); // the rest (Secret, hidden, form attacks) sort after
-export const ALL_CHIPS = [...bn6, ...bn5];
+for (const c of [...bn6, ...bn5, ...bn4]) if (!c.section) c.order = 10000 + (c.order ?? 0); // the rest (Secret, hidden, form attacks) sort after
+export const ALL_CHIPS = [...bn6, ...bn5, ...bn4];
+export const BN4_CHIPS = bn4;
 export const BN5_CHIPS = bn5;
 export const FOLDERS = BN6.folders;

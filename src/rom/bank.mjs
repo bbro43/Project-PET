@@ -5,7 +5,7 @@ import { openBlock, sequenceFrames, decodeFrame, sequenceCount } from './sprite.
 import { buildField } from './field.mjs';
 import { buildChipArt } from './chips.mjs';
 import { decodeCustom, buildCustom } from './custom.mjs';
-import { buildMenus, describe5, recipes5 } from './menus.mjs';
+import { buildMenus, describe5, describe4, recipes5 } from './menus.mjs';
 import { decodeSoulFaces, bassFace, nnFace } from './emotion.mjs';
 import { npcLine } from './npctext.mjs';
 import { decodeMap, encounterTable, mapSong, mapMysteryData, mapObjects, mapWarps, mapPaletteAnims, beltTable } from './overworld.mjs';
@@ -150,7 +150,7 @@ function npcSprites(rom, src) {
 export function pickSources(registry, imported, order = SOURCE_ORDER) {
   const ids = [...order.filter(id => imported.includes(id)), ...imported.filter(id => !order.includes(id))];
   const pick = {};
-  for (const part of ['field', 'field5', 'field4', 'chipart', 'chipart5', 'chipdesc5', 'customscreen', 'menus', 'navicust', 'audio', 'audio5', 'audio4', 'battlebg', 'battlebg5', 'battlebg4']) { // battle field panels, chip icons and pictures
+  for (const part of ['field', 'field5', 'field4', 'chipart', 'chipart5', 'chipdesc5', 'chipart4', 'chipdesc4', 'customscreen', 'menus', 'navicust', 'audio', 'audio5', 'audio4', 'battlebg', 'battlebg5', 'battlebg4']) { // battle field panels, chip icons and pictures
     const id = ids.find(id => registry[part]?.sources[id]);
     if (id) Object.defineProperty(pick, '$' + part, { value: id, enumerable: false });
   }
@@ -186,8 +186,9 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     chips: (() => { // BN6 chips by their id, the BN5 chips the app adds by 1000 + their BN5 id (src/battle/chiplist.mjs)
       const a6 = from.$chipart ? buildChipArt(roms[from.$chipart], registry.chipart.sources[from.$chipart]) : null;
       const a5 = from.$chipart5 ? buildChipArt(roms[from.$chipart5], registry.chipart5.sources[from.$chipart5]) : null;
-      if (!a6 && !a5) return null;
-      const pick = kind => id => id >= 1000 ? a5?.[kind](id - 1000) ?? null : a6?.[kind](id) ?? null;
+      const a4 = from.$chipart4 ? buildChipArt(roms[from.$chipart4], registry.chipart4.sources[from.$chipart4]) : null; // BN4 chips: 2000 + their BN4 id
+      if (!a6 && !a5 && !a4) return null;
+      const pick = kind => id => id >= 2000 ? a4?.[kind](id - 2000) ?? null : id >= 1000 ? a5?.[kind](id - 1000) ?? null : a6?.[kind](id) ?? null;
       return { icon: pick('icon'), picture: pick('picture') };
     })(),
     custom: from.$customscreen ? buildCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]) : null,
@@ -267,7 +268,8 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const d6 = m.describe, src5 = from.$chipdesc5, cache = new Map();
       const d5 = src5 ? id => cache.get(id) ?? (cache.set(id, describe5(roms[src5], registry.chipdesc5.sources[src5].descriptions, id)), cache.get(id)) : null;
       const r5 = src5 && registry.chipdesc5.sources[src5].recipes ? recipes5(roms[src5], registry.chipdesc5.sources[src5].recipes) : null;
-      return { ...m, recipes5: r5, describe: id => id >= 1000 ? d5?.(id - 1000) ?? null : d6?.(id) ?? null };
+      const src4 = from.$chipdesc4, d4 = src4 ? id => cache.get(-id) ?? (cache.set(-id, describe4(roms[src4], registry.chipdesc4.sources[src4].descriptions, id)), cache.get(-id)) : null;
+      return { ...m, recipes5: r5, describe: id => id >= 2000 ? d4?.(id - 2000) ?? null : id >= 1000 ? d5?.(id - 1000) ?? null : d6?.(id) ?? null };
     })(),
     navicust: from.$navicust ? buildNaviCust(decodeNaviCust(roms[from.$navicust], registry.navicust.sources[from.$navicust])) : null,
     audio: from.$audio ? { rom: roms[from.$audio], table: parseInt(registry.audio.sources[from.$audio].table, 16), source: from.$audio } : null, // m4a music / sound effects (src/ui/audio.mjs)
@@ -285,7 +287,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     })(),
     has: key => key in blocks,
     sourceOf: key => from[key] || null,
-    sources: [...new Set([...Object.values(from), from.$field, from.$chipart, from.$chipart5, from.$chipdesc5, from.$customscreen, from.$menus, from.$navicust].filter(Boolean))],
+    sources: [...new Set([...Object.values(from), from.$field, from.$chipart, from.$chipart5, from.$chipdesc5, from.$chipart4, from.$chipdesc4, from.$customscreen, from.$menus, from.$navicust].filter(Boolean))],
     crossLayers: registry.tables?.crossLayers?.value || null, // off_80C42D4 (Cross attachments in front of / behind MegaMan)
     seqOf: (key, role) => blocks[key]?.roles[role]?.seq ?? null, // a role's sequence number
     get(key, palette = 0) { // palette: a number, or { base, swap } (an app recolour of that palette: src/ui/nncolors.mjs)

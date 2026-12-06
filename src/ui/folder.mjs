@@ -140,7 +140,7 @@ export function cardKit(getBank) {
     if (b.custom) {
       if (code && chip[1]) g.drawImage(b.custom.letter(CODE_INDEX(chip[1]), cls), x + 13, y + 56);
       g.drawImage(b.custom.element(ELEMENT_INDEX[d.icon] ?? 10, cls), x + 24, y + 56);
-      const dmg = d.damage && !(d.game === 'bn5' && d.damage >= 1000) ? String(d.damage) : ''; // BN5 damage codes ≥ 1000 (CustSwrd, CusVolt) are worked out in battle
+      const dmg = d.damage && !(d.game !== 'bn6' && d.damage >= 1000) ? String(d.damage) : ''; // BN5 damage codes ≥ 1000 (CustSwrd, CusVolt) are worked out in battle
       for (let k = 0; k < dmg.length; k++) g.drawImage(b.custom.digit(+dmg[k], cls), x + 69 - 8 * (dmg.length - k), y + 56);
     }
     const lines = M.describe?.(d.id);

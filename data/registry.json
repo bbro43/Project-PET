@@ -27998,5 +27998,43 @@
     "confidence": "rom-verified"
    }
   }
+ },
+ "chipart4": {
+  "label": "BN4 chip icons (16×16) and pictures (56×48), as BN5's: ChipData (0x80197EC, 0x2C a chip) + 0x20 icon tiles, picture tiles, picture palette; icon palette copied with the battle palettes (Red Sun 0x8747FF8, list at 0x8015A6C → 0x3002BB0; Blue Moon 0x8747AEC)",
+  "note": "Used for the BN4 chips the app adds (src/battle/chiplist.mjs ids 2000 + BN4 id). The icon palette is the one of two in that copy list whose colours match BN5's icon palette (15 of 16).",
+  "sources": {
+   "bn4rs": {
+    "table": "197EC",
+    "count": 390,
+    "iconPalette": "747FF8",
+    "confidence": "rom-verified"
+   },
+   "bn4bm": {
+    "table": "197EC",
+    "count": 390,
+    "iconPalette": "747AEC",
+    "confidence": "rom-verified"
+   }
+  }
+ },
+ "chipdesc4": {
+  "label": "BN4 chip descriptions: two script tables (ids 0–255, 256+), pointers at 0x801FDE4; 0xE5 ends a script, 0xE8 a new line, 0xE6 / 0xE7 take one byte, 0xF0 two; letters and digits as BN5, punctuation 0x40 - 0x42 = 0x43 : 0x46 + 0x4A ! 0x4B & 0x4C , 0x4E . 0x51 ' 0x54 /",
+  "note": "Punctuation mapping read from the descriptions' wording, not from the font (visual-candidate).",
+  "sources": {
+   "bn4rs": {
+    "descriptions": [
+     "74CBE0",
+     "74F03C"
+    ],
+    "confidence": "rom-verified"
+   },
+   "bn4bm": {
+    "descriptions": [
+     "74C670",
+     "74EACC"
+    ],
+    "confidence": "rom-verified"
+   }
+  }
  }
 }
