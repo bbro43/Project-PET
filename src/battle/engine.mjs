@@ -342,8 +342,15 @@ export function setKarma(s, k, chips = {}) {
 // random & 15 < 12 → the pool's front chip, which then goes to the back (0x800E9B4); an empty pool counts a miss, and after 5
 // misses each decision first swaps a random entry to the front (0x800EB60). Idle is a coin flip: the Buster twice, lining up
 // with the target's row before each shot (0x800E638 / 0x800E656), or a PowerAttack held at least 50 frames (0x32, 0x800E6B6)
-// then fired. There is no timer between actions — each one's own length is the pace. (Not added: the grab-chip rule — stolen
-// panels × seconds ≥ 50 → the pool's first chip with +0xE bit 1, 0x800E910 — and the PnlRetrn / Snctuary rule, bit 2, 0x800E952.)
+// then fired. There is no timer between actions — each one's own length is the pace. Before the roll, two panel rules
+// (counters kept every frame by 0x800E9E0, outside time stops): stolen panels (0x800EA16: MegaMan's three columns owned by the
+// other side) — frames while any are stolen ÷ 60 × how many ≥ 50 → the first of the pool's first 30 entries with ChipData +0xE
+// bit 1 (the grab chips, 0x800E910) goes to the front and is used; bad panels (0x800EA5E: his side's broken (type 1) or poison
+// (type 4) panels) the same way → the first of the first 42 with bit 2 (PnlRetrn, Snctuary, 0x800E952). And a chip with
+// ChipData +9 bit 1 (support, placement and Navi chips) is not used on the first try after a use: he first moves to a random
+// free panel of his own (0x800E7B8 → 0x800F734) and counts a miss, then uses it on a later decision.
+const DS_GRAB = new Set(['MetaGel', 'PanlGrab', 'AreaGrab', 'GrabRvng', 'GrabBnsh']), DS_PANEL = new Set(['PnlRetrn', 'Snctuary']);
+const DS_MOVE_FIRST = new Set(['Silence', 'LifeSync', 'CircGun1', 'CircGun2', 'CircGun3', 'Hole', 'Wind', 'Fan', 'BoyBomb1', 'BoyBomb2', 'BoyBomb3', 'Magnum', 'MetaGel', 'Snake', 'TimeBomb', 'Mine', 'RockCube', 'Fanfare', 'Discord', 'Timpani', 'BigHamr1', 'BigHamr2', 'BigHamr3', 'PanlGrab', 'AreaGrab', 'GrabRvng', 'GrabBnsh', 'SloGauge', 'FstGauge', 'PnlRetrn', 'Geddon1', 'Geddon2', 'Geddon3', 'ColorPt', 'Blinder', 'Invis', 'PopUp', 'Barrier', 'Barr100', 'Barr200', 'NrthWind', 'HolyPanl', 'AntiFire', 'AntiWatr', 'AntiElec', 'AntiWood', 'AntiNavi', 'AntiDmg', 'AntiSwrd', 'AntiRecv', 'RollAro1', 'RollAro2', 'RollAro3', 'GutPnch1', 'GutPnch2', 'GutPnch3', 'HawkCut1', 'HawkCut2', 'HawkCut3', 'NumbrBl1', 'NumbrBl2', 'NumbrBl3', 'MetlGer1', 'MetlGer2', 'MetlGer3', 'PanlSht1', 'PanlSht2', 'PanlSht3', 'DrkStage', 'LifeAura', 'Guardian', 'Anubis', 'BugFix', 'DblPoint', 'Snctuary', 'ShotStar', 'BugChain', 'Jealousy', 'BlakWing', 'GodHammr', 'DrkLine', 'Roll', 'RollSP', 'RollDS', 'GutsMan', 'GutsMnSP', 'GutsMnDS', 'WindMan', 'WindMnSP', 'WindMnDS', 'SerchMan', 'SrchMnSP', 'SrchMnDS', 'FireMan', 'FireMnSP', 'FireMnDS', 'ThunMan', 'ThunMnSP', 'ThunMnDS', 'ProtoMan', 'ProtoMSP', 'ProtoMDS', 'NumbrMan', 'NumbMnSP', 'NumbMnDS', 'MetalMan', 'MetlMnSP', 'MetlMnDS', 'JunkMan', 'JunkMnSP', 'JunkMnDS', 'AquaMan', 'AquaMnSP', 'AquaMnDS', 'WoodMan', 'WoodMnSP', 'WoodMnDS', 'TopMan', 'TopMnSP', 'TopMnDS', 'ShadeMan', 'ShadMnSP', 'ShadMnDS', 'BurnMan', 'BurnMnSP', 'BurnMnDS', 'ColdMan', 'ColdMnSP', 'ColdMnDS', 'SparkMan', 'SprkMnSP', 'SprkMnDS', 'LaserMan', 'LasrMnSP', 'LasrMnDS', 'KendoMan', 'KendMnSP', 'KendMnDS', 'VideoMan', 'VideMnSP', 'VideMnDS', 'DeltaRay', 'BugCurse', 'RedSun', 'SignlRed', 'BassAnly', 'HolyDrem', 'BlakBarr', 'BlueMoon', 'BugCharg']); // ChipData +9 bit 1 (BN4)
 const DS_NEVER = new Set(['LifeSync', 'SloGauge', 'FstGauge', 'ColorPt', 'CopyDmg', 'Atk+10', 'Navi+20', 'Atk+30', 'BugFix', 'DblPoint', 'FullCust', 'BugChain', 'Marking', 'CannMode', 'CannBall', 'SwrdMode', 'FirePlus', 'ThunPlus', 'AquaPowr', 'WoodPowr', 'BlakWeap', 'FinalGun', 'Bass', 'DarkNeo', 'GigaCan3', 'MagShok1', 'MagShok2', 'MagShok3', 'P.Driver', 'PoisPhar', 'BodyGrd', 'H-Burst']);
 function darkSoulPool(s) {
   const used = Object.entries(s.chipUse || {}).filter(([n]) => chipBehaviour(n) && !DS_NEVER.has(n) && CHIP_DATA[n]).sort((a, b) => b[1] - a[1]);
@@ -356,6 +363,16 @@ function darkSoulInput(s, input) {
   const D = s.darkSoulMode, p = s.player; D.t++;
   const out = { l: input.l, r: input.r };
   D.pool ??= shuffle(s, darkSoulPool(s)); D.miss ??= 0;
+  { // 0x800E9E0: stolen / bad panel counts and how long each has lasted (this runs only outside time stops)
+    let stolen = 0, bad = 0;
+    for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) {
+      const side = sideAt(s, x, y);
+      if (x < 3 && side !== 'p') stolen++;
+      if (side === 'p' && ['broken', 'poison'].includes(panelType(s, x, y))) bad++;
+    }
+    D.stolen = stolen; D.stolenT = stolen ? (D.stolenT || 0) + 1 : 0;
+    D.bad = bad; D.badT = bad ? (D.badT || 0) + 1 : 0;
+  }
   const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
   const target = foes.sort((a, b) => Math.abs(a.y - p.y) - Math.abs(b.y - p.y) || a.x - b.x)[0];
   const toRow = () => target && target.y !== p.y ? (target.y < p.y ? 'up' : 'down') : null;
@@ -366,14 +383,30 @@ function darkSoulInput(s, input) {
     return out;
   }
   if (D.shots) { const d = toRow(); if (d) { if (p.state === 'idle') out.dir = d; return out; } if (p.state === 'idle') { out.a = !D.prevA; D.prevA = out.a; if (out.a) D.shots--; } else D.prevA = false; return out; }
+  if (D.goto) { // moving to a free panel of his own before a +9 bit 1 chip
+    if (p.x === D.goto.x && p.y === D.goto.y) D.goto = null;
+    else { if (p.state === 'idle') out.dir = p.y !== D.goto.y ? (D.goto.y < p.y ? 'up' : 'down') : D.goto.x < p.x ? 'left' : 'right'; if (++D.goto.t > 60) D.goto = null; return out; }
+  }
   if (p.state !== 'idle') return out;
   const locked = p.chipLockout > 0; // (SignlRed only stops enemy chips here: the app has no enemy SignlRed)
+  const use = name => { D.pool.splice(D.pool.indexOf(name), 1); D.pool.push(name); D.miss = 0; s.queue.unshift({ id: 8000 + D.t, name, code: '*', darkSoulAI: true }); out.b = true; return out; };
   if (!locked) {
+    const grab = D.stolenT / 60 * D.stolen >= 50 && D.pool.slice(0, 30).find(n => DS_GRAB.has(n));
+    if (grab) { D.stolenT = 0; return use(grab); }
+    const fix = D.badT / 60 * D.bad >= 50 && D.pool.slice(0, 42).find(n => DS_PANEL.has(n));
+    if (fix) { D.badT = 0; return use(fix); }
     if (D.miss >= 5 && D.pool.length > 1) { const i = 1 + Math.floor(rng(s) * (D.pool.length - 1)); [D.pool[0], D.pool[i]] = [D.pool[i], D.pool[0]]; }
     if (Math.floor(rng(s) * 16) < 12) {
       if (D.pool.length) {
-        const name = D.pool.shift(); D.pool.push(name); D.miss = 0;
-        s.queue.unshift({ id: 8000 + D.t, name, code: '*', darkSoulAI: true }); out.b = true; return out;
+        const name = D.pool[0];
+        if (DS_MOVE_FIRST.has(name) && D.miss === 0) { // 0x800E5CA: move first, count a miss
+          D.miss++;
+          const free = [];
+          for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) if (sideAt(s, x, y) === 'p' && standable(s, x, y) && !(x === p.x && y === p.y) && !at(s, x, y)) free.push({ x, y });
+          if (free.length) D.goto = { ...free[Math.floor(rng(s) * free.length)], t: 0 };
+          return out;
+        }
+        return use(name);
       }
       D.miss++;
     }

@@ -33,7 +33,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 15. **DarkNeo (0.311.0).** With Evil karma, DrkLine + BugChain + Bass forms DarkNeo. Watch Bass, the MegaMan copy's 9 shots
    and the dive; tell me if anything looks off against your game.
 16. **Dark Soul (0.316.0).** Pool, blacklist and move choice now come from BN4's code: about 3 in 4 decisions use a chip,
-   the rest are two Buster shots or a charged shot, with no fixed pause. Watch a Dark Soul battle and tell me if it feels off.
+   the rest are two Buster shots or a charged shot, with no fixed pause. Since 0.317.0 he also grabs back stolen panels,
+   fixes broken / poison ones with PnlRetrn or Snctuary, and steps to a new panel before support or Navi chips. Watch a Dark Soul battle and tell me if it feels off.
 19. **DrkCanon's flower (0.316.0).** After DrkCanon, a full charge makes one harmless burst on the panel in front of you
    (game code sets its damage to 0). The burst art is BN4 sprite 0x14/0x0E; tell me if it isn't the flower you remember.
 17. **Worried (0.312.0).** You become Worried after taking lots of damage without dealing much; the emotion window shows

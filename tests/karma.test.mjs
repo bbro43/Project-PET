@@ -109,3 +109,16 @@ test('Dark Soul never counts chips without ChipData +0xE bit 4 (BN4 0x800EC68)',
   s.player.invuln = 0; hitPlayer(s, 9999); step(s, {});
   assert.deepEqual([...new Set(s.darkSoulMode.pool)], ['Cannon']);
 });
+test('Dark Soul panel rules: stolen panels → a grab chip; move first before a +9 bit 1 chip (BN4 0x800E548)', async () => {
+  const { setKarma, hitPlayer } = await import('../src/battle/engine.mjs');
+  const s = arena(4, 1); setKarma(s, 400, { Cannon: 9, AreaGrab: 1 }); s.enemies[0].hp = s.enemies[0].maxHp = 1e6;
+  s.player.invuln = 0; hitPlayer(s, 9999);
+  for (let y = 0; y < 3; y++) s.panels[y][2].side = 'e';
+  let used = false; const q = s.queue;
+  for (let i = 0; i < 60 * 30 && !used; i++) { step(s, {}); used = s.darkSoulMode.stolenT === 0 && s.darkSoulMode.pool.at(-1) === 'AreaGrab'; }
+  assert.ok(used, 'AreaGrab used once 3 stolen panels lasted ~17 s');
+  const t = arena(4, 1); setKarma(t, 400, { Barrier: 9 }); t.enemies[0].hp = t.enemies[0].maxHp = 1e6;
+  t.player.invuln = 0; hitPlayer(t, 9999); let moved = false;
+  for (let i = 0; i < 600 && !moved; i++) { step(t, {}); moved = !!t.darkSoulMode.goto; }
+  assert.ok(moved);
+});
