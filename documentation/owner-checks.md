@@ -23,6 +23,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    punches. Tell me if that doesn't feel like the game.
 10. **BN4 PitRng (0.308.0).** Three boomerangs loop the enemy area: bottom row first, then top, then bottom. Tell me if
    the order or rows differ in your game.
+11. **BN4 Dark chips (0.309.0).** DrkCanon, DarkBomb, DrkVulcn and DrkSpred work like normal chips (no max HP loss, no
+   Dark MegaMan). Tell me if you want the game's Dark Chip costs.
 
 ## Closed
 

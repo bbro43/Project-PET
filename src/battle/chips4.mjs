@@ -121,11 +121,14 @@ export function bn4Attack(s, chip, def, damage, element, H) {
       // (0x80CF4E0). It stops at the first enemy and bursts there over the region of its row in 0x80CF3DC (by ChipData
       // params[1]: HeatShot / Bubbler 2 = also the panel behind, Heat-V / Bub-V 13 = the two diagonal panels behind, HeatSide /
       // BublSide 4 = above and below; HeatSprd / BubSprd 15 = the 3×3 round it — that table's entry is Unk_03), effect 0x29 (fire) / 0x25 (aqua).
-      const region = [2, 13, 4, 15][def.shape], burst = element === 'fire' ? 'bn4fireburst' : 'bn4bubburst';
+      // DrkSpred (sub 3, Unk_03 15): arm entry 0x32 (sprite 0x0C/0x19 palette 3), 0x80EC818[3] = 1 frame, entry 15 of
+      // 0x80CF3DC: region 15, effect 0x64 (sprite 0x14/0x04 palette 1).
+      const region = [2, 13, 4, 15][def.shape], dark = !!def.dark, burst = dark ? 'bn4darkburst' : element === 'fire' ? 'bn4fireburst' : 'bn4bubburst';
+      const D = dark ? 2 : 11, bpal = dark ? 1 : 0;
       let x = x0, started = false;
-      arm(element === 'fire' ? 'bn4armheat' : 'bn4armbubble', [[0, 'a0'], [11, 'a1']]);
+      if (dark) arm('bn4armspread', [[0, 'a0'], [D, 'a1']], 3); else arm(element === 'fire' ? 'bn4armheat' : 'bn4armbubble', [[0, 'a0'], [11, 'a1']]);
       fn(h => {
-        if (h.t < 11) return true;
+        if (h.t < D) return true;
         if (!started) { started = true; s.events.push({ type: 'sound', id: 0x8D, game: 'bn4' }); }
         x += 1; if (x > 5) return false;
         const e = H.at(s, x, y0);
@@ -133,7 +136,7 @@ export function bn4Attack(s, chip, def, damage, element, H) {
         const ex = e.x, ey = e.y;
         for (const [dx, dy] of H.REGIONS[region]) {
           const tx = ex + dx, ty = ey + dy; if (tx < 0 || tx > 5 || ty < 0 || ty > 2) continue;
-          s.effects.push({ kind: 'bfx', key: burst, seq: 'a', x: tx, y: ty, z: 0, t: 0, life: 40, once: true });
+          s.effects.push({ kind: 'bfx', key: burst, seq: 'a', x: tx, y: ty, z: 0, t: 0, life: 40, once: true, pal: bpal });
           const o = H.at(s, tx, ty); if (o && o.owner !== 'player') H.hitEnemy(s, o, damage, { element, chip: true });
         }
         return false;
@@ -288,6 +291,53 @@ export function bn4Attack(s, chip, def, damage, element, H) {
         const e = H.at(s, x, y0);
         if (e && e.owner !== 'player' && e.hp > 0) { fxo.life = fxo.t; if (damage > 0) H.hitEnemy(s, e, damage, { element, chip: true }); H.setPanel(s, x, y0, 'sand'); return false; }
         return true;
+      });
+      return;
+    }
+    case 'drkcanon': { // family 0xB sub 3 (0x80EB854, BN4's Cannon code): animation 9; the arm 0x80EB9B4[3] = entry 0x30 (sprite
+      // 0x0C/0x01, the Cannon arm, palette 3); at frame 0xF sound 0x8C and the shot (0x80CD45A) down the row to the first
+      // enemy, region 0x80EB9BB[3] = 1; done at 0x1D. Power 1046: max HP − HP, at most 999 (0x80195AE).
+      arm('bn4cannon', [[0, 'cannon']], 3);
+      fn(h => {
+        if (h.t < 0xF) return true;
+        s.events.push({ type: 'sound', id: 0x8C, game: 'bn4' });
+        for (let x = x0 + 1; x <= 5; x++) { const e = H.at(s, x, y0); if (e && e.owner !== 'player') { H.hitEnemy(s, e, damage, { element, chip: true }); s.effects.push({ kind: 'blast', x, y: y0, t: 0 }); break; } }
+        return false;
+      });
+      return;
+    }
+    case 'darkbomb': { // family 9 sub 2 (0x80EB41C): animation 6, the hand bomb 0x80EB4EC[2] = entry 0x11 (sprite 0x0C/0x02 palette
+      // 3), sound 0x90; at frame 9 the bomb, 0x80EB4C4[2] = 0x80CE2B8 (MiniBomb's): t3 8 kind 6 (0x80CE088: palette 3), 48 px up,
+      // 40 frames to 3 panels ahead (0x20666 up, 0x2800 less a frame), region 1; done at 0x15.
+      arm('bn4bomb', [[0, 'hold'], [9, 'none']], 3);
+      s.events.push({ type: 'sound', id: 0x90, game: 'bn4' });
+      const tx = x0 + 3, FL = 40, fxo = { kind: 'bfx', key: 'bn4bomb', seq: 'fly', x: x0, y: y0, z: 48, t: 0, life: 1e6, pal: 3 };
+      fn(h => {
+        const t = h.t - 9; if (t < 0) return true;
+        if (t === 0) s.effects.push(fxo);
+        const u = t + 1; fxo.x = x0 + (tx - x0) * u / FL; fxo.z = Math.max(0, 48 + (0x20666 / 65536) * u - (0x2800 / 65536) * u * (u + 1) / 2);
+        if (u < FL) return true;
+        fxo.life = fxo.t;
+        if (tx > 5 || !H.standable(s, tx, y0)) { if (tx <= 5) s.effects.push({ kind: 'puff', x: tx, y: y0, t: 0 }); return false; }
+        s.effects.push({ kind: 'blast', x: tx, y: y0, t: 0 });
+        const e = H.at(s, tx, y0); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true });
+        return false;
+      });
+      return;
+    }
+    case 'drkvulcn': { // family 0x1F sub 4 (0x80EC864): animation 0xD, then 0x11; the arm entry 0x31 (sprite 0x0C/0x1D, palette 3)
+      // one animation on. 0x80EC934[4] = 24 shots, the first at once, then one every 11 frames (0x80EC8BA), sound 0xBB: the shot
+      // 0x80CF596 down the row to the first enemy, Unk_03 14 → 0x80CF3DC entry 14: region 2 (it and the panel behind), effect
+      // 0x6A (sprite 0x14/0x0F palette 2).
+      arm('bn4armvulcan', [[0, 'a0'], [1, 'a1']], 3);
+      let n = 0;
+      fn(h => {
+        if (h.t < 1 || (h.t - 1) % 11) return true;
+        s.events.push({ type: 'sound', id: 0xBB, game: 'bn4' });
+        for (let x = x0 + 1; x <= 5; x++) { const e = H.at(s, x, y0); if (!e || e.owner === 'player') continue;
+          for (const [dx, dy] of H.REGIONS[2]) { const o = H.at(s, x + dx, y0 + dy); if (o && o.owner !== 'player') H.hitEnemy(s, o, damage, { element, chip: true }); }
+          s.effects.push({ kind: 'bfx', key: 'bn4darkvulchit', seq: 'a', x, y: y0, z: 8 * (1 + (n & 3)), t: 0, life: 30, once: true, pal: 2 }); break; }
+        return ++n < 24;
       });
       return;
     }

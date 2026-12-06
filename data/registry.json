@@ -20188,7 +20188,7 @@
    }
   },
   "bn4bomb": {
-   "label": "BN4 thrown bomb (t3 8 0x80CE0A4: sprite 0x0C/0x02; held: t3 2 record 4, animation 0, or record 0x2A, animation 4; thrown MiniBomb animation 3)",
+   "label": "BN4 thrown bomb (t3 8 0x80CE0A4: sprite 0x0C/0x02; held: t3 2 record 4, animation 0, or record 0x2A, animation 4; thrown MiniBomb animation 3); DarkBomb: t3 8 kind 6 animation 1 (fly), palette 3 (0x80CE088), held as t3 2 record 0x11 (palette 3)",
    "sources": {
     "bn4rs": {
      "offset": "352380",
@@ -20216,6 +20216,10 @@
     },
     "hold4": {
      "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "fly": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }
@@ -24921,6 +24925,114 @@
    "sequences": {
     "fly": {
      "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4darkburst": {
+   "label": "BN4 DrkSpred burst (effect 0x64, table 0x80E1698: sprite 0x14/0x04 animation 0, palette 1)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3D1BB8",
+     "compression": "none",
+     "bytes": 3484,
+     "sha256": "4017768ee12f6822e9838ab43f4561ea23b9b4c7bf9d2e7999f53afa00cb2ba6",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3D1BB8",
+     "compression": "none",
+     "bytes": 3484,
+     "sha256": "4017768ee12f6822e9838ab43f4561ea23b9b4c7bf9d2e7999f53afa00cb2ba6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4darkvulchit": {
+   "label": "BN4 DrkVulcn hit (effect 0x6A: sprite 0x14/0x0F animation 0, palette 2)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3E1208",
+     "compression": "none",
+     "bytes": 2456,
+     "sha256": "7ca84778d47a0929d47ee8ebcb46d45bcf3f946e561373e33442ac4e3ff6f9d7",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3E1208",
+     "compression": "none",
+     "bytes": 2456,
+     "sha256": "7ca84778d47a0929d47ee8ebcb46d45bcf3f946e561373e33442ac4e3ff6f9d7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4armspread": {
+   "label": "BN4 DrkSpred arm (t1 0x5 entry 0x32, table 0x80CD524: sprite 0x0C/0x19, palette 3)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3698E4",
+     "compression": "none",
+     "bytes": 13816,
+     "sha256": "488daea53eb183f989a7308b8d573c90192656a60cea009519cf386bc69a98a6",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3698E4",
+     "compression": "none",
+     "bytes": 13816,
+     "sha256": "488daea53eb183f989a7308b8d573c90192656a60cea009519cf386bc69a98a6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4armvulcan": {
+   "label": "BN4 Vulcan / DrkVulcn arm (t1 0x5 entries 0xD / 0x31: sprite 0x0C/0x1D, palette 0 / 3)",
+   "sources": {
+    "bn4rs": {
+     "offset": "371384",
+     "compression": "none",
+     "bytes": 9240,
+     "sha256": "c9fa191d514775a078c24c402c3980d811ca89459796c8e75a9a8748422ab660",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "371384",
+     "compression": "none",
+     "bytes": 9240,
+     "sha256": "c9fa191d514775a078c24c402c3980d811ca89459796c8e75a9a8748422ab660",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a1": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }

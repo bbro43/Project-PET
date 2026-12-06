@@ -177,3 +177,9 @@ test('BN4 Program Advance recipes form with the app chip names', async () => {
   assert.deepEqual(pa([['Hole', '*'], ['DrkLine', '*'], ['Anubis', 'A']]), ['PoisPhar']);
   assert.deepEqual(pa([['MagBolt2', 'D'], ['MagBolt2', 'E'], ['MagBolt2', 'F']]), ['MagShok2']);
 });
+test('BN4 Dark chips: DrkCanon (max HP − HP), DarkBomb (3 ahead), DrkVulcn (24 shots, the panel behind too), DrkSpred (3×3)', () => {
+  let s = arena(4, 1); s.player.maxHp = 1000; s.player.hp = 863; use(s, 'DrkCanon'); assert.equal(1000 - s.enemies[0].hp, 137);
+  s = arena(4, 1); use(s, 'DarkBomb'); assert.equal(1000 - s.enemies[0].hp, 200);
+  s = arena(3, 1, [[4, 1]]); use(s, 'DrkVulcn', 300); assert.deepEqual(lost(s), [480, 480]);
+  s = arena(4, 1, [[5, 2], [3, 0]]); use(s, 'DrkSpred'); assert.deepEqual(lost(s), [400, 400, 400]);
+});
