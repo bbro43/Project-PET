@@ -200,6 +200,97 @@ export function bn4Attack(s, chip, def, damage, element, H) {
       }
       return;
     }
+    case 'binder': { // family 0x09 sub 3 (0x80EB3FE → 0x80D2748): MegaMan's throw (animation 6, sound 0x90); at frame 9 a Melody t3 0x2D
+      // (0x80D2568; sprite 0x04/0x0A, animation 2 in the air, palette params[3] × 2) arcs 0x1A frames (math_getThrowSpeeds,
+      // gravity 0xFFFF6000) to the panel 2 ahead. Landing (0x80D26B6) hits it (0x04050601: region 1, 1 frame); on a hole it's
+      // gone (effect 0x15); on floor it squats (animation 3) 4 frames, sound 0xC3, and jumps again — onto the same panel if an
+      // enemy holds it (0x80D271C), else 2 further ahead. The fourth jump ends 0xD frames in; off the field it ends too.
+      const pal = 2 * (def.pal ?? 0), FL = 0x1A; // def.pal = params[3]
+      let fx = x0, tx = x0 + 2, lands = 0, k = -9, phase = 'air';
+      const fxo = { kind: 'bfx', key: 'melody', seq: 'air', pal, x: x0, y: y0, z: 0, t: 0, life: 1e6 };
+      s.events.push({ type: 'sound', id: 0x90, game: 'bn4' });
+      fn(h => {
+        k++; if (k < 0) return true;
+        if (k === 0) { s.effects.push(fxo); }
+        if (phase === 'air') {
+          const t = k + 1; fxo.x = fx + (tx - fx) * t / FL; fxo.z = (0.375 * FL / 2) * t - 0.1875 * t * t; fxo.seq = 'air';
+          if (lands >= 3 && t === FL - 0xD) { fxo.life = fxo.t; return false; }
+          if (t < FL) return true;
+          fx = tx; fxo.x = tx; fxo.z = 0; lands++;
+          if (tx > 5) { fxo.life = fxo.t; return false; }
+          const e = H.at(s, tx, y0); if (e && e.owner !== 'player' && e.hp > 0) H.hitEnemy(s, e, damage, { element, chip: true });
+          if (!H.standable(s, tx, y0)) { fxo.life = fxo.t; s.effects.push({ kind: 'puff', x: tx, y: y0, t: 0 }); return false; }
+          phase = 'land'; k = 0; fxo.seq = 'land'; return true;
+        }
+        if (k < 4) return true;
+        s.events.push({ type: 'sound', id: 0xC3, game: 'bn4' });
+        const held = H.at(s, fx, y0); tx = held && held.owner !== 'player' && held.hp > 0 ? fx : fx + 2;
+        phase = 'air'; k = 0; return true;
+      });
+      return;
+    }
+    case 'seekbom': { // family 0x09 sub 9 (0x80DEEF2): MegaMan's throw, at frame 9. Target (0x80DEF1A): of the panels ahead holding an
+      // enemy (flag 0x4000000), the nearest column, then the nearest row; none: the panel past the back of his row's far end
+      // (game x 7, row 2). t3 0x8D (0x80DED60; sprite 0x10/0x24 animation 1) arcs 0x28 frames there (gravity 0xFFFFD000); on a
+      // hole it's gone (effect 0x15), else it hits region 1 and explodes (0x80E33D4).
+      const foes = H.foesOf(s).filter(e => e.x > x0);
+      foes.sort((a, b) => (a.x - x0) - (b.x - x0) || Math.abs(a.y - y0) - Math.abs(b.y - y0) || a.y - b.y);
+      const tx = foes[0] ? foes[0].x : 6, ty = foes[0] ? foes[0].y : 1, FL = 0x28;
+      const fxo = { kind: 'bfx', key: 'bn4seekbom', seq: 'fly', x: x0, y: y0, z: 0, t: 0, life: 1e6 };
+      s.events.push({ type: 'sound', id: 0x90, game: 'bn4' });
+      fn(h => {
+        const t = h.t - 9; if (t < 0) return true;
+        if (t === 0) s.effects.push(fxo);
+        const u = t + 1; fxo.x = x0 + (tx - x0) * u / FL; fxo.y = y0 + (ty - y0) * u / FL; fxo.z = (FL * 0.1875 / 2) * u - 0.09375 * u * u;
+        if (u < FL) return true;
+        fxo.life = fxo.t;
+        if (tx > 5 || !H.standable(s, tx, ty)) { s.effects.push({ kind: 'puff', x: Math.min(tx, 5), y: ty, t: 0 }); return false; }
+        s.effects.push({ kind: 'blast', x: tx, y: ty, t: 0 });
+        const e = H.at(s, tx, ty); if (e && e.owner !== 'player' && e.hp > 0) H.hitEnemy(s, e, damage, { element, chip: true });
+        return false;
+      });
+      return;
+    }
+    case 'propbom': { // family 0x62 (0x80EE532): MegaMan's animation 0x12; 5 frames in, sound 0x8D and a propeller bomb t3 0x8C
+      // (0x80DEB70; sprite 0x10/0x2B, HP 10 — not modelled — one of MegaMan's side's field objects) on the panel ahead; the chip
+      // ends 0x1E later. The bomb waits 5 frames (animation 1, then 0), then flies params[4] << 12 a frame (1.5 px). Touching an
+      // enemy it blows up there (its own hit, region 1; effect 0, sound 0xC8); past the screen edge it blows up over region 0x11
+      // centred on game panel (5, 2) (0x80DECF6): all 3 rows of the back two columns.
+      const speed = (def.speed ?? 24) / 16;
+      let px = (x0 + 1) * 40; const fxo = { kind: 'bfx', key: 'bn4propbom', seq: 'wait', x: x0 + 1, y: y0, z: 0, t: 0, life: 1e6 };
+      fn(h => {
+        const t = h.t - 5; if (t < 0) return true;
+        if (t === 0) { s.events.push({ type: 'sound', id: 0x8D, game: 'bn4' }); s.effects.push(fxo); if (x0 + 1 > 5) { fxo.life = 0; return false; } }
+        if (t === 5) fxo.seq = 'fly';
+        if (t <= 5) return true;
+        px += speed; const x = Math.floor((px + 20) / 40); fxo.x = px / 40;
+        if (px > 6 * 40 + 20) {
+          fxo.life = fxo.t; s.events.push({ type: 'sound', id: 0xC8, game: 'bn4' });
+          for (const [dx, dy] of H.REGIONS[0x11]) { const e = H.at(s, 4 + dx, 1 + dy); s.effects.push({ kind: 'blast', x: 4 + dx, y: 1 + dy, t: 0 }); if (e && e.owner !== 'player' && e.hp > 0) H.hitEnemy(s, e, damage, { element, chip: true }); }
+          return false;
+        }
+        const e = x <= 5 ? H.at(s, x, y0) : null;
+        if (e && e.owner !== 'player' && e.hp > 0) { fxo.life = fxo.t; H.hitEnemy(s, e, damage, { element, chip: true }); s.effects.push({ kind: 'blast', x, y: y0, t: 0 }); s.events.push({ type: 'sound', id: 0xC8, game: 'bn4' }); return false; }
+        return true;
+      });
+      return;
+    }
+    case 'sandring': { // family 0x47 (0x80EDC5A), params[3] 3: MegaMan's animation 0x12, no arm; 5 frames in, t3 0x6D (ThunderSoul's ball
+      // object, entry 3 of 0x80DAFB0: sprite 0x0C/0x3A, 10 px a frame, sound 0x8D) from the panel ahead. It goes to the first
+      // thing it touches (its hit: 0 damage, flags 1), and that panel turns to sand (0x8009DC4 type 10); off the field it's gone.
+      let px = (x0 + 1) * 40; const fxo = { kind: 'bfx', key: 'bn4sandring', seq: 'ring', x: x0 + 1, y: y0, z: 0, t: 0, life: 1e6 };
+      fn(h => {
+        const t = h.t - 5; if (t < 0) return true;
+        if (t === 0) { s.events.push({ type: 'sound', id: 0x8D, game: 'bn4' }); s.effects.push(fxo); }
+        else px += 10;
+        const x = Math.floor((px + 20) / 40); fxo.x = px / 40;
+        if (x > 5) { fxo.life = fxo.t; return false; }
+        const e = H.at(s, x, y0);
+        if (e && e.owner !== 'player' && e.hp > 0) { fxo.life = fxo.t; if (damage > 0) H.hitEnemy(s, e, damage, { element, chip: true }); H.setPanel(s, x, y0, 'sand'); return false; }
+        return true;
+      });
+      return;
+    }
     case 'breath': { // family 0x33 (0x80ED412): body animation 0xD, the arm (t1 0x5 entry 0x17 + row); 6 frames in t3 0x36 (0x80D3A7C) on
       // the panel ahead. Its row (ChipData params[1]: 0 fire, 1 aqua, 2 wood, 3 elec) picks the hit (0x80D3BE4: flinch + flash, the
       // element), the region (0x80D3C0C: 1 / 2 / 4 / 3), the effect (0x80D3BF8) and the panel it leaves (0x80D3DF4). It hits its own

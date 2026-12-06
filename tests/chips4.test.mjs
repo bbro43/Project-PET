@@ -73,3 +73,17 @@ test('BN4 TwnFng / BstFang: a fang up and one down, then ahead along those rows'
   let s = arena(4, 0, [[5, 2], [3, 1]]); use(s, 'TwnFng1', 60); assert.deepEqual(lost(s), [70, 70, 0]);
   s = arena(4, 0); use(s, 'BstFang1', 160); assert.equal(1000 - s.enemies[0].hp, 400); // 8 fangs up the top row
 });
+test('BN4 Binder: a Melody jumps 2 ahead, keeps landing on an enemy it hits, up to 3 landings', () => {
+  let s = arena(3, 1); use(s, 'Binder1', 150); assert.equal(1000 - s.enemies[0].hp, 180);
+  s = arena(5, 1); use(s, 'Binder1', 150); assert.equal(1000 - s.enemies[0].hp, 120); // misses at 3, lands on 5 twice
+});
+test('BN4 SeekBom: a thrown bomb on the nearest enemy ahead, any row', () => {
+  let s = arena(5, 0, [[4, 2]]); use(s, 'SeekBom1', 80); assert.deepEqual(lost(s), [0, 80]);
+});
+test('BN4 PropBom: a slow bomb down the row, blowing up on the first enemy, or over the back two columns at the edge', () => {
+  let s = arena(4, 1, [[5, 1]]); use(s, 'PropBom1', 200); assert.deepEqual(lost(s), [120, 0]);
+  s = arena(5, 0, [[4, 2]]); use(s, 'PropBom1', 300); assert.deepEqual(lost(s), [120, 120]);
+});
+test('BN4 SandRing: the ring turns the first enemy panel it reaches to sand', () => {
+  const s = arena(4, 1); use(s, 'SandRing', 40); assert.equal(panelType(s, 4, 1), 'sand'); assert.equal(1000 - s.enemies[0].hp, 0);
+});

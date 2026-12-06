@@ -24729,6 +24729,85 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4seekbom": {
+   "label": "BN4 SeekBom's bomb (t3 0x8D 0x80DED60: sprite 0x10/0x24)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BB578",
+     "compression": "none",
+     "bytes": 1340,
+     "sha256": "fb974268f5067be9279791d15fb1c0bd7ac43ba62ac27db5e24428cbd0f20c18",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BB578",
+     "compression": "none",
+     "bytes": 1340,
+     "sha256": "fb974268f5067be9279791d15fb1c0bd7ac43ba62ac27db5e24428cbd0f20c18",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4propbom": {
+   "label": "BN4 PropBom (t3 0x8C 0x80DEB70: sprite 0x10/0x2B)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BD03C",
+     "compression": "none",
+     "bytes": 1760,
+     "sha256": "b08fac088994e9e699d38d51771c14d7d7d4596600a9b4029da5321bdc0990ce",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BD03C",
+     "compression": "none",
+     "bytes": 1760,
+     "sha256": "b08fac088994e9e699d38d51771c14d7d7d4596600a9b4029da5321bdc0990ce",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "wait": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4sandring": {
+   "label": "BN4 SandRing (t3 0x6D Param1 3 → sprite 0x0C/0x3A)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3866E0",
+     "compression": "none",
+     "bytes": 1076,
+     "sha256": "eb5b5ef79ce357308a2d0f21845bdfbc85498aaeab8805ef90dd90ce7b74f406",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3866E0",
+     "compression": "none",
+     "bytes": 1076,
+     "sha256": "eb5b5ef79ce357308a2d0f21845bdfbc85498aaeab8805ef90dd90ce7b74f406",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ring": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
