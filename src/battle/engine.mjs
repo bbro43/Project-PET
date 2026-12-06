@@ -3012,6 +3012,62 @@ const NAVI_SCRIPTS = {
       return j >= last;
     };
   },
+  ThunMan4(s, sp, A) { // BN4 ThunMan chips (family 0xC sub 35 → t4 0x42, spawner params[5] / 4 = 1 of 0x80E6AE0 → ThunderMan t1 0x37
+    // 0x80C5920; sprite 0x08/0x06): MegaMan hidden, 0x1E; ThunderMan flickers in (sound 0xB0, 0x1F by 2s), 0x14; on a floor
+    // panel animation 0xF for 0x1E, then animation 0xA and three thunderbolts — CPU ThunderMan's t3 0x71 (0x80DB6CE) at game
+    // column +3 in rows 1, 2, 3 (0x80C5B3A), 0x14 apart: each panel flashes 33 frames, then the bolt (sound 0xAD at its start,
+    // sprite 0x14/0x14) hits it for 20; animation 0 for 0x1E; animation 4 for 5.
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'thunderman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(6, v); sp.fx ??= [];
+    const IN = 16, R = IN + 0x14, B = R + 0x1E, I = B + 3 * 0x14, END = I + 0x1E + 5, bolts = [];
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
+      if (j < IN) A.flicker = j; else A.flicker = 0;
+      if (j === R) A.anim = 'raise';
+      if (j === B) A.anim = 'call';
+      for (let k = 0; k < 3; k++) if (j === B + 0x14 * k) { const x = A.x + 3; s.events.push({ type: 'sound', id: 0xAD, game: 'bn4' }); if (x <= 5) bolts.push({ x, y: k, t0: j, f: null, done: false }); }
+      for (const L of bolts) {
+        if (L.done) continue;
+        const k = j - L.t0;
+        if (k < 33) continue; // the panel's flashing isn't drawn here
+        if (!L.f) { L.f = { key: 'bn4bolt', seq: 'bolt', x: L.x, y: L.y, z: 0, t: 0, life: 20 }; sp.fx.push(L.f); }
+        const e = at(s, L.x, L.y);
+        if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, sp.damage, { element: 'elec', chip: true }); L.done = true; L.f.life = 0; }
+        else if (k >= 33 + 20) L.done = true;
+      }
+      if (j === I) A.anim = 'idle';
+      if (j === END - 5) A.anim = 'vanish';
+      if (j === END) A.visible = false;
+      return j >= END && bolts.every(L => L.done);
+    };
+  },
+  MetlMan4(s, sp, A) { // BN4 MetalMan chips (t4 0x42, spawner 4 → MetalMan t1 0x40 0x80C7D44; sprite 0x08/0x09): MegaMan hidden,
+    // 0x1E; MetalMan on his panel, animation 0 for 0x16 (holding the chip button, the D-pad moves the target, 0x80C8002; a new target: animation 4
+    // for 3, then animation 3 there for 3); animation 0xF and sound 0xB7 for 0x28; animation 0xA for 0x3C, and 4 in (0x80C80A4) a hit on the panel ahead
+    // (0x15050A01: region 1); if it stands, it breaks (0x8009C4C), shake 40, sound 0xA2 and CPU MetalMan's 20-frame hold on
+    // the enemy area (0x80F3E36 — not modelled); animation 4 for 5.
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'metalman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(6, v);
+    let AIM = 0x16, P = AIM + 0x28, HIT = P + 4, END = P + 0x3C + 5, tx = A.x, ty = A.y, lock = 0, prev = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; }
+      if (j < 0x16) { // 0x80C8002: with the chip button held, each new D-pad press moves the target (game x 1–6, rows 1–3); let go, it's fixed
+        const held = !!sp.input?.b, dir = sp.input?.dir || null;
+        if (!held) { if (lock === 1) lock = 2; } else if (lock !== 2) { lock = 1; if (dir && dir !== prev) { if (dir === 'up') ty = Math.max(0, ty - 1); if (dir === 'down') ty = Math.min(2, ty + 1); if (dir === 'left') tx = Math.max(0, tx - 1); if (dir === 'right') tx = Math.min(5, tx + 1); } }
+        prev = dir;
+      }
+      if (j === 0x16 && (tx !== A.x || ty !== A.y)) { A.anim = 'vanish'; AIM += 6; P += 6; HIT += 6; END += 6; } // 3 out, then 3 in at the target
+      if (j === 0x16 + 3 && AIM > 0x16) { A.x = tx; A.y = ty; A.anim = 'appear'; }
+      if (j === AIM) { A.anim = 'punchAim'; s.events.push({ type: 'sound', id: 0xB7, game: 'bn4' }); }
+      if (j === P) A.anim = 'punch';
+      if (j === HIT) {
+        const x = A.x + 1, y = A.y, e = at(s, x, y);
+        if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { chip: true });
+        if (x <= 5 && standable(s, x, y)) { if (!at(s, x, y)) breakPanel(s, x, y); s.effects.push({ kind: 'shake', t: 0, life: 40 }); s.events.push({ type: 'sound', id: 0xA2, game: 'bn4' }); }
+      }
+      if (j === END - 5) A.anim = 'vanish';
+      if (j === END) A.visible = false;
+      return j >= END;
+    };
+  },
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
     // on the panel ahead if it is floor with nothing on it (0x8009EAC 0x10 / 0xF880080). Sound 0xB0; 0xA frames; 0x18 frames
     // (BigHamr flickers animation 1 / 0 by bit 1 of its timer; GodHammr stays on 0); 1; then animation 2 and sound 0x122, and 5

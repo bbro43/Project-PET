@@ -18535,7 +18535,8 @@
     "call": {
      "seq": 10,
      "confidence": "rom-verified"
-    }
+    },
+        "raise": { "seq": 15, "confidence": "rom-verified" }
    }
   },
   "bn4thundercloud": {

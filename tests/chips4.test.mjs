@@ -125,3 +125,16 @@ test('BN4 TopMan chips: tops around the landing panel, TopMan jumps 3 ahead and 
 test('BN4 BurnerMan chips: a flamethrower over 3 panels ahead and two burners firing down / up the column 2 ahead', () => {
   const s = arena(4, 1, [[3, 1], [3, 2]]); use(s, 'BurnMan', 400); assert.deepEqual(lost(s), [60, 180, 60]); // (3, 1): the flamethrower and both burners
 });
+test('BN4 ThunMan chips: thunderbolts on the column 3 ahead, top, middle, bottom', () => {
+  const s = arena(4, 1, [[4, 0], [4, 2], [5, 1]]); use(s, 'ThunMan', 400); assert.deepEqual(lost(s), [90, 90, 90, 0]);
+});
+test('BN4 MetalMan chips: a punch on the panel ahead, breaking it when free', () => {
+  let s = arena(4, 1); s.enemies[0].x = 2; use(s, 'MetalMan', 300); assert.equal(1000 - s.enemies[0].hp, 160);
+  s = arena(4, 1); use(s, 'MetalMan', 300); assert.equal(panelType(s, 2, 1), 'broken');
+});
+test('BN4 MetalMan chips: held chip button + D-pad moves MetalMan to the enemy', () => {
+  const s = arena(4, 1); s.queue = [{ id: 990, name: 'MetalMan', code: '*' }]; step(s, { b: true });
+  let n = 0, k = 0;
+  for (let i = 0; i < 300; i++) { const vis = s.timestop?.special?.actor?.visible; const dir = vis && n < 2 && k++ % 2 === 0 ? (n++, 'right') : null; step(s, { b: true, dir }); }
+  assert.equal(1000 - s.enemies[0].hp, 160);
+});
