@@ -125,3 +125,13 @@ chip / Soul attack family (SearchMan 0x3B — SearchSoul's charge; ShadowMan's B
   0x54 in BN5), and the Cannon arm takes animation 1 for HeatMan / GroundMan / DustMan (BN6 byte_80EBD80) and NapalmMan /
   MagnetMan / KnightMan (BN5 byte_80EC300, 0x80EC2E8). In the t1 0x5 init the spawn's byte 1 is the animation and the
   table's byte 2 the palette (BN6 0x80B8CFA).
+
+## Leftovers closed — 0.289.0
+- Default stats byte 15 (stat 0x39, AIData A power attack): NapalmMan 0x29, MagnetMan 0x2A, TomahawkMan 0x2B, ToadMan 0x2C.
+  sub_801090A's stat 0x29 branch makes their element's chips chargeable (NapalmMan fire, ToadMan aqua, MagnetMan elec,
+  TomahawkMan wood; not flag 1 / 0x20, below 0x190) — no level gate in BN5. Hold 0x801CA6C[A × 5]: 120 / 60 / 60 / 60 frames at
+  every Charge level; a charged chip doubles (0x80103D0). NapalmSoul's napalm bomb (0x8010442) checks only the Soul, so
+  NapalmMan's charged fire chip just doubles. TomahawkMan is played as BN6's (owner), whose charge is NetBattle-only.
+- Bytes 11 / 12 / 13 (stats 0x46 / 0x4A / 0x48): power attack 0x0F's damage (0x46), the Reflect guard 0x0B's counter damage
+  (0x48 — BN5 ProtoMan's own B+Left; we play BN6's ProtoMan), 0x4A not read in battle. ShadowMan's B+Left 0x0D takes damage
+  index 0xE (0x800F704), not stat 0x48. None changes play for the Navis here.

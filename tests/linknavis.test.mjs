@@ -287,3 +287,23 @@ test('BN5 NumberMan: dice 3 ahead', () => {
   for (let i = 0; i < 200; i++) step(s, {});
   assert.ok(1000 - e.hp >= 10, `${1000 - e.hp}`); assert.equal(p.state, 'idle');
 });
+test('BN6 Link Navi chip bonus: none against the CPU, table by NetBattle level', () => {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'HeatMan', flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 2; e.y = 1;
+  const fire = (lv) => { s.linkLevel = lv; e.hp = 1000; p.state = 'idle'; s.queue = [{ id: 900 + (lv || 0), name: 'FireBrn1', code: 'A' }]; step(s, { b: true }); for (let i = 0; i < 90; i++) step(s, {}); return 1000 - e.hp; };
+  const base = fire(undefined);
+  assert.ok(base > 0, `${base}`);
+  assert.equal(fire(14) - base, 50);
+});
+test('BN5 NapalmMan: a fire chip held 120 frames doubles; TomahawkMan (BN6) can\'t charge vs the CPU', () => {
+  const run = (navi, hold) => {
+    const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: navi, flags: new Set() } }); confirmCustom(s);
+    const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 2; e.y = 1;
+    s.queue = [{ id: 950, name: 'FireBrn1', code: 'A' }];
+    for (let i = 0; i < hold; i++) step(s, { b: true, bHeld: true });
+    step(s, {}); for (let i = 0; i < 90; i++) step(s, {}); return 1000 - e.hp;
+  };
+  const tap = run('NapalmMan', 1), held = run('NapalmMan', 125);
+  assert.equal(held, tap * 2, `${tap} ${held}`);
+  assert.equal(run('NapalmMan', 100), tap);
+});

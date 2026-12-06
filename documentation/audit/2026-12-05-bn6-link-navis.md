@@ -168,3 +168,17 @@ error. Their effects then follow the board's normal rules (a program off the com
 - No ChipData 400–409 entry: his special part adds the regular StepSwrd chip (81) at its own damage (unverified choice; see
   documentation/owner-checks.md). B+Left 0x34 → Shield pre-installed. Net sprite 0x3B in both versions.
 - Default stats byte 13 (0x32) and byte 15 (0x2D for him; 0x29 ChargeMan, 0x20 SpoutMan, 0x1F TomahawkMan) are not decoded.
+
+## Leftovers closed — 0.289.0
+- Chip bonus (sub_800F09E, from sub_800EF34 for a Navi): HeatMan fire, ElecMan elec, SlashMan sword, EraseMan cursor (no flag-1
+  test), TenguMan wind, GroundMan / DustMan break attack chips get table 0x8021300[row × 15 + level]. The level is the word at
+  0x203CFA0[alliance], written only by the NetBattle setup copy (0x800B2D8, called from the comm battle start 0x80079E0 after
+  the 0x12345678 handshake; JP 0x800B96C from the received setup +0xC0). Against the CPU nothing writes it, so the bonus is 0
+  (row 0 of every level column below 4/7 is 0 too). Data kept (LINK_CHIP_BONUS) for a VS mode; s.linkLevel drives it.
+- Default stats byte 15 (stat 0x39 → AIData A power attack: ChargeMan 0x29, SpoutMan 0x20, TomahawkMan 0x1F, ProtoMan 0x2D):
+  the chip-button charge for a Navi (sub_8013236 → loc_801330C) also needs that level ≥ byte_8021369 (ChargeMan fire 3,
+  SpoutMan aqua 11, TomahawkMan wood 11, ProtoMan sword 11), so it never happens against the CPU.
+- Byte 13 (stat 0x48, ProtoMan 50): the counter damage of power attack 0x30 (the Reflect guard, family 0x2B variant 4);
+  ProtoMan's B+Left is 0x34 (Shield, variant 3, no counter), so it is unused.
+- DustMan's attacks 11 / 12 are started only by power attacks 0x4B / 0x4C (off_80117D4: sub_80122F2 / sub_801230C); no Navi's
+  default stats, form or program holds those values, so nothing reaches them.

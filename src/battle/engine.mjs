@@ -4,7 +4,7 @@
 import { CHIP_IMPACT, CHIP_IMPACT5, CHIP_SOUND5 } from '../../data/sounds.mjs';
 import ENCOUNTERS from '../../data/bn6-encounters.mjs';
 import BN54 from '../../data/bn5-bn4-encounters.mjs';
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, colorForm, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, colorForm, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, LINK_CHIP_BONUS, LINK5_CHIP, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
@@ -797,7 +797,10 @@ function groundRocks(s) { // sub_8012CB2
   for (const [x, y] of spots) s.hazards.push({ kind: 'xrock', owner: 'player', x, y, start: s.tick, damage: R.base + R.step * n });
 }
 function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
-  const d = CHIP_DATA[chip.name]; if (!d || !s.form) return false;
+  const d = CHIP_DATA[chip.name]; if (!d) return false;
+  const L5 = s.link?.game === 'bn5' && LINK5_CHIP.value[s.link.name]; // a BN5 Team Navi (sub_801090A, stat 0x29)
+  if (L5) return d.id < 0x190 && !(d.flags & 1) && !(d.flags & 0x20) && d.icon === L5.icon;
+  if (!s.form) return false;
   if (s.form.tf >= 11 && s.form.tf <= 22 && d.icon === 'none') return true; // a Beast: any no-icon chip (icon 0xA, no flag check)
   if (s.form.soul) { // BN5 sub_801090A; BN4 0x800BC82 (Fire: any fire chip; Metal: attack chips, break or no icon; Aqua: aqua, not flag 1)
     const C = SOUL_CHIP.value[s.form.name]; if (!C) return false;
@@ -818,6 +821,11 @@ function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
 function formChipBonus(s, d, chip) {
   if (!(d.flags & 2)) return 0;
   const f1 = !!(d.flags & 1), p = s.player;
+  if (s.link && s.link.game !== 'bn5') { // BN6 Link Navi (sub_800F09E): only with a NetBattle level (s.linkLevel), never set against the CPU
+    const N = LINK_CHIP_BONUS.value.navis[s.link.index], lv = s.linkLevel;
+    if (!N || lv == null || lv === 0xFF || N[0] !== d.icon || (N[1] && f1)) return 0;
+    return LINK_CHIP_BONUS.value.table[LINK_CHIP_BONUS.value.rows[s.link.index]][lv] || 0;
+  }
   if (!s.form || s.form.soul) { // BN5 0x800D0A6
     if (s.form?.name === 'NumberSoul') return d.icon === 'none' ? 10 : 0;
     if (s.form?.name === 'GutsSoul') return SOUL_PASSIVE.value.GutsSoul.icons.includes(d.icon) ? SOUL_PASSIVE.value.GutsSoul.noIcon : 0; // BN4 0x800E1CA: no-icon (0xC) and icon 8 attack chips +30
@@ -1476,7 +1484,7 @@ function useChipBody(s, chip) {
   const formBonus = damage > 0 && chip.name?.[0] !== '#' && !chip.buster && !chip.chaos ? formChipBonus(s, data, chip) : 0; // a Chaos attack: 0x800FE78 sets Unk_06 = 0, and none of 0x800FF48's doubles // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
   const mood = emotionOf(s);
   if (chip.charged && s.form?.a === 0x11 && (data.family === 0x53 || data.family === 0x54)) damage += 40; // sub_8012C7C: SlashCross charged (VarSwrd / NeoVari keep their attack)
-  const formDouble = chip.charged && damage > 0 && ((s.form?.a === 0x1F && data.element === 'aqua') || (s.form?.a === 0x20 && data.element === 'wood') || (s.form?.color && data.element === s.form.element)); // sub_8012B4E / sub_8012AFA
+  const formDouble = chip.charged && damage > 0 && ((s.form?.a === 0x1F && data.element === 'aqua') || (s.form?.a === 0x20 && data.element === 'wood') || (s.form?.color && data.element === s.form.element) || (s.link?.game === 'bn5' && !!LINK5_CHIP.value[s.link.name])); // sub_8012B4E / sub_8012AFA; BN5 Team Navi 0x80103D0
   if ((data.flags & 2) && damage > 0 && formDouble && !(mood === 'synchro' || mood === 'angry')) { damage *= 2; s.events.push({ type: 'chargedChip', name: chip.name }); }
   const soulC = chip.charged && s.form?.soul ? SOUL_CHIP.value[s.form.name] : null, real = chip.name?.[0] !== '#' && !chip.chaos;
   const atk = real && (data.flags & 2) && !(data.flags & 1); // an attack chip, not flag 1
@@ -3899,10 +3907,11 @@ function stepPlayer(s, input) {
   }
   if (p.chipHold != null) { // holding the chip button on a chargeable chip (sub_801336C / sub_8013236)
     if (input.bHeld) { p.chipHold++; return; }
-    const beast = s.form.tf >= 11 && s.form.tf <= 22 && CHIP_DATA[s.queue[0]?.name]?.icon === 'none';
-    const chip = s.queue.shift(), full = p.chipHold >= (s.form.soul ? SOUL_CHIP.value[s.form.name]?.frames : CHIP_CHARGE.value[s.form.a] ?? BEAST_CLAW.value.charge); p.chipHold = null; // powerAttackChargeTimes by APwrAtk (5 → 20)
+    const L5 = s.link?.game === 'bn5' && LINK5_CHIP.value[s.link.name];
+    const beast = !L5 && s.form.tf >= 11 && s.form.tf <= 22 && CHIP_DATA[s.queue[0]?.name]?.icon === 'none';
+    const chip = s.queue.shift(), full = p.chipHold >= (L5 ? L5.frames : s.form.soul ? SOUL_CHIP.value[s.form.name]?.frames : CHIP_CHARGE.value[s.form.a] ?? BEAST_CLAW.value.charge); p.chipHold = null; // powerAttackChargeTimes by APwrAtk (5 → 20)
     if (chip && full && beast) { if (BEAST_A.value[s.form.name]) beastAttack(s); else beastClaw(s); return; } // the chip is spent; the Beast's attack instead
-    if (chip && full && s.form.a === 0x18) groundRocks(s);
+    if (chip && full && !L5 && s.form.a === 0x18) groundRocks(s);
     if (chip) useChip(s, full ? { ...chip, charged: true } : chip);
     return;
   }
