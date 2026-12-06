@@ -110,3 +110,12 @@ test('BN4 GutsMan chips: slam ahead, cracks, three rocks on the enemy area; SP /
   s = arena(4, 1); use(s, 'GutsMnSP', 400); const cracked = [3, 4, 5].flatMap(x => [0, 1, 2].map(y => panelType(s, x, y))).filter(t => t === 'cracked').length;
   assert.equal(cracked, 2); // SP / DS: mode 2, two enemy panels cracked
 });
+test('BN4 FireMan chips: 5 flames along the row, each hitting once', () => {
+  const s = arena(4, 1, [[2, 1]]); use(s, 'FireMan', 400); assert.deepEqual(lost(s), [100, 100]);
+});
+test('BN4 AquaMan chips: a faucet ahead sprays the next two panels twice', () => {
+  const s = arena(3, 1, [[4, 1]]); use(s, 'AquaMan', 400); assert.deepEqual(lost(s), [140, 140]);
+});
+test('BN4 SparkMan chips: a spark chain climbing and zig-zagging through the columns ahead', () => {
+  const s = arena(2, 0, [[3, 2], [4, 1]]); use(s, 'SparkMan', 400); assert.deepEqual(lost(s), [70, 70, 70]);
+});
