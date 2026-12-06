@@ -21,10 +21,11 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    your game, tell me what you see.
 9. **BN4 MetalMan chip (0.303.0).** Right after using it, hold the chip button and tap the D-pad to move MetalMan before he
    punches. Tell me if that doesn't feel like the game.
-10. **BN4 JunkMan chip (0.304.0).** Rocks / cubes on the field are thrown one after another at the nearest enemy ahead. Tell
-    me how they fly in your game (arc, straight, speed) — that part isn't traced yet.
 
 ## Closed
+
+- **BN4 JunkMan chip — throw flight.** Answered from game code (0.305.0): the thrown-object code 0x80115A2 lifts each object
+  to 64 px over 32 frames, holds it shaking for its delay, then flies it straight at 8 px a frame to the target. Now drawn so.
 
 - **MagnetMan — missile target.** Answered from game code (0.287.0): his attack's init clears the target (0x800F9CE), so the
   missile's target pointer is empty and the turn check reads a junk panel far past the field. It never turns: the missile flies

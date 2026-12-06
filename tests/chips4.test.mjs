@@ -142,3 +142,9 @@ test('BN4 JunkMan chips: every field object thrown at the nearest enemy ahead', 
   const s = arena(4, 1); use(s, 'RockCube', 200); const cubes = s.enemies.filter(e => e.kind === 'coil').length; assert.equal(cubes, 1);
   use(s, 'JunkMan', 400); assert.equal(1000 - s.enemies[0].hp, 100); assert.equal(s.enemies.filter(e => e.kind === 'coil').length, 0);
 });
+test('BN4 WindMan chips: whirlwinds loop down, 2 ahead, up and back', () => {
+  const s = arena(3, 2, [[4, 2], [3, 1]]); use(s, 'WindMan', 500); assert.deepEqual(lost(s), [120, 120, 120]);
+});
+test('BN4 KendoMan chips: dash to the first enemy in the row and slash, then from behind it charge back along the row', () => {
+  const s = arena(4, 1); use(s, 'KendoMan', 300); assert.equal(1000 - s.enemies[0].hp, 140); // slash + charge
+});

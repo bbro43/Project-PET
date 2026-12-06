@@ -3070,24 +3070,32 @@ const NAVI_SCRIPTS = {
   },
   JunkMan4(s, sp, A) { // BN4 JunkMan chips (t4 0x42, spawner 5 → JunkMan t1 0x48 0x80C95E8; sprite 0x08/0x0A → t4 0x73 0x80EA13C):
     // MegaMan hidden, 0x1E; JunkMan on his panel while up to 8 field objects (battle list +0x68, a few types left out) are sorted
-    // (column from the far side, then row) and each, 0x1E + 0x14 × k frames on, thrown (0x800B2C2: flag2 0x400, the chip's
-    // damage) at SeekBom's target (0x80DEF1A: the nearest enemy panel ahead, column then row; else past the far end). None:
-    // nothing. Then 0x1E, JunkMan 0x14, animation 4 for 5. The flight itself is each object's own code — not traced: drawn here
-    // as a 0x28-frame arc.
+    // (column from the far side, then row) and each gets flag2 0x400, delay 0x1E + 0x14 × k and SeekBom's target (0x80DEF1A:
+    // the nearest enemy panel ahead, column then row; else past the far end) (0x800B2C2). None: nothing. Each object then runs
+    // the thrown-object code (0x80115A2): sound 0xFA, it rises to 64 px over 0x20 frames; waits its delay jittering (±3,
+    // 0x8014620); sound 0x146 and flies straight at 8 px a frame to the target (0x800B37C), dropping to 0 on arrival, where a
+    // region-1 hit (0x06050001) carries the chip's damage and the object is gone. Then 0x1E, JunkMan 0x14, animation 4 for 5.
     const p = s.player, v = bn4Tier(sp); A.sprite = 'junkman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(0xA, v); sp.fx ??= [];
     const objs = s.enemies.filter(e => e.kind === 'coil' && e.hp > 0).sort((a, b) => b.x - a.x || a.y - b.y).slice(0, 8);
     const foes = s.enemies.filter(e => e.owner !== 'player' && e.kind !== 'coil' && e.hp > 0 && e.x > p.x).sort((a, b) => (a.x - b.x) || Math.abs(a.y - p.y) - Math.abs(b.y - p.y) || a.y - b.y);
-    const tx = foes[0] ? foes[0].x : 6, ty = foes[0] ? foes[0].y : 1, FL = 0x28;
-    const throws = objs.map((o, k) => ({ o, t0: 0x1E + 0x14 * k, fx: o.x, fy: o.y, f: null, done: false }));
-    const last = throws.length ? throws.at(-1).t0 + FL + 0x1E : 0, END = last + 0x14 + 5;
+    const tx = foes[0] ? foes[0].x : 6, ty = foes[0] ? foes[0].y : 1;
+    const throws = objs.map((o, k) => { const dx = (tx - o.x) * 40, dy = (ty - o.y) * 24, n = Math.max(1, Math.floor(Math.hypot(dx, dy) / 8)); return { o, wait: 0x1E + 0x14 * k, n, f: null, done: false, t1: 0x20 + 0x1E + 0x14 * k + n }; });
+    const last = throws.length ? Math.max(...throws.map(T => T.t1)) + 0x1E : 0, END = last + 0x14 + 5;
     return j => {
-      if (j === 0) { A.visible = true; A.anim = 'idle'; }
+      if (j === 0) {
+        A.visible = true; A.anim = 'idle';
+        for (const T of throws) { T.o.hp = 0; T.o.gone = true; s.enemies = s.enemies.filter(e => e !== T.o); T.f = { key: T.o.sprite || 'bn4rock', seq: T.o.sprite ? T.o.anim : 'rock', pal: T.o.palette, flip: !!T.o.flip, x: T.o.x, y: T.o.y, z: 0, t: 0, life: 1e6 }; /* the object itself flies */ sp.fx.push(T.f); }
+        if (throws.length) s.events.push({ type: 'sound', id: 0xFA, game: 'bn4' });
+      }
       for (const T of throws) {
-        if (T.done || j < T.t0) continue;
-        const u = j - T.t0 + 1;
-        if (u === 1) { T.o.hp = 0; T.o.gone = true; s.enemies = s.enemies.filter(e => e !== T.o); T.f = { key: 'bn4rock', seq: 'rock', x: T.fx, y: T.fy, z: 0, t: 0, life: 1e6 }; sp.fx.push(T.f); s.events.push({ type: 'sound', id: 0xC0, game: 'bn4' }); }
-        T.f.x = T.fx + (tx - T.fx) * u / FL; T.f.y = T.fy + (ty - T.fy) * u / FL; T.f.z = 4 * u - 0.1 * u * u;
-        if (u >= FL) {
+        if (T.done) continue;
+        if (j <= 0x20) { T.f.z = 2 * j; continue; } // rise 64 px over 0x20
+        const w = j - 0x20;
+        if (w < T.wait) { T.f.fx = T.o.x + ((rng(s) * 7 | 0) - 3) / 40; continue; } // jitter
+        const u = w - T.wait + 1;
+        if (u === 1) { T.f.fx = undefined; s.events.push({ type: 'sound', id: 0x146, game: 'bn4' }); }
+        T.f.x = T.o.x + (tx - T.o.x) * u / T.n; T.f.y = T.o.y + (ty - T.o.y) * u / T.n; T.f.z = 64 * (1 - u / T.n);
+        if (u >= T.n) {
           T.done = true; T.f.life = 0; s.effects.push({ kind: 'blast', x: Math.min(tx, 5), y: ty, t: 0 });
           const e = tx <= 5 ? at(s, tx, ty) : null; if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { chip: true });
         }
@@ -3095,6 +3103,82 @@ const NAVI_SCRIPTS = {
       if (j === END - 5) A.anim = 'vanish';
       if (j === END) A.visible = false;
       return j >= END;
+    };
+  },
+  WindMan4(s, sp, A) { // BN4 WindMan chips (family 0xC sub 33 → t4 0x46 → WindMan t1 0x34, 0x80C3DA8; sprite 0x08/0x03): MegaMan
+    // hidden, 0x1E; appear (animation 3, sound 0xB0) 5; animation 0 for 0x14; three times: 0xA, then animation 0x10 for 0xF and
+    // 5 frames in a whirlwind t3 0x6B (0x80DAC54; sprite 0x10/0x2F, sound 0x126) on the panel ahead; 0xA; animation 4 for 3.
+    // The whirlwind moves 4 px a frame (0x80DAD60): a row down (up if there is none — then no move, only the turn), 2 columns
+    // ahead, a row back, then back along the row; region 1 re-armed on each panel it enters; gone 4 frames into its 7th new
+    // panel or off the screen.
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'windman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(3, v); sp.fx ??= [];
+    const winds = [], S0 = 5 + 0x15, per = 0xB + 0x10, END = S0 + 3 * per + 0xB + 3;
+    const spawn = (x0, y0) => {
+      const way = []; let x = x0, y = y0, dy = 1;
+      if (y + dy > 2) dy = -1; else way.push([x, y + dy]), y += dy, dy = -dy; // s0: down a row, or turn at the bottom
+      for (let k = 0; k < 2 && x + 1 <= 6; k++) way.push([++x, y]); // s1: 2 columns ahead
+      if (y + dy >= 0 && y + dy <= 2) way.push([x, y += dy]); // s2: a row back
+      for (let k = 0; k < 6; k++) way.push([--x, y]); // s3: back along the row
+      winds.push({ px: x0 * 40, py: y0 * 24, way, i: 0, changes: 0, since: 0, hit: new Set(), cell: [x0, y0], f: { key: 'bn4windloop', seq: 'loop', x: x0, y: y0, z: 0, t: 0, life: 1e6 }, done: false });
+      sp.fx.push(winds.at(-1).f); s.events.push({ type: 'sound', id: 0x126, game: 'bn4' });
+    };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
+      if (j === 5) A.anim = 'idle';
+      for (let k = 0; k < 3; k++) { const t = S0 + k * per + 0xB; if (j === t) A.anim = 'loop'; if (j === t + 5) spawn(A.x + 1, A.y); if (j === t + 0x10) A.anim = 'idle'; }
+      if (j === END - 3) A.anim = 'vanish';
+      for (const W of winds) {
+        if (W.done) continue;
+        const [gx, gy] = W.way[W.i] ?? [W.cell[0] - 1, W.cell[1]], tx = gx * 40, ty = gy * 24;
+        W.px += Math.sign(tx - W.px) * Math.min(4, Math.abs(tx - W.px)); W.py += Math.sign(ty - W.py) * Math.min(4, Math.abs(ty - W.py));
+        if (W.px === tx && W.py === ty) W.i++;
+        const cx = Math.round(W.px / 40), cy = Math.round(W.py / 24);
+        if (cx !== W.cell[0] || cy !== W.cell[1]) { W.cell = [cx, cy]; W.changes++; W.since = 0; W.hit = new Set(); } else W.since++;
+        W.f.x = W.px / 40; W.f.y = W.py / 24;
+        if (W.px < -40 || W.px > 6 * 40 || (W.changes >= 7 && W.since >= 4)) { W.done = true; W.f.life = 0; continue; }
+        const e = cx >= 0 && cx <= 5 ? at(s, cx, cy) : null;
+        if (e && e.owner !== 'player' && e.hp > 0 && !W.hit.has(e)) { W.hit.add(e); hitEnemy(s, e, sp.damage, { element: 'wind', chip: true }); }
+      }
+      if (j === END) A.visible = false;
+      return j >= END && winds.every(W => W.done);
+    };
+  },
+  KendoMan4(s, sp, A) { // BN4 KendoMan chips (family 0xC sub 55 → t4 0x66: MegaMan hidden, 0xA → KendoMan t1 0x43, 0x80C85E8;
+    // sprite 0x08/0x0D). On a floor panel: target (0x80C89E4) — the panel before the first one ahead in his row holding an enemy
+    // (flag 0x4000000), else past the far end; animation 3, sound 0xBE, a 6-frame dash there (0x6AAAB a column, an afterimage
+    // every 2); a panel that isn't solid or holds a support object (0x80C1DC8): effect 0x13 and gone. Then a hit on the panel
+    // ahead (0x04050001: region 1, 16 up), animation 4 to its end + 0xA. Effect 0x13, sound 0x8E, and he reappears 2 panels on
+    // if that is floor with no object (0x80C87C0), else gone; animation 5 (sound 0x88) to its end, then animation 6 with a hit
+    // box (0x80DCD8E, 0x0405FF01) charging back along the row at 12 px a frame (afterimages every 4) until a panel isn't solid.
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'kendoman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 3 : 0; sp.fx ??= [];
+    const y = p.y; let tx = 6; for (let x = p.x; x <= 5; x++) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.hp > 0 && e.kind !== 'coil') { tx = x - 1; break; } }
+    const solid = x => x >= 0 && x <= 5 && standable(s, x, y) && !(at(s, x, y)?.kind === 'coil');
+    let ph = 'dash', t0 = 0, fx = A.x * 40; const dashV = (tx - A.x) * 40 / 6, hit = new Set();
+    const ghost = () => sp.fx.push({ key: 'kendoman', seq: A.anim, x: A.drawFx ?? A.x, y, z: 0, t: 0, life: 12, flip: true, shade: 0.5 });
+    return j => {
+      const k = j - t0;
+      if (ph === 'dash') {
+        if (j === 0) { if (!standable(s, A.x, y)) return true; A.visible = true; A.anim = 'ready'; s.events.push({ type: 'sound', id: 0xBE, game: 'bn4' }); }
+        if (k % 2 === 0) ghost();
+        fx += dashV; A.drawFx = fx / 40;
+        if (!solid(Math.round(fx / 40))) { s.effects.push({ kind: 'puff', x: Math.min(5, Math.max(0, Math.round(fx / 40))), y, t: 0 }); A.visible = false; return true; }
+        if (k === 5) { A.x = Math.round(fx / 40); A.drawFx = undefined; const e = at(s, A.x + 1, y); if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { chip: true }); A.anim = 'slash'; ph = 'slash'; t0 = j + 1; }
+        return false;
+      }
+      if (ph === 'slash') { if (k === 12 + 0xA) { s.effects.push({ kind: 'puff', x: A.x, y, t: 0 }); s.events.push({ type: 'sound', id: 0x8E, game: 'bn4' }); A.visible = false; ph = 'warp'; t0 = j + 1; } return false; }
+      if (ph === 'warp') {
+        if (k === 3) { const nx = A.x + 2; if (!(nx <= 5 && standable(s, nx, y) && !(at(s, nx, y)?.kind === 'coil') && !at(s, nx, y))) return true; A.x = nx; A.visible = true; A.anim = 'chargeWind'; s.events.push({ type: 'sound', id: 0x88, game: 'bn4' }); ph = 'wind'; t0 = j + 1; fx = A.x * 40; }
+        return false;
+      }
+      if (ph === 'wind') { if (k === 9) { A.anim = 'charge'; ph = 'charge'; t0 = j + 1; } return false; }
+      if (ph === 'charge') {
+        if (k % 4 === 0) ghost();
+        fx -= 12; A.drawFx = fx / 40; const cx = Math.round(fx / 40);
+        if (!solid(cx)) { s.effects.push({ kind: 'puff', x: Math.max(0, cx), y, t: 0 }); A.visible = false; return true; }
+        const e = at(s, cx, y); if (e && e.owner !== 'player' && e.hp > 0 && !hit.has(e)) { hit.add(e); hitEnemy(s, e, sp.damage, { chip: true }); }
+        return false;
+      }
+      return true;
     };
   },
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
