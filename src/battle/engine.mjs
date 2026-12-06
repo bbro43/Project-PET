@@ -331,24 +331,44 @@ export function setKarma(s, k, chips = {}) {
   s.bn4emo = { value: k < 470 ? 0 : k < 500 ? 0x40 : k >= 1000 ? 0xBE : Math.floor(k / 20) + 0x80 };
   if (s.phase === 'custom' && !s.hand.some(c => c.darkSlot)) darkSlots(s);
 }
-// Dark Soul (BN4, after 0x800EBC8): MegaMan is driven for the rest of the battle (app reading). How the game's Dark Soul AI
-// moves and picks isn't traced: here every 0x3C frames it moves at random, fires, or uses a chip — one sent from the custom
-// screen (only every other action: "slower"), else one of the PET's 16 most used chips (fan-documented weights: the top two
-// ×4, the next two ×2, the rest ×1; therockmanexezone.com, DarkSoul). The player keeps only the custom screen (L / R).
+// Dark Soul (BN4, after 0x800EBC8): MegaMan is driven for the rest of the battle. Its chip pool is built as the game's
+// 0x800EFA8 does from the PET's chip use counts (sorted per class, 0x8110BC4): 24 slots of Standard chips — the 16 most used,
+// weights 0x800F1F8 = 4, 4, 2, 2, then 1 — then the 5 most used Mega chips, the most used Giga chip and the most used PA. (The
+// game also adds 3 entries from a second count table and 8 recorded combos, 0x800F2DC — not traced, left out.) How it picks
+// each move isn't traced in the ROM; the rules here are the fan-documented reading of that code (therockmanexezone.com,
+// DarkSoul): blacklisted chips never; chips locked (SignlRed / lockout) → Buster; else 13/16 Buster, 3/16 the pool's next chip
+// (used ones go to the back); Buster is a coin flip — the B weapon twice from the row of the nearest enemy, or a PowerAttack
+// charged at least 50 frames then fired from that row. Its pace between actions isn't documented (0x10 frames here, app).
+const DS_BLACKLIST = new Set(['LifeSync', 'SloGauge', 'FstGauge', 'ColorPt', 'CopyDmg', 'Atk+10', 'Navi+20', 'Atk+30', 'BugFix', 'DblPoint', 'FullCust', 'BugChain', 'PrixPowr', 'Duo', 'GigaCan3', 'H-Burst', 'MagShok1', 'MagShok2', 'MagShok3', 'BodyGrd', 'PoisPhar', 'P.Driver']);
+function darkSoulPool(s) {
+  const used = Object.entries(s.chipUse || {}).filter(([n]) => chipBehaviour(n) && !DS_BLACKLIST.has(n) && CHIP_DATA[n]).sort((a, b) => b[1] - a[1]);
+  const cls = n => CHIP_DATA[n].pa ? 'pa' : CHIP_DATA[n].class === 'giga' ? 'giga' : CHIP_DATA[n].class === 'mega' ? 'mega' : 'standard';
+  const of = c => used.filter(([n]) => cls(n) === c).map(([n]) => n);
+  const W = [4, 4, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
+  return [...of('standard').slice(0, 16).flatMap((n, i) => Array(W[i]).fill(n)), ...of('mega').slice(0, 5), ...of('giga').slice(0, 1), ...of('pa').slice(0, 1)];
+}
 function darkSoulInput(s, input) {
   const D = s.darkSoulMode, p = s.player; D.t++;
   const out = { l: input.l, r: input.r };
-  if (p.state !== 'idle' || D.t < D.next) return out;
-  D.next = D.t + 0x3C; D.n = (D.n || 0) + 1;
-  const roll = rng(s);
-  if (roll < 0.35) { out.dir = ['up', 'down', 'left', 'right'][Math.floor(rng(s) * 4)]; return out; }
-  if (roll < 0.75) {
-    if (s.queue.length && D.n % 2 === 0) { out.b = true; return out; }
-    const top = Object.entries(s.chipUse || {}).filter(([n]) => chipBehaviour(n) && !CHIP_DATA[n]?.pa).sort((a, b) => b[1] - a[1]).slice(0, 16);
-    const pool = top.flatMap(([n], i) => Array(i < 2 ? 4 : i < 4 ? 2 : 1).fill(n));
-    if (pool.length && !s.queue.length) { s.queue.unshift({ id: 8000 + D.n, name: pool[Math.floor(rng(s) * pool.length)], code: '*', darkSoulAI: true }); out.b = true; return out; }
+  D.pool ??= shuffle(s, darkSoulPool(s));
+  const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
+  const target = foes.sort((a, b) => Math.abs(a.y - p.y) - Math.abs(b.y - p.y) || a.x - b.x)[0];
+  const toRow = () => target && target.y !== p.y ? (target.y < p.y ? 'up' : 'down') : null;
+  if (D.charge) { // PowerAttack: hold at least 50 frames, lining up with the target's row
+    D.charge.t++; out.a = true;
+    const d = toRow(); if (d && p.state === 'idle') out.dir = d;
+    if (D.charge.t >= 50 && !d && p.state === 'idle') { out.a = false; D.charge = null; D.next = D.t + 0x10; }
+    return out;
   }
-  out.a = true; return out;
+  if (D.shots) { const d = toRow(); if (d) { if (p.state === 'idle') out.dir = d; return out; } if (p.state === 'idle' && D.t >= D.next) { out.a = !D.prevA; D.prevA = out.a; if (out.a) { D.shots--; D.next = D.t + 8; } } else D.prevA = false; if (!D.shots) D.next = D.t + 0x10; return out; }
+  if (p.state !== 'idle' || D.t < D.next) return out;
+  const locked = p.chipLockout > 0; // (SignlRed only stops enemy chips here: the app has no enemy SignlRed)
+  if (!locked && D.pool.length && Math.floor(rng(s) * 16) >= 13) {
+    const name = D.pool.shift(); D.pool.push(name);
+    s.queue.unshift({ id: 8000 + D.t, name, code: '*', darkSoulAI: true }); out.b = true; D.next = D.t + 0x10; return out;
+  }
+  if (rng(s) < 0.5) D.shots = 2; else D.charge = { t: 0 };
+  return out;
 }
 // Each Dark Chip's bug once it is picked and the custom screen closes (0x801EA1C, table 0x801EAF4: Navi stat, value; read via
 // 0x801EA9A), for the rest of the battle: DrkCanon stat 0xA 0x21 (Buster stats to 1 — its flower charge shot only angers a
@@ -676,7 +696,7 @@ export function hitPlayer(s, damage, opts = {}) {
     s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); s.events.push({ type: 'barrier' }); return;
   }
   if (p.barrier > 0) { // barrier (FstBarr, Barrier chips): the hit loses its HP, and the whole hit is stopped even when it breaks
-    p.barrier = Math.max(0, p.barrier - damage);     // (sub_801A802: the hit's damage is cleared at loc_801A96E either way)
+    p.barrier = Math.max(0, p.barrier - (p.barrierRegen && panelType(s, p.x, p.y) === 'holy' ? (damage + 1) >> 1 : damage)); // (sub_801A802: the hit's damage is cleared at loc_801A96E either way); a BN4 barrier on a holy panel takes half, rounded up (0x8012E84)
     s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); s.events.push({ type: 'barrier' }); return;
   }
   if (p.bubble > 0) { if (element === 'elec') damage *= 2; p.bubble = 0; s.events.push({ type: 'bubblePop' }); } // Bubbled: popped by the hit; Elec doubles

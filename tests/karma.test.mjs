@@ -82,3 +82,15 @@ test('Dark Chip bugs once the custom screen closes (BN4 0x801EAF4)', async () =>
   s = mk('DrkRecov'); assert.deepEqual([s.darkBug.drain.n, s.darkBug.customDrain.n], [10, 6]);
   s.player.hp = 50; s.queue = []; for (let i = 0; i < 100; i++) step(s, {}); assert.ok(s.player.hp < 50 && s.player.hp >= 40);
 });
+test('Dark Soul pool (BN4 0x800EFA8): 16 standard chips weighted 4,4,2,2,1…, 5 Mega, 1 Giga, 1 PA, blacklist out', async () => {
+  const { setKarma, hitPlayer } = await import('../src/battle/engine.mjs');
+  const s = arena(4, 1); setKarma(s, 400, { Cannon: 9, Sword: 8, MiniBomb: 7, AirShot: 6, 'Atk+10': 50, GutsMan: 3, RedSun: 2, HeatSprd: 1 });
+  s.player.invuln = 0; hitPlayer(s, 9999); step(s, {});
+  const pool = s.darkSoulMode.pool, n = x => pool.filter(c => c === x).length;
+  assert.deepEqual([n('Cannon'), n('Sword'), n('MiniBomb'), n('AirShot'), n('Atk+10'), n('GutsMan'), n('RedSun'), n('HeatSprd')], [4, 4, 2, 2, 0, 1, 1, 1]);
+});
+test('BlakBarr on a holy panel takes half (BN4 0x8012E84)', async () => {
+  const { hitPlayer } = await import('../src/battle/engine.mjs');
+  const { setPanel } = await import('../src/battle/panels.mjs');
+  const s = arena(4, 1); s.karma = 400; use(s, 'BlakBarr'); setPanel(s, 1, 1, 'holy'); s.player.invuln = 0; hitPlayer(s, 41); assert.equal(s.player.barrier, 150 - 21);
+});
