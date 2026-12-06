@@ -4,7 +4,7 @@
 import { CHIP_IMPACT, CHIP_IMPACT5, CHIP_SOUND5 } from '../../data/sounds.mjs';
 import ENCOUNTERS from '../../data/bn6-encounters.mjs';
 import BN54 from '../../data/bn5-bn4-encounters.mjs';
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, colorForm, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, LINK_CHIP_BONUS, LINK5_CHIP, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, colorForm, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, LINK_CHIP_BONUS, LINK5_CHIP, BN4_CHIP_BEHAVIOUR, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
@@ -13,7 +13,8 @@ import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './
 // (app-made, owner, 2 Dec 2026: the HP cap the way Attack / Speed / Charge stop at 5; the game caps only base HP, at 1000).
 export const HP_CAP = 2500;
 export const megamanMaxHp = (navi = {}) => Math.min(HP_CAP, Math.floor((val('megamanHp') + (navi.hpPlus || 0)) * (100 + (navi.hpPct || 0)) / 100));
-import { createPanels, stepPanels, panelHit, standable, sideAt, crackPanel, breakPanel, setPanel, panelType, FIELDS, magnetDirs } from './panels.mjs';
+import { createPanels, stepPanels, panelHit, standable, sideAt, crackPanel, breakPanel, setPanel, panelType, panelAt, FIELDS, magnetDirs } from './panels.mjs';
+import { bn4Attack } from './chips4.mjs';
 export { FIELDS };
 export { hitEnemy as hitEnemyForTest }; // tests only
 
@@ -22,7 +23,7 @@ export const CHIP_DATA = {};
 for (const c of ALL_CHIPS) if (c.name && !CHIP_DATA[c.name]) CHIP_DATA[c.name] = c; // BN5 PAs too (formed in the custom screen; chiplist keeps them out of folders) // BN6, then BN5's own chips (src/battle/chiplist.mjs)
 export const DEFAULT_FOLDER = FOLDERS[0].map(([id, code]) => [ALL_CHIPS[id].name, code]);
 const RECOV_HEAL = [10, 30, 50, 80, 120, 150, 200, 300, 1000]; // byte_80EC870 by subfamily
-export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || BN5_CHIP_BEHAVIOUR[name] || (name?.[0] === '#' ? FORMS.value[name.slice(1)]?.shot?.def : null) || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
+export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || BN5_CHIP_BEHAVIOUR[name] || BN4_CHIP_BEHAVIOUR[name] || (name?.[0] === '#' ? FORMS.value[name.slice(1)]?.shot?.def : null) || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
 export { PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants };
 
 // Single CPU Navi battle (Navi starts on the middle panel of the enemy area).
@@ -1526,6 +1527,7 @@ function useChipBody(s, chip) {
     s.events.push({ type: 'chargedChip', name: chip.name }); return;
   }
   p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim); p.animPlan = def.anims || null;
+  if (def.kind === 'bn4') return bn4Attack(s, chip, def, damage, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS });
   if (def.kind === 'shot') {
     if (def.at) s.hazards.push({ kind: 'pshot', owner: 'player', at: s.tick + def.at, name: chip.name, damage, element, paralyze }); // the action fires the shot def.at frames in
     else fireShot(s, def, damage, element, paralyze);

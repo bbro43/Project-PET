@@ -747,6 +747,8 @@ export function render(g, s, bank) {
       const bodyAn = look.link ? linkRole(bank, an) : look.nn && parts.length && !bank?.get(look.key, look.pal)?.[an] ? 'buster' : an; // Normal Navi: a weapon without its own pose takes the gun pose (app)
       sprite(g, bank, look.key, bodyAn, at, ax, ay, placeholderNavi, look.pal, fl);
       if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
+      const A4 = p.state === 'chip' && p.chip?.bn4arm; // a BN4 chip's own arm (t1 0x5 via table 0x80CD524): at the body, its animation by plan
+      if (A4) { const k = A4.plan.filter(([t0]) => p.stateT >= t0).pop(); if (k) parts.push({ key: A4.key, seq: k[1], t: p.stateT - k[0], dx: 0, dz: 0, pal: A4.pal || 0 }); }
       for (const a of parts) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx * fd, ay - a.dz, () => {}, a.pal || 0, fl);
       const mood = emotionOf(s); // Angry: red tint (colour shader 0xF, sub_80143E4); Full Synchro: flashing (sub_8016CA4); app-drawn tints
       if (mood === 'angry' || (mood === 'synchro' && (s.tick >> 2) & 1)) {

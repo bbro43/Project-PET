@@ -1,0 +1,38 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createBattle, step, confirmCustom, formation } from '../src/battle/engine.mjs';
+import { panelType } from '../src/battle/panels.mjs';
+
+export function arena(ex = 2, ey = 1, more = []) {
+  const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { flags: new Set() } }); confirmCustom(s);
+  const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e];
+  for (const o of [e, ...more.map(([x, y]) => { const c = { ...e, id: e.id + 100 + x * 3 + y }; s.enemies.push(c); return c; })]) { o.hp = 1000; o.ai = null; o.think = 1e9; o.paralyzed = 1e9; }
+  e.x = ex; e.y = ey; more.forEach(([x, y], k) => { s.enemies[k + 1].x = x; s.enemies[k + 1].y = y; });
+  return s;
+}
+export function use(s, name, frames = 120) { s.queue = [{ id: 990, name, code: '*' }]; step(s, { b: true }); for (let i = 0; i < frames; i++) step(s, {}); }
+const lost = s => s.enemies.map(e => 1000 - e.hp);
+
+test('BN4 breath chips: own panel then the 3 panels of the next column, element panels left behind', () => {
+  let s = arena(2, 1, [[3, 0], [3, 2]]); use(s, 'Blizzard'); assert.deepEqual(lost(s), [100, 100, 100]); assert.equal(panelType(s, 3, 0), 'ice');
+  s = arena(2, 1, [[3, 1]]); use(s, 'HeatBrth'); assert.deepEqual(lost(s), [90, 90]); assert.equal(panelType(s, 2, 1), 'lava');
+  s = arena(2, 1); use(s, 'WoodPwdr'); assert.equal(1000 - s.enemies[0].hp, 100); assert.equal(panelType(s, 3, 1), 'grass');
+  s = arena(4, 1); use(s, 'ElecShok'); assert.equal(1000 - s.enemies[0].hp, 80); assert.equal(panelType(s, 3, 1), 'broken'); // region 3: the panel behind each hit panel
+});
+test('BN4 power tiers of existing chips use their attack with their own damage', () => {
+  let s = arena(4, 1); use(s, 'Thunder2', 200); assert.equal(1000 - s.enemies[0].hp, 60);
+  s = arena(3, 1); use(s, 'HawkCut2'); assert.equal(1000 - s.enemies[0].hp, 90);
+});
+test('BN4 FlmLine: the column 2 ahead burns 40 frames; HeatShot / Heat-V / HeatSide burst shapes', () => {
+  let s = arena(3, 0, [[3, 2], [4, 1]]); use(s, 'FlmLine1'); assert.deepEqual(lost(s), [70, 70, 0]);
+  s = arena(4, 1, [[5, 1], [5, 0], [4, 0]]); use(s, 'HeatShot'); assert.deepEqual(lost(s), [40, 40, 0, 0]);
+  s = arena(4, 1, [[5, 0], [5, 2], [4, 0]]); use(s, 'Heat-V'); assert.deepEqual(lost(s), [70, 70, 70, 0]);
+  s = arena(4, 1, [[4, 0], [4, 2], [5, 1]]); use(s, 'BublSide'); assert.deepEqual(lost(s), [110, 110, 110, 0]);
+});
+test('BN4 Elem chips: a 3-flame chain, doubled from the matching panel (which turns normal); MagBolt holds the panel ahead', async () => {
+  const { setPanel } = await import('../src/battle/panels.mjs');
+  let s = arena(4, 1); use(s, 'ElemIce'); assert.equal(1000 - s.enemies[0].hp, 100);
+  s = arena(4, 1); setPanel(s, 1, 1, 'ice'); use(s, 'ElemIce'); assert.equal(1000 - s.enemies[0].hp, 200); assert.equal(panelType(s, 1, 1), 'normal');
+  s = arena(5, 1); use(s, 'ElemFlar'); assert.equal(1000 - s.enemies[0].hp, 0);
+  s = arena(2, 1); use(s, 'MagBolt1'); assert.equal(1000 - s.enemies[0].hp, 90);
+});

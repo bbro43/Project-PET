@@ -24227,6 +24227,404 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4breathfire": {
+   "label": "BN4 HeatBrth flame (effect 0x38, table 0x80E1698: sprite 0x10/0x18)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3B1968",
+     "compression": "none",
+     "bytes": 4156,
+     "sha256": "1315f2f8968476473275f80ba3264a114a785c1a1416a07510d10a22dec6f949",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3B1968",
+     "compression": "none",
+     "bytes": 4156,
+     "sha256": "1315f2f8968476473275f80ba3264a114a785c1a1416a07510d10a22dec6f949",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4breathaqua": {
+   "label": "BN4 Blizzard snow (effects 0x3A / 0x3B: sprite 0x10/0x19 animations 0 / 1)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3B29A4",
+     "compression": "none",
+     "bytes": 3996,
+     "sha256": "563a35990621fff6b94d9c3b4a01dca272794361b43a67b2b26b64b40b7cc377",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3B29A4",
+     "compression": "none",
+     "bytes": 3996,
+     "sha256": "563a35990621fff6b94d9c3b4a01dca272794361b43a67b2b26b64b40b7cc377",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "b": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4breathwood": {
+   "label": "BN4 WoodPwdr leaves (effect 0x3D: sprite 0x0C/0x0C)",
+   "sources": {
+    "bn4rs": {
+     "offset": "35A0E4",
+     "compression": "none",
+     "bytes": 3448,
+     "sha256": "8becaeee5750e5da630698dc37eb7f057a3bcf73a97e031dfc5ec1f525e29b96",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "35A0E4",
+     "compression": "none",
+     "bytes": 3448,
+     "sha256": "8becaeee5750e5da630698dc37eb7f057a3bcf73a97e031dfc5ec1f525e29b96",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4breathelec": {
+   "label": "BN4 ElecShok spark (effect 0x3E: sprite 0x10/0x1A)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3B3940",
+     "compression": "none",
+     "bytes": 2744,
+     "sha256": "73f0271e62040a39aed67df574311635b3215af49be70789aa681a7f8f0e2bd0",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3B3940",
+     "compression": "none",
+     "bytes": 2744,
+     "sha256": "73f0271e62040a39aed67df574311635b3215af49be70789aa681a7f8f0e2bd0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4fireburst": {
+   "label": "BN4 HeatShot burst (effect 0x29, table 0x80E1698: sprite 0x14/0x11)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3E262C",
+     "compression": "none",
+     "bytes": 12020,
+     "sha256": "0a72ba8e329bb7feded79dffaf3394017b2a121a95c5ea9a856a2d7c6db6d5aa",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3E262C",
+     "compression": "none",
+     "bytes": 12020,
+     "sha256": "0a72ba8e329bb7feded79dffaf3394017b2a121a95c5ea9a856a2d7c6db6d5aa",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4bubburst": {
+   "label": "BN4 Bubbler burst (effect 0x25: sprite 0x0C/0x1A)",
+   "sources": {
+    "bn4rs": {
+     "offset": "36CEDC",
+     "compression": "none",
+     "bytes": 4188,
+     "sha256": "fc5f91b84a93c9f6db725583ee56150651f5984fe9832a84f0104fdee25852a5",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "36CEDC",
+     "compression": "none",
+     "bytes": 4188,
+     "sha256": "fc5f91b84a93c9f6db725583ee56150651f5984fe9832a84f0104fdee25852a5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4armbreathf": {
+   "label": "BN4 HeatBrth arm (t1 0x5 entry 0x17, table 0x80CD524: sprite 0x0C/0x27; animation 0, 2 when it breathes)",
+   "sources": {
+    "bn4rs": {
+     "offset": "37994C",
+     "compression": "none",
+     "bytes": 5076,
+     "sha256": "ad45276531932f6c8378a7ced83a751a70be9be8100517d3292f66251b3da214",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "37994C",
+     "compression": "none",
+     "bytes": 5076,
+     "sha256": "ad45276531932f6c8378a7ced83a751a70be9be8100517d3292f66251b3da214",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "a2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4armbreath": {
+   "label": "BN4 Blizzard / WoodPwdr / ElecShok arm (t1 0x5 entries 0x18–0x1A: sprite 0x0C/0x29, palettes 0 / 2 / 4)",
+   "sources": {
+    "bn4rs": {
+     "offset": "37B768",
+     "compression": "none",
+     "bytes": 8340,
+     "sha256": "ce22d7ea9b84068e8b00157854466761c089e08b4be8ac09d478f30c1f3d5bb1",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "37B768",
+     "compression": "none",
+     "bytes": 8340,
+     "sha256": "ce22d7ea9b84068e8b00157854466761c089e08b4be8ac09d478f30c1f3d5bb1",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "a2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4armflame": {
+   "label": "BN4 FlmLine arm (t1 0x5 entry 0xC: sprite 0x0C/0x1E; animation 0, 1 as the flames rise)",
+   "sources": {
+    "bn4rs": {
+     "offset": "37379C",
+     "compression": "none",
+     "bytes": 6368,
+     "sha256": "049b5966d6a9a04045da5d8aa6481d98e65301454aa72288b3b533db5e478d6f",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "37379C",
+     "compression": "none",
+     "bytes": 6368,
+     "sha256": "049b5966d6a9a04045da5d8aa6481d98e65301454aa72288b3b533db5e478d6f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4armheat": {
+   "label": "BN4 HeatShot arm (t1 0x5 entry 6: sprite 0x0C/0x0D; 0, 1 as it fires)",
+   "sources": {
+    "bn4rs": {
+     "offset": "35AE5C",
+     "compression": "none",
+     "bytes": 9172,
+     "sha256": "8eaef798f418ed868f7d4994eb2448a7eb2c2e635083b8a94e2d3c9ff3dca9ed",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "35AE5C",
+     "compression": "none",
+     "bytes": 9172,
+     "sha256": "8eaef798f418ed868f7d4994eb2448a7eb2c2e635083b8a94e2d3c9ff3dca9ed",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4armbubble": {
+   "label": "BN4 Bubbler arm (t1 0x5 entry 0xE: sprite 0x0C/0x1C; 0, 1 as it fires)",
+   "sources": {
+    "bn4rs": {
+     "offset": "36ECB0",
+     "compression": "none",
+     "bytes": 9940,
+     "sha256": "1aa6fdd4b1419c69f1218f60a2fc4ddbd067cfdabcda3990d4bfb19f74dd1c7f",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "36ECB0",
+     "compression": "none",
+     "bytes": 9940,
+     "sha256": "1aa6fdd4b1419c69f1218f60a2fc4ddbd067cfdabcda3990d4bfb19f74dd1c7f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4flmline": {
+   "label": "BN4 FlmLine / FlmCros flame (t3 0x19 0x80CFF80: sprite 0x10/0x0A, animation 0 rising, 1 burning)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3A744C",
+     "compression": "none",
+     "bytes": 7892,
+     "sha256": "0695cc638c536ccf2c91309973c49302682f53168e9da0389f4730ece798e766",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3A744C",
+     "compression": "none",
+     "bytes": 7892,
+     "sha256": "0695cc638c536ccf2c91309973c49302682f53168e9da0389f4730ece798e766",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rise": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "burn": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4armmag": {
+   "label": "BN4 MagBolt / MagShok arm (t1 0x5 entries 0x23–0x25: sprite 0x0C/0x39; animation 0, 1 as the bolt runs, 2 at the end)",
+   "sources": {
+    "bn4rs": {
+     "offset": "384BEC",
+     "compression": "none",
+     "bytes": 6900,
+     "sha256": "e8c626757873e1e77c5d172140355764deeb1c90f243843e4bffcb96f3aba33b",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "384BEC",
+     "compression": "none",
+     "bytes": 6900,
+     "sha256": "e8c626757873e1e77c5d172140355764deeb1c90f243843e4bffcb96f3aba33b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "a2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4armelem": {
+   "label": "BN4 ElemFlar … ElemDark arm (t1 0x5 entry 0x2C: sprite 0x0C/0x45; 0, 1 at 6)",
+   "sources": {
+    "bn4rs": {
+     "offset": "391A6C",
+     "compression": "none",
+     "bytes": 5344,
+     "sha256": "7a97d86b5fa11fee97377bc98b910565858d41ea3d6b67c4689e54274a1a82b6",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "391A6C",
+     "compression": "none",
+     "bytes": 5344,
+     "sha256": "7a97d86b5fa11fee97377bc98b910565858d41ea3d6b67c4689e54274a1a82b6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

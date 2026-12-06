@@ -3326,3 +3326,40 @@ export const LINK_CHIP_BONUS = v({
 export const LINK5_CHIP = v({
   NapalmMan: { a: 0x29, icon: 'fire', frames: 120 }, MagnetMan: { a: 0x2A, icon: 'elec', frames: 60 }, ToadMan: { a: 0x2C, icon: 'aqua', frames: 60 },
 }, 'rom-verified', 'BN5 default stats 0x801D55F byte 15; sub_801090A; 0x801CA6C; 0x80103D0');
+
+// BN4 chips (data/bn4-chips.mjs; src/battle/chips4.mjs runs `kind: 'bn4'`). Body animations by MegaMan's numbers (0xD = BN6's
+// 'vulcanfire' pose number; the role names are the app's).
+export const BN4_CHIP_BEHAVIOUR = {
+  // Family 0x33 (0x80ED412): animation 0xD for 0x24 + 1, then 5 → 0x2A frames; the row is ChipData params[1].
+  HeatBrth: { kind: 'bn4', attack: 'breath', row: 0, anim: 's0d', lock: 0x2A, confidence: 'rom-verified' },
+  Blizzard: { kind: 'bn4', attack: 'breath', row: 1, anim: 's0d', lock: 0x2A, confidence: 'rom-verified' },
+  WoodPwdr: { kind: 'bn4', attack: 'breath', row: 2, anim: 's0d', lock: 0x2A, confidence: 'rom-verified' },
+  ElecShok: { kind: 'bn4', attack: 'breath', row: 3, anim: 's0d', lock: 0x2A, confidence: 'rom-verified' },
+  // Family 0x60 (0x80EE2AE): 0x1E + 6 frames; the subfamily picks the panel and the flame palette.
+  ElemFlar: { kind: 'bn4', attack: 'elem', sub: 0, anim: 's0d', lock: 0x24, confidence: 'rom-verified', note: 'hit flag 0x04 read as the double damage the descriptions name (unverified in the damage code)' },
+  ElemIce: { kind: 'bn4', attack: 'elem', sub: 1, anim: 's0d', lock: 0x24, confidence: 'rom-verified' },
+  ElemLeaf: { kind: 'bn4', attack: 'elem', sub: 2, anim: 's0d', lock: 0x24, confidence: 'rom-verified' },
+  ElemSand: { kind: 'bn4', attack: 'elem', sub: 3, anim: 's0d', lock: 0x24, confidence: 'rom-verified' },
+  ElemDark: { kind: 'bn4', attack: 'elem', sub: 4, anim: 's0d', lock: 0x24, confidence: 'rom-verified' },
+  // Family 0x59 (0x80EE012): 6 + 0x1E + 0xA + 1 frames.
+  MagBolt1: { kind: 'bn4', attack: 'magbolt', anim: 's0d', lock: 0x2F, confidence: 'rom-verified' },
+  MagBolt2: { kind: 'bn4', attack: 'magbolt', anim: 's0d', lock: 0x2F, confidence: 'rom-verified' },
+  MagBolt3: { kind: 'bn4', attack: 'magbolt', anim: 's0d', lock: 0x2F, confidence: 'rom-verified' },
+  // Family 0x22 (0x80ECAAE): 0x21 + 0xB frames.
+  FlmLine1: { kind: 'bn4', attack: 'flame', anim: 's0d', lock: 0x2C, confidence: 'rom-verified' },
+  FlmLine2: { kind: 'bn4', attack: 'flame', anim: 's0d', lock: 0x2C, confidence: 'rom-verified' },
+  FlmLine3: { kind: 'bn4', attack: 'flame', anim: 's0d', lock: 0x2C, confidence: 'rom-verified' },
+  // Family 0x1E (0x80EC760): the shot 11 frames in, then 0x14 + 1.
+  HeatShot: { kind: 'bn4', attack: 'shot', shape: 0, anim: 's0e', lock: 32, confidence: 'rom-verified' },
+  'Heat-V': { kind: 'bn4', attack: 'shot', shape: 1, anim: 's0e', lock: 32, confidence: 'rom-verified' },
+  HeatSide: { kind: 'bn4', attack: 'shot', shape: 2, anim: 's0e', lock: 32, confidence: 'rom-verified' },
+  Bubbler: { kind: 'bn4', attack: 'shot', shape: 0, anim: 's0e', lock: 32, confidence: 'rom-verified' },
+  'Bub-V': { kind: 'bn4', attack: 'shot', shape: 1, anim: 's0e', lock: 32, confidence: 'rom-verified' },
+  BublSide: { kind: 'bn4', attack: 'shot', shape: 2, anim: 's0e', lock: 32, confidence: 'rom-verified' },
+};
+// New power tiers of chips the app has (same family and the same description in both games; only the damage differs,
+// from each BN4 chip's own ChipData): they use the existing chip's attack.
+for (const [bn4, as] of [['Thunder2', 'Thunder'], ['Thunder3', 'Thunder'], ['AirHoc1', 'AirHocky'], ['AirHoc3', 'AirHocky'],
+  ['PitHoky2', 'PitHocky'], ['PitHoky3', 'PitHocky'], ['CircGun1', 'CircGun'], ['CircGun3', 'CircGun'], ['Boomer2', 'Boomer']])
+  BN4_CHIP_BEHAVIOUR[bn4] = { ...CHIP_BEHAVIOUR[as], as };
+BN4_CHIP_BEHAVIOUR.HawkCut2 = { ...BN5_CHIP_BEHAVIOUR.Katana2, as: 'Katana2' };
