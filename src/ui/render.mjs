@@ -213,14 +213,19 @@ function armParts(p, tf = 0) {
 // same t1 0x5 arms whoever holds the chip, placed by the Navi's own arm-position row (LINK_ARM_ROWS). The buster arm differs:
 // BN5's Team Navis hold entry 0x2B (sprite 0x0C/0x04, animation NaviIndex − 1, 0x80EBB3A); BN6's player Navis get none — the
 // buster spawn stops for a Navi (0x80EB594 → 0x80EB5D6), the arm being part of their own sprite.
+// Cannon arm animation 1 instead of 0 for these Navis (BN6 byte_80EBD80, BN5 byte_80EC300, by NaviIndex).
+const LINK_CANNON_ALT = { bn6: [1, 9, 10], bn5: [4, 5, 11] };
 function linkArms(p, L) {
   const R = L.game === 'bn5' ? LINK_ARM_ROWS.value.bn5[L.index] : LINK_ARM_ROWS.value.bn6[L.index];
   const list = (p.state === 'buster' || p.state === 'chip') && (FORM_ARMS[p.chip?.name]?.[p.anim] || ARMS[p.anim]);
   if (!list || !R) return [];
   return list.filter(a => p.animT >= (a.from || 0) && p.animT < (a.until ?? 1e9) && (a.key !== 'busterarm' || L.game === 'bn5')).map(a => {
     if (a.key === 'busterarm') return { key: 'bn5naviarm', seq: 'f' + (L.index - 1), dx: 0, dz: 0, t: p.animT, pal: 0 };
-    const [dx, dz] = a.pos === undefined ? [0, 0] : R[a.pos] || [0, 0];
-    return { ...a, dx, dz, t: p.animT - (a.from || 0), pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : a.pal || 0 };
+    const [dx, dz] = a.pos === undefined ? [0, 0] : R[a.pos] || [0, 0], b5 = L.game === 'bn5';
+    const o = { ...a, dx, dz, t: p.animT - (a.from || 0), pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : a.pal || 0 };
+    if (a.key === 'swordarm') return { ...o, key: b5 ? 'bn5swordarm' : 'swordarm', seq: 'n' + L.index }; // its own blade: animation = NaviIndex (BN6 sub_80EBAE8, BN5 0x80EC038)
+    if (a.key === 'cannonarm') return { ...o, key: b5 ? 'bn5cannonarm' : 'cannonarm', seq: (b5 ? LINK_CANNON_ALT.bn5 : LINK_CANNON_ALT.bn6).includes(L.index) ? 'alt' : 'arm' };
+    return o;
   });
 }
 // A BN5 Soul's arms (0x80EBABE / 0x80EC038): the buster arm's animation is the Soul (BN5 sprite 0x0C/0x03), Proto / Colonel /

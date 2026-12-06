@@ -119,3 +119,9 @@ chip / Soul attack family (SearchMan 0x3B — SearchSoul's charge; ShadowMan's B
   sub_8018856: a Navi (stat 0x29 ≠ 0) uses the third row table — BN6 0x80191C8 (0x44-byte rows, byte_800FCD5), BN5
   0x8015C1C / TC 0x8015C14 (0x3C-byte rows, byte_800DA65). Position indices match between the games (Cannon 7, Vulcan 0xE,
   buster flash 0x10). data/rules.mjs LINK_ARM_ROWS.
+- Chip sweep (0.288.1, all 21 Navis × Sword, MiniBomb, AirShot, CrakShot, Tornado, WideSht1, Cannon, Vulcan): every pose a
+  chip uses exists in each Navi's sprite. Two per-Navi weapons were missing and are now in: the sword blade is the Navi's own
+  (sprite 0x0C/0x00 animation = NaviIndex — BN6 sub_80EBAE8, BN5 0x80EC038; families 0x13, 0x29, 0x2B, 0x2D, 0x34, 0x43,
+  0x54 in BN5), and the Cannon arm takes animation 1 for HeatMan / GroundMan / DustMan (BN6 byte_80EBD80) and NapalmMan /
+  MagnetMan / KnightMan (BN5 byte_80EC300, 0x80EC2E8). In the t1 0x5 init the spawn's byte 1 is the animation and the
+  table's byte 2 the palette (BN6 0x80B8CFA).

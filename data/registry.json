@@ -3952,7 +3952,7 @@
    }
   },
   "cannonarm": {
-   "label": "Cannon / HiCannon / M-Cannon arm (t1 0x5 entries 0–2, palette 0/1/2), sprite 0x0C/0x01",
+   "label": "Cannon / HiCannon / M-Cannon arm (t1 0x5 entries 0–2, palette 0/1/2), sprite 0x0C/0x01; animation 1 for HeatMan / GroundMan / DustMan (byte_80EBD80 by NaviIndex)",
    "sources": {
     "bn6f": {
      "offset": "2F39C0",
@@ -3972,6 +3972,10 @@
    "sequences": {
     "arm": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "alt": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }
@@ -4307,7 +4311,7 @@
    }
   },
   "swordarm": {
-   "label": "Sword blade held by MegaMan (t1 0x5 entry 3 for every sword subfamily, byte_80EBB64), sprite 0x0C/0x00",
+   "label": "Sword blade held by MegaMan (t1 0x5 entry 3 for every sword subfamily, byte_80EBB64), sprite 0x0C/0x00; a player Navi holds animation = its NaviIndex (sub_80EBAE8)",
    "sources": {
     "bn6f": {
      "offset": "2EFE48",
@@ -4327,6 +4331,50 @@
    "sequences": {
     "arm": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "n1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "n2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "n3": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "n4": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "n5": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "n6": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "n7": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "n8": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "n9": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "n10": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "n11": {
+     "seq": 11,
      "confidence": "rom-verified"
     }
    }
@@ -14516,7 +14564,7 @@
    }
   },
   "bn5swordarm": {
-   "label": "BN5 sword (t1 0x5 entry 3), sprite 0x0C/0x00; animation 0xD ProtoSoul, 0xE ColonelSoul, 0xF ShadowSoul, else 0 (0x80EC038)",
+   "label": "BN5 sword (t1 0x5 entry 3), sprite 0x0C/0x00; animation 0xD ProtoSoul, 0xE ColonelSoul, 0xF ShadowSoul, else 0 (0x80EC038); a Team Navi holds animation = its NaviIndex (0x80EC060)",
    "sources": {
     "bn5tp": {
      "offset": "2E9200",
@@ -14556,6 +14604,54 @@
     },
     "colonel7": {
      "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "n1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "n2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "n3": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "n4": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "n5": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "n6": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "n7": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "n8": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "n9": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "n10": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "n11": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "n12": {
+     "seq": 12,
      "confidence": "rom-verified"
     }
    }
@@ -24099,6 +24195,35 @@
     },
     "f11": {
      "seq": 11,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn5cannonarm": {
+   "label": "BN5 Cannon arm (t1 0x5 entries 0–2, table 0x80B9974: sprite 0x0C/0x01, palette by level); animation 1 for NapalmMan / MagnetMan / KnightMan (byte_80EC300 by NaviIndex, 0x80EC2E8)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2EE718",
+     "compression": "none",
+     "bytes": 9500,
+     "sha256": "47e156c30e55fbfa391ba1325808a3f537c6481067149caaa3a73f9746c6a571",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2EE718",
+     "compression": "none",
+     "bytes": 9500,
+     "sha256": "47e156c30e55fbfa391ba1325808a3f537c6481067149caaa3a73f9746c6a571",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "alt": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }
