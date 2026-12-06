@@ -2979,6 +2979,39 @@ const NAVI_SCRIPTS = {
       return done;
     };
   },
+  BurnerMan4(s, sp, A) { // BN4 BurnerMan chips (family 0xC sub 8 → t4 0x18: MegaMan hidden, 0xA, BurnerMan t1 0x23 0x80BE168; sprite
+    // 0x08/0x15): on a floor panel, two burners t3 0x3A (0x80D46DC: his sprite, palette SP 2 / DS 4) 2 ahead in the rows above
+    // and below, 8.5 px toward the middle (0x80D47A0), sound 0xA0. Each, after 0x14 + 30 / 40 frames (animations 9 / 0xA and
+    // 0xC / 0xD), fires (animation 0xB / 0xE, sound 0xA8) for 78 / 68 frames with hit boxes t3 0x7C on the 2 panels of its
+    // column toward and past MegaMan's row (0x80D48B8). BurnerMan: animation 4 for 0x32 after the first 0x14, then animation 5
+    // with CPU BurnerMan's flamethrower t3 0x37 (0x80D3FA8) on the panel ahead, 8 px back, for 60: the 3 panels from there, a
+    // hit box each (each hits once); sound 0x14D every 16 for 0x3C.
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'burnerman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 2 : 0; sp.fx ??= [];
+    const bpal = v === 3 ? 2 : v === 4 ? 4 : 0, boxes = [], FL = 0x14 + 0x32, END = FL + 0x3C;
+    const ok = standable(s, A.x, A.y);
+    const box = (x, y, from, to) => { if (x >= 0 && x <= 5 && y >= 0 && y <= 2) boxes.push({ x, y, from, to, done: false }); };
+    const burners = ok ? [[-1, 0], [1, 1]].map(([dy, k]) => ({ k, x: A.x + 2, y: A.y + dy, f: null })).filter(B => B.y >= 0 && B.y <= 2 && B.x <= 5) : [];
+    return j => {
+      if (!ok) return true;
+      if (j === 0) {
+        A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0xA0, game: 'bn4' });
+        for (const B of burners) { B.f = { key: 'burnerman', seq: B.k ? 'b1' : 'b0', x: B.x + (B.k ? -8.5 : 8.5) / 40, y: B.y, z: 0, t: 0, life: 1e6, pal: bpal, flip: true }; sp.fx.push(B.f); }
+      }
+      for (const B of burners) {
+        const W = 0x14 + [30, 40][B.k], F = W + [78, 68][B.k];
+        if (j === 0x14) { B.f.seq = B.k ? 'b1wind' : 'b0wind'; B.f.t = 0; }
+        if (j === W) { B.f.seq = B.k ? 'b1fire' : 'b0fire'; B.f.t = 0; s.events.push({ type: 'sound', id: 0xA8, game: 'bn4' }); const dy = B.k ? -1 : 1; box(B.x, B.y + dy, j, F); box(B.x, B.y + 2 * dy, j, F); }
+        if (j === F) { B.f.life = 0; s.effects.push({ kind: 'puff', x: B.x, y: B.y, t: 0 }); }
+      }
+      if (j === 0x14) A.anim = 'flameWind';
+      if (j === FL) { A.anim = 'flame'; const f = { key: 'burnerman', seq: 'fire', x: A.x + 1 - 8 / 40, y: A.y, z: 0, t: 0, life: 60, flip: true }; sp.fx.push(f); for (let d = 1; d <= 3; d++) box(A.x + d, A.y, j, j + 60); }
+      if (j >= FL && j < END && (j - FL) % 16 === 0) s.events.push({ type: 'sound', id: 0x14D, game: 'bn4' });
+      for (const b of boxes) if (!b.done && j >= b.from && j < b.to) { const e = at(s, b.x, b.y); if (e && e.owner !== 'player' && e.hp > 0) { b.done = true; hitEnemy(s, e, sp.damage, { element: 'fire', chip: true }); } }
+      const last = Math.max(END, ...burners.map(B => 0x14 + [30, 40][B.k] + [78, 68][B.k]));
+      if (j === END) A.visible = false;
+      return j >= last;
+    };
+  },
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
     // on the panel ahead if it is floor with nothing on it (0x8009EAC 0x10 / 0xF880080). Sound 0xB0; 0xA frames; 0x18 frames
     // (BigHamr flickers animation 1 / 0 by bit 1 of its timer; GodHammr stays on 0); 1; then animation 2 and sound 0x122, and 5

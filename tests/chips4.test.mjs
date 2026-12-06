@@ -122,3 +122,6 @@ test('BN4 SparkMan chips: a spark chain climbing and zig-zagging through the col
 test('BN4 TopMan chips: tops around the landing panel, TopMan jumps 3 ahead and hits 3 times', () => {
   const s = arena(4, 1, [[3, 0]]); use(s, 'TopMan', 400); assert.deepEqual(lost(s), [60, 20]);
 });
+test('BN4 BurnerMan chips: a flamethrower over 3 panels ahead and two burners firing down / up the column 2 ahead', () => {
+  const s = arena(4, 1, [[3, 1], [3, 2]]); use(s, 'BurnMan', 400); assert.deepEqual(lost(s), [60, 180, 60]); // (3, 1): the flamethrower and both burners
+});
