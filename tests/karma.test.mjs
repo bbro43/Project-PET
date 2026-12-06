@@ -94,3 +94,18 @@ test('BlakBarr on a holy panel takes half (BN4 0x8012E84)', async () => {
   const { setPanel } = await import('../src/battle/panels.mjs');
   const s = arena(4, 1); s.karma = 400; use(s, 'BlakBarr'); setPanel(s, 1, 1, 'holy'); s.player.invuln = 0; hitPlayer(s, 41); assert.equal(s.player.barrier, 150 - 21);
 });
+test('DrkCanon flower charge shot: 0 damage, one burst on the panel ahead (BN4 0x800CFEC)', async () => {
+  const { setKarma } = await import('../src/battle/engine.mjs');
+  const s = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { flags: new Set(), custom: 5 } }); setKarma(s, 400);
+  s.hand = [{ id: 1, name: 'DrkCanon', code: '*', darkSlot: true }]; s.picked = [0]; confirmCustom(s); s.queue = [];
+  const e = s.enemies[0]; e.y = (s.player.y + 1) % 3;
+  for (let i = 0; i < 200 && s.player.charge < s.chargeTime; i++) step(s, { a: true });
+  s.player.x = 2; e.x = 3; e.y = s.player.y; const hp = e.hp; step(s, {});
+  assert.ok(s.effects.some(f => f.key === 'bn4flowerburst')); for (let i = 0; i < 40; i++) step(s, {}); assert.equal(e.hp, hp);
+});
+test('Dark Soul never counts chips without ChipData +0xE bit 4 (BN4 0x800EC68)', async () => {
+  const { setKarma, hitPlayer } = await import('../src/battle/engine.mjs');
+  const s = arena(4, 1); setKarma(s, 400, { Cannon: 3, GigaCan3: 9, MagShok1: 9 }); s.enemies[0].hp = s.enemies[0].maxHp = 1e6;
+  s.player.invuln = 0; hitPlayer(s, 9999); step(s, {});
+  assert.deepEqual([...new Set(s.darkSoulMode.pool)], ['Cannon']);
+});

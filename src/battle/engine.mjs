@@ -333,15 +333,20 @@ export function setKarma(s, k, chips = {}) {
 }
 // Dark Soul (BN4, after 0x800EBC8): MegaMan is driven for the rest of the battle. Its chip pool is built as the game's
 // 0x800EFA8 does from the PET's chip use counts (sorted per class, 0x8110BC4): 24 slots of Standard chips — the 16 most used,
-// weights 0x800F1F8 = 4, 4, 2, 2, then 1 — then the 5 most used Mega chips, the most used Giga chip and the most used PA. (The
-// game also adds 3 entries from a second count table and 8 recorded combos, 0x800F2DC — not traced, left out.) How it picks
-// each move isn't traced in the ROM; the rules here are the fan-documented reading of that code (therockmanexezone.com,
-// DarkSoul): blacklisted chips never; chips locked (SignlRed / lockout) → Buster; else 13/16 Buster, 3/16 the pool's next chip
-// (used ones go to the back); Buster is a coin flip — the B weapon twice from the row of the nearest enemy, or a PowerAttack
-// charged at least 50 frames then fired from that row. Its pace between actions isn't documented (0x10 frames here, app).
-const DS_BLACKLIST = new Set(['LifeSync', 'SloGauge', 'FstGauge', 'ColorPt', 'CopyDmg', 'Atk+10', 'Navi+20', 'Atk+30', 'BugFix', 'DblPoint', 'FullCust', 'BugChain', 'PrixPowr', 'Duo', 'GigaCan3', 'H-Burst', 'MagShok1', 'MagShok2', 'MagShok3', 'BodyGrd', 'PoisPhar', 'P.Driver']);
+// weights 0x800F1F8 = 4, 4, 2, 2, then 1 — then the 5 most used Mega chips, the most used Giga chip and the most used PA.
+// Only chips with ChipData +0xE bit 4 are ever counted (the use recorder 0x800EC68 skips the rest) — DS_NEVER below is every
+// BN4 chip without it. Chips from BN5/BN6 have no such byte; the app lets them in. Left out: the game's 3 entries from a second
+// score table (0x2001BB0: +1 a use, +4 or +8 by two per-slot bytes of the selected-chip list it doesn't name) and up to 8
+// recorded chip combos (0x2000000, ids 0x8000 + n, played back chip by chip until 0xFFFF) — the app records neither.
+// Moves, ROM (AI 0x800E4F8, decision state 0x800E548): only when he can act (0x8007C3E); chips locked → idle. Otherwise
+// random & 15 < 12 → the pool's front chip, which then goes to the back (0x800E9B4); an empty pool counts a miss, and after 5
+// misses each decision first swaps a random entry to the front (0x800EB60). Idle is a coin flip: the Buster twice, lining up
+// with the target's row before each shot (0x800E638 / 0x800E656), or a PowerAttack held at least 50 frames (0x32, 0x800E6B6)
+// then fired. There is no timer between actions — each one's own length is the pace. (Not added: the grab-chip rule — stolen
+// panels × seconds ≥ 50 → the pool's first chip with +0xE bit 1, 0x800E910 — and the PnlRetrn / Snctuary rule, bit 2, 0x800E952.)
+const DS_NEVER = new Set(['LifeSync', 'SloGauge', 'FstGauge', 'ColorPt', 'CopyDmg', 'Atk+10', 'Navi+20', 'Atk+30', 'BugFix', 'DblPoint', 'FullCust', 'BugChain', 'Marking', 'CannMode', 'CannBall', 'SwrdMode', 'FirePlus', 'ThunPlus', 'AquaPowr', 'WoodPowr', 'BlakWeap', 'FinalGun', 'Bass', 'DarkNeo', 'GigaCan3', 'MagShok1', 'MagShok2', 'MagShok3', 'P.Driver', 'PoisPhar', 'BodyGrd', 'H-Burst']);
 function darkSoulPool(s) {
-  const used = Object.entries(s.chipUse || {}).filter(([n]) => chipBehaviour(n) && !DS_BLACKLIST.has(n) && CHIP_DATA[n]).sort((a, b) => b[1] - a[1]);
+  const used = Object.entries(s.chipUse || {}).filter(([n]) => chipBehaviour(n) && !DS_NEVER.has(n) && CHIP_DATA[n]).sort((a, b) => b[1] - a[1]);
   const cls = n => CHIP_DATA[n].pa ? 'pa' : CHIP_DATA[n].class === 'giga' ? 'giga' : CHIP_DATA[n].class === 'mega' ? 'mega' : 'standard';
   const of = c => used.filter(([n]) => cls(n) === c).map(([n]) => n);
   const W = [4, 4, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
@@ -350,22 +355,28 @@ function darkSoulPool(s) {
 function darkSoulInput(s, input) {
   const D = s.darkSoulMode, p = s.player; D.t++;
   const out = { l: input.l, r: input.r };
-  D.pool ??= shuffle(s, darkSoulPool(s));
+  D.pool ??= shuffle(s, darkSoulPool(s)); D.miss ??= 0;
   const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
   const target = foes.sort((a, b) => Math.abs(a.y - p.y) - Math.abs(b.y - p.y) || a.x - b.x)[0];
   const toRow = () => target && target.y !== p.y ? (target.y < p.y ? 'up' : 'down') : null;
-  if (D.charge) { // PowerAttack: hold at least 50 frames, lining up with the target's row
+  if (D.charge) { // PowerAttack: held at least 50 frames, lining up with the target's row
     D.charge.t++; out.a = true;
     const d = toRow(); if (d && p.state === 'idle') out.dir = d;
-    if (D.charge.t >= 50 && !d && p.state === 'idle') { out.a = false; D.charge = null; D.next = D.t + 0x10; }
+    if (D.charge.t >= 50 && !d && p.state === 'idle') { out.a = false; D.charge = null; }
     return out;
   }
-  if (D.shots) { const d = toRow(); if (d) { if (p.state === 'idle') out.dir = d; return out; } if (p.state === 'idle' && D.t >= D.next) { out.a = !D.prevA; D.prevA = out.a; if (out.a) { D.shots--; D.next = D.t + 8; } } else D.prevA = false; if (!D.shots) D.next = D.t + 0x10; return out; }
-  if (p.state !== 'idle' || D.t < D.next) return out;
+  if (D.shots) { const d = toRow(); if (d) { if (p.state === 'idle') out.dir = d; return out; } if (p.state === 'idle') { out.a = !D.prevA; D.prevA = out.a; if (out.a) D.shots--; } else D.prevA = false; return out; }
+  if (p.state !== 'idle') return out;
   const locked = p.chipLockout > 0; // (SignlRed only stops enemy chips here: the app has no enemy SignlRed)
-  if (!locked && D.pool.length && Math.floor(rng(s) * 16) >= 13) {
-    const name = D.pool.shift(); D.pool.push(name);
-    s.queue.unshift({ id: 8000 + D.t, name, code: '*', darkSoulAI: true }); out.b = true; D.next = D.t + 0x10; return out;
+  if (!locked) {
+    if (D.miss >= 5 && D.pool.length > 1) { const i = 1 + Math.floor(rng(s) * (D.pool.length - 1)); [D.pool[0], D.pool[i]] = [D.pool[i], D.pool[0]]; }
+    if (Math.floor(rng(s) * 16) < 12) {
+      if (D.pool.length) {
+        const name = D.pool.shift(); D.pool.push(name); D.miss = 0;
+        s.queue.unshift({ id: 8000 + D.t, name, code: '*', darkSoulAI: true }); out.b = true; return out;
+      }
+      D.miss++;
+    }
   }
   if (rng(s) < 0.5) D.shots = 2; else D.charge = { t: 0 };
   return out;
@@ -378,7 +389,7 @@ function darkSoulInput(s, input) {
 // (the panel he leaves turns to poison), DrkStage stat 0x12 (one chip fewer in the custom screen, at least 2). HP never below 1.
 function darkBug(s, name) {
   const B = s.darkBug ??= {}, p = s.player;
-  if (name === 'DrkCanon') s.navi = { ...s.navi, attack: 0, speed: 0, charge: 0 };
+  if (name === 'DrkCanon') { s.navi = { ...s.navi, attack: 0, speed: 0, charge: 0 }; B.flower = true; }
   else if (name === 'DrkSword') B.move = 'right';
   else if (name === 'DarkBomb') B.move = 'left';
   else if (name === 'DrkVulcn') p.confused = Math.max(p.confused || 0, STATUS_FRAMES[0x21]);
@@ -4768,6 +4779,14 @@ function stepPlayer(s, input) {
       const F = s.form.shot, lvl = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form.bonus || 0)));
       useChip(s, { id: -1, name: `#${s.form.shotName || s.form.name}`, code: '*', damage: F.base + F.step * lvl, element: F.element || 'none', secondary: F.secondary || null, charge: true });
       s.events.push({ type: 'chargeShot', form: s.form.name }); return;
+    }
+    if (full && s.darkBug?.flower) { // DrkCanon's bug: charge family 0x21 (0x800CFEC) sets the attack's damage to 0 and pattern 0 — one
+      // burst (t3 0x18, 0x80CFEFC; 0x80ECA3C spawns it on its 3rd frame, the attack lasts 16) on the panel ahead. Harmless.
+      p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
+      if (p.x + 1 <= 5) s.effects.push({ kind: 'bfx', key: 'bn4flowerburst', seq: 'a', x: p.x + 1, y: p.y, z: 0, t: -2, life: 30, once: true });
+      p.busterWait = Math.max(busterWait(s, p), 16);
+      s.events.push({ type: 'chargeShot', flower: true });
+      return;
     }
     if (full) {
       p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');

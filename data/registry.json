@@ -25303,6 +25303,31 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4flowerburst": {
+   "label": "BN4 DrkCanon flower burst (charge family 0x21: t3 0x18, 0x80CFEFC / 0x80CFE5C, sprite 0x14/0x0E)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3E02F0",
+     "compression": "none",
+     "bytes": 3864,
+     "sha256": "dc223fc77f6fef18520e24659e9efb4f03f88c88adf788ae5ee25898616a060d",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3E02F0",
+     "compression": "none",
+     "bytes": 3864,
+     "sha256": "dc223fc77f6fef18520e24659e9efb4f03f88c88adf788ae5ee25898616a060d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
