@@ -159,6 +159,26 @@ export function bn4Attack(s, chip, def, damage, element, H) {
       }
       return;
     }
+    case 'web': { // family 0x20 sub 8–10 (0x80D4EC4, row 1 / 2 / 3 = WhitWeb1 / 2 / 3): the chip ends at once. On every enemy panel of
+      // that row (filter 0x20), back column first, a web t3 0x3D (0x80D4D30 — Spidy's web: sprite 0x10/0x1C, HP 1, sound 0xF7)
+      // for 0x78 frames; an enemy on it takes the chip's damage (wood) and the web goes (effect 0xF, sound 0x70).
+      const y = def.row;
+      for (let x = 5; x >= 0; x--) {
+        if (H.sideAt(s, x, y) !== 'e' || !H.standable(s, x, y)) continue;
+        const spin = { kind: 'bfx', key: 'bn4web', seq: 'spin', x, y, z: 0, t: 0, life: 12 }, net = { kind: 'bfx', key: 'bn4web', seq: 'web', x, y, z: 0, t: -12, life: 0x78 - 12 };
+        s.effects.push(spin, net);
+        fn(h => {
+          const e = H.at(s, x, y);
+          if (e && e.owner !== 'player' && e.hp > 0) {
+            H.hitEnemy(s, e, damage, { element, chip: true }); spin.life = Math.min(spin.life, spin.t); net.life = Math.min(net.life, Math.max(0, net.t));
+            s.effects.push({ kind: 'blast', x, y, t: 0 }); s.events.push({ type: 'sound', id: 0x70, game: 'bn4' }); return false;
+          }
+          return h.t < 0x78 - 1;
+        });
+      }
+      s.events.push({ type: 'sound', id: 0xF7, game: 'bn4' });
+      return;
+    }
     case 'breath': { // family 0x33 (0x80ED412): body animation 0xD, the arm (t1 0x5 entry 0x17 + row); 6 frames in t3 0x36 (0x80D3A7C) on
       // the panel ahead. Its row (ChipData params[1]: 0 fire, 1 aqua, 2 wood, 3 elec) picks the hit (0x80D3BE4: flinch + flash, the
       // element), the region (0x80D3C0C: 1 / 2 / 4 / 3), the effect (0x80D3BF8) and the panel it leaves (0x80D3DF4). It hits its own

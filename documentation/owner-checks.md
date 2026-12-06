@@ -12,6 +12,9 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    rise and hit noticeably later.
 4. **BN4 Meteors1–3 (0.293.0).** Five meteors fall one after another on the nearest enemy in your row (or the nearest enemy
    panel in it). Tell me if in your game they land on different panels.
+5. **BN4 Hole / DrkLine (0.294.0).** No hole is made under anyone standing on a panel (you or an enemy). If in your game
+   DrkLine opens a hole under an enemy too, tell me.
+6. **BN4 WhitWeb (0.294.0).** Webs last 2 seconds. Tell me if they vanish much sooner in your game.
 
 ## Closed
 

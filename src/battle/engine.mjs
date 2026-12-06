@@ -1820,7 +1820,12 @@ function stepDying(s) {
 // (`hold` frames), object_undimScreen, object_timefreezeEnd. The dim and name lengths are the AreaGrab estimates (GRAB).
 function startSpecial(s, name, def, damage, element) {
   const p = s.player, start = GRAB.dim.value + GRAB.name.value;
-  let cells = def.kind !== 'panels' ? [] : def.where === 'self' ? [[p.x, p.y]] : [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === (def.where === 'enemy' ? 'e' : 'p') && (def.where !== 'enemy' || standable(s, x, y)));
+  // BN4 Hole / DrkLine (t4 0x1F, entry 9 / 10 of 0x80E423C: type 11 = hole after 0x40): the panel ahead (selector 8) / every
+  // panel of MegaMan's row (selector 4) not carrying panel flag 0x8000 — read here as one with someone on it (not traced).
+  const free = (x, y) => x >= 0 && x <= 5 && !(x === p.x && y === p.y) && !at(s, x, y);
+  let cells = def.kind === 'panels' && def.where === 'ahead' ? [[p.x + 1, p.y]].filter(([x, y]) => free(x, y))
+    : def.kind === 'panels' && def.where === 'row' ? [0, 1, 2, 3, 4, 5].map(x => [x, p.y]).filter(([x, y]) => free(x, y))
+    : def.kind !== 'panels' ? [] : def.where === 'self' ? [[p.x, p.y]] : [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === (def.where === 'enemy' ? 'e' : 'p') && (def.where !== 'enemy' || standable(s, x, y)));
   let hold = def.hold || 0, order = null; const sp0 = {};
   if (def.kind === 'geddon') { // every solid panel but MegaMan's (reserved), shuffled (ShuffleByteList_PrimaryRNG), one every 8 frames
     order = [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => standable(s, x, y) && !(x === p.x && y === p.y));
@@ -1971,8 +1976,8 @@ function stepNaviChip(s, ts, sp, t, input = {}) {
   const k = t - ts.start, p = s.player, A = sp.actor ??= { anim: 'idle', z: 0, visible: false, x: p.x, y: p.y, t: 0 };
   A.t++;
   if (k === 0 && !sp.def.stay) p.away = true; // sub_80E1332(MegaMan, 1)
-  if (k < 0x1E) return;
-  const j = k - 0x1E, sc = sp.script ??= NAVI_SCRIPTS[sp.def.navi](s, sp, A);
+  const lead = sp.def.lead ?? 0x1E; if (k < lead) return;
+  const j = k - lead, sc = sp.script ??= NAVI_SCRIPTS[sp.def.navi](s, sp, A);
   if (j === 0) { const c = CHIP_DATA[sp.name]; if (c?.game === 'bn5' && c.family === 0x41 && !c.pa) s.lastNaviChip = { name: sp.name, damage: sp.damage, element: sp.element }; } // 0x80E192C: 0x203C430 keeps the last Navi chip (ids 0xDD–0x118)
   if (j === 0 && CHIP_DATA[sp.name]?.game === 'bn5') A.pal = bn5NaviPal(sp.def.navi, CHIP_DATA[sp.name].params?.[0] ?? 0);
   const bn5 = CHIP_DATA[sp.name]?.game === 'bn5';
@@ -2682,6 +2687,41 @@ const NAVI_SCRIPTS = {
       if (j === B + 0x78) A.anim = 'vanish';
       if (j === end) A.visible = false;
       return j >= end;
+    };
+  },
+  BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
+    // on the panel ahead if it is floor with nothing on it (0x8009EAC 0x10 / 0xF880080). Sound 0xB0; 0xA frames; 0x18 frames
+    // (BigHamr flickers animation 1 / 0 by bit 1 of its timer; GodHammr stays on 0); 1; then animation 2 and sound 0x122, and 5
+    // frames on it strikes (0x80D6A66). Floor ahead (flag 0x10): BigHamr cracks 2 shuffled enemy floor panels that aren't metal
+    // (0x80D6B74, 0x30 / 0x20000), shake (param + 1, at most 3) 0x1E, sound 0xA2; GodHammr hits the whole field (region 0x83:
+    // bit 7 = every panel, 0x80129FC). BigHamr then hits the panel ahead (0x15050A01, region 1); GodHammr does only when that
+    // panel isn't floor. It stays 0x3C frames. Palette params[3] × 4, GodHammr 0xA.
+    const p = s.player, god = (CHIP_DATA[sp.name]?.params?.[3] ?? 0) >= 3, x = p.x + 1, y = p.y;
+    const ok = x <= 5 && standable(s, x, y) && !at(s, x, y);
+    A.sprite = 'bn4gaia'; A.flip = true; A.x = x; A.y = y; // object_getFlip: MegaMan's side faces right A.pal = god ? 0xA : 4 * (CHIP_DATA[sp.name]?.params?.[3] ?? 0);
+    const S = 0xA + 0x18 + 1, HIT = S + 5, END = HIT + 0x3C;
+    return j => {
+      if (!ok) return true;
+      if (j === 0) { A.visible = true; A.anim = god ? 'idle' : 'guard'; s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
+      if (!god && j >= 0xA && j < 0xA + 0x18) A.anim = ((0x18 - (j - 0xA)) & 2) ? 'guard' : 'idle';
+      if (j === 0xA + 0x18) A.anim = 'idle';
+      if (j === S) { A.anim = 'slam'; s.events.push({ type: 'sound', id: 0x122, game: 'bn4' }); }
+      if (j === HIT) {
+        const tx = A.x + 1, floor = tx <= 5 && standable(s, tx, y);
+        const strike = () => { const e = at(s, tx, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); };
+        if (floor) {
+          if (!god) {
+            const list = [0, 1, 2, 3, 4, 5].flatMap(cx => [0, 1, 2].map(cy => [cx, cy])).filter(([cx, cy]) => sideAt(s, cx, cy) === 'e' && standable(s, cx, cy) && panelType(s, cx, cy) !== 'metal' && !(cx === A.x && cy === A.y));
+            for (let i = list.length - 1; i > 0; i--) { const k = Math.floor(rng(s) * (i + 1)); [list[i], list[k]] = [list[k], list[i]]; }
+            for (const [cx, cy] of list.slice(0, 2)) crackPanel(s, cx, cy);
+          }
+          s.effects.push({ kind: 'shake', t: 0, life: 0x1E }); s.events.push({ type: 'sound', id: 0xA2, game: 'bn4' });
+          if (god) for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player')) hitEnemy(s, e, sp.damage, { element: sp.element, chip: true });
+        }
+        if (!god || !floor) strike();
+      }
+      if (j === END) A.visible = false;
+      return j >= END;
     };
   },
   GyroMan(s, sp, A) { // BN5 t1 0xC (0x80BAA80), chip mode (+7 = 0)
