@@ -4,7 +4,8 @@
 // data/rules.mjs and calls bn4Attack for the effect. H: the engine's helpers (at, hitEnemy, foesOf, setPanel, breakPanel,
 // crackPanel, panelType, standable, REGIONS).
 
-const PANEL = { fire: 'lava', aqua: 'ice', wood: 'grass', elec: 'broken' }; // 0x80D3DF4 [8, 7, 6, 3] by element row
+const PANEL = { fire: 'lava', aqua: 'ice', wood: 'grass', elec: 'cracked' }; // 0x80D3DF4 [8, 7, 6, 3] by element row; BN4's type 3 is
+// the cracked panel (AquaUp's towers rise "frm crack" from type 3, 0x80DF8B0; ElecShok is the "Cracker")
 
 export function bn4Attack(s, chip, def, damage, element, H) {
   const p = s.player, x0 = p.x, y0 = p.y, T = s.tick;
@@ -17,6 +18,59 @@ export function bn4Attack(s, chip, def, damage, element, H) {
     return t < frames - 1; }); };
   const arm = (key, plan, pal = 0) => { p.chip.bn4arm = { key, plan, pal }; };
   switch (def.attack) {
+    case 'bamboo': { // family 0x20 sub 5 (0x80D5DDA): a bamboo lance (t3 0x44, sprite 0x04/0x0C) 3 panels ahead in MegaMan's row;
+      // it thrusts (animation 2, sound 0x8E) for 0x1F frames, then draws back (3) for 0x1E. MegaMan waits 0x28 frames. Its hit
+      // region isn't traced: taken as its panel for the thrust.
+      const x = x0 + 3; if (x > 5) return;
+      s.events.push({ type: 'sound', id: 0x8E, game: 'bn4' });
+      s.effects.push({ kind: 'bfx', key: 'bn4bamboo', seq: 'thrust', x, y: y0, z: 0, t: 0, life: 0x1F });
+      s.effects.push({ kind: 'bfx', key: 'bn4bamboo', seq: 'back', x, y: y0, z: 0, t: -0x1F, life: 0x1E });
+      zone(0, x, y0, 0x1F);
+      return;
+    }
+    case 'counter': { // family 0x20 sub 0 (0x80CFE02): every enemy whose counter window is open (collision +0xB) takes a hit
+      // (t3 0x17 on its panel). The chip ends at once.
+      for (const e of H.foesOf(s)) if (e.counterT > 0) { H.hitEnemy(s, e, damage, { element, chip: true }); s.effects.push({ kind: 'blast', x: e.x, y: e.y, t: 0 }); }
+      return;
+    }
+    case 'moloko': { // family 0x20 sub 1 (0x80D252A): rows 1–3 shuffled (ShuffleByteList), a Moloko (t3 0x2C, sprite 4/0x11
+      // animation 2) in each, 10 frames apart; each starts 140 px behind the field's middle, runs 3 px a frame (sound 0xC7) and
+      // hits the first enemy it meets (region 1), then is gone.
+      const rows = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = Math.floor(H.rng(s) * (i + 1)); [rows[i], rows[j]] = [rows[j], rows[i]]; }
+      rows.forEach((y, k) => {
+        let px = -140, done = false;
+        fn(h => {
+          if (h.t < 10 * k) return true;
+          if (h.t === 10 * k) s.events.push({ type: 'sound', id: 0xC7, game: 'bn4' });
+          px += 3; const x = Math.floor((px + 120) / 40);
+          s.effects.push({ kind: 'bfx', key: 'bn4moloko', seq: 'charge', x: 2.5 + px / 40, y, z: 0, t: h.t, life: 1 });
+          const e = x >= 0 && x <= 5 ? H.at(s, x, y) : null;
+          if (e && e.owner !== 'player') { H.hitEnemy(s, e, damage, { element, chip: true }); done = true; }
+          return !done && px < 0x8C * 2;
+        });
+      });
+      return;
+    }
+    case 'tower': { // family 0x20 sub 12 (0x80DF98C → t3 0x93): from the column in front of MegaMan's back (x 1) towards the
+      // enemy, every 10 frames the next column holding the chip's panels raises a tower on each: AquaUp (row 0) cracked enemy
+      // panels, GreenWd (1) enemy grass, Ligtnin (2) any panel with an obstacle (flags 0x3800000). AquaUp / GreenWd's towers are
+      // t3 0x92 (sprites 0x0C/0x25, 0x0C/0x0B), Ligtnin's t3 0x8E (0x14/0x14). The tower's own rise isn't traced: it hits as
+      // it appears.
+      const R = def.row, key = ['bn4aquatower', 'bn4woodtower', 'bn4lightning'][R];
+      const match = (x, y) => R === 2 ? s.enemies.some(o => o.hp > 0 && o.kind === 'coil' && o.x === x && o.y === y)
+        : H.sideAt(s, x, y) !== 'p' && H.panelType(s, x, y) === (R === 0 ? 'cracked' : 'grass');
+      let x = 1, wait = 10;
+      fn(h => {
+        if (--wait > 0) return true;
+        for (; x <= 5; x++) {
+          const ys = [0, 1, 2].filter(y => match(x, y)); if (!ys.length) continue;
+          for (const y of ys) { s.effects.push({ kind: 'bfx', key, seq: 'a', x, y, z: 0, t: 0, life: 40, once: true }); const e = H.at(s, x, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); }
+          x++; wait = 10; return x <= 5;
+        }
+        return false;
+      });
+      return;
+    }
     case 'magbolt': { // family 0x59 (0x80EE012): animation 0xD, the arm (entry 0x23 + sub); 6 frames in the bolt t3 0x75
       // (0x80DBD72) rides the panel ahead of MegaMan (MagShok, Unk_03 3: also above and below) for 0x1E frames with the chip's
       // damage, sound 0xB9 every 16; then 0xA. Not modelled: each of those frames also puts a 0-damage hit with modifier 0x08
@@ -101,7 +155,7 @@ export function bn4Attack(s, chip, def, damage, element, H) {
         s.effects.push({ kind: 'bfx', key: fx, seq: 'a', x, y, z: 0, t: -(start + d), life: 0x37 - d, once: true });
       }
       fn(h => {
-        const t = h.t - start, turn = (x, y) => { if (!H.panelAt(s, x, y) || !H.standable(s, x, y)) return; if (PANEL[element] === 'broken') H.breakPanel(s, x, y); else H.setPanel(s, x, y, PANEL[element]); };
+        const t = h.t - start, turn = (x, y) => { if (!H.panelAt(s, x, y) || !H.standable(s, x, y)) return; if (PANEL[element] === 'cracked') H.crackPanel(s, x, y); else H.setPanel(s, x, y, PANEL[element]); };
         if (t === 0x37 - 0xF) turn(x1, y0);
         if (t === 0x37 - 1) for (const [x, y, d] of panels) if (d) turn(x, y);
         return t < 0x37;

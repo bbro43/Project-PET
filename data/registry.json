@@ -24625,6 +24625,110 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4aquatower": {
+   "label": "BN4 AquaUp tower (t3 0x92 row 0, table 0x80DF674: sprite 0x0C/0x25)",
+   "sources": {
+    "bn4rs": {
+     "offset": "376EE4",
+     "compression": "none",
+     "bytes": 6236,
+     "sha256": "2de8dc29f0b2783f10cea4064b43dcbfa48f09f30f453de72cf0668b3c53859b",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "376EE4",
+     "compression": "none",
+     "bytes": 6236,
+     "sha256": "2de8dc29f0b2783f10cea4064b43dcbfa48f09f30f453de72cf0668b3c53859b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4woodtower": {
+   "label": "BN4 GreenWd tower (t3 0x92 row 1: sprite 0x0C/0x0B)",
+   "sources": {
+    "bn4rs": {
+     "offset": "358970",
+     "compression": "none",
+     "bytes": 6004,
+     "sha256": "06fbf0f1484fb74130902439371674c4973639726cf9e06a607a2483ca4ed7c4",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "358970",
+     "compression": "none",
+     "bytes": 6004,
+     "sha256": "06fbf0f1484fb74130902439371674c4973639726cf9e06a607a2483ca4ed7c4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4lightning": {
+   "label": "BN4 Ligtnin bolt (t3 0x8E 0x80DF000: sprite 0x14/0x14)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3E7800",
+     "compression": "none",
+     "bytes": 1720,
+     "sha256": "8696b9f99ab3727ddf3fe9e72bd84cd8e90de2214d33d7918a7a3c7746a2bf09",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3E7800",
+     "compression": "none",
+     "bytes": 1720,
+     "sha256": "8696b9f99ab3727ddf3fe9e72bd84cd8e90de2214d33d7918a7a3c7746a2bf09",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4bamboo": {
+   "label": "BN4 SidBmbo bamboo lance (t3 0x44 0x80D5C50: sprite 0x04/0x0C; animation 2 thrust, 3 back)",
+   "sources": {
+    "bn4rs": {
+     "offset": "299AD8",
+     "compression": "none",
+     "bytes": 12984,
+     "sha256": "4d65b0c72a619596bcfae61069d475257d15ec398b889a2a827af9059cf8d7fd",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "299AD8",
+     "compression": "none",
+     "bytes": 12984,
+     "sha256": "4d65b0c72a619596bcfae61069d475257d15ec398b889a2a827af9059cf8d7fd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "thrust": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "back": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

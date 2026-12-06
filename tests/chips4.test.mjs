@@ -17,7 +17,7 @@ test('BN4 breath chips: own panel then the 3 panels of the next column, element 
   let s = arena(2, 1, [[3, 0], [3, 2]]); use(s, 'Blizzard'); assert.deepEqual(lost(s), [100, 100, 100]); assert.equal(panelType(s, 3, 0), 'ice');
   s = arena(2, 1, [[3, 1]]); use(s, 'HeatBrth'); assert.deepEqual(lost(s), [90, 90]); assert.equal(panelType(s, 2, 1), 'lava');
   s = arena(2, 1); use(s, 'WoodPwdr'); assert.equal(1000 - s.enemies[0].hp, 100); assert.equal(panelType(s, 3, 1), 'grass');
-  s = arena(4, 1); use(s, 'ElecShok'); assert.equal(1000 - s.enemies[0].hp, 80); assert.equal(panelType(s, 3, 1), 'broken'); // region 3: the panel behind each hit panel
+  s = arena(4, 1); use(s, 'ElecShok'); assert.equal(1000 - s.enemies[0].hp, 80); assert.equal(panelType(s, 3, 1), 'cracked'); // region 3: the panel behind each hit panel
 });
 test('BN4 power tiers of existing chips use their attack with their own damage', () => {
   let s = arena(4, 1); use(s, 'Thunder2', 200); assert.equal(1000 - s.enemies[0].hp, 60);
@@ -35,4 +35,11 @@ test('BN4 Elem chips: a 3-flame chain, doubled from the matching panel (which tu
   s = arena(4, 1); setPanel(s, 1, 1, 'ice'); use(s, 'ElemIce'); assert.equal(1000 - s.enemies[0].hp, 200); assert.equal(panelType(s, 1, 1), 'normal');
   s = arena(5, 1); use(s, 'ElemFlar'); assert.equal(1000 - s.enemies[0].hp, 0);
   s = arena(2, 1); use(s, 'MagBolt1'); assert.equal(1000 - s.enemies[0].hp, 90);
+});
+test('BN4 family 0x20: Counter hits enemies in a counter window, Molokos run each row, towers rise from cracks / grass', async () => {
+  const { setPanel } = await import('../src/battle/panels.mjs');
+  let s = arena(4, 0, [[5, 2]]); s.enemies[0].counterT = 10; use(s, 'Counter1'); assert.deepEqual(lost(s), [70, 0]);
+  s = arena(4, 0, [[5, 1], [3, 2]]); use(s, 'MokoRus1', 150); assert.deepEqual(lost(s), [60, 60, 60]);
+  s = arena(4, 0, [[5, 2]]); setPanel(s, 4, 0, 'cracked'); use(s, 'AquaUp1', 100); assert.deepEqual(lost(s), [110, 0]);
+  s = arena(4, 0, [[5, 2]]); setPanel(s, 5, 2, 'grass'); use(s, 'GreenWd1', 100); assert.deepEqual(lost(s), [0, 120]);
 });

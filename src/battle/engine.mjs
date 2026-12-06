@@ -1527,7 +1527,7 @@ function useChipBody(s, chip) {
     s.events.push({ type: 'chargedChip', name: chip.name }); return;
   }
   p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim); p.animPlan = def.anims || null;
-  if (def.kind === 'bn4') return bn4Attack(s, chip, def, damage, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS });
+  if (def.kind === 'bn4') return bn4Attack(s, chip, def, damage, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt });
   if (def.kind === 'shot') {
     if (def.at) s.hazards.push({ kind: 'pshot', owner: 'player', at: s.tick + def.at, name: chip.name, damage, element, paralyze }); // the action fires the shot def.at frames in
     else fireShot(s, def, damage, element, paralyze);
