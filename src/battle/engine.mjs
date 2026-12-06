@@ -1481,7 +1481,7 @@ function useChipBody(s, chip) {
     const h = Math.floor(p.maxHp / SP4.chipHeal); if (h > 0) { p.hp = Math.min(p.maxHp, p.hp + h); s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); }
   }
   if (SP4.paralyzeChips && (data.flags & 2) && !(data.flags & 1) && SP4.paralyzeChips.includes(data.icon)) chip = { ...chip, paralyze: true }; // BN4 0x800C4C4: ThunderSoul's elec / no-icon attack chips, flag 0x4000
-  let damage = (chip.damage ?? (data.game === 'bn5' && data.damage >= 1001 && data.damage <= 1044 ? BN5_NAVI_DAMAGE(data.damage) : data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage === 1045 && data.game === 'bn5' ? custSwordDamage(s) : data.damage >= 1073 && data.damage <= 1075 && data.game === 'bn5' ? cusVoltDamage(s, [10, 30, 50][data.damage - 1073]) : data.damage)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
+  let damage = (chip.damage ?? chipPower(s, data)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
   const formBonus = damage > 0 && chip.name?.[0] !== '#' && !chip.buster && !chip.chaos ? formChipBonus(s, data, chip) : 0; // a Chaos attack: 0x800FE78 sets Unk_06 = 0, and none of 0x800FF48's doubles // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
   const mood = emotionOf(s);
   if (chip.charged && s.form?.a === 0x11 && (data.family === 0x53 || data.family === 0x54)) damage += 40; // sub_8012C7C: SlashCross charged (VarSwrd / NeoVari keep their attack)
@@ -1956,6 +1956,36 @@ function startSpecial(s, name, def, damage, element) {
 // against 0x800E93C; DS: 0x800931C) through 0x801D27E; the app uses the game's fixed NetBattle values (SP 0x800E964 / Roll SP
 // 0x800E8DA 50 / Django SP 0x800E9AC 200; DS 0x800E9F4), as no save exists here.
 const BN5_SP = [50, 220, 80, 45, 200, 150, 120, 230, 85, 70, 250, 300, 140, 190, 200, 80, 80, 220, 230], BN5_DS = [40, 180, 70, 35, 180, 120, 100, 200, 70, 50, 200, 250, 120, 160, 160, 60, 70, 180, 180, 180, 180, 150];
+// BN4 power codes (0x8019348 → table 0x8019380[power − 1000]): 1001–1022 SP Navi chips (0x801949E) take row power − 1001 of
+// 0x8018B48 (11 columns) at the column picked by the saved deletion time, or column 5 in a NetBattle — used here, as for BN5;
+// 1023–1044 DS chips (0x8019518) take row power − 1023 at column 10 − (holes — type 0xB — in both areas, at most 10);
+// 1046 DrkCanon (0x80195AE) max HP − HP (at most 999); 1047 RedSun / 1048 BlueMoon (0x80195CE / 0x8019606) 200 in a NetBattle
+// (the story's value grows with a battle counter) — used here; 1049 NumbrBl (0x801963E) HP mod 100.
+// BN4 Navi chips: Param1 = params[3] (0, SP 3, DS 4); palette 0x800B950(k) = [0, 0, 0, 2, 3][Param1] × [1, 2, 1, 2, 2, 1, 2, 2, 1, 2, 2, 1, 2][k].
+const bn4Tier = sp => CHIP_DATA[sp.name]?.params?.[3] ?? 0;
+const bn4NaviPal = (k, v) => ([0, 0, 0, 2, 3][v] ?? 0) * ([1, 2, 1, 2, 2, 1, 2, 2, 1, 2, 2, 1, 2][k] ?? 1);
+function shuffled(s, list) { const a = list.slice(); for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(rng(s) * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; }
+function bn4Appear(s, A, j, S, END) { // a BN4 Navi chip's t1: animation 3 and sound 0xB0 for 5, animation 0 until its attack; animation 4 for the last 5
+  if (j === 0) { A.visible = true; A.anim = 'appear'; s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
+  if (j === 5) A.anim = 'idle';
+  if (j === END - 5) A.anim = 'vanish';
+  if (j === END) A.visible = false;
+}
+// A chip's power with its power code (≥ 1001) resolved, as the battle hand holds it.
+export function chipPower(s, data) {
+  const p = s.player;
+  return (data.game === 'bn4' && data.damage > 1000 ? bn4Power(s, data.damage) : data.game === 'bn5' && data.damage >= 1001 && data.damage <= 1044 ? BN5_NAVI_DAMAGE(data.damage) : data.damage === 1021 ? p.hp % 100 : data.damage >= 1001 && data.damage <= 1018 ? SP_DAMAGE[data.damage - 1001][0] : data.damage === 1045 && data.game === 'bn5' ? custSwordDamage(s) : data.damage >= 1073 && data.damage <= 1075 && data.game === 'bn5' ? cusVoltDamage(s, [10, 30, 50][data.damage - 1073]) : data.damage);
+}
+const BN4_POWER = [[80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30], [200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100], [100, 95, 90, 85, 80, 75, 70, 65, 60, 55, 50], [75, 70, 65, 60, 55, 50, 45, 40, 35, 30, 25], [250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150], [220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120], [240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140], [90, 85, 80, 75, 70, 65, 60, 55, 50, 45, 40], [300, 290, 280, 270, 260, 250, 240, 230, 220, 210, 200], [200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100], [180, 170, 160, 150, 140, 130, 120, 110, 100, 90, 80], [250, 240, 230, 220, 210, 200, 190, 180, 170, 160, 150], [80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30], [240, 230, 220, 210, 200, 190, 180, 170, 160, 150, 140], [120, 115, 110, 105, 100, 95, 90, 85, 80, 75, 70], [230, 220, 210, 200, 190, 180, 170, 160, 150, 140, 130], [200, 190, 180, 170, 160, 150, 140, 130, 120, 110, 100], [220, 210, 200, 190, 180, 170, 160, 150, 140, 130, 120], [130, 125, 120, 115, 110, 105, 100, 95, 90, 85, 80], [80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30], [80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30], [80, 75, 70, 65, 60, 55, 50, 45, 40, 35, 30]];
+function bn4Power(s, d) {
+  const p = s.player;
+  if (d <= 1022) return BN4_POWER[d - 1001]?.[5] ?? 0;
+  if (d <= 1044) { let holes = 0; for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) if (panelType(s, x, y) === 'broken') holes++; return BN4_POWER[d - 1023]?.[10 - Math.min(10, holes)] ?? 0; }
+  if (d === 1046) return Math.min(999, p.maxHp - p.hp);
+  if (d === 1047 || d === 1048) return 200;
+  if (d === 1049) return p.hp % 100;
+  return 0;
+}
 const BN5_NAVI_DAMAGE = d => d <= 1022 ? (d === 1022 ? 200 : BN5_SP[d - 1001] ?? 0) : BN5_DS[d - 1023] ?? 0;
 const SP_DAMAGE = [[260], [210], [220], [210], [130], [120], [280], [160], [130], [200], [290], [250], [270], [55], [190], [240], [50], [300]]; // byte_8020E54[code − 1001][0] (no saved time)
 // BN5 Navi chip palettes: most Navis call 0x800DA8A(n) = byte_801D737[n] × byte_800DAE8[ChipData params[0]] (×2 for 3, ×3 for 4:
@@ -2781,6 +2811,71 @@ const NAVI_SCRIPTS = {
         } });
       }
       return j >= 0x3C;
+    };
+  },
+  NumbrBl(s, sp, A) { // BN4 family 0xC sub 58: t4 0x69 (0x80E970C) hides MegaMan, 0x1E, then a Navi t1 0x45 (0x80C8CC4; sprite
+    // 0x08/0x08) on his panel: animation 3 and sound 0xB0, 5 frames; animation 0 for 0x14; then 3 throws (Param1 + 3, 0x80C8DD4):
+    // 8 frames, animation 7 and a ball t3 0x91 (0x80DF4E4; sprite 0x10/0x05, 3 px a frame from the panel ahead, 16 up) that
+    // bursts on the first thing it meets (effect 0, sound 0xC8; power code 1049 = MegaMan's HP mod 100), then 0x18; animation 0
+    // for 0x1E; animation 4 for 5.
+    const p = s.player; A.sprite = 'bn4numbrnavi'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = 0; sp.fx ??= [];
+    const balls = [], T0 = 5 + 0x15, per = 9 + 0x19, END = T0 + 3 * per + 0x1F + 5;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'appear'; s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
+      if (j === 5) A.anim = 'idle';
+      for (let k = 0; k < 3; k++) if (j === T0 + k * per + 9) {
+        A.anim = 'throw';
+        const b = { fx: A.x + 1, f: { key: 'bn4numball', seq: 'fly', x: A.x + 1, y: A.y, z: 16, t: 0, life: 1e6 } }; balls.push(b); sp.fx.push(b.f);
+      }
+      if (j === T0 + 3 * per) A.anim = 'idle';
+      if (j === T0 + 3 * per + 0x1F) A.anim = 'vanish';
+      if (j === END) A.visible = false;
+      for (const b of balls) {
+        if (b.done) continue;
+        const c = Math.round(b.fx);
+        if (c > 5) { b.done = true; b.f.life = 0; continue; }
+        const e = at(s, c, A.y);
+        if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); b.done = true; b.f.life = 0; s.effects.push({ kind: 'blast', x: c, y: A.y, t: 0 }); s.events.push({ type: 'sound', id: 0xC8, game: 'bn4' }); continue; }
+        b.fx += 3 / 40; b.f.x = b.fx;
+      }
+      return j >= END && balls.every(b => b.done);
+    };
+  },
+  GutsMan4(s, sp, A) { // BN4 GutsMan chips (family 0xC sub 5 → t4 0x10, 0x80E31E8): MegaMan hidden, 0x1E, GutsMan t1 0x14 (0x80B999C;
+    // sprite 0x08/0x02, Param1 = params[3]: 0 / SP 3 / DS 4): animation 3 and sound 0xB0, 5; animation 0 for 0x14; animation 0xA
+    // for 0x5A, and 20 frames in a hit on the panel ahead (0x04050601, flags 1) and t3 0x1C in mode 1 (2 for SP / DS) — CPU
+    // GutsMan's slam: if that panel stands, sound 0xA2, shake 40 and mode-many shuffled enemy panels cracked (0x80D05FE); 30
+    // later 3 rocks t3 0x1D — on the enemy side's Navi (0x80D06BE; none in a virus battle) and on shuffled free enemy panels;
+    // then animation 4 for 5.
+    const p = s.player, v = bn4Tier(sp), mode = v >= 3 ? 2 : 1; A.sprite = 'gutsman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(2, v); sp.fx ??= [];
+    const S = 5 + 0x15, HIT = S + 20, ROCKS = HIT + 30, END = S + 0x5B + 5, rocks = [];
+    return j => {
+      bn4Appear(s, A, j, S, END);
+      if (j === S) A.anim = 'slam';
+      if (j === HIT) {
+        const fx = A.x + 1, fy = A.y, e = at(s, fx, fy);
+        if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { element: sp.element, chip: true });
+        if (fx <= 5 && standable(s, fx, fy)) {
+          s.effects.push({ kind: 'shake', t: 0, life: 40 }); s.events.push({ type: 'sound', id: 0xA2, game: 'bn4' });
+          const side = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (sideAt(s, x, y) === 'e' && standable(s, x, y) && !(x === fx && y === fy)) side.push([x, y]);
+          for (const [x, y] of shuffled(s, side).slice(0, mode)) crackPanel(s, x, y);
+        }
+      }
+      if (j === ROCKS) {
+        const navi = s.enemies.find(e => e.kind === 'navi' && e.hp > 0 && e.owner !== 'player');
+        const area = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (sideAt(s, x, y) === 'e' && !at(s, x, y)) area.push([x, y]);
+        const cells = navi ? [[navi.x, navi.y], ...shuffled(s, area).slice(0, 2)] : shuffled(s, area).slice(0, 3);
+        s.events.push({ type: 'sound', id: 0xA3, game: 'bn4' });
+        for (const [x, y] of cells) { const r = { x, y, z: 160, vz: 0, f: { key: 'bn4rock', seq: 'rock', x, y, z: 160, t: 0, life: 1e6 } }; rocks.push(r); sp.fx.push(r.f); }
+      }
+      for (const r of rocks) {
+        if (r.done) continue;
+        r.vz += 0.0625; r.z -= r.vz; r.f.z = Math.max(0, r.z);
+        const e = at(s, r.x, r.y);
+        if (r.z < 30 && e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); r.done = true; r.f.life = 0; }
+        else if (r.z <= 0) { r.done = true; r.f.life = 0; }
+      }
+      return j >= END && rocks.every(r => r.done);
     };
   },
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)

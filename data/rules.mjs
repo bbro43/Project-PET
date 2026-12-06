@@ -3389,6 +3389,12 @@ export const BN4_CHIP_BEHAVIOUR = {
   // BugChain (BN4 family 0xC sub 31 → t4 0x3F 0x80E65E0, 0x80E6624): acts only when GetBattleEffects is 0x46 or more (the
   // NetBattle settings), on both sides' Navis (0x800C456 side 0 and 1); vs the CPU it's a 0x3C time stop and nothing else.
   BugChain: { kind: 'bugcurse', freeze: true, hold: 0x3C, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'NetBattle only' },
+  NumbrBl1: { kind: 'navichip', navi: 'NumbrBl', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  NumbrBl2: { kind: 'navichip', navi: 'NumbrBl', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  NumbrBl3: { kind: 'navichip', navi: 'NumbrBl', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GutsMan: { kind: 'navichip', navi: 'GutsMan4', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GutsMnSP: { kind: 'navichip', navi: 'GutsMan4', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GutsMnDS: { kind: 'navichip', navi: 'GutsMan4', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Repair: { kind: 'bn4', attack: 'repair', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   Meteors1: { kind: 'bn4', attack: 'meteors', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   Meteors2: { kind: 'bn4', attack: 'meteors', anim: 'idle', lock: 1, confidence: 'rom-verified' },

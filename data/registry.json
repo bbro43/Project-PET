@@ -24833,6 +24833,68 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4numbrnavi": {
+   "label": "BN4 NumbrBl's Navi (t1 0x45 0x80C8CC4: sprite 0x08/0x08)",
+   "sources": {
+    "bn4rs": {
+     "offset": "2F3D5C",
+     "compression": "none",
+     "bytes": 47128,
+     "sha256": "7ba1ec599bb72aa5480a39bac37eb149561cf1d3873f585491eb6d7ed0ab387c",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "2F3D5C",
+     "compression": "none",
+     "bytes": 47128,
+     "sha256": "7ba1ec599bb72aa5480a39bac37eb149561cf1d3873f585491eb6d7ed0ab387c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4numball": {
+   "label": "BN4 NumbrBl's ball (t3 0x91 0x80DF4E4: sprite 0x10/0x05)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3A3934",
+     "compression": "none",
+     "bytes": 4048,
+     "sha256": "47e044d6fb897730b520bf12dc7ddaf34f63ac58ed06acf708f43c7aea70d3c3",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3A3934",
+     "compression": "none",
+     "bytes": 4048,
+     "sha256": "47e044d6fb897730b520bf12dc7ddaf34f63ac58ed06acf708f43c7aea70d3c3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

@@ -102,3 +102,11 @@ test('BN4 MetlGer: a gear on the front enemy panel of the row rolls inside the e
   const s = arena(5, 1); use(s, 'MetlGer1', 400); assert.equal(1000 - s.enemies[0].hp, 100);
   s.enemies[0].x = 3; for (let i = 0; i < 400; i++) step(s, {}); assert.equal(1000 - s.enemies[0].hp, 300); // it rolls back and forth: two more passes
 });
+test('BN4 NumbrBl: 3 balls down the row, each MegaMan HP mod 100; BN4 power codes', () => {
+  const s = arena(4, 1); s.player.hp = 1234; use(s, 'NumbrBl1', 500); assert.equal(1000 - s.enemies[0].hp, 3 * 34);
+});
+test('BN4 GutsMan chips: slam ahead, cracks, three rocks on the enemy area; SP / DS power codes', () => {
+  let s = arena(4, 1); s.enemies[0].x = 2; use(s, 'GutsMan', 400); assert.ok(1000 - s.enemies[0].hp >= 80);
+  s = arena(4, 1); use(s, 'GutsMnSP', 400); const cracked = [3, 4, 5].flatMap(x => [0, 1, 2].map(y => panelType(s, x, y))).filter(t => t === 'cracked').length;
+  assert.equal(cracked, 2); // SP / DS: mode 2, two enemy panels cracked
+});

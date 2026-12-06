@@ -5,7 +5,7 @@
 import { nnSwap, nnColorsOf, nnBusterSwap, nnMugSwap } from './nncolors.mjs';
 import { frameAt } from '../rom/bank.mjs';
 import { val } from '../../data/rules.mjs';
-import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget } from '../battle/engine.mjs';
+import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget, chipPower } from '../battle/engine.mjs';
 import { EMOTION, ARM_POSITIONS, BASS_CROSS, LINK_ARM_ROWS } from '../../data/rules.mjs';
 // BN6's emotion face by form (sub_801E6A8): byte_801E700[transformation]; a tired Cross (TF 1–10) +5, a Beast (0xB / 0xC) in
 // Full Synchro +1. BN5 / BN4 Souls show their own face from those ROMs (bank.soulFaces); BassCross an app-made recolor (bank.bassFace).
@@ -1074,7 +1074,7 @@ export function render(g, s, bank) {
     g.fillRect(ax - 12, ay + 3, 24 * p.charge / (s.chargeTime ?? val('chargeTime')), 2);
   }
   if (s.queue.length) { // the next chip's name on tile rows 18–19 at the left (0x801C6EE), with its power
-    const c = s.queue[0], dmg = (CHIP_DATA[c.name]?.damage || 0) + (c.bonus || 0);
+    const c = s.queue[0], dmg = (CHIP_DATA[c.name] ? chipPower(s, CHIP_DATA[c.name]) || 0 : 0) + (c.bonus || 0); // power codes shown resolved
     if (!romText(g, bank, c.name + (dmg && chipBehaviour(c.name)?.kind !== 'busterup' ? ' ' + dmg : ''), 0, 144))
       text(g, `${c.name} ${c.code}` + (s.queue.length > 1 ? `  +${s.queue.length - 1}` : ''), 3, 156, '#fff');
   }
