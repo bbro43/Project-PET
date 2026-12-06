@@ -138,3 +138,7 @@ test('BN4 MetalMan chips: held chip button + D-pad moves MetalMan to the enemy',
   for (let i = 0; i < 300; i++) { const vis = s.timestop?.special?.actor?.visible; const dir = vis && n < 2 && k++ % 2 === 0 ? (n++, 'right') : null; step(s, { b: true, dir }); }
   assert.equal(1000 - s.enemies[0].hp, 160);
 });
+test('BN4 JunkMan chips: every field object thrown at the nearest enemy ahead', () => {
+  const s = arena(4, 1); use(s, 'RockCube', 200); const cubes = s.enemies.filter(e => e.kind === 'coil').length; assert.equal(cubes, 1);
+  use(s, 'JunkMan', 400); assert.equal(1000 - s.enemies[0].hp, 100); assert.equal(s.enemies.filter(e => e.kind === 'coil').length, 0);
+});

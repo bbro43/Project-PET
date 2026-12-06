@@ -21,6 +21,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    your game, tell me what you see.
 9. **BN4 MetalMan chip (0.303.0).** Right after using it, hold the chip button and tap the D-pad to move MetalMan before he
    punches. Tell me if that doesn't feel like the game.
+10. **BN4 JunkMan chip (0.304.0).** Rocks / cubes on the field are thrown one after another at the nearest enemy ahead. Tell
+    me how they fly in your game (arc, straight, speed) — that part isn't traced yet.
 
 ## Closed
 

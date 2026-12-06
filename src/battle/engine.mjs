@@ -3068,6 +3068,35 @@ const NAVI_SCRIPTS = {
       return j >= END;
     };
   },
+  JunkMan4(s, sp, A) { // BN4 JunkMan chips (t4 0x42, spawner 5 → JunkMan t1 0x48 0x80C95E8; sprite 0x08/0x0A → t4 0x73 0x80EA13C):
+    // MegaMan hidden, 0x1E; JunkMan on his panel while up to 8 field objects (battle list +0x68, a few types left out) are sorted
+    // (column from the far side, then row) and each, 0x1E + 0x14 × k frames on, thrown (0x800B2C2: flag2 0x400, the chip's
+    // damage) at SeekBom's target (0x80DEF1A: the nearest enemy panel ahead, column then row; else past the far end). None:
+    // nothing. Then 0x1E, JunkMan 0x14, animation 4 for 5. The flight itself is each object's own code — not traced: drawn here
+    // as a 0x28-frame arc.
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'junkman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(0xA, v); sp.fx ??= [];
+    const objs = s.enemies.filter(e => e.kind === 'coil' && e.hp > 0).sort((a, b) => b.x - a.x || a.y - b.y).slice(0, 8);
+    const foes = s.enemies.filter(e => e.owner !== 'player' && e.kind !== 'coil' && e.hp > 0 && e.x > p.x).sort((a, b) => (a.x - b.x) || Math.abs(a.y - p.y) - Math.abs(b.y - p.y) || a.y - b.y);
+    const tx = foes[0] ? foes[0].x : 6, ty = foes[0] ? foes[0].y : 1, FL = 0x28;
+    const throws = objs.map((o, k) => ({ o, t0: 0x1E + 0x14 * k, fx: o.x, fy: o.y, f: null, done: false }));
+    const last = throws.length ? throws.at(-1).t0 + FL + 0x1E : 0, END = last + 0x14 + 5;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; }
+      for (const T of throws) {
+        if (T.done || j < T.t0) continue;
+        const u = j - T.t0 + 1;
+        if (u === 1) { T.o.hp = 0; T.o.gone = true; s.enemies = s.enemies.filter(e => e !== T.o); T.f = { key: 'bn4rock', seq: 'rock', x: T.fx, y: T.fy, z: 0, t: 0, life: 1e6 }; sp.fx.push(T.f); s.events.push({ type: 'sound', id: 0xC0, game: 'bn4' }); }
+        T.f.x = T.fx + (tx - T.fx) * u / FL; T.f.y = T.fy + (ty - T.fy) * u / FL; T.f.z = 4 * u - 0.1 * u * u;
+        if (u >= FL) {
+          T.done = true; T.f.life = 0; s.effects.push({ kind: 'blast', x: Math.min(tx, 5), y: ty, t: 0 });
+          const e = tx <= 5 ? at(s, tx, ty) : null; if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { chip: true });
+        }
+      }
+      if (j === END - 5) A.anim = 'vanish';
+      if (j === END) A.visible = false;
+      return j >= END;
+    };
+  },
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
     // on the panel ahead if it is floor with nothing on it (0x8009EAC 0x10 / 0xF880080). Sound 0xB0; 0xA frames; 0x18 frames
     // (BigHamr flickers animation 1 / 0 by bit 1 of its timer; GodHammr stays on 0); 1; then animation 2 and sound 0x122, and 5
