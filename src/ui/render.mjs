@@ -6,7 +6,7 @@ import { nnSwap, nnColorsOf, nnBusterSwap, nnMugSwap } from './nncolors.mjs';
 import { frameAt } from '../rom/bank.mjs';
 import { val } from '../../data/rules.mjs';
 import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget } from '../battle/engine.mjs';
-import { EMOTION, ARM_POSITIONS, BASS_CROSS } from '../../data/rules.mjs';
+import { EMOTION, ARM_POSITIONS, BASS_CROSS, LINK_ARM_ROWS } from '../../data/rules.mjs';
 // BN6's emotion face by form (sub_801E6A8): byte_801E700[transformation]; a tired Cross (TF 1–10) +5, a Beast (0xB / 0xC) in
 // Full Synchro +1. BN5 / BN4 Souls show their own face from those ROMs (bank.soulFaces); BassCross an app-made recolor (bank.bassFace).
 const FORM_FACE = [0, 5, 6, 7, 8, 9, 5, 6, 7, 8, 9, 0x14, 0x14, 0xF, 0x10, 0x11, 0x12, 0x13, 0xF, 0x10, 0x11, 0x12, 0x13, 0x16, 0x16];
@@ -209,6 +209,20 @@ function armParts(p, tf = 0) {
       : ({ ...a, dx: a.dx || 0, dz: a.dz || 0, t: p.animT - (a.from || 0), pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : a.pal || 0 }));
 }
 
+// A playable Navi's arms (owner report, 5 Dec 2026: Colonel had no buster, Vulcan showed no gun). The chip code spawns the
+// same t1 0x5 arms whoever holds the chip, placed by the Navi's own arm-position row (LINK_ARM_ROWS). The buster arm differs:
+// BN5's Team Navis hold entry 0x2B (sprite 0x0C/0x04, animation NaviIndex − 1, 0x80EBB3A); BN6's player Navis get none — the
+// buster spawn stops for a Navi (0x80EB594 → 0x80EB5D6), the arm being part of their own sprite.
+function linkArms(p, L) {
+  const R = L.game === 'bn5' ? LINK_ARM_ROWS.value.bn5[L.index] : LINK_ARM_ROWS.value.bn6[L.index];
+  const list = (p.state === 'buster' || p.state === 'chip') && (FORM_ARMS[p.chip?.name]?.[p.anim] || ARMS[p.anim]);
+  if (!list || !R) return [];
+  return list.filter(a => p.animT >= (a.from || 0) && p.animT < (a.until ?? 1e9) && (a.key !== 'busterarm' || L.game === 'bn5')).map(a => {
+    if (a.key === 'busterarm') return { key: 'bn5naviarm', seq: 'f' + (L.index - 1), dx: 0, dz: 0, t: p.animT, pal: 0 };
+    const [dx, dz] = a.pos === undefined ? [0, 0] : R[a.pos] || [0, 0];
+    return { ...a, dx, dz, t: p.animT - (a.from || 0), pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : a.pal || 0 };
+  });
+}
 // A BN5 Soul's arms (0x80EBABE / 0x80EC038): the buster arm's animation is the Soul (BN5 sprite 0x0C/0x03), Proto / Colonel /
 // Shadow hold their own blades (0x0C/0x00 animations 0xD / 0xE / 0xF); other chips keep MegaMan's arms.
 const SOUL_BLADE = { ProtoSoul: 'proto', ColonelSoul: 'colonel', ShadowSoul: 'shadow' };
@@ -722,7 +736,7 @@ export function render(g, s, bank) {
       const [an, at] = gap && p.animT >= 2 ? ['vulcanfire', (p.animT - 2) % gap] : [p.anim, p.animT];
       const look = formLook(s, bank), seqN = bank?.seqOf?.(look.key, an), front = !look.att || !look.layers || look.layers[seqN] !== 0;
       const fl = !!p.facingBack, fd = fl ? -1 : 1; // ShadowSoul's charged sword: slashing back from behind the target
-      const parts = look.link ? [] : look.nn ? nnArms(p, look.buster) : !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
+      const parts = look.link ? linkArms(p, s.link) : look.nn ? nnArms(p, look.buster) : !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
       if (look.wing !== undefined) sprite(g, bank, 'falzarwing', an, at, ax, ay, () => {}, look.wing, fl);
       if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
       const bodyAn = look.link ? linkRole(bank, an) : look.nn && parts.length && !bank?.get(look.key, look.pal)?.[an] ? 'buster' : an; // Normal Navi: a weapon without its own pose takes the gun pose (app)

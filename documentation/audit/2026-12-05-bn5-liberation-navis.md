@@ -111,3 +111,11 @@ chip / Soul attack family (SearchMan 0x3B — SearchSoul's charge; ShadowMan's B
   0x14/0x1E) where he vanishes and where he lands.
 - Colonel: 0x80F8AA4 spawns effect 0x48 + Unk_03 at the target panel; table 0x80DFC94 entry 0x48 = sprite 0x10/0x1F
   animation 0 (bn5colonelslash 'slash').
+
+## Arms for the playable Navis — 0.288.0 (BN5 and BN6)
+- Buster arm (BN5 0x80EBAC0, BN6 0x80EB572, AIData +0 / +1): a BN5 Team Navi holds t1 0x5 entry 0x2B (sprite 0x0C/0x04,
+  animation NaviIndex − 1); a BN6 player Navi gets no arm (0x80EB594 → 0x80EB5D6: the spawn is skipped).
+- Chip arms: the chip code spawns the same arm for anyone (BN5 Vulcan 0x80EC5F0: entry 0xB, no Navi check), placed by
+  sub_8018856: a Navi (stat 0x29 ≠ 0) uses the third row table — BN6 0x80191C8 (0x44-byte rows, byte_800FCD5), BN5
+  0x8015C1C / TC 0x8015C14 (0x3C-byte rows, byte_800DA65). Position indices match between the games (Cannon 7, Vulcan 0xE,
+  buster flash 0x10). data/rules.mjs LINK_ARM_ROWS.

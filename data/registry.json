@@ -24033,6 +24033,75 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn5naviarm": {
+   "label": "BN5 Team Navi buster arm (t1 0x5 entry 0x2B, table 0x80B9974: sprite 0x0C/0x04); animation = NaviIndex − 1 (0x80EBB3A)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2F45A0",
+     "compression": "none",
+     "bytes": 6476,
+     "sha256": "a14e711bb34339df41a006f7c189a225b219a32392c4da033f4c4808b1d4a9cc",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2F45A0",
+     "compression": "none",
+     "bytes": 6476,
+     "sha256": "a14e711bb34339df41a006f7c189a225b219a32392c4da033f4c4808b1d4a9cc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "f0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "f1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "f2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "f3": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "f4": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "f5": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "f6": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "f7": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "f8": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "f9": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "f10": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "f11": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
