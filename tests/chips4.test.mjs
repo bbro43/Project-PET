@@ -69,3 +69,7 @@ test('BN4 WhitWeb: webs on the enemy panels of a row; an enemy on one is hit onc
   let s = arena(4, 0, [[5, 1]]); use(s, 'WhitWeb1', 30); assert.deepEqual(lost(s), [40, 0]);
   s = arena(4, 2); use(s, 'WhitWeb1', 30); assert.equal(1000 - s.enemies[0].hp, 0); s.enemies[0].y = 0; for (let i = 0; i < 5; i++) step(s, {}); assert.equal(1000 - s.enemies[0].hp, 40);
 });
+test('BN4 TwnFng / BstFang: a fang up and one down, then ahead along those rows', () => {
+  let s = arena(4, 0, [[5, 2], [3, 1]]); use(s, 'TwnFng1', 60); assert.deepEqual(lost(s), [70, 70, 0]);
+  s = arena(4, 0); use(s, 'BstFang1', 160); assert.equal(1000 - s.enemies[0].hp, 400); // 8 fangs up the top row
+});

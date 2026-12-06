@@ -179,6 +179,27 @@ export function bn4Attack(s, chip, def, damage, element, H) {
       s.events.push({ type: 'sound', id: 0xF7, game: 'bn4' });
       return;
     }
+    case 'fang': { // family 0x34 (0x80ED4C6): MegaMan's animation 0x12; subfamily × 7 + 1 pairs (TwnFng 1, BstFang 8), one every 10
+      // frames from the first; then 0x1E frames. Each fang t3 0x51 (0x80D79B8; sprite 0x10/0x27 animation 0, sound 0xA6) leaves
+      // MegaMan's panel 4 px a frame up (Param1 1) or down (0) for 6 frames, takes that row's panel, then flies 10 px a frame
+      // ahead with region 1 until it hits something or leaves the screen (effect 0x15 where it ends).
+      const pairs = def.sub * 7 + 1;
+      for (let k = 0; k < pairs; k++) for (const dy of [-1, 1]) {
+        let fx = x0 * 40, y = y0 + dy, done = false;
+        s.hazards.push({ kind: 'fn', owner: 'player', t: -10 * k, step: h => {
+          if (h.t < 0) return true;
+          if (h.t === 0) { s.events.push({ type: 'sound', id: 0xA6, game: 'bn4' }); h.fx = { kind: 'bfx', key: 'bn4wallaball', seq: 'spin', x: x0, y: y0, z: 0, t: 0, life: 1e6 }; s.effects.push(h.fx); }
+          if (h.t < 6) { h.fx.z = -dy * 4 * (h.t + 1); return true; } // 4 px a frame: 24 px, one row
+          if (h.t === 6) { h.fx.y = y; h.fx.z = 0; }
+          fx += 10; const x = Math.floor((fx + 20) / 40); h.fx.x = fx / 40;
+          if (x > 6 || y < 0 || y > 2) { h.fx.life = h.fx.t; return false; }
+          const e = x <= 5 ? H.at(s, x, y) : null;
+          if (e && e.owner !== 'player' && e.hp > 0) { H.hitEnemy(s, e, damage, { element, chip: true }); h.fx.life = h.fx.t; s.effects.push({ kind: 'hit', x, y, t: 0 }); return false; }
+          return true;
+        } });
+      }
+      return;
+    }
     case 'breath': { // family 0x33 (0x80ED412): body animation 0xD, the arm (t1 0x5 entry 0x17 + row); 6 frames in t3 0x36 (0x80D3A7C) on
       // the panel ahead. Its row (ChipData params[1]: 0 fire, 1 aqua, 2 wood, 3 elec) picks the hit (0x80D3BE4: flinch + flash, the
       // element), the region (0x80D3C0C: 1 / 2 / 4 / 3), the effect (0x80D3BF8) and the panel it leaves (0x80D3DF4). It hits its own
