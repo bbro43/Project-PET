@@ -25,3 +25,15 @@ test('using a BN4 Dark Chip marks the battle', () => {
   const s = arena(4, 1); assert.ok(!s.darkChip); use(s, 'DarkBomb'); assert.equal(s.darkChip, true);
   const t = arena(4, 1); use(t, 'Cannon'); assert.ok(!t.darkChip);
 });
+test('DarkNeo forms only with Evil karma', async () => {
+  const { programAdvance } = await import('../src/battle/engine.mjs');
+  const pa = (k) => programAdvance([{ name: 'DrkLine', code: '*' }, { name: 'BugChain', code: '*' }, { name: 'Bass', code: 'X' }], k).map(c => c.name);
+  assert.deepEqual(pa(500), ['DrkLine', 'BugChain', 'Bass']); assert.deepEqual(pa(470), ['DrkLine', 'BugChain', 'Bass']);
+  assert.deepEqual(pa(469), ['DarkNeo']);
+});
+test('DarkNeo: 9 shots through the rows (ahead, above, below ×3) and Darkness Overload on the back two columns', () => {
+  const s = arena(3, 1); const e = s.enemies[0];
+  const b = { ...e, id: e.id + 50, x: 5, y: 0, hp: 5000 }; const c = { ...e, id: e.id + 60, x: 4, y: 2, hp: 5000 }; s.enemies.push(b, c); e.hp = 5000;
+  s.queue = [{ id: 990, name: 'DarkNeo', code: '*' }]; step(s, { b: true }); for (let i = 0; i < 700; i++) step(s, {});
+  assert.deepEqual([5000 - e.hp, 5000 - b.hp, 5000 - c.hp], [750, 1000, 1000]);
+});

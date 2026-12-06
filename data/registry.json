@@ -25036,6 +25036,108 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4darkneonavi": {
+   "label": "BN4 DarkNeo's Bass (t1 0x51, 0x80CB320: sprite 0x08/0x19 palette 0; his cape is t1 0x57 (0x80CC5F4, Param 0x0E011908) — the same sprite, animation + 0xE)",
+   "sources": {
+    "bn4rs": {
+     "offset": "345470",
+     "compression": "lz77",
+     "bytes": 65468,
+     "sha256": "76d0b8ffe32d129f0bcee0eb321658c8395a8006e99e34659fc6a0364fce4935",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "345470",
+     "compression": "lz77",
+     "bytes": 65468,
+     "sha256": "76d0b8ffe32d129f0bcee0eb321658c8395a8006e99e34659fc6a0364fce4935",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a9": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "a10": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "a11": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "a12": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "a13": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "c0": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "c9": {
+     "seq": 23,
+     "confidence": "rom-verified"
+    },
+    "c10": {
+     "seq": 24,
+     "confidence": "rom-verified"
+    },
+    "c11": {
+     "seq": 25,
+     "confidence": "rom-verified"
+    },
+    "c12": {
+     "seq": 26,
+     "confidence": "rom-verified"
+    },
+    "c13": {
+     "seq": 27,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4darkneoshot": {
+   "label": "BN4 DarkNeo's shot (t3 0xA2, 0x80E128C: sprite 0x0C/0x43 animation 0)",
+   "sources": {
+    "bn4rs": {
+     "offset": "38F130",
+     "compression": "none",
+     "bytes": 6956,
+     "sha256": "9029991e9fe4ec62418a9dffdb6533b2a6a1606cbdd3f053af1ce624ea962eb7",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "38F130",
+     "compression": "none",
+     "bytes": 6956,
+     "sha256": "9029991e9fe4ec62418a9dffdb6533b2a6a1606cbdd3f053af1ce624ea962eb7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

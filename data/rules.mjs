@@ -156,8 +156,8 @@ export const PROGRAM_ADVANCES = [ // off_802BCB0 (sub_8029520, both versions): [
   ["PitHoky", "codes", 3, ["AirHoc"]],
   // BN4 (RS 0x80212B8: 35 entries; 0x103 = 3 chips in order, 3 = 3 of a chip with codes in a run), after BN5's. Names are
   // the app's: BN4 Boomer3 = Boomer, AirHoc2 = AirHocky, TimeBomb = TimeBom1, PitHoky1 = PitHoky. BN4 Boomer1 (a 60-power
-  // Boomer the app folds into Boomer) can't be told apart, so PitRng1 has no recipe here. P.Driver skipped with Django; DarkNeo waits
-  // for its attack and Dark MegaMan (the BN4 recipe needs him).
+  // Boomer the app folds into Boomer) can't be told apart, so PitRng1 has no recipe here. P.Driver skipped with Django. DarkNeo forms only with Evil
+  // karma (src/battle/karma.mjs), as BN4's needs dark MegaMan.
   // As with BN5 (owner, 1 Dec 2026), BN4's own recipes also form the older PAs (PoisPhar, PitHoky, TimeBom+).
   ["HeatSprd", "chips", 3, ["HeatShot", "Heat-V", "HeatSide"]],
   ["PoisPhar", "chips", 3, ["Hole", "DrkLine", "Anubis"]],
@@ -175,6 +175,8 @@ export const PROGRAM_ADVANCES = [ // off_802BCB0 (sub_8029520, both versions): [
   ["BstFang1", "codes", 3, ["TwnFng1"]],
   ["BstFang2", "codes", 3, ["TwnFng2"]],
   ["BstFang3", "codes", 3, ["TwnFng3"]],
+  ["DarkNeo", "chips", 3, ["DrkLine", "BugChain", "Bass"], { evil: true }], // Evil karma only (owner, 6 Dec 2026; BN4 needs dark MegaMan)
+  ["DarkNeo", "chips", 3, ["DrkLine", "BugChain", "BassAnly"], { evil: true }],
   ["PitHoky", "codes", 3, ["AirHoc1"]],
   ["PitHoky2", "codes", 3, ["AirHocky"]],
   ["PitHoky3", "codes", 3, ["AirHoc3"]],
@@ -3472,6 +3474,7 @@ export const BN4_CHIP_BEHAVIOUR = {
   DarkBomb: { kind: 'bn4', attack: 'darkbomb', anim: 's06', lock: 0x15, confidence: 'rom-verified' },
   DrkVulcn: { kind: 'bn4', attack: 'drkvulcn', anim: 's11', lock: 1 + 23 * 11 + 11, confidence: 'rom-verified', note: 'the end state (8) is not traced: 11 frames taken' },
   DrkSpred: { kind: 'bn4', attack: 'shot', shape: 3, dark: true, anim: 's0e', lock: 32 - 9, confidence: 'rom-verified' },
+  DarkNeo: { kind: 'navichip', navi: 'DarkNeo', freeze: true, hold: 1e6, lead: 0xA, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Repair: { kind: 'bn4', attack: 'repair', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   Meteors1: { kind: 'bn4', attack: 'meteors', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   Meteors2: { kind: 'bn4', attack: 'meteors', anim: 'idle', lock: 1, confidence: 'rom-verified' },

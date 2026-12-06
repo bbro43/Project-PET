@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { BN4_DARK_CHIPS } from './karma.mjs';
+import { BN4_DARK_CHIPS, KARMA_START, karmaBand } from './karma.mjs';
 import { CHIP_IMPACT, CHIP_IMPACT5, CHIP_SOUND5 } from '../../data/sounds.mjs';
 import ENCOUNTERS from '../../data/bn6-encounters.mjs';
 import BN54 from '../../data/bn5-bn4-encounters.mjs';
@@ -290,9 +290,9 @@ function consecutive(codes) { // sub_80295C8: ascending by one, at most one * st
   }
   return stars <= 1 && want >= -1;
 }
-export function programAdvance(list) {
-  for (let k = 0; k + 3 <= list.length; k++) for (const [pa, kind, n, chips] of PROGRAM_ADVANCES) {
-    if (k + n > list.length) continue;
+export function programAdvance(list, karma = KARMA_START) {
+  for (let k = 0; k + 3 <= list.length; k++) for (const [pa, kind, n, chips, only] of PROGRAM_ADVANCES) {
+    if (k + n > list.length || (only?.evil && karmaBand(karma) !== 'evil')) continue;
     const run = list.slice(k, k + n);
     const ok = kind === 'codes' ? run.every(c => c.name === chips[0]) && consecutive(run.map(c => c.code)) : run.every((c, i) => c.name === chips[i]);
     if (ok) return [...list.slice(0, k), { ...run[0], name: pa, bonus: 0, pa: true }, ...list.slice(k + n)];
@@ -305,7 +305,7 @@ export function confirmCustom(s) {
   // flag 2; Navi+20: flag 4; Uninstll: flag 2 without flag 1), then leaves the list, so several stack on one chip.
   // Atk+ adds its power; WhiCapsl marks paralysis (chip flag 2), Uninstll marks Uninstall (chip flag 4, collision code 0xF8).
   s.queue = [];
-  for (const c of programAdvance(s.picked.map(i => ({ ...s.hand[i], bonus: 0 })))) {
+  for (const c of programAdvance(s.picked.map(i => ({ ...s.hand[i], bonus: 0 })), s.karma)) {
     const b = chipBehaviour(c.name), prev = s.queue[s.queue.length - 1];
     if (b?.join && prev) {
       const f = CHIP_DATA[prev.name]?.flags || 0;
@@ -3306,6 +3306,61 @@ const NAVI_SCRIPTS = {
     };
   },
 
+  DarkNeo(s, sp, A) { // BN4 PA sub 70 (0x80EA722 → t4 0x78, 0x80EA668): MegaMan hidden (0x80E2D26), 0xA, then Bass t1 0x51 (0x80CB320;
+    // sprite 0x08/0x19 palette 0, his cape t1 0x57 = the same sprite, animation + 0xE, behind) on MegaMan's panel, sound 0xB0. Timer
+    // 0x64: from 0x50 down he rises 0.5 px a frame (0x80CB418). Animation 9 to its end, animation 0xA and sound 0x106 (again every
+    // 0x20), 0x1E frames; his panel flashes as a hole (0x8009E38 type 0xB) and becomes one unless its panel flag 0x8000 is set
+    // (not modelled: MegaMan's panel stays). Then a MegaMan copy t3 0xA1 (0x80E1028: MegaMan's sprite and palette) on that panel,
+    // sound 0xB0: 0xF frames, 0x14, animation 0xD and sound 0x139, then 9 shots t3 0xA2 (0x80E128C: sprite 0x0C/0x43, sound 0x88,
+    // 10 px a frame from the panel ahead, region 1 on each panel, through every enemy in its row) 11 frames apart, rows by
+    // 0x80E1258 — ahead, above, below, three times; 0xA, then he flickers away (0x1E). 0x8C after the copy Bass moves in 6
+    // frames to game (4, 2) dropping his 40 px (0x80CB5D0), animation 0xB to its end, animation 0xC, sound 0xFC and Darkness
+    // Overload: one hit over region 0x11 round game (5, 2), flags 3 (0x80CD81E); shake 0x3C; animation 0xD for 0x14; gone.
+    // Every hit is the chip's power (ChipData 250).
+    const p = s.player, x0 = p.x, y0 = p.y; A.sprite = 'bn4darkneonavi'; A.flip = true; A.x = x0; A.y = y0; A.z = 0; A.pal = 0; sp.fx ??= [];
+    const R = 0x65, CH = R + 5, CP = CH + 0x1F, DV = CP + 0x8D, LD = DV + 6, HT = LD + 3, AN = HT + 0x3D, END = AN + 0x15;
+    const cape = { key: 'bn4darkneonavi', seq: 'c0', x: x0, y: y0, z: 0, t: 0, life: 1e6, flip: true };
+    const ROWS = [1, -1, 0, 1, -1, 0, 1, -1, 0], shots = [];
+    let copy = null;
+    const set = (a, c) => { A.anim = a; cape.seq = c; cape.t = 0; };
+    return j => {
+      if (j === 0) { A.visible = true; set('idle', 'c0'); sp.fx.push(cape); s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
+      if (j >= 0x14 && j < 0x64) A.z += 0.5;
+      if (j === R) set('a9', 'c9');
+      if (j === CH) set('a10', 'c10');
+      if (j >= CH && j < CP && (j - CH) % 0x20 === 0) s.events.push({ type: 'sound', id: 0x106, game: 'bn4' });
+      sp.flash = j >= CH && j < CP ? [[x0, y0]] : [];
+      if (j === CP) { copy = { key: 'megaman', player: true, seq: 'appear', x: x0, y: y0, z: 0, t: 0, life: 1e6 }; sp.fx.push(copy); s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
+      if (copy) {
+        const c = j - CP;
+        if (c === 4) { copy.seq = 'idle'; copy.t = 0; }
+        if (c === 0x10 + 0x15) { copy.seq = 's0d'; copy.t = 0; s.events.push({ type: 'sound', id: 0x139, game: 'bn4' }); }
+        const k = c - (0x10 + 0x15 + 11); if (k >= 0 && k % 11 === 0 && k / 11 < 9) {
+          const y = y0 + ROWS[8 - k / 11];
+          if (y >= 0 && y <= 2) { const f = { key: 'bn4darkneoshot', seq: 'a', fx: x0 + 1, x: x0 + 1, y, z: 16, t: 0, life: 1e6, flip: true }; sp.fx.push(f); shots.push({ f, hit: new Set() }); s.events.push({ type: 'sound', id: 0x88, game: 'bn4' }); }
+        }
+        if (c === 0x10 + 0x15 + 11 * 9 + 0xA) { copy.seq = 'idle'; copy.flick = 0x1E; }
+        if (copy.flick > 0) { copy.hidden = (copy.flick-- >> 1) & 1 ? false : copy.flick <= 0xA && (copy.flick & 2) > 0; if (copy.flick <= 0) { copy.hidden = true; copy.life = 0; } }
+      }
+      for (const sh of shots) if (!sh.done) {
+        sh.f.fx += 10 / 40; sh.f.x = sh.f.fx; const cx = Math.round(sh.f.fx);
+        if (cx > 5) { sh.done = true; sh.f.life = 0; continue; }
+        const e = at(s, cx, sh.f.y); if (e && e.owner !== 'player' && e.hp > 0 && !sh.hit.has(e.id)) { sh.hit.add(e.id); hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+      }
+      if (j > DV && j <= LD) { const n = (j - DV) / 6; A.drawFx = x0 + (3 - x0) * n; A.fy = y0 + (1 - y0) * n; A.z = 40 * (1 - n); cape.fx = A.drawFx; cape.fy = A.fy; }
+      if (j === DV) s.events.push({ type: 'sound', id: 0x127, game: 'bn4' });
+      if (j === LD) set('a11', 'c11');
+      if (j === HT) {
+        set('a12', 'c12'); s.events.push({ type: 'sound', id: 0xFC, game: 'bn4' }); s.effects.push({ kind: 'shake', t: 0, life: 0x3C });
+        const hit = new Set();
+        for (const [dx, dy] of REGIONS[0x11]) { const x = 4 + dx, y = 1 + dy; if (x < 0 || x > 5 || y < 0 || y > 2) continue; sp.fx.push({ key: 'explosionfx', seq: 'burst', x, y, t: 0, life: 20 }); const e = at(s, x, y); if (e && e.owner !== 'player' && e.hp > 0 && !hit.has(e.id)) { hit.add(e.id); hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } }
+      }
+      if (j === AN) set('a13', 'c13');
+      cape.z = A.z; cape.t = A.t ?? cape.t;
+      if (j === END) { A.visible = false; cape.life = 0; }
+      return j >= END && shots.every(sh => sh.done);
+    };
+  },
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
     // on the panel ahead if it is floor with nothing on it (0x8009EAC 0x10 / 0xF880080). Sound 0xB0; 0xA frames; 0x18 frames
     // (BigHamr flickers animation 1 / 0 by bit 1 of its timer; GodHammr stays on 0); 1; then animation 2 and sound 0x122, and 5

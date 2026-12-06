@@ -30,6 +30,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 13. **Dark looks (0.310.0).** Set karma below 470 and check each Navi's Evil look: MegaMan, the Team Navis' DS colours,
    ProtoMan / TomahawkMan's BN5 sprites, the purple tint on BN6 Navis and on the net.
 14. **ProtoMan on the net (0.310.0).** He now walks with BN5's net sprite in all eight directions.
+15. **DarkNeo (0.311.0).** With Evil karma, DrkLine + BugChain + Bass forms DarkNeo. Watch Bass, the MegaMan copy's 9 shots
+   and the dive; tell me if anything looks off against your game.
 
 ## Closed
 
