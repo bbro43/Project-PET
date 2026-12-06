@@ -184,3 +184,12 @@ test('BN4 Dark chips: DrkCanon (max HP − HP), DarkBomb (3 ahead), DrkVulcn (24
   s = arena(3, 1, [[4, 1]]); use(s, 'DrkVulcn', 300); assert.deepEqual(lost(s), [480, 480]);
   s = arena(4, 1, [[5, 2], [3, 0]]); use(s, 'DrkSpred'); assert.deepEqual(lost(s), [400, 400, 400]);
 });
+test('BN4 Gigas: RedSun (5 meteors of 40 then the sun), BlueMoon (one hit 3 ahead), BlakBarr (comes back), SignlRed', async () => {
+  let s = arena(4, 1); use(s, 'RedSun', 600); assert.equal(1000 - s.enemies[0].hp, 5 * 40 + 200);
+  s = arena(5, 1); use(s, 'RedSun', 600); assert.equal(panelType(s, 4, 1), 'broken'); assert.equal(1000 - s.enemies[0].hp, 0);
+  s = arena(4, 1); use(s, 'BlueMoon', 400); assert.equal(1000 - s.enemies[0].hp, 200);
+  const { hitPlayer } = await import('../src/battle/engine.mjs');
+  s = arena(4, 1); s.karma = 400; use(s, 'BlakBarr'); // Evil-only assert.equal(s.player.barrier, 150); s.player.invuln = 0; hitPlayer(s, 500); assert.equal(s.player.barrier, 0);
+  for (let i = 0; i < 0xB4 + 2; i++) step(s, {}); assert.equal(s.player.barrier, 150);
+  s = arena(4, 1); use(s, 'SignlRed', 200); const sig = s.enemies.find(o => o.signal); assert.ok(sig && sig.x === 2 && sig.red);
+});

@@ -36,6 +36,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    behaves in BN4, tell me.
 17. **Worried (0.312.0).** You become Worried after taking lots of damage without dealing much; the emotion window shows
    BN4's Worried / Evil faces (0.313.0).
+18. **BN4 Gigas (0.314.0).** RedSun, BlueMoon, BlakBarr, SignlRed. SignlRed's red phase stops BN4 virus chips; tell me if it
+   should be the other light.
 
 ## Closed
 

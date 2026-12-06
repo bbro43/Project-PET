@@ -25138,6 +25138,171 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4redsun": {
+   "label": "BN4 RedSun's sun (t3 0x84, 0x80DDB34: sprite 0x0C/0x40; animation 0 rising, 1 bombarding, 2 diving)",
+   "sources": {
+    "bn4rs": {
+     "offset": "38AD38",
+     "compression": "none",
+     "bytes": 7792,
+     "sha256": "a87c2257cb4a2181a453b51bebf38720c4d0fe64ee1426f6c571ebbb22e3af60",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "38AD38",
+     "compression": "none",
+     "bytes": 7792,
+     "sha256": "a87c2257cb4a2181a453b51bebf38720c4d0fe64ee1426f6c571ebbb22e3af60",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "a2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4sunmeteor": {
+   "label": "BN4 RedSun's meteor (t3 0x85 kind 0, 0x80DDDEE / 0x80DDDE8: sprite 0x0C/0x31 animation 0)",
+   "sources": {
+    "bn4rs": {
+     "offset": "380A44",
+     "compression": "none",
+     "bytes": 608,
+     "sha256": "2aec58b9e795c7d6d87833edf4e9d2729c08d4aacf5424b2e1024771ab64f28f",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "380A44",
+     "compression": "none",
+     "bytes": 608,
+     "sha256": "2aec58b9e795c7d6d87833edf4e9d2729c08d4aacf5424b2e1024771ab64f28f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4bluemoon": {
+   "label": "BN4 BlueMoon's moon (t3 0x86, 0x80DDFEC: sprite 0x0C/0x41; animations 0, 1, 2)",
+   "sources": {
+    "bn4rs": {
+     "offset": "38CBA8",
+     "compression": "none",
+     "bytes": 7380,
+     "sha256": "11f57d9ed8af6a9a3a0466a645df1ce4019a57530a8863ee9dfd16289a8d71ad",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "38CBA8",
+     "compression": "none",
+     "bytes": 7380,
+     "sha256": "11f57d9ed8af6a9a3a0466a645df1ce4019a57530a8863ee9dfd16289a8d71ad",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "a2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4moonbeam": {
+   "label": "BN4 BlueMoon's beam (t3 0x87, 0x80DE160: sprite 0x0C/0x4E animation 0)",
+   "sources": {
+    "bn4rs": {
+     "offset": "39BA54",
+     "compression": "none",
+     "bytes": 3844,
+     "sha256": "5476675cfe2ccaaab3678cbb55d1db1f39f15a492b9d8947521c6bccf0620478",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "39BA54",
+     "compression": "none",
+     "bytes": 3844,
+     "sha256": "5476675cfe2ccaaab3678cbb55d1db1f39f15a492b9d8947521c6bccf0620478",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4signal": {
+   "label": "BN4 SignlRed's signal (t3 0x81, 0x80DD538: sprite 0x0C/0x33; animation 0 while enemy chips are stopped, 1 between)",
+   "sources": {
+    "bn4rs": {
+     "offset": "381C30",
+     "compression": "none",
+     "bytes": 1684,
+     "sha256": "9e9d736001951f7470af970f7813cabc7640c7bab4cb818af736ba507efb2431",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "381C30",
+     "compression": "none",
+     "bytes": 1684,
+     "sha256": "9e9d736001951f7470af970f7813cabc7640c7bab4cb818af736ba507efb2431",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "stop": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "go": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

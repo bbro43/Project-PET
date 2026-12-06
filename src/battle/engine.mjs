@@ -503,6 +503,13 @@ function stepPlacedBomb(o, api) {
     let x0 = o.x + 1; while (x0 <= 5 && sideAt(s, x0, y) !== 'e') x0++; // Wind: the first enemy panel in the row (sub_80CD26C); Fan: the back edge (sub_80CD236)
     if (x0 <= 5) s.hazards.push({ kind: 'windgust', owner: 'player', fx: o.wind > 0 ? x0 : 5, y, dir: o.wind, hit: [] });
   }
+  if (o.signal) { // BN4 SignlRed (t3 0x81, 0x80DD668): animation 0 for 0x1A4 frames with the other side's chip flag set (0x80019B4) —
+    // its chips can't be used — then animation 1, sound 0x15C, the flag cleared, for 0x32; round again
+    const c = o.stateT % (0x1A5 + 0x33);
+    if (c === 0) o.anim = 'stop';
+    if (c === 0x1A5) { o.anim = 'go'; s.events.push({ type: 'sound', id: 0x15C, game: 'bn4' }); }
+    o.red = c < 0x1A5;
+  }
   if (o.raid) stepAirRaid(s, o);
   if (o.sensor) stepSensor(s, o);
   if (o.otenko && o.stateT >= 5) { // Otenko (t3 0xAD): +1 to the next chip's damage every 5 frames, 0x32 at most per chip
@@ -516,7 +523,7 @@ function stepPlacedBomb(o, api) {
     if (o.stateT % (o.every || 6) === 0) for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil')) if (sideAt(s, e.x, e.y) === 'e') hitEnemy(s, e, o.damage, { element: o.element, chip: true, quiet: true });
   }
   if (--o.life > 0) return;
-  if (o.family === 'BlackBomb' || o.family === 'Cube' || o.family === 'MusicBox' || o.family === 'WindBox' || o.family === 'AirRaid' || o.family === 'Sensor' || o.family === 'Guardian' || o.family === 'Anubis' || o.family === 'Otenko') { o.hp = 0; s.effects.push({ kind: 'puff', x: o.x, y: o.y, t: 0 }); } // left alone: it just goes away
+  if (o.family === 'BlackBomb' || o.family === 'Cube' || o.family === 'MusicBox' || o.family === 'WindBox' || o.family === 'AirRaid' || o.family === 'Sensor' || o.family === 'Guardian' || o.family === 'Anubis' || o.family === 'Otenko' || o.family === 'SignlRed') { o.hp = 0; s.effects.push({ kind: 'puff', x: o.x, y: o.y, t: 0 }); } // left alone: it just goes away
   else placedBombBurst(s, o);
 }
 // AirRaid's plane (t3 0x75): rises 0x1E frames, then a bomb every 0xA frames.
@@ -3436,6 +3443,60 @@ const NAVI_SCRIPTS = {
       return j >= END && shots.every(sh => sh.done);
     };
   },
+  RedSun(s, sp, A) { // BN4 Giga, family 0xC sub 45 (0x80E863A → t4 0x5A, 0x80E8578): MegaMan hidden, 0x1E, then the sun t3 0x84
+    // (0x80DDDBA → 0x80DDB34; sprite 0x0C/0x40) on his panel 0x46 px up, sound 0xA0; 0x2C frames (sound 0x19E at 0x11 left),
+    // animation 1, 0x1E; 5 meteors 16 frames apart (0x80DDFCC → t3 0x85 kind 0, 0x80DDDEE: sprite 0x0C/0x31, from 20 px ahead and
+    // 20 lower, 16 frames to the panel 3 ahead, sound 0x146; landing: something there → effect 6, sound 0x70, shake 0xF and a
+    // hit of 40 (its Param, 0x850028); a free panel breaks (0x8009BAC)); 0x3C; animation 2, sound 0x19F, 10 frames down to the
+    // panel 3 ahead: the chip's power on it (region 1, flags 3), the 3 × 3 round it cracked (0x8009AEC, 0x80DDD84), shake 0x3C,
+    // effect 6; gone; 0x3C. Then MegaMan back (t4: 0x1E, shown, 0x1E).
+    const p = s.player, x0 = p.x, y0 = p.y, tx = x0 + 3; A.sprite = 'bn4redsun'; A.flip = true; A.x = x0; A.y = y0; A.z = 70; A.pal = 0; sp.fx ??= [];
+    const R = 0x2D, M = R + 0x1F, D = M + 64 + 0x3D, I = D + 11, END = I + 0x3D, mets = [];
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'a0'; s.events.push({ type: 'sound', id: 0xA0, game: 'bn4' }); }
+      if (j === R - 0x11 - 1) s.events.push({ type: 'sound', id: 0x19E, game: 'bn4' });
+      if (j === R) A.anim = 'a1';
+      if (j >= M && j < M + 80 && (j - M) % 16 === 0) { const f = { key: 'bn4sunmeteor', seq: 'a', fx: x0 + 0.5, x: x0, y: y0, z: 50, t: 0, life: 1e6, flip: true }; sp.fx.push(f); mets.push({ f, t: 0 }); s.events.push({ type: 'sound', id: 0x146, game: 'bn4' }); }
+      for (const m of mets) if (!m.done) {
+        m.t++; m.f.fx = x0 + 0.5 + (tx - x0 - 0.5) * m.t / 16; m.f.z = 50 * (1 - m.t / 16);
+        if (m.t < 16) continue;
+        m.done = true; m.f.life = 0;
+        if (tx > 5) continue;
+        const e = at(s, tx, y0);
+        if (e) { sp.fx.push({ key: 'explosionfx', seq: 'burst', x: tx, y: y0, t: 0, life: 20 }); s.events.push({ type: 'sound', id: 0x70, game: 'bn4' }); s.effects.push({ kind: 'shake', t: 0, life: 0xF }); if (e.owner !== 'player') hitEnemy(s, e, 40, { element: sp.element, chip: true }); }
+        else if (standable(s, tx, y0)) breakPanel(s, tx, y0);
+      }
+      if (j === D) { A.anim = 'a2'; s.events.push({ type: 'sound', id: 0x19F, game: 'bn4' }); }
+      if (j > D && j <= D + 10) { const k = (j - D) / 10; A.drawFx = x0 + (tx - x0) * k; A.z = 70 * (1 - k); }
+      if (j === I) {
+        A.visible = false;
+        if (tx <= 5) {
+          const e = at(s, tx, y0); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true });
+          for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) { const x = tx + dx, y = y0 + dy; if (x >= 0 && x <= 5 && y >= 0 && y <= 2) crackPanel(s, x, y); }
+          s.effects.push({ kind: 'shake', t: 0, life: 0x3C }); sp.fx.push({ key: 'explosionfx', seq: 'burst', x: tx, y: y0, t: 0, life: 20 });
+        }
+      }
+      return j >= END;
+    };
+  },
+  BlueMoon(s, sp, A) { // BN4 Giga, family 0xC sub 46 (0x80E8760 → t4 0x5B, 0x80E86A0): MegaMan hidden, 0x1E, then the moon t3 0x86
+    // (0x80DE134 → 0x80DDFEC; sprite 0x0C/0x41) on his panel, sound 0xA0; 0x2C (sound 0x19E at 0x11 left); 0x14; animation 1 and
+    // the beam t3 0x87 (0x80DE2A8 → 0x80DE160; sprite 0x0C/0x4E, sound 0x1A0): after 3 frames one hit of the chip's power on the
+    // panel 3 ahead (region 1, flags 3), then 9 zero-power hits there whose bytes 2–3 change the other player's chips — a
+    // NetBattle-only effect (the "drain"); 0x5A; animation 2 for 0xA; gone. Then MegaMan back.
+    const p = s.player, x0 = p.x, y0 = p.y, tx = x0 + 3; A.sprite = 'bn4bluemoon'; A.flip = true; A.x = x0; A.y = y0; A.z = 0; A.pal = 0; sp.fx ??= [];
+    const R = 0x2D, B = R + 0x15, END = B + 0x5B + 0xB;
+    let beam = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'a0'; s.events.push({ type: 'sound', id: 0xA0, game: 'bn4' }); }
+      if (j === R - 0x11 - 1) s.events.push({ type: 'sound', id: 0x19E, game: 'bn4' });
+      if (j === B) { A.anim = 'a1'; beam = { key: 'bn4moonbeam', seq: 'a', x: x0, y: y0, z: 0, t: 0, life: 0x5A, flip: false }; sp.fx.push(beam); s.events.push({ type: 'sound', id: 0x1A0, game: 'bn4' }); }
+      if (j === B + 3 && tx <= 5) { const e = at(s, tx, y0); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+      if (j === B + 0x5B) A.anim = 'a2';
+      if (j === END) A.visible = false;
+      return j >= END;
+    };
+  },
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
     // on the panel ahead if it is floor with nothing on it (0x8009EAC 0x10 / 0xF880080). Sound 0xB0; 0xA frames; 0x18 frames
     // (BigHamr flickers animation 1 / 0 by bit 1 of its timer; GodHammr stays on 0); 1; then animation 2 and sound 0x122, and 5
@@ -4123,7 +4184,7 @@ function larkDive(s, sp, A, type) {
 }
 function applySpecial(s, sp) {
   const p = s.player, def = sp.def;
-  if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; }
+  if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; p.barrierRegen = def.regen ? { hp: def.hp, n: def.regen } : null; p.regenT = 0; }
   else if (def.kind === 'invis') { p.invis = def.ticks; }
   else if (def.kind === 'darkinvs') { p.dark = { until: s.tick + def.ticks, move: true, table: def.table, fromFolder: def.fromFolder }; p.invuln = Math.max(p.invuln, def.ticks); p.invis = def.ticks; } // sub_802E4E4
   else if (def.kind === 'panels') for (const [x, y, t] of sp.cells) setPanel(s, x, y, t || def.type);
@@ -4138,7 +4199,7 @@ function applySpecial(s, sp) {
   else if (def.kind === 'place' && (def.ahead || def.inRow)) {
     let x = p.x + 1;
     if (def.inRow) while (x <= 5 && !(standable(s, x, p.y) && sideAt(s, x, p.y) === 'e' && !at(s, x, p.y))) x++; // sub_80E3264: the first free enemy panel ahead
-    if (x <= 5 && standable(s, x, p.y) && !at(s, x, p.y)) s.enemies.push({ id: s.nextId++, kind: 'coil', family: def.obj, name: def.obj, owner: 'player', sprite: def.sprite, palette: def.pal || 0, flip: true, x, y: p.y, drawX: x, drawY: p.y, hp: def.hp, maxHp: def.hp, noHp: true, anim: def.seq, animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: def.life, damage: sp.damage, element: sp.element, music: def.music, play: def.play, rest: def.rest, every: def.every, status: def.status, wind: def.wind, raid: def.raid, sensor: def.sensor, anubis: def.anubis, every: def.every, otenko: def.otenko, z: def.anubis ? 160 : 0, cycle: 0 });
+    if (x <= 5 && standable(s, x, p.y) && !at(s, x, p.y)) s.enemies.push({ id: s.nextId++, kind: 'coil', family: def.obj, name: def.obj, owner: 'player', sprite: def.sprite, palette: def.pal || 0, flip: true, x, y: p.y, drawX: x, drawY: p.y, hp: def.hp, maxHp: def.hp, noHp: true, anim: def.seq, animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: def.life, damage: sp.damage, element: sp.element, music: def.music, play: def.play, rest: def.rest, every: def.every, status: def.status, wind: def.wind, raid: def.raid, sensor: def.sensor, anubis: def.anubis, every: def.every, otenko: def.otenko, signal: def.signal, z: def.anubis ? 160 : 0, cycle: 0 });
   }
   else if (def.apply) def.apply(s, sp);
 }
@@ -4510,6 +4571,7 @@ function stepPlayer(s, input) {
   if (p.chipLockout > 0) p.chipLockout--; // sub_80107D4 (not during a time freeze)
   if (p.barrierTime > 0 && --p.barrierTime === 0) p.barrier = 0;        // LifeAur runs out (Unk_1a_1b)
   if (p.barrierWrap && p.barrier === 0 && ++p.wrapT >= p.barrierWrap) p.barrier = 1; // BblWrap grows back (sub_801A802)
+  if (p.barrierRegen && p.barrier === 0 && ++p.regenT >= p.barrierRegen.n) { p.barrier = p.barrierRegen.hp; p.regenT = 0; } // BN4 BlakBarr (barrier kind 4, 0x8012E44): 0xB4 frames after it breaks, 150 again
   if (p.blind > 0) p.blind--;
   if (p.guardHitT > 0) p.guardHitT--;
   if (panelType(s, p.x, p.y) === 'lava' && p.state !== 'move' && p.state !== 'vanish' && !s.navi?.floatShoes && p.hp > 0) { // BN4 lava (type 8, 0x8013128)

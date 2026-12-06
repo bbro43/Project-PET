@@ -36,6 +36,7 @@ export function useVirusChip(e, api) {
   const s = api.s;
   assignVirusChips(s, api);
   const name = e.chip4; if (!name || s.efreeze) return false;
+  if (s.enemies.some(o => o.signal && o.red && o.hp > 0)) return false; // BN4 SignlRed: no enemy chips while it is red (0x80019B4)
   const rule = cfg(e).families[e.family]?.[name]; if (!rule) return false;
   if (rule.recov) return recover(e, api, name, rule);
   if (s.tick < rule.after) return false;
