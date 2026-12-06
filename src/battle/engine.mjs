@@ -2951,6 +2951,34 @@ const NAVI_SCRIPTS = {
       return j >= END && links.every(L => j >= L.t0 + 19);
     };
   },
+  TopMan4(s, sp, A) { // BN4 TopMan chips (family 0xC sub 1 → t4 0xB: MegaMan hidden, 0xA, TopMan t1 0xE 0x80B8520; sprite 0x08/0x12):
+    // on a floor panel, four tops t3 0x29 (0x80D1DD0: his animation 8, sound 0xA0) at (+2, −1), (+4, −1), (+4, +1), (+2, +1)
+    // (0x80B8640) on floor panels without objects, lasting 0x1E + 15 × k frames, hitting what touches them; animation 4 for 0x1E
+    // (sound 0xAC), animation 5 to its end, then animation 6, sound 0xB6 and a jump — 0x1B0AD px a frame ahead, 11 up slowing
+    // 0x4F80 a frame; landing: shake 10, sound 0xA2 and region-1 hits on that panel 3 times 0xC apart while it stands.
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'topman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 3 : 0; sp.fx ??= [];
+    const tops = [], JUMP = 0x1E + 8; let fx = A.x * 40, vz = 0, z = 0, landed = null, hits = 0;
+    const hitAt = (x, y, set) => { const e = at(s, x, y); if (e && e.owner !== 'player' && e.hp > 0 && (!set || !set.has(e))) { set?.add(e); hitEnemy(s, e, sp.damage, { chip: true }); } };
+    return j => {
+      if (j === 0) {
+        A.visible = true; A.anim = 'windup';
+        [[2, -1], [4, -1], [4, 1], [2, 1]].forEach(([dx, dy], k) => { const x = A.x + dx, y = A.y + dy; if (x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && !(at(s, x, y)?.kind === 'coil')) { const f = { key: 'topman', seq: 'top', x, y, z: 0, t: 0, life: 0x1E + 15 * k }; sp.fx.push(f); tops.push({ x, y, end: 0x1E + 15 * k, hit: new Set() }); } });
+        if (tops.length) s.events.push({ type: 'sound', id: 0xA0, game: 'bn4' });
+      }
+      for (const T of tops) if (j < T.end) hitAt(T.x, T.y, T.hit);
+      if (j < 0x1E && j % 4 === 0) s.events.push({ type: 'sound', id: 0xAC, game: 'bn4' });
+      if (j === 0x1E) A.anim = 'launch';
+      if (j === JUMP) { A.anim = 'spin'; vz = 11; s.events.push({ type: 'sound', id: 0xB6, game: 'bn4' }); }
+      if (j > JUMP && landed == null) {
+        fx += 0x1B0AD / 65536; z += vz; vz -= 0x4F80 / 65536; A.fx = undefined; A.drawFx = fx / 40; A.z = Math.max(0, z);
+        if (z < 0) { A.z = 0; A.x = Math.round(fx / 40); landed = j; s.effects.push({ kind: 'shake', t: 0, life: 10 }); s.events.push({ type: 'sound', id: 0xA2, game: 'bn4' }); }
+      }
+      if (landed != null && hits < 3 && j === landed + 0xC * hits) { if (A.x <= 5) hitAt(A.x, A.y); hits = A.x <= 5 && standable(s, A.x, A.y) ? hits + 1 : 3; }
+      const done = landed != null && hits >= 3 && j >= landed + 0x24 && j >= Math.max(0, ...tops.map(T => T.end));
+      if (done) A.visible = false;
+      return done;
+    };
+  },
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
     // on the panel ahead if it is floor with nothing on it (0x8009EAC 0x10 / 0xF880080). Sound 0xB0; 0xA frames; 0x18 frames
     // (BigHamr flickers animation 1 / 0 by bit 1 of its timer; GodHammr stays on 0); 1; then animation 2 and sound 0x122, and 5

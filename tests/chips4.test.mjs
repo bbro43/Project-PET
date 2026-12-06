@@ -119,3 +119,6 @@ test('BN4 AquaMan chips: a faucet ahead sprays the next two panels twice', () =>
 test('BN4 SparkMan chips: a spark chain climbing and zig-zagging through the columns ahead', () => {
   const s = arena(2, 0, [[3, 2], [4, 1]]); use(s, 'SparkMan', 400); assert.deepEqual(lost(s), [70, 70, 70]);
 });
+test('BN4 TopMan chips: tops around the landing panel, TopMan jumps 3 ahead and hits 3 times', () => {
+  const s = arena(4, 1, [[3, 0]]); use(s, 'TopMan', 400); assert.deepEqual(lost(s), [60, 20]);
+});
