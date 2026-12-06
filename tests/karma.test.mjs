@@ -71,3 +71,14 @@ test('DrkStage: holes on MegaMan\'s free panels, poison on the enemy\'s', () => 
   const s = arena(4, 1); use(s, 'DrkStage', 200);
   assert.equal(panelType(s, 0, 0), 'broken'); assert.equal(panelType(s, 1, 1), 'normal'); assert.equal(panelType(s, 5, 2), 'poison'); assert.equal(panelType(s, 4, 1), 'normal');
 });
+test('Dark Chip bugs once the custom screen closes (BN4 0x801EAF4)', async () => {
+  const { setKarma } = await import('../src/battle/engine.mjs');
+  const mk = name => { const s = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { flags: new Set(), attack: 3, custom: 5 } }); setKarma(s, 400); s.hand = [{ id: 1, name, code: '*', darkSlot: true }]; s.picked = [0]; confirmCustom(s); return s; };
+  let s = mk('DrkCanon'); assert.equal(s.navi.attack, 0); assert.equal(s.bn4emo.value, 0);
+  s = mk('DrkSword'); assert.equal(s.darkBug.move, 'right');
+  s = mk('DarkBomb'); assert.equal(s.darkBug.move, 'left');
+  s = mk('DrkVulcn'); assert.equal(s.player.confused, 720);
+  s = mk('DrkStage'); assert.equal(s.navi.custom, 4);
+  s = mk('DrkRecov'); assert.deepEqual([s.darkBug.drain.n, s.darkBug.customDrain.n], [10, 6]);
+  s.player.hp = 50; s.queue = []; for (let i = 0; i < 100; i++) step(s, {}); assert.ok(s.player.hp < 50 && s.player.hp >= 40);
+});

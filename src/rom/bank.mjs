@@ -6,7 +6,7 @@ import { buildField } from './field.mjs';
 import { buildChipArt } from './chips.mjs';
 import { decodeCustom, buildCustom } from './custom.mjs';
 import { buildMenus, describe5, describe4, recipes5 } from './menus.mjs';
-import { decodeSoulFaces, bassFace, nnFace } from './emotion.mjs';
+import { decodeBaseFaces4, decodeSoulFaces, bassFace, nnFace } from './emotion.mjs';
 import { npcLine } from './npctext.mjs';
 import { decodeMap, encounterTable, mapSong, mapMysteryData, mapObjects, mapWarps, mapPaletteAnims, beltTable } from './overworld.mjs';
 import { decodePetMenu } from './petmenu.mjs';
@@ -262,6 +262,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
         megaman: (seq, swap = null) => { const k = seq + (swap ? ':' + JSON.stringify(swap) : ''); if (!seqs.has(k)) seqs.set(k, sequenceFrames(mm.data, mm.block, seq).map(r => { const f = decodeFrame(mm.data, r, { clearFrom: 16, swap }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; })); return seqs.get(k); },
       };
     })(),
+    baseFaces4: (() => { const R = registry.emotionbase4; const id = R && Object.keys(R.sources).find(k => roms[k]); return id ? decodeBaseFaces4(roms[id], R.sources[id]).map(toCanvas) : null; })(), // BN4 MegaMan faces (Worried / Evil)
     soulFaces: registry.emotionsouls ? Object.fromEntries(Object.entries(decodeSoulFaces(roms, registry.emotionsouls.sources)).map(([n, f]) => [n, { normal: toCanvas(f.normal), dark: f.dark && toCanvas(f.dark) }])) : {}, // BN5 / BN4 Soul emotion faces (src/rom/emotion.mjs)
     menus: (() => {
       const m = from.$menus ? buildMenus(roms[from.$menus], registry.menus.sources[from.$menus]) : null;

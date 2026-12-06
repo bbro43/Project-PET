@@ -16,6 +16,21 @@ function window(rom, src, slot, dark) {
   for (let i = 0; i < 4; i++) put(side + 32 * i, 32 + (i % 2) * 8, (i >> 1) * 8);
   return { rgba, width: 48, height: 16 };
 }
+// BN4's own MegaMan faces (window code 0–4, 0x8014BE2: 12 tiles at faces + 0x180 × code — 8 face tiles, then the 4 side
+// tiles — palette palettes + 32 × code): 0 normal, 1 angry, 2 worried, 3 Full Synchro, 4 evil. Used for Worried / Evil.
+export function decodeBaseFaces4(rom, src) {
+  const hex = h => parseInt(h, 16);
+  return [0, 1, 2, 3, 4].map(code => {
+    const rgba = new Uint8ClampedArray(48 * 16 * 4), pal = Array.from({ length: 16 }, (_, i) => color(u16(rom, hex(src.palettes) + 32 * code + 2 * i)));
+    const put = (tile, px, py) => { for (let i = 0; i < 32; i++) for (let k = 0; k < 2; k++) {
+      const c = (rom[tile + i] >> (4 * k)) & 15; if (!c) continue;
+      const p = ((py + (i >> 2)) * 48 + px + (i & 3) * 2 + k) * 4; [rgba[p], rgba[p + 1], rgba[p + 2]] = pal[c]; rgba[p + 3] = 255; } };
+    const base = hex(src.faces) + 0x180 * code;
+    for (let i = 0; i < 8; i++) put(base + 32 * i, (i % 4) * 8, (i >> 2) * 8);
+    for (let i = 0; i < 4; i++) put(base + 0x100 + 32 * i, 32 + (i % 2) * 8, (i >> 1) * 8);
+    return { rgba, width: 48, height: 16 };
+  });
+}
 // name → { normal, dark } images for every Soul whose version's ROM is imported
 export function decodeSoulFaces(roms, sources) {
   const out = {};

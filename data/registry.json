@@ -28947,5 +28947,20 @@
     "confidence": "rom-verified"
    }
   }
+ },
+ "emotionbase4": {
+  "label": "BN4 MegaMan emotion window faces 0–4 (0x8014BE2): normal, angry, worried, Full Synchro, evil (src/rom/emotion.mjs decodeBaseFaces4)",
+  "sources": {
+   "bn4rs": {
+    "faces": "70B160",
+    "palettes": "70C1E0",
+    "confidence": "rom-verified"
+   },
+   "bn4bm": {
+    "faces": "70AC54",
+    "palettes": "70BCD4",
+    "confidence": "rom-verified"
+   }
+  }
  }
 }

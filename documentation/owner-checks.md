@@ -24,7 +24,7 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 10. **BN4 PitRng (0.308.0).** Three boomerangs loop the enemy area: bottom row first, then top, then bottom. Tell me if
    the order or rows differ in your game.
 11. **Dark Chips (0.312.0).** They now come only from the two dark slots when Worried or Evil, cost karma and 1 max HP per
-   battle. Each Dark Chip's own bug isn't in yet.
+   battle, and each gives its bug from the game (0.313.0). Tell me if a bug feels off.
 12. **Karma (0.310.0).** By the game's own rule, karma only climbs back to 500 (Neutral) by itself: above 500 needs an
    e-Reader Patch Card, so Good (1000) can't be reached here. Tell me if you want a way to raise it (app-made).
 13. **Dark looks (0.310.0).** Set karma below 470 and check each Navi's Evil look: MegaMan, the Team Navis' DS colours,
@@ -34,8 +34,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    and the dive; tell me if anything looks off against your game.
 16. **Dark Soul (0.312.0).** Its AI is my approximation (moves, fires, uses your most used chips). If you remember how it
    behaves in BN4, tell me.
-17. **Worried (0.312.0).** You become Worried after taking lots of damage without dealing much; the emotion window doesn't
-   show the Worried / Evil face yet.
+17. **Worried (0.312.0).** You become Worried after taking lots of damage without dealing much; the emotion window shows
+   BN4's Worried / Evil faces (0.313.0).
 
 ## Closed
 

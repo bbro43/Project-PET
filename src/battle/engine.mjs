@@ -318,6 +318,7 @@ export function confirmCustom(s) {
     const a = CHIP_DATA[s.queue[i].name], b = CHIP_DATA[s.queue[i + 1].name];
     if (a?.icon === 'wood' && b?.icon === 'none' && (b.flags & 2)) { s.queue[i].bonus = (s.queue[i].bonus || 0) + (b.damage || 0) + (s.queue[i + 1].bonus || 0); s.queue.splice(i + 1, 1); s.events.push({ type: 'soulBoost', soul: 'WoodSoul' }); }
   }
+  for (const i of s.picked) if (s.hand[i]?.darkSlot) darkBug(s, s.hand[i].name);
   s.hand = s.hand.filter((c, i) => !s.picked.includes(i) && !c.darkSlot); // the dark slots go, picked or not
   s.picked = [];
   s.phase = 'battle'; s.phaseT = 0; s.gauge = 0;
@@ -349,6 +350,24 @@ function darkSoulInput(s, input) {
   }
   out.a = true; return out;
 }
+// Each Dark Chip's bug once it is picked and the custom screen closes (0x801EA1C, table 0x801EAF4: Navi stat, value; read via
+// 0x801EA9A), for the rest of the battle: DrkCanon stat 0xA 0x21 (Buster stats to 1 — its flower charge shot only angers a
+// NetBattle MegaMan), DrkSword / DarkBomb stat 0xD 0x10 / 0x20 (0x800B4D8: he keeps moving forward / back), DrkVulcn status
+// 0x21 (confused, 720 frames), DrkLance / DrkRecov stat 0xF (0x800C194: 1 HP every N frames while the custom screen is open;
+// N 6, then 4, 3), DrkRecov also stat 0xE (0x800C164: 1 HP every N frames in battle; 10, then 6, 3), DrkSpred stat 0x1B 4
+// (the panel he leaves turns to poison), DrkStage stat 0x12 (one chip fewer in the custom screen, at least 2). HP never below 1.
+function darkBug(s, name) {
+  const B = s.darkBug ??= {}, p = s.player;
+  if (name === 'DrkCanon') s.navi = { ...s.navi, attack: 0, speed: 0, charge: 0 };
+  else if (name === 'DrkSword') B.move = 'right';
+  else if (name === 'DarkBomb') B.move = 'left';
+  else if (name === 'DrkVulcn') p.confused = Math.max(p.confused || 0, STATUS_FRAMES[0x21]);
+  else if (name === 'DrkSpred') B.panel = 'poison';
+  else if (name === 'DrkStage') s.navi = { ...s.navi, custom: Math.max(2, Math.min(s.navi.custom ?? 5, s.navi.custom - 1)) };
+  if (name === 'DrkLance' || name === 'DrkRecov') B.customDrain = { n: !B.customDrain ? 6 : B.customDrain.n > 6 ? 3 : 4, t: 0 };
+  if (name === 'DrkRecov') B.drain = { n: !B.drain ? 10 : B.drain.n > 10 ? 3 : 6, t: 0 };
+}
+function stepDarkDrain(D, p) { if (D && p.hp > 1 && ++D.t >= D.n) { D.t = 0; p.hp--; } }
 function openCustom(s) {
   refillHand(s);
   darkSlots(s);
@@ -667,10 +686,6 @@ export function hitPlayer(s, damage, opts = {}) {
   const before = p.hp;
   p.hp = Math.max(0, p.hp - damage);
   if (s.bn4emo?.value > 0 && before > p.hp) s.bn4emo.value = Math.max(1, s.bn4emo.value - (before - p.hp)); // 0x800F546: the target's value − the damage taken, at least 1
-  if (p.hp === 0 && before > 0 && !s.darkSoulUsed && !s.form && bn4EmotionCode(s) === 'evil') { // Dark Soul (BN4 0x8013AB0 → 0x800EBC8): once a battle, Evil MegaMan not in a Soul
-    p.hp = 1; s.darkSoulUsed = true; s.darkSoul = true; s.darkSoulMode = { t: 0, next: 0x3C };
-    s.events.push({ type: 'sound', id: 0x129, game: 'bn4' }); s.effects.push({ kind: 'shake', t: 0, life: 0x3C }); // battle flag 0x1000; family 0x80EBA44: sound 0x129, effect 3
-  }
   if (s.emotion && damage > 0) {
     if (s.emotion.mood) s.emotion.mood = Math.max(1, s.emotion.mood - damage); // a hit lowers the mood: Full Synchro ends (sub_8015C12)
     if (damage >= EMOTION.angryAfter.value.bigHit) s.emotion.pending = true; // a huge hit makes MegaMan angry (sub_80142DC)
@@ -678,6 +693,10 @@ export function hitPlayer(s, damage, opts = {}) {
   if (opts.bubble && p.hp > 0) { p.bubble = BUBBLE.frames.value; p.state = 'idle'; setAnim(p, 'idle'); p.dest = null; s.events.push({ type: 'playerHit', damage, bubble: true }); return; }
   if (s.hpBug && damage > 0) s.hpBug.level = Math.min(7, s.hpBug.level + 1); // HP bug drains faster after each hit (sub_8013F96)
   if (p.hp === 0 && before > 1 && s.navi?.underShirt) p.hp = 1; // UnderShirt: a hit from above 1 HP leaves 1 HP
+  if (p.hp === 0 && before > 0 && !s.darkSoulUsed && !s.form && bn4EmotionCode(s) === 'evil') { // Dark Soul (BN4 0x8013AB0 → 0x800EBC8): once a battle, Evil MegaMan not in a Soul
+    p.hp = 1; s.darkSoulUsed = true; s.darkSoul = true; s.darkSoulMode = { t: 0, next: 0x3C };
+    s.events.push({ type: 'sound', id: 0x129, game: 'bn4' }); s.effects.push({ kind: 'shake', t: 0, life: 0x3C }); // battle flag 0x1000; family 0x80EBA44: sound 0x129, effect 3
+  }
   if (opts.status) { // a status code (BN6 table off_80209EC: 0x1N paralysis, 0x2N confusion, 0x3N blind, 0x4N held)
     const T = STATUS_FRAMES[opts.status] || 0, g = opts.status >> 4;
     if (g === 1) opts = { ...opts, paralyze: T }; else if (g === 2) p.confused = T; else if (g === 3) p.blind = T; else if (g === 4) p.immobile = T;
@@ -1495,7 +1514,7 @@ function useChip(s, chip) {
   }
   const d4 = d5?.game === 'bn4' ? d5 : null; // BN4 ChipData +0x15 (0x800D5D8): 1 Good-only (needs karma 470+), 2 Evil-only (under 470); else it fizzles: family 0x20 sub 4 (0x800C6D2: a puff 48 px up, sound 0x124)
   if (d4?.params?.[8] && (d4.params[8] === 1) !== (karmaBand(s.karma ?? KARMA_START) !== 'evil')) { s.effects.push({ kind: 'puff', x: s.player.x, y: s.player.y, t: 0 }); s.events.push({ type: 'sound', id: 0x124, game: 'bn4' }); s.events.push({ type: 'chip', name: chip.name, ready: false, karma: d4.params[8] === 1 ? 'good' : 'evil' }); return; }
-  if (BN4_DARK_CHIPS.has(chip.name) || chip.darkSlot) s.darkChip = true; // karma: a Dark Chip used this battle (src/battle/karma.mjs)
+  if (BN4_DARK_CHIPS.has(chip.name) || chip.darkSlot) { s.darkChip = true; if (s.bn4emo) s.bn4emo.value = 0; } // 0x800D5C8: the emotion value to 0 — Evil for the rest of the battle // karma: a Dark Chip used this battle (src/battle/karma.mjs)
   if (!chip.pa && !chip.darkSoulAI && CHIP_DATA[chip.name] && !CHIP_DATA[chip.name].pa) (s.usedChips ??= {})[chip.name] = (s.usedChips[chip.name] || 0) + 1; // Dark Soul's chips: the PET's most used
   if (s.virusTrap && virusTrapSprings(s, chip)) return;
   const n0 = s.hazards.length, prev = s.srcChip; s.srcChip = chip.name;
@@ -4554,6 +4573,7 @@ function stepPlayer(s, input) {
     if (p.stateT >= val('moveVanishTicks')) {
       const lc = BUGS.panelChance.value[bug(s, 3)]; // panel bug: the panel MegaMan leaves may crack (sub_8013CC4)
       if (lc && Math.floor(rng(s) * 8) <= lc - 1) crackPanel(s, p.x, p.y);
+      if (s.darkBug?.panel && standable(s, p.x, p.y) && panelType(s, p.x, p.y) !== 'broken') setPanel(s, p.x, p.y, s.darkBug.panel); // DrkSpred's bug (stat 0x1B = 4, 0x80EB264): the panel left turns to poison
       [p.x, p.y] = p.dest; p.dest = null; p.state = 'appear'; p.stateT = 0; setAnim(p, 'appear');
       if (panelType(s, p.x, p.y) === 'ice' && p.moveDir && !s.navi?.floatShoes) p.slide = p.moveDir; // stepping onto ice: keep going (not with FlotShoe)
       const SPw = SOUL_PASSIVE.value[s.form?.name] || {};
@@ -6070,7 +6090,7 @@ export function step(s, input = {}) {
     stepDying(s); s.effects = s.effects.filter(f => ++f.t < Math.max(24, f.life || 0)); return s;
   }
   s.phaseT++;
-  if (s.phase === 'custom') return s;
+  if (s.phase === 'custom') { stepDarkDrain(s.darkBug?.customDrain, s.player); return s; }
   if (s.phase === 'wave') {
     if (s.phaseT >= 90) { s.wave++; spawnSurvival(s); openCustom(s); }
     return s;
@@ -6085,6 +6105,8 @@ export function step(s, input = {}) {
   }
   s.tick++;
   if (s.darkSoulMode && s.player.hp > 0) input = darkSoulInput(s, input);
+  stepDarkDrain(s.darkBug?.drain, s.player);
+  if (s.darkBug?.move) input = { ...input, dir: s.darkBug.move }; // DrkSword / DarkBomb: the move is forced every frame
   stepArea(s);
   const gm = s.gaugeMod; if (gm && --gm.t <= 0) s.gaugeMod = null; // SloGauge / FstGauge: 0x10 / 0x40 a frame instead of 0x20
   s.gauge = Math.min(val('customGaugeTicks'), s.gauge + (gm ? gm.rate / 0x20 : 1));

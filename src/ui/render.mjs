@@ -6,11 +6,14 @@ import { karmaBand, KARMA_START, MEGAMAN_KARMA_PAL } from '../battle/karma.mjs';
 import { nnSwap, nnColorsOf, nnBusterSwap, nnMugSwap } from './nncolors.mjs';
 import { frameAt } from '../rom/bank.mjs';
 import { val } from '../../data/rules.mjs';
-import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget, chipPower } from '../battle/engine.mjs';
+import { chipBehaviour, CHIP_DATA, DELETE, BANNER, emotionOf, dragonAt, cursorCells, beastTarget, chipPower, bn4EmotionCode } from '../battle/engine.mjs';
 import { EMOTION, ARM_POSITIONS, BASS_CROSS, LINK_ARM_ROWS } from '../../data/rules.mjs';
 // BN6's emotion face by form (sub_801E6A8): byte_801E700[transformation]; a tired Cross (TF 1–10) +5, a Beast (0xB / 0xC) in
 // Full Synchro +1. BN5 / BN4 Souls show their own face from those ROMs (bank.soulFaces); BassCross an app-made recolor (bank.bassFace).
 const FORM_FACE = [0, 5, 6, 7, 8, 9, 5, 6, 7, 8, 9, 0x14, 0x14, 0xF, 0x10, 0x11, 0x12, 0x13, 0xF, 0x10, 0x11, 0x12, 0x13, 0x16, 0x16];
+// BN4's Worried / Evil (0x800F49C; the emotion value, src/battle/engine.mjs) on base MegaMan, when no BN6 emotion (Angry,
+// Tired, Full Synchro) is up: BN4's own faces 2 / 4 (bank.baseFaces4).
+function bn4Face(s, bank) { if (!bank?.baseFaces4 || s.form || emotionOf(s) !== 'normal') return null; const c = bn4EmotionCode(s); return c === 'evil' ? bank.baseFaces4[4] : c === 'worried' ? bank.baseFaces4[2] : null; }
 export function emotionFace(s) {
   const m = EMOTION.faces.value[emotionOf(s)], tf = s.form?.tf;
   if (!tf) return m;
@@ -1074,7 +1077,7 @@ export function render(g, s, bank) {
       const by = bank.emotionBy?.[(tf >= 1 && tf <= 5) || tf === 0xB || (tf >= 0xD && tf <= 0x11) ? 'bn6g' : tf ? 'bn6f' : ''] || bank.custom.emotion;
       const nc = s.playerNavi === 'normal' && bank.nnFace ? nnColorsOf(s.form?.color ? s.form.name : null) : null; // Normal Navi: its app-made face in its colours
       const img = s.link ? bank.linkFace?.(s.link.ow, emotionFace(s), s.link.face) : nc ? bank.nnFace(emotionFace(s), nnMugSwap(nc.main, nc.accent)) : s.form?.bass && bank.bassFace ? bank.bassFace(s.form.name.startsWith('Gold') ? 'gold' : 'silver', emotionFace(s)) // app-made BassCross faces
-        : soul ? (s.chaos && soul.dark ? soul.dark : soul.normal) : by?.(emotionFace(s));
+        : soul ? (s.chaos && soul.dark ? soul.dark : soul.normal) : bn4Face(s, bank) || by?.(emotionFace(s));
       if (img) g.drawImage(img, 0, 18);
     }
     const hp = String(Math.max(0, p.hp));
