@@ -3165,7 +3165,7 @@ const NAVI_SCRIPTS = {
         if (k === 5) { A.x = Math.round(fx / 40); A.drawFx = undefined; const e = at(s, A.x + 1, y); if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { chip: true }); A.anim = 'slash'; ph = 'slash'; t0 = j + 1; }
         return false;
       }
-      if (ph === 'slash') { if (k === 12 + 0xA) { s.effects.push({ kind: 'puff', x: A.x, y, t: 0 }); s.events.push({ type: 'sound', id: 0x8E, game: 'bn4' }); A.visible = false; ph = 'warp'; t0 = j + 1; } return false; }
+      if (ph === 'slash') { if (k === 8 + 0xA) { s.effects.push({ kind: 'puff', x: A.x, y, t: 0 }); s.events.push({ type: 'sound', id: 0x8E, game: 'bn4' }); A.visible = false; ph = 'warp'; t0 = j + 1; } return false; }
       if (ph === 'warp') {
         if (k === 3) { const nx = A.x + 2; if (!(nx <= 5 && standable(s, nx, y) && !(at(s, nx, y)?.kind === 'coil') && !at(s, nx, y))) return true; A.x = nx; A.visible = true; A.anim = 'chargeWind'; s.events.push({ type: 'sound', id: 0x88, game: 'bn4' }); ph = 'wind'; t0 = j + 1; fx = A.x * 40; }
         return false;
@@ -3186,13 +3186,14 @@ const NAVI_SCRIPTS = {
     // left 4); animation 3, sound 0x103 and a laser t3 0xA0 (0x80E0E0C: his sprite, animations 0x11 / 0x12 / 0x13) on the panel
     // ahead for 0x50; animation 4 to its end. The laser, every 6 frames once its opening animation ends, steps a list by mode
     // (0x80E0F4C): 0xFD = its hit, region 8 (the whole row from its panel, 0x0B05FF08); modes 1–4 first add zero-damage hits
-    // carrying statuses 5–7, 1–4 / 0xFF0C, 0x10A or the foe Navi's stat — not modelled.
+    // whose r7 bytes 2–3 (0x80CD7E2 → 0x8013444 → collision +0x74 → the target's +0x48, read by the battle-hand code
+    // 0x801F090) change the struck player Navi's battle chips — NetBattle only, nothing against the CPU.
     const p = s.player, v = bn4Tier(sp); A.sprite = 'laserman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 10 : 0; sp.fx ??= [];
     if (!standable(s, A.x, A.y)) return () => true;
-    const L = 0x1E, HIT = L + 9 + 6, END = L + 0x50 + 10;
+    const L = 0x1E, HIT = L + 12 + 6, END = L + 0x50 + 8; // animation 0x11 (row0) 12 ticks, then the 6-frame step; rowEnd 8
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'rowWind'; }
-      if (j === L) { A.anim = 'rowHold'; s.events.push({ type: 'sound', id: 0x103, game: 'bn4' }); sp.fx.push({ key: 'laserman', seq: 'row0', x: A.x + 1, y: A.y, z: 0, t: 0, life: 9 }, { key: 'laserman', seq: 'row1', x: A.x + 1, y: A.y, z: 0, t: -9, life: 0x50 - 9 }); }
+      if (j === L) { A.anim = 'rowHold'; s.events.push({ type: 'sound', id: 0x103, game: 'bn4' }); sp.fx.push({ key: 'laserman', seq: 'row0', x: A.x + 1, y: A.y, z: 0, t: 0, life: 12 }, { key: 'laserman', seq: 'row1', x: A.x + 1, y: A.y, z: 0, t: -12, life: 0x50 - 12 }); }
       if (j === HIT) for (let x = A.x + 1; x <= 5; x++) { const e = at(s, x, A.y); if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { chip: true }); }
       if (j === L + 0x50) A.anim = 'rowEnd';
       if (j === END) A.visible = false;
@@ -3205,7 +3206,7 @@ const NAVI_SCRIPTS = {
     // timer 0x41 one at (+2, 0) unless on the bottom row; animation 7 at 0x14. A block: sound 0xA0, 0x1E frames, then animation
     // 0x10 and sound 0x14F and three rounds 15 frames apart of hits on its 2×2 panels (0x80D926A).
     const p = s.player, v = bn4Tier(sp); A.sprite = 'videoman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 5 : 0; sp.fx ??= [];
-    const blocks = [], CAST = 12;
+    const blocks = [], CAST = 9; // animation 5: 9 ticks
     const block = (x, y, j) => { const f = { key: 'videoman', seq: 'block0', x: x + 0.5, y: y + 0.5, z: 0, t: 0, life: 1e6, flip: true }; sp.fx.push(f); blocks.push({ x, y, t0: j, f, n: 0 }); s.events.push({ type: 'sound', id: 0xA0, game: 'bn4' }); };
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'cast'; }
@@ -3243,8 +3244,8 @@ const NAVI_SCRIPTS = {
       if (j === 0) { A.visible = true; A.anim = 'crouch'; }
       if (j === 6) { A.anim = 'air'; vz = 27; }
       if (j > 6 && land == null) { z += vz; vz -= 1; A.z = Math.max(0, z); if (z < 0) { A.z = 0; land = j; s.effects.push({ kind: 'shake', t: 0, life: 15 }); s.events.push({ type: 'sound', id: 0xA2, game: 'bn4' }); A.anim = 'stomp'; } }
-      if (land != null && j === land + 9) A.anim = 'slam';
-      if (land != null && j === land + 9 + 0xA) plant(j);
+      if (land != null && j === land + 7) A.anim = 'slam'; // stomp: 7 ticks
+      if (land != null && j === land + 7 + 0xA) plant(j);
       if (round != null && j > round && sp.pressA) again = true;
       if (round != null && j === round + 0x3C) { if (again) plant(j); else round = -1; }
       for (const S of spikes) {
@@ -3259,27 +3260,50 @@ const NAVI_SCRIPTS = {
     };
   },
   ColdMan4(s, sp, A) { // BN4 ColdMan chips (family 0xC sub 73 → t4 0x7B: MegaMan hidden, 0xA → ColdMan t1 0x56, 0x80CC04C; sprite
-    // 0x08/0x0E): on a floor panel he lists up to 6 field objects (0x80CC2E4: battle list +0x68, filter 0x80CC35A; each marked
-    // by 0x800B44C) plus his own panel, sorted (0x80CC388), and warps behind each in turn (animation 3 for 3, 4 for 3) to kick:
-    // animation 5 to its end, animation 6, and — if the panel ahead is floor with no object — an ice block t3 0xA3 (0x80E13FC;
-    // sprite 0x10/0x02, 10 px a frame, sound 0xAA) that bursts on the first thing it meets; animation 7; 0x3C. The kicks at
-    // field objects aren't modelled: here only the kick from his own panel.
+    // 0x08/0x0E). On a floor panel he lists his own panel plus, for up to 6 field objects (battle list +0x68, the types JunkMan
+    // leaves out also left out, 0x80CC35A), the panel behind each if it is his or floor without an object (0x80CC320), and ices
+    // each object (0x800B44C: flag2 0x2000, his side and damage; sound 0xAA). Sorted (0x80CC388), he works from the last: warp
+    // there (animation 3 for 3, 4 for 3) and kick — animation 5 (9), animation 6 (13): at an object a zero-damage push (flags
+    // 0x21) that slides it, its body carrying the chip's damage; at his own panel, if the panel ahead is floor with no object,
+    // an ice block t3 0xA3 (0x80E13FC; sprite 0x10/0x02, 10 px a frame) that bursts on the first thing it meets; animation 7
+    // (4); then 0x3C. (An iced object that isn't kicked in time turns into an ice cube after 0x3C frames, 0x8011746 — kicks come
+    // sooner here.)
     const p = s.player, v = bn4Tier(sp); A.sprite = 'coldman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 2 : 0; sp.fx ??= [];
     if (!standable(s, A.x, A.y)) return () => true;
-    const K = 12, END = K + 8 + 0x3C; let ice = null;
+    const home = [A.x, A.y], list = [{ x: A.x, y: A.y, o: null }];
+    for (const o of s.enemies.filter(e => e.kind === 'coil' && e.hp > 0).slice(0, 6)) {
+      const bx = o.x - 1, by = o.y;
+      if ((bx === A.x && by === A.y) || (bx >= 0 && standable(s, bx, by) && !at(s, bx, by))) { list.push({ x: bx, y: by, o }); o.damage = sp.damage; o.element = sp.element; }
+    }
+    if (list.length > 1) s.events.push({ type: 'sound', id: 0xAA, game: 'bn4' });
+    list.sort((a, b) => (a.y * 16 + a.x) - (b.y * 16 + b.x));
+    const steps = []; let t = 0;
+    for (let k = list.length - 1; k >= 0; k--) { const L = list[k], warp = L.x !== A.x || L.y !== A.y || steps.length; steps.push({ ...L, warp: warp && !(L.x === home[0] && L.y === home[1] && !steps.length), t0: t }); t += (steps.at(-1).warp ? 6 : 0) + 9 + 13 + 4; }
+    const END = t + 0x3C; let ice = null;
     return j => {
-      if (j === 0) { A.visible = true; A.anim = 'kickWind'; }
-      if (j === K) { A.anim = 'kick'; const x = A.x + 1; if (x <= 5 && standable(s, x, A.y) && !(at(s, x, A.y)?.kind === 'coil')) { ice = { fx: x * 40, f: { key: 'bn4iceshard', seq: 'fly', x, y: A.y, z: 0, t: 0, life: 1e6 } }; sp.fx.push(ice.f); s.events.push({ type: 'sound', id: 0xAA, game: 'bn4' }); } }
-      if (j === K + 8) A.anim = 'kickEnd';
+      if (j === 0) { A.visible = true; A.anim = 'idle'; }
+      for (const S of steps) {
+        const k = j - S.t0, w = S.warp ? 6 : 0;
+        if (S.warp && k === 0) A.anim = 'warp';
+        if (S.warp && k === 3) { A.x = S.x; A.y = S.y; A.anim = 'appear'; }
+        if (k === w) A.anim = 'kickWind';
+        if (k === w + 9) {
+          A.anim = 'kick';
+          if (S.o) { if (S.o.hp > 0) startSlide(s, S.o, 1); }
+          else { const x = A.x + 1; if (x <= 5 && standable(s, x, A.y) && !(at(s, x, A.y)?.kind === 'coil')) { ice = { fx: x * 40, y: A.y, f: { key: 'bn4iceshard', seq: 'fly', x, y: A.y, z: 0, t: 0, life: 1e6 } }; sp.fx.push(ice.f); } }
+        }
+        if (k === w + 9 + 13) A.anim = 'kickEnd';
+      }
       if (ice && !ice.done) {
-        const c = Math.round(ice.fx / 40), e = c <= 5 ? at(s, c, A.y) : null;
-        if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); ice.done = true; ice.f.life = 0; s.effects.push({ kind: 'puff', x: c, y: A.y, t: 0 }); }
+        const c = Math.round(ice.fx / 40), e = c <= 5 ? at(s, c, ice.y) : null;
+        if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); ice.done = true; ice.f.life = 0; s.effects.push({ kind: 'puff', x: c, y: ice.y, t: 0 }); }
         else { ice.fx += 10; ice.f.x = ice.fx / 40; if (ice.fx > 6 * 40) { ice.done = true; ice.f.life = 0; } }
       }
       if (j === END) A.visible = false;
       return j >= END && (!ice || ice.done);
     };
   },
+
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
     // on the panel ahead if it is floor with nothing on it (0x8009EAC 0x10 / 0xF880080). Sound 0xB0; 0xA frames; 0x18 frames
     // (BigHamr flickers animation 1 / 0 by bit 1 of its timer; GodHammr stays on 0); 1; then animation 2 and sound 0x122, and 5

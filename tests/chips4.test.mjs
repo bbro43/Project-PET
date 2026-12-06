@@ -161,3 +161,7 @@ test('BN4 WoodMan chips: 4–5 wood spikes on random enemy panels', () => {
 test('BN4 ColdMan chips: a kicked ice block down the row', () => {
   const s = arena(4, 1); use(s, 'ColdMan', 300); assert.equal(1000 - s.enemies[0].hp, 100);
 });
+test('BN4 ColdMan chips: he kicks a field object from behind; it slides into the enemy', () => {
+  const s = arena(4, 1); use(s, 'RockCube', 200); const cube = s.enemies.find(e => e.kind === 'coil'); assert.ok(cube);
+  use(s, 'ColdMan', 600); assert.ok(1000 - s.enemies[0].hp >= 100);
+});
