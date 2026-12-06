@@ -1,7 +1,7 @@
 // Deterministic fixed-tick Battle Network battle simulation (BN6 ruleset).
 // No rendering, DOM or timing here: the client feeds one input object per tick.
 // Input: { dir: 'up'|'down'|'left'|'right'|null, a: held bool, b: pressed bool, l: pressed bool }
-import { BN4_DARK_CHIPS, KARMA_START, karmaBand } from './karma.mjs';
+import { BN4_DARK_CHIPS, KARMA_START, karmaBand, loadPet } from './karma.mjs';
 import { CHIP_IMPACT, CHIP_IMPACT5, CHIP_SOUND5 } from '../../data/sounds.mjs';
 import ENCOUNTERS from '../../data/bn6-encounters.mjs';
 import BN54 from '../../data/bn5-bn4-encounters.mjs';
@@ -13,7 +13,7 @@ import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './
 // MegaMan's max HP: base (BN6 new-game 100) + the Navi Customizer's HP+ programs, × BassCross Silver's +20%; capped at 2500
 // (app-made, owner, 2 Dec 2026: the HP cap the way Attack / Speed / Charge stop at 5; the game caps only base HP, at 1000).
 export const HP_CAP = 2500;
-export const megamanMaxHp = (navi = {}) => Math.min(HP_CAP, Math.floor((val('megamanHp') + (navi.hpPlus || 0)) * (100 + (navi.hpPct || 0)) / 100));
+export const megamanMaxHp = (navi = {}) => Math.min(HP_CAP, Math.floor(Math.max(1, val('megamanHp') + (navi.hpPlus || 0) - (navi.hpLost ?? loadPet().hpLost)) * (100 + (navi.hpPct || 0)) / 100)); // hpLost: dark power (src/battle/karma.mjs)
 import { createPanels, stepPanels, panelHit, standable, sideAt, crackPanel, breakPanel, setPanel, panelType, panelAt, FIELDS, magnetDirs } from './panels.mjs';
 import { bn4Attack } from './chips4.mjs';
 export { FIELDS };
@@ -207,7 +207,7 @@ export function deal(s, folder, regular = null, tag = null) {
     const k = 1 + Math.floor(rng(s) * 0x7fffffff) % 19, e = out.length - 2;
     [out[e], out[k]] = [out[k], out[e]]; [out[e + 1], out[k + 1]] = [out[k + 1], out[e + 1]];
   }
-  return out;
+  return out.filter(c => !CHIP_DATA[c.name]?.darkOnly); // a BN4 Dark Chip left in an old folder never comes up (dark slots only)
 }
 
 function shuffle(s, list) {
@@ -257,6 +257,7 @@ export function canPick(s, index) {
   const chip = s.hand[index];
   if (!chip || s.picked.includes(index) || s.picked.length >= val('maxSelect')) return false;
   const chosen = s.picked.map(i => s.hand[i]).concat(chip);
+  if (chosen.some(c => c.darkSlot) && chosen.some(c => !c.darkSlot)) return false; // BN4: a Dark Chip goes only with another Dark Chip
   const sameName = chosen.every(c => c.name === chosen[0].name);
   const codes = new Set(chosen.map(c => c.code).filter(c => c !== '*'));
   return sameName || codes.size <= 1;
@@ -317,14 +318,56 @@ export function confirmCustom(s) {
     const a = CHIP_DATA[s.queue[i].name], b = CHIP_DATA[s.queue[i + 1].name];
     if (a?.icon === 'wood' && b?.icon === 'none' && (b.flags & 2)) { s.queue[i].bonus = (s.queue[i].bonus || 0) + (b.damage || 0) + (s.queue[i + 1].bonus || 0); s.queue.splice(i + 1, 1); s.events.push({ type: 'soulBoost', soul: 'WoodSoul' }); }
   }
-  s.hand = s.hand.filter((_, i) => !s.picked.includes(i));
+  s.hand = s.hand.filter((c, i) => !s.picked.includes(i) && !c.darkSlot); // the dark slots go, picked or not
   s.picked = [];
   s.phase = 'battle'; s.phaseT = 0; s.gauge = 0;
   if (s.intro && !s.begun) { s.begun = true; s.banner = { kind: 'start', t: 0 }; } // "BATTLE START!" before the first turn
 }
+// Karma for this battle (src/battle/karma.mjs): BN4's emotion value starts from it (0x800F56A: under 470 → 0 (Evil), under
+// 500 → 0x40, 1000 → 0xBE, else karma / 20 + 0x80); the first custom screen gets its dark slots then.
+export function setKarma(s, k, chips = {}) {
+  s.karma = k; s.chipUse = chips;
+  s.bn4emo = { value: k < 470 ? 0 : k < 500 ? 0x40 : k >= 1000 ? 0xBE : Math.floor(k / 20) + 0x80 };
+  if (s.phase === 'custom' && !s.hand.some(c => c.darkSlot)) darkSlots(s);
+}
+// Dark Soul (BN4, after 0x800EBC8): MegaMan is driven for the rest of the battle (app reading). How the game's Dark Soul AI
+// moves and picks isn't traced: here every 0x3C frames it moves at random, fires, or uses a chip — one sent from the custom
+// screen (only every other action: "slower"), else one of the PET's 16 most used chips (fan-documented weights: the top two
+// ×4, the next two ×2, the rest ×1; therockmanexezone.com, DarkSoul). The player keeps only the custom screen (L / R).
+function darkSoulInput(s, input) {
+  const D = s.darkSoulMode, p = s.player; D.t++;
+  const out = { l: input.l, r: input.r };
+  if (p.state !== 'idle' || D.t < D.next) return out;
+  D.next = D.t + 0x3C; D.n = (D.n || 0) + 1;
+  const roll = rng(s);
+  if (roll < 0.35) { out.dir = ['up', 'down', 'left', 'right'][Math.floor(rng(s) * 4)]; return out; }
+  if (roll < 0.75) {
+    if (s.queue.length && D.n % 2 === 0) { out.b = true; return out; }
+    const top = Object.entries(s.chipUse || {}).filter(([n]) => chipBehaviour(n) && !CHIP_DATA[n]?.pa).sort((a, b) => b[1] - a[1]).slice(0, 16);
+    const pool = top.flatMap(([n], i) => Array(i < 2 ? 4 : i < 4 ? 2 : 1).fill(n));
+    if (pool.length && !s.queue.length) { s.queue.unshift({ id: 8000 + D.n, name: pool[Math.floor(rng(s) * pool.length)], code: '*', darkSoulAI: true }); out.b = true; return out; }
+  }
+  out.a = true; return out;
+}
 function openCustom(s) {
   refillHand(s);
+  darkSlots(s);
   s.phase = 'custom'; s.phaseT = 0;
+}
+// BN4's dark slots (0x801DF38, from the custom screen's opening, 0x801DE90): when MegaMan is Worried (emotion value 1–0x40,
+// 0x800F49C) or Evil (value 0: karma under 470), two different Dark Chips come up after the hand, code *, drawn from 64-entry
+// tables (0x801DF9C): HP over half — DrkSword, DarkBomb, DrkVulcn, DrkLance 12 each, DrkSpred, DrkStage 8; HP at most half —
+// DrkCanon and DrkRecov 24 each, DrkSword, DarkBomb, DrkVulcn, DrkLance 3, DrkSpred, DrkStage 2. App: for every Navi (owner).
+const DARK_DRAW = [[['DrkSword', 12], ['DarkBomb', 12], ['DrkVulcn', 12], ['DrkLance', 12], ['DrkSpred', 8], ['DrkStage', 8]],
+  [['DrkCanon', 24], ['DrkSword', 3], ['DarkBomb', 3], ['DrkVulcn', 3], ['DrkLance', 3], ['DrkSpred', 2], ['DrkStage', 2], ['DrkRecov', 24]]];
+export const bn4EmotionCode = s => { const v = s.bn4emo?.value ?? 0x80; return v === 0 ? 'evil' : v >= 0xFF ? 'synchro' : v < 0x41 ? 'worried' : 'normal'; }; // 0x800F49C
+function darkSlots(s) {
+  const code = bn4EmotionCode(s); if (code !== 'worried' && code !== 'evil') return;
+  const T = DARK_DRAW[s.player.hp * 2 <= s.player.maxHp ? 1 : 0].flatMap(([n, w]) => Array(w).fill(n)).filter(n => CHIP_DATA[n]);
+  if (!T.length) return;
+  const a = T[Math.floor(rng(s) * 64) % T.length]; let b = a, guard = 0;
+  while (b === a && guard++ < 200) b = T[Math.floor(rng(s) * 64) % T.length];
+  for (const n of b === a ? [a] : [a, b]) s.hand.push({ id: 9000 + s.hand.length, name: n, code: '*', darkSlot: true });
 }
 
 // ---------- combat helpers ----------
@@ -536,7 +579,8 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (e.family === 'HauntedCandle' && extra.element === 'fire') { e.fireHit = true; damage = 0; } // sub_8108FFE: fire damage removed (sub_800EAC4), relight flag 0x67
   if (e.bubble > 0) { e.bubble = 0; e.paralyzed = 0; } // Bubbled: popped by the hit (elec's +1 is in the multiplier)
   if (!e.cells) damage = panelHit(s, e.x, e.y, damage, extra.element).damage;
-  e.hp = Math.max(e.sturdy ? 1 : 0, e.hp - damage);
+  const hp0 = e.hp; e.hp = Math.max(e.sturdy ? 1 : 0, e.hp - damage);
+  if (s.bn4emo?.value > 0 && hp0 > e.hp) s.bn4emo.value = Math.min(0xFF, s.bn4emo.value + hp0 - e.hp); // BN4 0x80131E4 → 0x800F4FA: the attacker's emotion value + the damage dealt
   if (damage > 0) e.hurt = true; // damage taken this frame (collision data +0x82…0x8A; Puffy grows from it, sub_810F090)
   if (s.copyDmg && e.id !== s.copyDmg.target && !extra.copied) s.copyDmg.now = Math.max(s.copyDmg.now, damage); // sub_802CE10: the frame's largest
   e.flash = 4;
@@ -622,6 +666,11 @@ export function hitPlayer(s, damage, opts = {}) {
   if (ph.freeze && !opts.paralyze && !(s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.noStatus)) opts = { ...opts, paralyze: ph.freeze, frozen: true }; // aqua on ice: frozen solid (0x3007460)
   const before = p.hp;
   p.hp = Math.max(0, p.hp - damage);
+  if (s.bn4emo?.value > 0 && before > p.hp) s.bn4emo.value = Math.max(1, s.bn4emo.value - (before - p.hp)); // 0x800F546: the target's value − the damage taken, at least 1
+  if (p.hp === 0 && before > 0 && !s.darkSoulUsed && !s.form && bn4EmotionCode(s) === 'evil') { // Dark Soul (BN4 0x8013AB0 → 0x800EBC8): once a battle, Evil MegaMan not in a Soul
+    p.hp = 1; s.darkSoulUsed = true; s.darkSoul = true; s.darkSoulMode = { t: 0, next: 0x3C };
+    s.events.push({ type: 'sound', id: 0x129, game: 'bn4' }); s.effects.push({ kind: 'shake', t: 0, life: 0x3C }); // battle flag 0x1000; family 0x80EBA44: sound 0x129, effect 3
+  }
   if (s.emotion && damage > 0) {
     if (s.emotion.mood) s.emotion.mood = Math.max(1, s.emotion.mood - damage); // a hit lowers the mood: Full Synchro ends (sub_8015C12)
     if (damage >= EMOTION.angryAfter.value.bigHit) s.emotion.pending = true; // a huge hit makes MegaMan angry (sub_80142DC)
@@ -1440,11 +1489,14 @@ function useChip(s, chip) {
     s.events.push({ type: 'chip', name: chip.name, ready: false, dark: s.chaos ? 'noLight' : 'noChaos' }); s.effects.push({ kind: 'note', x: s.player.x, y: s.player.y, t: 0 }); return;
   }
   if (d5?.game === 'bn5' && CHAOS.value.chips[chip.name] && !chip.chaos) { // a BN5 Dark Chip from the folder (owner rule, 1 Dec 2026): it works only in Chaos Unison
-    if (!s.chaos) { s.events.push({ type: 'chip', name: chip.name, ready: false, dark: 'noChaos' }); s.effects.push({ kind: 'note', x: s.player.x, y: s.player.y, t: 0 }); return; }
+    if (!s.chaos && !chip.darkSlot) { s.events.push({ type: 'chip', name: chip.name, ready: false, dark: 'noChaos' }); s.effects.push({ kind: 'note', x: s.player.x, y: s.player.y, t: 0 }); return; }
     const d = CHAOS.value.chips[chip.name];
     chip = { ...chip, damage: chip.damage ?? d.damage, element: d.element, data: { ...d5, ...d, name: chip.name }, def: CHAOS_BEHAVIOUR[chip.name] || chipBehaviour(chip.name) };
   }
-  if (BN4_DARK_CHIPS.has(chip.name)) s.darkChip = true; // karma: a Dark Chip used this battle (src/battle/karma.mjs)
+  const d4 = d5?.game === 'bn4' ? d5 : null; // BN4 ChipData +0x15 (0x800D5D8): 1 Good-only (needs karma 470+), 2 Evil-only (under 470); else it fizzles: family 0x20 sub 4 (0x800C6D2: a puff 48 px up, sound 0x124)
+  if (d4?.params?.[8] && (d4.params[8] === 1) !== (karmaBand(s.karma ?? KARMA_START) !== 'evil')) { s.effects.push({ kind: 'puff', x: s.player.x, y: s.player.y, t: 0 }); s.events.push({ type: 'sound', id: 0x124, game: 'bn4' }); s.events.push({ type: 'chip', name: chip.name, ready: false, karma: d4.params[8] === 1 ? 'good' : 'evil' }); return; }
+  if (BN4_DARK_CHIPS.has(chip.name) || chip.darkSlot) s.darkChip = true; // karma: a Dark Chip used this battle (src/battle/karma.mjs)
+  if (!chip.pa && !chip.darkSoulAI && CHIP_DATA[chip.name] && !CHIP_DATA[chip.name].pa) (s.usedChips ??= {})[chip.name] = (s.usedChips[chip.name] || 0) + 1; // Dark Soul's chips: the PET's most used
   if (s.virusTrap && virusTrapSprings(s, chip)) return;
   const n0 = s.hazards.length, prev = s.srcChip; s.srcChip = chip.name;
   try { return useChipBody(s, chip); } finally { for (let i = n0; i < s.hazards.length; i++) s.hazards[i].srcChip ??= chip.name; s.srcChip = prev; }
@@ -1825,7 +1877,11 @@ function startSpecial(s, name, def, damage, element) {
   // BN4 Hole / DrkLine (t4 0x1F, entry 9 / 10 of 0x80E423C: type 11 = hole after 0x40): the panel ahead (selector 8) / every
   // panel of MegaMan's row (selector 4) not carrying panel flag 0x8000 — read here as one with someone on it (not traced).
   const free = (x, y) => x >= 0 && x <= 5 && !(x === p.x && y === p.y) && !at(s, x, y);
-  let cells = def.kind === 'panels' && def.where === 'ahead' ? [[p.x + 1, p.y]].filter(([x, y]) => free(x, y))
+  // BN4 DrkStage (sub 59 → t4 0x6A, 0x80E987C → two t4 0x1F, entries 0xC / 0xD): every free panel of MegaMan's side → hole (type
+  // 0xB; side 0 filter: no flag 0x20, no 0x8000) and every free enemy panel → poison (type 4, flag 0x20), both after 0x1E.
+  if (def.kind === 'panels' && def.where === 'stage') { const all = [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => free(x, y) && standable(s, x, y));
+    def = { ...def, cellsTyped: [...all.filter(([x, y]) => sideAt(s, x, y) === 'p').map(c => [...c, 'broken']), ...all.filter(([x, y]) => sideAt(s, x, y) === 'e').map(c => [...c, 'poison'])] }; }
+  let cells = def.cellsTyped ? def.cellsTyped : def.kind === 'panels' && def.where === 'ahead' ? [[p.x + 1, p.y]].filter(([x, y]) => free(x, y))
     : def.kind === 'panels' && def.where === 'row' ? [0, 1, 2, 3, 4, 5].map(x => [x, p.y]).filter(([x, y]) => free(x, y))
     : def.kind !== 'panels' ? [] : def.where === 'self' ? [[p.x, p.y]] : [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === (def.where === 'enemy' ? 'e' : 'p') && (def.where !== 'enemy' || standable(s, x, y)));
   let hold = def.hold || 0, order = null; const sp0 = {};
@@ -4051,7 +4107,7 @@ function applySpecial(s, sp) {
   if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; }
   else if (def.kind === 'invis') { p.invis = def.ticks; }
   else if (def.kind === 'darkinvs') { p.dark = { until: s.tick + def.ticks, move: true, table: def.table, fromFolder: def.fromFolder }; p.invuln = Math.max(p.invuln, def.ticks); p.invis = def.ticks; } // sub_802E4E4
-  else if (def.kind === 'panels') for (const [x, y] of sp.cells) setPanel(s, x, y, def.type);
+  else if (def.kind === 'panels') for (const [x, y, t] of sp.cells) setPanel(s, x, y, t || def.type);
   else if (def.kind === 'gauge') s.gaugeMod = { rate: def.rate, t: def.ticks };
   else if (def.kind === 'hubbatch') { // sub_80E95D8
     const n = s.navi, lvl = 1 + n.attack + (s.busterUp || 0); if (lvl < 5) n.attack += 5 - lvl;
@@ -6028,6 +6084,7 @@ export function step(s, input = {}) {
     return s;
   }
   s.tick++;
+  if (s.darkSoulMode && s.player.hp > 0) input = darkSoulInput(s, input);
   stepArea(s);
   const gm = s.gaugeMod; if (gm && --gm.t <= 0) s.gaugeMod = null; // SloGauge / FstGauge: 0x10 / 0x40 a frame instead of 0x20
   s.gauge = Math.min(val('customGaugeTicks'), s.gauge + (gm ? gm.rate / 0x20 : 1));

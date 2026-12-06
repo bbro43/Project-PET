@@ -23,8 +23,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    punches. Tell me if that doesn't feel like the game.
 10. **BN4 PitRng (0.308.0).** Three boomerangs loop the enemy area: bottom row first, then top, then bottom. Tell me if
    the order or rows differ in your game.
-11. **BN4 Dark chips (0.309.0).** DrkCanon, DarkBomb, DrkVulcn and DrkSpred work like normal chips (no max HP loss, no
-   Dark MegaMan). Tell me if you want the game's Dark Chip costs.
+11. **Dark Chips (0.312.0).** They now come only from the two dark slots when Worried or Evil, cost karma and 1 max HP per
+   battle. Each Dark Chip's own bug isn't in yet.
 12. **Karma (0.310.0).** By the game's own rule, karma only climbs back to 500 (Neutral) by itself: above 500 needs an
    e-Reader Patch Card, so Good (1000) can't be reached here. Tell me if you want a way to raise it (app-made).
 13. **Dark looks (0.310.0).** Set karma below 470 and check each Navi's Evil look: MegaMan, the Team Navis' DS colours,
@@ -32,6 +32,10 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 14. **ProtoMan on the net (0.310.0).** He now walks with BN5's net sprite in all eight directions.
 15. **DarkNeo (0.311.0).** With Evil karma, DrkLine + BugChain + Bass forms DarkNeo. Watch Bass, the MegaMan copy's 9 shots
    and the dive; tell me if anything looks off against your game.
+16. **Dark Soul (0.312.0).** Its AI is my approximation (moves, fires, uses your most used chips). If you remember how it
+   behaves in BN4, tell me.
+17. **Worried (0.312.0).** You become Worried after taking lots of damage without dealing much; the emotion window doesn't
+   show the Worried / Evil face yet.
 
 ## Closed
 

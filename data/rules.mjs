@@ -3475,6 +3475,7 @@ export const BN4_CHIP_BEHAVIOUR = {
   DrkVulcn: { kind: 'bn4', attack: 'drkvulcn', anim: 's11', lock: 1 + 23 * 11 + 11, confidence: 'rom-verified', note: 'the end state (8) is not traced: 11 frames taken' },
   DrkSpred: { kind: 'bn4', attack: 'shot', shape: 3, dark: true, anim: 's0e', lock: 32 - 9, confidence: 'rom-verified' },
   DarkNeo: { kind: 'navichip', navi: 'DarkNeo', freeze: true, hold: 1e6, lead: 0xA, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  DrkStage: { kind: 'panels', freeze: true, hold: 0x1E, type: 'broken', where: 'stage', anim: 'idle', lock: 20, confidence: 'rom-verified' },
   Repair: { kind: 'bn4', attack: 'repair', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   Meteors1: { kind: 'bn4', attack: 'meteors', anim: 'idle', lock: 1, confidence: 'rom-verified' },
   Meteors2: { kind: 'bn4', attack: 'meteors', anim: 'idle', lock: 1, confidence: 'rom-verified' },

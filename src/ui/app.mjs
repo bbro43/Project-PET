@@ -1,9 +1,9 @@
-import { KARMA_LABEL, karmaBand, karmaAfter, loadKarma, saveKarma } from '../battle/karma.mjs';
+import { KARMA_LABEL, karmaBand, loadKarma, loadPet, savePet, settleDark, resetPet } from '../battle/karma.mjs';
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
 import { START as NET_START } from './net.mjs';
 import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, stepShop, npcAt, talkTo, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
-import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER } from '../battle/engine.mjs';
+import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER, setKarma } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
 import BN5V from '../../data/bn5-viruses.mjs';
@@ -93,6 +93,10 @@ for (const b of document.querySelectorAll('.win-exit')) b.addEventListener('clic
 addEventListener('keydown', e => { if (e.key === 'Escape' && side !== 'home') showSide('home'); });
 $('#mode-btn').addEventListener('click', () => showSide('mode'));
 $('#settings-btn').addEventListener('click', () => showSide('settings'));
+// Reset PET (owner, 6 Dec 2026, app-made): karma to 500 and the dark max HP loss undone, after a confirm.
+function showPetReset() { const o = loadPet(); $('#pet-reset-now').textContent = `Now: karma ${o.value} (${KARMA_LABEL[karmaBand(o.value)]}), max HP lost ${o.hpLost}.`; }
+$('#settings-btn').addEventListener('click', showPetReset);
+$('#pet-reset').addEventListener('click', () => { if (!confirm('Reset your PET? Karma returns to 500 and lost max HP comes back.')) return; resetPet(); showPetReset(); showForm(); if (world) { world.karma = loadKarma(); } });
 $('#guide-btn').addEventListener('click', () => showSide('guide'));
 $('#petcust-btn').addEventListener('click', () => openPetCust());
 const petcust = setupPetCust({ $, root: $('#menu'), onSay: t => { $('#mark-note').textContent = t; }, onTheme: retintGameText });
@@ -179,7 +183,7 @@ function showForm() {
   else if (nn) preview($('#navi-preview').getContext('2d'), bank, 'normalnavi', null, nnPalette(st.formError ? null : st.cross));
   else preview($('#navi-preview').getContext('2d'), bank, 'megaman', f && st.chaos && !st.formError ? { ...f, chaos: true } : f, f ? 0 : KL.pal);
   renderGameText($('#navi-form'), L ? (L.game === 'bn5' ? 'Team Navi' : 'Link Navi') : st.formError ? 'Form: ERROR' : navi.player === 'normal' ? `Form: ${st.cross ? NN_COLORS.value[st.cross]?.label : 'Wood'}` : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
-  const hp = 100 + (st.hpPlus || 0); renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
+  const hp = Math.max(1, 100 + (st.hpPlus || 0) - loadPet().hpLost); renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
   const k = loadKarma(); renderGameText($('#karma-text'), `Karma ${k} ${KARMA_LABEL[karmaBand(k)]}`); $('#karma-fill').style.left = (k / 10) + '%'; // always shown (owner, 6 Dec 2026)
   drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
   petcust?.suggest($('#navi-preview'), L ? L.name + '.EXE' : nn ? 'NormalNavi.EXE' : f && !st.formError ? formTitle(f.name) : 'MegaMan');
@@ -242,7 +246,7 @@ function start() {
     : formation($('#family').value, +$('#variant').value, +$('#count').value);
   state = createBattle({ mode: mode === 'navi' ? 'virus' : mode, enemies, field: $('#field').value, seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
   $('#menu').hidden = true; $('#battle').hidden = false;
-  state.karma = loadKarma(); state.bgIndex = bgChoice(); state.best = prefs.survivalBest || 0; // Survival's boss waves switch to the boss song (battleSounds)
+  setKarma(state, loadKarma(), loadPet().chips); state.bgIndex = bgChoice(); state.best = prefs.survivalBest || 0; // Survival's boss waves switch to the boss song (battleSounds)
   audio.unlock(); audio.playMusic(mode === 'navi' ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
   showCustom();
   last = performance.now(); acc = 0;
@@ -394,7 +398,7 @@ function leaveScreen() {
   held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
 // Karma (src/battle/karma.mjs): one value for the PET, saved on the phone; set on each battle, updated when it ends.
-function settleKarma(s) { if (!s || s.karmaDone) return; s.karmaDone = true; const k0 = loadKarma(), k = karmaAfter(k0, { darkChip: !!s.darkChip, darkSoul: !!s.darkSoul }); if (k !== k0) saveKarma(k); }
+function settleKarma(s) { if (!s || s.karmaDone) return; s.karmaDone = true; const o = settleDark(loadPet(), { darkChip: !!s.darkChip, darkSoul: !!s.darkSoul }); for (const [n, c] of Object.entries(s.usedChips || {})) o.chips[n] = (o.chips[n] || 0) + c; savePet(o); }
 function quit() {
   padTilt(false);
   folderOpen = false; menuButtons(false); world = null;
@@ -427,7 +431,7 @@ function jackIn() {
 function worldBattle() {
   const E = world.battle; world.battle = null;
   state = createBattle({ mode: E.navi ? 'navi' : 'virus', enemies: E.navi ? naviBattle(E.navi, E.variant) : E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) }); // a boss Navi (his model or his ghost) or a virus formation
-  state.worldNavi = E.navi ? E : null; state.karma = loadKarma();
+  state.worldNavi = E.navi ? E : null; setKarma(state, loadKarma(), loadPet().chips);
   if (world.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, world.hp));
   state.world = true; state.bgIndex = bgChoice(); held.clear(); pressed.clear();
   audio.playMusic(E.navi ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;

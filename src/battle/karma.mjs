@@ -21,6 +21,17 @@ export function karmaAfter(k, { darkSoul = false, darkChip = false } = {}) {
 }
 // BN4's Dark Chips (description "DARKCHIP CREATED BY DESIRE"). Using one in a battle marks it (flag 2 above).
 export const BN4_DARK_CHIPS = new Set(['DrkCanon', 'DarkBomb', 'DrkVulcn', 'DrkSpred', 'DrkStage']);
-// Saved on the phone, one value for the PET (owner, 6 Dec 2026: per PET for now).
-export function loadKarma() { try { const v = JSON.parse(globalThis.localStorage?.getItem('pet.karma.v1'))?.value; return Number.isFinite(v) ? v : KARMA_START; } catch { return KARMA_START; } }
-export function saveKarma(v) { try { globalThis.localStorage?.setItem('pet.karma.v1', JSON.stringify({ value: v })); } catch {} }
+// Saved on the phone, one record for the PET (owner, 6 Dec 2026: per PET for now): karma and the max HP lost to dark power.
+export function loadPet() { try { const o = JSON.parse(globalThis.localStorage?.getItem('pet.karma.v1')) || {}; return { value: Number.isFinite(o.value) ? o.value : KARMA_START, hpLost: Number.isFinite(o.hpLost) ? o.hpLost : 0, chips: o.chips && typeof o.chips === 'object' ? o.chips : {} }; } catch { return { value: KARMA_START, hpLost: 0, chips: {} }; } }
+export function savePet(o) { try { globalThis.localStorage?.setItem('pet.karma.v1', JSON.stringify({ value: o.value, hpLost: o.hpLost || 0, chips: o.chips || {} })); } catch {} } // chips: how often each chip was used (Dark Soul's)
+export const loadKarma = () => loadPet().value;
+export function saveKarma(v) { savePet({ ...loadPet(), value: v }); }
+export const resetPet = () => savePet({ ...loadPet(), value: KARMA_START, hpLost: 0 }); // Settings → Reset PET (owner, 6 Dec 2026, app-made)
+// Max HP lost (BN4 0x800F6C4, after the karma update): a battle where a Dark Chip or Dark Soul was used takes 1 from the base
+// max HP (Navi stats +0x16, never below 1) and adds 1 to the count (+0x2A), until the count reaches 0x1F3 (499).
+export const HP_LOSS_CAP = 0x1F3;
+export function settleDark(o, { darkSoul = false, darkChip = false } = {}) {
+  const value = karmaAfter(o.value, { darkSoul, darkChip });
+  const hpLost = (darkSoul || darkChip) && o.hpLost < HP_LOSS_CAP ? o.hpLost + 1 : o.hpLost;
+  return { ...o, value, hpLost };
+}

@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { karmaAfter, karmaBand } from '../src/battle/karma.mjs';
+import { karmaAfter, karmaBand, settleDark } from '../src/battle/karma.mjs';
+import { panelType } from '../src/battle/panels.mjs';
 import { createBattle, step, confirmCustom, formation } from '../src/battle/engine.mjs';
 function arena(ex, ey) {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { flags: new Set() } }); confirmCustom(s);
@@ -32,8 +33,41 @@ test('DarkNeo forms only with Evil karma', async () => {
   assert.deepEqual(pa(469), ['DarkNeo']);
 });
 test('DarkNeo: 9 shots through the rows (ahead, above, below ×3) and Darkness Overload on the back two columns', () => {
-  const s = arena(3, 1); const e = s.enemies[0];
+  const s = arena(3, 1); s.karma = 400; const e = s.enemies[0];
   const b = { ...e, id: e.id + 50, x: 5, y: 0, hp: 5000 }; const c = { ...e, id: e.id + 60, x: 4, y: 2, hp: 5000 }; s.enemies.push(b, c); e.hp = 5000;
   s.queue = [{ id: 990, name: 'DarkNeo', code: '*' }]; step(s, { b: true }); for (let i = 0; i < 700; i++) step(s, {});
   assert.deepEqual([5000 - e.hp, 5000 - b.hp, 5000 - c.hp], [750, 1000, 1000]);
+});
+test('Good-only and Evil-only BN4 chips fizzle on the wrong side of 470', () => {
+  let s = arena(1 + 1, 1); s.karma = 400; use(s, 'GutPnch1'); assert.equal(1000 - s.enemies[0].hp, 0);
+  s = arena(2, 1); s.karma = 500; use(s, 'GutPnch1'); assert.ok(1000 - s.enemies[0].hp > 0);
+  s = arena(4, 0); s.karma = 500; use(s, 'Hole'); assert.equal(panelType(s, 2, 1), 'normal');
+});
+test('dark slots: two Dark Chips after the hand when Worried or Evil, only with each other, gone after the turn', async () => {
+  const { setKarma, canPick, bn4EmotionCode } = await import('../src/battle/engine.mjs');
+  const s = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { flags: new Set() } });
+  setKarma(s, 400); assert.equal(bn4EmotionCode(s), 'evil');
+  const dark = s.hand.map((c, i) => c.darkSlot ? i : -1).filter(i => i >= 0); assert.equal(dark.length, 2);
+  assert.notEqual(s.hand[dark[0]].name, s.hand[dark[1]].name);
+  s.picked = [0]; assert.equal(canPick(s, dark[0]), false); s.picked = [dark[0]]; assert.equal(canPick(s, dark[1]), true);
+  confirmCustom(s); assert.ok(!s.hand.some(c => c.darkSlot));
+  const t = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { flags: new Set() } }); setKarma(t, 600); assert.ok(!t.hand.some(c => c.darkSlot));
+  t.bn4emo.value = 0x40; assert.equal(bn4EmotionCode(t), 'worried');
+});
+test('Dark Soul: Evil MegaMan survives his first deletion at 1 HP and is driven', async () => {
+  const { setKarma, hitPlayer } = await import('../src/battle/engine.mjs');
+  const s = arena(4, 1); setKarma(s, 400, { Cannon: 5 }); s.player.invuln = 0; hitPlayer(s, 9999);
+  assert.equal(s.player.hp, 1); assert.equal(s.darkSoul, true);
+  for (let i = 0; i < 600; i++) step(s, {}); assert.ok(s.player.hp >= 1);
+  s.player.invuln = 0; hitPlayer(s, 9999); assert.equal(s.player.hp, 0);
+  const t = arena(4, 1); setKarma(t, 600); t.player.invuln = 0; hitPlayer(t, 9999); assert.equal(t.player.hp, 0);
+});
+test('max HP loss after a dark battle (BN4 0x800F6C4), capped at 499', () => {
+  assert.deepEqual(settleDark({ value: 500, hpLost: 0, chips: {} }, { darkChip: true }), { value: 480, hpLost: 1, chips: {} });
+  assert.equal(settleDark({ value: 500, hpLost: 499, chips: {} }, { darkChip: true }).hpLost, 499);
+  assert.equal(settleDark({ value: 400, hpLost: 3, chips: {} }).hpLost, 3);
+});
+test('DrkStage: holes on MegaMan\'s free panels, poison on the enemy\'s', () => {
+  const s = arena(4, 1); use(s, 'DrkStage', 200);
+  assert.equal(panelType(s, 0, 0), 'broken'); assert.equal(panelType(s, 1, 1), 'normal'); assert.equal(panelType(s, 5, 2), 'poison'); assert.equal(panelType(s, 4, 1), 'normal');
 });

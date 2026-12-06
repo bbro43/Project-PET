@@ -62,8 +62,9 @@ test('BN4 BigHamr / GodHammr: a hammer on the panel ahead strikes the next panel
   s = arena(2, 1); use(s, 'BigHamr1', 260); assert.equal(1000 - s.enemies[0].hp, 0); // the panel ahead is taken: no hammer
 });
 test('BN4 Hole / DrkLine: a hole ahead, a row of holes', () => {
-  let s = arena(4, 0); use(s, 'Hole', 200); assert.equal(panelType(s, 2, 1), 'broken'); assert.equal(panelType(s, 3, 1), 'normal');
-  s = arena(4, 1); use(s, 'DrkLine', 200); assert.deepEqual([0, 2, 3, 4, 5].map(x => panelType(s, x, 1)), ['broken', 'broken', 'broken', 'normal', 'broken']); assert.equal(panelType(s, 1, 1), 'normal');
+  // Evil-only chips (BN4 ChipData +0x15 = 2): karma under 470
+  let s = arena(4, 0); s.karma = 400; use(s, 'Hole', 200); assert.equal(panelType(s, 2, 1), 'broken'); assert.equal(panelType(s, 3, 1), 'normal');
+  s = arena(4, 1); s.karma = 400; use(s, 'DrkLine', 200); assert.deepEqual([0, 2, 3, 4, 5].map(x => panelType(s, x, 1)), ['broken', 'broken', 'broken', 'normal', 'broken']); assert.equal(panelType(s, 1, 1), 'normal');
 });
 test('BN4 WhitWeb: webs on the enemy panels of a row; an enemy on one is hit once', () => {
   let s = arena(4, 0, [[5, 1]]); use(s, 'WhitWeb1', 30); assert.deepEqual(lost(s), [40, 0]);

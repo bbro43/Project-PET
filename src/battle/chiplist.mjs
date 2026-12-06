@@ -23,7 +23,7 @@ const bn6 = BN6.chips.map(c => ({ ...c, game: 'bn6', ...(/^Django[23]?$/.test(c.
 const bn5 = BN5.chips.map(c => ({ ...c, game: 'bn5', bn5abc: c.abc, order: 1000 + c.bn5, library: c.pa ? 0 : 1 }));
 // BN4's (owner, 6 Dec 2026): only chips neither newer game has, under any name (tools/extract_bn4_chips.py), ids 2000 + BN4 id,
 // after BN5's in chip order.
-const bn4 = BN4.chips.map(c => ({ ...c, game: 'bn4', bn4abc: c.abc, order: 2000 + c.bn4, library: c.pa ? 0 : 1 }));
+const bn4 = BN4.chips.map(c => ({ ...c, game: 'bn4', bn4abc: c.abc, order: 2000 + c.bn4, library: c.pa ? 0 : 1, ...(c.flags & 0x20 ? { darkOnly: true } : {}) })); // darkOnly: BN4's Dark Chips (ChipData +9 flag 0x20) come only from the custom screen's dark slots (src/battle/engine.mjs), never the Pack
 const named = merge(merge(bn6.filter(c => c.name && c.abc && !c.hidden).sort((x, y) => x.abc - y.abc), bn5.filter(c => !c.pa).sort((x, y) => x.bn5abc - y.bn5abc)), bn4.filter(c => !c.pa).sort((x, y) => x.bn4abc - y.bn4abc));
 named.forEach((c, k) => { c.abc = k + 1; });
 // One numbering for every chip the app has (owner, 1 Dec 2026): the Library's sections, Standard, Mega, Giga and P.A., each

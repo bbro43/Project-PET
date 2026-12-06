@@ -1,4 +1,4 @@
-import { loadKarma, karmaBand, KARMA_LABEL } from '../battle/karma.mjs';
+import { loadKarma, loadPet, karmaBand, KARMA_LABEL } from '../battle/karma.mjs';
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
 // STATUS: the BN6 screen decoded from the ROM (bank.menus.status; sub_8126B6C). Two pages side by side on BG2,
 // Left / Right switch between them (the green page arrow):
@@ -44,7 +44,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     g.save(); g.translate(-scroll, 0);
     g.drawImage(S.pages, 0, 0);
     // MegaMan page
-    const hpMax = 100 + s.hpPlus;
+    const hpMax = Math.max(1, 100 + s.hpPlus - loadPet().hpLost); // dark power's max HP loss (src/battle/karma.mjs)
     g.drawImage(S.hpBox.left, 10, 16);
     for (let i = 1; i < 10; i++) g.drawImage(S.hpBox.fill, 10 + 8 * i, 16);
     g.save(); g.translate(10 + 8 * 11, 16); g.scale(-1, 1); g.drawImage(S.hpBox.left, 0, 0); g.restore();

@@ -10,7 +10,7 @@ import { ALL_CHIPS } from '../battle/chiplist.mjs';
 const STORE = 'pet.folders.v1';
 export const FOLDER_SIZE = 30;
 export const MEGA_CAP = 5, GIGA_CAP = 1, REG_MEMORY = 4; // starting Navi stats (rom-verified, 0x8013438)
-const CHIPS = ALL_CHIPS.filter(c => !c.pa && !c.hidden);
+const CHIPS = ALL_CHIPS.filter(c => !c.pa && !c.hidden && !c.darkOnly); // BN4 Dark Chips: dark slots only (owner, 6 Dec 2026)
 const byName = new Map(CHIPS.filter(c => c.name).map(c => [c.name, c]));
 const anyByName = new Map(ALL_CHIPS.filter(c => c.name && !c.hidden).map(c => [c.name, c])); // PAs too (the LIBRARY's P.A. page)
 
