@@ -2689,6 +2689,31 @@ const NAVI_SCRIPTS = {
       return j >= end;
     };
   },
+  PanlSht(s, sp, A) { // BN4 family 0xC sub 38: t4 0x4F (0x80E79B8). By params[3] (0x80E7A90): the panel ahead; every panel of
+    // MegaMan's row from the back (game x 6 down); or ahead, above, below and behind (0x80E7B9C). Each that is floor, his side,
+    // with nothing on it (0x80E7BC8: 0x10 / 0xF8800A0) is torn up — a hole (0x8009BAC) — into t3 0x7B (0x80DCAA4; sprite
+    // 0x0C/0x38, sound 0x1C6): it rises 2 px a frame to 16, waits 0x28 (+4 for each panel before it), sound 0xBF, then flies 10
+    // px a frame ahead until it hits (region 1, the chip's damage) or leaves the screen. The time stop lasts until all are gone.
+    const p = s.player, v = CHIP_DATA[sp.name]?.params?.[3] ?? 0, y0 = p.y;
+    const cand = v === 0 ? [[p.x + 1, y0]] : v === 1 ? [5, 4, 3, 2, 1, 0].map(x => [x, y0]) : [[1, 0], [0, -1], [0, 1], [-1, 0]].map(([dx, dy]) => [p.x + dx, y0 + dy]);
+    const ok = ([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && sideAt(s, x, y) === 'p' && standable(s, x, y) && !at(s, x, y) && !(x === p.x && y === p.y);
+    const list = cand.filter(ok).map(([x, y], k) => ({ x, y, fx: x * 40, wait: 0x28 + 4 * k, done: false }));
+    sp.fx ??= [];
+    return j => {
+      if (j === 0) { for (const P of list) { breakPanel(s, P.x, P.y); P.f = { key: 'bn4panlsht', seq: 'panel', x: P.x, y: P.y, z: 0, t: 0, life: 1e6 }; sp.fx.push(P.f); } if (list.length) s.events.push({ type: 'sound', id: 0x1C6, game: 'bn4' }); }
+      for (const P of list) {
+        if (P.done) continue;
+        if (j < 8) { P.f.z = 2 * (j + 1); continue; }
+        if (j < 8 + P.wait) continue;
+        if (j === 8 + P.wait) s.events.push({ type: 'sound', id: 0xBF, game: 'bn4' });
+        P.fx += 10; const x = Math.floor((P.fx + 20) / 40); P.f.x = P.fx / 40;
+        if (x > 6) { P.done = true; P.f.life = 0; continue; }
+        const e = x <= 5 ? at(s, x, P.y) : null;
+        if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); P.done = true; P.f.life = 0; }
+      }
+      return j > 0 && list.every(P => P.done);
+    };
+  },
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
     // on the panel ahead if it is floor with nothing on it (0x8009EAC 0x10 / 0xF880080). Sound 0xB0; 0xA frames; 0x18 frames
     // (BigHamr flickers animation 1 / 0 by bit 1 of its timer; GodHammr stays on 0); 1; then animation 2 and sound 0x122, and 5

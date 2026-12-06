@@ -24808,6 +24808,31 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn4panlsht": {
+   "label": "BN4 PanlSht's thrown panel (t3 0x7B 0x80DCAA4: sprite 0x0C/0x38)",
+   "sources": {
+    "bn4rs": {
+     "offset": "384820",
+     "compression": "none",
+     "bytes": 972,
+     "sha256": "6cc1e85d8534f03e90cfe20544ac11a560d451575c343b87b679ec84b5ffe880",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "384820",
+     "compression": "none",
+     "bytes": 972,
+     "sha256": "6cc1e85d8534f03e90cfe20544ac11a560d451575c343b87b679ec84b5ffe880",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "panel": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

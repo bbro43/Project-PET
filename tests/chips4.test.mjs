@@ -87,3 +87,7 @@ test('BN4 PropBom: a slow bomb down the row, blowing up on the first enemy, or o
 test('BN4 SandRing: the ring turns the first enemy panel it reaches to sand', () => {
   const s = arena(4, 1); use(s, 'SandRing', 40); assert.equal(panelType(s, 4, 1), 'sand'); assert.equal(1000 - s.enemies[0].hp, 0);
 });
+test('BN4 PanlSht: panels torn up and thrown down their rows', () => {
+  let s = arena(4, 1); use(s, 'PanlSht1', 300); assert.equal(1000 - s.enemies[0].hp, 100); assert.equal(panelType(s, 2, 1), 'broken');
+  s = arena(4, 0, [[5, 2]]); use(s, 'PanlSht3', 300); assert.deepEqual(lost(s), [80, 80]); // above and below
+});
