@@ -18536,7 +18536,10 @@
      "seq": 10,
      "confidence": "rom-verified"
     },
-        "raise": { "seq": 15, "confidence": "rom-verified" }
+    "raise": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    }
    }
   },
   "bn4thundercloud": {
@@ -24887,6 +24890,31 @@
      "compression": "none",
      "bytes": 4048,
      "sha256": "47e044d6fb897730b520bf12dc7ddaf34f63ac58ed06acf708f43c7aea70d3c3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4iceshard": {
+   "label": "BN4 ColdMan chip ice (t3 0xA3 0x80E13FC: sprite 0x10/0x02)",
+   "sources": {
+    "bn4rs": {
+     "offset": "39F5B8",
+     "compression": "none",
+     "bytes": 4680,
+     "sha256": "800c0e3663a57d0b6ee98adf92fea5ce84377478a6c11d4bd8a12aea23e1637c",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "39F5B8",
+     "compression": "none",
+     "bytes": 4680,
+     "sha256": "800c0e3663a57d0b6ee98adf92fea5ce84377478a6c11d4bd8a12aea23e1637c",
      "confidence": "rom-verified"
     }
    },

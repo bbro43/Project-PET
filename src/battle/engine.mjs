@@ -3181,6 +3181,105 @@ const NAVI_SCRIPTS = {
       return true;
     };
   },
+  LaserMan4(s, sp, A) { // BN4 LaserMan chips (family 0xC sub 67 → t4 0x75: MegaMan hidden, 0xA → LaserMan t1 0x4E, 0x80CABE4;
+    // sprite 0x08/0x16): on a floor panel animation 2 for 0x1E (SP / DS read the held D-pad into a mode: up 1, down 2, right 3,
+    // left 4); animation 3, sound 0x103 and a laser t3 0xA0 (0x80E0E0C: his sprite, animations 0x11 / 0x12 / 0x13) on the panel
+    // ahead for 0x50; animation 4 to its end. The laser, every 6 frames once its opening animation ends, steps a list by mode
+    // (0x80E0F4C): 0xFD = its hit, region 8 (the whole row from its panel, 0x0B05FF08); modes 1–4 first add zero-damage hits
+    // carrying statuses 5–7, 1–4 / 0xFF0C, 0x10A or the foe Navi's stat — not modelled.
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'laserman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 10 : 0; sp.fx ??= [];
+    if (!standable(s, A.x, A.y)) return () => true;
+    const L = 0x1E, HIT = L + 9 + 6, END = L + 0x50 + 10;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'rowWind'; }
+      if (j === L) { A.anim = 'rowHold'; s.events.push({ type: 'sound', id: 0x103, game: 'bn4' }); sp.fx.push({ key: 'laserman', seq: 'row0', x: A.x + 1, y: A.y, z: 0, t: 0, life: 9 }, { key: 'laserman', seq: 'row1', x: A.x + 1, y: A.y, z: 0, t: -9, life: 0x50 - 9 }); }
+      if (j === HIT) for (let x = A.x + 1; x <= 5; x++) { const e = at(s, x, A.y); if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { chip: true }); }
+      if (j === L + 0x50) A.anim = 'rowEnd';
+      if (j === END) A.visible = false;
+      return j >= END;
+    };
+  },
+  VideoMan4(s, sp, A) { // BN4 VideoMan chips (family 0xC sub 52 → t4 0x5F: MegaMan hidden, 0xA → VideoMan t1 0x3E, 0x80C76EC; sprite
+    // 0x08/0x17): animation 5 (timer 0x6E); at its end animation 6 and a tape block t3 (0x80D924C → 0x80D90EC: his sprite,
+    // animations 0xF / 0x10 / 0x11, 20 px across and 46 down from its panel) at game (+2, −1) unless he is on the top row; at
+    // timer 0x41 one at (+2, 0) unless on the bottom row; animation 7 at 0x14. A block: sound 0xA0, 0x1E frames, then animation
+    // 0x10 and sound 0x14F and three rounds 15 frames apart of hits on its 2×2 panels (0x80D926A).
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'videoman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 5 : 0; sp.fx ??= [];
+    const blocks = [], CAST = 12;
+    const block = (x, y, j) => { const f = { key: 'videoman', seq: 'block0', x: x + 0.5, y: y + 0.5, z: 0, t: 0, life: 1e6, flip: true }; sp.fx.push(f); blocks.push({ x, y, t0: j, f, n: 0 }); s.events.push({ type: 'sound', id: 0xA0, game: 'bn4' }); };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'cast'; }
+      if (j === CAST) { A.anim = 'castHold'; if (A.y > 0) block(A.x + 2, A.y - 1, j); }
+      if (j === 0x6E - 0x41) { if (A.y < 2) block(A.x + 2, A.y, j); }
+      if (j === 0x6E - 0x14) A.anim = 'castEnd';
+      for (const B of blocks) {
+        const k = j - B.t0;
+        if (k === 0x1E) { B.f.seq = 'block1'; B.f.t = 0; s.events.push({ type: 'sound', id: 0x14F, game: 'bn4' }); }
+        if (k >= 0x1E && (k - 0x1E) % 15 === 0 && B.n < 3) {
+          B.n++;
+          for (const [dx, dy] of [[0, 0], [1, 0], [1, 1], [0, 1]]) { const e = at(s, B.x + dx, B.y + dy); if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { chip: true }); }
+          if (B.n === 3) { B.f.seq = 'block2'; B.f.t = 0; B.end = j + 12; }
+        }
+        if (B.end && j === B.end) B.f.life = 0;
+      }
+      if (j === 0x6E) A.visible = false;
+      return j >= 0x6E && blocks.every(B => B.end && j >= B.end);
+    };
+  },
+  WoodMan4(s, sp, A) { // BN4 WoodMan chips (family 0xC sub 63 → t4 0x70: MegaMan hidden, 0xA → WoodMan t1 0x49, 0x80C980C; sprite
+    // 0x08/0x0C): on a floor panel animation 4 for 6; a jump (z 27 up, gravity 1; animation 0xF); landing: shake 15, sound 0xA2,
+    // animation 7 to its end, animation 0xA for 0xA; then RNG & 1 + 4 wood spikes — CPU WoodMan's t3 7 (0x80CE074 → 0x80CDEB8:
+    // 31 frames flashing, up with its hit for 11, 21 more, down 10; sound 0x13E) — on shuffled enemy floor panels (0x80C9A60:
+    // 0x30); 0x3C frames, and again while the chip button is pressed in time (0x80C9A94 sets +5).
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'woodman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(0xC, v); sp.fx ??= [];
+    if (!standable(s, A.x, A.y)) return () => true;
+    const spikes = []; let z = 0, vz = 0, land = null, round = null, again = false;
+    const plant = j => {
+      const area = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (sideAt(s, x, y) === 'e' && standable(s, x, y)) area.push([x, y]);
+      for (const [x, y] of shuffled(s, area).slice(0, 4 + (rng(s) < 0.5 ? 0 : 1))) spikes.push({ x, y, t0: j, hit: false, f: null });
+      round = j; again = false;
+    };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'crouch'; }
+      if (j === 6) { A.anim = 'air'; vz = 27; }
+      if (j > 6 && land == null) { z += vz; vz -= 1; A.z = Math.max(0, z); if (z < 0) { A.z = 0; land = j; s.effects.push({ kind: 'shake', t: 0, life: 15 }); s.events.push({ type: 'sound', id: 0xA2, game: 'bn4' }); A.anim = 'stomp'; } }
+      if (land != null && j === land + 9) A.anim = 'slam';
+      if (land != null && j === land + 9 + 0xA) plant(j);
+      if (round != null && j > round && sp.pressA) again = true;
+      if (round != null && j === round + 0x3C) { if (again) plant(j); else round = -1; }
+      for (const S of spikes) {
+        const k = j - S.t0;
+        if (k === 31) { if (!standable(s, S.x, S.y) || at(s, S.x, S.y)?.kind === 'coil') { S.dead = true; continue; } S.f = { key: 'bn4woodspike', seq: 'up', x: S.x, y: S.y, z: 0, t: 0, life: 32, flip: true }; sp.fx.push(S.f); s.events.push({ type: 'sound', id: 0x13E, game: 'bn4' }); }
+        if (k === 31 + 32 && S.f) { S.f = { key: 'bn4woodspike', seq: 'down', x: S.x, y: S.y, z: 0, t: 0, life: 10, flip: true }; sp.fx.push(S.f); }
+        if (!S.dead && !S.hit && k >= 31 && k < 31 + 32) { const e = at(s, S.x, S.y); if (e && e.owner !== 'player' && e.hp > 0) { S.hit = true; hitEnemy(s, e, sp.damage, { element: 'wood', chip: true }); } }
+      }
+      const done = round === -1 && spikes.every(S => S.dead || j >= S.t0 + 31 + 42);
+      if (done) A.visible = false;
+      return done;
+    };
+  },
+  ColdMan4(s, sp, A) { // BN4 ColdMan chips (family 0xC sub 73 → t4 0x7B: MegaMan hidden, 0xA → ColdMan t1 0x56, 0x80CC04C; sprite
+    // 0x08/0x0E): on a floor panel he lists up to 6 field objects (0x80CC2E4: battle list +0x68, filter 0x80CC35A; each marked
+    // by 0x800B44C) plus his own panel, sorted (0x80CC388), and warps behind each in turn (animation 3 for 3, 4 for 3) to kick:
+    // animation 5 to its end, animation 6, and — if the panel ahead is floor with no object — an ice block t3 0xA3 (0x80E13FC;
+    // sprite 0x10/0x02, 10 px a frame, sound 0xAA) that bursts on the first thing it meets; animation 7; 0x3C. The kicks at
+    // field objects aren't modelled: here only the kick from his own panel.
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'coldman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 2 : 0; sp.fx ??= [];
+    if (!standable(s, A.x, A.y)) return () => true;
+    const K = 12, END = K + 8 + 0x3C; let ice = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'kickWind'; }
+      if (j === K) { A.anim = 'kick'; const x = A.x + 1; if (x <= 5 && standable(s, x, A.y) && !(at(s, x, A.y)?.kind === 'coil')) { ice = { fx: x * 40, f: { key: 'bn4iceshard', seq: 'fly', x, y: A.y, z: 0, t: 0, life: 1e6 } }; sp.fx.push(ice.f); s.events.push({ type: 'sound', id: 0xAA, game: 'bn4' }); } }
+      if (j === K + 8) A.anim = 'kickEnd';
+      if (ice && !ice.done) {
+        const c = Math.round(ice.fx / 40), e = c <= 5 ? at(s, c, A.y) : null;
+        if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); ice.done = true; ice.f.life = 0; s.effects.push({ kind: 'puff', x: c, y: A.y, t: 0 }); }
+        else { ice.fx += 10; ice.f.x = ice.fx / 40; if (ice.fx > 6 * 40) { ice.done = true; ice.f.life = 0; } }
+      }
+      if (j === END) A.visible = false;
+      return j >= END && (!ice || ice.done);
+    };
+  },
   BigHamr(s, sp, A) { // BN4 family 0xC sub 16: t4 0x26 (0x80E4B88) places a hammer t3 0x4A (0x80D68CC; Gaia's sprite 0x04/0x04)
     // on the panel ahead if it is floor with nothing on it (0x8009EAC 0x10 / 0xF880080). Sound 0xB0; 0xA frames; 0x18 frames
     // (BigHamr flickers animation 1 / 0 by bit 1 of its timer; GodHammr stays on 0); 1; then animation 2 and sound 0x122, and 5

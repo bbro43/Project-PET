@@ -148,3 +148,16 @@ test('BN4 WindMan chips: whirlwinds loop down, 2 ahead, up and back', () => {
 test('BN4 KendoMan chips: dash to the first enemy in the row and slash, then from behind it charge back along the row', () => {
   const s = arena(4, 1); use(s, 'KendoMan', 300); assert.equal(1000 - s.enemies[0].hp, 140); // slash + charge
 });
+test('BN4 LaserMan chips: one laser hit along the whole row', () => {
+  const s = arena(3, 1, [[5, 1], [4, 0]]); use(s, 'LaserMan', 300); assert.deepEqual(lost(s), [100, 100, 0]);
+});
+test('BN4 VideoMan chips: two 2×2 tape blocks 2 ahead, 3 hits each; MegaMan row gets both', () => {
+  const s = arena(3, 1, [[4, 0], [3, 2]]); use(s, 'VideoMan', 400); assert.deepEqual(lost(s), [150, 75, 75]);
+});
+test('BN4 WoodMan chips: 4–5 wood spikes on random enemy panels', () => {
+  let total = 0; for (let k = 0; k < 6; k++) { const s = arena(4, 1, [[3, 0], [5, 2]]); s.seed = k; use(s, 'WoodMan', 400); total += lost(s).filter(d => d === 130).length; }
+  assert.ok(total >= 6, 'spikes land on enemies across seeds');
+});
+test('BN4 ColdMan chips: a kicked ice block down the row', () => {
+  const s = arena(4, 1); use(s, 'ColdMan', 300); assert.equal(1000 - s.enemies[0].hp, 100);
+});
