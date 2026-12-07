@@ -319,7 +319,7 @@ export function render(g, s, bank) {
   // Virus overlays: Piranha's sonar mark, KillerEye's scan line and beam.
   for (const e of s.enemies) if (e.hp > 0) {
     if (e.flame) for (const [x, y] of e.flame) { const [ax, ay] = anchor(x, y); sprite(g, bank?.get('burnerfx')?.flame ? bank : null, 'burnerfx', 'flame', s.tick, ax, ay, (g, ax, ay) => { const k = (s.tick >> 2) & 1; g.fillStyle = k ? '#ff7a20' : '#ffc040'; g.beginPath(); g.moveTo(ax - 14, ay); g.lineTo(ax, ay - 30 - 4 * k); g.lineTo(ax + 14, ay); g.fill(); }, 0, true); } // t3 0x4
-    if (e.mark) { const [ax, ay] = anchor(e.mark.fx, e.y); sprite(g, bank, 'piranha', 'mark', s.tick, ax, ay, (g, x, y) => { g.strokeStyle = '#fff'; g.strokeRect(x - 6, y - 12, 12, 8); }, 0, true); }
+    if (e.mark) { const [ax, ay] = anchor(e.mark.fx, e.y); const M = e.mark; sprite(g, bank, 'piranha', M.locked ? 'mark' : M.lock != null ? 'sonarlock' : 'sonar', M.locked ? s.tick : M.lock != null ? M.lock : s.tick, ax, ay, (g, x, y) => { g.strokeStyle = '#fff'; g.strokeRect(x - 6, y - 12, 12, 8); }, 0, true); }
     if (e.scan) for (const [x, y] of e.scan) { g.fillStyle = 'rgba(255,80,80,.25)'; g.fillRect(x * PANEL_W + 3, FIELD_Y + y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9); }
     if (e.beam && e.beam.length) {
       const [x0, y0] = anchor(e.x - 0.5, e.y), [x1, y1] = anchor(e.beam[e.beam.length - 1][0] - 0.5, e.beam[e.beam.length - 1][1]);

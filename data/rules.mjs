@@ -1930,6 +1930,7 @@ export const AI = {
     torpedoSpeed: v(7, 'rom-verified', 'table 0x810A598 (px per frame)'),
     damage: v([20, 40, 60, 80, 60, 100], 'rom-verified', 'table 0x810A5B0'),
     moveTicks: v(21, 'rom-verified', 'move params 0x14 / 0x15'),
+    sonarLock: v(8, 'rom-verified', 'sonar t4 0x42 animation 0xA (sub_80E5546) runs to its end flag: 8 frames in the Piranha sheet'),
   },
   Heady: { // AI 3, table 0x810A9EC
     decision: v('moves 4 times (wait 12/10/8/6 after each), then the panel ahead flashes for 20 frames and it fires its head straight down its row', 'rom-verified', 'decision 0x810AA72 (counter to 5, 0x810AC9A), attack 0xA 0x810A92C'),

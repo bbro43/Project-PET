@@ -2747,7 +2747,18 @@
     },
     "mark": {
      "seq": 8,
-     "confidence": "visual-candidate"
+     "confidence": "rom-verified",
+     "note": "sonar t4 0x42 after its lock (sub_80E5546: animation 8; sprite_load 0x80 / 4 / 2 = Piranha's own sheet)"
+    },
+    "sonar": {
+     "seq": 9,
+     "confidence": "rom-verified",
+     "note": "sonar t4 0x42 while it runs (sub_80E5494: animation 9)"
+    },
+    "sonarlock": {
+     "seq": 10,
+     "confidence": "rom-verified",
+     "note": "sonar t4 0x42 on MegaMan's panel (sub_80E5546: animation 0xA, snapped to the panel, until its end flag 0x80)"
     }
    }
   },

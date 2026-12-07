@@ -909,22 +909,26 @@ const BEHAVIOUR = {
     switch (e.state) {
       case 'idle': {
         if (--e.think > 0) return;
-        if (e.y !== p.y && !api.at(e.x, p.y)) { e.dest = p.y; return go(e, 'swim', 'aim'); }
+        if (e.y !== p.y && !api.at(e.x, p.y)) { e.fromY = e.y; e.y = e.dest = p.y; return go(e, 'swim', 'aim'); } // the new panel is taken at once, so two Piranhas can't swim into one panel
         e.mark = { fx: e.x - 1 }; snd6(api, 0x183); return go(e, 'sonar', 'aim'); // sonar 0x810A432
       }
       case 'swim':
-        e.drawY = e.y + (e.dest - e.y) * Math.min(1, e.stateT / P.moveTicks.value);
-        if (e.stateT >= P.moveTicks.value) { e.y = e.dest; e.drawY = e.y; e.think = 10; go(e, 'idle', 'idle'); }
+        e.drawY = e.fromY + (e.dest - e.fromY) * Math.min(1, e.stateT / P.moveTicks.value);
+        if (e.stateT >= P.moveTicks.value) { e.drawY = e.y; e.think = 10; go(e, 'idle', 'idle'); }
         return;
-      case 'sonar': // the mark slides ahead; when it reaches MegaMan, hold then fire
-        e.mark.fx -= pv(P.markSpeed, v) / 40;
-        if (Math.round(e.mark.fx) === p.x && e.y === p.y) { e.mark = null; return go(e, 'hold', 'lock'); }
-        if (e.mark.fx < -0.5) { e.mark = null; e.think = 30; return go(e, 'idle', 'idle'); }
+      case 'sonar': { // the sonar (t4 0x42, 0x80E5494) runs ahead (animation 9); on MegaMan's panel it snaps to the panel and plays
+        // animation 0xA to its end (sub_80E5546, 8 frames), then animation 8 stays while the fish holds and fires
+        const M = e.mark;
+        if (M.lock != null) { if (++M.lock >= P.sonarLock.value) { M.locked = true; return go(e, 'hold', 'lock'); } return; }
+        M.fx -= pv(P.markSpeed, v) / 40;
+        if (Math.round(M.fx) === p.x && e.y === p.y) { M.fx = p.x; M.lock = 0; return; }
+        if (M.fx < -0.5) { e.mark = null; e.think = 30; return go(e, 'idle', 'idle'); }
         return;
+      }
       case 'hold':
         if (e.stateT === pv(P.hold, v)) setAnim(e, 'charge');
         if (e.stateT === pv(P.hold, v) + 20) {
-          setAnim(e, 'fire'); snd6(api, 0xAF); /* 0x810A4F6 */ e.counterT = 30; /* counter window: 0x810A49C */ 
+          setAnim(e, 'fire'); snd6(api, 0xAF); /* 0x810A4F6 */ e.counterT = 30; e.mark = null; /* counter window: 0x810A49C */ 
           s.hazards.push({ kind: 'bolt', x: e.x - 1, fx: e.x - 1, y: e.y, dx: -P.torpedoSpeed.value / 40, damage: pv(P.damage, v), sprite: 'piranha', seq: 'torpedo', owner: e.id });
         }
         if (e.stateT >= pv(P.hold, v) * 2 + 20) { e.think = 20; go(e, 'idle', 'idle'); }
