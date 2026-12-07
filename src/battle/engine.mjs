@@ -141,7 +141,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     form: FORMS.value[navi.cross] || colorForm(navi.cross) || null, // the Cross part on the command line: element, weakness, buster bonus (sub_801086C, sub_801265A); Normal Navi: its colour program (app)
     playerNavi: navi.player || 'megaman', // MegaMan, Normal Navi (owner, 3 Dec 2026) or a BN6 Link Navi (owner, 5 Dec 2026)
     link: LINK_NAVIS.value.find(L => L.name === navi.player) || null, // a Link Navi: its own sprite and B power attack (data/link-navis.mjs); MegaMan's baseline otherwise (owner)
-    navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, custom: navi.custom ?? 5, bLeft: navi.bLeft || null, body: navi.body || null,
+    navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, custom: navi.custom ?? 5, bLeft: navi.bLeft || null, body: navi.body || null, patch: navi.patch || {},
       ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal'].map(f => [f, !!navi.flags?.has(f)])) },
   };
   s.emotion = { mood: 0x80, anger: 0, tired: 0, held: 0, pending: false, bugT: 0 }; // base MegaMan starts Normal
@@ -156,6 +156,9 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     s.startBug = kind;
   }
   if (s.navi.firstBarrier) s.player.barrier = val('firstBarrierHp'); // FstBarr: "Start with Barrier" (loc_80138D2 → sub_80E0D98)
+  const PT = s.navi.patch; // Patch Card parts (src/battle/navicust.mjs PATCH_PARTS)
+  if (PT.startChip) { const d = chipBehaviour(PT.startChip); if (d?.kind === 'barrier') { const p = s.player; p.barrier = d.hp; p.barrierMin = d.min || 0; p.barrierTime = d.time || 0; p.barrierWrap = d.wrap || 0; p.wrapT = 0; } }
+  if (PT.startSynchro) s.emotion.mood = 0xFF; // FstSynch: Full Synchro from the start (BN4 card 045)
   s.chargeTime = CHARGE_TIMES[s.navi.charge];
   if (s.link) { s.form = null; s.chargeTime = s.link.bAttack.charge[s.navi.charge]; } // a Link Navi: no forms; its B power attack's charge time (powerAttackChargeTimes_8020404[BPwrAtk × 5 + Charge])
   if (s.form?.shot?.def) { // the form's charge shot (sub_800FEEC → B power attack) and its charge time (powerAttackChargeTimes_8020404)
@@ -302,6 +305,7 @@ export function programAdvance(list, karma = KARMA_START) {
 }
 export function confirmCustom(s) {
   if (s.phase !== 'custom') return;
+  s.patchBLeftUsed = false; // a Patch Card B+Left chip: once a custom turn (app-made)
   // sub_8029224: a plus chip joins the chip before it when that chip's effect flags allow it (Atk+10 / Atk+30 / WhiCapsl:
   // flag 2; Navi+20: flag 4; Uninstll: flag 2 without flag 1), then leaves the list, so several stack on one chip.
   // Atk+ adds its power; WhiCapsl marks paralysis (chip flag 2), Uninstll marks Uninstall (chip flag 4, collision code 0xF8).
@@ -754,6 +758,7 @@ export function hitPlayer(s, damage, opts = {}) {
   const ph = s.navi?.floatShoes ? { damage, freeze: 0 } : panelHit(s, p.x, p.y, damage, element); // FlotShoe: no panel effects
   damage = ph.damage;
   if (ph.freeze && !opts.paralyze && !(s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.noStatus)) opts = { ...opts, paralyze: ph.freeze, frozen: true }; // aqua on ice: frozen solid (0x3007460)
+  if (s.navi?.patch?.allGuard) damage = Math.ceil(damage / 2); // AllGuard (Patch Card part): a guard body — app-made as half damage and no flinch (enemy breaking attacks aren't modelled)
   const before = p.hp;
   p.hp = Math.max(0, p.hp - damage);
   if (s.bn4emo?.value > 0 && before > p.hp) s.bn4emo.value = Math.max(1, s.bn4emo.value - (before - p.hp)); // 0x800F546: the target's value − the damage taken, at least 1
@@ -779,7 +784,7 @@ export function hitPlayer(s, damage, opts = {}) {
   }
   p.paralyzed = 0; p.frozen = false;
   const hf = opts.hitFlags ?? 3; // the hit's flags (collision +0xC → +0xD): bit 0 asks for a flinch, bit 1 for the 120-frame invincibility (BN4 0x80135EE / 0x8013500; BN6 the same)
-  if (s.navi?.superArmor) { if (hf & 2) p.invuln = val('invincibleTicks'); s.events.push({ type: 'playerHit', damage }); return; } // SuperArmor: no flinch
+  if (s.navi?.superArmor || s.navi?.patch?.allGuard) { if (hf & 2) p.invuln = val('invincibleTicks'); s.events.push({ type: 'playerHit', damage }); return; } // SuperArmor: no flinch
   if (hf & 1) p.flinches = (p.flinches || 0) + 1; // BN5 battle byte 3 of his side (0x203E540): +1 in each hit-reaction state (0x80141B4 / 0x8014272 / 0x8014376)
   if (hf & 1) { p.state = 'flinch'; p.stateT = 0; setAnim(p, 'flinch'); p.holdT = 0; p.charge = 0; p.dest = null; }
   if (hf & 2) p.invuln = val('invincibleTicks');
@@ -1573,6 +1578,45 @@ function linkPowerAttack(s) {
   p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
   hitEnemy(s, rowTarget(s, p.x, p.y), 10 * (1 + s.navi.attack + s.busterUp), { fx: 'charge' }); p.busterWait = busterWait(s, p);
 }
+// Patch Card parts (owner plan, 7 Dec 2026; src/battle/navicust.mjs PATCH_PARTS). The buster's Attack level is 1 + Attack +
+// buster-up, doubled by AtkDoubl. Swapped chips go by chip family: level 1–4 the first chip, 5–9 the second, 10 the third.
+// A charge swap rises from 10 at level 1 to the chip's full damage at 4, then each later chip hits at its full damage; a buster
+// swap hits for its chip's damage × level ÷ 10 (all app-made, owner).
+export const atkLevel = s => (1 + s.navi.attack + s.busterUp) * (s.navi.patch?.atkDouble || 1);
+export const PATCH_FAMILY = { Sword: ['Sword', 'WideSwrd', 'LongSwrd'], Cannon: ['Cannon', 'HiCannon', 'M-Cannon'], Bomb: ['MiniBomb', 'EnergBom', 'MegEnBom'],
+  Thunder: ['Thunder', 'Thunder2', 'Thunder3'], WideSht: ['WideSht1', 'WideSht2', 'WideSht3'], Spreadr: ['Spreadr1', 'Spreadr2', 'Spreadr3'],
+  Heat: ['HeatShot', 'Heat-V', 'HeatSide'], Bubbler: ['Bubbler', 'Bub-V', 'BublSide'], Guard: ['Guard1', 'Guard2', 'Guard3'], Crack: ['CrakOut', 'DublCrak', 'TripCrak'] };
+const patchStep = L => (L >= 10 ? 2 : L >= 5 ? 1 : 0);
+const rampTo = (D, L) => Math.round(10 + (D - 10) * (Math.min(L, 4) - 1) / 3);
+export function patchChargeChip(s, fam) {
+  const L = atkLevel(s), k = patchStep(L), name = PATCH_FAMILY[fam][k], D = CHIP_DATA[name]?.damage || 0;
+  return { id: -1, name, code: '*', damage: k ? D : rampTo(D, L), charge: true, patch: true };
+}
+export function patchBusterChip(s, fam) {
+  const L = atkLevel(s), name = PATCH_FAMILY[fam][patchStep(L)], D = CHIP_DATA[name]?.damage || 0;
+  return { id: -1, name, code: '*', damage: Math.round(D * Math.min(L, 10) / 10), charge: true, patch: true, buster: true };
+}
+function patchCharge(s) {
+  const p = s.player, fam = s.navi.patch.chargeSwap;
+  s.events.push({ type: 'chargeShot', patch: fam });
+  if (fam === 'GutMG') { // GutsMan's machine gun (BN4 card 020): 8 rounds; their total rises to 40 at level 4
+    const M = SOUL_PASSIVE.value.GutsSoul.mash, n = Math.max(1, Math.round(rampTo(40, atkLevel(s)) / M.rounds));
+    p.state = 'chip'; p.stateT = 0; p.chip = { name: '#GutMG', lock: M.rounds * M.round, charge: true }; setAnim(p, 's07');
+    for (let k = 0; k < M.rounds; k++) s.hazards.push({ kind: 'pbuster', owner: 'player', at: s.tick + 1 + k * M.round, damage: n });
+    return;
+  }
+  useChip(s, patchChargeChip(s, fam));
+}
+function patchBuster(s) {
+  const p = s.player, fam = s.navi.patch.busterSwap, L = Math.min(10, atkLevel(s));
+  if (fam === 'Reflect') { const A = B_LEFT.Reflect; p.state = A.state; p.stateT = 0; p.abilityTicks = A.ticks; p.guardReflect = true; p.reflected = false; p.reflectDamage = null; setAnim(p, 'idle'); return; }
+  if (fam === 'WaterGun') { // BN4 card 108: one panel, 100 power
+    p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster'); p.busterWait = busterWait(s, p);
+    const e = at(s, p.x + 1, p.y); if (e && e.owner !== 'player') hitEnemy(s, e, Math.round(100 * L / 10), { element: 'aqua', fx: 'buster' });
+    return;
+  }
+  useChip(s, patchBusterChip(s, fam));
+}
 function useChip(s, chip) {
   const d5 = CHIP_DATA[chip.name];
   if (d5?.game === 'bn5' && d5.family === 0x41 && d5.damage >= 1001 && d5.damage <= 1044 && !!s.chaos !== d5.damage >= 1023) { // BN5 SP chips need light, DS chips dark (Chaos Unison stands in for the dark side)
@@ -1586,7 +1630,7 @@ function useChip(s, chip) {
   const d4 = d5?.game === 'bn4' ? d5 : null; // BN4 ChipData +0x15 (0x800D5D8): 1 Good-only (needs karma 470+), 2 Evil-only (under 470); else it fizzles: family 0x20 sub 4 (0x800C6D2: a puff 48 px up, sound 0x124)
   if (d4?.params?.[8] && (d4.params[8] === 1) !== (karmaBand(s.karma ?? KARMA_START) !== 'evil')) { s.effects.push({ kind: 'puff', x: s.player.x, y: s.player.y, t: 0 }); s.events.push({ type: 'sound', id: 0x124, game: 'bn4' }); s.events.push({ type: 'chip', name: chip.name, ready: false, karma: d4.params[8] === 1 ? 'good' : 'evil' }); return; }
   if (BN4_DARK_CHIPS.has(chip.name) || chip.darkSlot) { s.darkChip = true; if (s.bn4emo) s.bn4emo.value = 0; } // 0x800D5C8: the emotion value to 0 — Evil for the rest of the battle // karma: a Dark Chip used this battle (src/battle/karma.mjs)
-  if (!chip.pa && !chip.darkSoulAI && CHIP_DATA[chip.name] && !CHIP_DATA[chip.name].pa) (s.usedChips ??= {})[chip.name] = (s.usedChips[chip.name] || 0) + 1; // Dark Soul's chips: the PET's most used
+  if (!chip.pa && !chip.darkSoulAI && !chip.patch && CHIP_DATA[chip.name] && !CHIP_DATA[chip.name].pa) (s.usedChips ??= {})[chip.name] = (s.usedChips[chip.name] || 0) + 1; // Dark Soul's chips: the PET's most used
   if (s.virusTrap && virusTrapSprings(s, chip)) return;
   const n0 = s.hazards.length, prev = s.srcChip; s.srcChip = chip.name;
   try { return useChipBody(s, chip); } finally { for (let i = n0; i < s.hazards.length; i++) s.hazards[i].srcChip ??= chip.name; s.srcChip = prev; }
@@ -1624,6 +1668,7 @@ function useChipBody(s, chip) {
   if (SP4.chipHeal && chip.name?.[0] !== '#' && !(data.flags & 1) && data.icon !== 'recovery' && def.kind !== 'heal') { // BN4 0x80EED04: RollSoul, each chip used heals a tenth of max HP
     const h = Math.floor(p.maxHp / SP4.chipHeal); if (h > 0) { p.hp = Math.min(p.maxHp, p.hp + h); s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); }
   }
+  if (s.navi.patch?.chipHeal && !chip.patch && chip.name?.[0] !== '#') { const h = s.navi.patch.chipHeal; p.hp = Math.min(p.maxHp, p.hp + h); s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); } // ChipHl40 (BN5 card A038 FlameMan: 40 HP on chip use)
   if (SP4.paralyzeChips && (data.flags & 2) && !(data.flags & 1) && SP4.paralyzeChips.includes(data.icon)) chip = { ...chip, paralyze: true }; // BN4 0x800C4C4: ThunderSoul's elec / no-icon attack chips, flag 0x4000
   let damage = (chip.damage ?? chipPower(s, data)) + (chip.bonus || 0); // 1001–1018: SP Navi chips (sub_8010AE4) // 1021: NumbrBl, sub_8010BF0 = HP mod 100
   const formBonus = damage > 0 && chip.name?.[0] !== '#' && !chip.buster && !chip.chaos ? formChipBonus(s, data, chip) : 0; // a Chaos attack: 0x800FE78 sets Unk_06 = 0, and none of 0x800FF48's doubles // sub_800EF34 (BN6) / 0x800D0A6 (BN5): AttackVars Unk_06, added after the charged double of Unk_08
@@ -4699,6 +4744,7 @@ function stepPlayer(s, input) {
     if (p.stateT >= val('moveVanishTicks')) {
       const lc = BUGS.panelChance.value[bug(s, 3)]; // panel bug: the panel MegaMan leaves may crack (sub_8013CC4)
       if (lc && Math.floor(rng(s) * 8) <= lc - 1) crackPanel(s, p.x, p.y);
+      if (s.navi.patch?.trail && standable(s, p.x, p.y) && panelType(s, p.x, p.y) !== 'broken') setPanel(s, p.x, p.y, s.navi.patch.trail); // a panel trail (Patch Card part)
       if (s.darkBug?.panel && standable(s, p.x, p.y) && panelType(s, p.x, p.y) !== 'broken') setPanel(s, p.x, p.y, s.darkBug.panel); // DrkSpred's bug (stat 0x1B = 4, 0x80EB264): the panel left turns to poison
       [p.x, p.y] = p.dest; p.dest = null; p.state = 'appear'; p.stateT = 0; setAnim(p, 'appear');
       if (panelType(s, p.x, p.y) === 'ice' && p.moveDir && !s.navi?.floatShoes) p.slide = p.moveDir; // stepping onto ice: keep going (not with FlotShoe)
@@ -4806,6 +4852,7 @@ function stepPlayer(s, input) {
       s.chaos.uses = Math.min(4, s.chaos.uses + 1); s.chargeTime = chaosChargeTime(s); // 0x801065C: the next charge takes longer
       s.events.push({ type: 'chaosAttack', name: s.chaos.chip, soul: s.form.name }); useChip(s, chaosChip(s)); return;
     }
+    if (full && s.navi.patch?.chargeSwap) { patchCharge(s); return; } // a charge swap (Patch Card part)
     if (full && s.chargeShot) { useChip(s, { ...s.chargeShot, charge: true }); s.events.push({ type: 'chargeShot' }); return; } // a charge-shot chip's attack (sub_80117BA)
     if (full && s.link) { linkPowerAttack(s); return; } // a Link Navi's B power attack (AI attack 9)
     if (full && s.formShot) { // the form's B power attack: damage base + step × min(5, buster level) (sub_8012642)
@@ -4823,7 +4870,9 @@ function stepPlayer(s, input) {
     }
     if (full) {
       p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
-      hitEnemy(s, rowTarget(s, p.x, p.y), 10 * (1 + s.navi.attack + s.busterUp), { fx: 'charge' }); // (Attack + 1) × 10 (0x8011A7E)
+      const add = s.navi.patch?.chargeAdd, t = rowTarget(s, p.x, p.y); // charge add-ons (Patch Card parts): paralyze / break / blind
+      hitEnemy(s, t, 10 * atkLevel(s), { fx: 'charge', ...(add === 'paralyze' ? { paralyze: STATUS_FRAMES[0x12] } : add === 'break' ? { secondary: 'break' } : {}) }); // (Attack + 1) × 10 (0x8011A7E)
+      if (add === 'blind' && t && t.hp > 0 && t.owner !== 'player') t.blind = Math.max(t.blind || 0, STATUS_FRAMES[0x30]);
       p.busterWait = busterWait(s, p);
       s.events.push({ type: 'chargeShot' });
       return;
@@ -4871,13 +4920,18 @@ function stepPlayer(s, input) {
       return h.t < 20; } }); }
     return;
   }
+  if (pressedA && s.navi.patch?.busterSwap && !(p.chipLockout > 0)) { patchBuster(s); return; } // a buster swap (Patch Card part)
   if (pressedA) {
     p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
     const roll = busterBugRoll(s); // buster bug: a normal shot may misfire (family 0x33) or come out charged (0x16)
     if (roll === 1) { p.busterWait = busterWait(s, p); s.events.push({ type: 'misfire' }); return; }
-    if (roll === 2) { hitEnemy(s, rowTarget(s, p.x, p.y), 10 * (1 + s.navi.attack + s.busterUp), { fx: 'charge' }); p.busterWait = busterWait(s, p); s.events.push({ type: 'chargeShot' }); return; }
-    const shot = Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form?.bonus || 0));
-    hitEnemy(s, rowTarget(s, p.x, p.y), shot, { fx: 'buster', ...(s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.breakBuster ? { secondary: 'break' } : {}) }); // Attack + 1 + the form's bonus, at most 10 (sub_801265A); BN4 MetalSoul: record 5, a breaking shot
+    if (roll === 2) { hitEnemy(s, rowTarget(s, p.x, p.y), 10 * atkLevel(s), { fx: 'charge' }); p.busterWait = busterWait(s, p); s.events.push({ type: 'chargeShot' }); return; }
+    const shot = Math.min(10 * (s.navi.patch?.atkDouble || 1), atkLevel(s) + (s.form?.bonus || 0)), tgt = rowTarget(s, p.x, p.y);
+    if (tgt && tgt.owner !== 'player' && tgt.hp > 0) { const PT = s.navi.patch || {}; // buster add-ons (Patch Card parts): the hit panel changes, or the target is blinded
+      if (PT.shotPanel === 'cracked') crackPanel(s, tgt.x, tgt.y); else if (PT.shotPanel && standable(s, tgt.x, tgt.y)) setPanel(s, tgt.x, tgt.y, PT.shotPanel);
+      if (PT.shotBlind) tgt.blind = Math.max(tgt.blind || 0, STATUS_FRAMES[0x30]);
+    }
+    hitEnemy(s, tgt, shot, { fx: 'buster', ...(s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.breakBuster ? { secondary: 'break' } : {}) }); // Attack + 1 + the form's bonus, at most 10 (sub_801265A); BN4 MetalSoul: record 5, a breaking shot
     if (s.form?.bass) for (const dy of [1, -1]) { // TripleBuster (0x800F590): two more shots from the panel ahead, stepping a row on their first move
       const ahead = at(s, p.x + 1, p.y), y = p.y + dy;
       if (ahead && ahead.owner !== 'player' && ahead.hp > 0) hitEnemy(s, ahead, shot, { fx: 'buster' });
@@ -4913,6 +4967,10 @@ function stepPlayer(s, input) {
     p.state = A.state; p.stateT = 0; p.abilityTicks = A.ticks; p.guardReflect = !!A.reflect; p.reflected = false; p.reflectDamage = null; p.bLeftCool = A.ticks + A.cool;
     p.antiCounter = A.counter ? A : null; setAnim(p, 'idle');
     return;
+  }
+  if (!s.form && !s.link?.traits?.bLeftSoul && s.navi.patch?.bLeftChip && input.a && leftNow && !s.patchBLeftUsed && !(p.chipLockout > 0)) { // B+Left = a chip (Patch Card part), once a custom turn (app-made)
+    s.patchBLeftUsed = true; p.holdT = 0; p.charge = 0; s.events.push({ type: 'bLeft', ability: s.navi.patch.bLeftChip });
+    useChip(s, { id: -1, name: s.navi.patch.bLeftChip, code: '*', patch: true }); return;
   }
   if (!s.form && !s.link?.traits?.bLeftSoul && s.navi.bLeft && input.a && leftNow && !(p.bLeftCool > 0)) { // a form replaces the B+Left program (sub_800FEEC: the form's byte 4)
     const A = B_LEFT[s.navi.bLeft]; p.antiCounter = null;

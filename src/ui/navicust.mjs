@@ -5,7 +5,7 @@
 // Board: A on a part → Move / Remove; Right (at the edge) or B back to the list. Start: RUN (checks, saves).
 // Select (or the page tab at the top right): the other page (app-made second board; both share the list and the colours).
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
-import { requiredPrograms, SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
+import { requiredPrograms, SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, PATCH_PARTS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
 const STORE = 'pet.navicust.v1';
 export function loadNaviCust() {
@@ -29,6 +29,7 @@ const ALL = [
   ...COLOR_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, colorPart: true })),
   ...REGUPS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true })),
   ...SPECIAL_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true, special: c.special })), // a Link Navi's special chip (owner, 5 Dec 2026)
+  ...PATCH_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: c.plus, patch: true })), // Patch Card parts (owner plan, 7 Dec 2026)
 ];
 // Bug types by the Navi stat their effect sets (byte_813CC18): 1 ProcessingBug (0x31), 2 EmotionBug (0x24),
 // 4 TurnsUntilCustBugActivates (0x63); the others' stats are unnamed in the disassembly, so they show as numbers.

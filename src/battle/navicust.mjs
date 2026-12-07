@@ -66,6 +66,37 @@ export const COLOR_PARTS = [['WoodColor', 'WoodCol', 6], ['HeatColor', 'HeatCol'
 const SPECIAL_COLOR = { fire: 4, aqua: 5, elec: 2, wood: 6 };
 export const SPECIAL_PARTS = LINK_NAVIS.value.filter(L => L.chip).map(L => ({ id: `special:${L.name}`, name: L.chip.name, short: L.chip.name.slice(0, 8), special: L.name, plus: true, group: 0, bug: 0,
   variants: [{ variant: 0, color: SPECIAL_COLOR[L.element] || 1 }], shape: ONE, compressed: ONE, info: [L.name, 'special chip:', L.chip.name] }));
+// Patch Card parts (owner plan, 7 Dec 2026; documentation/audit/2026-12-07-patch-card-parts.md): BN4 / BN5 e-Reader Patch Card
+// effects turned into app-made Navi Customizer parts. Effects follow the cards (card lists: TREZ wiki; the cards' data in the
+// US ROMs is not traced yet); sizes are app-made, scaled to the games' own compressed parts; shapes and colours are app-made.
+// `cardBug`: the card's own bug (HP bug, type 9), which BugStop doesn't stop (TREZ, BN5: "only bugs in the NaviCust are fixed").
+const blob = n => { // an n-tile shape, filled in a fixed spiral from the centre (app-made)
+  const order = [[3, 3], [4, 3], [3, 4], [4, 4], [2, 3], [2, 4], [3, 2], [4, 2], [2, 2], [5, 3], [5, 4], [3, 5], [4, 5], [5, 2]];
+  const g = Array.from({ length: 7 }, () => Array(7).fill(0)); for (const [x, y] of order.slice(0, n)) g[y][x] = 1; return g;
+};
+const PATCH = [ // [name, tiles, colour, group, kind, value, info, plus, cardBug]
+  ['ChipHl40', 4, 3, 0, 'chipHeal', 40, ['Chip use', 'heals', '40 HP'], true],
+  ['AtkDoubl', 9, 4, 0, 'atkDouble', 2, ['Buster', 'Attack', 'level x2'], true, 9],
+  ...[['GrassSht', 'grass', 'Grass'], ['IceSht', 'ice', 'Ice'], ['CrakSht', 'cracked', 'Cracked'], ['PoisSht', 'poison', 'Poison']].map(([n, v, w]) => [n, 3, 6, 14, 'shotPanel', v, ['Buster', `leaves`, `${w}`]]),
+  ['BlndSht', 3, 1, 14, 'shotBlind', 1, ['Buster', 'shots', 'blind']],
+  ['ParaChrg', 4, 2, 15, 'chargeAdd', 'paralyze', ['Charge', 'shot', 'paralyzes']], ['BrkChrg', 4, 1, 15, 'chargeAdd', 'break', ['Charge', 'shot', 'breaks']],
+  ['BlndChrg', 4, 5, 15, 'chargeAdd', 'blind', ['Charge', 'shot', 'blinds']],
+  ...[['B+AirSht', 3, 'AirShot'], ['B+Recov', 3, 'Recov10'], ['B+CrkOut', 3, 'CrakOut'], ['B+Guard1', 3, 'Guard1'], ['B+CrsShd', 4, 'CrsShld1'], ['B+Lance', 4, 'Lance'],
+    ['B+DbCrak', 4, 'DublCrak'], ['B+PnlRet', 4, 'PnlRetrn'], ['B+TrCrak', 5, 'TripCrak'], ['B+BugBom', 5, 'BugBomb'], ['B+MegEnB', 5, 'MegEnBom']]
+    .map(([n, t, c]) => [n, t, 5, 2, 'bLeftChip', c, ['B+Left=', c, 'once/turn']]),
+  ...[['ChgSword', 'Sword', 1], ['ChgCanon', 'Cannon', 1], ['ChgBomb', 'Bomb', 1], ['ChgThund', 'Thunder', 2], ['ChgWdSht', 'WideSht', 5], ['ChgSprd', 'Spreadr', 1],
+    ['ChgHeat', 'Heat', 4], ['ChgBubbl', 'Bubbler', 5], ['ChgGutMG', 'GutMG', 2]].map(([n, f, c]) => [n, 4, c, 16, 'chargeSwap', f, ['Charge', 'shot =', f]]),
+  ...[['BstBomb', 'Bomb'], ['BstSword', 'Sword'], ['BstGuard', 'Guard'], ['BstCrack', 'Crack'], ['WaterGun', 'WaterGun'], ['BstRflct', 'Reflect']]
+    .map(([n, f]) => [n, 5, f === 'WaterGun' ? 5 : 3, 17, 'busterSwap', f, ['B button', '=', f], false, f === 'Reflect' ? 9 : 0]),
+  ...[['MetlTrl', 'metal'], ['HolyTrl', 'holy'], ['GrasTrl', 'grass'], ['IceTrl', 'ice'], ['WatrTrl', 'sea'], ['LavaTrl', 'lava']]
+    .map(([n, v]) => [n, 4, 6, 18, 'trail', v, ['Panel', 'left =', v === 'sea' ? 'water' : v]]),
+  ['FstBr100', 4, 5, 19, 'startChip', 'Barr100', ['Start', 'with', 'Barr100']], ['FstBr200', 5, 5, 19, 'startChip', 'Barr200', ['Start', 'with', 'Barr200']],
+  ['FstBubl', 4, 5, 19, 'startChip', 'BblWrap', ['Start', 'with', 'BblWrap']], ['FstSynch', 6, 3, 0, 'startSynchro', 1, ['Start in', 'Full', 'Synchro']],
+  ['FstAura', 8, 3, 19, 'startChip', 'LifeAur', ['Start', 'with', 'LifeAura'], false, 9],
+  ['AllGuard', 10, 1, 0, 'allGuard', 1, ['Guard', 'body:', 'half dmg'], false, 9],
+];
+export const PATCH_PARTS = PATCH.map(([name, n, color, group, kind, value, info, plus = false, cardBug = 0]) => ({ id: `patch:${name}`, name, short: name, patch: { kind, value },
+  plus, group, bug: plus ? 7 : 1, cardBug, variants: [{ variant: 0, color }], shape: blob(n), compressed: blob(n), info, tiles: n }));
 const BN5_SOULS = new Set(['ProtoSoul', 'GyroSoul', 'SearchSoul', 'NapalmSoul', 'MagnetSoul', 'MeddySoul', 'ColonelSoul', 'ShadowSoul', 'NumberSoul', 'TomahawkSoul', 'KnightSoul', 'ToadSoul']);
 // The form the programs on the command line make (owner rules, 28 Nov 2026): at most one Cross or Soul and at most one
 // Beast; a Beast with a Cross of its own side makes the Beast Cross; a Soul with a Beast, a Cross with the other side's
@@ -88,7 +119,7 @@ export const REGUPS = [1, 2, 3].map(n => ({ id: `regup:${n}`, name: `RegUP${n}`,
   variants: [{ variant: 0, color: 1 }], shape: ONE, compressed: ONE, info: ['Regular', 'memory', `+${n}MB`] }));
 export const REG_MAX = 99;
 
-const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c])]);
+const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c]), ...PATCH_PARTS.map(c => [c.id, c])]);
 export const programOf = id => byId.get(id);
 
 // The shape of an installed part: 7×7, always the game's compressed shape (owner, 30 Nov 2026: no codes to enter), turned 90° clockwise `rot` times
@@ -216,15 +247,19 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
     RegUP1: () => add('reg', 1, REG_MAX), RegUP2: () => add('reg', 2, REG_MAX), RegUP3: () => add('reg', 3, REG_MAX),
     'HP+300': () => (s.hpPlus += 300), 'HP+400': () => (s.hpPlus += 400), 'HP+500': () => (s.hpPlus += 500),
   };
+  s.patch = {}; const cardBugs = [];
+  const patchFx = P => { const { kind, value } = P.patch; if (P.cardBug) cardBugs.push(P.cardBug);
+    if (kind === 'bLeftChip') { s.bLeft = null; s.patch.bLeftChip = value; } else if (kind === 'chargeAdd' || kind === 'shotPanel') s.patch[kind] = value; else s.patch[kind] = value; };
   // programs on the line, right to left; of two in one nonzero group only the first applies (byte_2006DD8)
   const groups = new Set(), forms = [];
   for (const i of r.programs) {
     const P = byId.get(parts[i].id);
     if (P.cross) { forms.push(P); continue; }
     if (P.group) { if (groups.has(P.group)) continue; groups.add(P.group); }
+    if (P.patch) { patchFx(P); continue; }
     fx[P.name]?.();
   }
-  for (const i of r.plus) { const P = byId.get(parts[i].id); if (P.special) { if (P.special === player) s.special = P.name; continue; } if (P.form === 'beast' || P.form === 'chaos') forms.push(P); else fx[P.name]?.(); }
+  for (const i of r.plus) { const P = byId.get(parts[i].id); if (P.special) { if (P.special === player) s.special = P.name; continue; } if (P.form === 'beast' || P.form === 'chaos') forms.push(P); else if (P.patch) patchFx(P); else fx[P.name]?.(); }
   const f = formOf(forms); s.cross = f.form; s.chaos = !!f.chaos; s.formError = f.error ? f : null; s.player = player;
   const wrong = forms.filter(P => (player !== 'megaman' && player !== 'normal') || (P.form === 'color') !== (player === 'normal')); // a colour program on MegaMan, a form on Normal Navi; a Link Navi takes no form part at all (owner, 5 Dec 2026)
   if (wrong.length) { s.cross = null; s.chaos = false; s.formError = { form: null, error: 'navi', parts: wrong.map(P => P.name) }; }
@@ -233,5 +268,6 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
   const B = BASS_CROSS.value[s.cross]; // the Patch Card's effects, after the programs (TREZ: Patch Cards apply after NaviCust changes)
   if (B) { s.hpPlus += B.hpPlus || 0; s.hpPct = B.hpPct || 0; for (const k of B.flags) s.flags.add(k); s.mega = Math.max(0, s.mega - B.megaMinus); }
   if (s.bugStop) s.bugs = Array(16).fill(0); // BugStop: bug effects are skipped (sub_813CBCC → sub_813C490)
+  for (const t of cardBugs) s.bugs[t] = Math.min(3, s.bugs[t] + 1); // a Patch Card part's own bug: one level each, past BugStop
   return s;
 }

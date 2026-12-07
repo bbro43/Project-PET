@@ -41,6 +41,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    BN4's Worried / Evil faces (0.313.0).
 18. **BN4 Gigas (0.314.0).** RedSun, BlueMoon, BlakBarr, SignlRed. SignlRed's red phase stops BN4 virus chips; tell me if it
    should be the other light.
+20. **Patch Card parts (0.318.0).** At the end of the Navi Customizer list. Try a few: a charge swap at different Attack
+   levels, a B+Left chip, a panel trail, AtkDoubl. Tell me if any size or strength feels off.
 
 ## Closed
 
