@@ -142,3 +142,11 @@ test('Dark Soul plays a recorded combo: moves beside the target, then each chip'
   const used = []; for (let i = 0; i < 1200 && used.length < 2; i++) { const q = s.queue[0]?.name; step(s, {}); if (q && s.queue[0]?.name !== q && s.darkSoulMode.comboQ) used.push(q); }
   assert.ok(s.darkSoulMode.pool.some(c => c.combo));
 });
+test('Dark Soul in a form and for a Link Navi (owner, 7 Dec 2026)', async () => {
+  const { setKarma, hitPlayer } = await import('../src/battle/engine.mjs');
+  for (const navi of [{ flags: new Set(), cross: 'HeatCross' }, { flags: new Set(), player: 'HeatMan' }, { flags: new Set(), player: 'normal', cross: 'HeatColor' }]) {
+    const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi }); confirmCustom(s); setKarma(s, 400);
+    s.player.invuln = 0; hitPlayer(s, 9999); assert.ok(s.darkSoulMode, JSON.stringify(navi.cross || navi.player));
+    for (let i = 0; i < 600; i++) step(s, {});
+  }
+});

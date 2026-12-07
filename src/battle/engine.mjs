@@ -781,7 +781,7 @@ export function hitPlayer(s, damage, opts = {}) {
   if (opts.bubble && p.hp > 0) { p.bubble = BUBBLE.frames.value; p.state = 'idle'; setAnim(p, 'idle'); p.dest = null; s.events.push({ type: 'playerHit', damage, bubble: true }); return; }
   if (s.hpBug && damage > 0) s.hpBug.level = Math.min(7, s.hpBug.level + 1); // HP bug drains faster after each hit (sub_8013F96)
   if (p.hp === 0 && before > 1 && s.navi?.underShirt) p.hp = 1; // UnderShirt: a hit from above 1 HP leaves 1 HP
-  if (p.hp === 0 && before > 0 && !s.darkSoulUsed && !s.form && bn4EmotionCode(s) === 'evil') { // Dark Soul (BN4 0x8013AB0 → 0x800EBC8): once a battle, Evil MegaMan not in a Soul
+  if (p.hp === 0 && before > 0 && !s.darkSoulUsed && bn4EmotionCode(s) === 'evil') { // Dark Soul (BN4 0x8013AB0 → 0x800EBC8): once a battle, Evil; BN4 skips it in a Soul, but forms last the whole battle here, so (owner, 7 Dec 2026) any Navi, in any form, can fall
     p.hp = 1; s.darkSoulUsed = true; s.darkSoul = true; s.darkSoulMode = { t: 0, next: 0x3C };
     s.events.push({ type: 'sound', id: 0x129, game: 'bn4' }); s.effects.push({ kind: 'shake', t: 0, life: 0x3C }); // battle flag 0x1000; family 0x80EBA44: sound 0x129, effect 3
   }
