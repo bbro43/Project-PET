@@ -330,8 +330,9 @@ export function confirmCustom(s) {
 }
 // Karma for this battle (src/battle/karma.mjs): BN4's emotion value starts from it (0x800F56A: under 470 → 0 (Evil), under
 // 500 → 0x40, 1000 → 0xBE, else karma / 20 + 0x80); the first custom screen gets its dark slots then.
-export function setKarma(s, k, chips = {}) {
-  s.karma = k; s.chipUse = chips;
+export const closeCombo = s => comboClose(s);
+export function setKarma(s, k, chips = {}, combos = []) {
+  s.karma = k; s.chipUse = chips; s.comboKept = combos;
   s.bn4emo = { value: k < 470 ? 0 : k < 500 ? 0x40 : k >= 1000 ? 0xBE : Math.floor(k / 20) + 0x80 };
   if (s.phase === 'custom' && !s.hand.some(c => c.darkSlot)) darkSlots(s);
 }
@@ -361,7 +362,8 @@ function darkSoulPool(s) {
   const cls = n => CHIP_DATA[n].pa ? 'pa' : CHIP_DATA[n].class === 'giga' ? 'giga' : CHIP_DATA[n].class === 'mega' ? 'mega' : 'standard';
   const of = c => used.filter(([n]) => cls(n) === c).map(([n]) => n);
   const W = [4, 4, 2, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1];
-  return [...of('standard').slice(0, 16).flatMap((n, i) => Array(W[i]).fill(n)), ...of('mega').slice(0, 5), ...of('giga').slice(0, 1), ...of('pa').slice(0, 1)];
+  const combos = (s.comboKept || []).slice(0, 8).map(c => ({ combo: c })); // 0x800F2DC: the 8 best recorded combos (ids 0x8000 + n)
+  return [...of('standard').slice(0, 16).flatMap((n, i) => Array(W[i]).fill(n)), ...of('mega').slice(0, 5), ...of('giga').slice(0, 1), ...combos, ...of('pa').slice(0, 1)];
 }
 function darkSoulInput(s, input) {
   const D = s.darkSoulMode, p = s.player; D.t++;
@@ -392,6 +394,7 @@ function darkSoulInput(s, input) {
     else { if (p.state === 'idle') out.dir = p.y !== D.goto.y ? (D.goto.y < p.y ? 'up' : 'down') : D.goto.x < p.x ? 'left' : 'right'; if (++D.goto.t > 60) D.goto = null; return out; }
   }
   if (p.state !== 'idle') return out;
+  if (D.comboQ?.length) { if (p.chipLockout > 0) return out; s.queue.unshift({ id: 8000 + D.t, name: D.comboQ.shift(), code: '*', darkSoulAI: true }); out.b = true; return out; } // state 0x14: the next chip of the combo
   const locked = p.chipLockout > 0; // (SignlRed only stops enemy chips here: the app has no enemy SignlRed)
   const use = name => { D.pool.splice(D.pool.indexOf(name), 1); D.pool.push(name); D.miss = 0; s.queue.unshift({ id: 8000 + D.t, name, code: '*', darkSoulAI: true }); out.b = true; return out; };
   if (!locked) {
@@ -403,6 +406,14 @@ function darkSoulInput(s, input) {
     if (Math.floor(rng(s) * 16) < 12) {
       if (D.pool.length) {
         const name = D.pool[0];
+        if (name?.combo) { // a recorded combo (states 0x10 / 0x14, 0x800E70E / 0x800E784): move to the recorded spot by the target, then its chips in turn
+          const C = name.combo, ok = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && sideAt(s, x, y) === 'p' && standable(s, x, y) && !at(s, x, y);
+          const gx = target ? target.x + C.dx : -1, gy = target ? target.y + C.dy : -1; // the row offset isn't mirrored back (0x800E738), as the game does
+          if (!target || !ok(gx, gy)) { D.miss++; const free = []; for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) if (ok(x, y)) free.push({ x, y }); if (free.length) D.goto = { ...free[Math.floor(rng(s) * free.length)], t: 0 }; return out; } // 0x800E762: a miss, a random free panel (0x800F734)
+          D.pool.shift(); D.pool.push(name); D.miss = 0; D.comboQ = C.ids.slice();
+          if (gx !== p.x || gy !== p.y) { p.dest = [gx, gy]; p.moveDir = null; p.state = 'vanish'; p.stateT = 0; setAnim(p, 'vanish'); } // 0x800C9BA: a move straight there
+          return out;
+        }
         if (DS_MOVE_FIRST.has(name) && D.miss === 0) { // 0x800E5CA: move first, count a miss
           D.miss++;
           const free = [];
@@ -678,6 +689,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (damage > 0) e.hurt = true; // damage taken this frame (collision data +0x82…0x8A; Puffy grows from it, sub_810F090)
   if (s.copyDmg && e.id !== s.copyDmg.target && !extra.copied) s.copyDmg.now = Math.max(s.copyDmg.now, damage); // sub_802CE10: the frame's largest
   e.flash = 4;
+  const CR = s.comboRec; if (CR?.ids.length && e.kind !== 'coil') CR.hits[CR.ids.length - 1] = [e.x, e.y]; // 0x800EE4C: where the chain's chip hit
   let countered = false;
   const src = extra.chip ? CHIP_DATA[s.srcChip] : null, ctr = src ? src.counter : null; // ChipData +0xA: counters when its low 7 bits are set and 0x80 isn't (0x3007360); a form's charge shot ('#…') has no chip data here (theirs carry 0x80 or more)
   const canCounter = extra.chip && (ctr == null ? !String(s.srcChip ?? '').startsWith('#') : (ctr & 0x7F) && !(ctr & 0x80));
@@ -1625,6 +1637,28 @@ function patchBuster(s) {
   }
   useChip(s, patchBusterChip(s, fam));
 }
+// Combo recording (BN4 0x800ECFE at each chip use): chips counted for Dark Soul (ChipData +0xE bit 4, here: not DS_NEVER) used
+// one after another from the same panel, each within 30 idle frames (0x1E, counted down by 0x800EE2E only in his normal state) of the last, make a chain;
+// any other chip, a move between chips or the 30 frames running out ends it (0x800ED46). A chain of 2+ is kept (up to 8 a
+// battle) with MegaMan's place relative to the enemy the first or second chip hit — the one nearer in rows, then in columns,
+// the second on a tie (hits recorded by 0x800EE4C) — and its first 5 chips; no hit, no combo.
+function comboChip(s, chip) {
+  const p = s.player, C = (s.comboRec ??= { ids: [], hits: [], t: 0, pos: null });
+  if (chip.darkSoulAI) return;
+  const ok = chip.name?.[0] !== '#' && !chip.patch && !chip.pa && CHIP_DATA[chip.name] && !DS_NEVER.has(chip.name);
+  if (!ok) return comboClose(s);
+  if (C.ids.length && (C.pos[0] !== p.x || C.pos[1] !== p.y || C.ids.length >= 6)) comboClose(s);
+  C.pos = [p.x, p.y]; C.ids.push(chip.name); C.t = 0x1E;
+}
+function comboClose(s) {
+  const C = s.comboRec; if (!C || !C.ids.length) return;
+  if (C.ids.length >= 2 && (C.hits[0] || C.hits[1])) {
+    const d = [C.hits[0], C.hits[1]].map(h => h ? { ax: Math.abs(h[0] - C.pos[0]), ay: Math.abs(h[1] - C.pos[1]), dx: C.pos[0] - h[0], dy: h[1] - C.pos[1] } : { ax: 0xFF, ay: 0xFF });
+    const k = d[0].ay < d[1].ay || (d[0].ay === d[1].ay && d[0].ax < d[1].ax) ? 0 : 1;
+    if ((s.combos ??= []).length < 8) s.combos.push({ dx: d[k].dx, dy: d[k].dy, ids: C.ids.slice(0, 5) });
+  }
+  s.comboRec = { ids: [], hits: [], t: 0, pos: null };
+}
 function useChip(s, chip) {
   const d5 = CHIP_DATA[chip.name];
   if (d5?.game === 'bn5' && d5.family === 0x41 && d5.damage >= 1001 && d5.damage <= 1044 && !!s.chaos !== d5.damage >= 1023) { // BN5 SP chips need light, DS chips dark (Chaos Unison stands in for the dark side)
@@ -1638,6 +1672,7 @@ function useChip(s, chip) {
   const d4 = d5?.game === 'bn4' ? d5 : null; // BN4 ChipData +0x15 (0x800D5D8): 1 Good-only (needs karma 470+), 2 Evil-only (under 470); else it fizzles: family 0x20 sub 4 (0x800C6D2: a puff 48 px up, sound 0x124)
   if (d4?.params?.[8] && (d4.params[8] === 1) !== (karmaBand(s.karma ?? KARMA_START) !== 'evil')) { s.effects.push({ kind: 'puff', x: s.player.x, y: s.player.y, t: 0 }); s.events.push({ type: 'sound', id: 0x124, game: 'bn4' }); s.events.push({ type: 'chip', name: chip.name, ready: false, karma: d4.params[8] === 1 ? 'good' : 'evil' }); return; }
   if (BN4_DARK_CHIPS.has(chip.name) || chip.darkSlot) { s.darkChip = true; if (s.bn4emo) s.bn4emo.value = 0; } // 0x800D5C8: the emotion value to 0 — Evil for the rest of the battle // karma: a Dark Chip used this battle (src/battle/karma.mjs)
+  comboChip(s, chip);
   if (!chip.pa && !chip.darkSoulAI && !chip.patch && CHIP_DATA[chip.name] && !CHIP_DATA[chip.name].pa) (s.usedChips ??= {})[chip.name] = (s.usedChips[chip.name] || 0) + 1; // Dark Soul's chips: the PET's most used
   if (s.virusTrap && virusTrapSprings(s, chip)) return;
   const n0 = s.hazards.length, prev = s.srcChip; s.srcChip = chip.name;
@@ -4361,6 +4396,9 @@ export function elemTrapSees(s, opts = {}) {
   s.trap = null; s.events.push({ type: 'trap', chip: tr.name });
   for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil')) { hitEnemy(s, e, tr.damage, { element, chip: true }); s.effects.push({ kind: 'blast', x: e.x, y: e.y, t: 0 }); }
 }
+// A panel an enemy-side object stands on (ToadMan's lily pads, t3 0x7B): area steals leave it, as they leave a panel with a
+// body on it (owner report, 7 Dec 2026: an AreaGrab under a pad left ToadMan stranded on MegaMan's side).
+const panelHeld = (s, x, y) => s.hazards.some(h => h.panelObject && h.panelObject[0] === x && h.panelObject[1] === y);
 function startGrab(s, def, damage, element) {
   const p = s.player;
   let cells = [];
@@ -4425,7 +4463,7 @@ function stepTimestop(s, input = {}) {
         const e = at(s, q.x, q.y), mm = s.player.x === q.x && s.player.y === q.y;
         if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true });
         s.effects.push({ kind: 'grabland', x: q.x, y: q.y, t: 0 });
-        const c = s.panels[q.y][q.x]; if (!e && !mm && c.side === 'e' && sideAt(s, q.x - 1, q.y) === 'p') { c.side = 'p'; c.stolenT = GRAB.returnTicks.value; s.events.push({ type: 'grab', x: q.x, y: q.y }); }
+        const c = s.panels[q.y][q.x]; if (!e && !mm && !panelHeld(s, q.x, q.y) && c.side === 'e' && sideAt(s, q.x - 1, q.y) === 'p') { c.side = 'p'; c.stolenT = GRAB.returnTicks.value; s.events.push({ type: 'grab', x: q.x, y: q.y }); }
       }
     }
     else if (sp.def.kind === 'blinder' && t === ts.start + sp.def.wait) { // the flash: status 0x30 on everyone on the enemy side
@@ -4540,7 +4578,7 @@ function stepTimestop(s, input = {}) {
     if (e) hitEnemy(s, e, ts.damage, { element: ts.element });
     s.effects.push({ kind: 'grabland', x: b.x, y: b.y, t: 0 });
     const c = s.panels[b.y][b.x];
-    if (!e && !mm && c.side === 'e' && sideAt(s, b.x - 1, b.y) === 'p') { c.side = 'p'; c.stolenT = GRAB.returnTicks.value; s.events.push({ type: 'grab', x: b.x, y: b.y }); }
+    if (!e && !mm && !panelHeld(s, b.x, b.y) && c.side === 'e' && sideAt(s, b.x - 1, b.y) === 'p') { c.side = 'p'; c.stolenT = GRAB.returnTicks.value; s.events.push({ type: 'grab', x: b.x, y: b.y }); }
   }
   if (t >= ts.start) for (const b of ts.beams) b.z = Math.max(0, 1 - (t - ts.start) / fall);
   s.effects = s.effects.filter(f => ++f.t < Math.max(24, f.life || 0));
@@ -6304,6 +6342,7 @@ export function step(s, input = {}) {
     return s;
   }
   s.tick++;
+  if (s.comboRec?.t > 0 && s.player.state === 'idle' && --s.comboRec.t === 0) comboClose(s); // 0x800EE2E, from MegaMan's normal control state (0x80EEB38): it stands still while a chip or shot plays
   if (s.darkSoulMode && s.player.hp > 0) input = darkSoulInput(s, input);
   stepDarkDrain(s.darkBug?.drain, s.player);
   if (s.darkBug?.move) input = { ...input, dir: s.darkBug.move }; // DrkSword / DarkBomb: the move is forced every frame

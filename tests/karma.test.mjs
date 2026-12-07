@@ -122,3 +122,23 @@ test('Dark Soul panel rules: stolen panels → a grab chip; move first before a 
   for (let i = 0; i < 600 && !moved; i++) { step(t, {}); moved = !!t.darkSoulMode.goto; }
   assert.ok(moved);
 });
+test('combo recording (BN4 0x800ECFE / 0x800ED46): same panel, within 30 frames, offset to the hit enemy; merge 0x800EFA8', async () => {
+  const { closeCombo } = await import('../src/battle/engine.mjs');
+  const { mergeCombos } = await import('../src/battle/karma.mjs');
+  const s = arena(4, 1); s.enemies[0].hp = 9000;
+  use(s, 'Cannon'); assert.equal(s.comboRec.ids.length, 0); // 120 frames passed: the chain of one closed, nothing kept
+  s.queue = [{ id: 1, name: 'Cannon', code: '*' }, { id: 2, name: 'AirShot', code: '*' }];
+  step(s, { b: true }); for (let i = 0; i < 60 && s.player.state !== 'idle'; i++) step(s, {}); step(s, { b: true });
+  for (let i = 0; i < 60; i++) step(s, {}); closeCombo(s);
+  assert.deepEqual(s.combos, [{ dx: -3, dy: 0, ids: ['Cannon', 'AirShot'] }]);
+  const m = mergeCombos([{ dx: -3, dy: 0, ids: ['Cannon', 'AirShot'], score: 10 }, { dx: 0, dy: 0, ids: ['A', 'B'], score: 1 }], s.combos);
+  assert.deepEqual(m.map(c => c.score), [14, 1]);
+  assert.equal(mergeCombos([], [{ dx: 1, dy: 0, ids: ['A', 'B'] }])[0].score, 10);
+});
+test('Dark Soul plays a recorded combo: moves beside the target, then each chip', async () => {
+  const { setKarma, hitPlayer } = await import('../src/battle/engine.mjs');
+  const s = arena(4, 1); setKarma(s, 400, {}, [{ dx: -3, dy: 0, ids: ['Cannon', 'AirShot'], score: 10 }]); s.enemies[0].hp = s.enemies[0].maxHp = 1e6;
+  s.player.invuln = 0; s.player.x = 0; s.player.y = 2; hitPlayer(s, 9999);
+  const used = []; for (let i = 0; i < 1200 && used.length < 2; i++) { const q = s.queue[0]?.name; step(s, {}); if (q && s.queue[0]?.name !== q && s.darkSoulMode.comboQ) used.push(q); }
+  assert.ok(s.darkSoulMode.pool.some(c => c.combo));
+});

@@ -22,8 +22,8 @@ export function karmaAfter(k, { darkSoul = false, darkChip = false } = {}) {
 // BN4's Dark Chips (description "DARKCHIP CREATED BY DESIRE"). Using one in a battle marks it (flag 2 above).
 export const BN4_DARK_CHIPS = new Set(['DrkCanon', 'DarkBomb', 'DrkVulcn', 'DrkSpred', 'DrkStage']);
 // Saved on the phone, one record for the PET (owner, 6 Dec 2026: per PET for now): karma and the max HP lost to dark power.
-export function loadPet() { try { const o = JSON.parse(globalThis.localStorage?.getItem('pet.karma.v1')) || {}; return { value: Number.isFinite(o.value) ? o.value : KARMA_START, hpLost: Number.isFinite(o.hpLost) ? o.hpLost : 0, chips: o.chips && typeof o.chips === 'object' ? o.chips : {} }; } catch { return { value: KARMA_START, hpLost: 0, chips: {} }; } }
-export function savePet(o) { try { globalThis.localStorage?.setItem('pet.karma.v1', JSON.stringify({ value: o.value, hpLost: o.hpLost || 0, chips: o.chips || {} })); } catch {} } // chips: how often each chip was used (Dark Soul's)
+export function loadPet() { try { const o = JSON.parse(globalThis.localStorage?.getItem('pet.karma.v1')) || {}; return { value: Number.isFinite(o.value) ? o.value : KARMA_START, hpLost: Number.isFinite(o.hpLost) ? o.hpLost : 0, chips: o.chips && typeof o.chips === 'object' ? o.chips : {}, combos: Array.isArray(o.combos) ? o.combos : [] }; } catch { return { value: KARMA_START, hpLost: 0, chips: {}, combos: [] }; } }
+export function savePet(o) { try { globalThis.localStorage?.setItem('pet.karma.v1', JSON.stringify({ value: o.value, hpLost: o.hpLost || 0, chips: o.chips || {}, combos: o.combos || [] })); } catch {} } // chips: how often each chip was used (Dark Soul's)
 export const loadKarma = () => loadPet().value;
 export function saveKarma(v) { savePet({ ...loadPet(), value: v }); }
 export const resetPet = () => savePet({ ...loadPet(), value: KARMA_START, hpLost: 0 }); // Settings → Reset PET (owner, 6 Dec 2026, app-made)
@@ -34,4 +34,15 @@ export function settleDark(o, { darkSoul = false, darkChip = false } = {}) {
   const value = karmaAfter(o.value, { darkSoul, darkChip });
   const hpLost = (darkSoul || darkChip) && o.hpLost < HP_LOSS_CAP ? o.hpLost + 1 : o.hpLost;
   return { ...o, value, hpLost };
+}
+
+// Dark Soul's recorded chip combos (BN4 pool builder 0x800EFA8, run at each battle's end): the 16 kept records (0x2000000,
+// 0x10 bytes: offset, up to 5 chips, score +0xC) each lose 1 point (never below 1); a combo from this battle (0x2039900, up
+// to 8, score 10 from 0x800EF3C) that matches a kept one exactly (0x800F248: offset and chips) adds 5 to it and drops out
+// (score 0); then all are sorted by score (0x800F26A) and the top 16 kept.
+const sameCombo = (a, b) => a.dx === b.dx && a.dy === b.dy && a.ids.length === b.ids.length && a.ids.every((n, i) => n === b.ids[i]);
+export function mergeCombos(kept = [], fresh = []) {
+  const out = kept.map(c => ({ ...c, score: Math.max(1, (c.score || 1) - 1) }));
+  for (const f of fresh.slice(0, 8)) { const k = out.find(c => sameCombo(c, f)); if (k) k.score += 5; else out.push({ ...f, score: 10 }); }
+  return out.sort((a, b) => b.score - a.score).slice(0, 16);
 }

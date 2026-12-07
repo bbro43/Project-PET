@@ -224,3 +224,10 @@ test('CloudMan drifts through his own clouds (they are attack objects; 0x800B350
   }
   assert.ok(drifts >= 10, `real drifts: ${drifts}`);
 });
+test('ToadMan: an AreaGrab leaves the lily pad panel (owner report, 7 Dec 2026)', async () => {
+  const { createBattle, step, confirmCustom, naviBattle } = await import('../src/battle/engine.mjs');
+  const s = createBattle({ seed: 3, enemies: naviBattle('ToadMan', 0), navi: { flags: new Set() } }); confirmCustom(s); s.player.invuln = 1e9;
+  step(s, {}); s.player.x = 2; s.player.y = 1;
+  s.queue = [{ id: 1, name: 'AreaGrab', code: '*' }]; step(s, { b: true }); for (let i = 0; i < 200; i++) step(s, {});
+  assert.equal(s.panels[2][3].side ?? 'e', 'e'); assert.equal(s.panels[0][3].side, 'p');
+});

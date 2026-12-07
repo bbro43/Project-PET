@@ -861,7 +861,7 @@ function toadman(e, api) {
   const seaBeside = () => [p.x + 1, p.x - 1].filter(x => api.panelType(x, p.y) === 'sea' && (!api.at(x, p.y) || api.at(x, p.y) === e));
   if (!m.init) { // 0x80FC5E4: the two lily pads
     m.init = true; m.pad = null; m.t = 0; m.a = m.b = m.c = 0; e.hidden = true;
-    for (const [x, y] of PADS) obj(api, e, { step(h) { h.draw = { key: 'bn5lilypad', seq: 'pad', x, y, z: 0 }; return e.hp > 0; } });
+    for (const [x, y] of PADS) obj(api, e, { panelObject: [x, y], step(h) { h.draw = { key: 'bn5lilypad', seq: 'pad', x, y, z: 0 }; return e.hp > 0; } }); // a field object on its panel: area steals pass it by (engine panelHeld)
     go(e, 'intro', null);
   }
   m.tadOut = !!(m.tad && m.tad.hp > 0 && s.enemies.includes(m.tad)); // +0x70

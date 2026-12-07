@@ -1,9 +1,9 @@
-import { KARMA_LABEL, karmaBand, loadKarma, loadPet, savePet, settleDark, resetPet } from '../battle/karma.mjs';
+import { KARMA_LABEL, karmaBand, loadKarma, loadPet, savePet, settleDark, resetPet, mergeCombos } from '../battle/karma.mjs';
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
 import { START as NET_START } from './net.mjs';
 import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, stepShop, npcAt, talkTo, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
-import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER, setKarma } from '../battle/engine.mjs';
+import { createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER, setKarma, closeCombo } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
 import BN5V from '../../data/bn5-viruses.mjs';
@@ -246,7 +246,7 @@ function start() {
     : formation($('#family').value, +$('#variant').value, +$('#count').value);
   state = createBattle({ mode: mode === 'navi' ? 'virus' : mode, enemies, field: $('#field').value, seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
   $('#menu').hidden = true; $('#battle').hidden = false;
-  setKarma(state, loadKarma(), loadPet().chips); state.bgIndex = bgChoice(); state.best = prefs.survivalBest || 0; // Survival's boss waves switch to the boss song (battleSounds)
+  setKarma(state, loadKarma(), loadPet().chips, loadPet().combos); state.bgIndex = bgChoice(); state.best = prefs.survivalBest || 0; // Survival's boss waves switch to the boss song (battleSounds)
   audio.unlock(); audio.playMusic(mode === 'navi' ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
   showCustom();
   last = performance.now(); acc = 0;
@@ -398,7 +398,7 @@ function leaveScreen() {
   held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
 // Karma (src/battle/karma.mjs): one value for the PET, saved on the phone; set on each battle, updated when it ends.
-function settleKarma(s) { if (!s || s.karmaDone) return; s.karmaDone = true; const o = settleDark(loadPet(), { darkChip: !!s.darkChip, darkSoul: !!s.darkSoul }); for (const [n, c] of Object.entries(s.usedChips || {})) o.chips[n] = (o.chips[n] || 0) + c; savePet(o); }
+function settleKarma(s) { if (!s || s.karmaDone) return; s.karmaDone = true; const o = settleDark(loadPet(), { darkChip: !!s.darkChip, darkSoul: !!s.darkSoul }); for (const [n, c] of Object.entries(s.usedChips || {})) o.chips[n] = (o.chips[n] || 0) + c; closeCombo(s); o.combos = mergeCombos(o.combos, s.combos || []); savePet(o); }
 function quit() {
   padTilt(false);
   folderOpen = false; menuButtons(false); world = null;
@@ -431,7 +431,7 @@ function jackIn() {
 function worldBattle() {
   const E = world.battle; world.battle = null;
   state = createBattle({ mode: E.navi ? 'navi' : 'virus', enemies: E.navi ? naviBattle(E.navi, E.variant) : E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) }); // a boss Navi (his model or his ghost) or a virus formation
-  state.worldNavi = E.navi ? E : null; setKarma(state, loadKarma(), loadPet().chips);
+  state.worldNavi = E.navi ? E : null; setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
   if (world.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, world.hp));
   state.world = true; state.bgIndex = bgChoice(); held.clear(); pressed.clear();
   audio.playMusic(E.navi ? SONG.boss : SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;

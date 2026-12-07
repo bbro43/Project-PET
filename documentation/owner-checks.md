@@ -43,6 +43,9 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    should be the other light.
 20. **Patch Card parts (0.318.0).** At the end of the Navi Customizer list. Try a few: a charge swap at different Attack
    levels, a B+Left chip, a panel trail, AtkDoubl. Tell me if any size or strength feels off.
+21. **Dark Soul combos (0.321.0).** Chips used back to back from one panel (2 or more, hitting an enemy) are remembered;
+   Dark Soul replays your best 8 from the right spot. Watch for it after a few battles.
+22. **ToadMan pads (0.321.0).** AreaGrab now leaves a lily pad's panel, so ToadMan can't be stranded on your side.
 
 ## Closed
 
