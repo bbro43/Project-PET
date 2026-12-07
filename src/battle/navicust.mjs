@@ -70,9 +70,14 @@ export const SPECIAL_PARTS = LINK_NAVIS.value.filter(L => L.chip).map(L => ({ id
 // effects turned into app-made Navi Customizer parts. Effects follow the cards (card lists: TREZ wiki; the cards' data in the
 // US ROMs is not traced yet); sizes are app-made, scaled to the games' own compressed parts; shapes and colours are app-made.
 // `cardBug`: the card's own bug (HP bug, type 9), which BugStop doesn't stop (TREZ, BN5: "only bugs in the NaviCust are fixed").
-const blob = n => { // an n-tile shape, filled in a fixed spiral from the centre (app-made)
-  const order = [[3, 3], [4, 3], [3, 4], [4, 4], [2, 3], [2, 4], [3, 2], [4, 2], [2, 2], [5, 3], [5, 4], [3, 5], [4, 5], [5, 2]];
-  const g = Array.from({ length: 7 }, () => Array(7).fill(0)); for (const [x, y] of order.slice(0, n)) g[y][x] = 1; return g;
+const blob = (n, k = 0) => { // an n-tile shape from one of four fill orders round the centre, picked per part (app-made)
+  const orders = [
+    [[3, 3], [4, 3], [3, 4], [4, 4], [2, 3], [2, 4], [3, 2], [4, 2], [2, 2], [5, 3], [5, 4], [3, 5], [4, 5], [5, 2]], // block
+    [[3, 3], [3, 2], [3, 4], [2, 3], [4, 3], [2, 2], [4, 4], [2, 4], [4, 2], [3, 1], [3, 5], [1, 3], [5, 3], [1, 2]], // plus
+    [[3, 3], [4, 3], [2, 3], [3, 4], [5, 3], [1, 3], [3, 2], [4, 4], [2, 2], [5, 4], [1, 2], [4, 2], [2, 4], [3, 5]], // bar
+    [[3, 3], [4, 3], [3, 4], [2, 4], [4, 2], [1, 4], [5, 2], [2, 5], [5, 1], [1, 5], [3, 5], [3, 2], [2, 3], [4, 4]], // zigzag
+  ];
+  const g = Array.from({ length: 7 }, () => Array(7).fill(0)); for (const [x, y] of orders[k % 4].slice(0, n)) g[y][x] = 1; return g;
 };
 const PATCH = [ // [name, tiles, colour, group, kind, value, info, plus, cardBug]
   ['ChipHl40', 4, 3, 0, 'chipHeal', 40, ['Chip use', 'heals', '40 HP'], true],
@@ -95,8 +100,8 @@ const PATCH = [ // [name, tiles, colour, group, kind, value, info, plus, cardBug
   ['FstAura', 8, 3, 19, 'startChip', 'LifeAur', ['Start', 'with', 'LifeAura'], false, 9],
   ['AllGuard', 10, 1, 0, 'allGuard', 1, ['Guard', 'body:', 'half dmg'], false, 9],
 ];
-export const PATCH_PARTS = PATCH.map(([name, n, color, group, kind, value, info, plus = false, cardBug = 0]) => ({ id: `patch:${name}`, name, short: name, patch: { kind, value },
-  plus, group, bug: plus ? 7 : 1, cardBug, variants: [{ variant: 0, color }], shape: blob(n), compressed: blob(n), info, tiles: n }));
+export const PATCH_PARTS = PATCH.map(([name, n, color, group, kind, value, info, plus = false, cardBug = 0], i) => ({ id: `patch:${name}`, name, short: name, patch: { kind, value },
+  plus, group, bug: plus ? 7 : 1, cardBug, variants: [{ variant: 0, color }], shape: blob(n, i), compressed: blob(n, i), info, tiles: n }));
 const BN5_SOULS = new Set(['ProtoSoul', 'GyroSoul', 'SearchSoul', 'NapalmSoul', 'MagnetSoul', 'MeddySoul', 'ColonelSoul', 'ShadowSoul', 'NumberSoul', 'TomahawkSoul', 'KnightSoul', 'ToadSoul']);
 // The form the programs on the command line make (owner rules, 28 Nov 2026): at most one Cross or Soul and at most one
 // Beast; a Beast with a Cross of its own side makes the Beast Cross; a Soul with a Beast, a Cross with the other side's

@@ -48,3 +48,19 @@ test('every Patch Card part runs a battle without errors', () => {
     assert.ok(s.player.hp >= 0, P.name);
   }
 });
+test('Link / Liberation Navis: power attacks go past level 5 only with AtkDoubl', async () => {
+  const { linkStep, linkLevel } = await import('../src/battle/engine.mjs');
+  const st = [10, 20, 30, 40, 50, 60, 70];
+  assert.deepEqual([1, 5, 6, 10].map(l => linkStep(st, l)), [10, 70, 85, 145]);
+  assert.equal(linkLevel({ navi: { attack: 4, patch: {} }, busterUp: 0 }), 5);
+  assert.equal(linkLevel({ navi: { attack: 4, patch: { atkDouble: 2 } }, busterUp: 0 }), 10);
+});
+test('Patch Card part shapes: the planned tile count, all in one piece, inside the board', () => {
+  for (const P of PATCH_PARTS) {
+    const cells = []; P.compressed.forEach((r, y) => r.forEach((v, x) => v && cells.push([x, y])));
+    assert.equal(cells.length, P.tiles, P.name); assert.ok(cells.every(([x, y]) => x >= 1 && x <= 5 && y >= 1 && y <= 5), P.name);
+    const key = ([x, y]) => `${x},${y}`, all = new Set(cells.map(key)), seen = new Set([key(cells[0])]), q = [cells[0]];
+    while (q.length) { const [x, y] = q.pop(); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = `${x + dx},${y + dy}`; if (all.has(k) && !seen.has(k)) { seen.add(k); q.push([x + dx, y + dy]); } } }
+    assert.equal(seen.size, cells.length, P.name);
+  }
+});

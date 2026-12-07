@@ -7,8 +7,14 @@ app-made Navi Customizer entries: src/battle/navicust.mjs `PATCH_PARTS` (48 entr
 - Effects: the cards as listed by the Rockman EXE Zone wiki (BN4 card list 001–132, BN5 effect kinds). The cards' own data
   is in the US ROMs (left in, menus locked out) but its table is **not traced yet** — effects are taken from the card
   list, not read from the ROM. Treat every effect below as *recalled*.
+- Card data search (0.319.0): the US Red Sun / Blue Moon ROMs hold the Patch Card screen's text (slots 0A–0F with ON /
+  OFF, "Custom set" / "Custom reset", RS 0x6E29xx) and the power-attack names the cards can set (RS: "PwrAtk ChargeS",
+  "Heat / Aqua / Elec / Wood LV", "Invis", "Cube", "WaterGun", "Flower", "Custom"), but no card names or card list
+  ("Supporter", "GutMG" and the like aren't in either ROM). So each card's effect most likely comes from the card's own
+  dot-code data, read into a slot; the ROM keeps only the reader and the effect code. Checking the effects needs the
+  cards' data, which isn't here.
 - Sizes, shapes, colours, names, info lines: app-made. Sizes follow the games' compressed parts (UnderSht 1, Shield 3,
-  SuprArmr 4, Reflect 5, AntiDmg 6, AirShoes 7, BustPack 8; HP+500 10). Shapes are a fixed spiral from the centre.
+  SuprArmr 4, Reflect 5, AntiDmg 6, AirShoes 7, BustPack 8; HP+500 10). Shapes (0.319.0): one of four fill orders round the centre (block, plus, bar, zigzag), by list position, always one piece.
 - Card bugs (HP bug, type 9, one level) on AtkDoubl, BstRflct, FstAura, AllGuard; they survive BugStop (TREZ, BN5: with
   BugStop only NaviCust bugs are fixed).
 
@@ -29,3 +35,9 @@ app-made Navi Customizer entries: src/battle/navicust.mjs `PATCH_PARTS` (48 entr
 - AllGuard: the card's "guard body" can't be modelled (enemy breaking attacks aren't flagged), so hits do half damage,
   rounded up, with no flinch.
 - Left out (owner): element bodies, the invincible start, and the rest of the plan's left-out list.
+
+## Link / Liberation Navis and AtkDoubl (0.319.0, owner)
+Their power attacks scale with the Attack level up to 5 as before; with AtkDoubl up to 10. BN6 Link Navis follow their
+straight formula (base + step × level); BN5 Liberation Navis' 7 story steps keep climbing past the top step by their
+average gain per level from 1 to 5 (app-made). NapalmMan's gun and ShadowMan's B+Left use the same steps; GyroMan's
+bombs follow the doubled Attack level (at most 20).

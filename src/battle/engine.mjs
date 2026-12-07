@@ -1349,8 +1349,16 @@ function linkSpecial(s, chip) {
   }
   return false;
 }
+// A Link / Liberation Navi's power attack by Attack level (owner, 7 Dec 2026): levels 1–5 as their games give them; with
+// AtkDoubl up to 10 — BN6's straight formula (base + step × level) just goes on, and BN5's 7 story steps (walked by
+// round((level − 1) × 1.5)) keep climbing by their average gain per level from 1 to 5 (app-made).
+export const linkLevel = s => Math.min(5 * (s.navi.patch?.atkDouble || 1), atkLevel(s));
+export function linkStep(steps, lvl) {
+  if (lvl <= 5) return steps[Math.round((lvl - 1) * 1.5)];
+  return Math.round(steps[6] + (steps[6] - steps[0]) / 4 * (lvl - 5));
+}
 function linkPowerAttack(s) {
-  const p = s.player, L = s.link, B = L.bAttack, lvl = Math.min(5, 1 + s.navi.attack + s.busterUp), damage = B.steps ? B.steps[Math.round((lvl - 1) * 1.5)] : B.base + B.step * lvl; // BN5: its 7 story steps walked by buster level (owner)
+  const p = s.player, L = s.link, B = L.bAttack, lvl = linkLevel(s), damage = B.steps ? linkStep(B.steps, lvl) : B.base + B.step * lvl; // BN5: its 7 story steps walked by buster level (owner)
   s.events.push({ type: 'chargeShot', link: L.name, name: B.name });
   if (L.name === 'HeatMan') { // HeatArm (sub_80F070E): animation 0x15 for 8 frames, then 0x10 and the floor flames (sub_80F08BA → sub_80C8DE0, burn 0x1E), 0x1E frames, idle
     const element = LINK_ELEMENT[1];
@@ -1576,7 +1584,7 @@ function linkPowerAttack(s) {
   }
   // not built yet: the plain charged buster, so the Navi still plays
   p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
-  hitEnemy(s, rowTarget(s, p.x, p.y), 10 * (1 + s.navi.attack + s.busterUp), { fx: 'charge' }); p.busterWait = busterWait(s, p);
+  hitEnemy(s, rowTarget(s, p.x, p.y), 10 * atkLevel(s), { fx: 'charge' }); p.busterWait = busterWait(s, p);
 }
 // Patch Card parts (owner plan, 7 Dec 2026; src/battle/navicust.mjs PATCH_PARTS). The buster's Attack level is 1 + Attack +
 // buster-up, doubled by AtkDoubl. Swapped chips go by chip family: level 1–4 the first chip, 5–9 the second, 10 the third.
@@ -4838,7 +4846,7 @@ function stepPlayer(s, input) {
   }
   if (s.link?.traits?.bButton === 0x44 && input.a && p.state === 'idle') { // NapalmMan's B (0x800FBC0 → attack 7 0x80F0F6C): held, a shot every
     // 9 frames — animation 0xE, sound 0xB9 and a bullet (t3 0x12, spawned by 0x80C6D26 with Param1 0x13) down the row on the 2nd frame; damage index 6
-    const lvl = Math.min(5, 1 + s.navi.attack + s.busterUp), n = s.link.bAttack.steps[Math.round((lvl - 1) * 1.5)];
+    const n = linkStep(s.link.bAttack.steps, linkLevel(s));
     p.state = 'chip'; p.stateT = 0; p.chip = { name: '#NapalmGun', lock: 9, charge: true }; setAnim(p, 's0e'); p.holdT = 0; p.charge = 0;
     s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => { if (h.t === 1) { s.events.push({ type: 'sound', id: 0xB9, game: 'bn5' }); spawn({ kind: 'soulshot', at: s.tick, fx: p.x + 1, y: p.y, region: 1, damage: n, element: 'fire' }); } return h.t < 1; } }); // the bullet: one panel a frame from the panel ahead (0x80C6C5C), unseen until it hits
     return;
@@ -4910,7 +4918,7 @@ function stepPlayer(s, input) {
   if (pressedA && s.link?.traits?.bButton === 0x43 && !linkSolid(s, p.x, p.y)) { // GyroMan's B (0x800FB92): over a panel he can't stand on
     // (AirShoes), attack 0xA (0x80F0CAC): animation 0x15, sound 0xB9, a bomb t3 0x1C (0x80C7F94) on every panel holding an enemy
     // (0x4000000), damage Attack + 1; 0xA frames
-    const n = Math.min(10, 1 + s.navi.attack + s.busterUp);
+    const n = Math.min(10 * (s.navi.patch?.atkDouble || 1), atkLevel(s));
     p.state = 'chip'; p.stateT = 0; p.chip = { name: '#GyroBomb', lock: 0xA, charge: true }; setAnim(p, 's15');
     s.events.push({ type: 'sound', id: 0xB9, game: 'bn5' });
     for (const e of foesOf(s)) { const [x, y] = [e.x, e.y]; s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
@@ -4957,7 +4965,7 @@ function stepPlayer(s, input) {
   }
   const bLeftSoul = s.form?.soul ? s.form.name : s.link?.traits?.bLeftSoul; // a BN5 Navi whose B+Left is a Soul's (ShadowMan 0x0D → family 0x3D)
   if (bLeftSoul && SOUL_BLEFT.value[bLeftSoul] && input.a && leftNow && !(p.bLeftCool > 0)) { // BN5 Soul B+Left (ability table byte 4)
-    const A = s.link?.name === 'ShadowMan' ? { ...SOUL_BLEFT.value[bLeftSoul], damage: s.link.bAttack.steps[Math.round((Math.min(5, 1 + s.navi.attack + s.busterUp) - 1) * 1.5)] } : SOUL_BLEFT.value[bLeftSoul]; // ShadowMan: damage index 0xE (0x800F704)
+    const A = s.link?.name === 'ShadowMan' ? { ...SOUL_BLEFT.value[bLeftSoul], damage: linkStep(s.link.bAttack.steps, linkLevel(s)) } : SOUL_BLEFT.value[bLeftSoul]; // ShadowMan: damage index 0xE (0x800F704)
     p.holdT = 0; p.charge = 0; s.events.push({ type: 'bLeft', ability: bLeftSoul });
     if (A.state === 'magnethold') { // 0x80124D0: every enemy from MegaMan's panel to the row's end: status 0x42
       for (let x = p.x; x <= 5; x++) { const e = at(s, x, p.y); if (e && e.owner !== 'player' && e.hp > 0) { e.immobile = Math.max(e.immobile || 0, STATUS_FRAMES[A.status]); s.effects.push({ kind: 'hit', x, y: p.y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 }); } }
