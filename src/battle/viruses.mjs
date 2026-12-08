@@ -815,7 +815,10 @@ const BEHAVIOUR = {
     e.gustRow = e.gustRow <= 1 ? 3 : e.gustRow - 1;
     const y = e.gustRow - 1, dir = e.variant % 2 ? 1 : -1; // VacuumFan pulls toward the front column
     s.effects.push({ kind: 'gust', y, dir, t: 0 }); snd6(api, 0xAD); // 0x80E526C
-    if (p.y === y && p.state !== 'vanish' && !s.navi?.superArmor) { const nx = p.x + dir; if (nx >= 0 && nx <= 2) p.x = nx; } // SuperArmor: "Won't be pushed!"
+    if (p.y === y && p.state !== 'vanish' && !s.navi?.superArmor) { // SuperArmor: "Won't be pushed!"
+      // the gust is the Wind chip's t3 0x49 (sub_80CD488): MegaMan slides as far as he can on his side (byte_800F604, 6)
+      while (p.x + dir >= 0 && p.x + dir <= 5 && api.side(p.x + dir, p.y) === 'p' && !api.at(p.x + dir, p.y)) p.x += dir;
+    }
   },
 
   // 0x810D554: hop around, then play a song (effect by version).

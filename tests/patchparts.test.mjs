@@ -64,3 +64,7 @@ test('Patch Card part shapes: the planned tile count, all in one piece, inside t
     assert.equal(seen.size, cells.length, P.name);
   }
 });
+test('timed panel changes: a Patch Card shot or trail panel goes back to normal after 600 frames (owner, 7 Dec 2026)', () => {
+  const g = arena(navi(['PoisSht'])); step(g, { a: true }); step(g, {}); assert.equal(panelType(g, 4, 1), 'poison');
+  for (let i = 0; i < 600; i++) step(g, {}); assert.equal(panelType(g, 4, 1), 'normal');
+});

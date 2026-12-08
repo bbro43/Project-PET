@@ -4790,7 +4790,7 @@ function stepPlayer(s, input) {
     if (p.stateT >= val('moveVanishTicks')) {
       const lc = BUGS.panelChance.value[bug(s, 3)]; // panel bug: the panel MegaMan leaves may crack (sub_8013CC4)
       if (lc && Math.floor(rng(s) * 8) <= lc - 1) crackPanel(s, p.x, p.y);
-      if (s.navi.patch?.trail && standable(s, p.x, p.y) && panelType(s, p.x, p.y) !== 'broken') setPanel(s, p.x, p.y, s.navi.patch.trail); // a panel trail (Patch Card part)
+      if (s.navi.patch?.trail && standable(s, p.x, p.y) && panelType(s, p.x, p.y) !== 'broken') setPanel(s, p.x, p.y, s.navi.patch.trail, { revert: PANELS.brokenRepair.value }); // a panel trail (Patch Card part), back to normal after 600 frames (owner, 7 Dec 2026)
       if (s.darkBug?.panel && standable(s, p.x, p.y) && panelType(s, p.x, p.y) !== 'broken') setPanel(s, p.x, p.y, s.darkBug.panel); // DrkSpred's bug (stat 0x1B = 4, 0x80EB264): the panel left turns to poison
       [p.x, p.y] = p.dest; p.dest = null; p.state = 'appear'; p.stateT = 0; setAnim(p, 'appear');
       if (panelType(s, p.x, p.y) === 'ice' && p.moveDir && !s.navi?.floatShoes) p.slide = p.moveDir; // stepping onto ice: keep going (not with FlotShoe)
@@ -4974,7 +4974,7 @@ function stepPlayer(s, input) {
     if (roll === 2) { hitEnemy(s, rowTarget(s, p.x, p.y), 10 * atkLevel(s), { fx: 'charge' }); p.busterWait = busterWait(s, p); s.events.push({ type: 'chargeShot' }); return; }
     const shot = Math.min(10 * (s.navi.patch?.atkDouble || 1), atkLevel(s) + (s.form?.bonus || 0)), tgt = rowTarget(s, p.x, p.y);
     if (tgt && tgt.owner !== 'player' && tgt.hp > 0) { const PT = s.navi.patch || {}; // buster add-ons (Patch Card parts): the hit panel changes, or the target is blinded
-      if (PT.shotPanel === 'cracked') crackPanel(s, tgt.x, tgt.y); else if (PT.shotPanel && standable(s, tgt.x, tgt.y)) setPanel(s, tgt.x, tgt.y, PT.shotPanel);
+      if (PT.shotPanel === 'cracked') crackPanel(s, tgt.x, tgt.y); else if (PT.shotPanel && standable(s, tgt.x, tgt.y)) setPanel(s, tgt.x, tgt.y, PT.shotPanel, { revert: PANELS.brokenRepair.value }); // back to normal after 600 frames, like a broken panel (owner, 7 Dec 2026)
       if (PT.shotBlind) tgt.blind = Math.max(tgt.blind || 0, STATUS_FRAMES[0x30]);
     }
     hitEnemy(s, tgt, shot, { fx: 'buster', ...(s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.breakBuster ? { secondary: 'break' } : {}) }); // Attack + 1 + the form's bonus, at most 10 (sub_801265A); BN4 MetalSoul: record 5, a breaking shot

@@ -30,10 +30,10 @@ export const standable = (s, x, y) => panelType(s, x, y) !== 'broken';
 // Whose area a panel is in ('p' MegaMan, 'e' enemy). Stolen panels change side (AreaGrab).
 export const sideAt = (s, x, y) => panelAt(s, x, y)?.side ?? (x < 3 ? 'p' : 'e');
 
-export function setPanel(s, x, y, type) {
+export function setPanel(s, x, y, type, { revert = 0 } = {}) {
   const c = panelAt(s, x, y);
   if (!c) return;
-  c.type = type; c.t = 0;
+  c.type = type; c.t = 0; c.revert = revert || 0; // revert: frames until it goes back to normal (0 = it stays)
 }
 
 const occupied = (s, x, y) => (s.player.x === x && s.player.y === y && s.player.hp > 0) || s.enemies.some(e => e.hp > 0 && !e.airborne && (e.cells ? e.cells.some(c => c[0] === x && c[1] === y) : e.x === x && e.y === y));
@@ -81,6 +81,7 @@ export function stepPanels(s, { hurtPlayer, hurtEnemy }) {
   for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) {
     const c = s.panels[y][x], occ = float && p.x === x && p.y === y ? s.enemies.some(e => e.hp > 0 && !e.airborne && e.x === x && e.y === y) : occupied(s, x, y);
     c.t++;
+    if (c.revert && c.t >= c.revert) { c.type = 'normal'; c.t = 0; c.revert = 0; } // a timed change (Patch Card parts) wears off
     if (c.type === 'cracked') { if (c.occ && !occ) { c.type = 'broken'; c.t = 0; s.effects.push({ kind: 'panelbreak', x, y, t: 0 }); } }
     else if (c.type === 'broken') { if (c.t >= P.brokenRepair.value) { c.type = 'normal'; c.t = 0; } }
     else if (c.type.startsWith('road')) { if (c.t >= P.roadRevert.value) { c.type = 'normal'; c.t = 0; } } // roads go back after 1800 frames

@@ -41,3 +41,5 @@ Their power attacks scale with the Attack level up to 5 as before; with AtkDoubl
 straight formula (base + step × level); BN5 Liberation Navis' 7 story steps keep climbing past the top step by their
 average gain per level from 1 to 5 (app-made). NapalmMan's gun and ShadowMan's B+Left use the same steps; GyroMan's
 bombs follow the doubled Attack level (at most 20).
+
+- 0.324.0 (owner): panels a buster add-on or a trail changes go back to normal after 600 frames (PANELS.brokenRepair), app-made.
