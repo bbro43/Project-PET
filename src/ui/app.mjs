@@ -182,9 +182,9 @@ function showForm() {
   if (L) preview($('#navi-preview').getContext('2d'), bank, KL.key, null, KL.pal);
   else if (nn) preview($('#navi-preview').getContext('2d'), bank, 'normalnavi', null, nnPalette(st.formError ? null : st.cross));
   else preview($('#navi-preview').getContext('2d'), bank, 'megaman', f && st.chaos && !st.formError ? { ...f, chaos: true } : f, f ? 0 : KL.pal);
-  renderGameText($('#navi-form'), L ? (L.game === 'bn5' ? 'Team Navi' : 'Link Navi') : st.formError ? 'Form: ERROR' : navi.player === 'normal' ? `Form: ${st.cross ? NN_COLORS.value[st.cross]?.label : 'Wood'}` : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
+  $('#navi-form').hidden = !!L; renderGameText($('#navi-form'), L ? '' : st.formError ? 'Form: ERROR' : navi.player === 'normal' ? `Form: ${st.cross ? NN_COLORS.value[st.cross]?.label : 'Wood'}` : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
   const hp = Math.max(1, 100 + (st.hpPlus || 0) - loadPet().hpLost); renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
-  const k = loadKarma(); renderGameText($('#karma-text'), `Karma ${k} ${KARMA_LABEL[karmaBand(k)]}`); $('#karma-fill').style.left = (k / 10) + '%'; // always shown (owner, 6 Dec 2026)
+  const k = loadKarma(); renderGameText($('#karma-text'), 'Karma'); $('#karma-fill').style.left = (k / 10) + '%'; // always shown (owner, 6 Dec 2026); the word only, the bar shows the value (owner, 8 Dec 2026)
   drawModel($('#navi-model').getContext('2d'), $('#navi-preview'));
   petcust?.suggest($('#navi-preview'), L ? L.name + '.EXE' : nn ? 'NormalNavi.EXE' : f && !st.formError ? formTitle(f.name) : 'MegaMan');
   if (side === 'guide') showGuide();

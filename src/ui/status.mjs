@@ -90,10 +90,10 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     if (face) { const f = face[0]; g.drawImage(f.image, 26 - f.originX, 130 - f.originY); }
     text(g, LINES.say, 52, 108, 'chat');
     if (s.formError) text(g, 'Form: ERROR', 52, 124, 'chat'); // app addition: the form the Navi Customizer makes
-    else if (L) text(g, L.game === 'bn5' ? 'Team Navi' : 'Link Navi', 52, 124, 'chat');
+    // a Link / Team Navi: no form line (owner, 8 Dec 2026)
     else if (navi?.player === 'normal') text(g, `Form: ${NN_COLORS.value[s.cross]?.label || 'Wood'}`, 52, 124, 'chat');
     else if (s.cross) text(g, `Form: ${s.chaos ? 'Chaos ' : ''}${formTitle(s.cross)}`, 52, 124, 'chat');
-    { const k = loadKarma(); text(g, `Karma ${k} ${KARMA_LABEL[karmaBand(k)]}`, 52, 140, 'chat'); } // app addition, always shown (owner, 6 Dec 2026)
+    { const k = loadKarma(); text(g, `Karma: ${KARMA_LABEL[karmaBand(k)]}`, 52, 140, 'chat'); } // app addition, always shown (owner, 6 Dec 2026); no number (owner, 8 Dec 2026)
     g.restore();
   }
   return { input, tap, draw };
