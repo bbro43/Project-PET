@@ -616,6 +616,10 @@ export function warpDest(w, ow, idx) {
   const net = w.net || ow;
   const d = typeof idx === 'string' ? (w.links || [])[+idx.slice(4)]?.to : net.warps(w.group, w.mapNo)[idx - 1];
   if (!d) return null;
+  // BN6 Central Area 1's walkway to its Lan's HP pad carries trigger 6, a walk-off link (type 0) back into the same map at
+  // its far end, so the pad could only be reached from Lan's HP. A walk-off link into its own map is taken as a story gate
+  // and left closed (app rule, owner report 8 Dec 2026; the only one in the merged net).
+  if (typeof idx !== 'string' && d.type === 0 && d.group === w.group && d.map === w.mapNo) return null;
   if (!ow.nets) return NET_GROUPS.includes(d.group) && ow.map(d.group, d.map) ? d : null;
   const from = { game: d.game && typeof idx === 'string' ? d.game : w.game || 'bn6', group: w.group, map: w.mapNo };
   return resolveDest(ow, d.game ? { ...from, game: d.game } : from, { group: d.group, map: d.map, x: d.x, y: d.y, z: d.z, dir: d.dir });
