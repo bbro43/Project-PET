@@ -150,3 +150,8 @@ test('Dark Soul in a form and for a Link Navi (owner, 7 Dec 2026)', async () => 
     for (let i = 0; i < 600; i++) step(s, {});
   }
 });
+test('DarkNeo leaves a dark hole on MegaMan\'s panel for the rest of the battle (0x8009DC4 type 0xB)', () => {
+  const s = arena(4, 1); s.karma = 400; s.player.x = 1; s.enemies[0].hp = 9000;
+  s.queue = [{ id: 990, name: 'DarkNeo', code: '*' }]; step(s, { b: true }); for (let i = 0; i < 300; i++) step(s, {});
+  assert.equal(panelType(s, 1, 1), 'darkhole'); for (let i = 0; i < 900; i++) step(s, {}); assert.equal(panelType(s, 1, 1), 'darkhole');
+});

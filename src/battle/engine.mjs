@@ -105,7 +105,7 @@ export function survivalWave(s) {
   let from = elem.length ? elem : tier;
   const games = [...new Set(from.map(E => E.game))], g = games[Math.floor(rng(s) * games.length)]; from = from.filter(E => E.game === g); // even odds per game
   const E = from[Math.floor(rng(s) * from.length)];
-  return { list: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), bonus, at: E.at, area: E.area };
+  return { list: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), bonus, at: E.at, area: E.area, objects: E.objects };
 }
 function spawnSurvival(s) {
   // Each game encounter is a new battle, so the area starts as the game's (MegaMan columns 0–2, enemies 3–5): stolen panels go
@@ -114,8 +114,20 @@ function spawnSurvival(s) {
     for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { const c = s.panels[y][x]; c.side = x < 3 ? 'p' : 'e'; c.stolenT = 0; }
     const p = s.player; if (p && p.x > 2) { p.x = 2; if (p.drawX !== undefined) p.drawX = p.x; }
   }
-  const W = survivalWave(s); s.encounter = W.at ?? null; s.area = W.area ?? null; spawn(s, W.list);
+  const W = survivalWave(s); s.encounter = W.at ?? null; s.area = W.area ?? null; spawn(s, W.list); placeEncounterObjects(s, W.objects);
   if (W.bonus > 1) for (const e of s.enemies) { e.maxHp = Math.round(e.maxHp * W.bonus); e.hp = e.maxHp; }
+}
+
+// The field objects a BN6 random encounter sets up (data/bn6-encounters.mjs `objects`, off_80073A0): a rock (t3 0x6E, sprite
+// 0x10/0x08, 200 HP), a RockCube (t3 0x59, 200 HP) or a MetalCube (t3 0x98: the cube sheet's animation 3, 100 HP — it takes any
+// hit here, where the game wants a breaking one). They stay until broken; the last wave's go when the next spawns.
+export function placeEncounterObjects(s, objects = []) {
+  s.enemies = s.enemies.filter(o => !o.encounterObj);
+  for (const [kind, gx, gy] of objects || []) {
+    const x = gx - 1, y = gy - 1; if (x < 0 || x > 5 || y < 0 || y > 2 || at(s, x, y) || (s.player.x === x && s.player.y === y)) continue;
+    const look = { rock: ['fieldrock', 'rock', 200], rockcube: ['cubefx', 'rock', 200], metalcube: ['cubefx', 'metal', 100] }[kind]; if (!look) continue;
+    s.enemies.push({ id: s.nextId++, kind: 'coil', family: 'Cube', name: kind, owner: 'player', encounterObj: true, sprite: look[0], palette: 0, flip: false, x, y, drawX: x, drawY: y, hp: look[2], maxHp: look[2], noHp: true, anim: look[1], animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: Infinity, damage: 0, element: 'none', z: 0, cycle: 0 });
+  }
 }
 
 // Navi Customizer results (src/battle/navicust.mjs stats): HP+, Attack / Speed / Charge levels, Custom, SuperArmor,
@@ -2982,15 +2994,17 @@ const NAVI_SCRIPTS = {
   },
   GutPnch(s, sp, A) { // BN4 family 0xC sub 54: t4 0x64 (0x80E90CC) hides MegaMan, 0x1E, then GutsMan t1 0x42 (0x80C83F8; sprite
     // 0x08/0x02) on his panel: animation 3 and sound 0xB0, 5 frames; then (0x80C8484 — if his panel is valid) animation 0 for 2
-    // frames, animation 0xF and sound 0xA4, and 8 frames on a hit on the panel ahead (0x04050601: region 1, flags 0x21 — the
-    // 0x20 bit not modelled), 0x14 frames on, 0x15 more, animation 0, then animation 4 for 5 frames (0x80C859A).
+    // frames, animation 0xF and sound 0xA4, and 8 frames on a hit on the panel ahead (0x04050601: region 1, hit modifier 0x21 —
+    // bit 0x20 is BN4's one-panel knockback, 0x800B1C0 table 0x800B218 entry (−1, 0, 1) × the side sign: the enemy goes one
+    // panel back if it can), 0x14 frames on, 0x15 more, animation 0, then animation 4 for 5 frames (0x80C859A).
     const p = s.player; A.sprite = 'gutsman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = 0;
     const P = 7, HIT = P + 8, END = P + 0x15 + 0x15 + 5;
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'appear'; s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
       if (j === 5) A.anim = 'idle';
       if (j === P) { A.anim = 'punch'; s.events.push({ type: 'sound', id: 0xA4, game: 'bn4' }); }
-      if (j === HIT) { const e = at(s, A.x + 1, A.y); if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+      if (j === HIT) { const e = at(s, A.x + 1, A.y); if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true });
+        if (e.hp > 0 && !e.cells && e.kind !== 'coil' && sideAt(s, e.x + 1, e.y) === 'e' && standable(s, e.x + 1, e.y) && !at(s, e.x + 1, e.y)) { e.x++; e.drawX = e.x; } } } // the knockback
       if (j === P + 0x2A) A.anim = 'vanish';
       if (j === END) A.visible = false;
       return j >= END;
@@ -3022,7 +3036,7 @@ const NAVI_SCRIPTS = {
   },
   MetlGer(s, sp, A) { // BN4 family 0xC sub 34: t4 0x49 (0x80E7244). In the time stop, the first panel of MegaMan's row from game x 1
     // that is enemy floor with no object on it (object_getClosestPanelMatchingRowFiltered, 0x30 / 0xF800000) gets a MetalGear t3
-    // 0x76 (0x80DC006 → 0x80DBD94, mode 1: MegaMan's side object; 50 HP — not modelled; 0x708 frames), sound 0xA0, then 0x3C.
+    // 0x76 (0x80DC006 → 0x80DBD94, mode 1: MegaMan's side object; 50 HP, enemy attacks break it; 0x708 frames), sound 0xA0, then 0x3C.
     // The gear rolls 0.5 px a frame toward the back, turning inside the area it stands in like MetalMan's, hitting what it meets.
     const p = s.player, y = p.y;
     let gx = null;
@@ -3033,11 +3047,11 @@ const NAVI_SCRIPTS = {
         let fx = gx, vx = 0.5 / 40; const area = sideAt(s, gx, y), touching = new Set(), d = sp.damage, el = sp.element;
         const f = { kind: 'bfx', key: 'bn4metalgear', seq: 'roll', x: gx, y, z: 0, t: 0, life: 0x708 };
         s.effects.push(f);
-        s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
-          if (h.t >= 0x708) return false;
+        s.hazards.push({ kind: 'fn', owner: 'player', t: 0, fieldObj: { hp: 50, x: gx, y }, step: h => { // t3 0x76 mode 1: one of MegaMan's side's field objects, 50 HP (0x80DBD94)
+          if (h.t >= 0x708 || h.fieldObj.hp <= 0) { f.life = f.t; return false; }
           const nx = fx + vx, c = Math.round(nx + Math.sign(vx) * 0.5), gc = Math.round(fx);
           if (c !== gc && (c < 0 || c > 5 || sideAt(s, c, y) !== area || !standable(s, c, y))) vx = -vx; else fx = nx;
-          f.x = fx; const cx = Math.round(fx);
+          f.x = fx; const cx = Math.round(fx); h.fieldObj.x = cx;
           for (const e of s.enemies) if (e.owner !== 'player' && e.hp > 0) {
             const on = e.x === cx && e.y === y;
             if (on && !touching.has(e)) hitEnemy(s, e, d, { element: el, chip: true });
@@ -3136,7 +3150,7 @@ const NAVI_SCRIPTS = {
   AquaMan4(s, sp, A) { // BN4 AquaMan chips (family 0xC sub 7 → t4 0x16 → AquaMan t1 0x1A, 0x80BAF88; sprite 0x08/0x0B): appear;
     // animation 0 for 0x14; animation 0xA for 0xA, then a faucet t3 0x33 (0x80D3468; sprite 0x10/0x10) on the panel ahead if
     // it is floor with nothing on it (else effect 0x15): animation 0 and sound 0xA0 for 0x14, 1 for 0x14, 5 for 0x19 (holding
-    // the chip button raises the spray count — not modelled: 2), then per spray animation 2 and a hit on the panel ahead of it
+    // the chip button raises a spray count, but 0x80D362E then overwrites it with 2, so every faucet sprays twice, as here), then per spray animation 2 and a hit on the panel ahead of it
     // (region 1) for 8, animation 3 and a hit 2 ahead for 7 (sound 0xA1); 0xA; animation 4 for 4; 0x14; gone (effect 0x15).
     // AquaMan waits for it, 0x14, then animation 4 for 0xA.
     const p = s.player, v = bn4Tier(sp); A.sprite = 'aquaman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(0xB, v); sp.fx ??= [];
@@ -3280,7 +3294,7 @@ const NAVI_SCRIPTS = {
     // 0x1E; MetalMan on his panel, animation 0 for 0x16 (holding the chip button, the D-pad moves the target, 0x80C8002; a new target: animation 4
     // for 3, then animation 3 there for 3); animation 0xF and sound 0xB7 for 0x28; animation 0xA for 0x3C, and 4 in (0x80C80A4) a hit on the panel ahead
     // (0x15050A01: region 1); if it stands, it breaks (0x8009C4C), shake 40, sound 0xA2 and CPU MetalMan's 20-frame hold on
-    // the enemy area (0x80F3E36 — not modelled); animation 4 for 5.
+    // the enemy area (0x80F3E36: effect 0x47, sprite 0x14/0x13, on the punched panel — a visual); animation 4 for 5.
     const p = s.player, v = bn4Tier(sp); A.sprite = 'metalman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(6, v);
     let AIM = 0x16, P = AIM + 0x28, HIT = P + 4, END = P + 0x3C + 5, tx = A.x, ty = A.y, lock = 0, prev = null;
     return j => {
@@ -3297,7 +3311,7 @@ const NAVI_SCRIPTS = {
       if (j === HIT) {
         const x = A.x + 1, y = A.y, e = at(s, x, y);
         if (e && e.owner !== 'player' && e.hp > 0) hitEnemy(s, e, sp.damage, { chip: true });
-        if (x <= 5 && standable(s, x, y)) { if (!at(s, x, y)) breakPanel(s, x, y); s.effects.push({ kind: 'shake', t: 0, life: 40 }); s.events.push({ type: 'sound', id: 0xA2, game: 'bn4' }); }
+        if (x <= 5 && standable(s, x, y)) { if (!at(s, x, y)) breakPanel(s, x, y); s.effects.push({ kind: 'shake', t: 0, life: 40 }); s.effects.push({ kind: 'bfx', key: 'bn4metalimpact', seq: 'a', x, y, z: 0, t: 0, life: 30, once: true }); s.events.push({ type: 'sound', id: 0xA2, game: 'bn4' }); } // effect 0x47 on the panel (0x80F3E36 → t4 0 effect, sprite 0x14/0x13)
       }
       if (j === END - 5) A.anim = 'vanish';
       if (j === END) A.visible = false;
@@ -3543,8 +3557,9 @@ const NAVI_SCRIPTS = {
   DarkNeo(s, sp, A) { // BN4 PA sub 70 (0x80EA722 → t4 0x78, 0x80EA668): MegaMan hidden (0x80E2D26), 0xA, then Bass t1 0x51 (0x80CB320;
     // sprite 0x08/0x19 palette 0, his cape t1 0x57 = the same sprite, animation + 0xE, behind) on MegaMan's panel, sound 0xB0. Timer
     // 0x64: from 0x50 down he rises 0.5 px a frame (0x80CB418). Animation 9 to its end, animation 0xA and sound 0x106 (again every
-    // 0x20), 0x1E frames; his panel flashes as a hole (0x8009E38 type 0xB) and becomes one unless its panel flag 0x8000 is set
-    // (not modelled: MegaMan's panel stays). Then a MegaMan copy t3 0xA1 (0x80E1028: MegaMan's sprite and palette) on that panel,
+    // 0x20), 0x1E frames; his panel flashes as a dark hole (0x8009E38 type 0xB) and becomes one (0x8009DC4) unless its panel flag
+    // 0x8000 is set — that flag is panel type 0's (the no-panel border, flags 0x18000), so on the field it always does. Its 0xBE
+    // timer only counts down for type 0xA (0x8009774), so the dark hole stays for the rest of the battle. Then a MegaMan copy t3 0xA1 (0x80E1028: MegaMan's sprite and palette) on that panel,
     // sound 0xB0: 0xF frames, 0x14, animation 0xD and sound 0x139, then 9 shots t3 0xA2 (0x80E128C: sprite 0x0C/0x43, sound 0x88,
     // 10 px a frame from the panel ahead, region 1 on each panel, through every enemy in its row) 11 frames apart, rows by
     // 0x80E1258 — ahead, above, below, three times; 0xA, then he flickers away (0x1E). 0x8C after the copy Bass moves in 6
@@ -3564,7 +3579,7 @@ const NAVI_SCRIPTS = {
       if (j === CH) set('a10', 'c10');
       if (j >= CH && j < CP && (j - CH) % 0x20 === 0) s.events.push({ type: 'sound', id: 0x106, game: 'bn4' });
       sp.flash = j >= CH && j < CP ? [[x0, y0]] : [];
-      if (j === CP) { copy = { key: 'megaman', player: true, seq: 'appear', x: x0, y: y0, z: 0, t: 0, life: 1e6 }; sp.fx.push(copy); s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
+      if (j === CP) { setPanel(s, x0, y0, 'darkhole'); copy = { key: 'megaman', player: true, seq: 'appear', x: x0, y: y0, z: 0, t: 0, life: 1e6 }; sp.fx.push(copy); s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
       if (copy) {
         const c = j - CP;
         if (c === 4) { copy.seq = 'idle'; copy.t = 0; }
@@ -4379,6 +4394,7 @@ function springTrap(s, damage, element, opts) {
 // An enemy attack on a panel holding MegaMan's placed objects that every hit affects: RedFrut's apple (the enemy side's
 // reward, 0x80D82BA: a random enemy) and BoyBomb (pushed toward MegaMan, 0x8017A78).
 function objectsHitAt(s, cells, damage) {
+  fieldObjectsHitAt(s, cells, damage);
   for (const o of s.enemies) if (o.hp > 0 && o.owner === 'player' && cells.some(([x, y]) => x === o.x && y === o.y)) {
     if (o.family === 'Apple') { o.hp = 0; s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 });
       const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil').slice(0, 4), e = foes[Math.floor(rng(s) * foes.length)];
@@ -4386,6 +4402,11 @@ function objectsHitAt(s, cells, damage) {
       else if (e && o.fruit === 1) e.fruitInv = 0x1A4; // RedFrut3's Full Synchro needs a player Navi (0x80D813C)
     } else if (o.family === 'BoyBomb') { o.hp = Math.max(0, o.hp - (damage || 0)); if (o.hp) startSlide(s, o, -1); else s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 }); }
   }
+}
+// Player-side field objects kept as hazards (BN4 MetalGear 50 HP, PropBom 10 HP): an enemy attack on their panel takes HP
+// (h.fieldObj = { hp, x, y }); at 0 they break.
+function fieldObjectsHitAt(s, cells, damage) {
+  for (const h of s.hazards) { const o = h.fieldObj; if (o && o.hp > 0 && cells.some(([x, y]) => x === o.x && y === o.y)) { o.hp = Math.max(0, o.hp - (damage || 0)); if (!o.hp) s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 }); } }
 }
 function guardianHitAt(s, cells) { // an enemy attack on the Guardian's panel: it strikes MegaMan
   for (const o of s.enemies) if (o.family === 'Guardian' && o.hp > 0 && cells.some(([x, y]) => x === o.x && y === o.y)) guardianStrikes(s, o, 'player');

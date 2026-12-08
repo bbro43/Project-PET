@@ -123,7 +123,7 @@ function elecman(e, api) {
       if (st.picked < st.rounds && e.stateT >= st.picked * period) {
         const n = st.dazed ? 1 : P.stormGroup.value[st.rounds][Math.floor(api.rng() * 8)]; // loc_80C7B04: one panel MegaMan isn't on
         const panels = [];
-        for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) if (!(st.dazed && p.x === x && p.y === y)) panels.push([x, y]);
+        for (const [x, y] of playerPanels(s)) if (!(st.dazed && p.x === x && p.y === y)) panels.push([x, y]); // MegaMan's panels, stolen ones included
         for (let i = panels.length - 1; i > 0; i--) { const j = Math.floor(api.rng() * (i + 1)); [panels[i], panels[j]] = [panels[j], panels[i]]; }
         st.groups.push(panels.slice(0, n)); st.picked++;
       }
@@ -875,7 +875,7 @@ function tenguman(e, api) {
       e.fx = sx - k; e.fy = sy + dy * k; e.drawX = e.fx; e.drawY = e.fy;
       const x = Math.round(e.fx), y = Math.round(e.fy);
       e.airborne = true; // untargetable while dashing (collision region 4 is his attack)
-      if (!e.hitDone && x >= 0 && x <= 2 && x === p.x && y === p.y && p.state !== 'vanish') { e.hitDone = true; api.hitPlayerCells([[x, y]], pv(P.dashDamage, v)); }
+      if (!e.hitDone && x >= 0 && x <= 5 && x === p.x && y === p.y && p.state !== 'vanish') { e.hitDone = true; api.hitPlayerCells([[x, y]], pv(P.dashDamage, v)); }
       if (k >= cols) {
         e.airborne = false;
         const home = free(e.homeX, e.homeY) ? [e.homeX, e.homeY] : (pick(freeEnemyPanels(e, api), api) || [5, 1]);
@@ -979,7 +979,7 @@ function groundman(e, api) {
         const around = [];
         for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
           const x = p.x + dx, y = p.y + dy;
-          if ((dx || dy) && x >= 0 && x <= 2 && y >= 0 && y <= 2) around.push([x, y]);
+          if ((dx || dy) && x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'p') around.push([x, y]); // MegaMan's panels, stolen ones included
         }
         while (cells.length < pv(P.rockCount, v) && around.length) cells.push(around.splice(Math.floor(api.rng() * around.length), 1)[0]);
         for (const [x, y] of cells) s.hazards.push({ kind: 'rock', x, y, start: s.tick, lit: s.tick + pv(P.rockLit, v), land: s.tick + pv(P.rockLit, v) + P.rockFall.value, damage: pv(P.rockDamage, v), owner: e.id, snd: 0xD9 }); // rock 0x80D54E2
@@ -1045,8 +1045,8 @@ function dustman(e, api) {
         if ((e.stateT - open) % P.vacuumStep.value === 0) { // t4 0x41 (the VacuumFan wind): a gust every 12 frames, rows middle → top → bottom
           e.gust = e.gust ? e.gust - 1 || 3 : 2; const y = e.gust - 1;
           s.effects.push({ kind: 'gust', y, dir: 1, t: 0 });
-          const nx = p.x + 1;
-          if (p.y === y && p.state !== 'vanish' && !s.navi?.superArmor && nx <= e.x - 1 && nx <= 2 && !api.at(nx, p.y)) p.x = nx;
+          if (p.y === y && p.state !== 'vanish' && !s.navi?.superArmor) // the gust (t3 0x49) slides him as far as he can on his side (byte_800F604)
+            while (p.x + 1 <= e.x - 1 && api.side(p.x + 1, p.y) === 'p' && !api.at(p.x + 1, p.y)) p.x++;
         }
         s.effects.push({ kind: 'suction', x: e.x, y: e.y, t: 0 });
       }

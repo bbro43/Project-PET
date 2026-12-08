@@ -5174,6 +5174,11 @@
     "ice": {
      "seq": 2,
      "confidence": "rom-verified"
+    },
+    "metal": {
+     "seq": 3,
+     "confidence": "rom-verified",
+     "note": "MetalCube (t3 0x98 0x80D8444: animation 3)"
     }
    }
   },
@@ -25335,6 +25340,56 @@
    },
    "sequences": {
     "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn4metalimpact": {
+   "label": "BN4 effect 0x47 (0x80E1698: sprite 0x14/0x13 animation 0) — MetalMan's punch landing (0x80F3E36)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3E6C60",
+     "compression": "none",
+     "bytes": 2976,
+     "sha256": "fe373f646167d17479e18d496006fb399987b8d6bce34f9e89f8cbf0f428eaa3",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3E6C60",
+     "compression": "none",
+     "bytes": 2976,
+     "sha256": "fe373f646167d17479e18d496006fb399987b8d6bce34f9e89f8cbf0f428eaa3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "a": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "fieldrock": {
+   "label": "BN6 field rock in random encounters (spawnRock_8007450 → t3 0x6E 0x80D2290: sprite 0x10/0x08 animation 0)",
+   "sources": {
+    "bn6f": {
+     "offset": "355D50",
+     "compression": "none",
+     "bytes": 1004,
+     "sha256": "c63d8c0546fab02570b69be9eb3944097e499b315acf70cbbbe023e70d3a5f85",
+     "confidence": "rom-verified"
+    },
+    "bn6g": {
+     "offset": "3552C8",
+     "compression": "none",
+     "bytes": 1004,
+     "sha256": "c63d8c0546fab02570b69be9eb3944097e499b315acf70cbbbe023e70d3a5f85",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rock": {
      "seq": 0,
      "confidence": "rom-verified"
     }

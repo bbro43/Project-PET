@@ -166,7 +166,7 @@ const BEHAVIOUR = {
         if (!isDazed(e) && api.turnFree(e) && tx <= 5 && (tx >= 3 || p.x === 0) && (!api.at(tx, p.y) || api.at(tx, p.y) === e)) { // 0x8114AF0 (Blind) / 0x8114CF2 (Confused): no strike, it moves holes
           api.takeTurn(e); e.home = [e.x, e.y]; e.holes = [[e.x, e.y]];
           e.x = tx; e.y = p.y; e.dest = [tx - 2, p.y];
-          e.highlight = [[[tx - 1, p.y], [tx - 2, p.y]].filter(([x]) => x <= 2)];
+          e.highlight = [[[tx - 1, p.y], [tx - 2, p.y]].filter(([x]) => api.side(x, p.y) === 'p')];
           return go(e, 'warn', null);
         }
         const free = []; for (let x = 3; x < 6; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y)) free.push([x, y]);

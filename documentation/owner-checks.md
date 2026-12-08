@@ -5,8 +5,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 
 ## Open
 
-1. **BN4 MagBolt (0.291.0).** In the app the bolt just hits the panel ahead. If in your game it also pulls the enemy toward
-   you, tell me.
+1. **BN4 MagBolt (0.325.0).** Now pulls enemies in its row up to the front of their area before the hit (from the code). Tell
+   me if it looks off.
 2. **BN4 SidBmbo (0.292.0).** The bamboo lance hits only its own panel (3 ahead). If it hits more panels in your game, tell me.
 3. **BN4 AquaUp / GreenWd / Ligtnin (0.292.0).** Towers hit the moment they appear, a column every 10 frames. Tell me if they
    rise and hit noticeably later.
@@ -48,6 +48,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 22. **ToadMan pads (0.321.0).** AreaGrab now leaves a lily pad's panel, so ToadMan can't be stranded on your side.
 23. **Auto Fill (0.323.0).** AUTO in the Navi Customizer. Tell me if its picks feel wrong for a Navi (for example, if
    you'd rather it favour Custom over HP) and I'll change the weights.
+24. **Passive effects (0.325.0).** GutPnch knocks the enemy back a panel; DarkNeo leaves a dark hole where MegaMan stood; rocks
+    and cubes show up in Survival / net battles. Tell me if any of these look wrong.
 
 ## Closed
 

@@ -193,3 +193,10 @@ test('BN4 Gigas: RedSun (5 meteors of 40 then the sun), BlueMoon (one hit 3 ahea
   for (let i = 0; i < 0xB4 + 2; i++) step(s, {}); assert.equal(s.player.barrier, 150);
   s = arena(4, 1); use(s, 'SignlRed', 200); const sig = s.enemies.find(o => o.signal); assert.ok(sig && sig.x === 2 && sig.red);
 });
+test('BN4 MagBolt / MagShok pull (hit modifier 4, 0x80EE10C / 0x800B1C0): enemies slide toward MegaMan, then take the bolt', () => {
+  let s = arena(5, 1); s.player.x = 2; use(s, 'MagBolt1'); assert.equal(s.enemies[0].x, 3); assert.equal(1000 - s.enemies[0].hp, 90); // to the front of the enemy side
+  s = arena(5, 0, [[4, 2]]); s.player.x = 2; use(s, 'MagShok1'); assert.deepEqual(s.enemies.map(e => e.x), [3, 3]);
+});
+test('BN4 GutPnch knocks the enemy one panel back (hit modifier 0x21 → 0x20, 0x800B218)', () => {
+  const s = arena(3, 1); s.player.x = 2; use(s, 'GutPnch1', 300); assert.equal(s.enemies[0].x, 4); assert.equal(1000 - s.enemies[0].hp, 100);
+});

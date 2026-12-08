@@ -73,13 +73,20 @@ export function bn4Attack(s, chip, def, damage, element, H) {
     }
     case 'magbolt': { // family 0x59 (0x80EE012): animation 0xD, the arm (entry 0x23 + sub); 6 frames in the bolt t3 0x75
       // (0x80DBD72) rides the panel ahead of MegaMan (MagShok, Unk_03 3: also above and below) for 0x1E frames with the chip's
-      // damage, sound 0xB9 every 16; then 0xA. Not modelled: each of those frames also puts a 0-damage hit with modifier 0x08
-      // (MagShok 0x81 / 0x82 by side) on the panel ahead (0x80EE10C) — taken to be the magnet's pull, not traced.
+      // damage, sound 0xB9 every 16; then 0xA. Each of those frames also puts a 0-damage hit with hit modifier 4 (0x80EE10C:
+      // r7 = 4) over region 8 from the panel ahead — MegaMan's whole row ahead — or for MagShok region 0x82 (0x80EE148 by side:
+      // the whole enemy side). Modifier 4 is BN4's pull (0x800B1C0, table 0x800B218: (±1, 0, 6), toward whoever hit): each
+      // enemy there slides toward MegaMan as far as the enemy side lets it, like the Fan chip.
       arm('bn4armmag', [[0, 'a0'], [6, 'a1'], [6 + 0x1E, 'a2']]);
       const rows = def.wide ? [-1, 0, 1] : [0], hit = new Set();
       fn(h => {
         const t = h.t - 6; if (t < 0) return true;
         if (t % 16 === 0) s.events.push({ type: 'sound', id: 0xB9, game: 'bn4' });
+        for (const e of s.enemies) { // the pull
+          if (e.hp <= 0 || e.owner === 'player' || e.kind === 'coil' || e.cells || (!def.wide && e.y !== p.y) || e.x <= p.x) continue;
+          while (H.sideAt(s, e.x - 1, e.y) === 'e' && H.standable(s, e.x - 1, e.y) && !H.at(s, e.x - 1, e.y) && e.x - 1 > p.x) e.x--;
+          e.drawX = e.x;
+        }
         for (const dy of rows) { const e = H.at(s, p.x + 1, p.y + dy); if (e && e.owner !== 'player' && !hit.has(e.id)) { hit.add(e.id); H.hitEnemy(s, e, damage, { element, chip: true }); } }
         return t < 0x1E - 1;
       });
@@ -255,7 +262,7 @@ export function bn4Attack(s, chip, def, damage, element, H) {
       return;
     }
     case 'propbom': { // family 0x62 (0x80EE532): MegaMan's animation 0x12; 5 frames in, sound 0x8D and a propeller bomb t3 0x8C
-      // (0x80DEB70; sprite 0x10/0x2B, HP 10 — not modelled — one of MegaMan's side's field objects) on the panel ahead; the chip
+      // (0x80DEB70; sprite 0x10/0x2B, HP 10, one of MegaMan's side's field objects: enemy attacks break it) on the panel ahead; the chip
       // ends 0x1E later. The bomb waits 5 frames (animation 1, then 0), then flies params[4] << 12 a frame (1.5 px; ChipData +0x10 → AIData +0x7C at 0x800D514, confirmed). Touching an
       // enemy it blows up there (its own hit, region 1; effect 0, sound 0xC8); past the screen edge it blows up over region 0x11
       // centred on game panel (5, 2) (0x80DECF6): all 3 rows of the back two columns.
@@ -263,10 +270,11 @@ export function bn4Attack(s, chip, def, damage, element, H) {
       let px = (x0 + 1) * 40; const fxo = { kind: 'bfx', key: 'bn4propbom', seq: 'wait', x: x0 + 1, y: y0, z: 0, t: 0, life: 1e6 };
       fn(h => {
         const t = h.t - 5; if (t < 0) return true;
-        if (t === 0) { s.events.push({ type: 'sound', id: 0x8D, game: 'bn4' }); s.effects.push(fxo); if (x0 + 1 > 5) { fxo.life = 0; return false; } }
+        if (t === 0) { s.events.push({ type: 'sound', id: 0x8D, game: 'bn4' }); s.effects.push(fxo); if (x0 + 1 > 5) { fxo.life = 0; return false; } h.fieldObj = { hp: 10, x: x0 + 1, y: y0 }; } // one of MegaMan's side's field objects, 10 HP: an enemy attack breaks it
+        if (h.fieldObj && h.fieldObj.hp <= 0) { fxo.life = fxo.t; return false; }
         if (t === 5) fxo.seq = 'fly';
         if (t <= 5) return true;
-        px += speed; const x = Math.floor((px + 20) / 40); fxo.x = px / 40;
+        px += speed; const x = Math.floor((px + 20) / 40); fxo.x = px / 40; h.fieldObj.x = x;
         if (px > 6 * 40 + 20) {
           fxo.life = fxo.t; s.events.push({ type: 'sound', id: 0xC8, game: 'bn4' });
           for (const [dx, dy] of H.REGIONS[0x11]) { const e = H.at(s, 4 + dx, 1 + dy); s.effects.push({ kind: 'blast', x: 4 + dx, y: 1 + dy, t: 0 }); if (e && e.owner !== 'player' && e.hp > 0) H.hitEnemy(s, e, damage, { element, chip: true }); }
