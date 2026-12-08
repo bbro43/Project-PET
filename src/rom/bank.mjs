@@ -40,6 +40,7 @@ function makeNet(rom, src) {
     objects: (group, n) => mapObjects(rom, src, group, n), // the map's own decor objects (BN6)
     npcSprite: src.npcSprites ? npcSprites(rom, src) : null, // this game's NPC sprites (data/cyberworld-npcs.mjs)
     npcText: src.npcText ? npcTexts(rom, src) : null,
+    signText: src.signs && src.signText ? signTexts(rom, src) : null, // signs: A at a coordinate trigger 0xF0–0xFF
     objectSprite: src.spriteCategories ? objectSprites(rom, src) : null,
     backdrop: (() => { // the area's animated backdrop behind the map (src/rom/battlebg.mjs decodeBgAnim)
       const cache = new Map();
@@ -117,6 +118,27 @@ export function npcTexts(rom, src) {
     cache.set(k, A); return A;
   };
   return (g, m, set, idx) => { const A = arc(g, m, set); if (!A || idx >= A.count) return null; try { return npcLine(A.d, A.at, A.end, idx, game, { chapter: 0x80, area: g, map: m }); } catch { return null; } };
+}
+
+// A sign (HandleCoordinateInteractionCutscene, BN6 0x8034F22): A pressed with a coordinate trigger 0xF0 + n ahead looks up a
+// text index in src.signs (per Internet group, per map, 16 bytes; 0xFF = none) and runs it from the map's interaction archive
+// (src.signText: per group, per map, one LZ77 archive — DecompressionBuf2033400, chatbox_selectCompTextByMap_8040794). The
+// game skips a sign whose flag EVENT_16C0 + n a story script set; the app reads every sign.
+export function signTexts(rom, src) {
+  const u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0, game = src.game || 'bn6', cache = new Map();
+  const ptr = (tab, g, m) => { const t = u32(parseInt(tab, 16) + 4 * (g - 0x80)); if (t >>> 24 !== 8) return 0; const p = u32((t & 0x1FFFFFF) + 4 * m); return p >>> 24 === 8 ? p & 0x1FFFFFF : 0; };
+  const arc = (g, m) => {
+    const k = g * 64 + m; if (cache.has(k)) return cache.get(k); let A = null;
+    try { const a = ptr(src.signText, g, m); if (a) { const d = lz77(rom, a), base = game === 'bn4' ? 0 : 4, u16 = o => d[o] | d[o + 1] << 8; A = { d, at: i => base + u16(base + 2 * i), end: i => base + u16(base + 2 * i + 2) }; } } catch { A = null; }
+    cache.set(k, A); return A;
+  };
+  return (g, m, n) => {
+    try {
+      const t = ptr(src.signs, g, m); if (!t || n > 15) return null; const idx = rom[t + n]; if (idx === 0xFF) return null;
+      const A = arc(g, m); if (!A) return null; const L = npcLine(A.d, A.at, A.end, idx, game, { chapter: 0x80, area: g, map: m });
+      return L?.pages?.some(p => p.some(x => x.trim())) ? L : null;
+    } catch { return null; }
+  };
 }
 
 // an overworld NPC sprite table (src.npcSprites; bit 31 of an entry = LZ77): (id, anim) → frames of one animation.

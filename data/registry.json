@@ -28489,7 +28489,9 @@
     "spawnObjects": "3483C",
     "mapObjects": "A3A44",
     "spriteCategories": "31CC4",
-    "npcText": "444C4"
+    "npcText": "444C4",
+    "signs": "34728",
+    "signText": "44520"
    },
    "bn6g": {
     "mapBG": "329C4",
@@ -28799,7 +28801,9 @@
     "spawnObjects": "3505C",
     "mapObjects": "AD84C",
     "spriteCategories": "32728",
-    "npcText": "43C70"
+    "npcText": "43C70",
+    "signs": "34F60",
+    "signText": "43CC4"
    },
    "bn5tc": {
     "game": "bn5",
@@ -29036,7 +29040,9 @@
     "spawnObjects": "29E68",
     "mapObjects": "AE050",
     "spriteCategories": "2793C",
-    "npcText": "52410"
+    "npcText": "52410",
+    "signs": "29D6C",
+    "signText": "52464"
    },
    "bn4bm": {
     "game": "bn4",

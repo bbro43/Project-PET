@@ -2,7 +2,7 @@ import { KARMA_LABEL, karmaBand, loadKarma, loadPet, savePet, settleDark, resetP
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
 import { START as NET_START } from './net.mjs';
-import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, stepShop, npcAt, talkTo, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
+import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, stepShop, npcAt, talkTo, readSign, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
 import { placeEncounterObjects, createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER, setKarma, closeCombo } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -485,6 +485,7 @@ function worldFrame(now) {
     if (pressed.has('a')) { const n = naviAt(world); if (n) { pressed.clear(); world.battle = { navi: n.navi, variant: 0, model: n.navi }; return worldBattle(); } } // a boss Navi's model: his base version
     if (pressed.has('a')) { const m = merchantAt(world); if (m && openShop(world, bank.overworld, m)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; } }
     if (pressed.has('a')) { const n = npcAt(world); if (n && talkTo(world, bank.overworld, n)) { pressed.clear(); continue; } } // a net NPC: its line
+    if (pressed.has('a') && readSign(world, bank.overworld)) { pressed.clear(); continue; } // a sign ahead: its text
     if (pressed.has('a') && takeMystery(world, bank.overworld.subchips)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; }
     if (pressed.has('start') && bank.overworld.pet) { pressed.clear(); world.pet = createPetMenu(world.petCursor); audio.play(UI_SOUND.menuSelect); continue; }
     stepWorld(world, held); pressed.clear(); if (world.sound) { audio.play(world.sound); world.sound = 0; } if (world.battle) return worldBattle();

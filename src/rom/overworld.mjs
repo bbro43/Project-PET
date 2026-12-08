@@ -114,6 +114,8 @@ export function decodeMap(rom, src, group, map) {
   // A trigger under (x, y, z): its number (1–15 are warps into the area's warp table; others are story events), or 0. The
   // game tests a shape inside the cell (checkCoordinateTrigger_8031a7a); the app takes the whole cell.
   const triggerAt = (x, y, z = 0) => { for (const t of triggers.get(KEY(cellOf(x), cellOf(y))) || []) if (t.b >= 1 && t.b <= 15 && z >= t.z - 8 && z <= t.z + t.h + 8) return t.b; return 0; };
+  // A sign under (x, y, z): its interaction value 0xF0–0xFF less 0xF0, or -1 (HandleCoordinateInteractionCutscene).
+  const signAt = (x, y, z = 0) => { for (const t of triggers.get(KEY(cellOf(x), cellOf(y))) || []) if (t.b >= 0xF0 && z >= t.z - 8 && z <= t.z + t.h + 8) return t.b - 0xF0; return -1; };
   // A moving-walkway (belt) trigger under (x, y, z): 0x48–0x4F, or 0.
   const beltAt = (x, y, z = 0) => { for (const t of triggers.get(KEY(cellOf(x), cellOf(y))) || []) if (t.b >= 0x48 && t.b <= 0x4F && z >= t.z - 8 && z <= t.z + t.h + 8) return t.b; return 0; };
   const floorAt = (x, y, z = 0) => floorIn(cellOf(x), cellOf(y), z);
@@ -135,7 +137,7 @@ export function decodeMap(rom, src, group, map) {
   });
   const move = moveRaw && ((x0, y0, z, x1, y1) => { const p = moveRaw(x0, y0, z, x1, y1); return p && (wallsOnly || onDrawn(p.x, p.y, p.z)) ? p : null; });
   if (move) move.raw = moveRaw;
-  return { width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, beltAt, triggers };
+  return { width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, triggers };
 }
 
 // Overworld movement (byte_809CF5C walk / byte_809CFBC run): direction d → animation, flip, step per frame (world units).

@@ -176,7 +176,7 @@ test('cyberworld: every named map of the merged BN4+BN5+BN6 net is reachable fro
     for (const L of gateways(ow, game, g, m)) if (Math.floor(L.x / 8) === cx && Math.floor(L.y / 8) === cy) { const r = resolveDest(ow, { game: L.to.game, group: g, map: m }, L.to); if (r) push(r.game, r.group, r.map, r.x, r.y, r.z); }
   }
   assert.deepEqual([...new Set(bad)], [], 'arrivals off the floor');
-  const placeholders = ['bn6:95-3', 'bn6:96-0', 'bn6:96-2']; // story maps whose tilemaps are placeholders
+  const placeholders = NET.placeholders; // story maps whose tilemaps are placeholders
   for (const [game, gs] of Object.entries(NET.maps)) for (const [g, n] of Object.entries(gs)) for (let m = 0; m < n; m++) {
     const k = mapKey(game, +g, m);
     if (NET.names[game]?.[g]?.[m] && !replacedBy(game, +g, m) && !placeholders.includes(k)) assert.ok(reached.has(k), `${k} not reachable`);
@@ -336,4 +336,10 @@ test('NPC sprite variations: each game\'s OverworldNPCSpriteVariations table (sh
     n++;
   }
   assert.ok(n > 0);
+});
+test('cyberworld signs: the coordinate-interaction text tables read from each game', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { signTexts } = await import('../src/rom/bank.mjs');
+  const read = (re, id, g, m, n) => { const f = readdirSync(dir).find(x => re.test(x) && x.endsWith('.gba')); if (!f) return null; return signTexts(new Uint8Array(readFileSync(join(dir, f))), registry.overworld.sources[id])(g, m, n)?.pages; };
+  const yai = read(/Protoman/i, 'bn5tp', 0x88, 3, 1); if (yai) assert.deepEqual(yai, [['A Chat BBS...']]);
+  const cafe = read(/Falzar/i, 'bn6f', 0x90, 0, 3); if (cafe) assert.match(cafe[0].join(' '), /NetCafe/);
 });

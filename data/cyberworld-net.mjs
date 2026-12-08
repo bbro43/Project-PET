@@ -27,6 +27,19 @@ export default {
     'bn4:94-3': ['bn4:94-3', 'bn5:86-5'],
     'bn5:88-0': ['bn5:88-0', 'bn4:88-0', 'bn6:88-0'], 'bn5:88-1': ['bn5:88-1', 'bn4:88-1'], 'bn5:88-2': ['bn5:88-2', 'bn4:88-2'], 'bn5:88-3': ['bn5:88-3', 'bn4:88-3'],
   },
+  // BN6 story maps whose tilemaps are placeholders in the US ROMs: no gateway leads to them.
+  placeholders: ['bn6:95-3', 'bn6:96-0', 'bn6:96-2'],
+  // Spots for the app's gateways picked by eye (owner, 8 Dec 2026: the ring patterns of the BN5 homepages; x, y in map units).
+  // Lan's, Mayl's, Dex's and Yai's HP share one layout: the jack-in pad, then three rings round the middle.
+  spots: {
+    'bn5:88-0': [[-196, -12], [60, -52], [-100, 52], [92, 60]], 'bn5:88-1': [[-196, -12], [60, -52], [-100, 52], [92, 60]],
+    'bn5:88-2': [[-196, -12], [60, -52], [-100, 52], [92, 60]], 'bn5:88-3': [[-196, -12], [60, -52], [-100, 52], [92, 60]],
+  },
+  // Gateways moved off Lan's HP (owner, 8 Dec 2026: too crowded): replaced map → { linked map: map that holds its gateway }.
+  // Lan's HP keeps Central Area 1, ACDC HP, Green HP and Sky HP.
+  moveGates: {
+    'bn5:88-0': { 'bn6:88-3': 'bn5:88-3', 'bn4:88-4': 'bn5:88-3', 'bn4:88-5': 'bn5:88-1', 'bn4:88-6': 'bn5:88-2', 'bn4:88-7': 'bn5:88-4' },
+  },
   names: {
     bn6: { 0x90: ['Central Area 1', 'Central Area 2', 'Central Area 3'], 0x91: ['Seaside Area 1', 'Seaside Area 2', 'Seaside Area 3'], 0x92: ['Green Area 1', 'Green Area 2'], 0x93: ['Underground 1', 'Underground 2'], 0x94: ['Sky Area 1', 'Sky Area 2', 'ACDC Area'], 0x95: ['Undernet 1', 'Undernet 0', 'Undernet 2', 'Undernet 3'], 0x96: ['Graveyard 1', 'Graveyard', 'Immortal Area'], 0x88: ["Lan's HP", 'ACDC HP', '', 'Aquarium HP', '', 'Green HP', 'Sky HP'] },
     bn5: { 0x90: ['ACDC Area 1', 'ACDC Area 2'], 0x91: ['Oran Area 1', 'Oran Area 2'], 0x92: ['SciLab 1', 'SciLab 2', 'SciLab 4'], 0x93: ['End Area 1', 'End Area 3', 'End Area 4'], 0x94: ['Undernet 1', 'Undernet 2', 'Undernet 3', 'Nebula Area 2', 'Nebula Area 4', 'Nebula Area 6'], 0x86: ['ACDC Area 3', 'Oran Area 3', 'SciLab 3', 'End Area 2', 'End Area 5', 'Undernet 4', 'Nebula Area 1', 'Nebula Area 3', 'Nebula Area 5'], 0x88: ["Lan's HP", "Mayl's HP", "Dex's HP", "Yai's HP", 'SciLab HP', 'GargCastle HP'] },

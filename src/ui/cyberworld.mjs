@@ -56,7 +56,7 @@ export function stepWorld(w, held) {
     }
   }
   if (w.moving && w.map.triggerAt) { // a warp trigger entered (not one MegaMan arrived on)
-    const tr = w.map.triggerAt(w.x, w.y, w.z || 0) || appLinkAt(w);
+    const tr = appLinkAt(w) || w.map.triggerAt(w.x, w.y, w.z || 0); // a gateway on a dead jack pad comes first
     if (tr && tr !== w.trig) w.warp = tr;
     w.trig = tr;
     if (w.warp) return;
@@ -457,6 +457,17 @@ export function talkTo(w, ow, n) {
   return true;
 }
 
+// Signs: A checks the point 8 units ahead in MegaMan's facing (the game's interaction area, off_809DC0C) for a coordinate
+// trigger 0xF0 + n and shows that map's sign text n (src/rom/bank.mjs signTexts).
+const AHEAD = [[0.7071, -0.7071], [1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1]];
+export function readSign(w, ow) {
+  const [a, b] = AHEAD[w.dir & 7], n = w.map?.signAt?.(w.x + 8 * a, w.y + 8 * b, w.z || 0) ?? -1; if (n < 0) return false;
+  const net = ow.nets?.[w.game || 'bn6'] || ow, L = net.signText?.(w.group, w.mapNo, n);
+  if (!L?.pages?.length) return false;
+  w.msg = { pages: L.pages, i: 0, face: null };
+  return true;
+}
+
 export function placeNavis(w, ow) { // after arriving, and after a model's battle is won
   const after = (gateways(ow, w.game, w.group, w.mapNo) || []).length + (w.merchants || []).filter(m => m.moved).length;
   const mine = n => n === w.playerNavi; // Your Navi is never on the net as a boss model or ghost (owner, 5 Dec 2026)
@@ -617,8 +628,9 @@ export function warpDest(w, ow, idx) {
   const d = typeof idx === 'string' ? (w.links || [])[+idx.slice(4)]?.to : net.warps(w.group, w.mapNo)[idx - 1];
   if (!d) return null;
   // BN6 Central Area 1's walkway to its Lan's HP pad carries trigger 6, a walk-off link (type 0) back into the same map at
-  // its far end, so the pad could only be reached from Lan's HP. A walk-off link into its own map is taken as a story gate
-  // and left closed (app rule, owner report 8 Dec 2026; the only one in the merged net).
+  // its far end. The game closes it: a warp n is skipped while EVENT_16F0 + n is set (0x8005900), and the map's on-enter
+  // script (0x8071F18) always sets EVENT_16F6. Read as: a walk-off link into its own map stays closed (the only one in the
+  // merged net; owner report 8 Dec 2026).
   if (typeof idx !== 'string' && d.type === 0 && d.group === w.group && d.map === w.mapNo) return null;
   if (!ow.nets) return NET_GROUPS.includes(d.group) && ow.map(d.group, d.map) ? d : null;
   const from = { game: d.game && typeof idx === 'string' ? d.game : w.game || 'bn6', group: w.group, map: w.mapNo };
@@ -631,7 +643,7 @@ export function arrive(w, ow, d) {
   w.z = map.floorAt?.(d.x, d.y, d.z ?? 0) ?? d.z ?? 0;
   w.links = [...(net.appLinks?.(d.group, d.map) || []), ...(ow.nets ? gateways(ow, game, d.group, d.map) : [])];
   w.pads = warpPads(map, net.warps(d.group, d.map), game);
-  w.trig = map.triggerAt?.(w.x, w.y, w.z) || appLinkAt(w); // arriving on a warp does not set it off
+  w.trig = appLinkAt(w) || map.triggerAt?.(w.x, w.y, w.z); // arriving on a warp does not set it off
   // a spot the app's floor test doesn't find (4 BN4 green spots) is left out; a green one picks among the rest (app choice)
   const mdList = (net.mystery?.(d.group, d.map) || []).map(m => { const keep = m.places.map(p => !map.floorAt || map.floorAt(...p) !== null); return keep.every(Boolean) ? m : { ...m, places: m.places.filter((_, i) => keep[i]), weights: m.weights?.filter((_, i) => keep[i]) }; }).filter(m => m.places.length);
   w.md = placeMystery(mdList, w.taken || new Set(), Math.random, game);
