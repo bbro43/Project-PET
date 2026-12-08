@@ -46,6 +46,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 21. **Dark Soul combos (0.321.0).** Chips used back to back from one panel (2 or more, hitting an enemy) are remembered;
    Dark Soul replays your best 8 from the right spot. Watch for it after a few battles.
 22. **ToadMan pads (0.321.0).** AreaGrab now leaves a lily pad's panel, so ToadMan can't be stranded on your side.
+23. **Auto Fill (0.323.0).** AUTO in the Navi Customizer. Tell me if its picks feel wrong for a Navi (for example, if
+   you'd rather it favour Custom over HP) and I'll change the weights.
 
 ## Closed
 

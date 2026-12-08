@@ -4,6 +4,7 @@
 // compressed shape (owner, 30 Nov 2026), so there are no compression codes to enter. Holding a part: D-pad move, L/R turn, A place, B put back.
 // Board: A on a part → Move / Remove; Right (at the edge) or B back to the list. Start: RUN (checks, saves).
 // Select (or the page tab at the top right): the other page (app-made second board; both share the list and the colours).
+import { autoFillSteps } from '../battle/autofill.mjs';
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
 import { requiredPrograms, SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, PATCH_PARTS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
@@ -38,7 +39,7 @@ const CELL = (x, y) => [3 + 20 * x, 19 + 20 * y]; // board cell (x, y) top-left 
 const ROWS = 4;
 
 export function createNaviCustUI({ getBank, navi, onExit }) {
-  let mode = 'list', cur = 0, top = 0, held = null, heldFrom = null, heldPage = null, bx = 3, by = 3, menu = 0, msg = null, running = null, pg = 0;
+  let mode = 'list', cur = 0, top = 0, held = null, heldFrom = null, heldPage = null, bx = 3, by = 3, menu = 0, msg = null, running = null, pg = 0, auto = null, undo = null;
   navi.compressed ||= []; navi.parts2 ||= [];
   const page = () => pg ? navi.parts2 : navi.parts, both = () => [...navi.parts, ...navi.parts2];
   // The list holds the programs not on the board (nor in hand): a placed program leaves it, a removed one comes back.
@@ -49,12 +50,32 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
     if (cur >= top + ROWS) top = cur - ROWS + 1;
   };
   refresh();
-  const say = t => { msg = t; };
+  const say = t => { msg = new String(t); }; // a String object, so it can carry flags (auto)
   const layout = LAYOUTS[2];
 
+  // Auto Fill (app-made, owner request 7 Dec 2026; src/battle/autofill.mjs): keeps form parts and the Navi's own programs,
+  // refills both boards with the parts that raise its stats most with no bugs; then A keeps it, B puts the boards back.
+  function startAuto() {
+    if (running || auto || held) return;
+    undo = { parts: navi.parts.map(q => ({ ...q })), parts2: navi.parts2.map(q => ({ ...q })) };
+    auto = { it: autoFillSteps({ parts: navi.parts, parts2: navi.parts2, player: navi.player || 'megaman' }) };
+  }
+  function stepAuto() {
+    const t0 = performance.now();
+    while (performance.now() - t0 < 12) {
+      const r = auto.it.next(); if (!r.done) continue;
+      const before = naviStats(navi);
+      navi.parts.splice(0, navi.parts.length, ...r.value.parts); navi.parts2.splice(0, navi.parts2.length, ...r.value.parts2);
+      saveNaviCust(navi); refresh(); auto = null; mode = 'list';
+      const s = naviStats(navi), hp = s.hpPlus - before.hpPlus;
+      say(['AUTO FILL done!', `HP+${s.hpPlus} Atk${s.attack + 1} Spd${s.speed + 1} Chg${s.charge + 1}`, `Custom ${s.custom}  No bugs`, 'A: keep   B: undo'].join('|'));
+      msg.auto = true; void hp; return;
+    }
+  }
   function input(k, pad) {
-    if (running) return; // the RUN animation plays out
-    if (msg) { if (k === 'a' || k === 'b' || k === 'start') msg = null; return; }
+    if (running || auto) return; // the RUN animation / Auto Fill plays out
+    if (msg) { if (msg.auto && k === 'b') { navi.parts.splice(0, navi.parts.length, ...undo.parts); navi.parts2.splice(0, navi.parts2.length, ...undo.parts2); saveNaviCust(navi); refresh(); } if (k === 'a' || k === 'b' || k === 'start') msg = null; return; }
+    if (k === 'l' && mode === 'board') { startAuto(); return; } // L on the board: Auto Fill
     if (k === 'select' && (mode === 'list' || mode === 'board' || mode === 'place')) { pg ^= 1; return; } // the other page (a part in hand goes with you)
     if (mode === 'list') {
       if (k === 'up') { cur = cur > 0 ? cur - 1 : ENTRIES.length - 1; if (cur < top) top = cur; if (cur >= top + ROWS) top = Math.max(0, cur - ROWS + 1); } // up from the top wraps to the bottom
@@ -112,7 +133,8 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
     say([...game, ...(bugs.length && !s.bugStop ? [`Bugs: ${bugs.slice(0, 2).join(', ')}`] : [])].join('|'));
   }
   function tap(x, y) {
-    if (msg) { msg = null; return; }
+    if (auto) return;
+    if (msg) { msg = null; return; } // a tap keeps an Auto Fill
     if (x >= 140 && y >= 22 && y < 22 + 16 * ROWS) { const i = top + ((y - 24) / 16 | 0); if (i === cur && mode === 'list') input('a'); else { cur = Math.min(ENTRIES.length - 1, Math.max(0, i)); mode = 'list'; } return; }
     const gx = Math.floor((x - 3) / 20), gy = Math.floor((y - 19) / 20);
     if (gx >= 0 && gx < 7 && gy >= 0 && gy < 7) {
@@ -120,6 +142,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
       bx = gx; by = gy; mode = 'board'; input('a'); return;
     }
     if (y < 16 && x >= 206) { input('select'); return; } // the page tab
+    if (y < 16 && x >= 166 && x < 204) { startAuto(); return; } // the AUTO tab
     if (y < 16) input(mode === 'list' ? 'b' : 'start');
   }
 
@@ -182,7 +205,10 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
     { // the page tab (app-drawn): which board is shown; Select or a tap switches
       g.fillStyle = 'rgba(8,24,48,.9)'; g.fillRect(206, 1, 32, 14); g.strokeStyle = '#a8d8f8'; g.strokeRect(206.5, 1.5, 31, 13);
       text(g, `${pg + 1}/2`, 210, 2, pg ? '#f8f040' : null);
+      g.fillStyle = 'rgba(8,24,48,.9)'; g.fillRect(166, 1, 38, 14); g.strokeStyle = '#a8d8f8'; g.strokeRect(166.5, 1.5, 37, 13); // the AUTO tab (app-drawn): tap or L on the board
+      text(g, 'AUTO', 170, 2, auto ? '#f8f040' : null);
     }
+    if (auto) stepAuto();
     if (running) { // the band (BG3 maps 0 / 1, scrolling right from 252), clipped to the board's command line
       const t = running.t, A = RUN.cell * RUN.cells, B = A + RUN.fast, C = B + RUN.out;
       const scroll = 252 - (t < A ? t : t < B ? A + 2 * (t - A) : A + 2 * RUN.fast + 3 * (t - B));
@@ -226,6 +252,7 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
       g.drawImage(f.image, sx + 9 - f.originX, sy + 9 - f.originY);
     }
     if (mode === 'menu') { const [sx, sy] = CELL(bx, by), m = N.menu; const mx = Math.min(240 - m.image.width, sx + 20), my = Math.min(160 - m.image.height, sy); g.drawImage(m.image, mx, my); g.fillStyle = '#f8f040'; g.fillRect(mx + 3, my + 4 + 10 * menu, 3, 5); }
+    if (auto) { g.fillStyle = 'rgba(8,24,48,.94)'; g.fillRect(12, 96, 216, 32); g.strokeStyle = '#a8d8f8'; g.strokeRect(12.5, 96.5, 215, 31); text(g, 'AUTO FILL...', 20, 99); text(g, 'Finding the best parts', 20, 113); }
     if (msg) {
       g.fillStyle = 'rgba(8,24,48,.94)'; g.fillRect(12, 96, 216, 60); g.strokeStyle = '#a8d8f8'; g.strokeRect(12.5, 96.5, 215, 59);
       msg.split('|').forEach((l, i) => text(g, l, 20, 99 + 14 * i));
