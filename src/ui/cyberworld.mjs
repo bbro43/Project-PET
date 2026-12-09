@@ -6,7 +6,7 @@ import { OW_MOVE } from '../rom/overworld.mjs';
 import { NN_OW_SPRITE, nnOWAnim } from './nncolors.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
-import { homeLinks, compLinks, homeBlocks, homeAt, homeSign, BLOCK_BODY, drawBlock, SIGN_SPRITE } from './homes.mjs';
+import { homeLinks, compLinks, homeBlocks, homeAt, homeSign, BLOCK_BODY, drawBlock, SIGN_SPRITE, cubeFrames, frameAt } from './homes.mjs';
 import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot, freeSpots } from './net.mjs';
 import NPCS from '../../data/cyberworld-npcs.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
@@ -169,7 +169,8 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     const fr = ow.nets?.[SIGN_SPRITE.game]?.objectSprite?.(SIGN_SPRITE.category, SIGN_SPRITE.sprite, SIGN_SPRITE.anim, 0); const X = Math.round(sx2 - cx + 120), Y = Math.round(sy2 - cy + 80);
     if (fr?.length) { const f = fr[(w.t >> 3) % fr.length]; g.drawImage(f.canvas, X - f.originX, Y - f.originY); } else { g.fillStyle = '#f8d030'; g.fillRect(X - 8, Y - 20, 16, 12); }
   } }); }
-  for (const b of w.blocks || []) { const [bx, by] = w.map.screen(b.x, b.y, b.z || 0); things.push({ y: by, at: b, draw: () => drawBlock(g, Math.round(bx - cx + 120), Math.round(by - cy + 80), w.t) }); } // a homepage for sale
+  for (const b of w.blocks || []) { const [bx, by] = w.map.screen(b.x, b.y, b.z || 0); things.push({ y: by, at: b, draw: () => { const X = Math.round(bx - cx + 120), Y = Math.round(by - cy + 80), fr = cubeFrames(ow, 0); if (fr) { const f = frameAt(fr, w.t); g.drawImage(f.canvas, X - f.originX, Y - f.originY); } else drawBlock(g, X, Y, w.t); } }); } // a homepage for sale: the security cube
+  if (w.unlock) { const U = w.unlock, [ux, uy] = w.map.screen(U.x, U.y, U.z || 0), fr = cubeFrames(ow, 1), f = fr && frameAt(fr, w.t - U.t0, false); if (!f) w.unlock = null; else things.push({ y: uy, at: U, draw: () => g.drawImage(f.canvas, Math.round(ux - cx + 120) - f.originX, Math.round(uy - cy + 80) - f.originY) }); } // a bought homepage's cube opening
   for (const m of w.merchants || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, at: m, draw: () => { // a net merchant: their own NPC sprite, the script's animation
     const fr = ow.npc?.(m.sprite, m.anim || 0); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
@@ -179,7 +180,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     if (!!w.flip !== !!f.mirror) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
     else g.drawImage(f.canvas, px - f.originX, py - f.originY);
   } });
-  drawWarpPads(g, w, cx, cy); drawAppLinks(g, w, cx, cy);
+  drawWarpPads(g, w, cx, cy); drawAppLinks(g, w, cx, cy, ow);
   things.sort((a, b) => a.y - b.y); // farther (higher on screen) first
   if (layered) {
     const under = o => o.at && w.map.behindAt(Math.round(o.at.x), Math.round(o.at.y), o.at.z || 0);
@@ -681,10 +682,14 @@ export function appLinkAt(w) {
   const i = (w.links || []).findIndex(L => Math.abs(w.x - L.x) <= 10 && Math.abs(w.y - L.y) <= 10 && Math.abs((w.z || 0) - L.z) <= 8);
   return i < 0 ? 0 : 'app:' + i;
 }
-export function drawAppLinks(g, w, cx, cy) {
+export function drawAppLinks(g, w, cx, cy, ow) {
   for (const L of w.links || []) {
     const [x, y] = w.map.screen(L.x, L.y, L.z), px = Math.round(x - cx + 120), py = Math.round(y - cy + 80), a = 0.65 + 0.3 * Math.sin(w.t / 6);
     if (px < -40 || px > 280 || py < -30 || py > 190) continue;
+    const D = L.design && ow?.nets?.[L.design.game]?.objectSprite?.(7, L.design.sprite, L.design.anim, 0); // a portal square (src/ui/homes.mjs)
+    if (D?.length) { const f = frameAt(D, w.t); g.drawImage(f.canvas, px - f.originX, py - f.originY);
+      if (L.label && w.bank) { const T = w.bank.menus?.status?.text; if (T) { const c = T('bold', L.label); g.globalAlpha = 0.9; g.drawImage(c, px - (c.width >> 1), py - 28); g.globalAlpha = 1; } }
+      continue; }
     // a gateway to another game's net: a cyan double diamond (app-drawn), its destination's name above it
     g.fillStyle = `rgba(64,224,255,${0.15 + 0.1 * Math.sin(w.t / 6)})`; g.strokeStyle = `rgba(64,224,255,${a})`; g.lineWidth = 2;
     g.beginPath(); g.moveTo(px - 16, py); g.lineTo(px, py - 8); g.lineTo(px + 16, py); g.lineTo(px, py + 8); g.closePath(); g.fill(); g.stroke();

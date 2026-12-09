@@ -515,7 +515,7 @@ function worldFrame(now) {
     if (pressed.has('a')) { const n = npcAt(world); if (n && talkTo(world, bank.overworld, n)) { pressed.clear(); continue; } } // a net NPC: its line
     if (pressed.has('a') && readSign(world, bank.overworld)) { pressed.clear(); continue; } // a sign ahead: its text
     if (pressed.has('a') && world.home && signNear(world)) { signMenu(world, bank.overworld, HOMES.find(h => h.id === world.home), BG_NAMES, () => saveWorld(world)); pressed.clear(); continue; } // the homepage's sign
-    if (pressed.has('a')) { const b = blockAt(world); if (b) { offerHome(world, b, () => { saveWorld(world); world.links = world.links.filter(L => !L.home); arrive(world, bank.overworld, { game: world.game, group: world.group, map: world.mapNo, x: world.x, y: world.y, z: world.z, dir: world.dir }); }); pressed.clear(); continue; } } // a homepage for sale: buy it
+    if (pressed.has('a')) { const b = blockAt(world); if (b) { offerHome(world, b, h => { saveWorld(world); const t = world.t; arrive(world, bank.overworld, { game: world.game, group: world.group, map: world.mapNo, x: world.x, y: world.y, z: world.z, dir: world.dir }); world.unlock = { x: h.x, y: h.y, z: h.z, t0: t }; world.trig = 'none'; }); pressed.clear(); continue; } } // a homepage for sale: buy it
     if (pressed.has('a') && takeMystery(world, bank.overworld.subchips)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; }
     if (pressed.has('start') && bank.overworld.pet) { pressed.clear(); world.pet = createPetMenu(world.petCursor); audio.play(UI_SOUND.menuSelect); continue; }
     stepWorld(world, held); pressed.clear(); if (world.sound) { audio.play(world.sound); world.sound = 0; } if (world.battle) return worldBattle();

@@ -11,17 +11,28 @@ const norm = k => k.toUpperCase().replace(/^BN/, 'bn');
 export const homeAt = (game, group, map) => HOMES.find(h => norm(h.home) === norm(mapKey(game, group, map))) || null;
 export const homeLabel = h => `${h.size === 'large' ? 'Large' : 'Small'} HP (${h.area})`;
 
+// Portal squares (owner, 8 Dec 2026): the games' homepage link squares, drawn on the floor under everyone, the same design
+// at both ends of a homepage's or story computer's link. BN4 map object 7/2 (8 designs: Lan's soccer ball, Mayl's bear, …),
+// BN5 7/12 (6) and BN6 7/136 (5), each an animation; homepages take them in turn, then the story computers.
+export const DESIGNS = [...[0, 1, 2, 3, 4, 5, 6, 7].map(a => ({ game: 'bn4', sprite: 2, anim: a })), ...[0, 1, 2, 3, 4, 5].map(a => ({ game: 'bn5', sprite: 12, anim: a })), ...[0, 1, 2, 3, 4].map(a => ({ game: 'bn6', sprite: 136, anim: a }))];
+const designOf = (list, item, offset = 0) => DESIGNS[(list.indexOf(item) + offset) % DESIGNS.length];
+// The block on a homepage for sale: the games' security cube (BN4 map object 7/7, BN5 7/1, BN6 7/1: animation 0 shut,
+// 1 opening), whichever game is imported first.
+export const CUBES = [{ game: 'bn4', sprite: 7 }, { game: 'bn5', sprite: 1 }, { game: 'bn6', sprite: 1 }];
+export function cubeFrames(ow, anim) { for (const c of CUBES) { const fr = ow?.nets?.[c.game]?.objectSprite?.(7, c.sprite, anim, 0); if (fr?.length) return fr; } return null; }
+export function frameAt(fr, t, loop = true) { const tot = fr.reduce((a, q) => a + (q.ticks || 1), 0); if (!loop && t >= tot) return null; let u = t % tot, k = 0; while (u >= (fr[k].ticks || 1)) u -= fr[k++].ticks || 1; return fr[k]; }
+
 // The links a map gets from homepages: in an area, one per bought homepage on its square; in a homepage, the way back.
 export function homeLinks(ow, w, game, group, map) {
   const here = norm(mapKey(game, group, map)), own = w.homes || new Set(), out = [];
   for (const h of HOMES) {
     if (norm(h.at) === here && own.has(h.id)) {
       const P = parseKey(norm(h.home)), E = homeExit(ow, P.game, P.group, P.map); if (!E) continue;
-      out.push({ x: h.x, y: h.y, z: h.z, label: homeLabel(h), to: { ...P, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } });
+      out.push({ x: h.x, y: h.y, z: h.z, label: homeLabel(h), design: designOf(HOMES, h), to: { ...P, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } });
     }
     if (norm(h.home) === here) {
       const E = homeExit(ow, game, group, map), A = parseKey(norm(h.at)); if (!E) continue;
-      out.push({ x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), to: { ...A, x: h.x, y: h.y, z: h.z, dir: 4, type: 'gate' } });
+      out.push({ x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), design: designOf(HOMES, h), to: { ...A, x: h.x, y: h.y, z: h.z, dir: 4, type: 'gate' } });
     }
   }
   return out;
@@ -32,8 +43,8 @@ export const COMPS = NET.comps || [];
 export function compLinks(ow, game, group, map) {
   const here = norm(mapKey(game, group, map)), out = [];
   for (const c of COMPS) {
-    if (norm(c.at) === here) { const P = parseKey(norm(c.enter)), E = homeExit(ow, P.game, P.group, P.map); if (E) out.push({ x: c.x, y: c.y, z: c.z, label: c.name, to: { ...P, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } }); }
-    if (norm(c.enter) === here) { const E = homeExit(ow, game, group, map), A = parseKey(norm(c.at)); if (E) out.push({ x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), to: { ...A, x: c.x, y: c.y, z: c.z, dir: 4, type: 'gate' } }); }
+    if (norm(c.at) === here) { const P = parseKey(norm(c.enter)), E = homeExit(ow, P.game, P.group, P.map); if (E) out.push({ x: c.x, y: c.y, z: c.z, label: c.name, design: designOf(COMPS, c, HOMES.length), to: { ...P, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } }); }
+    if (norm(c.enter) === here) { const E = homeExit(ow, game, group, map), A = parseKey(norm(c.at)); if (E) out.push({ x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), design: designOf(COMPS, c, HOMES.length), to: { ...A, x: c.x, y: c.y, z: c.z, dir: 4, type: 'gate' } }); }
   }
   for (const [parent, kids] of Object.entries(NET.compChain || {})) {
     const P = parseKey(norm(parent));
