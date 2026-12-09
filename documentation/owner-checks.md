@@ -51,6 +51,13 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 24. **Passive effects (0.325.0).** GutPnch knocks the enemy back a panel; DarkNeo leaves a dark hole where MegaMan stood; rocks
     and cubes show up in Survival / net battles. Tell me if any of these look wrong.
 
+25. **Reward screen (0.327.0).** After net battles: delete time, busting level, Zenny and HP back. The level follows
+    BN6's rules as guides give them (the game's scoring code wasn't found), so tell me if a level looks off.
+26. **Homepages for sale (0.328.0).** Two in each of 14 areas, behind a block (app-drawn until you pick the game sprite).
+    Check the spots, prices (3,000 / 10,000 Z), the sign's login point and wallpaper.
+27. **Story computers (0.329.0).** 49 computers from the three games are now explorable; 19 have links on squares
+    round the areas. BN5 / BN4 ones are unnamed — tell me names if you know them.
+
 ## Closed
 
 - **BN4 JunkMan chip — throw flight.** Answered from game code (0.305.0): the thrown-object code 0x80115A2 lifts each object

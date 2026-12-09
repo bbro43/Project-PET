@@ -26,6 +26,23 @@ export function homeLinks(ow, w, game, group, map) {
   }
   return out;
 }
+// Story computers (data/cyberworld-net.mjs comps): an open link on their square, and the way back on the computer's first
+// link spot.
+export const COMPS = NET.comps || [];
+export function compLinks(ow, game, group, map) {
+  const here = norm(mapKey(game, group, map)), out = [];
+  for (const c of COMPS) {
+    if (norm(c.at) === here) { const P = parseKey(norm(c.enter)), E = homeExit(ow, P.game, P.group, P.map); if (E) out.push({ x: c.x, y: c.y, z: c.z, label: c.name, to: { ...P, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } }); }
+    if (norm(c.enter) === here) { const E = homeExit(ow, game, group, map), A = parseKey(norm(c.at)); if (E) out.push({ x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), to: { ...A, x: c.x, y: c.y, z: c.z, dir: 4, type: 'gate' } }); }
+  }
+  for (const [parent, kids] of Object.entries(NET.compChain || {})) {
+    const P = parseKey(norm(parent));
+    if (norm(parent) === here) { const S = homeSpots(ow, game, group, map, 2 + kids.length); kids.forEach((k, i) => { const K = parseKey(norm(k)), E = homeExit(ow, K.game, K.group, K.map), at = S[2 + i]; if (E && at) out.push({ x: at.x, y: at.y, z: at.z, label: areaName(K.game, K.group, K.map), to: { ...K, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } }); }); }
+    const i = kids.findIndex(k => norm(k) === here);
+    if (i >= 0) { const E = homeExit(ow, game, group, map), at = homeSpots(ow, P.game, P.group, P.map, 2 + kids.length)[2 + i]; if (E && at) out.push({ x: E.x, y: E.y, z: E.z, label: areaName(P.game, P.group, P.map), to: { ...P, x: at.x, y: at.y, z: at.z, dir: 4, type: 'gate' } }); }
+  }
+  return out;
+}
 // The blocks on squares whose homepage isn't bought yet.
 export function homeBlocks(w, game, group, map) {
   const here = norm(mapKey(game, group, map)), own = w.homes || new Set();

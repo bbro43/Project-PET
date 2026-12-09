@@ -6,7 +6,7 @@ import { OW_MOVE } from '../rom/overworld.mjs';
 import { NN_OW_SPRITE, nnOWAnim } from './nncolors.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
-import { homeLinks, homeBlocks, homeAt, homeSign, BLOCK_BODY, drawBlock, SIGN_SPRITE } from './homes.mjs';
+import { homeLinks, compLinks, homeBlocks, homeAt, homeSign, BLOCK_BODY, drawBlock, SIGN_SPRITE } from './homes.mjs';
 import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot, freeSpots } from './net.mjs';
 import NPCS from '../../data/cyberworld-npcs.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
@@ -658,7 +658,7 @@ export function arrive(w, ow, d) {
   const game = d.game || w.game || 'bn6', net = ow.nets?.[game] || ow, map = net.map(d.group, d.map);
   Object.assign(w, { map, net, game, group: d.group, mapNo: d.map, x: d.x, y: d.y, dir: d.dir & 7, anim: d.dir & 7, frame: 0, frameT: 0, moving: false, warp: 0, belt: null });
   w.z = map.floorAt?.(d.x, d.y, d.z ?? 0) ?? d.z ?? 0;
-  w.links = [...(net.appLinks?.(d.group, d.map) || []), ...(ow.nets ? gateways(ow, game, d.group, d.map) : []), ...(ow.nets ? homeLinks(ow, w, game, d.group, d.map) : [])];
+  w.links = [...(net.appLinks?.(d.group, d.map) || []), ...(ow.nets ? gateways(ow, game, d.group, d.map) : []), ...(ow.nets ? homeLinks(ow, w, game, d.group, d.map) : []), ...(ow.nets ? compLinks(ow, game, d.group, d.map) : [])];
   w.blocks = homeBlocks(w, game, d.group, d.map); const H = homeAt(game, d.group, d.map); w.home = H?.id || null; // homepages for sale here; a bought homepage (no battles)
   w.homeSign = H && ow.nets ? homeSign(ow, game, d.group, d.map) : null; w.homeWall = H ? (w.walls || {})[H.id] || null : null; // its sign and wallpaper
   w.pads = warpPads(map, net.warps(d.group, d.map), game);

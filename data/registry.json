@@ -28331,6 +28331,41 @@
     "mystery": "A336C",
     "mysterySprite": "49D164",
     "areas": {
+      "80": {
+       "warps": "66020",
+       "scrollTable": "664D4",
+       "bgAnim": "664F8",
+       "gfx": "66464",
+       "scroll": []
+      },
+      "81": {
+       "warps": "676E8",
+       "scrollTable": "67CC0",
+       "bgAnim": "67CF4",
+       "gfx": "67BF8",
+       "scroll": []
+      },
+      "82": {
+       "warps": "68CCC",
+       "scrollTable": "69178",
+       "bgAnim": "691AC",
+       "gfx": "690D4",
+       "scroll": []
+      },
+      "83": {
+       "warps": "698DC",
+       "scrollTable": "6A158",
+       "bgAnim": "6A18C",
+       "gfx": "6A084",
+       "scroll": []
+      },
+      "85": {
+       "warps": "6A7AC",
+       "scrollTable": "6ABCC",
+       "bgAnim": "6AC20",
+       "gfx": "6AABC",
+       "scroll": []
+      },
      "88": {
       "warps": "6BFF8",
       "scrollTable": "6C394",
@@ -28511,6 +28546,37 @@
     "mystery": "A484C",
     "mysterySprite": "49C510",
     "areas": {
+      "80": {
+       "warps": "66E9C",
+       "scrollTable": "67350",
+       "bgAnim": "67374",
+       "gfx": "672E0",
+       "scroll": []
+      },
+      "81": {
+       "warps": "68564",
+       "scrollTable": "68B3C",
+       "bgAnim": "68B70",
+       "gfx": "68A74",
+       "scroll": []
+      },
+      "82": {
+       "warps": "69B48",
+       "scrollTable": "69FF4",
+       "bgAnim": "6A028",
+       "gfx": "69F50",
+       "scroll": []
+      },
+      "83": {
+       "warps": "6A758",
+       "scrollTable": "6AFD4",
+       "bgAnim": "6B008",
+       "gfx": "6AF00",
+       "scroll": []
+      },
+      "85": {
+       "scroll": []
+      },
      "88": {
       "warps": "6CE74",
       "scrollTable": "6D210",

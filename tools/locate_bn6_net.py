@@ -12,7 +12,7 @@ Nothing from the disassembly's data files is copied: only addresses are printed,
 """
 import json, re, struct, sys
 
-AREAS = {0x88: 'HomePages', 0x8C: 'Comps1', 0x8D: 'Comps2', 0x90: 'CentralArea', 0x91: 'SeasideArea', 0x92: 'GreenArea',
+AREAS = {0x80: 'RobotControlComp', 0x81: 'AquariumComp', 0x82: 'JudgeTreeComp', 0x83: 'MrWeatherComp', 0x85: 'PavilionComp', 0x88: 'HomePages', 0x8C: 'Comps1', 0x8D: 'Comps2', 0x90: 'CentralArea', 0x91: 'SeasideArea', 0x92: 'GreenArea',
          0x93: 'Underground', 0x94: 'SkyACDCArea', 0x95: 'Undernet', 0x96: 'GraveyardImmortalArea'}
 SCROLL_NAMES = {'BGScrollCB_BG3Diagonal3to2Scroll': 'diagonal', 'BGScrollCB_BG3SlowRightScroll': 'slowRight3'}
 

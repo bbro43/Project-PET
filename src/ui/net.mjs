@@ -54,14 +54,13 @@ export function gateways(ow, game, group, map) {
 }
 
 // Where MegaMan arrives in a bought homepage and where its way back stands: its first link spot (a dead jack pad, …).
-export function homeExit(ow, game, group, map) {
-  const M = ow.nets?.[game]?.map(group, map); if (!M) return null;
-  return linkSpots(M, 1, ow.nets[game].warps(group, map) || [], game, norm(mapKey(game, group, map)))[0] || null;
-}
+const SPOTS = new Map(); // per map and count: linkSpots is slow (paths between every pair of the map's links)
 export function homeSpots(ow, game, group, map, n) {
+  const k = `${mapKey(game, group, map)}/${n}`; if (SPOTS.has(k)) return SPOTS.get(k);
   const M = ow.nets?.[game]?.map(group, map); if (!M) return [];
-  return linkSpots(M, n, ow.nets[game].warps(group, map) || [], game, norm(mapKey(game, group, map)));
+  const out = linkSpots(M, n, ow.nets[game].warps(group, map) || [], game, norm(mapKey(game, group, map))); SPOTS.set(k, out); return out;
 }
+export function homeExit(ow, game, group, map) { return homeSpots(ow, game, group, map, 2)[0] || null; }
 export const parseKey = parse;
 
 // Where the app's gateways stand (owner, 8 Dec 2026: on open dead-end spots, never mid-walkway): first the spots listed in
