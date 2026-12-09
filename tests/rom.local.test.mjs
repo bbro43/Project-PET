@@ -387,3 +387,16 @@ test('cyberworld story computers: each entrance links in and back', { skip: !dir
     const back = w.links.findIndex(L => L.to.x === c.x && L.to.y === c.y); assert.ok(back >= 0, `${c.id} way back`);
   }
 });
+
+test('BN6 result screen decodes the same in Falzar and Gregar', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeResult } = await import('../src/rom/result.mjs');
+  const files = { bn6f: /Falzar/i, bn6g: /Gregar/i }, out = {};
+  for (const [id, re] of Object.entries(files)) {
+    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba'));
+    const d = decodeResult(new Uint8Array(readFileSync(join(dir, f))), registry.resultscreen.sources[id]);
+    assert.equal(d.window.width, 192); assert.equal(d.window.height, 144);
+    for (const k of ['zenny', 'hp', 'hpMax']) assert.ok(d.pictures[k].rgba.some(v => v), k);
+    out[id] = createHash('sha1').update(d.window.rgba).update(d.pictures.zenny.rgba).update(d.digits[7].rgba).digest('hex');
+  }
+  assert.equal(out.bn6f, out.bn6g);
+});

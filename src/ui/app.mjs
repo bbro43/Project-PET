@@ -444,23 +444,55 @@ function worldBattle() {
   showCustom(); last = performance.now(); acc = 0;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
-// The reward screen after a net battle: delete time, busting level (S at 11), the Zenny and the HP it gives back
-// (src/battle/busting.mjs; app-drawn window in the game's fonts).
+// The reward screen after a net battle: BN6's own RESULT window (src/rom/result.mjs) with the delete time,
+// busting level (S at 11) and GET DATA: Zenny, HP recovery or both, one after the other, each with the
+// game's picture and its tile-by-tile reveal (sub_802C044; sound 0x7E every 4 tiles, 0x95 Zenny, 0x8A HP).
+// Which reward(s) and the amounts are app rules (src/battle/busting.mjs); the game gives one data item.
 function netResult(s) {
   const lv = bustingLevel(s.tally, !!s.worldNavi), hp = s.enemies.filter(e => e.owner !== 'player' && e.kind !== 'coil').reduce((a, e) => a + (e.maxHp || 0), 0);
-  const R = netReward(lv, hp, s.player.maxHp); R.heal = Math.min(R.heal, s.player.maxHp - s.player.hp);
-  return { lv, ...R, time: deleteTime(s.tally?.t ?? 0), t: 0 };
+  const R = netReward(lv, hp, s.player.maxHp), miss = s.player.maxHp - s.player.hp, heal = Math.min(R.heal, miss);
+  const roll = miss > 0 ? Math.floor(Math.random() * 3) : 0; // hurt: Zenny, HP or both (owner, 8 Dec 2026)
+  const items = [];
+  if (roll !== 1) items.push({ kind: 'zenny', n: R.zenny });
+  if (roll !== 0) items.push({ kind: heal >= miss ? 'hpMax' : 'hp', n: heal });
+  const order = Array.from({ length: 42 }, (_, i) => i);
+  for (let i = 41; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return { lv, frames: s.tally?.t ?? 0, time: deleteTime(s.tally?.t ?? 0), items, i: 0, shown: 0, t: 0, order };
+}
+function resultTick(R) { // true when the last reward has been taken
+  R.t++;
+  if (R.t < 20) return false;
+  if (R.shown < 42) { R.shown++; if (R.shown % 4 === 0) audio.play(0x7E); if (R.shown === 42) give(R); return false; }
+  if (R.t > R.ready + 20 && (taps.has('a') || taps.has('b'))) { taps.clear(); if (++R.i >= R.items.length) return true; R.shown = 0; for (let i = 41; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [R.order[i], R.order[j]] = [R.order[j], R.order[i]]; } }
+  return false;
+}
+function give(R) { // the reward lands as its picture finishes
+  const it = R.items[R.i]; R.ready = R.t; taps.clear();
+  if (it.kind === 'zenny') { world.zenny = Math.min(999999, (world.zenny | 0) + it.n); audio.play(0x95); }
+  else { state.player.hp = Math.min(state.player.maxHp, state.player.hp + it.n); audio.play(0x8A); }
 }
 function drawResult(g, R) {
-  const x = 32, y = 28, w = 176, h = 104;
-  g.fillStyle = 'rgba(8,16,48,0.92)'; g.fillRect(x, y, w, h); g.strokeStyle = '#7fd8ff'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  g.fillStyle = '#1c3c88'; g.fillRect(x + 1, y + 1, w - 2, 16);
-  worldText(g, bank, 'BATTLE RESULTS', x + 8, y + 4);
-  worldText(g, bank, 'Delete time', x + 8, y + 24); worldText(g, bank, R.time, x + 108, y + 24);
-  worldText(g, bank, 'Busting Lv.', x + 8, y + 40); worldText(g, bank, R.lv >= S_RANK ? 'S' : String(R.lv), x + 108, y + 40);
-  worldText(g, bank, `Got ${R.zenny} Zenny!`, x + 8, y + 60);
-  worldText(g, bank, R.heal > 0 ? `Recovered ${R.heal} HP!` : 'HP is full!', x + 8, y + 76);
-  if (R.t > 30 && (R.t >> 4) & 1) worldText(g, bank, 'A', x + w - 16, y + h - 16);
+  const B = bank.result, it = R.items[R.i];
+  if (!B) { // no BN6 imported: plain window
+    g.fillStyle = 'rgba(8,16,48,0.92)'; g.fillRect(32, 28, 176, 104);
+    worldText(g, bank, 'RESULT', 40, 32); worldText(g, bank, 'Delete time ' + R.time, 40, 52); worldText(g, bank, 'Busting Lv. ' + (R.lv >= S_RANK ? 'S' : R.lv), 40, 68);
+    if (it && R.shown >= 42) worldText(g, bank, it.kind === 'zenny' ? it.n + 'z' : it.kind === 'hpMax' ? 'HP MAX' : 'HP+ ' + it.n, 40, 96);
+    return;
+  }
+  const L = B.layout, ox = 24, oy = 8;
+  g.drawImage(B.window, ox, oy);
+  const f = R.frames, cs = Math.floor((f % 60) * 100 / 60), sec = Math.floor(f / 60) % 60, min = Math.min(9, Math.floor(f / 3600));
+  [min, sec / 10 | 0, sec % 10, cs / 10 | 0, cs % 10].forEach((d, k) => g.drawImage(B.digits[d], ox + L.time[k][0] * 8, oy + L.time[k][1] * 8));
+  const [lx, ly] = L.lv;
+  if (R.lv >= S_RANK) g.drawImage(B.S, ox + lx * 8, oy + ly * 8);
+  else String(R.lv).split('').reverse().forEach((d, k) => g.drawImage(B.digits[+d], ox + (lx - k) * 8, oy + ly * 8));
+  if (!it) return;
+  const pic = B.pictures[it.kind], [px, py] = L.picture;
+  for (let k = 0; k < R.shown; k++) { const n = R.order[k], sx = (n % 7) * 8, sy = (n / 7 | 0) * 8; g.drawImage(pic, sx, sy, 8, 8, ox + px * 8 + sx, oy + py * 8 + sy, 8, 8); }
+  if (R.shown >= 42) {
+    const [tx, ty] = L.text, txt = it.kind === 'zenny' ? it.n + 'z' : it.kind === 'hpMax' ? 'HP MAX' : 'HP+ ' + it.n;
+    worldText(g, bank, txt, ox + tx * 8 + 70 - txt.length * 6, oy + ty * 8 + 3);
+  }
 }
 function backToWorld(won) {
   if (!won) { world = null; state = null; audio.stopMusic(); quit(); return; } // deleted: jacked out (the next JACK IN starts fresh)
@@ -474,6 +506,7 @@ function worldMusic() { const s = world.net?.song?.(world.group, world.mapNo); a
 // menus, messages and shops keep it straight (owner, 5 Dec 2026).
 // Only while the net itself is running: a battle started from the net keeps its normal pad (owner, 5 Dec 2026).
 let netTilt = false;
+const taps = new Set(); // presses the battle loop doesn't clear (inputForTick empties `pressed` every tick)
 const padTilt = on => { netTilt = !!on; document.body.classList.toggle('pad-tilt', netTilt); };
 function worldFrame(now) {
   if (!world) return;
@@ -619,8 +652,8 @@ function frame(now) {
   // Owner: 3 seconds after YOU WIN! (it shows once the deletions and ENEMY DELETED! are done) or "MegaMan deleted...", back to the menu.
   const shown = state.phase === 'win' ? DELETE.hold + DELETE.fade + BANNER.deleted : state.phase === 'lose' ? 0 : null;
   if (state.world && world && state.phase === 'win' && shown !== null && state.phaseT >= shown + 60) { // the net's reward screen (owner, 8 Dec 2026)
-    const R = (state.result ||= netResult(state));
-    if (++R.t > 30 && (pressed.has('a') || pressed.has('b'))) { pressed.clear(); settleKarma(state); world.zenny = Math.min(999999, (world.zenny | 0) + R.zenny); state.player.hp = Math.min(state.player.maxHp, state.player.hp + R.heal); return backToWorld(true); }
+    const R = state.result || (taps.clear(), state.result = netResult(state));
+    if (resultTick(R)) { settleKarma(state); return backToWorld(true); }
     pressed.clear(); render(screen, state, bank); drawResult(screen, R); raf = requestAnimationFrame(frame); return;
   }
   if (shown !== null && state.phaseT >= shown + 180) { settleKarma(state); if (state.world && world) return backToWorld(state.phase === 'win'); quit(); return; }
@@ -755,7 +788,7 @@ $('#undo').addEventListener('click', () => { unpick(state); showCustom(); });
 $('#ok').addEventListener('click', () => { focus = 0; confirmCustom(state); showCustom(); });
 
 // ---------- controls ----------
-function press(k) { held.add(k); pressed.add(k); document.querySelectorAll(`[data-k="${k}"]`).forEach(b => b.classList.add('held')); }
+function press(k) { held.add(k); pressed.add(k); taps.add(k); document.querySelectorAll(`[data-k="${k}"]`).forEach(b => b.classList.add('held')); }
 function lift(k) { held.delete(k); document.querySelectorAll(`[data-k="${k}"]`).forEach(b => b.classList.remove('held')); }
 for (const b of document.querySelectorAll('[data-k]')) {
   const k = b.dataset.k;

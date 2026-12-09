@@ -26434,6 +26434,95 @@
    }
   }
  },
+ "resultscreen": {
+  "label": "Battle RESULT screen (kind 0) for net battles: window tiles byte_872F3F4 from tile 1, 24x18 tilemap dword_8731DF4, palettes dword_8732814 (BG 9-11), digit tiles dword_8732874 at tile 0xA0, GET DATA pictures (sub_802BF6C): Zenny dword_8732E54/dword_8733394, HP+ dword_87333B4/dword_87338F4, HP MAX dword_8733914/dword_8733E54.",
+  "note": "sub_802C34E / sub_802C4E8 (time digits at x 0x0E,0x10,0x11,0x13,0x14 y 4) / sub_802C6EC (busting digits right-aligned at x 0x14 y 6) / text box (2,0xC) 10x2 / picture (0xE,0xA) 7x6. Gregar offsets found by matching the Falzar bytes.",
+  "confidence": "rom-verified",
+  "sources": {
+   "bn6f": {
+    "tiles": "72F3F4",
+    "tilesLen": 3680,
+    "tilemap": "731DF4",
+    "palette": "732814",
+    "digits": "732874",
+    "digitsLen": 1504,
+    "pictures": {
+     "zenny": [
+      "732E54",
+      "733394"
+     ],
+     "hp": [
+      "7333B4",
+      "7338F4"
+     ],
+     "hpMax": [
+      "733914",
+      "733E54"
+     ]
+    }
+   },
+   "bn6g": {
+    "tiles": "72D330",
+    "tilesLen": 3680,
+    "tilemap": "72FD30",
+    "palette": "730750",
+    "digits": "7307B0",
+    "digitsLen": 1504,
+    "pictures": {
+     "zenny": [
+      "730D90",
+      "7312D0"
+     ],
+     "hp": [
+      "7312F0",
+      "731830"
+     ],
+     "hpMax": [
+      "731850",
+      "731D90"
+     ]
+    }
+   }
+  },
+  "layout": {
+   "time": [
+    [
+     14,
+     4
+    ],
+    [
+     16,
+     4
+    ],
+    [
+     17,
+     4
+    ],
+    [
+     19,
+     4
+    ],
+    [
+     20,
+     4
+    ]
+   ],
+   "lv": [
+    20,
+    6
+   ],
+   "text": [
+    2,
+    12,
+    10,
+    2
+   ],
+   "picture": [
+    14,
+    10
+   ]
+  }
+ },
  "customscreen": {
   "label": "Custom screen: frame tiles (tile 0 at tiles), tilemap byte_86E625C (byte_86E64B4 with CrossSelect), palettes byte_86E587C (4, by chip class), code strips dword_86E591C, damage digits dword_86E411C, element icons dword_86E3598 + colour sets byte_86E3B18, code letters dword_86E2E98 (8×16, at tile (2,9)); selected-chip column: side tiles 0x88/0x89 of the frame tiles (h-flipped on the right), 16×16 boxes dword_86E601C with palette 0x872CFF4 (Gregar 0x872AF30); battle message font: 8×16 glyphs A–Z, bar fill, '!', bar ends at 0x86F133C (Gregar 0x86EF2C0), palette 0x86F2900 (Gregar 0x86F0884); battle text font dword_86B7AE0 (Gregar 0x86B5A2C), 64 bytes per character code (charmap: space 0, digits 1–10, A–Z 0x0B, a–z 0x26), palette 13 = dword_86E1C78 (Gregar 0x86DFBFC); battle HUD: custom gauge word_801ED6C and HP box byte_801EDFC with their tiles and palettes (see src/rom/custom.mjs)",
   "note": "Layout from the tile rects in byte_8027B2C (0x80268AC): name 8×2 tiles at (2,1), picture 7×6 at (2,3), element 2×2 at (3,9), damage 3×2 at (6,9), 10 slots (icon 2×2 + code 2×1) from (1,13) every 2 tiles across and 3 down, selected column 2×10 at (12,3). Frame pixel-checked against the owner's screenshot (0 differing pixels outside the layers the game draws later). Column pixel-checked against the owner's custom-screen sheet; the box palette was found by its colours (one match in the ROM), not traced to code. Font located by matching the owner's font sheet against the ROM's tiles (one match); the glyph order was read from the tiles. The code that composes the banners was not traced. The chip name line uses BG palette 13 (byte_801D944) with no colour shift; palette 13 is dword_86E1C78, loaded to 0x3001B00 by list off_801ECB4 (BG palette 0 = 0x3001960).",

@@ -5,6 +5,7 @@ import { openBlock, sequenceFrames, decodeFrame, sequenceCount } from './sprite.
 import { buildField } from './field.mjs';
 import { buildChipArt } from './chips.mjs';
 import { decodeCustom, buildCustom } from './custom.mjs';
+import { decodeResult } from './result.mjs';
 import { buildMenus, describe5, describe4, recipes5 } from './menus.mjs';
 import { decodeBaseFaces4, decodeSoulFaces, bassFace, nnFace } from './emotion.mjs';
 import { npcLine } from './npctext.mjs';
@@ -173,7 +174,7 @@ function npcSprites(rom, src) {
 export function pickSources(registry, imported, order = SOURCE_ORDER) {
   const ids = [...order.filter(id => imported.includes(id)), ...imported.filter(id => !order.includes(id))];
   const pick = {};
-  for (const part of ['field', 'field5', 'field4', 'chipart', 'chipart5', 'chipdesc5', 'chipart4', 'chipdesc4', 'customscreen', 'menus', 'navicust', 'audio', 'audio5', 'audio4', 'battlebg', 'battlebg5', 'battlebg4']) { // battle field panels, chip icons and pictures
+  for (const part of ['field', 'field5', 'field4', 'chipart', 'chipart5', 'chipdesc5', 'chipart4', 'chipdesc4', 'customscreen', 'resultscreen', 'menus', 'navicust', 'audio', 'audio5', 'audio4', 'battlebg', 'battlebg5', 'battlebg4']) { // battle field panels, chip icons and pictures
     const id = ids.find(id => registry[part]?.sources[id]);
     if (id) Object.defineProperty(pick, '$' + part, { value: id, enumerable: false });
   }
@@ -215,6 +216,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const pick = kind => id => id >= 2000 ? a4?.[kind](id - 2000) ?? null : id >= 1000 ? a5?.[kind](id - 1000) ?? null : a6?.[kind](id) ?? null;
       return { icon: pick('icon'), picture: pick('picture') };
     })(),
+    result: from.$resultscreen ? (() => { const d = decodeResult(roms[from.$resultscreen], registry.resultscreen.sources[from.$resultscreen]); return { window: toCanvas(d.window), digits: d.digits.map(toCanvas), S: toCanvas(d.S), pictures: Object.fromEntries(Object.entries(d.pictures).map(([k, v]) => [k, toCanvas(v)])), layout: registry.resultscreen.layout }; })() : null,
     custom: from.$customscreen ? buildCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]) : null,
     emotionBy: Object.fromEntries(['bn6g', 'bn6f'].filter(id => roms[id] && registry.customscreen?.sources[id]).map(id => [id, buildCustom(roms[id], registry.customscreen.sources[id]).emotion])), // each version's own Cross / Beast faces
     bassFace: from.$customscreen ? (() => { // BassCross emotion faces (app-made recolor of BN6's, src/rom/emotion.mjs)

@@ -68,7 +68,9 @@ export const parseKey = parse;
 // (warp type 0x10, dead without a real world), then open floor away from every path between the map's links.
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
 function linkSpots(M, n, warps, game, here) {
-  const me = parse(here), out = [], far = (x, y) => out.every(p => Math.hypot(p.x - x, p.y - y) >= 24);
+  // the giant squares that hold a homepage or a story computer's link stay clear of gateways (owner, 9 Dec 2026)
+  const held = [...(NET.homes || []), ...(NET.comps || [])].filter(h => norm(h.at) === here);
+  const me = parse(here), out = [], far = (x, y) => out.every(p => Math.hypot(p.x - x, p.y - y) >= 24) && held.every(h => Math.max(Math.abs(h.x - x), Math.abs(h.y - y)) >= 56);
   const add = (x, y, z) => { if (out.length < n && far(x, y)) out.push({ x, y, z }); };
   const pads = new Map(); // live and dead warp pads: trigger value → its cells
   for (const [k, L] of M.triggers || []) for (const t of L) if (t.b >= 1 && t.b <= 15) { const c = pads.get(t.b) || []; c.push([k % 0xFE - 0x7F, Math.floor(k / 0xFE) - 0x7F, t.z]); pads.set(t.b, c); }
