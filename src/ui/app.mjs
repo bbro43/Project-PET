@@ -490,8 +490,10 @@ function drawResult(g, R) {
   const pic = B.pictures[it.kind], [px, py] = L.picture;
   for (let k = 0; k < R.shown; k++) { const n = R.order[k], sx = (n % 7) * 8, sy = (n / 7 | 0) * 8; g.drawImage(pic, sx, sy, 8, 8, ox + px * 8 + sx, oy + py * 8 + sy, 8, 8); }
   if (R.shown >= 42) {
-    const [tx, ty] = L.text, txt = it.kind === 'zenny' ? it.n + 'z' : it.kind === 'hpMax' ? 'HP MAX' : 'HP+ ' + it.n;
-    worldText(g, bank, txt, ox + tx * 8 + 70 - txt.length * 6, oy + ty * 8 + 3);
+    // right-aligned, centred top to bottom in the GET DATA box (its dark inside: window x 14–97, y 96–111, measured)
+    const txt = it.kind === 'zenny' ? it.n + 'z' : it.kind === 'hpMax' ? 'HP MAX' : 'HP+ ' + it.n, T = bank.menus?.status?.text?.('bold', txt);
+    const tw = T ? T.width : txt.length * 6, th = T ? T.height : 8;
+    if (T) g.drawImage(T, ox + 97 - 3 - tw, oy + 96 + Math.round((16 - th) / 2)); else worldText(g, bank, txt, ox + 94 - tw, oy + 100);
   }
 }
 function backToWorld(won) {

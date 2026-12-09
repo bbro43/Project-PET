@@ -255,7 +255,8 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
     if (auto) { g.fillStyle = 'rgba(8,24,48,.94)'; g.fillRect(12, 96, 216, 32); g.strokeStyle = '#a8d8f8'; g.strokeRect(12.5, 96.5, 215, 31); text(g, 'AUTO FILL...', 20, 99); text(g, 'Finding the best parts', 20, 113); }
     if (msg) {
       g.fillStyle = 'rgba(8,24,48,.94)'; g.fillRect(12, 96, 216, 60); g.strokeStyle = '#a8d8f8'; g.strokeRect(12.5, 96.5, 215, 59);
-      msg.split('|').forEach((l, i) => text(g, l, 20, 99 + 14 * i));
+      const T = getBank()?.custom?.text, fit = l => { if (T) while (l.length > 1 && T(l).width > 204) l = l.slice(0, -1); return l; }; // inside the box
+      msg.split('|').forEach((l, i) => text(g, fit(l), 20, 99 + 14 * i));
     }
     g.restore();
   }

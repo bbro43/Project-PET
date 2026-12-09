@@ -6,7 +6,7 @@ import { OW_MOVE } from '../rom/overworld.mjs';
 import { NN_OW_SPRITE, nnOWAnim } from './nncolors.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
-import { homeLinks, compLinks, homeBlocks, homeAt, homeSign, BLOCK_BODY, drawBlock, SIGN_SPRITE, cubeFrames, frameAt } from './homes.mjs';
+import { homeLinks, compLinks, homeBlocks, homeAt, homeSign, homeLabel, HOMES, BLOCK_BODY, drawBlock, SIGN_SPRITE, cubeFrames, frameAt } from './homes.mjs';
 import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot, freeSpots } from './net.mjs';
 import NPCS from '../../data/cyberworld-npcs.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
@@ -94,7 +94,7 @@ export function drawChat(g, bank, ow, M, face) {
   g.drawImage(CB, 0, 96); const f = face?.[0], tx = f ? 52 : 16;
   if (f) g.drawImage(f.canvas, 26 - f.originX, 130 - f.originY);
   const lines = M.pages[M.i] || [], ask = M.ask && M.i === M.pages.length - 1;
-  lines.slice(0, ask ? 2 : 3).forEach((l, i) => worldText(g, bank, l, tx, 108 + 16 * i, '#000', 'chat'));
+  lines.slice(0, ask ? 2 : 3).forEach((l, i) => fitText(g, bank, l, tx, 108 + 16 * i, 228 - tx, '#000', 'chat'));
   if (ask) { const ay = 108 + 16 * Math.min(lines.length, 2); worldText(g, bank, 'Yes', tx + 12, ay, '#000', 'chat'); worldText(g, bank, 'No', tx + 68, ay, '#000', 'chat');
     const cx = M.sel ? tx + 60 : tx + 4; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(cx, ay + 2); g.lineTo(cx + 5, ay + 6); g.lineTo(cx, ay + 10); g.closePath(); g.fill(); }
 }
@@ -102,15 +102,15 @@ export function drawChat(g, bank, ow, M, face) {
 export function drawChoice(g, bank, C) {
   const rows = 5, top = Math.max(0, Math.min(C.sel - 2, C.items.length - rows)), x = 24, y = 20, w = 192, h = 20 + 14 * Math.min(rows, C.items.length) + 4;
   g.fillStyle = 'rgba(8,16,48,0.92)'; g.fillRect(x, y, w, h); g.strokeStyle = '#7fd8ff'; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-  g.fillStyle = '#1c3c88'; g.fillRect(x + 1, y + 1, w - 2, 15); worldText(g, bank, C.title, x + 6, y + 4);
-  C.items.slice(top, top + rows).forEach((it, i) => { const r = top + i, ry = y + 20 + 14 * i; if (r === C.sel) { g.fillStyle = 'rgba(248,208,48,0.25)'; g.fillRect(x + 2, ry - 1, w - 4, 13); } worldText(g, bank, it.label.slice(0, 26), x + 12, ry); });
+  g.fillStyle = '#1c3c88'; g.fillRect(x + 1, y + 1, w - 2, 15); fitText(g, bank, C.title, x + 6, y + 3, w - 12);
+  C.items.slice(top, top + rows).forEach((it, i) => { const r = top + i, ry = y + 20 + 14 * i; if (r === C.sel) { g.fillStyle = 'rgba(248,208,48,0.25)'; g.fillRect(x + 2, ry - 1, w - 4, 13); } fitText(g, bank, it.label, x + 12, ry, w - 30); });
   if (top > 0) worldText(g, bank, '▲', x + w - 14, y + 18); if (top + rows < C.items.length) worldText(g, bank, '▼', x + w - 14, y + h - 14);
 }
 export function drawMsg(g, bank, M) {
   const lines = typeof M === 'string' ? M.split('\n') : M.pages[M.i] || [], ask = M.ask && M.i === M.pages.length - 1;
   const h = 8 + 12 * Math.max(1, lines.length + (ask ? 1 : 0)), y = 156 - h;
   g.fillStyle = 'rgba(8,16,40,0.9)'; g.fillRect(16, y, 208, h); g.strokeStyle = '#7fd8ff'; g.strokeRect(16.5, y + 0.5, 207, h - 1);
-  lines.forEach((l, i) => worldText(g, bank, l, 24, y + 4 + 12 * i));
+  lines.forEach((l, i) => fitText(g, bank, l, 24, y + 4 + 12 * i, 192));
   if (ask) {
     const ay = y + 4 + 12 * lines.length; worldText(g, bank, 'Yes', 40, ay); worldText(g, bank, 'No', 96, ay);
     const cx = M.sel ? 88 : 32; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(cx, ay + 1); g.lineTo(cx + 5, ay + 5); g.lineTo(cx, ay + 9); g.closePath(); g.fill();
@@ -122,6 +122,17 @@ export function worldText(g, bank, str, x, y, color = '#fff', font = 'bold') {
   const T = bank?.menus?.status?.text;
   if (T) { const c = T(font, str); g.drawImage(c, x, y); return c.width; }
   g.fillStyle = color; g.font = '8px monospace'; g.textBaseline = 'top'; g.fillText(str, x, y); return g.measureText(str).width;
+}
+// Text that must stay inside a box `maxW` wide: the font asked for, else the thin font, else cut short (app rule; the
+// game's own text is laid out to fit, app-made lines and long area names aren't).
+export function fitText(g, bank, str, x, y, maxW, color = '#fff', font = 'bold') {
+  str = String(str).replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(); // the game's fonts have no brackets
+  const T = bank?.menus?.status?.text;
+  if (!T) { g.font = '8px monospace'; let t = str; while (t.length > 1 && g.measureText(t).width > maxW) t = t.slice(0, -1); return worldText(g, bank, t, x, y, color, font); }
+  let c = T(font, str); if (c.width <= maxW) { g.drawImage(c, x, y); return c.width; }
+  if (font !== 'thin' && font !== 'chat') { const t = T('thin', str); if (t.width <= maxW) { g.drawImage(t, x, y + Math.max(0, c.height - t.height)); return t.width; } font = 'thin'; }
+  let t = str; do { t = t.slice(0, -1).trimEnd(); c = T(font, t + '.'); } while (t.length > 1 && c.width > maxW);
+  g.drawImage(c, x, y); return c.width;
 }
 export function drawWorld(g, w, ow, bank, maxHp) {
   const [sx, sy] = w.map.screen(w.x, w.y, w.z || 0);
@@ -286,10 +297,10 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
   g.drawImage(pet.frame, 0, 0);
   for (let k = 0; k < 8; k++) g.drawImage(pet.button(k, k === m.cursor ? 'cursor' : PET_ACTIONS[k] ? 'normal' : 'disabled'), 32, (3 + 2 * k) * 8);
   const box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.85)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#f8d030'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
-  if (!m.chips) { box(124, 32, 104, 30); // HP panel (app-drawn; the game's is a sprite with the map name)
-    worldText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 130, 35);
-    worldText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 130, 47);
-    box(124, 64, 104, 18); worldText(g, bank, `${w.zenny || 0}z`, 130, 67); } // Zenny (app-drawn)
+  if (!m.chips) { box(124, 30, 104, 32); // HP panel (app-drawn; the game's is a sprite with the map name)
+    fitText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 129, 33, 94);
+    fitText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 129, 46, 94);
+    box(124, 64, 104, 18); fitText(g, bank, `${w.zenny || 0}z`, 129, 67, 94); } // Zenny (app-drawn)
   if (m.sub !== null) {
     const y0 = 3 * 8 + 3 * 16; box(108, y0, 86, 32);
     PET_SUB.forEach((s2, i) => worldText(g, bank, s2, 120, y0 + 4 + 12 * i));
@@ -301,7 +312,7 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
     worldText(g, bank, `${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, L.hp.x, L.hp.y);
     SUBCHIPS.forEach((id, i) => { const { x, y } = L.slot(i), n = S.have?.[id] | 0; worldText(g, bank, T.name(id), x + 4, y + 2); worldText(g, bank, String(n), x + 80, y + 2); }); // how many carried (the limit: SubMem)
     const { x: ax, y: ay } = L.slot(m.chips.cursor), cy = ay + 8; g.fillStyle = '#f8f8f8'; g.strokeStyle = '#183048'; g.beginPath(); g.moveTo(ax - 6, cy - 4); g.lineTo(ax - 1, cy); g.lineTo(ax - 6, cy + 4); g.closePath(); g.fill(); g.stroke(); // the cursor (app-drawn)
-    if (!m.msg && !m.fill) (T.menu(m.chips.cursor)[0] || []).forEach((l, i) => worldText(g, bank, l, L.desc.x, L.desc.y + 12 * i, '#fff', 'thin')); // the screen's own short descriptions (CompText86CF994 0–5)
+    if (!m.msg && !m.fill) (T.menu(m.chips.cursor)[0] || []).forEach((l, i) => fitText(g, bank, l, L.desc.x, L.desc.y + (L.desc.dy || 12) * i, 104, '#fff', 'thin')); // the screen's own short descriptions (CompText86CF994 0–5)
   } else if (m.chips && ow.subchips) { // the SubChip list (app-drawn panel; names, counts and descriptions from the ROM)
     const T = ow.subchips, S = w.sub || {}, y0 = 8; box(108, y0, 124, 20 + 12 * SUBCHIPS.length);
     worldText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 120, y0 + 4);
@@ -546,7 +557,7 @@ export function drawShop(g, bank, w, T, ow = {}) {
     const t = sh.t ?? w.t, ox = t % 256, oy = t % 256, col = sh.col ?? SHOP_COL, lx = (col - SHOP_COL) * 8, zx = (42 - col) * 8;
     for (let y = oy - 256; y < 160; y += 256) for (let x = ox - 256; x < 240; x += 256) g.drawImage(G.backdrop, x, y);
     g.drawImage(G.list, lx, 0); g.drawImage(G.zenny, zx, 0);
-    worldText(g, bank, `${w.zenny || 0}z`, zx + 8, 18);
+    { const z = `${w.zenny || 0}z`, inner = G.zenny.width - 17, tw = bank?.menus?.status?.text?.('bold', z)?.width ?? z.length * 7; fitText(g, bank, z, zx + 7 + Math.max(0, inner - tw), 18, inner); } // right-aligned inside the ZENNY box
     const C = w.sub || {};
     sh.items.forEach((it, i) => { const y = 12 + 16 * i; worldText(g, bank, T?.name(it.id) || '', lx + 16, y); worldText(g, bank, `${it.price}z`, lx + 92, y); worldText(g, bank, String(C.have?.[it.id] | 0), lx + 148, y); });
     if (sh.items.length && col === SHOP_COL) { const cy = 18 + 16 * sh.cursor; g.fillStyle = '#f8f8f8'; g.strokeStyle = '#183048'; g.beginPath(); g.moveTo(5, cy - 4); g.lineTo(10, cy); g.lineTo(5, cy + 4); g.closePath(); g.fill(); g.stroke(); }
@@ -672,7 +683,7 @@ export function arrive(w, ow, d) {
   w.objs = (net.objects?.(d.group, d.map) || []).map(o => ({ ...o, z: o.floor ? map.floorAt?.(o.x, o.y, o.z) ?? o.z : o.z })); // the map's own decor objects (BN6)
   placeNavis(w, ow);
   w.enc = net.encounters || w.enc; w.pool = ow.nets ? encounterPool(game, d.group, d.map) : null; w.beltTable = net.belts || null;
-  w.area = ow.nets ? areaName(game, d.group, d.map) : null;
+  w.area = ow.nets ? (w.home && HOMES.find(h => h.id === w.home) ? homeLabel(HOMES.find(h => h.id === w.home)) : areaName(game, d.group, d.map)) : null; // a homepage shows its own name
   w.count = w.checked = 0;
 }
 

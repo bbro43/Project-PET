@@ -27,4 +27,4 @@ export function decodeSubChipScreen(rom, src) {
   return { width: 240, height: 160, rgba };
 }
 // Where the app draws over it (px): the six slots from tile (2, 6), 2 tiles apart; the HP line; the description box.
-export const SUBCHIP_SCREEN = { slot: k => ({ x: 16, y: 48 + 16 * k }), hp: { x: 24, y: 16 }, desc: { x: 120, y: 96 } };
+export const SUBCHIP_SCREEN = { slot: k => ({ x: 16, y: 48 + 16 * k }), hp: { x: 24, y: 16 }, desc: { x: 120, y: 99, dy: 16 } };

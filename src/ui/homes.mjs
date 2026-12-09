@@ -9,7 +9,7 @@ export const HOMES = NET.homes || [];
 export const HOME_PRICE = NET.homePrices || { small: 3000, large: 10000 };
 const norm = k => k.toUpperCase().replace(/^BN/, 'bn');
 export const homeAt = (game, group, map) => HOMES.find(h => norm(h.home) === norm(mapKey(game, group, map))) || null;
-export const homeLabel = h => `${h.size === 'large' ? 'Large' : 'Small'} HP (${h.area})`;
+export const homeLabel = h => `${h.area} ${h.size === 'large' ? 'Large' : 'Small'} HP`; // no brackets: the game's fonts have none
 
 // Portal squares (owner, 8 Dec 2026): the games' homepage link squares, drawn on the floor under everyone, the same design
 // at both ends of a homepage's or story computer's link. BN4 map object 7/2 (8 designs: Lan's soccer ball, Mayl's bear, …),
@@ -69,7 +69,7 @@ export function blockAt(w) {
 // purchase (the app saves the net and refreshes the map's links).
 export function offerHome(w, b, done) {
   const h = b.home, price = HOME_PRICE[h.size] ?? 3000;
-  w.msg = { pages: [[`This ${h.size} homepage`, 'is for sale.'], [`Buy it for ${price} Zenny?`, `(You have ${w.zenny | 0} Z.)`]], i: 0, sel: 0, ask: {
+  w.msg = { pages: [[`This ${h.size} homepage`, 'is for sale.'], [`Buy it for ${price} Zenny?`, `You have ${w.zenny | 0} Z.`]], i: 0, sel: 0, ask: {
     yes: () => {
       if ((w.zenny | 0) < price) { w.msg = { pages: [['Not enough Zenny...', `It costs ${price} Z.`]], i: 0 }; return; }
       w.zenny -= price; (w.homes ||= new Set()).add(h.id); done?.(h);
@@ -112,7 +112,7 @@ export function wallpapers(ow, bgNames) {
 }
 export function signMenu(w, ow, h, bgNames, save) {
   const items = [
-    { label: w.login === h.id ? 'Login point: here (on)' : 'Set as login point', act: () => { w.login = w.login === h.id ? null : h.id; save?.(); w.choice = null; w.msg = { pages: [[w.login === h.id ? 'JACK IN will start' : 'JACK IN starts where', w.login === h.id ? 'at this homepage.' : 'you last saved.']], i: 0 }; } },
+    { label: w.login === h.id ? 'Login point: on' : 'Set as login point', act: () => { w.login = w.login === h.id ? null : h.id; save?.(); w.choice = null; w.msg = { pages: [[w.login === h.id ? 'JACK IN will start' : 'JACK IN starts where', w.login === h.id ? 'at this homepage.' : 'you last saved.']], i: 0 }; } },
     { label: 'Wallpaper', act: () => { const L = wallpapers(ow, bgNames); const cur = JSON.stringify((w.walls || {})[h.id] || null); w.choice = { title: 'Wallpaper', items: L.map(x => ({ label: x.label, act: () => { (w.walls ||= {})[h.id] = x.wall; w.homeWall = x.wall; save?.(); }, preview: () => { w.homeWall = x.wall; } })), sel: Math.max(0, L.findIndex(x => JSON.stringify(x.wall) === cur)), keep: true, cancel: () => { w.homeWall = (w.walls || {})[h.id] || null; } }; } },
     { label: 'Leave', act: () => { w.choice = null; } },
   ];

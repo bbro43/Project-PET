@@ -104,7 +104,8 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .pet-opt > :not(.pet-boxhead) { margin: 0 .45rem; }
 .pet-opt p { margin: .1rem .45rem; font-size: .82rem; }
 .pet-opt label { display: flex; flex-direction: column; font-size: .78rem; font-weight: 700; color: #305060; }
-.pet-opt select, .pet-opt button, .pet-opt .file { min-height: 40px; color: #e8f1ff; width: 100%; }
+.pet-opt select, .pet-opt button, .pet-opt .file { min-height: 40px; color: #e8f1ff; width: 100%; box-sizing: border-box; }
+.pet-opt > button, .pet-opt > .file, .pet-opt > select { width: auto; } /* stretched by the column, inside the margins (was 100% + margins: cut off on the right) */
 .pet-opt .file { justify-content: center; font-weight: 700; font-size: .9rem; color: #e8f1ff; }
 .pet-opt a { color: #1a6aa8; font-size: .85rem; }
 .pet-opt .muted { color: #50687a; }
