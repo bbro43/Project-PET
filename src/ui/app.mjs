@@ -2,6 +2,8 @@ import { KARMA_LABEL, karmaBand, loadKarma, loadPet, savePet, settleDark, resetP
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
 import { bustingLevel, netReward, deleteTime, S_RANK } from '../battle/busting.mjs';
+import { blockAt, offerHome, signNear, signMenu, choiceInput, HOMES } from './homes.mjs';
+import { homeExit, parseKey } from './net.mjs';
 import { START as NET_START } from './net.mjs';
 import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, stepShop, npcAt, talkTo, readSign, worldText, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
 import { placeEncounterObjects, createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER, setKarma, closeCombo } from '../battle/engine.mjs';
@@ -415,9 +417,11 @@ function jackIn() {
   const ow = bank.overworld;
   let saved = loadWorld(); // progress saved on the phone (PET menu → Save)
   if (saved && !(ow.nets[saved.game || 'bn6']?.map(saved.group, saved.map))) saved = null;
-  const at = saved ? { game: saved.game || 'bn6', group: saved.group, map: saved.map, x: saved.x, y: saved.y, z: saved.z, dir: saved.dir ?? 4 } : { ...NET_START };
+  let at = saved ? { game: saved.game || 'bn6', group: saved.group, map: saved.map, x: saved.x, y: saved.y, z: saved.z, dir: saved.dir ?? 4 } : { ...NET_START };
+  const LH = saved?.login && (saved.homes || []).includes(saved.login) && HOMES.find(h => h.id === saved.login); // the homepage set as the login point
+  if (LH) { const P = parseKey(LH.home.toUpperCase().replace(/^BN/, 'bn')), E = homeExit(ow, P.game, P.group, P.map); if (E) at = { ...P, x: E.x, y: E.y, z: E.z, dir: 4 }; }
   world = createWorld(ow, at); world.bank = bank; syncNaviLook(); // (the bank: for the message font); Your Navi set before arrive() places the net's Navis
-  world.taken = new Set(saved?.taken || []); world.sub = createSubChips(saved?.sub); world.zenny = saved?.zenny | 0; world.beaten = new Set(saved?.beaten || []); // SubChips carried, Zenny and the boss Navis beaten (saved)
+  world.taken = new Set(saved?.taken || []); world.sub = createSubChips(saved?.sub); world.zenny = saved?.zenny | 0; world.beaten = new Set(saved?.beaten || []); world.homes = new Set(saved?.homes || []); world.login = saved?.login || null; world.walls = saved?.walls || {}; // SubChips carried, Zenny and the boss Navis beaten (saved)
   arrive(world, ow, at); // the map's links, gateways, pads, mystery data, encounter pool, belts
   if (!world.map.walkable(world.x, world.y, world.z)) arrive(world, ow, { ...NET_START });
   world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(saved?.hp ?? world.maxHp, world.maxHp); // HP carries between battles (owner)
@@ -497,6 +501,10 @@ function worldFrame(now) {
       continue;
     }
     if (world.warp) { const d = warpDest(world, bank.overworld, world.warp); world.warp = 0; if (d) { world.fade = { t: 0, dest: d }; audio.play(UI_SOUND.menuSelect); continue; } }
+    if (world.choice && !world.msg) { // a list (a homepage's sign): the world waits
+      for (const k of ['up', 'down', 'a', 'b']) if (pressed.has(k)) { audio.play(k === 'a' ? UI_SOUND.menuSelect : k === 'b' ? UI_SOUND.menuBack : UI_SOUND.menuCursor); choiceInput(world, k); }
+      pressed.clear(); continue;
+    }
     if (world.msg) { // reading a message: the world waits
       for (const k of ['a', 'b', 'left', 'right']) if (pressed.has(k)) { if (k === 'a' || k === 'b') audio.play(UI_SOUND.menuSelect); msgInput(world, k); }
       pressed.clear(); if (!world.msg && world.battle) return worldBattle(); continue;
@@ -506,6 +514,8 @@ function worldFrame(now) {
     if (pressed.has('a')) { const m = merchantAt(world); if (m && openShop(world, bank.overworld, m)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; } }
     if (pressed.has('a')) { const n = npcAt(world); if (n && talkTo(world, bank.overworld, n)) { pressed.clear(); continue; } } // a net NPC: its line
     if (pressed.has('a') && readSign(world, bank.overworld)) { pressed.clear(); continue; } // a sign ahead: its text
+    if (pressed.has('a') && world.home && signNear(world)) { signMenu(world, bank.overworld, HOMES.find(h => h.id === world.home), BG_NAMES, () => saveWorld(world)); pressed.clear(); continue; } // the homepage's sign
+    if (pressed.has('a')) { const b = blockAt(world); if (b) { offerHome(world, b, () => { saveWorld(world); world.links = world.links.filter(L => !L.home); arrive(world, bank.overworld, { game: world.game, group: world.group, map: world.mapNo, x: world.x, y: world.y, z: world.z, dir: world.dir }); }); pressed.clear(); continue; } } // a homepage for sale: buy it
     if (pressed.has('a') && takeMystery(world, bank.overworld.subchips)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; }
     if (pressed.has('start') && bank.overworld.pet) { pressed.clear(); world.pet = createPetMenu(world.petCursor); audio.play(UI_SOUND.menuSelect); continue; }
     stepWorld(world, held); pressed.clear(); if (world.sound) { audio.play(world.sound); world.sound = 0; } if (world.battle) return worldBattle();

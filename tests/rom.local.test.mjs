@@ -343,3 +343,26 @@ test('cyberworld signs: the coordinate-interaction text tables read from each ga
   const yai = read(/Protoman/i, 'bn5tp', 0x88, 3, 1); if (yai) assert.deepEqual(yai, [['A Chat BBS...']]);
   const cafe = read(/Falzar/i, 'bn6f', 0x90, 0, 3); if (cafe) assert.match(cafe[0].join(' '), /NetCafe/);
 });
+test('cyberworld homepages: each square is floor, and a bought homepage links in and back', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap, mapWarps } = await import('../src/rom/overworld.mjs');
+  const { HOMES } = await import('../src/ui/homes.mjs');
+  const { warpDest, arrive } = await import('../src/ui/cyberworld.mjs');
+  const want = { bn6: [/Falzar/i, 'bn6f'], bn5: [/Protoman/i, 'bn5tp'], bn4: [/Red Sun/i, 'bn4rs'] }, nets = {};
+  for (const [game, [re, id]] of Object.entries(want)) {
+    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) return;
+    const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id], cache = new Map();
+    nets[game] = { map: (g, m) => { const k = g * 64 + m; if (!cache.has(k)) { let v = null; try { v = decodeMap(rom, src, g, m); } catch { v = null; } cache.set(k, v); } return cache.get(k); }, warps: (g, m) => mapWarps(rom, src, g, m) };
+  }
+  const ow = { nets };
+  for (const h of HOMES) {
+    const [game, rest] = h.at.split(':'), [g, m] = rest.split('-'), G = parseInt(g, 16), M = nets[game].map(G, +m);
+    assert.notEqual(M.floorAt(h.x, h.y, h.z), null, `${h.id} square on floor`);
+    const w = { homes: new Set([h.id]), zenny: 0 };
+    arrive(w, ow, { game, group: G, map: +m, x: h.x + 40, y: h.y, z: h.z, dir: 0 });
+    const i = w.links.findIndex(L => L.x === h.x && L.y === h.y); assert.ok(i >= 0, `${h.id} link`);
+    const d = warpDest(w, ow, 'app:' + i); assert.ok(d, `${h.id} into`); arrive(w, ow, d);
+    assert.equal(w.home, true); assert.notEqual(w.map.floorAt(w.x, w.y, w.z), null, `${h.id} arrives on floor`);
+    const back = w.links.findIndex(L => L.to.x === h.x && L.to.y === h.y); assert.ok(back >= 0, `${h.id} way back`);
+    const d2 = warpDest(w, ow, 'app:' + back); arrive(w, ow, d2); assert.equal(w.group, G); assert.equal(w.mapNo, +m);
+  }
+});

@@ -6,6 +6,7 @@ import { OW_MOVE } from '../rom/overworld.mjs';
 import { NN_OW_SPRITE, nnOWAnim } from './nncolors.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
+import { homeLinks, homeBlocks, homeAt, homeSign, BLOCK_BODY, drawBlock, SIGN_SPRITE } from './homes.mjs';
 import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot, freeSpots } from './net.mjs';
 import NPCS from '../../data/cyberworld-npcs.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
@@ -62,7 +63,7 @@ export function stepWorld(w, held) {
     if (w.warp) return;
   }
   const S = w.sub; if (S) { if (S.sneak > 0) S.sneak--; if (S.loc > 0 && !--S.loc) S.locBattle = null; } // SubChip timers (S2001c04 +0x24 / +0x28)
-  if (w.moving && w.enc) { // sub_80AA4C0
+  if (w.moving && w.enc && !w.home) { // sub_80AA4C0 (none in a bought homepage)
     w.count++;
     if (w.count - w.checked >= 0x40) {
       w.checked = w.count;
@@ -97,6 +98,14 @@ export function drawChat(g, bank, ow, M, face) {
   if (ask) { const ay = 108 + 16 * Math.min(lines.length, 2); worldText(g, bank, 'Yes', tx + 12, ay, '#000', 'chat'); worldText(g, bank, 'No', tx + 68, ay, '#000', 'chat');
     const cx = M.sel ? tx + 60 : tx + 4; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(cx, ay + 2); g.lineTo(cx + 5, ay + 6); g.lineTo(cx, ay + 10); g.closePath(); g.fill(); }
 }
+// A list (app-drawn, in the game's fonts): five rows at a time, the cursor's row highlighted.
+export function drawChoice(g, bank, C) {
+  const rows = 5, top = Math.max(0, Math.min(C.sel - 2, C.items.length - rows)), x = 24, y = 20, w = 192, h = 20 + 14 * Math.min(rows, C.items.length) + 4;
+  g.fillStyle = 'rgba(8,16,48,0.92)'; g.fillRect(x, y, w, h); g.strokeStyle = '#7fd8ff'; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  g.fillStyle = '#1c3c88'; g.fillRect(x + 1, y + 1, w - 2, 15); worldText(g, bank, C.title, x + 6, y + 4);
+  C.items.slice(top, top + rows).forEach((it, i) => { const r = top + i, ry = y + 20 + 14 * i; if (r === C.sel) { g.fillStyle = 'rgba(248,208,48,0.25)'; g.fillRect(x + 2, ry - 1, w - 4, 13); } worldText(g, bank, it.label.slice(0, 26), x + 12, ry); });
+  if (top > 0) worldText(g, bank, '▲', x + w - 14, y + 18); if (top + rows < C.items.length) worldText(g, bank, '▼', x + w - 14, y + h - 14);
+}
 export function drawMsg(g, bank, M) {
   const lines = typeof M === 'string' ? M.split('\n') : M.pages[M.i] || [], ask = M.ask && M.i === M.pages.length - 1;
   const h = 8 + 12 * Math.max(1, lines.length + (ask ? 1 : 0)), y = 156 - h;
@@ -117,7 +126,8 @@ export function worldText(g, bank, str, x, y, color = '#fff', font = 'bold') {
 export function drawWorld(g, w, ow, bank, maxHp) {
   const [sx, sy] = w.map.screen(w.x, w.y, w.z || 0);
   const cx = Math.round(Math.max(120, Math.min(w.map.width - 120, sx))), cy = Math.round(Math.max(80, Math.min(w.map.height - 80, sy)));
-  const bd = (w.net || ow).backdrop?.(w.group, w.mapNo);
+  const HW = w.homeWall, bb = HW?.kind === 'battle' && (bank || w.bank)?.battleBg?.(HW.key);
+  const bd = bb ? { canvas: t => bb.image(t), scroll: t => bb.scroll(t), width: bb.width, height: bb.height } : HW?.kind === 'net' ? ow.nets?.[HW.game]?.backdrop?.(HW.group, HW.map) : (w.net || ow).backdrop?.(w.group, w.mapNo); // a homepage's wallpaper (its sign)
   if (bd) { // the area's backdrop (BG3): fixed to the screen, scrolled by its callback, tiled
     const img = bd.canvas(w.t), [hx, vy] = bd.scroll(w.t), ox = ((hx % bd.width) + bd.width) % bd.width, oy = ((vy % bd.height) + bd.height) % bd.height;
     for (let y = -oy; y < 160; y += bd.height) for (let x = -ox; x < 240; x += bd.width) g.drawImage(img, x, y);
@@ -155,6 +165,11 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(ox - cx + 120) - fr[k].originX, Math.round(oy - cy + 80) - fr[k].originY);
   } }); }
+  if (w.homeSign) { const S = w.homeSign, [sx2, sy2] = w.map.screen(S.x, S.y, S.z || 0); things.push({ y: sy2, at: S, draw: () => { // the homepage's sign (BN5 billboard sprite)
+    const fr = ow.nets?.[SIGN_SPRITE.game]?.objectSprite?.(SIGN_SPRITE.category, SIGN_SPRITE.sprite, SIGN_SPRITE.anim, 0); const X = Math.round(sx2 - cx + 120), Y = Math.round(sy2 - cy + 80);
+    if (fr?.length) { const f = fr[(w.t >> 3) % fr.length]; g.drawImage(f.canvas, X - f.originX, Y - f.originY); } else { g.fillStyle = '#f8d030'; g.fillRect(X - 8, Y - 20, 16, 12); }
+  } }); }
+  for (const b of w.blocks || []) { const [bx, by] = w.map.screen(b.x, b.y, b.z || 0); things.push({ y: by, at: b, draw: () => drawBlock(g, Math.round(bx - cx + 120), Math.round(by - cy + 80), w.t) }); } // a homepage for sale
   for (const m of w.merchants || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, at: m, draw: () => { // a net merchant: their own NPC sprite, the script's animation
     const fr = ow.npc?.(m.sprite, m.anim || 0); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
@@ -172,6 +187,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     g.drawImage(w.map.canvas1, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160); palAnims();
     things.filter(o => !under(o)).forEach(o => o.draw());
   } else things.forEach(o => o.draw());
+  if (w.choice) drawChoice(g, w.bank, w.choice);
   if (w.msg) drawChat(g, w.bank, ow, w.msg, w.msg.face ? (ow.nets?.[w.msg.face.game] || ow).objectSprite?.(8, w.msg.face.id, 0) : null);
   if (bank?.custom?.hpBox && maxHp) { // the battle HP box at the top left (app choice; the game's overworld shows HP in the PET)
     g.drawImage(bank.custom.hpBox(), 0, 0);
@@ -297,7 +313,7 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
 // Saving to the phone (owner): where MegaMan stands, his HP, the mystery data taken and the SubChips carried.
 const SAVE_KEY = 'pet.cyberworld';
 export function saveWorld(w, store = globalThis.localStorage) {
-  store?.setItem(SAVE_KEY, JSON.stringify({ game: w.game || 'bn6', group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], sub: w.sub ? { have: w.sub.have, max: w.sub.max } : undefined, zenny: w.zenny || 0, beaten: [...(w.beaten || [])], at: Date.now() }));
+  store?.setItem(SAVE_KEY, JSON.stringify({ game: w.game || 'bn6', group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], sub: w.sub ? { have: w.sub.have, max: w.sub.max } : undefined, zenny: w.zenny || 0, beaten: [...(w.beaten || [])], homes: [...(w.homes || [])], login: w.login || null, walls: w.walls || {}, at: Date.now() }));
 }
 export function loadWorld(store = globalThis.localStorage) {
   try { const s = JSON.parse(store?.getItem(SAVE_KEY) || 'null'); return s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : null; } catch { return null; }
@@ -337,7 +353,8 @@ export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && M
 // already inside one (an arrival on top of it, or pushed in by a wall) moves freely, so he is never trapped (app rule).
 export function blockedStep(w, x, y) {
   const hit = m => Math.hypot(m.x - x, m.y - y) < MD_BODY && Math.hypot(m.x - w.x, m.y - w.y) >= MD_BODY;
-  return (w.md || []).some(m => !m.taken && hit(m)) || (w.merchants || []).some(hit) || (w.navis || []).some(hit) || (w.npcs || []).some(hit);
+  return (w.md || []).some(m => !m.taken && hit(m)) || (w.merchants || []).some(hit) || (w.navis || []).some(hit) || (w.npcs || []).some(hit)
+    || (w.blocks || []).some(b => Math.hypot(b.x - x, b.y - y) < BLOCK_BODY && Math.hypot(b.x - w.x, b.y - w.y) >= BLOCK_BODY); // a homepage's block
 }
 
 // ---------- net merchants (src/rom/shops.mjs; where they stand: data/registry.json overworld.sources.<id>.merchants) ----------
@@ -641,7 +658,9 @@ export function arrive(w, ow, d) {
   const game = d.game || w.game || 'bn6', net = ow.nets?.[game] || ow, map = net.map(d.group, d.map);
   Object.assign(w, { map, net, game, group: d.group, mapNo: d.map, x: d.x, y: d.y, dir: d.dir & 7, anim: d.dir & 7, frame: 0, frameT: 0, moving: false, warp: 0, belt: null });
   w.z = map.floorAt?.(d.x, d.y, d.z ?? 0) ?? d.z ?? 0;
-  w.links = [...(net.appLinks?.(d.group, d.map) || []), ...(ow.nets ? gateways(ow, game, d.group, d.map) : [])];
+  w.links = [...(net.appLinks?.(d.group, d.map) || []), ...(ow.nets ? gateways(ow, game, d.group, d.map) : []), ...(ow.nets ? homeLinks(ow, w, game, d.group, d.map) : [])];
+  w.blocks = homeBlocks(w, game, d.group, d.map); const H = homeAt(game, d.group, d.map); w.home = H?.id || null; // homepages for sale here; a bought homepage (no battles)
+  w.homeSign = H && ow.nets ? homeSign(ow, game, d.group, d.map) : null; w.homeWall = H ? (w.walls || {})[H.id] || null : null; // its sign and wallpaper
   w.pads = warpPads(map, net.warps(d.group, d.map), game);
   w.trig = appLinkAt(w) || map.triggerAt?.(w.x, w.y, w.z); // arriving on a warp does not set it off
   // a spot the app's floor test doesn't find (4 BN4 green spots) is left out; a green one picks among the rest (app choice)

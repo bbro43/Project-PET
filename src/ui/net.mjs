@@ -53,6 +53,17 @@ export function gateways(ow, game, group, map) {
   GATES.set(k, out); return out;
 }
 
+// Where MegaMan arrives in a bought homepage and where its way back stands: its first link spot (a dead jack pad, …).
+export function homeExit(ow, game, group, map) {
+  const M = ow.nets?.[game]?.map(group, map); if (!M) return null;
+  return linkSpots(M, 1, ow.nets[game].warps(group, map) || [], game, norm(mapKey(game, group, map)))[0] || null;
+}
+export function homeSpots(ow, game, group, map, n) {
+  const M = ow.nets?.[game]?.map(group, map); if (!M) return [];
+  return linkSpots(M, n, ow.nets[game].warps(group, map) || [], game, norm(mapKey(game, group, map)));
+}
+export const parseKey = parse;
+
 // Where the app's gateways stand (owner, 8 Dec 2026: on open dead-end spots, never mid-walkway): first the spots listed in
 // NET.spots (jack pads and ring patterns of the BN5 homepages, picked by eye), then the map's own jack-in / jack-out pads
 // (warp type 0x10, dead without a real world), then open floor away from every path between the map's links.

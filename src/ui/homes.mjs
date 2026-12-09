@@ -1,0 +1,99 @@
+// Homepages for sale on the net (owner, 8 Dec 2026). Each stands on a square in an area (data/cyberworld-net.mjs homes),
+// blocked off until it is bought: A at the block asks to buy it for its Zenny. A bought one is a link like the gateways:
+// walking onto the square takes MegaMan into it, and its way back (on its first link spot) returns him to the square.
+// A homepage has no random battles. Bought homepages are kept in the net save (world.homes).
+import NET from '../../data/cyberworld-net.mjs';
+import { mapKey, parseKey, homeExit, homeSpots, areaName, inNet } from './net.mjs';
+
+export const HOMES = NET.homes || [];
+export const HOME_PRICE = NET.homePrices || { small: 3000, large: 10000 };
+const norm = k => k.toUpperCase().replace(/^BN/, 'bn');
+export const homeAt = (game, group, map) => HOMES.find(h => norm(h.home) === norm(mapKey(game, group, map))) || null;
+export const homeLabel = h => `${h.size === 'large' ? 'Large' : 'Small'} HP (${h.area})`;
+
+// The links a map gets from homepages: in an area, one per bought homepage on its square; in a homepage, the way back.
+export function homeLinks(ow, w, game, group, map) {
+  const here = norm(mapKey(game, group, map)), own = w.homes || new Set(), out = [];
+  for (const h of HOMES) {
+    if (norm(h.at) === here && own.has(h.id)) {
+      const P = parseKey(norm(h.home)), E = homeExit(ow, P.game, P.group, P.map); if (!E) continue;
+      out.push({ x: h.x, y: h.y, z: h.z, label: homeLabel(h), to: { ...P, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } });
+    }
+    if (norm(h.home) === here) {
+      const E = homeExit(ow, game, group, map), A = parseKey(norm(h.at)); if (!E) continue;
+      out.push({ x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), to: { ...A, x: h.x, y: h.y, z: h.z, dir: 4, type: 'gate' } });
+    }
+  }
+  return out;
+}
+// The blocks on squares whose homepage isn't bought yet.
+export function homeBlocks(w, game, group, map) {
+  const here = norm(mapKey(game, group, map)), own = w.homes || new Set();
+  return HOMES.filter(h => norm(h.at) === here && !own.has(h.id)).map(h => ({ x: h.x, y: h.y, z: h.z, home: h }));
+}
+export const BLOCK_BODY = 14, BLOCK_REACH = 26;
+export function blockAt(w) {
+  let best = null, bd = BLOCK_REACH;
+  for (const b of w.blocks || []) { const d = Math.hypot(b.x - w.x, b.y - w.y); if (d <= bd) { best = b; bd = d; } }
+  return best;
+}
+// A at a block: "Buy … for N Zenny?" Yes buys it (if MegaMan has the Zenny) and opens the square; `done` is called after a
+// purchase (the app saves the net and refreshes the map's links).
+export function offerHome(w, b, done) {
+  const h = b.home, price = HOME_PRICE[h.size] ?? 3000;
+  w.msg = { pages: [[`This ${h.size} homepage`, 'is for sale.'], [`Buy it for ${price} Zenny?`, `(You have ${w.zenny | 0} Z.)`]], i: 0, sel: 0, ask: {
+    yes: () => {
+      if ((w.zenny | 0) < price) { w.msg = { pages: [['Not enough Zenny...', `It costs ${price} Z.`]], i: 0 }; return; }
+      w.zenny -= price; (w.homes ||= new Set()).add(h.id); done?.(h);
+      w.msg = { pages: [['You bought the homepage!', 'Step onto the square', 'to go in.']], i: 0 };
+    },
+    no: () => {},
+  } };
+  return true;
+}
+// An app-drawn block (a translucent cube with a lock band) until the game's road block sprite is picked.
+export function drawBlock(g, x, y, t) {
+  const s = 10, h = 14, glow = 0.55 + 0.15 * Math.sin(t / 12);
+  g.save(); g.globalAlpha = 0.9;
+  g.fillStyle = `rgba(232,72,120,${glow})`; g.beginPath(); g.moveTo(x, y - h - s / 2 * 0); g.lineTo(x + s * 1.6, y - h + s * 0.8); g.lineTo(x, y - h + s * 1.6); g.lineTo(x - s * 1.6, y - h + s * 0.8); g.closePath(); g.fill(); // top
+  g.fillStyle = `rgba(160,32,80,${glow})`; g.beginPath(); g.moveTo(x - s * 1.6, y - h + s * 0.8); g.lineTo(x, y - h + s * 1.6); g.lineTo(x, y + s * 0.6); g.lineTo(x - s * 1.6, y - s * 0.2); g.closePath(); g.fill(); // left
+  g.fillStyle = `rgba(200,48,104,${glow})`; g.beginPath(); g.moveTo(x + s * 1.6, y - h + s * 0.8); g.lineTo(x, y - h + s * 1.6); g.lineTo(x, y + s * 0.6); g.lineTo(x + s * 1.6, y - s * 0.2); g.closePath(); g.fill(); // right
+  g.strokeStyle = '#ffd0e0'; g.lineWidth = 1; g.beginPath(); g.moveTo(x - s * 1.6, y - h + s * 0.8 + 6); g.lineTo(x, y - h + s * 1.6 + 6); g.lineTo(x + s * 1.6, y - h + s * 0.8 + 6); g.stroke();
+  g.restore();
+}
+
+// The homepage's sign (BN5 Yai's HP billboard: BN5 object sprite category 7, id 21, animation 1): on its second link spot.
+// A at it opens a list: set the homepage as the login point (JACK IN starts here), pick its wallpaper, or leave.
+export const SIGN_SPRITE = { game: 'bn5', category: 7, sprite: 21, anim: 1 }, SIGN_REACH = 24;
+export function homeSign(ow, game, group, map) {
+  const S = homeSpots(ow, game, group, map, 2); const p = S[1] || (S[0] && { x: S[0].x + 32, y: S[0].y, z: S[0].z });
+  return p ? { x: p.x, y: p.y, z: p.z } : null;
+}
+export function signNear(w) { const s = w.homeSign; return s && Math.hypot(s.x - w.x, s.y - w.y) <= SIGN_REACH ? s : null; }
+// Wallpapers: every area backdrop of the merged net (one per backdrop, named after the first area that shows it), then the
+// battle backgrounds (Settings' list).
+export function wallpapers(ow, bgNames) {
+  const out = [{ label: 'The game\'s own', wall: null }], seen = new Set();
+  for (const [game, groups] of Object.entries(NET.maps)) for (const [g, n] of Object.entries(groups)) for (let m = 0; m < n; m++) {
+    const G = +g; if (!inNet(game, G, m)) continue; const name = NET.names?.[game]?.[G]?.[m]; if (!name) continue;
+    const key = ow.nets?.[game]?.backdropKey?.(G, m); if (!key || seen.has(game + key)) continue; seen.add(game + key);
+    out.push({ label: name, wall: { kind: 'net', game, group: G, map: m } });
+  }
+  for (const [game, names] of Object.entries(bgNames || {})) for (const [n, label] of Object.entries(names)) out.push({ label: `${game.toUpperCase()} battle: ${label}`, wall: { kind: 'battle', key: `${game}:${n}` } });
+  return out;
+}
+export function signMenu(w, ow, h, bgNames, save) {
+  const items = [
+    { label: w.login === h.id ? 'Login point: here (on)' : 'Set as login point', act: () => { w.login = w.login === h.id ? null : h.id; save?.(); w.choice = null; w.msg = { pages: [[w.login === h.id ? 'JACK IN will start' : 'JACK IN starts where', w.login === h.id ? 'at this homepage.' : 'you last saved.']], i: 0 }; } },
+    { label: 'Wallpaper', act: () => { const L = wallpapers(ow, bgNames); const cur = JSON.stringify((w.walls || {})[h.id] || null); w.choice = { title: 'Wallpaper', items: L.map(x => ({ label: x.label, act: () => { (w.walls ||= {})[h.id] = x.wall; w.homeWall = x.wall; save?.(); }, preview: () => { w.homeWall = x.wall; } })), sel: Math.max(0, L.findIndex(x => JSON.stringify(x.wall) === cur)), keep: true, cancel: () => { w.homeWall = (w.walls || {})[h.id] || null; } }; } },
+    { label: 'Leave', act: () => { w.choice = null; } },
+  ];
+  w.choice = { title: homeLabel(h), items, sel: 0 };
+}
+// The list: Up / Down move (a wallpaper shows as the cursor moves), A picks, B backs out.
+export function choiceInput(w, k) {
+  const C = w.choice; if (!C) return;
+  if (k === 'up' || k === 'down') { C.sel = (C.sel + (k === 'up' ? -1 : 1) + C.items.length) % C.items.length; C.items[C.sel].preview?.(); return; }
+  if (k === 'b') { C.cancel?.(); w.choice = null; return; }
+  if (k === 'a') { const it = C.items[C.sel]; if (C.keep) { it.act(); w.choice = null; } else it.act(); }
+}
