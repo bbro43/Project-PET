@@ -9,6 +9,8 @@ export const HOMES = NET.homes || [];
 export const HOME_PRICE = NET.homePrices || { small: 3000, large: 10000 };
 const norm = k => k.toUpperCase().replace(/^BN/, 'bn');
 export const homeAt = (game, group, map) => HOMES.find(h => norm(h.home) === norm(mapKey(game, group, map))) || null;
+// A bought homepage's nickname (set at its sign, saved with the net) or its own name.
+export const homeName = (w, h) => w?.names?.[h.id] || homeLabel(h);
 export const homeLabel = h => `${h.area} ${h.size === 'large' ? 'Large' : 'Small'} HP`; // no brackets: the game's fonts have none
 
 // Portal squares (owner, 8 Dec 2026): the games' homepage link squares, drawn on the floor under everyone, the same design
@@ -110,13 +112,14 @@ export function wallpapers(ow, bgNames) {
   for (const [game, names] of Object.entries(bgNames || {})) for (const [n, label] of Object.entries(names)) out.push({ label: `${game.toUpperCase()} battle: ${label}`, wall: { kind: 'battle', key: `${game}:${n}` } });
   return out;
 }
-export function signMenu(w, ow, h, bgNames, save) {
+export function signMenu(w, ow, h, bgNames, save, rename) { // rename(current, done): asks for a nickname (owner, 9 Dec 2026)
   const items = [
     { label: w.login === h.id ? 'Login point: on' : 'Set as login point', act: () => { w.login = w.login === h.id ? null : h.id; save?.(); w.choice = null; w.msg = { pages: [[w.login === h.id ? 'JACK IN will start' : 'JACK IN starts where', w.login === h.id ? 'at this homepage.' : 'you last saved.']], i: 0 }; } },
     { label: 'Wallpaper', act: () => { const L = wallpapers(ow, bgNames); const cur = JSON.stringify((w.walls || {})[h.id] || null); w.choice = { title: 'Wallpaper', items: L.map(x => ({ label: x.label, act: () => { (w.walls ||= {})[h.id] = x.wall; w.homeWall = x.wall; save?.(); }, preview: () => { w.homeWall = x.wall; } })), sel: Math.max(0, L.findIndex(x => JSON.stringify(x.wall) === cur)), keep: true, cancel: () => { w.homeWall = (w.walls || {})[h.id] || null; } }; } },
+    ...(rename ? [{ label: 'Rename', act: () => { w.choice = null; rename(homeName(w, h), name => { (w.names ||= {})[h.id] = name; if (w.home === h.id) w.area = name; save?.(); w.msg = { pages: [['Renamed to', name + '.']], i: 0 }; }); } }] : []),
     { label: 'Leave', act: () => { w.choice = null; } },
   ];
-  w.choice = { title: homeLabel(h), items, sel: 0 };
+  w.choice = { title: homeName(w, h), items, sel: 0 };
 }
 // The list: Up / Down move (a wallpaper shows as the cursor moves), A picks, B backs out.
 export function choiceInput(w, k) {

@@ -6,7 +6,7 @@ import { OW_MOVE } from '../rom/overworld.mjs';
 import { NN_OW_SPRITE, nnOWAnim } from './nncolors.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
-import { homeLinks, compLinks, homeBlocks, homeAt, homeSign, homeLabel, HOMES, BLOCK_BODY, drawBlock, SIGN_SPRITE, cubeFrames, frameAt } from './homes.mjs';
+import { homeLinks, compLinks, homeBlocks, homeAt, homeSign, homeName, HOMES, BLOCK_BODY, drawBlock, SIGN_SPRITE, cubeFrames, frameAt } from './homes.mjs';
 import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot, freeSpots } from './net.mjs';
 import NPCS from '../../data/cyberworld-npcs.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
@@ -326,7 +326,7 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
 // Saving to the phone (owner): where MegaMan stands, his HP, the mystery data taken and the SubChips carried.
 const SAVE_KEY = 'pet.cyberworld';
 export function saveWorld(w, store = globalThis.localStorage) {
-  store?.setItem(SAVE_KEY, JSON.stringify({ game: w.game || 'bn6', group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], sub: w.sub ? { have: w.sub.have, max: w.sub.max } : undefined, zenny: w.zenny || 0, beaten: [...(w.beaten || [])], homes: [...(w.homes || [])], login: w.login || null, walls: w.walls || {}, at: Date.now() }));
+  store?.setItem(SAVE_KEY, JSON.stringify({ game: w.game || 'bn6', group: w.group, map: w.mapNo, x: w.x, y: w.y, dir: w.dir, hp: w.hp, z: w.z || 0, taken: [...(w.taken || [])], sub: w.sub ? { have: w.sub.have, max: w.sub.max } : undefined, zenny: w.zenny || 0, beaten: [...(w.beaten || [])], homes: [...(w.homes || [])], login: w.login || null, walls: w.walls || {}, names: w.names || {}, at: Date.now() }));
 }
 export function loadWorld(store = globalThis.localStorage) {
   try { const s = JSON.parse(store?.getItem(SAVE_KEY) || 'null'); return s && Number.isFinite(s.x) && Number.isFinite(s.y) ? s : null; } catch { return null; }
@@ -367,7 +367,12 @@ export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && M
 export function blockedStep(w, x, y) {
   const hit = m => Math.hypot(m.x - x, m.y - y) < MD_BODY && Math.hypot(m.x - w.x, m.y - w.y) >= MD_BODY;
   return (w.md || []).some(m => !m.taken && hit(m)) || (w.merchants || []).some(hit) || (w.navis || []).some(hit) || (w.npcs || []).some(hit)
-    || (w.blocks || []).some(b => Math.hypot(b.x - x, b.y - y) < BLOCK_BODY && Math.hypot(b.x - w.x, b.y - w.y) >= BLOCK_BODY); // a homepage's block
+    || (w.blocks || []).some(b => Math.hypot(b.x - x, b.y - y) < BLOCK_BODY && Math.hypot(b.x - w.x, b.y - w.y) >= BLOCK_BODY) // a homepage's block
+    || (!!w.homeSign && inSign(w.homeSign, x, y) && !inSign(w.homeSign, w.x, w.y)); // the homepage's sign board (owner, 9 Dec 2026: solid)
+}
+// The board runs along the map's x axis (up-right on screen, one map unit a pixel): its span is the sprite's width round
+// its anchor, a few units deep (app-made footprint).
+function inSign(S, x, y) { const x0 = S.x0 ?? S.x - 16, x1 = S.x1 ?? S.x + 16; return x >= x0 - 4 && x <= x1 + 4 && Math.abs(y - S.y) < 7;
 }
 
 // ---------- net merchants (src/rom/shops.mjs; where they stand: data/registry.json overworld.sources.<id>.merchants) ----------
@@ -673,7 +678,8 @@ export function arrive(w, ow, d) {
   w.z = map.floorAt?.(d.x, d.y, d.z ?? 0) ?? d.z ?? 0;
   w.links = [...(net.appLinks?.(d.group, d.map) || []), ...(ow.nets ? gateways(ow, game, d.group, d.map) : []), ...(ow.nets ? homeLinks(ow, w, game, d.group, d.map) : []), ...(ow.nets ? compLinks(ow, game, d.group, d.map) : [])];
   w.blocks = homeBlocks(w, game, d.group, d.map); const H = homeAt(game, d.group, d.map); w.home = H?.id || null; // homepages for sale here; a bought homepage (no battles)
-  w.homeSign = H && ow.nets ? homeSign(ow, game, d.group, d.map) : null; w.homeWall = H ? (w.walls || {})[H.id] || null : null; // its sign and wallpaper
+  w.homeSign = H && ow.nets ? homeSign(ow, game, d.group, d.map) : null;
+  if (w.homeSign) { const f = ow.nets?.[SIGN_SPRITE.game]?.objectSprite?.(SIGN_SPRITE.category, SIGN_SPRITE.sprite, SIGN_SPRITE.anim, 0)?.[0]; if (f) { w.homeSign.x0 = w.homeSign.x - f.originX + 2; w.homeSign.x1 = w.homeSign.x + f.canvas.width - f.originX - 2; } } w.homeWall = H ? (w.walls || {})[H.id] || null : null; // its sign and wallpaper
   w.pads = warpPads(map, net.warps(d.group, d.map), game);
   w.trig = appLinkAt(w) || map.triggerAt?.(w.x, w.y, w.z); // arriving on a warp does not set it off
   // a spot the app's floor test doesn't find (4 BN4 green spots) is left out; a green one picks among the rest (app choice)
@@ -683,7 +689,7 @@ export function arrive(w, ow, d) {
   w.objs = (net.objects?.(d.group, d.map) || []).map(o => ({ ...o, z: o.floor ? map.floorAt?.(o.x, o.y, o.z) ?? o.z : o.z })); // the map's own decor objects (BN6)
   placeNavis(w, ow);
   w.enc = net.encounters || w.enc; w.pool = ow.nets ? encounterPool(game, d.group, d.map) : null; w.beltTable = net.belts || null;
-  w.area = ow.nets ? (w.home && HOMES.find(h => h.id === w.home) ? homeLabel(HOMES.find(h => h.id === w.home)) : areaName(game, d.group, d.map)) : null; // a homepage shows its own name
+  w.area = ow.nets ? (w.home && HOMES.find(h => h.id === w.home) ? homeName(w, HOMES.find(h => h.id === w.home)) : areaName(game, d.group, d.map)) : null; // a homepage shows its own name (or its nickname)
   w.count = w.checked = 0;
 }
 
@@ -717,17 +723,17 @@ export function drawAppLinks(g, w, cx, cy, ow) {
     if (px < -40 || px > 280 || py < -30 || py > 190) continue;
     const D = L.design && ow?.nets?.[L.design.game]?.objectSprite?.(7, L.design.sprite, L.design.anim, 0); // a portal square (src/ui/homes.mjs)
     if (D?.length) { const f = frameAt(D, w.t); g.drawImage(f.canvas, px - f.originX, py - f.originY);
-      if (L.label && w.bank) { const T = w.bank.menus?.status?.text; if (T) { const c = T('bold', L.label); g.globalAlpha = 0.9; g.drawImage(c, px - (c.width >> 1), py - 28); g.globalAlpha = 1; } }
+      /* no name over the link: the games don't show one (owner, 9 Dec 2026) */
       continue; }
     const GP = gatePad(ow, w.t); // a gateway: the BN6 homepage link pad, its destination's name above it
     if (GP) { g.drawImage(GP.canvas, px - GP.originX, py - GP.originY);
-      if (L.label && w.bank) { const T = w.bank.menus?.status?.text; if (T) { const c = T('bold', L.label); g.globalAlpha = 0.9; g.drawImage(c, px - (c.width >> 1), py - 40); g.globalAlpha = 1; } }
+      /* no name over the link: the games don't show one (owner, 9 Dec 2026) */
       continue; }
     // without BN6's Central Area 1: a cyan double diamond (app-drawn), its destination's name above it
     g.fillStyle = `rgba(64,224,255,${0.15 + 0.1 * Math.sin(w.t / 6)})`; g.strokeStyle = `rgba(64,224,255,${a})`; g.lineWidth = 2;
     g.beginPath(); g.moveTo(px - 16, py); g.lineTo(px, py - 8); g.lineTo(px + 16, py); g.lineTo(px, py + 8); g.closePath(); g.fill(); g.stroke();
     g.strokeStyle = `rgba(255,255,255,${a * 0.7})`; g.lineWidth = 1; g.beginPath(); g.moveTo(px - 9, py); g.lineTo(px, py - 4.5); g.lineTo(px + 9, py); g.lineTo(px, py + 4.5); g.closePath(); g.stroke();
-    if (L.label && w.bank) { const T = w.bank.menus?.status?.text; if (T) { const c = T('bold', L.label); g.globalAlpha = 0.9; g.drawImage(c, px - (c.width >> 1), py - 26); g.globalAlpha = 1; } }
+    /* no name over the link: the games don't show one (owner, 9 Dec 2026) */
   }
 }
 

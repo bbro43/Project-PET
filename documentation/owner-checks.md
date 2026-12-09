@@ -56,7 +56,7 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
     rules for virus battles; Navi battles may score one higher in the game. Tell me if a level looks off.
 26. **Homepages for sale (0.332.0).** Now on the giant square dead ends where an area has them (19 of 28); the rest keep
     open-floor spots (BN5 Oran, BN4 ACDC / Town / Netopia / NetFrica have no such squares). Check the spots, prices
-    (3,000 / 10,000 Z), the sign's login point and wallpaper.
+    (3,000 / 10,000 Z), the sign's login point, wallpaper and Rename (0.333.0), and that the sign is solid.
 27. **Story computers (0.329.0).** 49 computers from the three games are now explorable; 19 have links on squares
     round the areas. BN5 / BN4 ones are unnamed — tell me names if you know them.
 

@@ -344,14 +344,16 @@ const regularThatFits = f => { const i = equippedRegular(f), c = equippedFolder(
 const folderUI = createFolderUI({ getBank: () => bank, folders, onExit: () => leaveScreen(), limits: () => naviStats(navi), rename: askName });
 // Renaming a folder (app addition): up to 8 letters, digits, spaces, dots and dashes — the battle text font has these.
 let renameDone = null;
-function askName(current, done) {
-  renameDone = done; held.clear(); $('#rename-input').value = current; $('#rename').hidden = false;
+let renameMax = 8;
+function askName(current, done, { title = 'RENAME FOLDER', max = 8 } = {}) {
+  renameDone = done; renameMax = max; held.clear(); pressed.clear(); renderGameText($('#rename .pet-boxhead'), title); $('#rename-input').maxLength = max;
+  $('#rename-input').value = current; $('#rename').hidden = false;
   setTimeout(() => { $('#rename-input').focus(); $('#rename-input').select(); }, 30);
 }
 const closeRename = () => { $('#rename').hidden = true; renameDone = null; $('#rename-input').blur(); };
 $('#rename form').addEventListener('submit', e => {
   e.preventDefault();
-  const name = $('#rename-input').value.replace(/[^A-Za-z0-9 .\-]/g, '').trim().slice(0, 8);
+  const name = $('#rename-input').value.replace(/[^A-Za-z0-9 .\-]/g, '').replace(/\s+/g, ' ').trim().slice(0, renameMax);
   if (name && renameDone) renameDone(name);
   closeRename();
 });
@@ -421,7 +423,7 @@ function jackIn() {
   const LH = saved?.login && (saved.homes || []).includes(saved.login) && HOMES.find(h => h.id === saved.login); // the homepage set as the login point
   if (LH) { const P = parseKey(LH.home.toUpperCase().replace(/^BN/, 'bn')), E = homeExit(ow, P.game, P.group, P.map); if (E) at = { ...P, x: E.x, y: E.y, z: E.z, dir: 4 }; }
   world = createWorld(ow, at); world.bank = bank; syncNaviLook(); // (the bank: for the message font); Your Navi set before arrive() places the net's Navis
-  world.taken = new Set(saved?.taken || []); world.sub = createSubChips(saved?.sub); world.zenny = saved?.zenny | 0; world.beaten = new Set(saved?.beaten || []); world.homes = new Set(saved?.homes || []); world.login = saved?.login || null; world.walls = saved?.walls || {}; // SubChips carried, Zenny and the boss Navis beaten (saved)
+  world.taken = new Set(saved?.taken || []); world.sub = createSubChips(saved?.sub); world.zenny = saved?.zenny | 0; world.beaten = new Set(saved?.beaten || []); world.homes = new Set(saved?.homes || []); world.login = saved?.login || null; world.walls = saved?.walls || {}; world.names = saved?.names || {}; // SubChips carried, Zenny and the boss Navis beaten (saved)
   arrive(world, ow, at); // the map's links, gateways, pads, mystery data, encounter pool, belts
   if (!world.map.walkable(world.x, world.y, world.z)) arrive(world, ow, { ...NET_START });
   world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(saved?.hp ?? world.maxHp, world.maxHp); // HP carries between battles (owner)
@@ -549,7 +551,7 @@ function worldFrame(now) {
     if (pressed.has('a')) { const m = merchantAt(world); if (m && openShop(world, bank.overworld, m)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; } }
     if (pressed.has('a')) { const n = npcAt(world); if (n && talkTo(world, bank.overworld, n)) { pressed.clear(); continue; } } // a net NPC: its line
     if (pressed.has('a') && readSign(world, bank.overworld)) { pressed.clear(); continue; } // a sign ahead: its text
-    if (pressed.has('a') && world.home && signNear(world)) { signMenu(world, bank.overworld, HOMES.find(h => h.id === world.home), BG_NAMES, () => saveWorld(world)); pressed.clear(); continue; } // the homepage's sign
+    if (pressed.has('a') && world.home && signNear(world)) { signMenu(world, bank.overworld, HOMES.find(h => h.id === world.home), BG_NAMES, () => saveWorld(world), (cur, done) => askName(cur, done, { title: 'NAME THIS HOMEPAGE', max: 14 })); pressed.clear(); continue; } // the homepage's sign
     if (pressed.has('a')) { const b = blockAt(world); if (b) { offerHome(world, b, h => { saveWorld(world); const t = world.t; arrive(world, bank.overworld, { game: world.game, group: world.group, map: world.mapNo, x: world.x, y: world.y, z: world.z, dir: world.dir }); world.unlock = { x: h.x, y: h.y, z: h.z, t0: t }; world.trig = 'none'; }); pressed.clear(); continue; } } // a homepage for sale: buy it
     if (pressed.has('a') && takeMystery(world, bank.overworld.subchips)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; }
     if (pressed.has('start') && bank.overworld.pet) { pressed.clear(); world.pet = createPetMenu(world.petCursor); audio.play(UI_SOUND.menuSelect); continue; }
