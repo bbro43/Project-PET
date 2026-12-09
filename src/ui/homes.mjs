@@ -95,9 +95,26 @@ export function drawBlock(g, x, y, t) {
 // The homepage's sign (BN5 Yai's HP billboard: BN5 object sprite category 7, id 21, animation 1): on its second link spot.
 // A at it opens a list: set the homepage as the login point (JACK IN starts here), pick its wallpaper, or leave.
 export const SIGN_SPRITE = { game: 'bn5', category: 7, sprite: 21, anim: 1 }, SIGN_REACH = 24;
+// Where it stands (owner, 9 Dec 2026): 3–4 floor squares (a square is 32 units: 96–128, else 80) from the homepage's link pad, on open floor — the
+// whole board and a margin round it on the floor, no trigger under it — the most open such spot (app placement).
+const SIGNS = new Map();
 export function homeSign(ow, game, group, map) {
-  const S = homeSpots(ow, game, group, map, 2); const p = S[1] || (S[0] && { x: S[0].x + 32, y: S[0].y, z: S[0].z });
-  return p ? { x: p.x, y: p.y, z: p.z } : null;
+  const k = mapKey(game, group, map); if (SIGNS.has(k)) return SIGNS.get(k) && { ...SIGNS.get(k) };
+  const S = homeSpots(ow, game, group, map, 2), E = S[0], M = ow.nets?.[game]?.map?.(group, map); let best = null;
+  if (E && M?.floorAt) {
+    const trig = new Set(); for (const [c, L] of M.triggers || []) if (L.length) trig.add(c);
+    const cell = (x, y) => (Math.floor(y / 8) + 0x7F) * 0xFE + Math.floor(x / 8) + 0x7F;
+    const open = (x, y, z) => M.floorAt(x, y, z) != null && !trig.has(cell(x, y));
+    const fits = (x, y, z) => { for (let a = x - 40; a <= x + 8; a += 4) for (let b = y - 12; b <= y + 12; b += 4) if (!open(a, b, z)) return false; return true; }; // the board runs 32 units along x behind its anchor
+    for (const r of [112, 96, 128, 80]) for (let i = 0; i < 48; i++) {
+      const t = (i / 48) * Math.PI * 2, x = Math.round(E.x + r * Math.cos(t)), y = Math.round(E.y + r * Math.sin(t)), z = E.z || 0;
+      if (Math.hypot(x - 16 - E.x, y - E.y) < 40 || !fits(x, y, z)) continue; // the board's middle stays well off the pad too
+      let room = 0; for (let a = -32; a <= 32; a += 8) for (let b = -32; b <= 32; b += 8) room += open(x - 16 + a, y + b, z);
+      const score = room - Math.abs(r - 112) / 2 - (r === 80) * 20; if (!best || score > best.score) best = { x, y, z, score };
+    }
+  }
+  const p = best || S[1] || (E && { x: E.x + 32, y: E.y, z: E.z }), out = p ? { x: p.x, y: p.y, z: p.z || 0 } : null;
+  SIGNS.set(k, out); return out && { ...out };
 }
 export function signNear(w) { const s = w.homeSign; return s && Math.hypot(s.x - w.x, s.y - w.y) <= SIGN_REACH ? s : null; }
 // Wallpapers: every area backdrop of the merged net (one per backdrop, named after the first area that shows it), then the
