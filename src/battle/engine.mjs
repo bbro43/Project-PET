@@ -706,7 +706,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   const src = extra.chip ? CHIP_DATA[s.srcChip] : null, ctr = src ? src.counter : null; // ChipData +0xA: counters when its low 7 bits are set and 0x80 isn't (0x3007360); a form's charge shot ('#…') has no chip data here (theirs carry 0x80 or more)
   const canCounter = extra.chip && (ctr == null ? !String(s.srcChip ?? '').startsWith('#') : (ctr & 0x7F) && !(ctr & 0x80));
   const hm = extra.chip ? (extra.hitFlags ?? CHIP_HIT_MOD.value[s.srcChip] ?? 3) : 0; // hit modifier: bit 1 flinch, bit 2 flash
-  if (canCounter && e.counterT > 0) { // counter hit: Full Synchro (sub_801A45C) and the target is paralysed (sub_800EB26: status 0x12, not over a bubble; no flinch or flash)
+  if (canCounter && e.counterT > 0) { if (s.tally) s.tally.counters++; // counter hit: Full Synchro (sub_801A45C) and the target is paralysed (sub_800EB26: status 0x12, not over a bubble; no flinch or flash)
     e.counterT = 0; setMood(s, 0xFF); countered = true;
     if (e.hp > 0 && e.kind !== 'coil' && !(e.bubble > 0)) e.paralyzed = Math.max(e.paralyzed || 0, STATUS_FRAMES[COUNTER_HIT.value.status]);
     s.events.push({ type: 'counter', target: e.id }); s.effects.push({ kind: 'counter', x: e.x, y: e.y, t: 0 });
@@ -6363,6 +6363,7 @@ export function step(s, input = {}) {
     return s;
   }
   s.tick++;
+  const T = (s.tally ||= { t: 0, hits: 0, moves: 0, counters: 0, multi: 1 }), p0 = { hp: s.player.hp, inv: s.player.invuln || 0, x: s.player.x, y: s.player.y }, del0 = s.deleted; T.t++; // for the busting level (src/battle/busting.mjs)
   if (s.comboRec?.t > 0 && s.player.state === 'idle' && --s.comboRec.t === 0) comboClose(s); // 0x800EE2E, from MegaMan's normal control state (0x80EEB38): it stands still while a chip or shot plays
   if (s.darkSoulMode && s.player.hp > 0) input = darkSoulInput(s, input);
   stepDarkDrain(s.darkBug?.drain, s.player);
@@ -6390,6 +6391,7 @@ export function step(s, input = {}) {
   });
   stepDying(s);
   s.effects = s.effects.filter(f => ++f.t < Math.max(24, f.life || 0));
+  { const P = s.player; if (P.hp < p0.hp && (P.invuln || 0) > p0.inv) T.hits++; if (P.x !== p0.x || P.y !== p0.y) T.moves++; T.multi = Math.max(T.multi, s.deleted - del0); } // a hit that flinches or flashes; panels moved; enemies deleted together
   if (s.player.hp <= 0) { s.phase = 'lose'; s.phaseT = 0; s.events.push({ type: 'lose' }); endBattleEffects(s); }
   else if (s.enemies.every(e => e.hp <= 0 || e.kind === 'coil')) {
     if (s.navi?.autoHeal) autoHeal(s);

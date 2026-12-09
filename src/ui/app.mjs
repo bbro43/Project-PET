@@ -1,8 +1,9 @@
 import { KARMA_LABEL, karmaBand, loadKarma, loadPet, savePet, settleDark, resetPet, mergeCombos } from '../battle/karma.mjs';
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
+import { bustingLevel, netReward, deleteTime, S_RANK } from '../battle/busting.mjs';
 import { START as NET_START } from './net.mjs';
-import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, stepShop, npcAt, talkTo, readSign, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
+import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, stepShop, npcAt, talkTo, readSign, worldText, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
 import { placeEncounterObjects, createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER, setKarma, closeCombo } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
@@ -439,10 +440,29 @@ function worldBattle() {
   showCustom(); last = performance.now(); acc = 0;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
+// The reward screen after a net battle: delete time, busting level (S at 11), the Zenny and the HP it gives back
+// (src/battle/busting.mjs; app-drawn window in the game's fonts).
+function netResult(s) {
+  const lv = bustingLevel(s.tally, !!s.worldNavi), hp = s.enemies.filter(e => e.owner !== 'player' && e.kind !== 'coil').reduce((a, e) => a + (e.maxHp || 0), 0);
+  const R = netReward(lv, hp, s.player.maxHp); R.heal = Math.min(R.heal, s.player.maxHp - s.player.hp);
+  return { lv, ...R, time: deleteTime(s.tally?.t ?? 0), t: 0 };
+}
+function drawResult(g, R) {
+  const x = 32, y = 28, w = 176, h = 104;
+  g.fillStyle = 'rgba(8,16,48,0.92)'; g.fillRect(x, y, w, h); g.strokeStyle = '#7fd8ff'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  g.fillStyle = '#1c3c88'; g.fillRect(x + 1, y + 1, w - 2, 16);
+  worldText(g, bank, 'BATTLE RESULTS', x + 8, y + 4);
+  worldText(g, bank, 'Delete time', x + 8, y + 24); worldText(g, bank, R.time, x + 108, y + 24);
+  worldText(g, bank, 'Busting Lv.', x + 8, y + 40); worldText(g, bank, R.lv >= S_RANK ? 'S' : String(R.lv), x + 108, y + 40);
+  worldText(g, bank, `Got ${R.zenny} Zenny!`, x + 8, y + 60);
+  worldText(g, bank, R.heal > 0 ? `Recovered ${R.heal} HP!` : 'HP is full!', x + 8, y + 76);
+  if (R.t > 30 && (R.t >> 4) & 1) worldText(g, bank, 'A', x + w - 16, y + h - 16);
+}
 function backToWorld(won) {
   if (!won) { world = null; state = null; audio.stopMusic(); quit(); return; } // deleted: jacked out (the next JACK IN starts fresh)
   world.hp = state.player.hp; world.karma = loadKarma(); const N = state.worldNavi; state = null; audio.stopMusic(); worldMusic();
-  if (N?.model) { world.beaten.add(N.model); placeNavis(world, bank.overworld); } // the model is gone; its ghost now roams this map $('#custom').hidden = true; held.clear(); pressed.clear();
+  if (N?.model) { world.beaten.add(N.model); placeNavis(world, bank.overworld); } // the model is gone; its ghost now roams this map
+  $('#custom').hidden = true; held.clear(); pressed.clear();
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
 function worldMusic() { const s = world.net?.song?.(world.group, world.mapNo); audio.playMusic(s ?? 0x13, s != null ? world.game || 'bn6' : 'bn6'); } // the area's song from its own game's map music table (BN6 SONG_NETWORK 0x13 if the table has none)
@@ -588,6 +608,11 @@ function frame(now) {
   }
   // Owner: 3 seconds after YOU WIN! (it shows once the deletions and ENEMY DELETED! are done) or "MegaMan deleted...", back to the menu.
   const shown = state.phase === 'win' ? DELETE.hold + DELETE.fade + BANNER.deleted : state.phase === 'lose' ? 0 : null;
+  if (state.world && world && state.phase === 'win' && shown !== null && state.phaseT >= shown + 60) { // the net's reward screen (owner, 8 Dec 2026)
+    const R = (state.result ||= netResult(state));
+    if (++R.t > 30 && (pressed.has('a') || pressed.has('b'))) { pressed.clear(); settleKarma(state); world.zenny = Math.min(999999, (world.zenny | 0) + R.zenny); state.player.hp = Math.min(state.player.maxHp, state.player.hp + R.heal); return backToWorld(true); }
+    pressed.clear(); render(screen, state, bank); drawResult(screen, R); raf = requestAnimationFrame(frame); return;
+  }
   if (shown !== null && state.phaseT >= shown + 180) { settleKarma(state); if (state.world && world) return backToWorld(state.phase === 'win'); quit(); return; }
   render(screen, state, bank);
   if (state.phase === 'custom' && romCustom()) drawCustom(screen);
