@@ -180,14 +180,15 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     if (!!w.flip !== !!f.mirror) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
     else g.drawImage(f.canvas, px - f.originX, py - f.originY);
   } });
-  drawWarpPads(g, w, cx, cy); drawAppLinks(g, w, cx, cy, ow);
+  drawWarpPads(g, w, cx, cy);
   things.sort((a, b) => a.y - b.y); // farther (higher on screen) first
   if (layered) {
     const under = o => o.at && w.map.behindAt(Math.round(o.at.x), Math.round(o.at.y), o.at.z || 0);
     things.filter(under).forEach(o => o.draw());
     g.drawImage(w.map.canvas1, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160); palAnims();
+    drawAppLinks(g, w, cx, cy, ow); // pads and squares on the floor's top layer, under everyone standing on it
     things.filter(o => !under(o)).forEach(o => o.draw());
-  } else things.forEach(o => o.draw());
+  } else { drawAppLinks(g, w, cx, cy, ow); things.forEach(o => o.draw()); }
   if (w.choice) drawChoice(g, w.bank, w.choice);
   if (w.msg) drawChat(g, w.bank, ow, w.msg, w.msg.face ? (ow.nets?.[w.msg.face.game] || ow).objectSprite?.(8, w.msg.face.id, 0) : null);
   if (bank?.custom?.hpBox && maxHp) { // the battle HP box at the top left (app choice; the game's overworld shows HP in the PET)
@@ -682,6 +683,23 @@ export function appLinkAt(w) {
   const i = (w.links || []).findIndex(L => Math.abs(w.x - L.x) <= 10 && Math.abs(w.y - L.y) <= 10 && Math.abs((w.z || 0) - L.z) <= 8);
   return i < 0 ? 0 : 'app:' + i;
 }
+// The gateways' pad (owner, 8 Dec 2026): BN6 Central Area 1's homepage link pad (the one by Lan's HP warp), cut out of that
+// map — its two layers and its palette animations (the house icon cycles its colours) — inside an oval round the pad and
+// a box round the icon; drawn on the floor under everyone.
+export const GATE_PAD = { game: 'bn6', group: 0x90, map: 0, x: -364, y: -52, z: 0 };
+const PAD_CACHE = new Map();
+export function gatePad(ow, t) {
+  const P = GATE_PAD, M = ow?.nets?.[P.game]?.map(P.group, P.map); if (!M?.canvas0 || typeof document === 'undefined') return null;
+  const [sx, sy] = M.screen(P.x, P.y, P.z), X = Math.round(sx) - 40, Y = Math.round(sy) - 28;
+  const anims = (M.palAnims || []).filter(A => { const c = A.canvas(0); return A.x < X + 80 && A.x + c.width > X && A.y < Y + 56 && A.y + c.height > Y; });
+  const key = anims.map(A => A.step(t)).join(','); if (PAD_CACHE.has(key)) return PAD_CACHE.get(key);
+  const c = document.createElement('canvas'); c.width = 80; c.height = 56; const q = c.getContext('2d');
+  q.save(); q.beginPath(); q.ellipse(40, 37, 28, 14, 0, 0, Math.PI * 2); q.rect(27, 12, 26, 26); q.clip();
+  q.drawImage(M.canvas0, X, Y, 80, 56, 0, 0, 80, 56); if (M.canvas1) q.drawImage(M.canvas1, X, Y, 80, 56, 0, 0, 80, 56);
+  for (const A of anims) q.drawImage(A.canvas(t), A.x - X, A.y - Y);
+  q.restore();
+  const out = { canvas: c, originX: 40, originY: 37 }; PAD_CACHE.set(key, out); return out;
+}
 export function drawAppLinks(g, w, cx, cy, ow) {
   for (const L of w.links || []) {
     const [x, y] = w.map.screen(L.x, L.y, L.z), px = Math.round(x - cx + 120), py = Math.round(y - cy + 80), a = 0.65 + 0.3 * Math.sin(w.t / 6);
@@ -690,7 +708,11 @@ export function drawAppLinks(g, w, cx, cy, ow) {
     if (D?.length) { const f = frameAt(D, w.t); g.drawImage(f.canvas, px - f.originX, py - f.originY);
       if (L.label && w.bank) { const T = w.bank.menus?.status?.text; if (T) { const c = T('bold', L.label); g.globalAlpha = 0.9; g.drawImage(c, px - (c.width >> 1), py - 28); g.globalAlpha = 1; } }
       continue; }
-    // a gateway to another game's net: a cyan double diamond (app-drawn), its destination's name above it
+    const GP = gatePad(ow, w.t); // a gateway: the BN6 homepage link pad, its destination's name above it
+    if (GP) { g.drawImage(GP.canvas, px - GP.originX, py - GP.originY);
+      if (L.label && w.bank) { const T = w.bank.menus?.status?.text; if (T) { const c = T('bold', L.label); g.globalAlpha = 0.9; g.drawImage(c, px - (c.width >> 1), py - 40); g.globalAlpha = 1; } }
+      continue; }
+    // without BN6's Central Area 1: a cyan double diamond (app-drawn), its destination's name above it
     g.fillStyle = `rgba(64,224,255,${0.15 + 0.1 * Math.sin(w.t / 6)})`; g.strokeStyle = `rgba(64,224,255,${a})`; g.lineWidth = 2;
     g.beginPath(); g.moveTo(px - 16, py); g.lineTo(px, py - 8); g.lineTo(px + 16, py); g.lineTo(px, py + 8); g.closePath(); g.fill(); g.stroke();
     g.strokeStyle = `rgba(255,255,255,${a * 0.7})`; g.lineWidth = 1; g.beginPath(); g.moveTo(px - 9, py); g.lineTo(px, py - 4.5); g.lineTo(px + 9, py); g.lineTo(px, py + 4.5); g.closePath(); g.stroke();
