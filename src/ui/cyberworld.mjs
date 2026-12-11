@@ -535,12 +535,17 @@ export function merchantAt(w) {
 // (within ~37° of the way MegaMan faces) answers if a wall or counter stands between — walking the line with the game's
 // own wall code stops short. App rule: the games do it with each map's own counter scripts, not modelled here.
 const COUNTER_REACH = 48;
+// Facing the counter itself (owner, 11 Dec 2026: "talk to the counter"): when the step just ahead is blocked, anyone behind
+// that counter answers — up to COUNTER_FACE units away, anywhere in front of MegaMan, the nearest first.
+const COUNTER_FACE = 72;
 export function acrossCounter(w, list) {
-  const [a, b] = AHEAD[w.dir & 7]; let best = null, bd = COUNTER_REACH + 1;
+  const [a, b] = AHEAD[w.dir & 7]; let best = null, bd = Infinity;
+  const facingWall = !!w.map?.move && (() => { const mv = w.map.move(w.x, w.y, w.z || 0, w.x + 10 * a, w.y + 10 * b); return !mv || Math.hypot(mv.x - w.x - 10 * a, mv.y - w.y - 10 * b) > 4; })();
   for (const m of list || []) {
-    const dx = m.x - w.x, dy = m.y - w.y, d = Math.hypot(dx, dy);
-    if (d >= bd || d < 1 || (dx * a + dy * b) / d < 0.8 || Math.abs((m.z || 0) - (w.z || 0)) > 16) continue;
-    if (wallBetween(w, m)) { best = m; bd = d; }
+    const dx = m.x - w.x, dy = m.y - w.y, d = Math.hypot(dx, dy), cos = d ? (dx * a + dy * b) / d : 0;
+    if (d >= bd || d < 1 || Math.abs((m.z || 0) - (w.z || 0)) > 16) continue;
+    const ok = (d <= COUNTER_REACH && cos >= 0.8) || (facingWall && d <= COUNTER_FACE && cos >= 0.2);
+    if (ok && wallBetween(w, m)) { best = m; bd = d; }
   }
   return best;
 }
