@@ -6,7 +6,7 @@ import { OW_MOVE } from '../rom/overworld.mjs';
 import { NN_OW_SPRITE, nnOWAnim } from './nncolors.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
-import { homeLinks, compLinks, homeBlocks, homeAt, homeSign, homeName, HOMES, BLOCK_BODY, drawBlock, SIGN_SPRITE, cubeFrames, frameAt } from './homes.mjs';
+import { homeLinks, compLinks, homeBlocks, homeAt, homeSign, homeName, HOMES, signLine, signDist, BLOCK_BODY, drawBlock, SIGN_SPRITE, cubeFrames, frameAt } from './homes.mjs';
 import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot, freeSpots } from './net.mjs';
 import NPCS from '../../data/cyberworld-npcs.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
@@ -176,7 +176,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(ox - cx + 120) - fr[k].originX, Math.round(oy - cy + 80) - fr[k].originY);
   } }); }
-  if (w.homeSign) { const S = w.homeSign, [sx2, sy2] = w.map.screen(S.x, S.y, S.z || 0); things.push({ y: sy2, at: S, draw: () => { // the homepage's sign (BN5 billboard sprite)
+  if (w.homeSign) { const S = w.homeSign, [sx2, sy2] = w.map.screen(S.x, S.y, S.z || 0); things.push({ y: w.y > signLine(S).y ? -1e9 : 1e9, at: S, draw: () => { // behind MegaMan when he's in front of the board, over him when he's behind it // the homepage's sign (BN5 billboard sprite)
     const fr = ow.nets?.[SIGN_SPRITE.game]?.objectSprite?.(SIGN_SPRITE.category, SIGN_SPRITE.sprite, SIGN_SPRITE.anim, 0); const X = Math.round(sx2 - cx + 120), Y = Math.round(sy2 - cy + 80);
     if (fr?.length) { const f = fr[(w.t >> 3) % fr.length]; g.drawImage(f.canvas, X - f.originX, Y - f.originY); } else { g.fillStyle = '#f8d030'; g.fillRect(X - 8, Y - 20, 16, 12); }
   } }); }
@@ -368,11 +368,14 @@ export function blockedStep(w, x, y) {
   const hit = m => Math.hypot(m.x - x, m.y - y) < MD_BODY && Math.hypot(m.x - w.x, m.y - w.y) >= MD_BODY;
   return (w.md || []).some(m => !m.taken && hit(m)) || (w.merchants || []).some(hit) || (w.navis || []).some(hit) || (w.npcs || []).some(hit)
     || (w.blocks || []).some(b => Math.hypot(b.x - x, b.y - y) < BLOCK_BODY && Math.hypot(b.x - w.x, b.y - w.y) >= BLOCK_BODY) // a homepage's block
-    || (!!w.homeSign && inSign(w.homeSign, x, y) && !inSign(w.homeSign, w.x, w.y)); // the homepage's sign board (owner, 9 Dec 2026: solid)
+    || (!!w.homeSign && signBlocks(w.homeSign, w.x, w.y, x, y)); // the homepage's sign board (owner, 9 Dec 2026: solid)
 }
-// The board runs along the map's x axis (up-right on screen, one map unit a pixel): its span is the sprite's width round
-// its anchor, a few units deep (app-made footprint).
-function inSign(S, x, y) { const x0 = S.x0 ?? S.x - 16, x1 = S.x1 ?? S.x + 16; return x >= x0 - 4 && x <= x1 + 4 && Math.abs(y - S.y) < 7;
+// The board is a wall along its foot line (homes.mjs signLine): no step may cross it, or come closer than 6 units to it;
+// a step away from it is always allowed, so MegaMan can't be caught inside (app-made footprint).
+function signBlocks(S, x0, y0, x, y) {
+  const L = signLine(S), d0 = signDist(S, x0, y0), d1 = signDist(S, x, y);
+  const crosses = Math.max(x0, x) >= L.ax - 2 && Math.min(x0, x) <= L.bx + 2 && Math.sign(y0 - L.y) !== Math.sign(y - L.y);
+  return crosses || (d1 < 6 && d1 < d0);
 }
 
 // ---------- net merchants (src/rom/shops.mjs; where they stand: data/registry.json overworld.sources.<id>.merchants) ----------
@@ -679,7 +682,6 @@ export function arrive(w, ow, d) {
   w.links = [...(net.appLinks?.(d.group, d.map) || []), ...(ow.nets ? gateways(ow, game, d.group, d.map) : []), ...(ow.nets ? homeLinks(ow, w, game, d.group, d.map) : []), ...(ow.nets ? compLinks(ow, game, d.group, d.map) : [])];
   w.blocks = homeBlocks(w, game, d.group, d.map); const H = homeAt(game, d.group, d.map); w.home = H?.id || null; // homepages for sale here; a bought homepage (no battles)
   w.homeSign = H && ow.nets ? homeSign(ow, game, d.group, d.map) : null;
-  if (w.homeSign) { const f = ow.nets?.[SIGN_SPRITE.game]?.objectSprite?.(SIGN_SPRITE.category, SIGN_SPRITE.sprite, SIGN_SPRITE.anim, 0)?.[0]; if (f) { w.homeSign.x0 = w.homeSign.x - f.originX + 2; w.homeSign.x1 = w.homeSign.x + f.canvas.width - f.originX - 2; } } w.homeWall = H ? (w.walls || {})[H.id] || null : null; // its sign and wallpaper
   w.pads = warpPads(map, net.warps(d.group, d.map), game);
   w.trig = appLinkAt(w) || map.triggerAt?.(w.x, w.y, w.z); // arriving on a warp does not set it off
   // a spot the app's floor test doesn't find (4 BN4 green spots) is left out; a green one picks among the rest (app choice)

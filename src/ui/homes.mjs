@@ -94,7 +94,7 @@ export function drawBlock(g, x, y, t) {
 
 // The homepage's sign (BN5 Yai's HP billboard: BN5 object sprite category 7, id 21, animation 1): on its second link spot.
 // A at it opens a list: set the homepage as the login point (JACK IN starts here), pick its wallpaper, or leave.
-export const SIGN_SPRITE = { game: 'bn5', category: 7, sprite: 21, anim: 1 }, SIGN_REACH = 24;
+export const SIGN_SPRITE = { game: 'bn5', category: 7, sprite: 21, anim: 1 }, SIGN_REACH = 20;
 // Where it stands (owner, 9 Dec 2026): 3–4 floor squares (a square is 32 units: 96–128, else 80) from the homepage's link pad, on open floor — the
 // whole board and a margin round it on the floor, no trigger under it — the most open such spot (app placement).
 const SIGNS = new Map();
@@ -116,7 +116,12 @@ export function homeSign(ow, game, group, map) {
   const p = best || S[1] || (E && { x: E.x + 32, y: E.y, z: E.z }), out = p ? { x: p.x, y: p.y, z: p.z || 0 } : null;
   SIGNS.set(k, out); return out && { ...out };
 }
-export function signNear(w) { const s = w.homeSign; return s && Math.hypot(s.x - w.x, s.y - w.y) <= SIGN_REACH ? s : null; }
+// The board's foot as a line on the map: measured from the sprite (BN5 7/21 anim 1, origin 32,42): the post feet sit at
+// screen (-30,+13) and (-2,-1) from the anchor, i.e. map x from anchor-28 to anchor, y anchor-3 (it runs along map x).
+export const signLine = S => ({ ax: S.x - 28, bx: S.x, y: S.y - 3, z: S.z || 0 });
+export function signDist(S, x, y) { const L = signLine(S), cx = Math.max(L.ax, Math.min(L.bx, x)); return Math.hypot(x - cx, y - L.y); }
+// A reaches it from either side, anywhere along the board (was: only near its right post).
+export function signNear(w) { const s = w.homeSign; return s && signDist(s, w.x, w.y) <= SIGN_REACH ? s : null; }
 // Wallpapers: every area backdrop of the merged net (one per backdrop, named after the first area that shows it), then the
 // battle backgrounds (Settings' list).
 export function wallpapers(ow, bgNames) {
