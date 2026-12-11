@@ -119,7 +119,7 @@ export function npcTexts(rom, src) {
     } catch { A = null; }
     cache.set(k, A); return A;
   };
-  return (g, m, set, idx) => { const A = arc(g, m, set); if (!A || idx >= A.count) return null; try { return npcLine(A.d, A.at, A.end, idx, game, { chapter: 0x80, area: g, map: m }); } catch { return null; } };
+  return (g, m, set, idx, opts) => { const A = arc(g, m, set); if (!A || idx >= A.count) return null; try { return npcLine(A.d, A.at, A.end, idx, game, { chapter: 0x80, area: g, map: m }, opts); } catch { return null; } };
 }
 
 // A sign (HandleCoordinateInteractionCutscene, BN6 0x8034F22): A pressed with a coordinate trigger 0xF0 + n ahead looks up a

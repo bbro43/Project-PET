@@ -95,7 +95,7 @@ export function drawChat(g, bank, ow, M, face) {
   if (f) g.drawImage(f.canvas, 26 - f.originX, 130 - f.originY);
   const lines = M.pages[M.i] || [], ask = M.ask && M.i === M.pages.length - 1;
   lines.slice(0, ask ? 2 : 3).forEach((l, i) => fitText(g, bank, l, tx, 108 + 16 * i, 228 - tx, '#000', 'chat'));
-  if (ask) { const ay = 108 + 16 * Math.min(lines.length, 2); worldText(g, bank, 'Yes', tx + 12, ay, '#000', 'chat'); worldText(g, bank, 'No', tx + 68, ay, '#000', 'chat');
+  if (ask) { const ay = 108 + 16 * Math.min(lines.length, 2), [l0, l1] = M.ask.labels || ['Yes', 'No']; worldText(g, bank, l0, tx + 12, ay, '#000', 'chat'); worldText(g, bank, l1, tx + 68, ay, '#000', 'chat');
     const cx = M.sel ? tx + 60 : tx + 4; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(cx, ay + 2); g.lineTo(cx + 5, ay + 6); g.lineTo(cx, ay + 10); g.closePath(); g.fill(); }
 }
 // A list (app-drawn, in the game's fonts): five rows at a time, the cursor's row highlighted.
@@ -485,13 +485,21 @@ export function stepNpcs(w) {
 export function npcAt(w) {
   let best = null, bd = MD_REACH + 4;
   for (const m of w.npcs || []) { const d = Math.hypot(m.x - w.x, m.y - w.y); if (d <= bd) { best = m; bd = d; } }
-  return best;
+  return best || acrossCounter(w, w.npcs);
 }
 // Talking: the NPC's line from its own game's text (src/rom/npctext.mjs), in the game's chatbox with its mugshot if it has one.
 export function talkTo(w, ow, n) {
   const net = ow.nets?.[n.game] || ow, L = net.npcText?.(n.group, n.map, n.set, n.text);
   if (!L?.pages?.length) return false;
-  w.msg = { pages: L.pages, i: 0, face: L.mugshot != null ? { game: n.game, id: L.mugshot } : null };
+  const face = L.mugshot != null ? { game: n.game, id: L.mugshot } : null;
+  w.msg = { pages: L.pages, i: 0, face };
+  if (L.choice?.labels.length === 2) { // a two-way choice (the NetCafe's coffee: Drink / Don't drink): the game's branch, Zenny and HP
+    const pick = k => { const R = net.npcText(n.group, n.map, n.set, n.text, { pick: k, zenny: w.zenny | 0 }); if (!R) return;
+      if (R.zenny) w.zenny = (w.zenny | 0) - R.zenny;
+      if (R.heal) { w.hp = Math.min(w.maxHp ?? Infinity, (w.hp ?? 0) + R.heal); w.sound = 0x8A; } // the game's heal sound (app pick)
+      if (R.pages.length) w.msg = { pages: R.pages, i: 0, face: R.mugshot != null ? { game: n.game, id: R.mugshot } : face }; };
+    w.msg.sel = 0; w.msg.ask = { labels: L.choice.labels, yes: () => pick(0), no: () => pick(1) };
+  }
   return true;
 }
 
@@ -521,7 +529,31 @@ export function naviAt(w) {
 export function merchantAt(w) {
   let best = null, bd = MD_REACH + 4;
   for (const m of w.merchants || []) { const d = Math.hypot(m.x - w.x, m.y - w.y); if (d <= bd) { best = m; bd = d; } }
+  return best || acrossCounter(w, w.merchants);
+}
+// Talking across a counter (owner, 11 Dec 2026): when nobody is in reach, someone up to COUNTER_REACH units straight ahead
+// (within ~37° of the way MegaMan faces) answers if a wall or counter stands between — walking the line with the game's
+// own wall code stops short. App rule: the games do it with each map's own counter scripts, not modelled here.
+const COUNTER_REACH = 48;
+export function acrossCounter(w, list) {
+  const [a, b] = AHEAD[w.dir & 7]; let best = null, bd = COUNTER_REACH + 1;
+  for (const m of list || []) {
+    const dx = m.x - w.x, dy = m.y - w.y, d = Math.hypot(dx, dy);
+    if (d >= bd || d < 1 || (dx * a + dy * b) / d < 0.8 || Math.abs((m.z || 0) - (w.z || 0)) > 16) continue;
+    if (wallBetween(w, m)) { best = m; bd = d; }
+  }
   return best;
+}
+function wallBetween(w, m) {
+  if (!w.map?.move) return false;
+  const d = Math.hypot(m.x - w.x, m.y - w.y), ux = (m.x - w.x) / d, uy = (m.y - w.y) / d;
+  let x = w.x, y = w.y, z = w.z || 0;
+  for (let t = 2; t < d - 8; t += 2) { // up to the person's own body
+    const mv = w.map.move(x, y, z, w.x + ux * t, w.y + uy * t);
+    if (!mv || Math.hypot(mv.x - (w.x + ux * t), mv.y - (w.y + uy * t)) > 1.5) return true;
+    x = mv.x; y = mv.y; z = mv.z;
+  }
+  return false;
 }
 // The shop (app-drawn panel; the stock, prices and every message from the ROM): Up / Down pick, A buy ("…? Are you sure?"),
 // R the description, B leave ("Leaving already?"). Only SubChips are sold (owner).

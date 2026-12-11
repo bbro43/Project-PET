@@ -640,7 +640,7 @@ function inputForTick() {
 }
 
 // Development hook: open the app with #debug to inspect or adjust the running battle from the console.
-if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world, go: d => world && arrive(world, bank.overworld, d), warp: d => { if (world) world.fade = { t: 0, dest: d }; }, music: () => audio.nowPlaying() };
+if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world, who: () => [merchantAt(world), npcAt(world)], go: d => world && arrive(world, bank.overworld, d), warp: d => { if (world) world.fade = { t: 0, dest: d }; }, music: () => audio.nowPlaying() };
 
 function frame(now) {
   padTilt(false);

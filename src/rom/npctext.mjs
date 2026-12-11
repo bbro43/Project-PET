@@ -20,24 +20,38 @@ const PUNCT = {
   bn4: { 0x40: '-', 0x43: ':', 0x45: '?', 0x4A: '!', 0x4C: ',', 0x4E: '.', 0x4F: '.', 0x51: "'", 0x52: '"', 0x64: '...' },
 };
 const STOP = new Set([0xEB, 0xEC, 0xFB, 0xFC, 0xED]); // an option, a menu, a battle or shop, PET effects: the line ends here
-export function npcLine(d, at, end, idx, game = 'bn6', ctx = {}) {
+// opts.pick: the option chosen at the script's choice (ts_select 0xED): the line then goes on from that option's branch
+// with only the pages after it; opts.zenny: the Zenny MegaMan has, for ts_check_take_zenny (0xEF 0x0F) — the result
+// carries `zenny` (Zenny taken) and `heal` (ts_start_heal 0xFB 0x08). Without a pick, a choice ends the line and the
+// result's `choice` lists its options (BN6 text-script commands; used by the NetCafe's coffee seller).
+export function npcLine(d, at, end, idx, game = 'bn6', ctx = {}, opts = {}) {
   const shift = game === 'bn4' ? 1 : 0, P = PUNCT[game] || PUNCT.bn6, pages = [['']]; let mugshot = null;
   const char = b => b === 0 ? ' ' : b <= 10 ? String(b - 1) : b <= 0x24 ? String.fromCharCode(54 + b) : b >= 0x26 && b <= 0x3F ? String.fromCharCode(59 + b) : P[b] ?? '';
   const add = s => { const p = pages.at(-1); p[p.length - 1] += s; };
-  let i = idx, o = at(i), e = end(i), steps = 0;
+  let i = idx, o = at(i), e = end(i), steps = 0, shop = null, choice = null, zenny = 0, heal = 0, have = opts.zenny ?? 0, picked = false;
   const go = t => { if (t === 0xFF) return false; i = t; o = at(i); e = end(i); return true; };
   while (o < e && o < d.length && steps++ < 4000) {
     const b = d[o] + (d[o] >= 0xE4 ? shift : 0);
     if (game === 'bn5' && d[o] === 0xE4) { add(d[o + 1] === 0x2E ? '...' : ''); o += 2; continue; } // BN5's two-byte characters (0xE4 0x2E: …)
     if (b < 0xE5) { add(char(d[o])); o++; continue; }
     const sub = d[o + 1] ?? 0, key = b.toString(16), n = LEN[`${key}:${sub.toString(16).padStart(2, '0')}`] ?? LEN[key];
+    if (b === 0xFB && sub === 5) { shop = d[o + 2]; break; } // ts_start_shop: the line hands over to that shop
+    if (b === 0xFB && sub === 8) { heal += d[o + 2] | d[o + 3] << 8; o += 4; continue; } // ts_start_heal
+    if (b === 0xEB && !shift && !picked) { // an option list up to its ts_select
+      let q = o; const labels = [''];
+      while (q < e && d[q] !== 0xED) { const c = d[q]; if (c === 0xEB) { if (labels.at(-1).trim()) labels.push(''); q += 4; } else if (c === 0xEC) q += 3; else if (c < 0xE5) { labels[labels.length - 1] += char(c); q++; } else q++; }
+      if (d[q] !== 0xED) break;
+      const L = labels.map(l => l.trim()).filter(Boolean), targets = [...d.subarray(q + 3, q + d[q + 1])];
+      if (opts.pick == null) { choice = { labels: L, targets }; break; }
+      picked = true; pages.length = 0; pages.push(['']); const t = targets[opts.pick] ?? 0xFF; o = q + d[q + 1]; if (go(t)) continue; continue;
+    }
     if (b === 0xE6 || STOP.has(b)) break;
     if (b === 0xE9) { pages.at(-1).push(''); o++; continue; }
     if (b === 0xE7) { o += 2; if (d[o] + shift === 0xF2) o++; pages.push(['']); continue; }
     if (b === 0xF2) { o++; continue; }
     if (b === 0xF5 && sub === 0) { mugshot = d[o + 2]; o += 3; continue; }
     if (b === 0xF0 && sub === 0) { if (go(d[o + 2])) continue; o += 3; continue; } // ts_jump
-    if (b === 0xFA && sub === 1) { add('MegaMan '); o += 3; continue; }
+    if (b === 0xFA && sub === 1) { add('MegaMan'); o += 3; continue; } // the script's own space follows
     if (b === 0xEF) {
       const len = EF[sub]; if (!len) break;
       let t = 0xFF;
@@ -48,12 +62,15 @@ export function npcLine(d, at, end, idx, game = 'bn6', ctx = {}) {
       else if (sub === 3) t = d[o + 5];
       else if (sub === 5) t = d[o + 2];
       else if (sub === 0x2F) t = d[o + 2]; // MegaMan
+      else if (sub === 0x0F) { const amt = (d[o + 2] | d[o + 3] << 8 | d[o + 4] << 16 | d[o + 5] << 24) >>> 0; // ts_check_take_zenny
+        if (have >= amt) { have -= amt; zenny += amt; t = d[o + 6]; } else t = have > 0 ? d[o + 8] : d[o + 7]; }
       else if (len >= 4) t = d[o + len - 1]; // the "no" / "not" branch of other checks
+      if (picked && sub === 1 && t === 0xFF) break; // after a choice, a story-progress line none of whose ranges fit the app's state: stop
       if (go(t)) continue; o += len; continue;
     }
     if (!n) break;
     o += n;
   }
   const out = pages.map(p => p.map(l => l.replace(/\s+$/, '')).filter((l, k, a) => l || k < a.length - 1)).filter(p => p.some(Boolean));
-  return { pages: out, mugshot };
+  return { pages: out, mugshot, shop, choice, zenny, heal };
 }
