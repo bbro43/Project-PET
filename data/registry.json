@@ -28407,6 +28407,7 @@
     "coords": "3354C",
     "collision": "8030B6A",
     "floorHeight": "8031612",
+    "layerPriority": "80318B0",
     "megaman": "430534",
     "confidence": "rom-verified",
     "rates": "20C5C",
@@ -28622,6 +28623,7 @@
     "coords": "3354C",
     "collision": "8030B6A",
     "floorHeight": "8031612",
+    "layerPriority": "80318B0",
     "megaman": "42FD60",
     "confidence": "rom-verified",
     "rates": "20C5C",
@@ -28833,6 +28835,7 @@
     "collision": "8031640",
     "belts": "A34B8",
     "floorHeight": "80320E6",
+    "layerPriority": "8032314",
     "rates": "1D096",
     "rateClass": "1D11E",
     "areas": {
@@ -28967,6 +28970,7 @@
     "collision": "8031644",
     "belts": "A359C",
     "floorHeight": "80320EA",
+    "layerPriority": "8032318",
     "rates": "1D092",
     "rateClass": "1D11A",
     "areas": {
@@ -29100,6 +29104,7 @@
     "collision": "8026852",
     "belts": "A5C04",
     "floorHeight": "80272FA",
+    "layerPriority": "8027528",
     "rates": "18960",
     "rateClass": "189E8",
     "areas": {
@@ -29207,6 +29212,7 @@
     "collision": "8026856",
     "belts": "A5C10",
     "floorHeight": "80272FE",
+    "layerPriority": "802752C",
     "rates": "18960",
     "rateClass": "189E8",
     "areas": {

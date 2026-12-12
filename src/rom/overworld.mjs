@@ -62,7 +62,7 @@ export function decodeMap(rom, src, group, map) {
   // overworld object): where a cell has a shape whose height range holds the object's height, the object gets OAM priority
   // 3 — drawn under layer 1 (the counters, bridges and decks) — instead of 2. The game tests which side of the shape's line
   // the object stands on; the app takes the whole cell (approximation).
-  const behindAt = (x, y, z = 0) => (behind.get(KEY(x >> 3, y >> 3)) || []).some(e => e.z <= z && z <= e.z + e.h);
+  let behindAt = (x, y, z = 0) => (behind.get(KEY(x >> 3, y >> 3)) || []).some(e => e.z <= z && z <= e.z + e.h);
   const blockedAt = (k, f) => (walls.get(k) || []).some(w => !(w.b & 0x80) && !(w.type >= 5 && w.type <= 8) && w.z <= f && f < w.z + Math.max(1, w.h));
   // Floor heights (checkZCoordModifiers_8031612, applied to MegaMan every frame by the player code at 0x809D3E0): of a
   // cell's layers, those whose base z is at most MegaMan's current height count, and the one with the highest base gives
@@ -122,8 +122,10 @@ export function decodeMap(rom, src, group, map) {
   // MegaMan's move by the game's own rule (0x809D390): the walls push the new position back (the game's collision code, run
   // on its own data), then his height is the cell's floor (checkZCoordModifiers_8031612). As a guard against a gap in the
   // walls the map must draw something under the point he ends on (app check). Returns { x, y, z } or null (no move).
-  let collide = colliders.get(rom); if (collide === undefined) { collide = src.collision ? makeCollider(rom, parseInt(src.collision, 16), src.floorHeight && parseInt(src.floorHeight, 16)) : null; colliders.set(rom, collide); }
-  const at0 = u32(rom, cd), at1 = u32(rom, cd + 4);
+  let collide = colliders.get(rom); if (collide === undefined) { collide = src.collision ? makeCollider(rom, parseInt(src.collision, 16), src.floorHeight && parseInt(src.floorHeight, 16), src.layerPriority && parseInt(src.layerPriority, 16)) : null; colliders.set(rom, collide); }
+  const at0 = u32(rom, cd), at1 = u32(rom, cd + 4), at2 = u32(rom, cd + 8);
+  // Layer priority by the game's own code where it runs (the line test), else the whole-cell approximation above.
+  if (collide?.layer) { const raw = behindAt; behindAt = (x, y, z = 0) => !raw(x, y, z) ? false : collide.layer(D, at2, x, y, z) === 3; }
   // Something drawn within 4 screen pixels of the point (the walls let MegaMan stand a little past a floor tip, and edges
   // and rails leave thin undrawn seams; app tolerance).
   const onDrawn = (x, y, f) => { const [X, Y] = screen(x, y, f), xi = X | 0, yi = Y | 0;

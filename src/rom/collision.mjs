@@ -15,7 +15,11 @@ const BUF = 0x02027A00, COORDS = 0x02039F00; // where the map's coordinate data 
 // stairs and ramps across the cell. Returns null when the ROM's code isn't the expected shape.
 // collide(D, at, x0, y0, z, x1, y1, gates): D the map's decompressed coordinate data, at section 0's offset in it.
 // collide.floor(D, at1, x, y, z): the height at (x, y) for MegaMan at height z, at1 section 1's offset.
-export function makeCollider(rom, fn, zfn) {
+// lfn: checkLayerPriority (BN6 0x80318B0; BN5 / BN4 found by matching its code), run for MegaMan and every overworld
+// object: of a cell's section-2 shapes whose height range holds the object's height, the first one's handler (lines
+// across the cell, dword_8031918) answers 3 (drawn under the map's top layer) or 2 (over it) by the side of its line.
+// collide.layer(D, at2, x, y, z) gives that answer.
+export function makeCollider(rom, fn, zfn, lfn) {
   const o = fn - 0x08000000; if (!(o > 0 && rom[o] === 0xF0 && rom[o + 1] === 0xB5)) return null;
   const lit = a => { const op = u16(rom, a - 0x08000000); return ((a + 4) & ~3) + (op & 0xFF) * 4; }; // ldr rX, [pc, #imm]
   const rd32 = a => { const p = a - 0x08000000; return (rom[p] | rom[p + 1] << 8 | rom[p + 2] << 16 | rom[p + 3] << 24) >>> 0; };
@@ -45,6 +49,15 @@ export function makeCollider(rom, fn, zfn) {
     const F = v => Math.round(v * 65536) | 0;
     cpu.w32(COORDS, F(x)); cpu.w32(COORDS + 4, F(y)); cpu.w32(COORDS + 8, F(z));
     return cpu.call(zfn, [COORDS]);
+  };
+  const lo = lfn ? lfn - 0x08000000 : 0, lst = lfn && rom[lo] === 0xF0 && rom[lo + 1] === 0xB5 ? rd32(lit(lfn + 10)) : 0; // dword_2013940 in BN6
+  if (lst >>> 24 === 2) collide.layer = (D, at2, x, y, z) => {
+    if (loaded !== D) { cpu.ew.set(D.subarray(0, Math.min(D.length, COORDS - BUF)), BUF - 0x02000000); loaded = D; }
+    const n = (D[at2] | D[at2 + 1] << 8 | D[at2 + 2] << 16 | D[at2 + 3] << 24) >>> 0; if (!n) return 2;
+    cpu.w32(lst, BUF + at2 + 4); cpu.w16(lst + 4, n); cpu.w8(lst + 6, 0xFE); cpu.w8(lst + 7, 0xFE);
+    const F = v => Math.round(v * 65536) | 0;
+    cpu.w32(COORDS, F(x)); cpu.w32(COORDS + 4, F(y)); cpu.w32(COORDS + 8, F(z));
+    return cpu.call(lfn, [COORDS]);
   };
   return collide;
 }

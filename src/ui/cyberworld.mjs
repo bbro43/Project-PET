@@ -164,7 +164,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     const X = Math.round(mx - cx + 120), Y = Math.round(my - cy + 80), fr = naviModel(ow, m);
     if (fr?.length) { const f = fr[(w.t >> 3) % fr.length]; g.drawImage(f.canvas, X - f.originX, Y - f.originY); return; }
     const N = createNavi(m.navi, 0, 0, 0, 0), seqs = (bank || w.bank)?.get?.(N.sprite, N.palette), F = seqs?.idle || seqs?.[Object.keys(seqs || {})[0]]; // no overworld sprite: the battle sprite's idle frame (app choice)
-    const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
+    const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(m.owAnim === 3 ? 1 : -1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
   } }); }
   for (const n of w.npcs || []) { const [nx, ny] = w.map.screen(n.x, n.y, n.z || 0); things.push({ y: ny, at: n, draw: () => { // a net NPC: its game's NPC sprite, facing its game's way
     const fr = (ow.nets?.[n.game] || ow).npcSprite?.(n.sprite, n.anim, null, n.palette); if (!fr?.length) return;
@@ -402,7 +402,7 @@ export function navisFor(ow, game, group, map, M, beaten = new Set(), after = 0)
     if (!atHome(e, game, group, map)) continue;
     if (e.spOnly) continue; // no model: only its SP ghost (owner)
     const i = k++; if (beaten.has(e.navi) || !M) continue;
-    const at = freeSpot(M, after + i); if (at) out.push({ navi: e.navi, x: at.x, y: at.y, z: at.z, ow: e.ow, owAnim: e.owAnim || 0, move: e.walk ? patrol(M, at) : null });
+    const at = freeSpot(M, after + i); if (at) out.push({ navi: e.navi, x: at.x, y: at.y, z: at.z, ow: e.ow, owAnim: e.walk ? e.owAnim || 0 : faceOpen(M, at), move: e.walk ? patrol(M, at) : null });
   }
   return out;
 }
@@ -418,11 +418,19 @@ function patrol(M, at) {
 }
 export const ghostsFor = (game, group, map, beaten = new Set()) => NAVIS.filter(e => (e.spOnly || beaten.has(e.navi)) && atHome(e, game, group, map)).map(e => e.navi); // an SP-only Navi's ghost is there from the start
 // a boss Navi's overworld model: this BN6 version's sprite, else the first imported ROM that has one (BN5 / BN4 Navis)
+// A standing boss Navi faces down-left or down-right (owner, 12 Dec 2026), whichever way has more floor in front of it, so
+// it doesn't face a wall or the edge. Standing animation = direction in all three games' overworld sprites: 3 is
+// down-right (map +y), 5 down-left (map -x).
+function faceOpen(M, at) {
+  const open = (dx, dy) => { let n = 0; for (let r = 8; r <= 64; r += 8) n += M.floorAt?.(at.x + dx * r, at.y + dy * r, at.z || 0) != null ? 1 : 0; return n; };
+  return open(0, 1) >= open(-1, 0) ? 3 : 5;
+}
 export function naviModel(ow, m) {
   if (!m.ow) return null;
   const a = m.anim ?? m.owAnim ?? 0; // a walking model: its routine's animation
-  if (m.ow[ow.version] != null) { const fr = ow.npc?.(m.ow[ow.version], a, m.swap || null); if (fr?.length) return fr; }
-  for (const [k, id] of Object.entries(m.ow)) { const fr = ow.npcs?.[k]?.(id, a, m.swap || null); if (fr?.length) return fr; }
+  for (const b of a === (m.owAnim ?? 0) ? [a, a === 3 ? 2 : 4, 0, 2] : [a]) { // a sprite without that animation: its nearest, then its own
+    if (m.ow[ow.version] != null) { const fr = ow.npc?.(m.ow[ow.version], b, m.swap || null); if (fr?.length) return fr; }
+    for (const [k, id] of Object.entries(m.ow)) { const fr = ow.npcs?.[k]?.(id, b, m.swap || null); if (fr?.length) return fr; } }
   return null;
 }
 
