@@ -171,7 +171,9 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(nx - cx + 120) - fr[k].originX, Math.round(ny - cy + 80) - fr[k].originY);
   } }); }
-  for (const o of w.objs || []) { const [ox, oy] = w.map.screen(o.x, o.y, o.z || 0); things.push({ y: oy, at: o, draw: () => { // a map object (the game's decor)
+  // A floor object listed below the floor (z < 0 in its spawn entry: the jack-in pads, BN6 7/6, BN5 7/10, BN4 7/106; the game
+  // puts it on the floor and keeps that z as its depth) lies flat under everyone: drawn before all characters.
+  for (const o of w.objs || []) { const [ox, oy] = w.map.screen(o.x, o.y, o.z || 0); things.push({ y: o.decal ? -1e9 : oy, at: o, draw: () => { // a map object (the game's decor)
     const fr = w.net?.objectSprite?.(o.category, o.sprite, o.anim, o.palette); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(ox - cx + 120) - fr[k].originX, Math.round(oy - cy + 80) - fr[k].originY);
@@ -733,7 +735,7 @@ export function arrive(w, ow, d) {
   const mdList = (net.mystery?.(d.group, d.map) || []).map(m => { const keep = m.places.map(p => !map.floorAt || map.floorAt(...p) !== null); return keep.every(Boolean) ? m : { ...m, places: m.places.filter((_, i) => keep[i]), weights: m.weights?.filter((_, i) => keep[i]) }; }).filter(m => m.places.length);
   w.md = placeMystery(mdList, w.taken || new Set(), Math.random, game);
   w.merchants = ow.nets ? merchantsFor(ow, game, d.group, d.map, map) : [];
-  w.objs = (net.objects?.(d.group, d.map) || []).map(o => ({ ...o, z: o.floor ? map.floorAt?.(o.x, o.y, o.z) ?? o.z : o.z })); // the map's own decor objects (BN6)
+  w.objs = (net.objects?.(d.group, d.map) || []).map(o => ({ ...o, z: o.floor ? map.floorAt?.(o.x, o.y, o.z) ?? o.z : o.z, decal: o.floor && o.z < 0 })); // the map's own decor objects (BN6)
   placeNavis(w, ow);
   w.enc = net.encounters || w.enc; w.pool = ow.nets ? encounterPool(game, d.group, d.map) : null; w.beltTable = net.belts || null;
   w.area = ow.nets ? (w.home && HOMES.find(h => h.id === w.home) ? homeName(w, HOMES.find(h => h.id === w.home)) : areaName(game, d.group, d.map)) : null; // a homepage shows its own name (or its nickname)
