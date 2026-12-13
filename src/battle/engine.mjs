@@ -692,6 +692,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (e.owner === 'player') return hitPlacedBomb(s, e, damage, extra);
   if (e.guard) { e.guardHit = true; s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; }
   damage *= damageMultiplier(s, e, extra);
+  if (e.shieldHp > 0) { e.shieldHp = Math.max(0, e.shieldHp - damage); e.shieldHit = true; s.effects.push({ kind: 'spark', x: e.x, y: e.y, t: 0 }); return; } // a cover with its own HP (BN2 FreezeMan's ice, t3 0x6F)
   if (extra.wind) e.windHit = true; // wind collision types (byte_8019C7C flags 0x200 / 0x800: Wind / Fan gust 0x1E, Tornado 0x12)
   if (e.family === 'HauntedCandle' && extra.element === 'fire') { e.fireHit = true; damage = 0; } // sub_8108FFE: fire damage removed (sub_800EAC4), relight flag 0x67
   if (e.bubble > 0) { e.bubble = 0; e.paralyzed = 0; } // Bubbled: popped by the hit (elec's +1 is in the multiplier)

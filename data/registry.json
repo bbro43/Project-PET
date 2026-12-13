@@ -27549,7 +27549,7 @@
    }
   },
   "bn2freezeman": {
-   "label": "freezeman (BN2 boss Navi battle sprite, category 2 / 6: list 0x801EAA4)",
+   "label": "FreezeMan (BN2 boss Navi, sprite 2/6; t1 0x40 0x809DC70: 3 encasing in ice, 4 the ice, 5 breaking out)",
    "sources": {
     "bn2": {
      "offset": "24A10C",
@@ -27562,7 +27562,27 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
      "confidence": "candidate"
+    },
+    "flinch2": {
+     "seq": 2,
+     "confidence": "candidate"
+    },
+    "encase": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "ice": {
+     "seq": 4,
+     "confidence": "candidate"
+    },
+    "shatter": {
+     "seq": 5,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -27772,6 +27792,72 @@
    "sequences": {
     "fly": {
      "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2wind": {
+   "label": "BN2 wind gust (sprite 4/0x31; FreezeMan's t3 0x2A 0x80AAA38)",
+   "sources": {
+    "bn2": {
+     "offset": "2E0F94",
+     "compression": "none",
+     "bytes": 1444,
+     "sha256": "41624eabec7b35ecdaa02f59a65218a926713c245e15673aae4035c82bb21cab",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "blow": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2icicle": {
+   "label": "BN2 icicle (sprite 4/0x49; FreezeMan's t3 0x6E 0x80B4444: 0 icicle, 1 / 2 shards)",
+   "sources": {
+    "bn2": {
+     "offset": "2F858C",
+     "compression": "none",
+     "bytes": 1224,
+     "sha256": "e4d808a8e7b2765ddc1b09a63e8fb61ee3a3d0006af2dae59cc9c0b365c427c4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fall": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "shard": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2icespike": {
+   "label": "BN2 ice spike (sprite 4/0x4A; FreezeMan's t3 0x25 0x80A9DF0, entry 9–11 of 0x80A9D90)",
+   "sources": {
+    "bn2": {
+     "offset": "2F8A54",
+     "compression": "none",
+     "bytes": 3264,
+     "sha256": "fcc4d4a117873baafc73efeda2d74a12c00b8940cb5878425cabc44ae3b83863",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rise": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "sink": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "stand": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }

@@ -35,3 +35,12 @@ test('BN2 CutMan: warps, rolling cutters round the edge of MegaMan\'s area, head
   for (const st of ['roll', 'head']) assert.ok(seen.has(st), st);
   assert.ok(ring); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN2 FreezeMan: ice field, wind gusts, ice cover with its own HP, icicles and ice spikes', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('FreezeMan', 1), seed: 3 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 1e8; const keys = new Set(); let covered = false;
+  for (let i = 0; i < 6000; i++) { step(t, {}); t.player.invuln = 0; for (const h of t.hazards) if (h.draw) keys.add(h.draw.key); if (e.shieldHp > 0) { covered = true; e.shieldHp = 0; e.shieldHit = true; } }
+  assert.equal(t.panels[0][0].type, 'ice');
+  for (const k of ['bn2wind', 'bn2icicle', 'bn2icespike']) assert.ok(keys.has(k), k);
+  assert.ok(covered); assert.ok(t.player.hp < t.player.maxHp);
+});

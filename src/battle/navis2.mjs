@@ -3,10 +3,10 @@
 // object's state byte [r5+9] indexes a list — entries 0–8 shared, 9 the decision (state 0x24), the rest its moves and
 // attacks; panels are 1-based in the code (BN2 (x, y) = app (x − 1, y − 1)). Three versions a Navi (V1, V2, V3).
 import BN2 from '../../data/bn2-navis.mjs';
-import { standable } from './panels.mjs';
+import { standable, setPanel, panelType } from './panels.mjs';
 
-export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
-export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman' };
+export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan', 'FreezeMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
+export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman', FreezeMan: 'bn2freezeman' };
 export const bn2Stats = navi => BN2.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn2'); // a BN2 sound effect (registry audio2) at the frame its code plays it
@@ -246,4 +246,82 @@ function cutman(e, api) {
   }
 }
 
-export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman };
+// ======================= FreezeMan =======================
+// t1 0x40 (0x809DC70), sprite 2/6. He stays put; his own state list 0x809DD20: 0xA blizzard 0x809DFA6, 0xB ice 0x809E096, with
+// an attack timer 0x809E148 and the field freeze 0x809E364 running under both. Per-version bytes 0x809DC64: ice spike gap
+// 70 / 60 / 60, spike damage 100 / 150 / 200, icicle damage 50 / 100 / 150, blizzard length 2 × 150 / 120 / 90.
+// Blizzard: sound 0xEF, then every 13 frames a gust (t3 0x2A, sprite 4/0x31) from the front column of MegaMan's area, rows
+// 2, 1, 3 in turn (0x80B1E7E), blowing back at 10 px a frame; it pushes MegaMan and is gone (no damage). After it, 20 frames,
+// then the ice: frame 3, sound 0x124, an ice cover (t3 0x6F) with 40 / 80 / 120 HP (0x80B46E8) takes the hits until broken
+// (sound 0x6F a hit), frame 5, sound 0x125, blizzard again.
+// Attack timer: 160 at first, then 200 / 160 / 120 (HP half or more / a quarter / less), one of 8 from 0x809E1B4 —
+// icicles 4 in 8 (6 in 8 under half HP), else spikes. Icicles (0x809E234): after 30, MegaMan's panel and 2 others of his area,
+// each a t3 0x6E (sprite 4/0x49) 80 px up: 20 frames, 40 shaking, then a fall at +0.25 px a frame each frame, sound 0xF4.
+// Spikes: after 30, 3 lines (t3 0x25, entries 9–11 of 0x80A9D90: sprite 4/0x4A, sound 0x9C) from the panel ahead of him,
+// a spike every 12 frames, each a row nearer MegaMan's row; each stands 30 frames.
+// Field freeze: while no ice panel is left, the field turns to ice (event 0x16) — 3 times a battle (panel type 7 read as ice: candidate).
+const FREEZE = [{ gap: 70, spike: 100, icicle: 50, blizzard: 300, ice: 40 }, { gap: 60, spike: 150, icicle: 100, blizzard: 240, ice: 80 }, { gap: 60, spike: 200, icicle: 150, blizzard: 180, ice: 120 }];
+const FREEZE_PICK = [[4, 4, 4, 4, 8, 8, 8, 8], [4, 4, 4, 4, 4, 4, 8, 8], [4, 4, 4, 4, 4, 4, 8, 8]];
+function freezeman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = FREEZE[v], m = e.mem;
+  m.atkT ??= 160; m.freezes ??= 3;
+  if (m.freezes > 0) { let ice = false; for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) if (panelType(s, x, y) === 'ice') ice = true;
+    if (!ice) { m.freezes--; for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) if (panelType(s, x, y) === 'normal') setPanel(s, x, y, 'ice'); } }
+  attacks();
+  switch (e.state) {
+    case 'idle': case 'idle0': go(e, 'blizzard', 'idle'); return;
+    case 'blizzard': {
+      const t = e.stateT;
+      if (t === 0) { snd(api, 0xEF); m.row = 3; }
+      if (t < T.blizzard && t % 13 === 0) { m.row = m.row === 1 ? 3 : m.row - 1; gust(m.row - 1); }
+      if (t >= T.blizzard + 20) go(e, 'ice', 'encase');
+      return;
+    }
+    case 'ice': {
+      const t = e.stateT;
+      if (t === 18) { snd(api, 0x124); e.shieldHp = T.ice; setAnim(e, 'ice'); }
+      if (t > 18 && e.shieldHit) { e.shieldHit = false; if (e.shieldHp > 0) snd(api, 0x6F); }
+      if (t > 18 && !(e.shieldHp > 0) && e.anim === 'ice') { setAnim(e, 'shatter'); snd(api, 0x125); m.out = t; }
+      if (m.out != null && t >= m.out + 7) { m.out = null; go(e, 'blizzard', 'idle'); }
+      return;
+    }
+  }
+  function gust(y) {
+    let x0 = -1; for (let x = 5; x >= 0; x--) if (api.side(x, y) !== 'e') { x0 = x; break; } if (x0 < 0) return;
+    let fx = x0; obj(api, e, { t: 0, step(h) { fx -= 0.25; h.draw = { key: 'bn2wind', seq: 'blow', t: h.t, x: fx, y, z: 8 }; if (fx < -0.5) return false;
+      if (Math.round(fx) === p.x && y === p.y) { push(api, p); return false; } return true; } });
+  }
+  function attacks() {
+    if (m.atk) return;
+    if (--m.atkT > 0) return;
+    const tier = e.hp * 2 >= e.maxHp ? 0 : e.hp * 4 >= e.maxHp ? 1 : 2;
+    m.atkT = [200, 160, 120][tier]; m.atk = FREEZE_PICK[tier][rnd(api, 8)] === 4 ? 'icicles' : 'spikes';
+    let k = 0; obj(api, e, { t: 0, step() { k++;
+      if (m.atk === 'icicles' && k === 30) { icicles(); m.atk = null; return false; }
+      if (m.atk === 'spikes' && k >= 30 && (k - 30) % T.gap === 0) { spikeLine(e.x - 1, e.y, p.y); if (k - 30 >= 2 * T.gap) { m.atk = null; return false; } }
+      return true; } });
+  }
+  function icicles() {
+    const cells = [[p.x, p.y]], rest = [];
+    for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(s, x, y) && !(x === p.x && y === p.y) && !api.at(x, y)) rest.push([x, y]);
+    while (cells.length < 3 && rest.length) cells.push(rest.splice(rnd(api, rest.length), 1)[0]);
+    for (const [x, y] of cells) { let z = 80, vz = 0, k = 0;
+      obj(api, e, { t: 0, step(h) { k++;
+        if (k > 60 && z > 0) { vz += 0.25; z -= vz; if (z <= 0) { z = 0; snd(api, 0xF4); api.hitPlayerCells([[x, y]], T.icicle); h.land = k; } }
+        const shake = k > 20 && k <= 60 ? (k & 1 ? 1 : -1) : 0;
+        if (h.land && k > h.land + 50) return false;
+        if (!h.land || k <= h.land + 20 || (k & 2)) h.draw = { key: 'bn2icicle', seq: 'fall', t: 0, x: x + shake / 40, y, z }; else h.draw = null;
+        return true; } }); }
+  }
+  function spikeLine(x, y, ty) {
+    if (x < 0 || y < 0 || y > 2 || !standable(s, x, y)) return;
+    snd(api, 0x9C); let k = 0, hit = false;
+    obj(api, e, { t: 0, step(h) { k++;
+      if (k === 6 + 12) spikeLine(x - 1, y + Math.sign(ty - y), ty);
+      if (!hit && k > 2 && k < 36 && x === p.x && y === p.y) { hit = true; api.hitPlayerCells([[x, y]], T.spike); }
+      h.draw = { key: 'bn2icespike', seq: k < 6 ? 'rise' : k < 36 ? 'stand' : 'sink', t: k < 6 ? k : k < 36 ? 0 : k - 36, x, y, z: 0 };
+      return k < 44; } });
+  }
+}
+
+export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman, FreezeMan: freezeman };
