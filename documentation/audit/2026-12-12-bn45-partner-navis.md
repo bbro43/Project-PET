@@ -38,9 +38,14 @@ passed by 0x80B4532 to the player routine 0x80144E4). Damage = 0x8023330[command
     the panel ahead, and effect t3 0x1C there; animation 0 for 30.
   - FireMan 0x802368E → 0x4B (0x80BAE54): animation 0xF for 10 (+1); animation 0xA for 60 with t3 9 (FireSoul's flame),
     Param 0xF03C05 (5 flames, 0x3C frames each; 0xF03C03 in NetBattle), from the panel ahead, 0x22 up; fire.
-  - WindMan 0x8023652: toggles object 0x80AFB1A ([r5+0x60]). ThunderMan 0x80236B0 → 0x57 (0x80BB8A8): warps to a target
-    panel the AI picks ([r7+0x16/0x17]), strikes (0x80A21D4), warps back. MetalMan → 0x66 (0x80BD0B8), JunkMan → 0x6F
-    (0x80BD858), AquaMan → 0x52 (0x80BDBA6), WoodMan → 0x6B (0x80BE4B0, callback 0x80B9C79): not decoded yet.
+  - The attack table 0x80B4550 is BN4's 0x80EAEFC index for index (handlers matched instruction by instruction, with
+    moved calls), so the specials are BN4's CPU Navi attacks (data/rules.mjs NAVI_AI): 0x2D Roll's arrow (BN4 0x80EFA9A),
+    0x44 GutsMan's slam (0x80F050A), 0x4B FireMan's flamethrower (0x80F18F4), 0x52 AquaMan's small water bomb (0x80F450E),
+    0x57 ThunderMan's charge beam (0x80F22FC), 0x66 MetalMan's blade (0x80F3AB4), 0x6B WoodMan's big jump + spikes
+    (0x80F4DA0; 3 rounds, BN4.5 Param 3), 0x6F JunkMan's press (0x80F4200).
+  - WindMan 0x8023652: his wind t4 0x41 (0x80AFB1A), mode 0 (Wind) for command 2, mode 1 (Fan) for command 0; no attack
+    of his own and damage 0.
+  - ThunderMan, MetalMan, JunkMan and WoodMan warp / jump to a panel the AI picks first ([r7+0x16/0x17]).
   - SearchMan → 0x3C, ProtoMan → 0xA variant 2, NumberMan / MegaMan → 0x25 param 0x23C (not used: the app has them from
     BN5 / BN6).
 
@@ -53,6 +58,9 @@ passed by 0x80B4532 to the player routine 0x80144E4). Damage = 0x8023330[command
   34 32 40 38 1C 41 3F 39; net list 0x802B76C, mugshots 0x802B8FC. Palette 0 (variation table 0x806E830 has none of them).
 
 ## App choices
+
+Warp targets: ThunderMan takes BN4's CPU rule (front-most free panel of his area in the target's row, nearest enemy);
+MetalMan, JunkMan and WoodMan keep their panel. WindMan's wind runs 9 gusts (the game's lasts until the next command).
 
 Charge time: MegaMan's (the game has none: the AI fires). Damage (owner, 0.339.1): base 2 × the game's value, step a third of
 that rounded to 10 (10–20), base + step × level (BN6 Link rule, level = Attack + 1). Face crop [2, 12]. Chip line name: the Navi's name (the game names none).

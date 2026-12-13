@@ -312,7 +312,8 @@ test('BN4.5 Navis: partner index (stat 0x23), net / mugshot ids from 0x8021AAC, 
   const L = LINK_NAVIS.value.filter(n => n.game === 'bn45');
   assert.deepEqual(L.map(n => [n.name, n.index, n.ow.bn45]), [['Roll', 1, 0x18], ['GutsMan', 2, 0x19], ['WindMan', 3, 0x2B], ['FireMan', 5, 0x26], ['ThunderMan', 6, 0x2F],
     ['MetalMan', 9, 0x2C], ['JunkMan', 10, 0x31], ['AquaMan', 11, 0x28], ['WoodMan', 12, 0x1E], ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F], ['Bass', 22, 0x39]]);
-  assert.deepEqual(L.filter(n => !n.bAttack.mega).map(n => [n.name, n.bAttack.game, n.bAttack.base, n.bAttack.step]), [['Roll', 5, 10, 10], ['GutsMan', 30, 60, 20], ['FireMan', 10, 20, 10]]);
+  assert.deepEqual(L.filter(n => !n.bAttack.mega).map(n => [n.name, n.bAttack.game, n.bAttack.base, n.bAttack.step]), [['Roll', 5, 10, 10], ['GutsMan', 30, 60, 20], ['WindMan', 0, 0, 0], ['FireMan', 10, 20, 10],
+    ['ThunderMan', 10, 20, 10], ['MetalMan', 10, 20, 10], ['JunkMan', 10, 20, 10], ['AquaMan', 5, 10, 10], ['WoodMan', 10, 20, 10]]);
   const s = createBattle({ navi: { player: 'FireMan', flags: new Set() } }); assert.equal(s.chargeTime, createBattle({}).chargeTime); assert.equal(s.form, null);
 });
 

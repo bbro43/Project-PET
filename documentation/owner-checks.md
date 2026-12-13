@@ -62,11 +62,11 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 28. **Beast Over (0.336.0).** In a Beast or Beast Cross form, take a hit that would delete you: you stay at 1 HP and
     MegaMan goes Beast Over and fights on his own (Dark Soul's driver), costing karma and 1 max HP. Tell me if it should
     look or sound different (the game's own Beast Over cue isn't traced yet).
-29. **BN4.5 Navis (0.339.0).** Roll, GutsMan, WindMan, FireMan, ThunderMan, MetalMan, JunkMan, AquaMan, WoodMan,
-    StarMan, IceMan, PlantMan and Bass are in the Navi list (BN4.5 ROM needed). Roll's bow, GutsMan's punch and FireMan's
-    flame line come from BN4.5's partner code, on the Link Navi scale (0.339.1: Roll 10 + 10, GutsMan 60 + 20,
-    FireMan 20 + 10 a flame, per buster Attack level). Tell me if any feels too strong or weak. The rest fire MegaMan's Charge Shot for now. Tell me if a face is cut badly or a net sprite's
-    colours look wrong.
+29. **BN4.5 Navis (0.340.0).** All 13 in the Navi list (BN4.5 ROM needed). Each special is the attack its BN4 boss used,
+    on the Link Navi damage scale: Roll's bow, GutsMan's punch, WindMan's wind (no damage), FireMan's flames,
+    ThunderMan's warp and beam, MetalMan's blade, JunkMan's press, AquaMan's water bomb, WoodMan's spikes. StarMan,
+    IceMan, PlantMan and Bass fire MegaMan's Charge Shot. Where BN4.5's AI picks a panel, ThunderMan uses BN4's rule and
+    the others stay put. Tell me if any looks off (sprites facing the wrong way, a beam misplaced) or feels too strong.
 
 ## Closed
 
