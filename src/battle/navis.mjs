@@ -7,8 +7,9 @@ import { standable } from './panels.mjs';
 import { BN5_NAVIS, BN5_SPRITE, BN5_BEHAVIOUR, bn5Stats } from './navis5.mjs';
 import { BN4_NAVIS, BN4_SPRITE, BN4_BEHAVIOUR, BN4_PALETTE, bn4Stats } from './navis4.mjs';
 import { BN3_NAVIS, BN3_SPRITE, BN3_BEHAVIOUR, bn3Stats } from './navis3.mjs';
+import { BN2_NAVIS, BN2_SPRITE, BN2_BEHAVIOUR, bn2Stats } from './navis2.mjs';
 
-export const PLAYABLE_NAVIS = ['HeatMan', 'ElecMan', 'SlashMan', 'EraseMan', 'ChargeMan', 'SpoutMan', 'TomahawkMan', 'TenguMan', 'GroundMan', 'DustMan', 'BlastMan', 'DiveMan', 'CircusMan', 'JudgeMan', 'ElementMan', 'Colonel', 'Bass', 'Gregar', 'Falzar', 'ProtoMan', ...BN5_NAVIS, ...BN4_NAVIS, ...BN3_NAVIS];
+export const PLAYABLE_NAVIS = ['HeatMan', 'ElecMan', 'SlashMan', 'EraseMan', 'ChargeMan', 'SpoutMan', 'TomahawkMan', 'TenguMan', 'GroundMan', 'DustMan', 'BlastMan', 'DiveMan', 'CircusMan', 'JudgeMan', 'ElementMan', 'Colonel', 'Bass', 'Gregar', 'Falzar', 'ProtoMan', ...BN5_NAVIS, ...BN4_NAVIS, ...BN3_NAVIS, ...BN2_NAVIS];
 const SPRITE = { HeatMan: 'heatman', ElecMan: 'elecman', SlashMan: 'slashman', EraseMan: 'eraseman', ChargeMan: 'chargeman', SpoutMan: 'spoutman', TomahawkMan: 'tomahawkman', TenguMan: 'tenguman', GroundMan: 'groundman', DustMan: 'dustman', BlastMan: 'blastman', DiveMan: 'diveman', CircusMan: 'circusman', JudgeMan: 'judgeman', ElementMan: 'elementman', Colonel: 'colonel', Bass: 'bass', Gregar: 'gregar', Falzar: 'falzar', ProtoMan: 'protoman' };
 const snd6 = (api, id) => api.sound(id, 'bn6'); // a BN6 sound at the frame its code plays it (PlaySoundEffect 0x80005CC)
 const pv = (param, variant) => Array.isArray(param.value) ? param.value[Math.min(variant, param.value.length - 1)] : param.value;
@@ -18,13 +19,14 @@ export function naviVariants(navi) {
   if (BN5_SPRITE[navi]) return bn5Stats(navi).variants.map((v, i) => ({ ...v, index: i }));
   if (BN4_SPRITE[navi]) return bn4Stats(navi).variants.map((v, i) => ({ ...v, index: i }));
   if (BN3_SPRITE[navi]) return bn3Stats(navi).variants.map((v, i) => ({ ...v, index: i }));
+  if (BN2_SPRITE[navi]) return bn2Stats(navi).variants.map((v, i) => ({ ...v, index: i }));
   return BN6.navis[navi].variants.map((v, i) => ({ ...v, index: i, ...(NAVI_AI[navi]?.hp ? { hp: pv(NAVI_AI[navi].hp, i) } : {}) })).filter(v => !v.name.includes('?'));
 }
 
 export function createNavi(navi, variant, x, y, id) {
-  const st = BN5_SPRITE[navi] ? bn5Stats(navi).variants[variant] : BN4_SPRITE[navi] ? bn4Stats(navi).variants[variant] : BN3_SPRITE[navi] ? bn3Stats(navi).variants[variant] : BN6.navis[navi].variants[variant];
+  const st = BN5_SPRITE[navi] ? bn5Stats(navi).variants[variant] : BN4_SPRITE[navi] ? bn4Stats(navi).variants[variant] : BN3_SPRITE[navi] ? bn3Stats(navi).variants[variant] : BN2_SPRITE[navi] ? bn2Stats(navi).variants[variant] : BN6.navis[navi].variants[variant];
   return {
-    id, kind: 'navi', family: navi, variant, name: st.name, sprite: SPRITE[navi] || BN5_SPRITE[navi] || BN4_SPRITE[navi] || BN3_SPRITE[navi], palette: BN4_PALETTE[navi] ? BN4_PALETTE[navi](variant) : 0, game: BN5_SPRITE[navi] ? 'bn5' : BN4_SPRITE[navi] ? 'bn4' : BN3_SPRITE[navi] ? 'bn3' : 'bn6', ...(BN3_SPRITE[navi] ? { facesLeft: true } : {}),
+    id, kind: 'navi', family: navi, variant, name: st.name, sprite: SPRITE[navi] || BN5_SPRITE[navi] || BN4_SPRITE[navi] || BN3_SPRITE[navi] || BN2_SPRITE[navi], palette: BN4_PALETTE[navi] ? BN4_PALETTE[navi](variant) : 0, game: BN5_SPRITE[navi] ? 'bn5' : BN4_SPRITE[navi] ? 'bn4' : BN3_SPRITE[navi] ? 'bn3' : BN2_SPRITE[navi] ? 'bn2' : 'bn6', ...(BN3_SPRITE[navi] || BN2_SPRITE[navi] ? { facesLeft: true } : {}),
     x, y, drawX: x, drawY: y, homeX: x, homeY: y, hp: st.hp, maxHp: st.hp, element: st.element,
     state: 'idle', stateT: 0, anim: 'idle', animT: 0, think: 40, flash: 0,
     mem: { c4: 0, c5: 0, c6: 0, c7: 0, c7x: 0, toggle: 0, special: 0 }, plan: null, guard: false, guardHit: false,
@@ -2271,7 +2273,7 @@ function stepEagle(c, api) {
   function home() { c.x = PX; c.y = PY; c.drawX = PX; c.drawY = PY; c.z = 40; c.airborne = true; c.hp = c.maxHp; to('return', 'return'); }
 }
 
-const BEHAVIOUR = { HeatMan: heatman, ElecMan: elecman, SlashMan: slashman, EraseMan: eraseman, ChargeMan: chargeman, SpoutMan: spoutman, TomahawkMan: tomahawkman, TenguMan: tenguman, GroundMan: groundman, DustMan: dustman, BlastMan: blastman, DiveMan: diveman, CircusMan: circusman, JudgeMan: judgeman, ElementMan: elementman, Colonel: colonel, Bass: bass, Gregar: gregar, Falzar: falzar, ProtoMan: protoman, ...BN5_BEHAVIOUR, ...BN4_BEHAVIOUR, ...BN3_BEHAVIOUR };
+const BEHAVIOUR = { HeatMan: heatman, ElecMan: elecman, SlashMan: slashman, EraseMan: eraseman, ChargeMan: chargeman, SpoutMan: spoutman, TomahawkMan: tomahawkman, TenguMan: tenguman, GroundMan: groundman, DustMan: dustman, BlastMan: blastman, DiveMan: diveman, CircusMan: circusman, JudgeMan: judgeman, ElementMan: elementman, Colonel: colonel, Bass: bass, Gregar: gregar, Falzar: falzar, ProtoMan: protoman, ...BN5_BEHAVIOUR, ...BN4_BEHAVIOUR, ...BN3_BEHAVIOUR, ...BN2_BEHAVIOUR };
 
 export function stepNavi(e, api) {
   e.animT++; e.stateT++;

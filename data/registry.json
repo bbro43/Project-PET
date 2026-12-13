@@ -27385,6 +27385,254 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn2airman": {
+   "label": "AirMan (BN2 boss Navi, sprite 2/0; t1 3 0x8089CB8: 5 / 6 tornadoes, 7 / 8 fan)",
+   "sources": {
+    "bn2": {
+     "offset": "22ADF8",
+     "compression": "none",
+     "bytes": 20280,
+     "sha256": "a47a3668ed68ca9552c289eddb68f0586e2b3e9bc62e1c58913de29ae04a0854",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "flinch2": {
+     "seq": 2,
+     "confidence": "candidate"
+    },
+    "move": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "warp": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "aim": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "shoot": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "fanReady": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "fan": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2quickman": {
+   "label": "quickman (BN2 boss Navi battle sprite, category 2 / 1: list 0x801EAA4)",
+   "sources": {
+    "bn2": {
+     "offset": "22FD30",
+     "compression": "none",
+     "bytes": 31000,
+     "sha256": "3b91571b2a67ffab864b977bc1503ddf48fe79ddd351f17fb71d54fe6afd2a94",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn2cutman": {
+   "label": "cutman (BN2 boss Navi battle sprite, category 2 / 2: list 0x801EAA4)",
+   "sources": {
+    "bn2": {
+     "offset": "237648",
+     "compression": "none",
+     "bytes": 18936,
+     "sha256": "68ad363d36c5d0aa598bec82d3ef304b00fe19a3cd7d5e0d671257400638c659",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn2freezeman": {
+   "label": "freezeman (BN2 boss Navi battle sprite, category 2 / 6: list 0x801EAA4)",
+   "sources": {
+    "bn2": {
+     "offset": "24A10C",
+     "compression": "none",
+     "bytes": 19056,
+     "sha256": "ce8f6a9f93d6311aa00c7ac66ba72f73c2ab0d45eb609d5a6c4463c57cf1a63a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn2gospel": {
+   "label": "gospel (BN2 boss Navi battle sprite, category 2 / 7: list 0x801EAA4)",
+   "sources": {
+    "bn2": {
+     "offset": "24EB7C",
+     "compression": "none",
+     "bytes": 22148,
+     "sha256": "f8d1151ba98595c7cc3a8abbde93209764695859300ff434d0613a2c39d4d35b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn2snakeman": {
+   "label": "snakeman (BN2 boss Navi battle sprite, category 2 / 8: list 0x801EAA4)",
+   "sources": {
+    "bn2": {
+     "offset": "254200",
+     "compression": "none",
+     "bytes": 20700,
+     "sha256": "bcb570821cce2da25b03500822d6e352df503fdcef23f28cb111d3a3f8d30f5d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn2gateman": {
+   "label": "gateman (BN2 boss Navi battle sprite, category 2 / 14: list 0x801EAA4)",
+   "sources": {
+    "bn2": {
+     "offset": "271394",
+     "compression": "none",
+     "bytes": 12808,
+     "sha256": "32ba11f9813e506bac68b0e740ede163dc9337749682b01599d5affb8d2b1393",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn2planetman": {
+   "label": "planetman (BN2 boss Navi battle sprite, category 2 / 15: list 0x801EAA4)",
+   "sources": {
+    "bn2": {
+     "offset": "27459C",
+     "compression": "none",
+     "bytes": 10352,
+     "sha256": "460becf9cbb2a18c85ae142b8bcc2f8dcc5c9f06a395f3bc3073b7491dafa07f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn2pharaohman": {
+   "label": "pharaohman (BN2 boss Navi battle sprite, category 2 / 17: list 0x801EAA4)",
+   "sources": {
+    "bn2": {
+     "offset": "27EE18",
+     "compression": "none",
+     "bytes": 2912,
+     "sha256": "c44bd689b30401bd434b6da99dd064146ae18a31e1a4022b651b391dd1631329",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn2tornado": {
+   "label": "BN2 small tornado (sprite 4/0xF; AirMan's t3 0xD 0x80A6E80)",
+   "sources": {
+    "bn2": {
+     "offset": "2C3FF4",
+     "compression": "none",
+     "bytes": 2300,
+     "sha256": "2b1ca774e401f85c9718b791bb3911bc0295e19df6555029db2c88b232158a84",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2whirl": {
+   "label": "BN2 whirlwind (sprite 4/0x10; AirMan's t3 0xF 0x80A71A8)",
+   "sources": {
+    "bn2": {
+     "offset": "2C48F0",
+     "compression": "none",
+     "bytes": 2216,
+     "sha256": "2fc423f651a3506c71ea7bc7d50f1dce1c4b838e875ddd2b1e65ccd03755005f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2ball": {
+   "label": "BN2 small shot (sprite 5/0; t3 0xE 0x80A7020 version 0, z 0x20)",
+   "sources": {
+    "bn2": {
+     "offset": "30EB18",
+     "compression": "none",
+     "bytes": 7248,
+     "sha256": "bd04ef67719fa7832bd111d17b3edd915034c054ec31aadda0e1675b6ff20f33",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
@@ -31408,6 +31656,15 @@
    },
    "bn3w": {
     "table": "8148B6C",
+    "confidence": "rom-verified"
+   }
+  }
+ },
+ "audio2": {
+  "label": "BN2 m4a song table (from m4aSongNumStart 0x80E71C0: the MPlayer table 0x80F3718, songs 0x180 after), 8 bytes a song",
+  "sources": {
+   "bn2": {
+    "table": "80F3898",
     "confidence": "rom-verified"
    }
   }
