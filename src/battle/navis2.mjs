@@ -5,8 +5,8 @@
 import BN2 from '../../data/bn2-navis.mjs';
 import { standable, setPanel, panelType } from './panels.mjs';
 
-export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan', 'FreezeMan', 'Gospel', 'SnakeMan', 'GateMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
-export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman', FreezeMan: 'bn2freezeman', Gospel: 'bn2gospel', SnakeMan: 'bn2snakeman', GateMan: 'bn2gateman' };
+export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan', 'FreezeMan', 'Gospel', 'SnakeMan', 'GateMan', 'PlanetMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
+export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman', FreezeMan: 'bn2freezeman', Gospel: 'bn2gospel', SnakeMan: 'bn2snakeman', GateMan: 'bn2gateman', PlanetMan: 'bn2planetman' };
 export const bn2Stats = navi => BN2.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn2'); // a BN2 sound effect (registry audio2) at the frame its code plays it
@@ -630,4 +630,95 @@ function gateman(e, api) {
   }
 }
 
-export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman, FreezeMan: freezeman, Gospel: gospel, SnakeMan: snakeman, GateMan: gateman };
+// ======================= PlanetMan =======================
+// t1 0x46 (0x809F69C), sprite 2/0xF. Two planets (t3 0x74, sprite 4/0x4C, the first two of red / blue / yellow shuffled) orbit
+// him, the angle +1.5 / 256 a frame (0x809FC84). State list 0x809F7A4: 9 decision 0x809FA1A, 0xA gravity 0x809FA5C.
+// Per-version bytes 0x809F690: gravity 4 × 75 / 105 / 150 frames, meteor damage 100 / 150 / 200, satellite cooldown
+// 60 / 30 / 10 (0x809F699). Planet shot damage 100 / 120 / 150 (0x80B4DDC), satellite 100 / 120 / 150 (0x80B5B00).
+// Decision: 300 frames at first; then, while no satellite is out and its cooldown has run, a satellite (0x809FDB8); below half
+// HP after two of them the gravity. Satellite (t3 0x79, sprite 4/0x4D, 40 HP): over him for 128 frames, then from BN (5, 3)
+// to BN (3, 1) and up and down BN column 3 at 0.8 px a frame, hitting each panel it enters (sound 0x126). Planets: with
+// MegaMan in their row and 120 frames since the last, red a flame (t3 0x73, sprite 4/0x2E, a panel every 15 frames, sound
+// 0xB6), blue a geyser line (t3 0x25 entry 1: sprite 3/0xB, sound 0xB2, a step every 16 frames toward MegaMan's row), yellow a
+// ring (t3 0x16, sprite 4/6, 8 px a frame, sound 0xBC). Gravity: frame 3, frame 4, gusts from MegaMan's back column blowing
+// him forward (t3 0x2A version 1), and meteors (t3 0x7C, sprite 4/0x4F, 40 HP) every 80 / 60 / 40, 70 / 50 / 30 or 60 / 40 /
+// 30 frames (0x809FC74) along a row other than the last (0x809FC7D) from the left edge at 4 px a frame, gone at his area;
+// frame 5; frame 0 for 180. Orbit radius (1 panel) and the planets blocking shots: candidate; the respawn of planets below a
+// quarter HP (0x809FCC8) is not in.
+const PLANET = [{ grav: 300, met: 100, cool: 60, shot: 100, gap: [80, 60, 40] }, { grav: 420, met: 150, cool: 30, shot: 120, gap: [70, 50, 30] }, { grav: 600, met: 200, cool: 10, shot: 150, gap: [60, 40, 30] }];
+function planetman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = PLANET[v], m = e.mem;
+  if (!m.init) { m.init = true; m.wait = 300; m.cool = 0; m.sats = 0; m.angle = 0; const types = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = rnd(api, i + 1); [types[i], types[j]] = [types[j], types[i]]; } [0, 128].forEach((a, i) => planet(types[i], a)); }
+  m.angle = (m.angle + 1.5) % 256;
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (m.wait > 0) { m.wait--; return; }
+      if (e.hp * 2 < e.maxHp && m.sats >= 2) { m.sats = 0; return go(e, 'gravity', 'raise'); }
+      if (m.sat && m.sat.hp > 0) return;
+      if (m.cool > 0) { m.cool--; return; }
+      m.cool = T.cool; m.sats++; satellite(); return;
+    }
+    case 'gravity': {
+      const t = e.stateT;
+      if (t === 20) { setAnim(e, 'hold'); m.row = 3; m.mt = 1; m.mrow = 1 + rnd(api, 3); }
+      if (t > 20 && t <= 20 + T.grav) {
+        if ((t - 21) % 13 === 0) { m.row = m.row === 1 ? 3 : m.row - 1; gust(m.row - 1); }
+        if (--m.mt <= 0) { m.mt = T.gap[rnd(api, 3)]; const o = [1, 2, 3].filter(r => r !== m.mrow); m.mrow = o[rnd(api, 2)]; meteor(m.mrow - 1); }
+      }
+      if (t === 21 + T.grav) setAnim(e, 'lower');
+      if (t === 31 + T.grav) setAnim(e, 'idle');
+      if (t >= 31 + T.grav + 180) go(e, 'idle', null);
+      return;
+    }
+  }
+  function planet(type, a0) {
+    let k = 0;
+    body(api, e, { sprite: 'bn2planet', anim: ['red', 'blue', 'yellow'][type], hp: 1e9, noHp: true, x: e.x, y: e.y, drawX: e.x, drawY: e.y, stepFn(h) { k++;
+      const a = (m.angle + a0) / 256 * 2 * Math.PI, fx = e.x + Math.cos(a), fy = e.y + Math.sin(a) * 0.9;
+      h.drawX = fx; h.drawY = fy; h.x = Math.round(fx); h.y = Math.max(0, Math.min(2, Math.round(fy))); h.hp = 1e9;
+      if (h.cd > 0) h.cd--;
+      else if (h.y === p.y && k > 30) { h.cd = 120;
+        if (type === 0) { snd(api, 0xB6); flame(h.x - 1, h.y); }
+        else if (type === 1) { snd(api, 0xB2); geyser(h.x - 1, h.y, p.y); }
+        else { snd(api, 0xBC); ring(h.x - 1, h.y); } }
+      return true; } });
+  }
+  function satellite() {
+    let k = 0, fx, fy, dir = 1, last = null;
+    m.sat = body(api, e, { sprite: 'bn2satellite', anim: 'fly', hp: 40, x: e.x, y: e.y, drawX: e.x, drawY: e.y, z: 8, stepFn(h) { k++;
+      if (k <= 128) { const a = (k + 0xC0) / 256 * Math.PI; h.drawX = e.x + Math.cos(a) * 0.8; h.drawY = e.y - Math.sin(a) * 0.4; h.x = Math.round(h.drawX); h.y = e.y; return true; }
+      if (k === 129) { fx = 4; fy = 2; }
+      if (fx > 2.01) { fx = Math.max(2, fx - 0.69 / 40 * 2); fy = Math.max(0, fy - 0.41 / 24 * 2); }
+      else { fx = 2; fy += dir * 0.8 / 24; if (fy >= 2) { fy = 2; dir = -1; } if (fy <= 0) { fy = 0; dir = 1; } }
+      h.drawX = fx; h.drawY = fy; h.x = Math.round(fx); h.y = Math.round(fy);
+      const cell = h.x + ':' + h.y; if (cell !== last && fx <= 2.01) { last = cell; snd(api, 0x126); if (h.x === p.x && h.y === p.y) api.hitPlayerCells([[p.x, p.y]], T.shot); }
+      return true; } });
+  }
+  function flame(x, y) {
+    if (x < 0 || !standable(s, x, y)) return; let k = 0;
+    obj(api, e, { t: 0, step(h) { k++; if (k === 1 && x === p.x && y === p.y) api.hitPlayerCells([[x, y]], T.shot); if (k === 15) flame(x - 1, y);
+      h.draw = { key: 'bn2flame', seq: 'burn', t: k, x, y, z: 0 }; return k < 20; } });
+  }
+  function geyser(x, y, ty) {
+    if (x < 0 || y < 0 || y > 2 || !standable(s, x, y)) return; let k = 0, hit = false;
+    obj(api, e, { t: 0, step(h) { k++; if (k === 16) geyser(x - 1, y + Math.sign(ty - y), ty);
+      if (!hit && x === p.x && y === p.y) { hit = true; api.hitPlayerCells([[x, y]], T.shot); }
+      h.draw = { key: 'bn2geyser', seq: k < 4 ? 'rise' : 'stand', t: k, x, y, z: 0 }; return k < 22; } });
+  }
+  function ring(x, y) { let fx = x + 1; obj(api, e, { t: 0, step(h) { fx -= 8 / 40; const c = Math.round(fx); h.draw = { key: 'bn2ring', seq: 'ring', t: h.t, x: fx, y, z: 12 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.shot); return false; } return true; } }); }
+  function meteor(y) {
+    let fx = -1;
+    body(api, e, { sprite: 'bn2meteor', anim: 'big', hp: 40, x: 0, y, drawX: fx, drawY: y, z: 16, stepFn(h) {
+      fx += 4 / 40; h.drawX = fx; h.x = Math.max(0, Math.round(fx));
+      if (fx >= 0 && api.side(h.x, y) === 'e') { s.effects.push({ kind: 'blast', x: h.x, y, t: 0 }); return false; }
+      if (h.x === p.x && y === p.y && fx >= -0.4) { api.hitPlayerCells([[p.x, p.y]], T.met); return false; }
+      return true; } });
+  }
+  function gust(y) {
+    let x0 = 0; while (x0 < 5 && api.side(x0, y) === 'e') x0++;
+    let fx = x0; obj(api, e, { t: 0, step(h) { fx += 0.25; h.draw = { key: 'bn2wind', seq: 'blow', t: h.t, x: fx, y, z: 8, flip: true }; if (fx > 5.5) return false;
+      if (Math.round(fx) === p.x && y === p.y) { if (p.x < 5 && api.side(p.x + 1, y) === 'p' && free(api, p.x + 1, y)) { p.x++; p.drawX = null; } return false; } return true; } });
+  }
+}
+
+export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman, FreezeMan: freezeman, Gospel: gospel, SnakeMan: snakeman, GateMan: gateman, PlanetMan: planetman };

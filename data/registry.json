@@ -27749,7 +27749,7 @@
    }
   },
   "bn2planetman": {
-   "label": "planetman (BN2 boss Navi battle sprite, category 2 / 15: list 0x801EAA4)",
+   "label": "PlanetMan (BN2 boss Navi, sprite 2/0xF; t1 0x46 0x809F69C: 3 / 4 / 5 the gravity pull)",
    "sources": {
     "bn2": {
      "offset": "27459C",
@@ -27762,7 +27762,27 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
      "confidence": "candidate"
+    },
+    "flinch2": {
+     "seq": 2,
+     "confidence": "candidate"
+    },
+    "raise": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "hold": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "lower": {
+     "seq": 5,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -28176,6 +28196,150 @@
     },
     "shot": {
      "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2planet": {
+   "label": "BN2 PlanetMan's planets (sprite 4/0x4C; t3 0x74 0x80B4DE0: 0 red, 1 blue, 2 yellow, 3 green)",
+   "sources": {
+    "bn2": {
+     "offset": "2F9AD4",
+     "compression": "none",
+     "bytes": 7356,
+     "sha256": "a96100400c07aedc026d47dbae173760494a9526e6d9b529c0ff3b9ce69fe7a1",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "red": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "blue": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "yellow": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "green": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2satellite": {
+   "label": "BN2 PlanetMan's satellite (sprite 4/0x4D; t3 0x79 0x80B5B04)",
+   "sources": {
+    "bn2": {
+     "offset": "2FB790",
+     "compression": "none",
+     "bytes": 228,
+     "sha256": "7a091486fa8ba93b5b2157815d5494db4ea49370e4b42a8535338c52a2040798",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2meteor": {
+   "label": "BN2 PlanetMan's meteor (sprite 4/0x4F; t3 0x7C 0x80B6098)",
+   "sources": {
+    "bn2": {
+     "offset": "2FB8F4",
+     "compression": "none",
+     "bytes": 1196,
+     "sha256": "b1ab7ad90dc88bb7d88ceb971573b93c6e63a09ac38a4734c059ab9e04590d33",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "big": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "mid": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "small": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2ring": {
+   "label": "BN2 ring shot (sprite 4/6; t3 0x16 0x80A7D18)",
+   "sources": {
+    "bn2": {
+     "offset": "2BC7E0",
+     "compression": "none",
+     "bytes": 3112,
+     "sha256": "6f2d9591b6f3c1f54f453ecd05756173fd75089a84c90af74a59a6d65607a321",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ring": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2geyser": {
+   "label": "BN2 geyser (sprite 3/0xB; t3 0x25 entry 1 of 0x80A9D90)",
+   "sources": {
+    "bn2": {
+     "offset": "293AF4",
+     "compression": "none",
+     "bytes": 11096,
+     "sha256": "a6968926fd3149782727c378e1ba961f7a8219b1d0e6f135e8514facf3aaf7cf",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rise": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "stand": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "stand2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2flame": {
+   "label": "BN2 flame (sprite 4/0x2E; t3 0x73 0x80B4C34 version 0)",
+   "sources": {
+    "bn2": {
+     "offset": "2DFE30",
+     "compression": "none",
+     "bytes": 3588,
+     "sha256": "d051ee34c8a77c668cf71f3c94dc971466c9bdcf0be1f385130bbe18c09f05fd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "start": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "burn": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "end": {
+     "seq": 2,
      "confidence": "rom-verified"
     }
    }

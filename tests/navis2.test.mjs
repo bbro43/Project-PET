@@ -83,3 +83,18 @@ test('BN2 GateMan: warps, marching soldiers that turn to MegaMan\'s row, gate sh
   for (const st of ['warp', 'soldiers', 'shot']) assert.ok(seen.has(st), st);
   assert.ok(soldiers >= 2); assert.ok(shots); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN2 PlanetMan: two orbiting planets that shoot along MegaMan\'s row, a satellite in his front column, gravity and meteors below half HP', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('PlanetMan', 1), seed: 9 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 1e8; const seen = new Set(), keys = new Set(), sprites = new Set();
+  for (let i = 0; i < 9000; i++) {
+    if (i === 2500) e.hp = Math.floor(e.maxHp * 0.4);
+    if (i % 300 === 0) t.player.y = (t.player.y + 1) % 3;
+    step(t, {}); t.player.invuln = 0; seen.add(e.state); for (const h of t.hazards) if (h.draw) keys.add(h.draw.key); for (const o of t.enemies) if (o.hp > 0) sprites.add(o.sprite);
+    if (i === 2000) { const sat = t.enemies.find(o => o.sprite === 'bn2satellite' && o.hp > 0); if (sat) sat.hp = 0; }
+  }
+  assert.equal(t.enemies.filter(o => o.sprite === 'bn2planet').length, 2);
+  for (const k of ['bn2satellite', 'bn2meteor']) assert.ok(sprites.has(k), k);
+  assert.ok(seen.has('gravity')); assert.ok(['bn2flame', 'bn2geyser', 'bn2ring'].some(k => keys.has(k)));
+  assert.ok(t.player.hp < t.player.maxHp);
+});
