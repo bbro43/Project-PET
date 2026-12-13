@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk', 'KingMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk', KingMan: 'bn3kingman' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
@@ -791,9 +791,64 @@ function punk(e, api) {
   }
 }
 
+// ======================= KingMan =======================
+// t1 0x3E (0x80C71E0), sprite 2/12. Table 0x80AEBD0 (11 bytes): 0 body (× 2: 50 / 100 / 150 / 300), 1 pawn slash 30 / 60 / 100 / 200,
+// 2 pawn byte 5, 3 knight damage (× 2), 4 knight byte 100, 5 knight wait 50 / 40 / 30 / 30, 9 checkmate HP (× 2), 10 his wait
+// 255 / 200 / 160 / 120. His pieces (sprite 4/0x3D): pawns t3 0x6D at BN (4, 3) / (4, 1), knight t3 0x6E at (5, 2) — app (3, 2), (3, 0), (4, 1).
+// State list 0x80C72F4: 9 decision 0x80C7370, 0xA warp (shared 0x80B954C), 0xB checkmate jump 0x80C7518.
+// Decision: checkmate (0x80C794C: MegaMan in his back column, HP at most byte 9 × 2, every piece standing) → 0xB; else when MegaMan comes
+// into his row he warps off it (0x80BB810) after 20; then waits byte 10.
+const KING = [{ body: 50, slash: 30, pawnHp: 50, kick: 50, knightHp: 100, kwait: 50, mate: 50, wait: 255 }, { body: 100, slash: 60, pawnHp: 50, kick: 100, knightHp: 100, kwait: 40, mate: 100, wait: 200 },
+  { body: 150, slash: 100, pawnHp: 50, kick: 150, knightHp: 100, kwait: 30, mate: 150, wait: 160 }, { body: 300, slash: 200, pawnHp: 50, kick: 300, knightHp: 100, kwait: 30, mate: 300, wait: 120 }];
+function kingman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = KING[v], m = e.mem;
+  if (!m.init) { m.init = true; e.x = e.drawX = 5; e.y = e.drawY = 1; m.pieces = []; pawn(3, 2); pawn(3, 0); knight(4, 1); e.think = T.wait; }
+  if (stepMove(e)) return;
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (p.x === 0 && p.hp <= T.mate && m.pieces.every(o => o.hp > 0 && o.state === 'idle')) return go(e, 'mate', null);
+      if (p.y === e.y && !m.dodge) { m.dodge = 20; }
+      if (m.dodge && --m.dodge === 0) { const d = own(api, e, (x, y) => y !== p.y && x >= 4); if (d.length) return move(e, d[rnd(api, d.length)], T.wait, 'idle'); }
+      return;
+    }
+    case 'mate': { // 0xB (0x80C7540): battle message 0x30, then frame 3 and an arc (7 up, −0x6000 a frame) onto MegaMan's panel; landing: counter
+      // window 10, shake (0, 10), sound 0x7E, his body hits; 50; back home (effect 6 / 7)
+      const t = e.stateT;
+      if (t === 0) { m.home = [e.x, e.y]; m.tgt = [p.x, p.y]; setAnim(e, 'jump'); e.airborne = true; }
+      if (t < 37) { const f = t / 37; e.drawX = m.home[0] + (m.tgt[0] - m.home[0]) * f; e.drawY = m.home[1] + (m.tgt[1] - m.home[1]) * f; e.z = 7 * t - 0.1875 * t * t; }
+      if (t === 37) { e.z = 0; e.airborne = false; counter(e, 10); s.effects.push({ kind: 'shake', t: 0, life: 10 }); snd(api, 0x7E); api.hitPlayerCells([m.tgt], T.body); }
+      if (t === 37 + 50) { [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'idle'); e.think = T.wait; go(e, 'idle', null); }
+      return;
+    }
+  }
+  function pawn(x, y) { // t3 0x6D: stands 30, then (0x80E419C) slashes when MegaMan is in its row (frame 1 for 30, frame 2: the panel ahead,
+    // sound 0x75, damage byte 1), else steps a row toward him if it can (1 px a frame); knocked down (frame 3, sound 0x70) it lies 360 then stands
+    const P = body(api, e, { sprite: 'bn3kingpiece', anim: 'pawn', hp: T.pawnHp, noHp: true, x, y, drawX: x, drawY: y, t: 0, stepFn(h) { h.t++;
+      if (h.t === 30) { if (p.y === h.y) { h.anim = 'pawnRaise'; h.animT = 0; h.act = 'slash'; } else { const ny = h.y + Math.sign(p.y - h.y); if (!api.at(h.x, ny)) { h.y = ny; h.drawY = ny; } h.t = 0; } }
+      if (h.act === 'slash' && h.t === 60) { h.anim = 'pawnSlash'; h.animT = 0; snd(api, 0x75); api.hitPlayerCells([[h.x - 1, h.y]], T.slash); }
+      if (h.act === 'slash' && h.t === 90) { h.anim = 'pawn'; h.act = null; h.t = 0; }
+      return true; } });
+    track(P, () => pawn(x, y));
+  }
+  function knight(x, y) { // t3 0x6E: waits byte 5, then an arc onto MegaMan's panel (0x8001082); landing: shake, sound 0x134, the hit
+    // (0x80D6B6A, damage byte 3 × 2); knocked down: frame 7, 360, back (app: it jumps home 40 after landing)
+    const K = body(api, e, { sprite: 'bn3kingpiece', anim: 'knight', hp: T.knightHp, noHp: true, x, y, drawX: x, drawY: y, t: 0, stepFn(h) { h.t++;
+      if (h.t === T.kwait + 60) { h.from = [h.x, h.y]; h.to = [p.x, p.y]; h.airborne = true; }
+      if (h.from && h.t > T.kwait + 60 && h.t <= T.kwait + 97) { const k = h.t - T.kwait - 60, f = k / 37; h.drawX = h.from[0] + (h.to[0] - h.from[0]) * f; h.drawY = h.from[1] + (h.to[1] - h.from[1]) * f; h.z = 7 * k - 0.1875 * k * k;
+        if (k === 37) { h.z = 0; h.x = h.to[0]; h.y = h.to[1]; h.airborne = false; s.effects.push({ kind: 'shake', t: 0, life: 10 }); snd(api, 0x134); api.hitPlayerCells([h.to], T.kick); } }
+      if (h.from && h.t === T.kwait + 137) { h.x = x; h.y = y; h.drawX = x; h.drawY = y; h.from = null; h.t = 0; }
+      return true; } });
+    track(K, () => knight(x, y));
+  }
+  function track(o, again) { m.pieces.push(o); const w = { t: 0 }; obj(api, e, { t: 0, step(h) { if (e.hp <= 0) return false; if (o.hp > 0) return true;
+    if (!w.down) { w.down = true; snd(api, 0x70); m.pieces = m.pieces.filter(q => q !== o); }
+    h.draw = { key: 'bn3kingpiece', seq: o.anim === 'knight' ? 'knightDown' : 'pawnDown', t: 0, x: o.x, y: o.y, z: 0 };
+    if (++w.t >= 360) { again(); return false; } return true; } }); }
+}
+
 const KIND = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2],
   [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2]]; // 0x80BBC14
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk };
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk, KingMan: kingman };

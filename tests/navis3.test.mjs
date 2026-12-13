@@ -143,3 +143,19 @@ test('BN3 Punk: moves, punches down his row, Screw Crusher in three modes, smash
   for (const st of ['punch', 'screw', 'smash']) assert.ok(seen.has(st), st);
   assert.ok(modes.size >= 2, [...modes].join()); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 KingMan: hides behind his pawns and knight; pawns slash and step, the knight jumps on MegaMan, knocked-down pieces come back', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('KingMan', 1), seed: 17 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 1e8; let slash = false, jump = false, moved = false, revived = false;
+  assert.equal(e.name, 'KingMan V2'); assert.equal(e.hp, 1000);
+  step(t, {}); const pieces = () => t.enemies.filter(o => o.sprite === 'bn3kingpiece' && o.hp > 0);
+  assert.equal(pieces().length, 3);
+  for (let i = 0; i < 4000; i++) {
+    if (i % 400 === 0) t.player.y = (t.player.y + 1) % 3;
+    if (i === 100) pieces()[0].hp = 0;
+    step(t, {}); t.player.invuln = 0;
+    for (const o of pieces()) { if (o.anim === 'pawnSlash') slash = true; if (o.anim === 'knight' && o.z > 5) jump = true; if (e.state === 'settle') moved = true; }
+    if (i > 500 && pieces().length === 3) revived = true;
+  }
+  assert.ok(slash && jump && moved && revived); assert.ok(t.player.hp < t.player.maxHp);
+});

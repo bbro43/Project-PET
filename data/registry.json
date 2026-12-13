@@ -26416,7 +26416,7 @@
    }
   },
   "bn3kingman": {
-   "label": "kingman (BN3 boss Navi battle sprite, category 2 / 12: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "KingMan (BN3 boss Navi, sprite 2/12; t1 0x3E 0x80C71E0: 3 jump)",
    "sources": {
     "bn3b": {
      "offset": "2A19D0",
@@ -26436,6 +26436,22 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "idle1": {
+     "seq": 1,
+     "confidence": "candidate"
+    },
+    "idle2": {
+     "seq": 2,
+     "confidence": "candidate"
+    },
+    "jump": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "wave": {
+     "seq": 4,
      "confidence": "candidate"
     }
    }
@@ -27014,6 +27030,59 @@
     },
     "appear": {
      "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn3kingpiece": {
+   "label": "BN3 KingMan's chess pieces (sprite 4/0x3D; pawns t3 0x6D 0x80E3AC8: 0 stand, 1 raise, 2 slash, 3 fallen; 4 / 5 rook; knight t3 0x6E 0x80E41D4: 6 stand, 7 fallen)",
+   "sources": {
+    "bn3b": {
+     "offset": "2CD434",
+     "compression": "none",
+     "bytes": 8352,
+     "sha256": "3e8525a4438b83410460f4db298e71009fd41f376954f78f47dd04f8f7656fcb",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2CD434",
+     "compression": "none",
+     "bytes": 8352,
+     "sha256": "3e8525a4438b83410460f4db298e71009fd41f376954f78f47dd04f8f7656fcb",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "pawn": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "pawnRaise": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "pawnSlash": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "pawnDown": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "rook": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "rookDown": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "knight": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "knightDown": {
+     "seq": 7,
      "confidence": "rom-verified"
     }
    }
