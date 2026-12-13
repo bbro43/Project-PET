@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
@@ -457,9 +457,57 @@ function bubbleman(e, api) {
     if (B) m.bubbles.push(B);
   }
 }
+// ======================= DesertMan =======================
+// t1 0x26 (0x80C0600), sprite 2/3. His own frame (0x80AD17C, 0x80C0AC4): he only moves when hit — state 0xA (0x80C076A) sinks
+// (animation 1) 37, waits 20 and rises (3) 17 at the next of four spots (shuffled, table 0x80C0A08); a heavy hit (collision +0x20)
+// crumbles him (0xB, 0x80C083E: palette 3 for 180, flickers 60) — not modelled. His hands (t3 0x47, two, at the front column's top /
+// bottom rows), sand blocks (t3 0x48) and sand (t3 0x4A, every byte-5 frames on up to 2 panels of MegaMan's area) do the fighting.
+// Table 0x80AE9C0 (8 bytes): 0 body, 1 block HP, 2 hand HP, 3 punch damage, 4 punch speed (<< 12), 5 sand gap, 6 sand damage.
+const DESERT = [
+  { block: 50, handHp: 40, punch: 40, speed: 4, gap: 250, sand: 40 },
+  { block: 80, handHp: 60, punch: 80, speed: 6, gap: 200, sand: 80 },
+  { block: 120, handHp: 80, punch: 120, speed: 8, gap: 160, sand: 120 },
+  { block: 200, handHp: 100, punch: 200, speed: 10, gap: 120, sand: 200 },
+];
+const DESERT_SPOTS = [[5, 1], [5, 0], [4, 2], [5, 2]]; // 0x80C0A08 (BN3 (6, 2), (6, 1), (5, 3), (6, 3))
+function desertman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = DESERT[v], m = e.mem;
+  if (!m.init) { m.init = true; m.order = [0, 1, 2, 3].sort(() => api.rng() - 0.5); m.k = 0; m.sandT = T.gap; m.hp = e.hp; m.hands = [null, null]; m.handT = [0, 0]; for (const y of [0, 2]) block(5, y); }
+  for (const i of [0, 1]) { const H = m.hands[i]; if (!H || H.hp <= 0 || !s.enemies.includes(H)) { m.hands[i] = null; if (--m.handT[i] <= 0) { hand(i); m.handT[i] = 300; } } } // a lost hand grows back after 300 (0x96 × 2)
+  if (--m.sandT <= 0) { m.sandT = T.gap; sand(); }
+  const hit = e.hp < m.hp; m.hp = e.hp;
+  switch (e.state) {
+    case 'idle': if (hit) return go(e, 'sink', 'sink'); return;
+    case 'sink': // 0x80C076A: sink 37, 20 out of sight, rise at the next spot 17
+      if (e.stateT === 37) e.hidden = true;
+      if (e.stateT === 57) { let at = null; for (let n = 0; n < 4 && !at; n++) { m.k = (m.k + 1) % 4; const c = DESERT_SPOTS[m.order[m.k]]; if (free(api, c[0], c[1]) || (c[0] === e.x && c[1] === e.y)) at = c; } if (at) { [e.x, e.y] = at; e.drawX = e.x; e.drawY = e.y; } e.hidden = false; setAnim(e, 'rise'); }
+      if (e.stateT === 74) { setAnim(e, 'idle'); go(e, 'idle', null); }
+      return;
+  }
+  function block(x, y) { if (free(api, x, y)) body(api, e, { sprite: 'bn3desertman', anim: 'block', hp: T.block, x, y, drawX: x, drawY: y, stepFn() { return true; } }); }
+  function hand(i) { // t3 0x47: slides up / down its column (0.5 px a frame) to MegaMan's row; winds up (6 + side) 21, sound 0xBD, then flies down the row at
+    // the punch speed, hitting; back where it started; 14, then 30 before it moves again
+    const y0 = i ? 2 : 0; if (!free(api, 3, y0)) return;
+    const H = body(api, e, { sprite: 'bn3desertman', anim: 'hand' + i, hp: T.handHp, x: 3, y: y0, drawX: 3, drawY: y0, ph: 'slide', t: 0, fy: y0, stepFn(h) {
+      h.t++;
+      if (h.ph === 'slide') { if (h.y === p.y) { h.ph = 'wind'; h.t = 0; h.anim = 'handWind' + i; h.animT = 0; return true; } const d = Math.sign(p.y - h.y); if (!free(api, h.x, h.y + d)) return true; h.fy += d * 0.5 / 24 * 4; h.drawY = h.fy; if (Math.abs(h.fy - (h.y + d)) < 0.09) { h.y += d; h.fy = h.y; h.drawY = h.y; } return true; }
+      if (h.ph === 'wind') { if (h.t === 21) { snd(api, 0xBD); h.ph = 'fly'; h.t = 0; h.fx = h.x; h.hit = false; } return true; }
+      if (h.ph === 'fly') { h.fx -= T.speed / 40; h.drawX = h.fx; const c = Math.round(h.fx); if (!h.hit && p.x === c && p.y === h.y) { h.hit = true; api.hitPlayerCells([[c, h.y]], T.punch); } if (h.fx < -0.6) { h.ph = 'back'; h.t = 0; h.drawX = h.x; h.anim = 'hand' + i; h.animT = 0; } return true; }
+      if (h.ph === 'back') { if (h.t >= 14 + 30) { h.ph = 'slide'; h.t = 0; } return true; }
+      return true;
+    } });
+    m.hands[i] = H;
+  }
+  function sand() { // 0x80C0A58 → t3 0x4A on up to 2 shuffled panels of MegaMan's area
+    const area = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && free(api, x, y)) area.push([x, y]);
+    for (let i = area.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [area[i], area[j]] = [area[j], area[i]]; }
+    for (const [x, y] of area.slice(0, 2)) obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn3desertman', seq: 'pit', t: h.t, x, y, z: 0 }; h.lit = h.t < 20 && (h.t >> 2) & 1 ? [[x, y]] : null; if (h.t >= 20 && h.t < 60) api.hitPlayerCells([[x, y]], T.sand); return h.t < 60; } }); // its timing: app-read (t3 0x4A not traced)
+  }
+}
+
 const KIND = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2],
   [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2]]; // 0x80BBC14
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman };
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman };

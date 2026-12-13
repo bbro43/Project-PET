@@ -74,3 +74,17 @@ test('BN3 BubbleMan: keeps to his back column off MegaMan\'s row, drops bubble s
   for (const st of ['bshot', 'shield', 'settle']) assert.ok(seen.has(st), st);
   assert.ok(bubbles >= 1 && shot && harpoon, JSON.stringify({ bubbles, shot, harpoon })); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 DesertMan: hands punch down MegaMan\'s row, sand rises under him, and DesertMan sinks to a new spot when hit', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('DesertMan', 1), seed: 15 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 99999; const spots = new Set(); let hands = 0, sand = false;
+  assert.equal(e.name, 'DesertMan V2'); assert.equal(e.hp, 1200);
+  for (let i = 0; i < 6000; i++) {
+    if (i % 700 === 350) e.hp -= 10;
+    if (i % 450 === 0) t.player.y = (t.player.y + 1) % 3;
+    step(t, {}); t.player.invuln = 0; spots.add(e.x + ',' + e.y);
+    hands = Math.max(hands, t.enemies.filter(o => o.anim?.startsWith('hand') && o.hp > 0).length);
+    if (t.hazards.some(h => h.draw?.seq === 'pit')) sand = true;
+  }
+  assert.ok(hands === 2 && sand && spots.size >= 2, JSON.stringify({ hands, sand, spots: [...spots] })); assert.ok(t.player.hp < t.player.maxHp);
+});
