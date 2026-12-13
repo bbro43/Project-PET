@@ -5,8 +5,8 @@
 import BN2 from '../../data/bn2-navis.mjs';
 import { standable, setPanel, panelType } from './panels.mjs';
 
-export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan', 'FreezeMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
-export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman', FreezeMan: 'bn2freezeman' };
+export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan', 'FreezeMan', 'Gospel']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
+export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman', FreezeMan: 'bn2freezeman', Gospel: 'bn2gospel' };
 export const bn2Stats = navi => BN2.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn2'); // a BN2 sound effect (registry audio2) at the frame its code plays it
@@ -324,4 +324,170 @@ function freezeman(e, api) {
   }
 }
 
-export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman, FreezeMan: freezeman };
+// ======================= Gospel =======================
+// t1 0x56 (0x80A3B3C), sprite 2/7, one version (2000 HP). He fills BN (5, 2)–(6, 2) (three t3 0x92 layers; hit on both panels).
+// State list 0x80A3C10: 9 decision 0x80A3ED4, 0xA shockwave 0x80A3F5C, 0xB drill 0x80A400E, 0xC copy 0x80A40D4, 0xD fire
+// 0x80A45C8, 0xE big wave 0x80A478C. Decision: a counter to 150 (HP half or more) or 100; at half or more the next of
+// 0x80A3F58 (big wave, shockwave, shockwave, shockwave) — the drill instead when the panel in front of him is a hole (no flag
+// 0x10, read as solid); at a quarter or more that or the copy (1 in 2); below a quarter the fire.
+// Bug pieces (0x80A4AC6, while [0x78] is set): after 255 frames, then every 100 / 100 / 60 × 5 / 40 (0x80A4B8B, random), a
+// t3 0x93 (sprite 4/0x5F, 20 HP, z 16) on a free one of BN (5, 1), (4, 2), (5, 3) other than the last; after 8 frames it flies
+// down its row at 3 px a frame (sound 0x9A), 50 damage.
+// Shockwave: frame 3, then t3 8 version 6 (sprite 4/0 animation 2, a panel every 6 frames, sound 0x7A) from the panel in
+// front, 80; 80 frames; frame 5. Drill: frame 6, frame 7 and t3 0x95 (sprite 4/0x5E, 50 HP, z 40) fading in for 15, then 7 px
+// a frame (sound 0x12D), 100; 80 frames; frame 8. Big wave: frame 3, sound 0x12B, three 12-frame glows, then t3 0x94 (sprite
+// 4/0x63, sound 0x7B, a step every 9 frames, a row nearer MegaMan's row each step), 80; 80 frames; frame 5.
+// Copy: frame 6, then AirMan (always first), QuickMan or CutMan (CutMan only with the panel in front of MegaMan free) — his
+// sprite becomes theirs (2/0, 2/1, 2/2), fading in for 15: AirMan's three tornadoes (rows 1–3, 3.25 / 1.375 / 4 px a frame,
+// sound 0xEE); QuickMan (BN (5, 1) / (5, 2) / (5, 3)) frame 5, 13 frames, a U-path boomerang (sound 0xB0); CutMan (in front
+// of MegaMan) frame 10 for 20, frame 11 and the head cut (sound 0xF2); all 80; then 100 / 40 frames, frame 3, fade out,
+// Gospel again (frame 8).
+// Fire: frame 2, sound 0xEF, 120 frames of gusts from MegaMan's back column blowing him forward (t3 0x2A version 1); frame 3;
+// t3 0x96 (sprite 4/0x60, type 4 / 3 / 1 / 2 at random) on the 3 panels in front, 3 frames apart, 100 (sound 0x82 every 16
+// frames); 10 frames; three times (30 frames of gusts between); 30 frames; frame 5. Fire rows by type: candidate (type 4 = the
+// three-flame column hits 3 rows, the others their row).
+function gospel(e, api) {
+  const s = api.s, p = s.player, m = e.mem, DMG = 80;
+  m.spawnT ??= 255; m.cycle ??= 0; m.count ??= 0; m.copies ??= 0;
+  if (m.spawner !== false) bugs();
+  if (e.fade > 0) { e.fade--; e.hidden = !!(e.fade & 1); if (!e.fade) e.hidden = false; }
+  const home = () => { e.x = 4; e.y = 1; e.drawX = 4; e.drawY = 1; e.cells = [[4, 1], [5, 1]]; };
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      home();
+      const half = e.hp * 2 >= e.maxHp, quarter = e.hp * 4 >= e.maxHp;
+      if (++m.count < (half ? 150 : 100)) return;
+      m.count = 0;
+      const cycle = () => { if (!standable(s, 3, 1)) return go(e, 'drill', 'charge'); m.cycle = (m.cycle + 1) & 3; return m.cycle === 0 ? go(e, 'bigwave', 'breath') : go(e, 'wave', 'breath'); };
+      if (half) return cycle();
+      if (quarter) return rnd(api, 2) ? go(e, 'copy', 'charge') : cycle();
+      return go(e, 'fire', 'inhale');
+    }
+    case 'wave': {
+      const t = e.stateT;
+      if (t === 40) { snd(api, 0x7A); shock(3, 1); }
+      if (t === 40 + 80) setAnim(e, 'close');
+      if (t >= 40 + 80 + 10) go(e, 'idle', 'idle');
+      return;
+    }
+    case 'drill': {
+      const t = e.stateT;
+      if (t === 16) { setAnim(e, 'spit'); drill(); }
+      if (t === 16 + 80) setAnim(e, 'land');
+      if (t >= 16 + 80 + 10) go(e, 'idle', 'idle');
+      return;
+    }
+    case 'bigwave': {
+      const t = e.stateT;
+      if (t === 0) { snd(api, 0x12B); m.spawner = false; }
+      if (t === 0 || t === 12 || t === 24) s.effects.push({ kind: 'spark', x: e.x - 0.5, y: e.y, t: 0 });
+      if (t === 40) { m.spawner = true; bigWave(3, 1, p.y); }
+      if (t === 40 + 80) setAnim(e, 'close');
+      if (t >= 40 + 80 + 10) go(e, 'idle', 'idle');
+      return;
+    }
+    case 'copy': {
+      const t = e.stateT;
+      if (t === 0) { m.spawner = false; e.fade = 15; }
+      if (t === 16) {
+        const cut = free(api, p.x + 1, p.y) && p.x + 1 <= 5;
+        m.copy = m.copies++ === 0 ? 'air' : cut ? ['air', 'quick', 'cut'][rnd(api, 3)] : ['quick', 'air'][rnd(api, 2)];
+        e.sprite = { air: 'bn2airman', quick: 'bn2quickman', cut: 'bn2cutman' }[m.copy];
+        if (m.copy === 'quick') { const c = [[4, 1], ...[[4, 0], [4, 2]].filter(([x, y]) => free(api, x, y))]; [e.x, e.y] = c[rnd(api, c.length)]; }
+        if (m.copy === 'cut') { e.x = p.x + 1; e.y = p.y; }
+        e.drawX = e.x; e.drawY = e.y; e.cells = [[e.x, e.y]]; setAnim(e, 'warp'); e.fade = 15; m.ct = t + 15;
+      }
+      if (m.copy && t > 16) {
+        const k = t - m.ct;
+        if (m.copy === 'air') {
+          if (k === 0) { setAnim(e, 'aim'); snd(api, 0xEE); [3.25, 1.375, 4].forEach((sp, y) => tornado(3, y, sp)); }
+          if (k === 100) { setAnim(e, 'move'); e.fade = 15; } if (k === 115) back();
+        } else if (m.copy === 'quick') {
+          if (k === 0) setAnim(e, 'throwReady');
+          if (k === 13) { setAnim(e, 'throw'); snd(api, 0xB0); boomerang(); }
+          if (k === 113) { setAnim(e, 'move'); e.fade = 15; } if (k === 128) back();
+        } else {
+          if (k === 0) { setAnim(e, 'dive'); counter(e, 10); }
+          if (k === 20) setAnim(e, 'headCut');
+          if (k === 22) { snd(api, 0xF2); api.hitPlayerCells([[e.x - 1, e.y]], DMG, { sword: true }); }
+          if (k === 70) { setAnim(e, 'move'); e.fade = 15; } if (k === 85) back();
+        }
+      }
+      if (m.copy == null && m.back != null && t >= m.back + 10) { m.back = null; go(e, 'idle', 'idle'); }
+      return;
+    }
+    case 'fire': {
+      const t = e.stateT;
+      if (t === 0) { m.spawner = false; m.rounds = 3; m.ft = 0; m.windEnd = 120; snd(api, 0xEF); m.row = 3; }
+      m.ft++;
+      if (m.ft <= m.windEnd && m.ft % 13 === 1) { m.row = m.row === 1 ? 3 : m.row - 1; gust(m.row - 1); }
+      if (m.ft === m.windEnd + 1) setAnim(e, 'breath');
+      if (m.ft === m.windEnd + 40) fire(3, 1, [4, 3, 1, 2][rnd(api, 4)], 0);
+      if (m.ft === m.windEnd + 50) { if (--m.rounds > 0) { m.ft = 0; m.windEnd = 30; setAnim(e, 'inhale'); } else m.endT = t; }
+      if (m.endT != null && t === m.endT + 30) setAnim(e, 'close');
+      if (m.endT != null && t >= m.endT + 40) { m.endT = null; m.spawner = true; go(e, 'idle', 'idle'); }
+      return;
+    }
+  }
+  function back() { m.copy = null; e.sprite = 'bn2gospel'; home(); setAnim(e, 'land'); e.fade = 10; m.back = e.stateT; m.spawner = true; }
+  function bugs() {
+    if (--m.spawnT > 0) return;
+    m.spawnT = [100, 100, 60, 60, 60, 60, 60, 40][rnd(api, 8)];
+    const c = [[4, 0], [3, 1], [4, 2]].filter(([x, y]) => free(api, x, y) && !(m.last && m.last[0] === x && m.last[1] === y)); if (!c.length) return;
+    const [x, y] = m.last = c[rnd(api, c.length)];
+    let fx = x, k = 0;
+    body(api, e, { sprite: 'bn2gospelbug', anim: 'fly', hp: 20, x, y, drawX: x, drawY: y, z: 16, stepFn(h) { k++;
+      if (k === 9) snd(api, 0x9A);
+      if (k > 8) { fx -= 3 / 40; h.drawX = fx; h.x = Math.round(fx); }
+      if (h.x === p.x && h.y === p.y && k > 8) { api.hitPlayerCells([[p.x, p.y]], 50); return false; }
+      return fx > -0.5; } });
+  }
+  function shock(x, y) {
+    if (x < 0 || !standable(s, x, y)) return; let k = 0, hit = false;
+    obj(api, e, { t: 0, step(h) { k++; if (k === 6) shock(x - 1, y);
+      if (!hit && x === p.x && y === p.y) { hit = true; api.hitPlayerCells([[x, y]], DMG); }
+      h.draw = { key: 'bn2wave', seq: 'wave2', t: k, x, y, z: 0 }; return k < 14; } });
+  }
+  function drill() {
+    let fx = e.x, k = 0;
+    body(api, e, { sprite: 'bn2gospeldrill', anim: 'fly', hp: 50, x: e.x, y: e.y, drawX: e.x, drawY: e.y, z: 40, stepFn(h) { k++;
+      h.hidden = k < 15 && !!(k & 1);
+      if (k === 15) snd(api, 0x12D);
+      if (k > 15) { fx -= 7 / 40; h.drawX = fx; h.x = Math.round(fx); if (h.x === p.x && h.y === p.y) { api.hitPlayerCells([[p.x, p.y]], 100); return false; } }
+      return fx > -0.5; } });
+  }
+  function bigWave(x, y, ty) {
+    if (x < 0 || y < 0 || y > 2 || !standable(s, x, y)) return;
+    snd(api, 0x7B); let k = 0, hit = false;
+    obj(api, e, { t: 0, step(h) { k++; if (k === 9) bigWave(x - 1, y + Math.sign(ty - y), ty);
+      if (!hit && x === p.x && y === p.y) { hit = true; api.hitPlayerCells([[x, y]], DMG); }
+      h.draw = { key: 'bn2bigwave', seq: 'wave', t: k, x, y, z: 0 }; return k < 19; } });
+  }
+  function fire(x, y, type, n) {
+    if (x < 0 || n > 2) return; let k = 0; const hit = new Set();
+    if (n === 0) obj(api, e, { t: 0, step() { k++; if (k % 16 === 1) snd(api, 0x82); return k < 20; } });
+    let j = 0; obj(api, e, { t: 0, step(h) { j++; if (j === 3) fire(x - 1, y, type, n + 1);
+      const rows = type === 4 ? [0, 1, 2] : [y];
+      for (const r of rows) if (x === p.x && r === p.y && !hit.has(r)) { hit.add(r); api.hitPlayerCells([[x, r]], 100); }
+      h.draw = { key: 'bn2gospelfire', seq: { 4: 'triple', 3: 'big', 1: 'swirl', 2: 'small' }[type], t: j, x, y, z: 0 }; return j < 18; } });
+  }
+  function gust(y) { // version 1: from MegaMan's back column, blowing him forward
+    let x0 = 0; while (x0 < 5 && api.side(x0, y) === 'e') x0++;
+    let fx = x0; obj(api, e, { t: 0, step(h) { fx += 0.25; h.draw = { key: 'bn2wind', seq: 'blow', t: h.t, x: fx, y, z: 8, flip: true }; if (fx > 5.5) return false;
+      if (Math.round(fx) === p.x && y === p.y) { if (p.x < 5 && api.side(p.x + 1, y) === 'p' && free(api, p.x + 1, y)) { p.x++; p.drawX = null; } return false; } return true; } });
+  }
+  function tornado(x, y, sp) { let fx = x; obj(api, e, { t: 0, step(h) { fx -= sp / 40; const c = Math.round(fx); h.draw = { key: 'bn2tornado', seq: 'spin', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], DMG); return false; } return true; } }); }
+  function boomerang() {
+    let fx = e.x - 1, fy = e.y, phase = 0; const hits = new Set(), y2 = e.y === 2 ? 0 : 2, sp = 0.12;
+    obj(api, e, { t: 0, step(h) {
+      if (phase === 0) { fx -= sp; if (fx <= 0) { fx = 0; phase = 1; } }
+      else if (phase === 1) { fy += Math.sign(y2 - fy) * sp; if (Math.abs(fy - y2) < sp) { fy = y2; phase = 2; } }
+      else { fx += sp; if (fx > 6) return false; }
+      h.draw = { key: 'bn2boomerang', seq: 'spin', t: h.t, x: fx, y: fy, z: 20 };
+      const c = Math.round(fx), r = Math.round(fy);
+      if (c === p.x && r === p.y && !hits.has(phase)) { hits.add(phase); api.hitPlayerCells([[c, r]], DMG); }
+      return true; } });
+  }
+}
+
+export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman, FreezeMan: freezeman, Gospel: gospel };

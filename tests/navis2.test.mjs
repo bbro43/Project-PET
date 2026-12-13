@@ -44,3 +44,18 @@ test('BN2 FreezeMan: ice field, wind gusts, ice cover with its own HP, icicles a
   for (const k of ['bn2wind', 'bn2icicle', 'bn2icespike']) assert.ok(keys.has(k), k);
   assert.ok(covered); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN2 Gospel: bug pieces, shockwave, big wave; copies of AirMan / QuickMan / CutMan below half HP; fire below a quarter', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('Gospel', 0), seed: 5 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 1e8; const seen = new Set(), sprites = new Set(), keys = new Set(); let bug = false;
+  step(t, {}); assert.deepEqual(e.cells, [[4, 1], [5, 1]]);
+  for (let i = 0; i < 20000; i++) {
+    if (i === 6000) e.hp = Math.floor(e.maxHp * 0.4); if (i === 14000) e.hp = Math.floor(e.maxHp * 0.2);
+    step(t, {}); t.player.invuln = 0; seen.add(e.state); sprites.add(e.sprite);
+    for (const h of t.hazards) if (h.draw) keys.add(h.draw.key); if (t.enemies.some(o => o.sprite === 'bn2gospelbug' && o.hp > 0)) bug = true;
+  }
+  for (const st of ['wave', 'bigwave', 'copy', 'fire']) assert.ok(seen.has(st), st);
+  for (const sp of ['bn2airman', 'bn2quickman']) assert.ok(sprites.has(sp), sp);
+  for (const k of ['bn2wave', 'bn2bigwave', 'bn2gospelfire', 'bn2wind']) assert.ok(keys.has(k), k);
+  assert.ok(bug); assert.ok(t.player.hp < t.player.maxHp);
+});

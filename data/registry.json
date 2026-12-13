@@ -27587,7 +27587,7 @@
    }
   },
   "bn2gospel": {
-   "label": "gospel (BN2 boss Navi battle sprite, category 2 / 7: list 0x801EAA4)",
+   "label": "Gospel (BN2 final boss, sprite 2/7; t1 0x56 0x80A3B3C: 3 breath, 5 close, 2 inhale, 6 / 7 / 8 drill)",
    "sources": {
     "bn2": {
      "offset": "24EB7C",
@@ -27600,6 +27600,42 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "candidate"
+    },
+    "inhale": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "breath": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "hold": {
+     "seq": 4,
+     "confidence": "candidate"
+    },
+    "close": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "spit": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "hold2": {
+     "seq": 9,
      "confidence": "candidate"
     }
    }
@@ -27858,6 +27894,124 @@
     },
     "stand": {
      "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2wave": {
+   "label": "BN2 shockwave (sprite 4/0; t3 8 0x80A6684, versions 0x80A674C [sprite, animation, delay])",
+   "sources": {
+    "bn2": {
+     "offset": "2B8148",
+     "compression": "none",
+     "bytes": 5468,
+     "sha256": "cc91a87893ecbd9497761679f038d704961cf1fa706d177b02f432fd3e48328d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "wave0": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "wave1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "wave2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2bigwave": {
+   "label": "BN2 big wave (sprite 4/0x63; Gospel's t3 0x94 0x80B9244, entry 0 of 0x80B923C)",
+   "sources": {
+    "bn2": {
+     "offset": "30DF40",
+     "compression": "none",
+     "bytes": 3032,
+     "sha256": "bcfab7bae64d8ea8dcdb3723dea945568ca0b5acbd5377166c752a01081c1646",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "wave": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2gospelbug": {
+   "label": "BN2 Gospel's bug piece (sprite 4/0x5F; t3 0x93 0x80B90B0)",
+   "sources": {
+    "bn2": {
+     "offset": "30A5F0",
+     "compression": "none",
+     "bytes": 868,
+     "sha256": "73a7167009ead80d3f90e9bb022e15bab9825bec65bfab9980bac54d427ecdab",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2gospeldrill": {
+   "label": "BN2 Gospel's drill (sprite 4/0x5E; t3 0x95 0x80B93E0)",
+   "sources": {
+    "bn2": {
+     "offset": "30A078",
+     "compression": "none",
+     "bytes": 1400,
+     "sha256": "08df44babb5f27cb2a8a64462714fd86366a7c2a27e715fc8bca667a133054c5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "fly2": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2gospelfire": {
+   "label": "BN2 Gospel's fire (sprite 4/0x60; t3 0x96 0x80B9564, animation by type 0x80B9618)",
+   "sources": {
+    "bn2": {
+     "offset": "30A954",
+     "compression": "none",
+     "bytes": 8000,
+     "sha256": "08877e096f5d11b9c3566e9e6fd0d46dcdfa633a42cc39f941dc54a9f7a83120",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "small": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "big": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "swirl": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "triple": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "triple2": {
+     "seq": 4,
      "confidence": "rom-verified"
     }
    }
