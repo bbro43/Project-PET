@@ -213,7 +213,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     const R = { 0: 0, 1: 1, 2: 1, 3: 3, 4: 4, 5: 14, 6: 8, 7: 8, 8: 10, 9: 10, 10: 13, 11: 13, 12: 6, 13: 11, 14: 9 }, roles = {};
     for (let i = 0; i < 0x18; i++) roles['s' + i.toString(16).padStart(2, '0')] = { seq: R[i] ?? 0 };
     roles.idle = { seq: 0 };
-    blocks['link:bn45bass'] = { ...blocks.bass, roles, layers: [0, 20], mirror: true }; // the boss sprite faces left (the enemy side)
+    blocks['link:bn45bass'] = { ...blocks.bass, roles, layers: [0, 20] }; // the sprite faces right like the player's (the CPU boss is drawn flipped)
   }
   return {
     field: from.$field ? buildField(roms[from.$field], registry.field.sources[from.$field]) : null,
