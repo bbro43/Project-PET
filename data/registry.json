@@ -29197,6 +29197,112 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn1lifevirus": {
+   "label": "LifeVirus (BN1 final boss, sprite 0x68; t1 0x39 0x80694F0: 2 attack, 4 after)",
+   "sources": {
+    "bn1": {
+     "offset": "306804",
+     "compression": "lz77",
+     "bytes": 29104,
+     "sha256": "2d60c5d101277af51ce229cf2db0e2fd2b8c045a84f1f5bd41964398852786ad",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "attack": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "attackEnd": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1lifeaura": {
+   "label": "BN1 LifeVirus aura (sprite 0xC8; t4 0x37 type 0 0x80807C4)",
+   "sources": {
+    "bn1": {
+     "offset": "383628",
+     "compression": "none",
+     "bytes": 6260,
+     "sha256": "721275fa7e3b311108f3e0d6f2ce8062a7f50f2e23d3e3a4d2db7e9f87dbf005",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "aura": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1lifeglow": {
+   "label": "BN1 LifeVirus charge glow (sprite 0x72; t4 0x37 type 1, animation 3 + stage)",
+   "sources": {
+    "bn1": {
+     "offset": "3172A8",
+     "compression": "none",
+     "bytes": 24324,
+     "sha256": "1b642364b7e5acb455dcf6fcdbf1dcd57d8bf8190b1ab4feb55c7d106897daf9",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "glow1": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "glow2": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "glow3": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1lifeblast": {
+   "label": "BN1 LifeVirus blast (sprite 0xC6; t3 0x45 0x8077C50)",
+   "sources": {
+    "bn1": {
+     "offset": "380EC8",
+     "compression": "none",
+     "bytes": 9808,
+     "sha256": "37b76a2395da9a9b123dce10b13dd0336a08c0b524575a82b4b2629164b8853f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "blast": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1lifemeteor": {
+   "label": "BN1 LifeVirus meteor (sprite 0xCD; t4 0x3A 0x80809DC)",
+   "sources": {
+    "bn1": {
+     "offset": "388120",
+     "compression": "none",
+     "bytes": 1368,
+     "sha256": "bc1dfa20178ad057fc582c3bd4317b9a4468f025bdb5d3be946ddd4217ac4bb9",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fall": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

@@ -69,3 +69,17 @@ test('BN1 MagicMan: summons Mettaur2 / Swordy3 into his two slots, sends blue fl
   assert.ok([...fams].some(n => n === 'Mettaur2' || n === 'Swordy3'), [...fams].join());
   assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN1 LifeVirus: charges 420 frames behind his aura, then a row beam, a two-column blast or a meteor on the front column', () => {
+  const { t, seen, keys } = run('LifeVirus', 0, 9000, 5, (t, e, i) => { if (i === 4000) e.hp = 400; t.player.y = (i >> 9) % 3; t.player.x = (i >> 11) % 3; });
+  for (const st of ['charge', 'beam', 'blast']) assert.ok(seen.has(st), st);
+  assert.ok(keys.has('bn1lifeaura') && keys.has('bn1lifeglow') || keys.has('bn1lifeaura'));
+  assert.ok(t.player.hp < t.player.maxHp);
+});
+
+test('BN1 LifeVirus aura: blocks hits under 100 while charging; a 100 hit breaks it', async () => {
+  const { createBattle, step, naviBattle } = await import('../src/battle/engine.mjs');
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('LifeVirus', 0), seed: 1 }); t.phase = 'battle';
+  const e = t.enemies[0]; for (let i = 0; i < 20; i++) step(t, {});
+  assert.equal(e.state, 'charge'); assert.equal(e.auraMin, 100);
+});

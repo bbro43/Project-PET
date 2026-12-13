@@ -693,6 +693,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (e.guard) { e.guardHit = true; s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; }
   damage *= damageMultiplier(s, e, extra);
   if (e.onlyElement) { if (extra.element === e.onlyElement) e.hp = 0; else { e.guardHit = true; s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); } return; } // blocks every hit; broken only by one element (BN2 PlanetMan's planets)
+  if (e.auraMin > 0) { if (damage >= e.auraMin) { e.auraMin = 0; e.auraBroke = true; } else { e.guardHit = true; s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; } } // an aura: hits below its value are blocked, one at or above it breaks it and goes through (BN1 LifeVirus)
   if (e.shieldHp > 0) { e.shieldHp = Math.max(0, e.shieldHp - damage); e.shieldHit = true; s.effects.push({ kind: 'spark', x: e.x, y: e.y, t: 0 }); return; } // a cover with its own HP (BN2 FreezeMan's ice, t3 0x6F)
   if (extra.wind) e.windHit = true; // wind collision types (byte_8019C7C flags 0x200 / 0x800: Wind / Fan gust 0x1E, Tornado 0x12)
   if (e.family === 'HauntedCandle' && extra.element === 'fire') { e.fireHit = true; damage = 0; } // sub_8108FFE: fire damage removed (sub_800EAC4), relight flag 0x67
@@ -4726,7 +4727,7 @@ function stepTimestop(s, input = {}) {
       s.effects.push({ kind: 'flash', t: 0 });
       for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil' && sideAt(s, e.x, e.y) === 'e') { hitEnemy(s, e, 0, { chip: true, hitFlags: 0 }); e.blind = Math.max(e.blind || 0, STATUS_FRAMES[sp.def.status]); }
     }
-    else if (sp.def.kind === 'nrthwind' && t === ts.start) { for (const e of s.enemies) { if (e.barrier) e.barrier = 0; if (e.aura) e.aura = 0; } s.events.push({ type: 'wind' }); }
+    else if (sp.def.kind === 'nrthwind' && t === ts.start) { for (const e of s.enemies) { if (e.barrier) e.barrier = 0; if (e.aura) e.aura = 0; if (e.auraMin) e.auraMin = 0; } s.events.push({ type: 'wind' }); }
     else if (sp.def.kind === 'jealousy') { // 0x80E45CC: 0x1A050601 on each enemy body; it stops at a wave that hits nobody
       const k = t - ts.start; if (sp.order.includes(k) && !sp.stopped) { let hit = 0; for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil' && sideAt(s, e.x, e.y) === 'e') { hitEnemy(s, e, sp.damage, { chip: true }); hit++; } if (!hit) sp.stopped = true; }
     }

@@ -6,8 +6,8 @@ import BN1 from '../../data/bn1-navis.mjs';
 import { standable } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan', 'ColorMan', 'SharkMan', 'BombMan', 'MagicMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
-export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman', SkullMan: 'bn1skullman', ColorMan: 'bn1colorman', SharkMan: 'bn1sharkman', BombMan: 'bn1bombman', MagicMan: 'bn1magicman' };
+export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan', 'ColorMan', 'SharkMan', 'BombMan', 'MagicMan', 'LifeVirus']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
+export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman', SkullMan: 'bn1skullman', ColorMan: 'bn1colorman', SharkMan: 'bn1sharkman', BombMan: 'bn1bombman', MagicMan: 'bn1magicman', LifeVirus: 'bn1lifevirus' };
 export const bn1Stats = navi => BN1.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn1'); // a BN1 sound effect (registry audio1; 0x8000668 → m4a 0x809CC2C) at the frame its code plays it
@@ -542,4 +542,76 @@ function magicman(e, api) {
   }
 }
 
-export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman, SkullMan: skullman, ColorMan: colorman, SharkMan: sharkman, BombMan: bombman, MagicMan: magicman };
+// ======================= LifeVirus =======================
+// t1 0x39 (0x80694F0), sprite 0x68, 1000 HP — BN1's last boss. He never moves. Charge 0x80696D6: [r5+0xC] = 1 (the aura, t4 0x37
+// type 0, sprite 0xC8: the number 100 over him), a glow (t4 0x37 type 1, sprite 0x72, animation 3 / 4 / 5 from 0 / 180 / 360
+// frames), sound 0xD3, then 0xD4 every 10 frames for 420; then he is charged ([r5+0xE]). A frame's hits of 100 or more drop the
+// aura (0x8069AE0 → 0x8066E3C). The app blocks smaller hits while it is up (the aura rule its "100" stands for; the code path
+// that applies the damage was not followed far enough to confirm the block) — e.auraMin in the engine's hitEnemy. Charged, the decision 0x8069B1C (phase by HP 0x8069BA6: 750+, 500+, below):
+// MegaMan in his row → Beam (in the last phase 1 in 4 Meteor); else Blast (in the last phase Meteor when MegaMan is on his back
+// column, else 1 in 4). Each attack: aura off, animation 2 for 10, the attack, 90 frames, animation 4, animation 0 for 60, Charge.
+// Beam 0x8069770: t4 0x14 type 1 — 200 along his row ahead of him for 50 frames, sound 0x97. Blast 0x806981E: t3 0x45 (sprite 0xC6)
+// on the panel ahead; at its 44th frame, sound 0xD6, 200 on MegaMan's columns 2–3 (0x8077CC2) for 3 frames. Meteor 0x80698BE:
+// t4 0x3A (sprite 0xCD, sound 0xE1) dives 4 px a frame from 208 px up and ahead onto (3,2), then 200 on every panel of column 3.
+function lifevirus(e, api) {
+  const s = api.s, p = s.player, m = e.mem;
+  m.charged ??= false;
+  const phase = e.hp >= 750 ? 0 : e.hp >= 500 ? 1 : 2;
+  switch (e.state) {
+    case 'idle': case 'idle0': return go(e, 'charge', 'idle');
+    case 'charge': {
+      const t = e.stateT;
+      if (t === 0) { e.auraMin = 100; snd(api, 0xD3); glow(); }
+      if (t > 0 && t % 10 === 0) snd(api, 0xD4);
+      if (t >= 420) {
+        m.charged = true; const r = rnd(api, 4);
+        let a;
+        if (p.y === e.y) a = phase < 2 ? 'beam' : r === 2 ? 'meteor' : 'beam';
+        else a = phase < 2 ? 'blast' : p.x < 1 ? 'meteor' : r === 2 ? 'meteor' : 'blast';
+        e.auraMin = 0; return go(e, a, 'attack');
+      }
+      return;
+    }
+    case 'beam': case 'blast': case 'meteor': {
+      const t = e.stateT;
+      if (t === 10) ({ beam, blast, meteor })[e.state]();
+      if (t === 100) setAnim(e, 'attackEnd');
+      if (t === 111) setAnim(e, 'idle');
+      if (t >= 171) { m.charged = false; go(e, 'charge', null); }
+      return;
+    }
+  }
+  function glow() {
+    obj(api, e, { step(h) {
+      if (e.state !== 'charge' || !(e.hp > 0)) return false;
+      const k = e.stateT, seq = k < 180 ? 'glow1' : k < 360 ? 'glow2' : 'glow3';
+      h.draw = { key: 'bn1lifeglow', seq, t: h.t, x: e.x, y: e.y, z: 0 };
+      return true; } });
+    obj(api, e, { step(h) { if (!(e.hp > 0) || !(e.auraMin > 0)) return false; h.draw = { key: 'bn1lifeaura', seq: 'aura', t: h.t, x: e.x, y: e.y, z: 0 }; return true; } });
+  }
+  function beam() {
+    const y = e.y, x0 = e.x; let hit = false;
+    obj(api, e, { step(h) {
+      if (h.t === 15) snd(api, 0x97);
+      h.draw = { key: 'bn1stonecube', seq: 'beam', t: h.t, x: x0 - 1, y, z: 0 };
+      if (!hit && p.y === y && p.x < x0) { hit = true; api.hitPlayerCells([[p.x, y]], 200); }
+      return h.t < 50; } });
+  }
+  function blast() {
+    const x0 = e.x - 1, y0 = e.y; let hit = false;
+    obj(api, e, { step(h) {
+      if (h.t === 44) snd(api, 0xD6);
+      if (h.t >= 44 && h.t < 47) { const cells = [1, 2].flatMap(x => [0, 1, 2].map(y => [x, y])); h.lit = cells; if (!hit && cells.some(([x, y]) => x === p.x && y === p.y)) { hit = true; api.hitPlayerCells([[p.x, p.y]], 200); } } else h.lit = null;
+      h.draw = { key: 'bn1lifeblast', seq: 'blast', t: h.t, x: x0, y: y0, z: 0 };
+      return h.t < 66; } });
+  }
+  function meteor() {
+    snd(api, 0xE1);
+    obj(api, e, { step(h) {
+      const z = 208 - 4 * h.t;
+      if (z <= 0) { for (const y of [0, 1, 2]) if (p.x === 2 && p.y === y) api.hitPlayerCells([[2, y]], 200); shake(api, 20); return false; }
+      h.draw = { key: 'bn1lifemeteor', seq: 'fall', t: 0, x: 2 + z / 40, y: 1, z }; return true; } });
+  }
+}
+
+export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman, SkullMan: skullman, ColorMan: colorman, SharkMan: sharkman, BombMan: bombman, MagicMan: magicman, LifeVirus: lifevirus };
