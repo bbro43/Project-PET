@@ -25720,7 +25720,7 @@
    }
   },
   "bn3flashman": {
-   "label": "flashman (BN3 boss Navi battle sprite, category 2 / 0: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "FlashMan (BN3 boss Navi, sprite 2/0; animations set by his code: t1 2 0x80B5F40 and t3 0xF / 0x10 / 0x11; flinch 1 assumed from the shared states)",
    "sources": {
     "bn3b": {
      "offset": "27CDA0",
@@ -25740,7 +25740,79 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
      "confidence": "candidate"
+    },
+    "aim": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "shoot": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "shotEnd": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "raise": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "lampEnd": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "sparkAim": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "sparkRaise": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "spark": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "sparkEnd": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "sparkFx": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "sparkFx2": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "bullet": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "bulletHit": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "lampAppear": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "lamp": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "lampFlash": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "lampCharge": {
+     "seq": 21,
+     "confidence": "rom-verified"
     }
    }
   },
