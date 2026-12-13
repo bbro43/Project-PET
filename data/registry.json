@@ -30186,6 +30186,18 @@
     "npcSprites": "02B76C",
     "confidence": "rom-verified",
     "note": "BN4.5 net sprites only (sprite category 0x18 list); a partner Navi's id from table 0x8021AAC by Navi index. No net maps imported from BN4.5. Palette 0: the variation table 0x806E830 has no partner Navi ids."
+   },
+   "bn3b": {
+    "game": "bn3b",
+    "npcSprites": "024B6C",
+    "confidence": "rom-verified",
+    "note": "BN3 net sprites only (sprite category 6 list, category table 0x8024764 + 0x18); FlashMan 78. No BN3 net maps imported."
+   },
+   "bn3w": {
+    "game": "bn3w",
+    "npcSprites": "024B84",
+    "confidence": "rom-verified",
+    "note": "BN3 White net sprites (category table 0x802477C + 0x18); FlashMan 78."
    }
   }
  },

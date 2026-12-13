@@ -17,6 +17,9 @@
 // spOnly (owner, 2 Dec 2026): BN5 GridMan and BN4 TopMan and SparkMan have no overworld sprite in any NPC table, so they stand
 // nowhere — their SP ghost is in their map's random battles (1 in 10) from the start.
 export default [
+  // BN3 — previewed in the owner's Central Small HP (owner, 13 Dec 2026: to compare his BN3 net sprite with the BN4–6 ones);
+  // BN3's net isn't imported, so his ghost's map isn't one the app has.
+  { navi: 'FlashMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', ow: { bn3b: 78, bn3w: 78 } },
   // BN6 — from the ROM
   { navi: 'BlastMan', game: 'bn6', group: 0x90, map: 1, src: 'rom', ow: { bn6f: 0x51, bn6g: 0x51 }, owAnim: 2 },
   { navi: 'CircusMan', game: 'bn6', group: 0x90, map: 2, src: 'rom', ow: { bn6f: 0x54, bn6g: 0x54 } },
