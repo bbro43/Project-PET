@@ -29,7 +29,6 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    e-Reader Patch Card, so Good (1000) can't be reached here. Tell me if you want a way to raise it (app-made).
 13. **Dark looks (0.310.0).** Set karma below 470 and check each Navi's Evil look: MegaMan, the Team Navis' DS colours,
    ProtoMan / TomahawkMan's BN5 sprites, the purple tint on BN6 Navis and on the net.
-14. **ProtoMan on the net (0.310.0).** He now walks with BN5's net sprite in all eight directions.
 15. **DarkNeo (0.311.0).** With Evil karma, DrkLine + BugChain + Bass forms DarkNeo. Watch Bass, the MegaMan copy's 9 shots
    and the dive; tell me if anything looks off against your game.
 16. **Dark Soul (0.316.0).** Pool, blacklist and move choice now come from BN4's code: about 3 in 4 decisions use a chip,
@@ -41,24 +40,9 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
    BN4's Worried / Evil faces (0.313.0).
 18. **BN4 Gigas (0.314.0).** RedSun, BlueMoon, BlakBarr, SignlRed. SignlRed's red phase stops BN4 virus chips; tell me if it
    should be the other light.
-20. **Patch Card parts (0.318.0).** At the end of the Navi Customizer list. Try a few: a charge swap at different Attack
-   levels, a B+Left chip, a panel trail, AtkDoubl. Tell me if any size or strength feels off.
 21. **Dark Soul combos (0.321.0).** Chips used back to back from one panel (2 or more, hitting an enemy) are remembered;
    Dark Soul replays your best 8 from the right spot. Watch for it after a few battles.
 22. **ToadMan pads (0.321.0).** AreaGrab now leaves a lily pad's panel, so ToadMan can't be stranded on your side.
-23. **Auto Fill (0.323.0).** AUTO in the Navi Customizer. Tell me if its picks feel wrong for a Navi (for example, if
-   you'd rather it favour Custom over HP) and I'll change the weights.
-24. **Passive effects (0.325.0).** GutPnch knocks the enemy back a panel; DarkNeo leaves a dark hole where MegaMan stood; rocks
-    and cubes show up in Survival / net battles. Tell me if any of these look wrong.
-
-25. **Reward screen (0.332.0).** BN6's own RESULT window after net battles; Zenny, HP or both, each with its picture.
-    Press A for the next reward / back to the net. The scoring code is now found (sub_800AC20) and matches the guide
-    rules for virus battles; Navi battles may score one higher in the game. Tell me if a level looks off.
-26. **Homepages for sale (0.332.0).** Now on the giant square dead ends where an area has them (19 of 28); the rest keep
-    open-floor spots (BN5 Oran, BN4 ACDC / Town / Netopia / NetFrica have no such squares). Check the spots, prices
-    (3,000 / 10,000 Z), the sign's login point, wallpaper and Rename (0.333.0), and that the sign is solid.
-27. **Story computers (0.329.0).** 49 computers from the three games are now explorable; 19 have links on squares
-    round the areas. BN5 / BN4 ones are unnamed — tell me names if you know them.
 28. **Beast Over (0.336.0).** In a Beast or Beast Cross form, take a hit that would delete you: you stay at 1 HP and
     MegaMan goes Beast Over and fights on his own (Dark Soul's driver), costing karma and 1 max HP. Tell me if it should
     look or sound different (the game's own Beast Over cue isn't traced yet).
@@ -74,6 +58,14 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
     wrong.
 
 ## Closed
+
+- **ProtoMan on the net (0.310.0).** Owner, 13 Dec 2026: closed for now.
+- **Patch Card parts (0.318.0).** Owner, 13 Dec 2026: closed for now.
+- **Auto Fill (0.323.0).** Owner, 13 Dec 2026: closed for now.
+- **Passive effects (0.325.0).** Owner, 13 Dec 2026: closed for now.
+- **Reward screen (0.332.0).** Owner, 13 Dec 2026: closed for now.
+- **Homepages for sale (0.332.0).** Owner, 13 Dec 2026: closed for now.
+- **Story computers (0.329.0).** Owner, 13 Dec 2026: closed for now.
 
 - **BN4 JunkMan chip — throw flight.** Answered from game code (0.305.0): the thrown-object code 0x80115A2 lifts each object
   to 64 px over 32 frames, holds it shaking for its delay, then flies it straight at 8 px a frame to the target. Now drawn so.
