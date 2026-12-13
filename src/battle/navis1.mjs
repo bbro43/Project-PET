@@ -4,9 +4,10 @@
 // 1-based in the code (BN1 (x, y) = app (x − 1, y − 1)). A boss flinches only from a hit of 100 or more (0x805F43A).
 import BN1 from '../../data/bn1-navis.mjs';
 import { standable } from './panels.mjs';
+import { createVirus } from './viruses.mjs';
 
-export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan', 'ColorMan', 'SharkMan', 'BombMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
-export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman', SkullMan: 'bn1skullman', ColorMan: 'bn1colorman', SharkMan: 'bn1sharkman', BombMan: 'bn1bombman' };
+export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan', 'ColorMan', 'SharkMan', 'BombMan', 'MagicMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
+export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman', SkullMan: 'bn1skullman', ColorMan: 'bn1colorman', SharkMan: 'bn1sharkman', BombMan: 'bn1bombman', MagicMan: 'bn1magicman' };
 export const bn1Stats = navi => BN1.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn1'); // a BN1 sound effect (registry audio1; 0x8000668 → m4a 0x809CC2C) at the frame its code plays it
@@ -487,4 +488,58 @@ function bombman(e, api) {
   }
 }
 
-export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman, SkullMan: skullman, ColorMan: colorman, SharkMan: sharkman, BombMan: bombman };
+// ======================= MagicMan =======================
+// t1 0x3F (0x806A82C), sprite 0x51. Two summon slots ([r5+0x70], [r5+0x78]: a virus or 0xFF, a timer; 0x806ACFA): an empty slot
+// whose virus is gone counts down (60 at the start, 420 after a summon) and then draws a virus from its version's list of 16
+// (0x806AD44). Wait 0x806A992: 100 frames, then Summon if a slot holds a virus, else Fire. Summon 0x806AA04: animation 1, hidden
+// for 60, animation 2: the viruses appear at (4,1) and (5,3) (0x806AC7C → enemy table, effect 0x11). Fire 0x806AB28: animation 3,
+// a spark (0x8080B7A, sound 0x8F), 30 frames, a blue flame (t3 0x2E, SkullMan's, sprite 0xA0) on the panel ahead, 160 a hit,
+// sound 0xB6; 10 frames; animation 5.
+// The lists hold BN1 enemies 2 (Mettaur, V2), 12, 30 (Swordy, aqua V3), 45, 69, 73, 79. Only Mettaur and Swordy have a newer-game
+// family in the app (owner rule: newest game first) — BN6's Mettaur2 and Swordy3; a draw of one of the other five draws again.
+const MAGIC_LIST = [[2, 2, 2, 12, 12, 30, 30, 30, 45, 45, 45, 69, 69, 73, 79, 79], [2, 2, 12, 12, 12, 30, 30, 30, 30, 45, 69, 69, 73, 73, 79, 79], [2, 2, 2, 12, 12, 12, 12, 30, 30, 30, 30, 45, 69, 73, 73, 79]];
+const MAGIC_VIRUS = { 2: ['Mettaur', 1], 30: ['Swordy', 2] };
+function magicman(e, api) {
+  const s = api.s, p = s.player, m = e.mem, v = Math.min(e.variant, 2);
+  m.slots ??= [{ id: null, t: 60, o: null, at: [3, 0] }, { id: null, t: 60, o: null, at: [4, 2] }];
+  for (const sl of m.slots) {
+    if (sl.id != null) continue;
+    if (sl.o && sl.o.hp > 0 && s.enemies.includes(sl.o)) continue;
+    if (sl.o) { sl.o = null; sl.t = 420; }
+    if (--sl.t < 0) { let id; do id = MAGIC_LIST[v][rnd(api, 16)]; while (!MAGIC_VIRUS[id]); sl.id = id; }
+  }
+  switch (e.state) {
+    case 'idle': case 'idle0': return go(e, 'wait', 'idle');
+    case 'wait': {
+      if (e.stateT < 100) return;
+      return m.slots.some(sl => sl.id != null) ? go(e, 'summon', 'vanish') : go(e, 'fire', 'cast');
+    }
+    case 'summon': {
+      const t = e.stateT;
+      if (t === 6) e.hidden = true;
+      if (t === 66) { e.hidden = false; setAnim(e, 'appear'); for (const sl of m.slots) if (sl.id != null) { const [x, y] = sl.at; if (free(api, x, y)) { const [f, vv] = MAGIC_VIRUS[sl.id]; const o = createVirus(f, vv, x, y, 0); o.drawX = x; o.drawY = y; sl.o = api.addEnemy(o); } sl.id = null; sl.t = 420; } }
+      if (t >= 72) { setAnim(e, 'idle'); go(e, 'wait', null); }
+      return;
+    }
+    case 'fire': {
+      const t = e.stateT;
+      if (t === 6) { setAnim(e, 'hold'); snd(api, 0x8F); }
+      if (t === 36) { snd(api, 0xB6); flame(e.x - 1, e.y); }
+      if (t === 46) setAnim(e, 'after');
+      if (t >= 51) { setAnim(e, 'idle'); go(e, 'wait', null); }
+      return;
+    }
+  }
+  function flame(x, y) {
+    let hit = false;
+    obj(api, e, { step(h) {
+      if (x < 0 || !standable(s, x, y)) return false;
+      const k = h.t % 24;
+      if (h.t && k === 0) { x--; if (x < 0 || !standable(s, x, y)) return false; }
+      h.draw = { key: 'bn1skullfire', seq: k < 9 ? 'appear' : 'burn', t: k < 9 ? k : k - 9, x, y, z: 8 };
+      if (!hit && p.x === x && p.y === y) { hit = true; api.hitPlayerCells([[x, y]], 160); }
+      return true; } });
+  }
+}
+
+export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman, SkullMan: skullman, ColorMan: colorman, SharkMan: sharkman, BombMan: bombman, MagicMan: magicman };

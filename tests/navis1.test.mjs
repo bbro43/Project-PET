@@ -60,3 +60,12 @@ test('BN1 BombMan: sets bombs on his side, warps onto each and kicks it into Meg
   assert.ok(sprites.has('bn1bomb') && keys.has('bn1explosion'));
   assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN1 MagicMan: summons Mettaur2 / Swordy3 into his two slots, sends blue flames down his row otherwise', () => {
+  const fams = new Set();
+  const { t, seen, keys } = run('MagicMan', 0, 4000, 8, t => { for (const o of t.enemies) if (o.kind !== 'navi' && o.family) fams.add(o.name); t.player.y = t.enemies[0].y; });
+  for (const st of ['wait', 'summon', 'fire']) assert.ok(seen.has(st), st);
+  assert.ok(keys.has('bn1skullfire'));
+  assert.ok([...fams].some(n => n === 'Mettaur2' || n === 'Swordy3'), [...fams].join());
+  assert.ok(t.player.hp < t.player.maxHp);
+});

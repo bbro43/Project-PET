@@ -29159,6 +29159,44 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn1magicman": {
+   "label": "MagicMan (BN1 boss Navi, sprite 0x51; t1 0x3F 0x806A82C: 1 / 2 summon, 3–5 fire)",
+   "sources": {
+    "bn1": {
+     "offset": "2D57EC",
+     "compression": "none",
+     "bytes": 10056,
+     "sha256": "1ea8cd42ca252b59acbadfe55e8fa53c3c92cff036ded7eefbcabbcf6692845a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "hold": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "after": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
