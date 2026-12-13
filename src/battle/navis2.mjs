@@ -258,14 +258,20 @@ function cutman(e, api) {
 // each a t3 0x6E (sprite 4/0x49) 80 px up: 20 frames, 40 shaking, then a fall at +0.25 px a frame each frame, sound 0xF4.
 // Spikes: after 30, 3 lines (t3 0x25, entries 9–11 of 0x80A9D90: sprite 4/0x4A, sound 0x9C) from the panel ahead of him,
 // a spike every 12 frames, each a row nearer MegaMan's row; each stands 30 frames.
-// Field freeze: while no ice panel is left, the field turns to ice (event 0x16) — 3 times a battle (panel type 7 read as ice: candidate).
+// Field freeze: while no ice panel is left, the field turns to ice (event 0x16) — 3 times a battle (confirmed, see below).
 const FREEZE = [{ gap: 70, spike: 100, icicle: 50, blizzard: 300, ice: 40 }, { gap: 60, spike: 150, icicle: 100, blizzard: 240, ice: 80 }, { gap: 60, spike: 200, icicle: 150, blizzard: 180, ice: 120 }];
 const FREEZE_PICK = [[4, 4, 4, 4, 8, 8, 8, 8], [4, 4, 4, 4, 4, 4, 8, 8], [4, 4, 4, 4, 4, 4, 8, 8]];
 function freezeman(e, api) {
   const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = FREEZE[v], m = e.mem;
   m.atkT ??= 160; m.freezes ??= 3;
-  if (m.freezes > 0) { let ice = false; for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) if (panelType(s, x, y) === 'ice') ice = true;
-    if (!ice) { m.freezes--; for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) if (panelType(s, x, y) === 'normal') setPanel(s, x, y, 'ice'); } }
+  // Field freeze (confirmed): event 0x16 → after 0x41 frames t4 0x1D version 6 (table 0x80BC724: panel type 7, every panel but
+  // missing ones); it flashes them 64 frames (sound 0x10F every 4) and sets them (sound 0x110). Type 7 is ice: the chip events 4 / 1–7
+  // give LavaLine, IceLine, GrassLne types 8, 7, 6 and LavaStge, IceStage, GrassStg types 8, 7, 6 (flag table 0x81E67E0).
+  if (m.freezes > 0 && m.freezeT == null) { let ice = false; for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) if (panelType(s, x, y) === 'ice') ice = true;
+    if (!ice) { m.freezes--; m.freezeT = 0; } }
+  if (m.freezeT != null) { const k = ++m.freezeT, all = []; for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) all.push([x, y]);
+    if (k > 0x41) { e.highlight = (k >> 2) & 1 ? [all] : null; if (k % 4 === 0) snd(api, 0x10F); }
+    if (k >= 0x41 + 64) { e.highlight = null; snd(api, 0x110); for (const [x, y] of all) setPanel(s, x, y, 'ice'); m.freezeT = null; } }
   attacks();
   switch (e.state) {
     case 'idle': case 'idle0': go(e, 'blizzard', 'idle'); return;
@@ -568,13 +574,13 @@ function snakeman(e, api) {
 // 40 HP, invisible) which at 30 sends a shot (t3 0xE: sprite 4/0x57, sound 0x74) a panel every 12 / 6 / 6 frames
 // (0x80B7470); when the gate is gone he warps back, 20 frames.
 // Below half HP (0x80A1660): every 4 × 150 / 120 / 90 frames, event 0x30 on a free panel of BN column 4 (0x80A16BC) with
-// 40 / 80 / 120 — read as a soldier of that HP that charges at 4 px a frame (versions 3–4 of t3 0x82): candidate.
+// 40 / 80 / 120 — confirmed: the gate (t3 0x83, gate() below) whose hit is that value.
 const GATE = [{ sol: 30, shot: 60, sum: 40, gap: 600, hp: 5, sp: 1, step: 12 }, { sol: 50, shot: 100, sum: 80, gap: 480, hp: 10, sp: 1.5, step: 6 }, { sol: 100, shot: 150, sum: 120, gap: 360, hp: 20, sp: 2, step: 6 }];
 const GATE_WAIT = [80, 80, 80, 80, 60, 60, 30, 30];
 function gateman(e, api) {
   const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = GATE[v], m = e.mem;
   m.n ??= 0; m.sumT ??= 800;
-  if (e.hp * 2 < e.maxHp && ++m.sumT >= T.gap) { const c = [0, 1, 2].map(y => [3, y]).filter(([x, y]) => free(api, x, y) && !(x === e.x && y === e.y)); if (c.length) { m.sumT = 0; soldier(...c[rnd(api, c.length)], T.sum, 4, 0); } }
+  if (e.hp * 2 < e.maxHp && !(m.gate && m.gate.hp > 0) && ++m.sumT >= T.gap) { const c = [0, 1, 2].map(y => [3, y]).filter(([x, y]) => free(api, x, y) && !(x === e.x && y === e.y)); if (c.length) { m.sumT = 0; m.gate = gate(...c[rnd(api, c.length)]); } }
   switch (e.state) {
     case 'idle': case 'idle0': {
       if (--e.think > 0) return;
@@ -623,6 +629,19 @@ function gateman(e, api) {
         if (h.x === p.x && h.y === p.y) { api.hitPlayerCells([[p.x, p.y]], T.sol); return false; }
       }
       return fx > -0.5; } });
+  }
+  function gate(x, y) { // event 0x30 (0x80C6BF0) → t3 0x83 (0x80B6E04): a gate, 100 HP, its hit 40 / 80 / 120. It follows MegaMan's row at
+    // 1 / 1.5 / 2 px a frame (0x80B701C); in his row it slides to the panel in front of him over 10 frames (sound 0xBD), opens (frame 3,
+    // sound 0x89) and at its 5th frame hits the panel ahead; 8 frames; slides back to where it was
+    let fy = y, fx = x, k = 0, phase = 'track', home = null, tx = x;
+    return body(api, e, { sprite: 'bn2gate', anim: 'shut', hp: 100, x, y, drawX: x, drawY: y, stepFn(h) { k++;
+      if (k === 1) snd(api, 0xD2);
+      if (phase === 'track') { if (Math.abs(fy - p.y) > 0.01) fy += Math.sign(p.y - fy) * Math.min(T.sp / 24, Math.abs(p.y - fy));
+        else { tx = p.x + 1; if (tx <= 5 && tx !== h.x && (free(api, tx, h.y) || api.at(tx, h.y) === h)) { home = [h.x, h.y]; phase = 'slide'; k = 0; snd(api, 0xBD); } } }
+      else if (phase === 'slide') { fx = home[0] + (tx - home[0]) * Math.min(1, k / 10); if (k >= 10) { phase = 'open'; k = 0; h.anim = 'open'; h.animT = 0; snd(api, 0x89); } }
+      else if (phase === 'open') { if (k === 5 && h.x - 1 === p.x && h.y === p.y) api.hitPlayerCells([[p.x, p.y]], T.sum); if (k >= 16) { phase = 'back'; k = 0; h.anim = 'shut'; h.animT = 0; } }
+      else if (phase === 'back') { fx = tx + (home[0] - tx) * Math.min(1, k / 10); if (k >= 10) { phase = 'track'; k = 0; } }
+      h.drawX = fx; h.drawY = fy; h.x = Math.round(fx); h.y = Math.round(fy); return true; } });
   }
   function shot(x, y) {
     if (x < 0 || !standable(s, x, y)) return; let k = 0;
@@ -743,7 +762,7 @@ function pharaohman(e, api) {
   drive();
   switch (e.state) {
     case 'idle': case 'idle0': {
-      if (++m.cnt >= 480) { m.cnt = 0; return go(e, 'curse', 'curse'); }
+      if (m.trap) m.cnt = 0; else if (++m.cnt >= 480) { m.cnt = 0; return go(e, 'curse', 'curse'); }
       if (m.glide) { m.gy += m.dir * 0.5 / 24; e.drawY = m.gy; if (Math.abs(m.gy - m.glide) < 0.03) { e.y = m.glide; e.drawY = e.y; m.glide = null; m.pause = 30; } return; }
       if (m.pause > 0) { m.pause--; return; }
       let ny = e.y + m.dir; if (ny < 0 || ny > 2 || !free(api, e.x, ny)) { m.dir = -m.dir; ny = e.y + m.dir; }
@@ -752,10 +771,31 @@ function pharaohman(e, api) {
     }
     case 'curse': {
       if (e.stateT === 0) s.effects.push({ kind: 'bfx', x: e.x - 0.2, y: e.y, t: 0 });
+      if (e.stateT === 69) trap();
       if (e.stateT >= 69) { setAnim(e, 'idle'); go(e, 'idle', null); }
       return;
     }
   }
+  function trap() { // event 0x20 (0x80C5834): after 30, a trap (t3 0x64, sprite 4/0x3E) on a free panel of MegaMan's back column (0x80C5932);
+    // when he stands on it (0x80B29B8): sound 0xA5, 30, then one of three (0x80B2A08). Decoded: drops (t3 0xA, sprite 4/7) 9 / 12 / 18 times,
+    // every 30 / 25 / 20 frames, on his panel 10 in 16 else a free panel beside him (0x8089C04), 30 / 80 / 120 (0x8089C00). The other two
+    // (t3 0x65 via 0x80B2F24, t3 0x75 via 0x80B544C) are not decoded, so the app always uses the drops.
+    const c = [0, 1, 2].filter(y => free(api, 0, y)); if (!c.length) return;
+    const y = c[rnd(api, c.length)]; let k = 0, on = -1, n = 0;
+    m.trap = true;
+    obj(api, e, { t: 0, step(h) { k++;
+      if (e.hp <= 0) { m.trap = false; return false; }
+      if (on < 0 && k > 3 && p.x === 0 && p.y === y) { on = k; snd(api, 0xA5); }
+      if (on >= 0) { const t = k - on - 30, gap = [30, 25, 20][v];
+        if (t >= 0 && t % gap === 0) { n++; let tx = p.x, ty = p.y;
+          if (rnd(api, 16) >= 10) { const near = [[p.x, p.y - 1], [p.x, p.y + 1], [p.x + 1, p.y], [p.x - 1, p.y]].filter(([a, b]) => free(api, a, b) && api.side(a, b) === 'p'); if (near.length) [tx, ty] = near[rnd(api, near.length)]; }
+          drop(tx, ty); }
+        if (n >= [9, 12, 18][v] && t > 0) { m.trap = false; return false; } }
+      h.draw = { key: 'bn2trap', seq: 'trap', t: k, x: 0, y, z: 0 }; return true; } });
+  }
+  function drop(x, y) { let k = 0; obj(api, e, { t: 0, step(h) { k++; const z = Math.max(0, 60 - k * 6);
+    if (z === 0 && !h.hit) { h.hit = true; if (p.x === x && p.y === y) api.hitPlayerCells([[x, y]], [30, 80, 120][v]); }
+    h.draw = { key: 'bn2curserock', seq: 'fall', t: k, x, y, z }; return k < 16; } }); }
   function coffin(x, y) { return body(api, e, { sprite: 'bn2coffin', anim: 'shut', hp: 1e9, noHp: true, x, y, drawX: x, drawY: y, cmd: null, stepFn(h) { h.hp = 1e9; run(h); return true; } }); }
   function drive() {
     const [a, b] = m.coffins; if (a.cmd || b.cmd) return;

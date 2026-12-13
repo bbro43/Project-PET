@@ -28459,6 +28459,92 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn2gate": {
+   "label": "BN2 GateMan's summoned gate (sprite 4/0x56; t3 0x83 0x80B6E04: 0 / 1 shut, 2 / 3 opening)",
+   "sources": {
+    "bn2": {
+     "offset": "2FF8E8",
+     "compression": "none",
+     "bytes": 9456,
+     "sha256": "aa0b4c60c935a91c28b29fe34f27203aafc1e5986a93c0742a28bdc29d867283",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "shut": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "shut2": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "open": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "open2": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2trap": {
+   "label": "BN2 PharaohMan's curse trap (sprite 4/0x3E; t3 0x64 0x80B28A0)",
+   "sources": {
+    "bn2": {
+     "offset": "2EDBD0",
+     "compression": "none",
+     "bytes": 1028,
+     "sha256": "b906b22d0c264f62465168133a3ea383f4078e8d4f6f8620fe8e5d5a839cec0f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "trap": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "trap1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "trap2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "trap3": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2curserock": {
+   "label": "BN2 curse drop (sprite 4/7; t3 0xA via 0x80A6B50 from the curse trap)",
+   "sources": {
+    "bn2": {
+     "offset": "2BD408",
+     "compression": "none",
+     "bytes": 628,
+     "sha256": "fe22eb9eae767c4bea411d317a3cbf0c4e3dad373247dc7d853c12e73ed41b4d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fall": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "fall1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "fall2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

@@ -111,3 +111,16 @@ test('BN2 PharaohMan: glides up and down, coffins follow MegaMan\'s row and open
   for (const c of ['move', 'laser']) assert.ok(cmds.has(c), c);
   assert.ok(keys.has('bn2laser')); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN2 confirmed events: FreezeMan freezes every panel after the flash, GateMan summons a gate, PharaohMan lays a curse trap that drops on MegaMan', () => {
+  const f = createBattle({ mode: 'navi', enemies: naviBattle('FreezeMan', 0), seed: 1 }); f.phase = 'battle'; f.player.hp = f.player.maxHp = 1e8;
+  for (let i = 0; i < 0x41 + 64 + 5; i++) { step(f, {}); f.player.invuln = 0; }
+  for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) assert.equal(f.panels[y][x].type, 'ice');
+  const g = createBattle({ mode: 'navi', enemies: naviBattle('GateMan', 2), seed: 2 }); g.phase = 'battle'; g.player.hp = g.player.maxHp = 1e8;
+  g.enemies[0].hp = Math.floor(g.enemies[0].maxHp * 0.4); let gate = false;
+  for (let i = 0; i < 1500; i++) { step(g, {}); g.player.invuln = 0; if (g.enemies.some(o => o.sprite === 'bn2gate' && o.hp > 0)) gate = true; }
+  assert.ok(gate);
+  const ph = createBattle({ mode: 'navi', enemies: naviBattle('PharaohMan', 0), seed: 3 }); ph.phase = 'battle'; ph.player.hp = ph.player.maxHp = 1e8; let trap = false;
+  for (let i = 0; i < 3000; i++) { ph.player.x = 0; step(ph, {}); ph.player.invuln = 0; if (ph.hazards.some(h => h.draw?.key === 'bn2trap')) trap = true; }
+  assert.ok(trap); assert.ok(ph.player.hp < ph.player.maxHp);
+});
