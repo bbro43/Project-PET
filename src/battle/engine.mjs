@@ -793,6 +793,19 @@ export function hitPlayer(s, damage, opts = {}) {
   if (opts.bubble && p.hp > 0) { p.bubble = BUBBLE.frames.value; p.state = 'idle'; setAnim(p, 'idle'); p.dest = null; s.events.push({ type: 'playerHit', damage, bubble: true }); return; }
   if (s.hpBug && damage > 0) s.hpBug.level = Math.min(7, s.hpBug.level + 1); // HP bug drains faster after each hit (sub_8013F96)
   if (p.hp === 0 && before > 1 && s.navi?.underShirt) p.hp = 1; // UnderShirt: a hit from above 1 HP leaves 1 HP
+  // Beast Over (owner, 12 Dec 2026: "treat it like Dark Soul"): in a Beast or Beast Cross form, once a battle, a hit that
+  // would delete MegaMan leaves him at 1 HP and he goes Beast Over for the rest of the battle, driven like Dark Soul, at
+  // Dark Soul's cost (karma, 1 max HP). In BN6 it comes when the Beast Out counter runs out with MegaMan still a Beast
+  // (sub_80159C6); the app's Beasts last the whole battle, so the trigger is the owner's. The form is the game's:
+  // TF_GREGARBEASTOVER 0x17 / TF_FALZARBEASTOVER 0x18 — the side's Beast sprite (byte_800FCBC 11 / 12), no element or
+  // weakness (byte_80108B8 / 80108D1 0), the Beast buster and claw but no A power attack (off_800FFE0: FF, FF, 4 / 3, FF,
+  // FF, 30), lock-on kept while Blind or Confused. How the game itself drives him isn't traced: the Dark Soul driver does.
+  if (p.hp === 0 && before > 0 && !s.darkSoulUsed && s.form && s.form.tf >= 0xB && s.form.tf <= 0x16) {
+    const gregar = s.form.tf === 0xB || (s.form.tf >= 0xD && s.form.tf <= 0x11), base = FORMS.value[gregar ? 'GregarBeast' : 'FalzarBeast'];
+    s.form = { ...base, tf: gregar ? 0x17 : 0x18, a: null, beastOver: true, label: gregar ? 'Gregar Beast Over' : 'Falzar Beast Over' };
+    p.hp = 1; s.darkSoulUsed = true; s.darkSoul = true; s.beastOver = true; s.darkSoulMode = { t: 0, next: 0x3C };
+    s.events.push({ type: 'sound', id: 0x129, game: 'bn4' }); s.effects.push({ kind: 'shake', t: 0, life: 0x3C }); // Dark Soul's sound and shake (the game's Beast Over cue not traced)
+  }
   if (p.hp === 0 && before > 0 && !s.darkSoulUsed && bn4EmotionCode(s) === 'evil') { // Dark Soul (BN4 0x8013AB0 → 0x800EBC8): once a battle, Evil; BN4 skips it in a Soul, but forms last the whole battle here, so (owner, 7 Dec 2026) any Navi, in any form, can fall
     p.hp = 1; s.darkSoulUsed = true; s.darkSoul = true; s.darkSoulMode = { t: 0, next: 0x3C };
     s.events.push({ type: 'sound', id: 0x129, game: 'bn4' }); s.effects.push({ kind: 'shake', t: 0, life: 0x3C }); // battle flag 0x1000; family 0x80EBA44: sound 0x129, effect 3

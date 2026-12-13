@@ -59,6 +59,9 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
     (3,000 / 10,000 Z), the sign's login point, wallpaper and Rename (0.333.0), and that the sign is solid.
 27. **Story computers (0.329.0).** 49 computers from the three games are now explorable; 19 have links on squares
     round the areas. BN5 / BN4 ones are unnamed — tell me names if you know them.
+28. **Beast Over (0.336.0).** In a Beast or Beast Cross form, take a hit that would delete you: you stay at 1 HP and
+    MegaMan goes Beast Over and fights on his own (Dark Soul's driver), costing karma and 1 max HP. Tell me if it should
+    look or sound different (the game's own Beast Over cue isn't traced yet).
 
 ## Closed
 

@@ -155,3 +155,16 @@ test('DarkNeo leaves a dark hole on MegaMan\'s panel for the rest of the battle 
   s.queue = [{ id: 990, name: 'DarkNeo', code: '*' }]; step(s, { b: true }); for (let i = 0; i < 300; i++) step(s, {});
   assert.equal(panelType(s, 1, 1), 'darkhole'); for (let i = 0; i < 900; i++) step(s, {}); assert.equal(panelType(s, 1, 1), 'darkhole');
 });
+test('Beast Over (owner rule): a Beast form survives its first deletion at 1 HP, goes Beast Over (TF 0x17 / 0x18) and is driven', async () => {
+  const { hitPlayer } = await import('../src/battle/engine.mjs');
+  for (const [cross, tf] of [['GregarBeast', 0x17], ['HeatBeast', 0x17], ['SpoutBeast', 0x18]]) {
+    const s = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross, flags: new Set() } }); confirmCustom(s);
+    s.player.invuln = 0; hitPlayer(s, 9999);
+    assert.equal(s.player.hp, 1, cross); assert.equal(s.form.tf, tf); assert.equal(s.form.element, null); assert.equal(s.form.a, null);
+    assert.equal(s.darkSoul, true); assert.ok(s.darkSoulMode);
+    for (let i = 0; i < 300; i++) step(s, {});
+    s.player.invuln = 0; hitPlayer(s, 9999); assert.equal(s.player.hp, 0); // once a battle
+  }
+  const t = createBattle({ seed: 2, enemies: formation('Mettaur', 0, 1), navi: { cross: 'HeatCross', flags: new Set() } }); confirmCustom(t);
+  t.player.invuln = 0; hitPlayer(t, 9999); assert.equal(t.player.hp, 0); // not in a Cross
+});
