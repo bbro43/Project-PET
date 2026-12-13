@@ -5,8 +5,8 @@
 import BN2 from '../../data/bn2-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN2_NAVIS = ['AirMan', 'QuickMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
-export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman' };
+export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
+export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman' };
 export const bn2Stats = navi => BN2.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn2'); // a BN2 sound effect (registry audio2) at the frame its code plays it
@@ -181,4 +181,69 @@ function quickman(e, api) {
   }
 }
 
-export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman };
+// ======================= CutMan =======================
+// t1 0xE (0x808E1F0), sprite 2/2. State list 0x808E288: 9 decision 0x808E4FA, 0xA warp 0x808E5F6, 0xB rolling cutter 0x808E78C,
+// 0xC cutter shot 0x808E884, 0xD head cut 0x808EA28. Per-version bytes 0x808E1E4: shot damage 100 / 140 / 180, shot speed
+// 0x26 / 0x40 / 0x60 (<< 12), head cut 100 / 150 / 200, rolling cutter 80 / 160 / 240.
+// Decision: warps — 3 at half HP or more, 2 at a quarter, else 1 (0x808E5DC) — then the rolling cutter while fewer than
+// 1 (V1) / 2 (V2, V3) are out (+5), else the head cut if the panel in front of MegaMan is free (0x808EBA4), else the shot.
+// Rolling cutter: frame 5, frame 6 at its end: t3 0x20 (sprite 4/0x1F, sound 0xF1) on the first free edge panel of MegaMan's
+// area in his row (0x808E82E, table 0x808E878), going round the edge of his area (0x80A95A0: the 8 edge panels, anticlockwise),
+// a step every 30 / 22 / 15 frames after 70 / 50 / 30 (0x80A9378); wait 60. Shot: to his first free panel in MegaMan's row
+// (0x808E9EE), frame 7 for 34, frame 8 and at 6 t3 0x21 (sprite 4/0x20, sound 0xB7) down the row. Head cut: to the panel in
+// front of MegaMan, frame 10 for 20, frame 11 and the hit on the panel ahead (t3 7, sound 0xF2), back after 30.
+const CUT = [{ shot: 100, speed: 0x26, head: 100, roll: 80, step: 30, delay: 70, max: 1 }, { shot: 140, speed: 0x40, head: 150, roll: 160, step: 22, delay: 50, max: 2 }, { shot: 180, speed: 0x60, head: 200, roll: 240, step: 15, delay: 30, max: 2 }];
+const CUT_RING = [[2, 0, 'left'], [1, 0, 'left'], [0, 0, 'down'], [0, 1, 'down'], [0, 2, 'right'], [1, 2, 'right'], [2, 2, 'up'], [2, 1, 'up']];
+const CUT_START = [[0, 1, 2], [7, 3], [6, 5, 4]];
+function cutman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = CUT[v], m = e.mem;
+  m.n ??= 0; m.out ??= 0;
+  if (stepMove(e)) return;
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (--e.think > 0) return;
+      const moves = e.hp * 2 >= e.maxHp ? 3 : e.hp * 4 >= e.maxHp ? 2 : 1;
+      if (m.n < moves) { m.n++; const d = own(api, e, (x, y) => !(x === e.x && y === e.y)); return d.length ? move(e, d[rnd(api, d.length)], 30, 'idle') : (e.think = 30, undefined); }
+      m.n = 0;
+      if (m.out < T.max) return go(e, 'roll', null);
+      if (p.x + 1 <= 5 && !api.at(p.x + 1, p.y)) return move(e, [p.x + 1, p.y], 1, 'head');
+      const d = [3, 4, 5].map(x => [x, p.y]).find(([x, y]) => !api.at(x, y) || api.at(x, y) === e); return d ? move(e, d, 1, 'shot') : go(e, 'shot', null);
+    }
+    case 'roll': {
+      const t = e.stateT;
+      if (t === 0) setAnim(e, 'throwReady');
+      if (t === 12) { setAnim(e, 'throw'); cutter(); }
+      if (t >= 12 + 60) { setAnim(e, 'idle'); e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'shot': {
+      const t = e.stateT;
+      if (t === 0) setAnim(e, 'cutReady');
+      if (t === 34) setAnim(e, 'cut');
+      if (t === 40) { snd(api, 0xB7); const y = e.y; let fx = e.x - 1; obj(api, e, { t: 0, step(h) { fx -= T.speed / 16 / 40; const c = Math.round(fx); h.draw = { key: 'bn2cutwave', seq: 'fly', t: h.t, x: fx, y, z: 20 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.shot); return false; } return true; } }); }
+      if (t >= 40 + 60) { setAnim(e, 'idle'); e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'head': {
+      const t = e.stateT;
+      if (t === 0) { setAnim(e, 'dive'); counter(e, 10); }
+      if (t === 20) setAnim(e, 'headCut');
+      if (t === 22) { snd(api, 0xF2); api.hitPlayerCells([[e.x - 1, e.y]], T.head, { sword: true }); }
+      if (t >= 22 + 30) { setAnim(e, 'idle'); const d = own(api, e, (x, y) => x >= 3); return d.length ? move(e, d[rnd(api, d.length)], 20, 'idle') : (e.think = 20, go(e, 'idle', null)); }
+      return;
+    }
+  }
+  function cutter() { // round the edge of MegaMan's area (2 laps — app), hitting whatever panel it is on
+    const start = CUT_START[p.y].find(i => !api.at(CUT_RING[i][0], CUT_RING[i][1])); if (start == null) return;
+    m.out++; snd(api, 0xF1); let i = start, k = 0, laps = 0, fx = CUT_RING[i][0], fy = CUT_RING[i][1], wait = T.delay;
+    obj(api, e, { t: 0, step(h) { k++;
+      const [x, y, dir] = CUT_RING[i];
+      if (k > wait) { const [nx, ny] = CUT_RING[(i + 1) % 8], f = (k - wait) / T.step; fx = x + (nx - x) * f; fy = y + (ny - y) * f; if (k - wait >= T.step) { i = (i + 1) % 8; wait = k; if (i === start && ++laps >= 2) { m.out--; return false; } } }
+      h.draw = { key: 'bn2cutter', seq: dir, t: k, x: fx, y: fy, z: 16 };
+      const c = Math.round(fx), r = Math.round(fy); if (c === p.x && r === p.y) api.hitPlayerCells([[c, r]], T.roll);
+      if (e.hp <= 0) { m.out--; return false; }
+      return true; } });
+  }
+}
+
+export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman };

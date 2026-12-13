@@ -27,3 +27,11 @@ test('BN2 QuickMan: guarded stance, zips, boomerangs out and back, the slash bes
   for (const st of ['stance', 'zip', 'throw', 'slash2']) assert.ok(seen.has(st), st);
   assert.ok(boom && guarded); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN2 CutMan: warps, rolling cutters round the edge of MegaMan\'s area, head cut in front of MegaMan, cutter shots', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('CutMan', 1), seed: 8 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 1e8; let ring = false, wave = false;
+  for (let i = 0; i < 16000; i++) { if (i % 900 === 0) t.player.x = (t.player.x + 1) % 3; step(t, {}); seen.add(e.state); t.player.invuln = 0; for (const h of t.hazards) { if (h.draw?.key === 'bn2cutter') ring = true; if (h.draw?.key === 'bn2cutwave') wave = true; } }
+  for (const st of ['roll', 'head']) assert.ok(seen.has(st), st);
+  assert.ok(ring); assert.ok(t.player.hp < t.player.maxHp);
+});

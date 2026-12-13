@@ -27487,7 +27487,7 @@
    }
   },
   "bn2cutman": {
-   "label": "cutman (BN2 boss Navi battle sprite, category 2 / 2: list 0x801EAA4)",
+   "label": "CutMan (BN2 boss Navi, sprite 2/2; t1 0xE 0x808E1F0: 5 / 6 rolling cutter, 7 / 8 cutter shot, 10 / 11 head cut)",
    "sources": {
     "bn2": {
      "offset": "237648",
@@ -27500,7 +27500,51 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "flinch2": {
+     "seq": 2,
      "confidence": "candidate"
+    },
+    "move": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "warp": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "throwReady": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "cutReady": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "cut": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "idle9": {
+     "seq": 9,
+     "confidence": "candidate"
+    },
+    "dive": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "headCut": {
+     "seq": 11,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -27679,6 +27723,54 @@
    },
    "sequences": {
     "spin": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2cutter": {
+   "label": "BN2 rolling cutter (sprite 4/0x1F; CutMan's t3 0x20 0x80A939C: 0 right, 1 down, 2 left, 3 up)",
+   "sources": {
+    "bn2": {
+     "offset": "2D4150",
+     "compression": "none",
+     "bytes": 3212,
+     "sha256": "3854615560631d8bcd74f9d76e236940560ffa20ca84bf04d19600e421f0834a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "right": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "down": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "left": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "up": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2cutwave": {
+   "label": "BN2 cutter shot (sprite 4/0x20; CutMan's t3 0x21 0x80A97B8)",
+   "sources": {
+    "bn2": {
+     "offset": "2D4DDC",
+     "compression": "none",
+     "bytes": 1736,
+     "sha256": "2b24d66e2a7d2a468305cd81ff752724b62ed16d01daaf236db076ff8423ea2f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
      "seq": 0,
      "confidence": "rom-verified"
     }
