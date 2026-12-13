@@ -27641,7 +27641,7 @@
    }
   },
   "bn2snakeman": {
-   "label": "snakeman (BN2 boss Navi battle sprite, category 2 / 8: list 0x801EAA4)",
+   "label": "SnakeMan (BN2 boss Navi, sprite 2/8; t1 0x25 0x8094B84: 3 / 4 into and out of his pot, 5–7 snakes, 8–10 the lunge)",
    "sources": {
     "bn2": {
      "offset": "254200",
@@ -27654,7 +27654,47 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
      "confidence": "candidate"
+    },
+    "flinch2": {
+     "seq": 2,
+     "confidence": "candidate"
+    },
+    "dive": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "rise": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "summon": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "summonEnd": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "stretch": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "stretched": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "retract": {
+     "seq": 10,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -28012,6 +28052,54 @@
     },
     "triple2": {
      "seq": 4,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2pot": {
+   "label": "BN2 SnakeMan's pot (sprite 4/0x21; t3 0x40 0x80AD848: 0 standing, 2 tipped for the lunge)",
+   "sources": {
+    "bn2": {
+     "offset": "2D54A4",
+     "compression": "none",
+     "bytes": 5048,
+     "sha256": "d43c9f1e697123842a8f43f2e2e0f0177afd7720e7536b795c25ed5dbc1fcecc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "pot": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "pot1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "tipped": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2snake": {
+   "label": "BN2 snake (sprite 4/0x22; SnakeMan's t3 0x42 0x80ADB9C)",
+   "sources": {
+    "bn2": {
+     "offset": "2D685C",
+     "compression": "none",
+     "bytes": 1428,
+     "sha256": "41289148a7c55772d5928eb342f3dd18da4143c316c7d99a4f13102b0ab2a431",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "appear": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "bite": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }

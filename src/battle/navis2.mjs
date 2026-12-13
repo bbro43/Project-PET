@@ -5,8 +5,8 @@
 import BN2 from '../../data/bn2-navis.mjs';
 import { standable, setPanel, panelType } from './panels.mjs';
 
-export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan', 'FreezeMan', 'Gospel']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
-export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman', FreezeMan: 'bn2freezeman', Gospel: 'bn2gospel' };
+export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan', 'FreezeMan', 'Gospel', 'SnakeMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
+export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman', FreezeMan: 'bn2freezeman', Gospel: 'bn2gospel', SnakeMan: 'bn2snakeman' };
 export const bn2Stats = navi => BN2.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn2'); // a BN2 sound effect (registry audio2) at the frame its code plays it
@@ -490,4 +490,66 @@ function gospel(e, api) {
   }
 }
 
-export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman, FreezeMan: freezeman, Gospel: gospel };
+// ======================= SnakeMan =======================
+// t1 0x25 (0x8094B84), sprite 2/8, with his pot (t3 0x40, sprite 4/0x21) under him. State list 0x8094C44: 9 decision
+// 0x8094FCC, 0xA pot 0x809502C, 0xB snakes 0x809510A, 0xC lunge 0x8095216. Per-version bytes 0x8094B7A: snakes 3 / 5 / 18,
+// snake damage 5 / 10 / 15 (0x8094B7D), lunge 2 × 50 / 100 / 150 (0x8095552).
+// Decision: a counter to 180; before it, MegaMan in his row sends him into the pot; at 180, half HP or more the snakes, else
+// the snakes or the lunge (1 in 2).
+// Pot: 15 frames, frame 3, hidden in the pot (hits blocked) until MegaMan has been out of his row 10 frames, frame 4.
+// Snakes: frame 5 for 52, frame 6, every 10 frames a snake (t3 0x42, sprite 4/0x22, sound 0xE0) on MegaMan's panel, biting
+// after 15; frame 7; frame 0 for 90. Lunge (0x8095458): into the pot and out 3 panels in front of MegaMan (if free), 23 frames,
+// frame 8 (sound 0x89) stretching over 1, 2, 3, 3, 4 panels (collision regions 1, 2, 6, 6, 7 — read as panel counts:
+// candidate), frame 9 for 40, frame 10 back, home.
+const SNAKE = [{ n: 3, dmg: 5, lunge: 100 }, { n: 5, dmg: 10, lunge: 200 }, { n: 18, dmg: 15, lunge: 300 }];
+function snakeman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = SNAKE[v], m = e.mem;
+  m.cnt ??= 0;
+  if (!m.pot) { m.pot = true; const pe = e; obj(api, e, { t: 0, step(h) { if (pe.hp <= 0) return false; h.draw = pe.potHidden ? null : { key: 'bn2pot', seq: pe.state === 'lunge' && pe.stateT > 6 ? 'tipped' : 'pot', t: 0, x: pe.potX ?? pe.x, y: pe.potY ?? pe.y, z: 0 }; return true; } }); }
+  if (stepMove(e)) return;
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (++m.cnt < 180) { if (p.y === e.y) go(e, 'pot', null); return; }
+      m.cnt = 0;
+      return e.hp * 2 >= e.maxHp || rnd(api, 2) ? go(e, 'snakes', 'cast') : go(e, 'lunge', null);
+    }
+    case 'pot': {
+      const t = e.stateT;
+      if (t === 15) { setAnim(e, 'dive'); }
+      if (t === 21) { e.guard = true; e.inPot = true; e.hidden = true; m.out = 0; }
+      if (e.inPot) { m.out = p.y === e.y ? 0 : m.out + 1; if (m.out >= 10) { e.inPot = false; e.guard = false; e.hidden = false; setAnim(e, 'rise'); m.up = t; } }
+      if (m.up != null && t >= m.up + 6) { m.up = null; setAnim(e, 'idle'); go(e, 'idle', null); }
+      return;
+    }
+    case 'snakes': {
+      const t = e.stateT;
+      if (t === 52) { setAnim(e, 'summon'); s.effects.push({ kind: 'spark', x: e.x, y: e.y, t: 0 }); m.k = 0; }
+      if (t > 52 && m.k < T.n && (t - 52) % 10 === 0) { m.k++; if (standable(s, p.x, p.y)) snake(p.x, p.y); if (m.k === T.n) m.end = t; }
+      if (m.end != null && t === m.end + 1) setAnim(e, 'summonEnd');
+      if (m.end != null && t === m.end + 24) setAnim(e, 'idle');
+      if (m.end != null && t >= m.end + 24 + 90) { m.end = null; go(e, 'idle', null); }
+      return;
+    }
+    case 'lunge': {
+      const t = e.stateT;
+      if (t === 0) { const tx = p.x + 3; if (tx > 5 || !free(api, tx, p.y)) return go(e, 'idle', null); m.home = [e.x, e.y]; m.to = [tx, p.y]; setAnim(e, 'dive'); e.guard = true; }
+      if (t === 6) { [e.x, e.y] = m.to; e.drawX = e.x; e.drawY = e.y; e.guard = false; e.hidden = false; setAnim(e, 'rise'); }
+      if (t === 5) e.hidden = true;
+      if (t === 6 + 23) { setAnim(e, 'stretch'); snd(api, 0x89); m.hit = false; }
+      const k = t - 29, len = k < 0 ? 0 : k < 5 ? [1, 2, 3, 3, 4][k] : k < 45 ? 4 : k < 50 ? [3, 3, 2, 2, 1][k - 45] : 0;
+      if (k === 5) setAnim(e, 'stretched');
+      if (k === 45) setAnim(e, 'retract');
+      if (len) { e.cells = Array.from({ length: len }, (_, i) => [e.x - i, e.y]).filter(([x]) => x >= 0); if (!m.hit && e.cells.some(([x, y]) => x === p.x && y === p.y)) { m.hit = true; api.hitPlayerCells([[p.x, p.y]], T.lunge); } }
+      if (k === 50) { e.cells = null; [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'rise'); }
+      if (k >= 56) { setAnim(e, 'idle'); go(e, 'idle', null); }
+      return;
+    }
+  }
+  function snake(x, y) {
+    snd(api, 0xE0); let k = 0;
+    obj(api, e, { t: 0, step(h) { k++; if (k === 16 && x === p.x && y === p.y) api.hitPlayerCells([[x, y]], T.dmg);
+      h.draw = { key: 'bn2snake', seq: k <= 15 ? 'appear' : 'bite', t: k <= 15 ? k : k - 15, x, y, z: 0 }; return k < 22; } });
+  }
+}
+
+export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman, FreezeMan: freezeman, Gospel: gospel, SnakeMan: snakeman };
