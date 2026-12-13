@@ -27699,7 +27699,7 @@
    }
   },
   "bn2gateman": {
-   "label": "gateman (BN2 boss Navi battle sprite, category 2 / 14: list 0x801EAA4)",
+   "label": "GateMan (BN2 boss Navi, sprite 2/0xE; t1 0x4B 0x80A0E88: 3 / 4 warp, 5 gate open, 7 close)",
    "sources": {
     "bn2": {
      "offset": "271394",
@@ -27712,6 +27712,38 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "candidate"
+    },
+    "flinch2": {
+     "seq": 2,
+     "confidence": "candidate"
+    },
+    "move": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "warp": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "open": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "guard": {
+     "seq": 6,
+     "confidence": "candidate"
+    },
+    "close": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "guard2": {
+     "seq": 8,
      "confidence": "candidate"
     }
    }
@@ -28099,6 +28131,50 @@
      "confidence": "rom-verified"
     },
     "bite": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2soldier": {
+   "label": "BN2 GateMan's soldier (sprite 4/0x55; t3 0x82 0x80B6B14: 0 appearing, 1 marching)",
+   "sources": {
+    "bn2": {
+     "offset": "2FE67C",
+     "compression": "none",
+     "bytes": 4716,
+     "sha256": "6e62cf0a3998b6ab78cbb1124f8ed88adfb908fcc3a51df0651c1292aff52c82",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "appear": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "march": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2gateshot": {
+   "label": "BN2 gate shot (sprite 4/0x57 animation 1; t3 0xE version 1, table 0x80A7018)",
+   "sources": {
+    "bn2": {
+     "offset": "301DD8",
+     "compression": "none",
+     "bytes": 8992,
+     "sha256": "2e1920ba6e36217613c6a9844c59aabdc903d93376adefa27d6ecd6014fdca0b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "muzzle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "shot": {
      "seq": 1,
      "confidence": "rom-verified"
     }

@@ -5,8 +5,8 @@
 import BN2 from '../../data/bn2-navis.mjs';
 import { standable, setPanel, panelType } from './panels.mjs';
 
-export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan', 'FreezeMan', 'Gospel', 'SnakeMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
-export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman', FreezeMan: 'bn2freezeman', Gospel: 'bn2gospel', SnakeMan: 'bn2snakeman' };
+export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan', 'FreezeMan', 'Gospel', 'SnakeMan', 'GateMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
+export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman', FreezeMan: 'bn2freezeman', Gospel: 'bn2gospel', SnakeMan: 'bn2snakeman', GateMan: 'bn2gateman' };
 export const bn2Stats = navi => BN2.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn2'); // a BN2 sound effect (registry audio2) at the frame its code plays it
@@ -552,4 +552,82 @@ function snakeman(e, api) {
   }
 }
 
-export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman, FreezeMan: freezeman, Gospel: gospel, SnakeMan: snakeman };
+// ======================= GateMan =======================
+// t1 0x4B (0x80A0E88), sprite 2/0xE. State list 0x80A0F28: 9 decision (V1 0x80A11D0, V2 / V3 0x80A122C), 0xA warp 0x80A1282,
+// 0xB soldiers 0x80A13C0, 0xC gate shot 0x80A1490; 0x80A1660 runs under all. Per-version bytes 0x80A0E7C: soldier damage
+// 30 / 50 / 100, shot damage 60 / 100 / 150, summon value 40 / 80 / 120, summon gap 4 × 150 / 120 / 90.
+// Decision V1: +1 or 2 a time to 6, warping each time; then the soldiers at half HP or more, else soldiers or shot (1 in 2).
+// V2 / V3: +1 to 3 a time to 5; then shot or soldiers (1 in 2) at half or more, else soldiers and next time the shot.
+// Warp (0x80A1374): a free panel of his in his row, else any of his; frame 3, 4 frames, frame 4; then 80 / 80 / 80 / 80 / 60
+// / 60 / 30 / 30 frames (0x80A136C). Soldiers: frame 5, sound 0x113, 20 frames, then 3 soldiers (t3 0x82, sprite 4/0x55,
+// 5 / 10 / 20 HP from 0x80B6B0C) on his panel 20 frames apart; each appears for 32 (sound 0x81 at 16), then marches at
+// 1 / 1.5 / 2 px a frame (0x80B6CF8), turning toward MegaMan's row at the same speed while he is ahead of it; 30 frames, frame
+// 7 for 30. Gate shot: to a free panel of his in MegaMan's row (0x80A1624), frame 5 (sound 0x113), at its end a gate (t3 0x84,
+// 40 HP, invisible) which at 30 sends a shot (t3 0xE: sprite 4/0x57, sound 0x74) a panel every 12 / 6 / 6 frames
+// (0x80B7470); when the gate is gone he warps back, 20 frames.
+// Below half HP (0x80A1660): every 4 × 150 / 120 / 90 frames, event 0x30 on a free panel of BN column 4 (0x80A16BC) with
+// 40 / 80 / 120 — read as a soldier of that HP that charges at 4 px a frame (versions 3–4 of t3 0x82): candidate.
+const GATE = [{ sol: 30, shot: 60, sum: 40, gap: 600, hp: 5, sp: 1, step: 12 }, { sol: 50, shot: 100, sum: 80, gap: 480, hp: 10, sp: 1.5, step: 6 }, { sol: 100, shot: 150, sum: 120, gap: 360, hp: 20, sp: 2, step: 6 }];
+const GATE_WAIT = [80, 80, 80, 80, 60, 60, 30, 30];
+function gateman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = GATE[v], m = e.mem;
+  m.n ??= 0; m.sumT ??= 800;
+  if (e.hp * 2 < e.maxHp && ++m.sumT >= T.gap) { const c = [0, 1, 2].map(y => [3, y]).filter(([x, y]) => free(api, x, y) && !(x === e.x && y === e.y)); if (c.length) { m.sumT = 0; soldier(...c[rnd(api, c.length)], T.sum, 4, 0); } }
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (--e.think > 0) return;
+      const lim = v ? 5 : 6;
+      if (m.next === 'shot') { m.next = null; return go(e, 'shot', null); }
+      if (m.n < lim) { m.n += 1 + rnd(api, v ? 3 : 2); return go(e, 'warp', 'move'); }
+      m.n = 0;
+      if (e.hp * 2 >= e.maxHp) return v === 0 ? go(e, 'soldiers', 'open') : rnd(api, 2) ? go(e, 'shot', null) : go(e, 'soldiers', 'open');
+      if (v === 0) return rnd(api, 2) ? go(e, 'shot', null) : go(e, 'soldiers', 'open');
+      m.next = 'shot'; return go(e, 'soldiers', 'open');
+    }
+    case 'warp': {
+      const t = e.stateT;
+      if (t === 3) { let c = own(api, e, (x, y) => y === e.y && !(x === e.x)); if (!c.length) c = own(api, e, (x, y) => !(x === e.x && y === e.y)); if (c.length) { [e.x, e.y] = c[rnd(api, c.length)]; e.drawX = e.x; e.drawY = e.y; } }
+      if (t === 4) setAnim(e, 'warp');
+      if (t === 9) { setAnim(e, 'idle'); e.think = GATE_WAIT[rnd(api, 8)]; go(e, 'idle', null); }
+      return;
+    }
+    case 'soldiers': {
+      const t = e.stateT;
+      if (t === 0) snd(api, 0x113);
+      if (t === 20 || t === 40 || t === 60) soldier(e.x, e.y, T.hp, T.sp, 32);
+      if (t === 60 + 30) setAnim(e, 'close');
+      if (t >= 60 + 60) { setAnim(e, 'idle'); e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'shot': {
+      const t = e.stateT;
+      if (t === 0) { const c = own(api, e, (x, y) => y === p.y); if (!c.length) { e.think = 1; return go(e, 'idle', null); } m.home = [e.x, e.y]; [e.x, e.y] = c[rnd(api, c.length)]; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'open'); snd(api, 0x113); }
+      if (t === 8) { let k = 0; m.gate = body(api, e, { sprite: 'bn2gateshot', anim: 'muzzle', hp: 40, x: e.x, y: e.y, drawX: e.x, drawY: e.y, stepFn() { k++; if (k === 30) { snd(api, 0x74); shot(e.x - 1, e.y); } return k < 36; } }); }
+      if (t > 8 && m.gate && !(m.gate.hp > 0) && m.back == null) m.back = t;
+      if (m.back != null && t === m.back) { [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'warp'); }
+      if (m.back != null && t >= m.back + 20) { m.back = null; m.gate = null; setAnim(e, 'idle'); e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+  }
+  function soldier(x, y, hp, sp, appear) {
+    let fx = x, fy = y, k = 0;
+    body(api, e, { sprite: 'bn2soldier', anim: appear ? 'appear' : 'march', hp, x, y, drawX: x, drawY: y, stepFn(h) { k++;
+      if (appear && k === 16) snd(api, 0x81);
+      if (k === appear) { h.anim = 'march'; h.animT = 0; }
+      if (k > appear) {
+        if (Math.round(fx) > p.x && Math.abs(fy - p.y) > 0.01) fy += Math.sign(p.y - fy) * Math.min(sp / 24, Math.abs(p.y - fy));
+        else fx -= sp / 40;
+        h.drawX = fx; h.drawY = fy; h.x = Math.round(fx); h.y = Math.round(fy);
+        if (h.x === p.x && h.y === p.y) { api.hitPlayerCells([[p.x, p.y]], T.sol); return false; }
+      }
+      return fx > -0.5; } });
+  }
+  function shot(x, y) {
+    if (x < 0 || !standable(s, x, y)) return; let k = 0;
+    obj(api, e, { t: 0, step(h) { k++; if (k === 1 && x === p.x && y === p.y) { api.hitPlayerCells([[x, y]], T.shot); return false; }
+      if (k === T.step) { shot(x - 1, y); return false; }
+      h.draw = { key: 'bn2gateshot', seq: 'shot', t: k, x, y, z: 16 }; return true; } });
+  }
+}
+
+export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman, FreezeMan: freezeman, Gospel: gospel, SnakeMan: snakeman, GateMan: gateman };

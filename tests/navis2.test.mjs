@@ -70,3 +70,16 @@ test('BN2 SnakeMan: hides in his pot while MegaMan shares his row, snakes on Meg
   for (const st of ['pot', 'snakes', 'lunge']) assert.ok(seen.has(st), st);
   assert.ok(guarded); assert.equal(long, 4); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN2 GateMan: warps, marching soldiers that turn to MegaMan\'s row, gate shots down his row, summons below half HP', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('GateMan', 1), seed: 6 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 1e8; const seen = new Set(); let soldiers = 0, shots = false;
+  for (let i = 0; i < 9000; i++) {
+    if (i === 4000) e.hp = Math.floor(e.maxHp * 0.4);
+    if (i % 500 === 0) t.player.y = (t.player.y + 1) % 3;
+    step(t, {}); t.player.invuln = 0; seen.add(e.state); soldiers = Math.max(soldiers, t.enemies.filter(o => o.sprite === 'bn2soldier' && o.hp > 0).length);
+    if (t.hazards.some(h => h.draw?.key === 'bn2gateshot')) shots = true;
+  }
+  for (const st of ['warp', 'soldiers', 'shot']) assert.ok(seen.has(st), st);
+  assert.ok(soldiers >= 2); assert.ok(shots); assert.ok(t.player.hp < t.player.maxHp);
+});
