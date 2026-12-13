@@ -547,7 +547,7 @@ function worldFrame(now) {
       pressed.clear(); if (!world.msg && world.battle) return worldBattle(); continue;
     }
     if (world.shop) { stepShop(world); if (!world.shop) { pressed.clear(); continue; } for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'r']) if (pressed.has(k)) { audio.play(k === 'a' ? UI_SOUND.menuSelect : k === 'b' ? UI_SOUND.menuBack : UI_SOUND.menuCursor); shopInput(world, k); } pressed.clear(); continue; } // at a net merchant: the world waits
-    if (pressed.has('a')) { const n = naviAt(world); if (n) { pressed.clear(); world.battle = { navi: n.navi, variant: 0, model: n.navi }; return worldBattle(); } } // a boss Navi's model: his base version
+    if (pressed.has('a')) { const n = naviAt(world); if (n && PLAYABLE_NAVIS.includes(n.navi)) { pressed.clear(); world.battle = { navi: n.navi, variant: 0, model: n.navi }; return worldBattle(); } } // a boss Navi's model: his base version
     if (pressed.has('a')) { const m = merchantAt(world); if (m && openShop(world, bank.overworld, m)) { pressed.clear(); audio.play(UI_SOUND.menuSelect); continue; } }
     if (pressed.has('a')) { const n = npcAt(world); if (n && talkTo(world, bank.overworld, n)) { pressed.clear(); continue; } } // a net NPC: its line
     if (pressed.has('a') && readSign(world, bank.overworld)) { pressed.clear(); continue; } // a sign ahead: its text
