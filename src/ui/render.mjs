@@ -118,6 +118,28 @@ function megamanKarmaSwap(bank, band) {
   six.forEach((c, i) => { if (!i) return; let j = 1; for (let k = 2; k < 16; k++) if (d(c, four[k]) < d(c, four[j])) j = k; out[i] = to[j]; });
   return m[band] = out;
 }
+// Where a sprite's chest is, against MegaMan's (app-made, owner 12 Dec 2026: the charge aura sits on a playable Navi's chest):
+// the middle of its standing frame's drawn pixels across, and 40% down from their top, both from the frame's origin.
+const CHEST = new Map();
+function chestOf(bank, key) {
+  if (CHEST.has(key)) return CHEST.get(key);
+  let out = null;
+  try {
+    const f = bank.get(key, 0)?.idle?.[0] || bank.get(key, 0)?.s00?.[0], im = f?.image;
+    if (im && im.width) {
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data; let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 >= 0) out = [(x0 + x1) / 2 - f.originX, y0 + 0.4 * (y1 - y0) - f.originY];
+    }
+  } catch { out = null; }
+  CHEST.set(key, out); return out;
+}
+function chestOffset(bank, key) {
+  const a = chestOf(bank, key), b = chestOf(bank, 'megaman');
+  return a && b ? [Math.round(a[0] - b[0]), Math.round(a[1] - b[1])] : [0, 0];
+}
+
 export function karmaLook(bank, linkKey, karma) {
   const band = karmaBand(karma ?? KARMA_START);
   if (!linkKey) { if (band === 'neutral') return { key: 'megaman', pal: 0 }; const sw = megamanKarmaSwap(bank, band); return { key: 'megaman', pal: sw ? { base: 0, swap: sw } : 0 }; }
@@ -777,6 +799,7 @@ export function render(g, s, bank) {
       if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
       const bodyAn = look.link ? linkRole(bank, an) : look.nn && parts.length && !bank?.get(look.key, look.pal)?.[an] ? 'buster' : an; // Normal Navi: a weapon without its own pose takes the gun pose (app)
       sprite(g, bank, look.key, bodyAn, at, ax, ay, placeholderNavi, look.pal, fl);
+      if (look.link && s.link?.cape && s.link.cape.on.includes(bodyAn) && bank?.has?.(s.link.cape.key)) sprite(g, bank, s.link.cape.key, s.link.cape.role, at, ax, ay, () => {}, look.pal, fl); // a cloak drawn over the body (BN4.5 Bass)
       if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
       const A4 = p.state === 'chip' && p.chip?.bn4arm; // a BN4 chip's own arm (t1 0x5 via table 0x80CD524): at the body, its animation by plan
       if (A4) { const k = A4.plan.filter(([t0]) => p.stateT >= t0).pop(); if (k) parts.push({ key: A4.key, seq: k[1], t: p.stateT - k[0], dx: 0, dz: 0, pal: A4.pal || 0 }); }
@@ -796,8 +819,9 @@ export function render(g, s, bank) {
       if (p.state === 'antidmg' && (s.tick >> 1) & 1) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(ax, ay - 16, 13, 18, 0, 0, 7); g.stroke(); }
       if (p.charge >= val('chargeDelay')) { // the charge aura (t4 0x8): charging from 10 held ticks, charged at full; palette 2, arm offset (2, 0)
         const full = p.charge >= (s.chargeTime ?? val('chargeTime'));
-        if (s.chaos && bank?.has('chaosfx')) sprite(g, bank, 'chaosfx', full ? 'window' : 'charging', p.holdT - (full ? s.chargeTime : val('chargeDelay')), ax + 2, ay, () => {}, 0); // BN5 Chaos: sprite 0x14/0x1C; at full charge animation 4 (the game's release window, always open here by owner rule)
-        else sprite(g, bank, 'chargefx', full ? 'charged' : 'charging', p.holdT - (full ? (s.chargeTime ?? val('chargeTime')) : val('chargeDelay')), ax + 2, ay, () => {}, 2);
+        const [cox, coy] = look.link ? chestOffset(bank, look.key) : [0, 0]; // owner, 12 Dec 2026: centred on a playable Navi's chest, where his arm is
+        if (s.chaos && bank?.has('chaosfx')) sprite(g, bank, 'chaosfx', full ? 'window' : 'charging', p.holdT - (full ? s.chargeTime : val('chargeDelay')), ax + 2 + cox, ay + coy, () => {}, 0); // BN5 Chaos: sprite 0x14/0x1C; at full charge animation 4 (the game's release window, always open here by owner rule)
+        else sprite(g, bank, 'chargefx', full ? 'charged' : 'charging', p.holdT - (full ? (s.chargeTime ?? val('chargeTime')) : val('chargeDelay')), ax + 2 + cox, ay + coy, () => {}, 2);
       }
       if (p.bubble > 0) sprite(g, bank, 'bubblefx', 'bubble', s.tick, ax, ay - 16, () => { g.strokeStyle = 'rgba(200,230,255,.8)'; g.beginPath(); g.arc(ax, ay - 16, 16, 0, 7); g.stroke(); }); // bubble (colour bug)
       if (p.frozen && p.paralyzed > 0) { g.fillStyle = 'rgba(180,230,255,.55)'; g.fillRect(ax - 12, ay - 34, 24, 34); } // frozen on ice

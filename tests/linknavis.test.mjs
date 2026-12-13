@@ -24,7 +24,7 @@ test('HeatMan: HeatArm burns the panel ahead and the three two ahead', () => {
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true });
   step(s, {}); assert.equal(s.player.chip?.name, '#HeatArm');
   for (let i = 0; i < 20; i++) step(s, {});
-  assert.equal(hp0 - e.hp, 20 + 20 * 1); // level = Attack 0 + 1
+  assert.equal(hp0 - e.hp, 1 + 10 * 1); // the press's buster shot + MegaMan's charge damage (owner) // level = Attack 0 + 1
 });
 
 test('Link Navi special chip part: only for its Navi, adds a 0 MB 31st chip', async () => {
@@ -58,7 +58,7 @@ test('ElecMan: Thunderbolt strikes every enemy\'s panel after its 0x14-frame fla
   step(s, {}); assert.equal(s.player.chip?.name, '#Thunderbolt');
   for (const e of s.enemies) e.hp = 1000; // (the first press's buster shot)
   for (let i = 0; i < 0x14 + 3; i++) step(s, {});
-  for (const e of s.enemies) assert.equal(1000 - e.hp, 40 + 20 * 1);
+  for (const e of s.enemies) assert.equal(1000 - e.hp, 10 * 1);
 });
 
 test('ElecMan: DElecSwd dashes to the enemy in his row, slashes it, warps home', () => {
@@ -85,7 +85,7 @@ test('SlashMan: TripleEdge kunai strike their panels twice, then fly and hit', (
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#TripleEdge');
   assert.equal(s.hazards.filter(h => h.kind === 'fn').length, 3);
   for (let i = 0; i < 120; i++) step(s, {});
-  const lvl = 1, dmg = 10 + 10 * lvl; assert.equal(1000 - e.hp, dmg); // the upper kunai (x 1, y 0) flies into it
+  const lvl = 1, dmg = 10 * lvl; assert.equal(1000 - e.hp, dmg); // the upper kunai (x 1, y 0) flies into it
 });
 test('SlashMan: RSlash loops down, forward to the enemy column, up, back and home', () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'SlashMan', flags: new Set() } }); confirmCustom(s);
@@ -111,7 +111,7 @@ test('EraseMan: HexSickle cuts the column two panels ahead', () => {
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; e.hp = 1000; e.ai = null; e.x = 3; e.y = 2; p.invuln = 1e9;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#HexSickle');
   for (let i = 0; i < 80; i++) step(s, {});
-  assert.equal(1000 - e.hp, 50 + 20 * 1); assert.equal(p.state, 'idle');
+  assert.equal(1000 - e.hp, 10 * 1); assert.equal(p.state, 'idle');
 });
 test('EraseMan: EDeletBm beams his row and paralyses', () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'EraseMan', flags: new Set() } }); confirmCustom(s);
@@ -126,7 +126,7 @@ test('ChargeMan: CrazyLocomotive runs his row with two cars and warps home', () 
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; e.hp = 1000; e.ai = null; e.x = 4; e.y = 1; p.invuln = 1e9;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#CrazyLocomotive'); e.hp = 1000; // (the first press's buster shot)
   let maxX = 0, cars = 0; for (let i = 0; i < 100; i++) { step(s, {}); maxX = Math.max(maxX, p.x); cars = Math.max(cars, s.hazards.filter(h => h.draw?.key === 'traincar').length); }
-  assert.equal(maxX, 5); assert.equal(cars, 2); assert.equal(1000 - e.hp, 3 * (20 + 10 * 1)); assert.equal(p.x, 1); assert.equal(p.state, 'idle');
+  assert.equal(maxX, 5); assert.equal(cars, 2); assert.equal(1000 - e.hp, 3 * (10 * 1)); assert.equal(p.x, 1); assert.equal(p.state, 'idle');
 });
 test('ChargeMan: VolcChrg drops rocks on the enemies first', () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'ChargeMan', flags: new Set() } }); confirmCustom(s);
@@ -141,7 +141,7 @@ test('SpoutMan: AquaHose lobs a water bomb two panels ahead, splashing it and th
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; e.hp = 1000; e.ai = null; e.x = 4; e.y = 1; p.invuln = 1e9;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#AquaHose'); e.hp = 1000;
   for (let i = 0; i < 60; i++) step(s, {});
-  assert.equal(1000 - e.hp, 20 + 20 * 1); assert.equal(p.state, 'idle');
+  assert.equal(1000 - e.hp, 10 * 1); assert.equal(p.state, 'idle');
 });
 test('SpoutMan: DripShwr lands 3 ahead and sprinkles around him', () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'SpoutMan', flags: new Set() } }); confirmCustom(s);
@@ -156,7 +156,7 @@ test('TomahawkMan: TomahawkSwing chops the 2×3 block ahead', () => {
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; e.hp = 1000; e.ai = null; e.x = 3; e.y = 0; p.invuln = 1e9;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#TomahawkSwing'); e.hp = 1000;
   for (let i = 0; i < 100; i++) step(s, {});
-  assert.equal(1000 - e.hp, 100 + 20 * 1); assert.equal(p.state, 'idle');
+  assert.equal(1000 - e.hp, 10 * 1); assert.equal(p.state, 'idle');
 });
 test('TomahawkMan: ETomahwk strikes and breaks his row ahead', () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'TomahawkMan', flags: new Set() } }); confirmCustom(s);
@@ -186,7 +186,7 @@ test('TenguMan: ThrustTengu hits the 3 panels ahead, paralysing at the third', (
   const p = s.player; p.x = 1; p.y = 1; p.invuln = 1e9; const a = s.enemies[0]; s.enemies = [a, { ...a, id: 999 }]; const b = s.enemies[1];
   a.hp = b.hp = 1000; a.ai = b.ai = null; a.x = 3; a.y = 0; b.x = 4; b.y = 0;
   p.y = 0; for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); a.hp = b.hp = 1000; step(s, {});
-  assert.equal(p.chip?.name, '#ThrustTengu'); assert.equal(1000 - a.hp, 50); assert.equal(1000 - b.hp, 50); assert.ok(b.paralyzed > 0);
+  assert.equal(p.chip?.name, '#ThrustTengu'); assert.equal(1000 - a.hp, 10); assert.equal(1000 - b.hp, 10); assert.ok(b.paralyzed > 0);
 });
 test('TenguMan: FTornado puts a 3-hit tornado on every enemy ahead; his own B+Left gust', () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'TenguMan', flags: new Set() } }); confirmCustom(s);
@@ -202,7 +202,7 @@ test('GroundMan: DrillAttacker drills the enemy ahead three times', () => {
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; e.hp = 1000; e.ai = null; e.x = 3; e.y = 1;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#DrillAttacker'); e.hp = 1000;
   for (let i = 0; i < 120; i++) step(s, {});
-  assert.equal(1000 - e.hp, 3 * (10 + 10 * 1)); assert.equal(p.state, 'idle');
+  assert.equal(1000 - e.hp, 3 * (10 * 1)); assert.equal(p.state, 'idle');
 });
 test('GroundMan: RC Brakr stops at an enemy in his row; with the row clear, nine rocks', () => {
   let s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'GroundMan', flags: new Set() } }); confirmCustom(s);
@@ -221,7 +221,7 @@ test('DustMan: ScrapReborn slides to the first enemy in his row and smashes it',
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 4; e.y = 1;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#ScrapReborn'); e.hp = 1000;
   for (let i = 0; i < 80; i++) step(s, {});
-  assert.equal(1000 - e.hp, 60 + 20 * 1); assert.equal(p.state, 'idle');
+  assert.equal(1000 - e.hp, 10 * 1); assert.equal(p.state, 'idle');
 });
 test('DustMan: DustBrk pulls his row in and crushes the panel ahead', () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'DustMan', flags: new Set() } }); confirmCustom(s);
@@ -235,7 +235,7 @@ test('ProtoMan: WideSword power attack cuts the column ahead at 60 + 20 × level
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 2; e.y = 0;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); e.hp = 1000; step(s, {});
   for (let i = 0; i < 60; i++) step(s, {});
-  assert.equal(1000 - e.hp, 60 + 20 * 1);
+  assert.equal(1000 - e.hp, 10 * 1);
   const { requiredPrograms, SPECIAL_PARTS } = await import('../src/battle/navicust.mjs');
   assert.deepEqual(requiredPrograms('ProtoMan').map(P => P.name), ['Shield']);
   assert.equal(SPECIAL_PARTS.find(P => P.special === 'ProtoMan').name, 'StepSwrd');
@@ -248,7 +248,7 @@ test('BN5 GyroMan: tornado charge at his 7-step damage walked by buster level; B
   assert.equal(s.chargeTime, 80);
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); e.hp = 1000; step(s, {}); assert.equal(p.chip?.name, '#Tornado');
   for (let i = 0; i < 60; i++) step(s, {});
-  assert.equal(1000 - e.hp, 3 * 20); // level 1 → step 0 (20); the enemy 3 ahead is in all three steps
+  assert.equal(1000 - e.hp, 3 * 10); // level 1 → step 0 (20); the enemy 3 ahead is in all three steps
   const { requiredPrograms } = await import('../src/battle/navicust.mjs');
   assert.deepEqual(requiredPrograms('GyroMan').map(P => P.name).sort(), ['AirShoes', 'FlotShoe']);
 });
@@ -260,14 +260,14 @@ test('BN5 SearchMan: SearchSoul\'s scope shots at the nearest enemy, 5 × 10', (
   for (let i = 0; i < 80; i++) step(s, {});
   assert.equal(1000 - e.hp, 5 * 10); assert.equal(p.state, 'idle');
 });
-for (const [name, chip, x, y, expect] of [['MagnetMan', null, 4, 1, 40], ['Meddy', null, 4, 1, 80], ['Colonel', null, 4, 1, 50]]) test(`BN5 ${name}: charged attack lands`, () => {
+for (const [name, chip, x, y, expect] of [['MagnetMan', null, 4, 1, 10], ['Meddy', null, 4, 1, 10], ['Colonel', null, 4, 1, 10]]) test(`BN5 ${name}: charged attack lands`, () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: name, flags: new Set() } }); confirmCustom(s);
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = x; e.y = y;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); e.hp = 1000; step(s, {});
   for (let i = 0; i < 120; i++) step(s, {});
   assert.equal(1000 - e.hp, expect); assert.equal(p.state, 'idle');
 });
-for (const [name, x, y, expect] of [['ShadowMan', 4, 2, 60], ['ToadMan', 4, 0, 100], ['KnightMan', 2, 1, 80]]) test(`BN5 ${name}: charged attack lands`, () => {
+for (const [name, x, y, expect] of [['ShadowMan', 4, 2, 10], ['ToadMan', 4, 0, 10], ['KnightMan', 2, 1, 10]]) test(`BN5 ${name}: charged attack lands`, () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: name, flags: new Set() } }); confirmCustom(s);
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = x; e.y = y;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); e.hp = 1000; step(s, {});
@@ -278,7 +278,7 @@ test('BN5 NapalmMan: B held fires a shot every 9 frames, no charged attack', () 
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'NapalmMan', flags: new Set() } }); confirmCustom(s);
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; s.enemies = [e]; e.hp = 1000; e.ai = null; e.think = 1e9; e.paralyzed = 1e9; e.x = 4; e.y = 1;
   for (let i = 0; i < 90; i++) step(s, { a: true });
-  assert.ok(1000 - e.hp >= 8 * 5 && 1000 - e.hp <= 10 * 5, `${1000 - e.hp}`);
+  assert.ok(1000 - e.hp >= 8 * 1 && 1000 - e.hp <= 10 * 1, `${1000 - e.hp}`);
 });
 test('BN5 NumberMan: dice 3 ahead', () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'NumberMan', flags: new Set() } }); confirmCustom(s);
@@ -311,9 +311,9 @@ test('BN5 NapalmMan: a fire chip held 120 frames doubles; TomahawkMan (BN6) can\
 test('BN4.5 Navis: partner index (stat 0x23), net / mugshot ids from 0x8021AAC, specials from 0x8023320', () => {
   const L = LINK_NAVIS.value.filter(n => n.game === 'bn45');
   assert.deepEqual(L.map(n => [n.name, n.index, n.ow.bn45]), [['Roll', 1, 0x18], ['GutsMan', 2, 0x19], ['WindMan', 3, 0x2B], ['FireMan', 5, 0x26], ['ThunderMan', 6, 0x2F],
-    ['MetalMan', 9, 0x2C], ['JunkMan', 10, 0x31], ['AquaMan', 11, 0x28], ['WoodMan', 12, 0x1E], ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F], ['Bass', 22, 0x39]]);
+    ['MetalMan', 9, 0x2C], ['JunkMan', 10, 0x31], ['WoodMan', 12, 0x1E], ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F], ['Bass', 22, 0x39]]);
   assert.deepEqual(L.filter(n => !n.bAttack.mega).map(n => [n.name, n.bAttack.game, n.bAttack.base, n.bAttack.step]), [['Roll', 5, 10, 10], ['GutsMan', 30, 60, 20], ['WindMan', 0, 0, 0], ['FireMan', 10, 20, 10],
-    ['ThunderMan', 10, 20, 10], ['MetalMan', 10, 20, 10], ['JunkMan', 10, 20, 10], ['AquaMan', 5, 10, 10], ['WoodMan', 10, 20, 10]]);
+    ['ThunderMan', 10, 20, 10], ['MetalMan', 10, 20, 10], ['JunkMan', 10, 20, 10], ['WoodMan', 10, 20, 10]]);
   const s = createBattle({ navi: { player: 'FireMan', flags: new Set() } }); assert.equal(s.chargeTime, createBattle({}).chargeTime); assert.equal(s.form, null);
 });
 
@@ -324,7 +324,7 @@ test('BN4.5 Roll: her special is the bow shot, 10 + 10 × level', () => {
   const hp1 = e.hp; assert.equal(hp0 - hp1, 1); // the buster shot on the press
   step(s, {}); assert.equal(s.player.chip?.name, '#Roll'); assert.equal(s.player.anim, 's07');
   for (let i = 0; i < 40; i++) step(s, {});
-  assert.equal(hp1 - e.hp, 20); // level 1 = Attack 0 + 1
+  assert.equal(hp1 - e.hp, 10); // MegaMan's charge damage at Attack 0 (owner)
   const t = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { player: 'Roll', attack: 2, flags: new Set() } });
   assert.equal(t.navi.attack, 2);
 });

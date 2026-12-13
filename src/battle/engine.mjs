@@ -1512,7 +1512,7 @@ function bn45Special(s, kind, damage, element) {
 }
 
 function linkPowerAttack(s) {
-  const p = s.player, L = s.link, B = L.bAttack, lvl = linkLevel(s), damage = B.steps ? linkStep(B.steps, lvl) : B.base + B.step * lvl; // BN5: its 7 story steps walked by buster level (owner)
+  const p = s.player, L = s.link, B = L.bAttack, damage = 10 * atkLevel(s); // owner, 12 Dec 2026: every playable Navi's charge does MegaMan's Charge Shot damage, (Attack + 1) × 10 (0x8011A7E), so all scale the same; the attack itself stays the Navi's (data keeps each game's own base / step)
   s.events.push({ type: 'chargeShot', link: L.name, name: B.name });
   if (L.name === 'HeatMan') { // HeatArm (sub_80F070E): animation 0x15 for 8 frames, then 0x10 and the floor flames (sub_80F08BA → sub_80C8DE0, burn 0x1E), 0x1E frames, idle
     const element = LINK_ELEMENT[1];
@@ -5040,7 +5040,7 @@ function stepPlayer(s, input) {
   }
   if (s.link?.traits?.bButton === 0x44 && input.a && p.state === 'idle') { // NapalmMan's B (0x800FBC0 → attack 7 0x80F0F6C): held, a shot every
     // 9 frames — animation 0xE, sound 0xB9 and a bullet (t3 0x12, spawned by 0x80C6D26 with Param1 0x13) down the row on the 2nd frame; damage index 6
-    const n = linkStep(s.link.bAttack.steps, linkLevel(s));
+    const n = atkLevel(s); // owner, 12 Dec 2026: MegaMan's buster damage, Attack + 1 (was the BN5 damage index 6 steps)
     p.state = 'chip'; p.stateT = 0; p.chip = { name: '#NapalmGun', lock: 9, charge: true }; setAnim(p, 's0e'); p.holdT = 0; p.charge = 0;
     s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => { if (h.t === 1) { s.events.push({ type: 'sound', id: 0xB9, game: 'bn5' }); spawn({ kind: 'soulshot', at: s.tick, fx: p.x + 1, y: p.y, region: 1, damage: n, element: 'fire' }); } return h.t < 1; } }); // the bullet: one panel a frame from the panel ahead (0x80C6C5C), unseen until it hits
     return;

@@ -61,7 +61,7 @@ export const LINK_NAVIS = v([
   //     Param 0xF03C05 — 5 flames, 0x3C frames each — from the panel ahead, 0x22 up; fire. Damage 10.
   //   The attack table is BN4's (0x80EAEFC by index): these are BN4's CPU Navi attacks (src/battle/engine.mjs bn45Special):
   //   WindMan 0x8023652 → his wind t4 0x41 mode 0 (no damage); ThunderMan → 0x57 charge beam (elec); MetalMan → 0x66 metal
-  //   blade; JunkMan → 0x6F junk press; AquaMan → 0x52 small water bomb (aqua); WoodMan → 0x6B wood spikes, 3 rounds.
+  //   blade; JunkMan → 0x6F junk press; AquaMan → 0x52 small water bomb (left out: owner, 12 Dec 2026 — he is SpoutMan, already playable); WoodMan → 0x6B wood spikes, 3 rounds.
   //   Roll's 0x2D is BN4 Roll's arrow, GutsMan's 0x44 his slam, FireMan's 0x4B his flamethrower.
   //   Index 13–22 (StarMan, IceMan, PlantMan, Bass …) get MegaMan's entry in every partner table (0x8023320, 0x8023528,
   //   0x800EEF0, 0x800BF10 …): they play with MegaMan's kit.
@@ -75,9 +75,9 @@ export const LINK_NAVIS = v([
   ...[['Roll', 1, 0x18, null, 5, { kind: 'shot', at: 11, anim: 's07', lock: 11 + 6 + 30, proj: { key: 'bn4arrow', seq: 'fly', speed: 10, dx: 8, z: 36 } }],
     ['GutsMan', 2, 0x19, null, 30, { kind: 'formarea', at: 20, region: 1, anim: 's0a', lock: 41 + 31 }],
     ['WindMan', 3, 0x2B, null, 0, null, null, 'wind'], ['FireMan', 5, 0x26, null, 10, { kind: 'flamechain', at: 11, count: 5, step: 4, anim: 's0f', anims: [[11, 's0a']], lock: 11 + 61 + 1, fx: { key: 'bn4flame', seq: 'flame', life: 0x3C, dx: -4, z: 0x22 } }, 'fire'],
-    ['ThunderMan', 6, 0x2F, null, 10, null, 'elec', 'thunder'], ['MetalMan', 9, 0x2C, null, 10, null, null, 'blade'], ['JunkMan', 10, 0x31, null, 10, null, null, 'press'], ['AquaMan', 11, 0x28, null, 5, null, 'aqua', 'waterbomb'], ['WoodMan', 12, 0x1E, null, 10, null, 'wood', 'spikes'],
+    ['ThunderMan', 6, 0x2F, null, 10, null, 'elec', 'thunder'], ['MetalMan', 9, 0x2C, null, 10, null, null, 'blade'], ['JunkMan', 10, 0x31, null, 10, null, null, 'press'], ['WoodMan', 12, 0x1E, null, 10, null, 'wood', 'spikes'],
     ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F], ['Bass', 22, 0x39]].map(([name, index, ow, _n, base, def, element, bn45]) =>
     ({ name, element: element || null, game: 'bn45', version: 'bn45', index, key: 'bn45' + name.toLowerCase(), spriteKey: 'bn45' + name.toLowerCase(), ow: { bn45: ow },
       bAttack: def || bn45 ? { id: index, name: name, game: base, base: 2 * base, step: base ? Math.min(20, Math.max(10, Math.round(2 * base / 3 / 10) * 10)) : 0, charge: null, mega: false, def, bn45 } : { id: 1, name: null, mega: true, charge: null },
-      chip: null, traits: {}, face: [2, 12] })),
+      chip: null, traits: {}, face: [2, 12], ...(name === 'Bass' ? { cape: { key: 'bn45basscape', role: 'cape', on: ['s00', 'idle'] } } : {}) })), // Bass: his cloak over his standing pose (owner, 12 Dec 2026; the playable sprite has none, his attack poses show his arms)
 ], 'rom-verified', 'byte_80210DD (default stats), off_80117D4 (B power attack inits), byte_80212D4 (damage), powerAttackChargeTimes_8020404, naviBattleSpritePtrs, ChipData 400–409; BN6 US Falzar / Gregar identical');
