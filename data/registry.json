@@ -26717,7 +26717,7 @@
    }
   },
   "bn3serenade": {
-   "label": "serenade (BN3 boss Navi battle sprite, category 2 / 17: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "Serenade (BN3 boss Navi, sprite 2/17; t1 0x65 0x80D4EB0: 3 ready, 5 whirl, 7–9 holy shock, 10 wave)",
    "sources": {
     "bn3b": {
      "offset": "2A8878",
@@ -26737,7 +26737,47 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "cast2": {
+     "seq": 2,
      "confidence": "candidate"
+    },
+    "ready": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "point": {
+     "seq": 4,
+     "confidence": "candidate"
+    },
+    "whirl": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "idle2": {
+     "seq": 6,
+     "confidence": "candidate"
+    },
+    "spark": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "shock": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "shock2": {
+     "seq": 9,
+     "confidence": "candidate"
+    },
+    "wave": {
+     "seq": 10,
+     "confidence": "rom-verified"
     }
    }
   },

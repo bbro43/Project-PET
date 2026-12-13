@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk', 'KingMan', 'MistMan', 'BowlMan', 'DarkMan', 'JapanMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk', KingMan: 'bn3kingman', MistMan: 'bn3mistman', BowlMan: 'bn3bowlman', DarkMan: 'bn3darkman', JapanMan: 'bn3japanman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk', 'KingMan', 'MistMan', 'BowlMan', 'DarkMan', 'JapanMan', 'Serenade']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk', KingMan: 'bn3kingman', MistMan: 'bn3mistman', BowlMan: 'bn3bowlman', DarkMan: 'bn3darkman', JapanMan: 'bn3japanman', Serenade: 'bn3serenade' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
@@ -1059,9 +1059,53 @@ function japanman(e, api) {
   }
 }
 
+// ======================= Serenade =======================
+// t1 0x65 (0x80D4EB0), sprite 2/17. Table 0x80AEE90 (7 bytes): 0 body (× 2: 200 / 250 / 300 / 300), 1 wait 90 / 80 / 70 / 60,
+// 2 holy shock / 3 wave (× 2: 100 / 250 / 300 / 150), 4 / 6 light (× 2). State list 0x80D4FAC: 0xA move 0x80D522E, 0xB holy shock
+// 0x80D5318, 0xC light 0x80D5458. Her frame (0x80D4F44): she is guarded (0x80AD4B4: a hit shows effect 0x35, sound 0x112) except while her
+// guard flag +0xC is clear (the light attack); a hit she takes (0x80D56BC, flag 0x80000000) answers with the holy shock.
+// Decision 0x80D501C: after 16 rounds the light (0x80D51D8: to 0x80D56F4's panel, guard off; 0xC: 30, frame 3 with counter window 20, 10,
+// t3 via 0x80ED75A, until it ends; guard back); a hit → holy shock (she appears beside MegaMan, 0x80D5608; frame 5, t3 via 0x80DBFC8 at the
+// panel ahead); else she moves (wait byte 1), every second move leaving a wave (t3 via 0x80ED5B8, frame 10) down her row.
+const SERENADE = [{ wait: 90, shock: 100, wave: 100, light: 100 }, { wait: 80, shock: 250, wave: 250, light: 300 }, { wait: 70, shock: 300, wave: 300, light: 400 }, { wait: 60, shock: 150, wave: 150, light: 150 }];
+function serenade(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = SERENADE[v], m = e.mem;
+  m.rounds ??= 0; m.mv ??= 0;
+  if (e.state !== 'light' && e.state !== 'lightEnd') e.guard = true;
+  if (e.guardHit && e.state !== 'shock') { e.guardHit = false; snd(api, 0x112); s.effects.push({ kind: 'bfx', key: 'bn3serenade', seq: 'spark', x: e.x, y: e.y, z: 20, t: 0, life: 10 }); m.home = [e.x, e.y]; return go(e, 'shock', null); }
+  if (stepMove(e)) return;
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (--e.think > 0) return;
+      if (++m.rounds >= 16) { m.rounds = 0; return go(e, 'light', null); }
+      const d = own(api, e, (x, y) => !(x === e.x && y === e.y)); if (!d.length) { e.think = T.wait; return; }
+      return move(e, d[rnd(api, d.length)], T.wait, 'afterMove');
+    }
+    case 'afterMove': if (++m.mv >= 2) { m.mv = 0; wave(); } e.think = 1; return go(e, 'idle', null);
+    case 'shock': { // 0xB: beside MegaMan (his front, her side), frame 5, the holy shock on the panel ahead
+      const t = e.stateT;
+      if (t === 0) { const x = Math.max(3, p.x + 1), y = p.y; if (!api.at(x, y) || api.at(x, y) === e) { e.x = e.drawX = x; e.y = e.drawY = y; } setAnim(e, 'whirl'); }
+      if (t === 8) { snd(api, 0xD0); const c = [e.x - 1, e.y]; let k = 0; obj(api, e, { t: 0, step(h) { k++; h.draw = { key: 'bn3serenade', seq: 'shock', t: k, x: c[0], y: c[1], z: 0 }; if (k >= 2 && k < 20) api.hitPlayerCells([c], T.shock); return k < 24; } }); }
+      if (t >= 40) { if (m.home && (!api.at(...m.home) || api.at(...m.home) === e)) { [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; } setAnim(e, 'idle'); e.guardHit = false; e.think = T.wait; go(e, 'idle', null); }
+      return;
+    }
+    case 'light': { // 0xC: guard off; frame 3, counter window 20, then the light — app: a cross of light over MegaMan's row and column
+      const t = e.stateT;
+      if (t === 0) { e.guard = false; setAnim(e, 'ready'); }
+      if (t === 30) counter(e, 20);
+      if (t === 40) { setAnim(e, 'cast'); snd(api, 0xD1); const cx = p.x, cy = p.y; const cells = [[0, cy], [1, cy], [2, cy], [cx, 0], [cx, 1], [cx, 2]];
+        e.highlight = null; let k = 0; obj(api, e, { t: 0, step(h) { k++; h.lit = k < 20 ? cells : null; if (k >= 20) for (const [x, y] of cells) s.effects.push({ kind: 'bfx', key: 'bn3serenade', seq: 'spark', x, y, z: 0, t: k - 20, life: 1 }); if (k >= 20 && k < 40) api.hitPlayerCells(cells, T.light); return k < 40; } }); }
+      if (t >= 40 + 60) { setAnim(e, 'idle'); go(e, 'lightEnd', null); }
+      return;
+    }
+    case 'lightEnd': if (e.stateT >= 30) { e.guard = true; e.think = T.wait; go(e, 'idle', null); } return;
+  }
+  function wave() { const y = e.y; let fx = e.x - 1; obj(api, e, { t: 0, step(h) { fx -= 0.1; const c = Math.round(fx); h.draw = { key: 'bn3serenade', seq: 'wave', t: h.t, x: fx, y, z: 0, flip: true }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.wave); return false; } return true; } }); }
+}
+
 const KIND = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2],
   [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2]]; // 0x80BBC14
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk, KingMan: kingman, MistMan: mistman, BowlMan: bowlman, DarkMan: darkman, JapanMan: japanman };
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk, KingMan: kingman, MistMan: mistman, BowlMan: bowlman, DarkMan: darkman, JapanMan: japanman, Serenade: serenade };

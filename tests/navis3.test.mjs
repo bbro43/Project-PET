@@ -210,3 +210,17 @@ test('BN3 JapanMan: moves and shoots arrows down his row, jumps in front of Mega
   for (const st of ['arrow', 'spin', 'thrust', 'soldiers']) assert.ok(seen.has(st), st);
   assert.ok(soldier); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 Serenade: guarded; a hit brings the holy shock; waves every second move; the light every 16 rounds, unguarded', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('Serenade', 0), seed: 3 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 1e8; let wave = false, openHit = false;
+  assert.equal(e.name, 'Serenade'); assert.equal(e.hp, 2000);
+  for (let i = 0; i < 20000; i++) {
+    if (i === 300) e.guardHit = true;
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    if (e.state === 'light' && !e.guard) openHit = true;
+    for (const h of t.hazards) if (h.draw?.seq === 'wave') wave = true;
+  }
+  for (const st of ['shock', 'light']) assert.ok(seen.has(st), st);
+  assert.ok(wave && openHit); assert.ok(t.player.hp < t.player.maxHp);
+});
