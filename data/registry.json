@@ -25682,6 +25682,24 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn45armflash": {
+   "label": "BN4.5 buster / charge-shot flash at the hand (0x0C/0x06, t3 2 Param partner << 8 | 0x10 from attack 0x24 at 0x80B605E); animation = partner index",
+   "sources": {
+    "bn45": {
+     "offset": "33ABFC",
+     "compression": "none",
+     "bytes": 6084,
+     "sha256": "37dec3863edceb375e0b3ab2a4d7e4b7261580bacd69b5dadf1c4a2a20035f20",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

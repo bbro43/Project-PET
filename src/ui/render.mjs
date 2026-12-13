@@ -276,6 +276,7 @@ const LINK_CANNON_ALT = { bn6: [1, 9, 10], bn5: [4, 5, 11] };
 const BN45_ARM = { swordarm: 'bn45armsword', cannonarm: 'bn45armcannon', vulcanarm: 'bn45armvulcan', throwball: 'bn45armbomb' };
 function bn45Arms(p, L) {
   if (L.name === 'Bass') return [];
+  if (p.state === 'buster' && p.chargeShot && p.animT >= 1) return [{ key: 'bn45armflash', seq: 'n' + L.index, dx: 0, dz: 0, t: p.animT - 1, pal: 0 }]; // BN4.5 Charge Shot: t3 2 at frame 1 (0x80B605E), the partner's own flash animation
   const list = (p.state === 'chip') && (FORM_ARMS[p.chip?.name]?.[p.anim] || ARMS[p.anim]);
   if (!list) return [];
   return list.filter(a => BN45_ARM[a.key] && p.animT >= (a.from || 0) && p.animT < (a.until ?? 1e9)).map(a => ({

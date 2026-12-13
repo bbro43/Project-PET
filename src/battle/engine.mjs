@@ -1768,7 +1768,7 @@ function linkPowerAttack(s) {
     return;
   }
   // not built yet: the plain charged buster, so the Navi still plays
-  p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
+  p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster'); p.chargeShot = false;
   hitEnemy(s, rowTarget(s, p.x, p.y), 10 * atkLevel(s), { fx: 'charge' }); p.busterWait = busterWait(s, p);
 }
 // Patch Card parts (owner plan, 7 Dec 2026; src/battle/navicust.mjs PATCH_PARTS). The buster's Attack level is 1 + Attack +
@@ -1804,7 +1804,7 @@ function patchBuster(s) {
   const p = s.player, fam = s.navi.patch.busterSwap, L = Math.min(10, atkLevel(s));
   if (fam === 'Reflect') { const A = B_LEFT.Reflect; p.state = A.state; p.stateT = 0; p.abilityTicks = A.ticks; p.guardReflect = true; p.reflected = false; p.reflectDamage = null; setAnim(p, 'idle'); return; }
   if (fam === 'WaterGun') { // BN4 card 108: one panel, 100 power
-    p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster'); p.busterWait = busterWait(s, p);
+    p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster'); p.chargeShot = false; p.busterWait = busterWait(s, p);
     const e = at(s, p.x + 1, p.y); if (e && e.owner !== 'player') hitEnemy(s, e, Math.round(100 * L / 10), { element: 'aqua', fx: 'buster' });
     return;
   }
@@ -5090,14 +5090,14 @@ function stepPlayer(s, input) {
     }
     if (full && s.darkBug?.flower) { // DrkCanon's bug: charge family 0x21 (0x800CFEC) sets the attack's damage to 0 and pattern 0 — one
       // burst (t3 0x18, 0x80CFEFC; 0x80ECA3C spawns it on its 3rd frame, the attack lasts 16) on the panel ahead. Harmless.
-      p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
+      p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster'); p.chargeShot = false;
       if (p.x + 1 <= 5) s.effects.push({ kind: 'bfx', key: 'bn4flowerburst', seq: 'a', x: p.x + 1, y: p.y, z: 0, t: -2, life: 30, once: true });
       p.busterWait = Math.max(busterWait(s, p), 16);
       s.events.push({ type: 'chargeShot', flower: true });
       return;
     }
     if (full) {
-      p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
+      p.state = 'buster'; p.stateT = 0; setAnim(p, s.link?.game === 'bn45' && s.link.name !== 'Bass' ? 's12' : 'buster'); p.chargeShot = true; // BN4.5's Charge Shot (attack 0x24, 0x80B6014): animation 0x12 and the partner's flash at his hand
       const add = s.navi.patch?.chargeAdd, t = rowTarget(s, p.x, p.y); // charge add-ons (Patch Card parts): paralyze / break / blind
       hitEnemy(s, t, 10 * atkLevel(s), { fx: 'charge', ...(add === 'paralyze' ? { paralyze: STATUS_FRAMES[0x12] } : add === 'break' ? { secondary: 'break' } : {}) }); // (Attack + 1) × 10 (0x8011A7E)
       if (add === 'blind' && t && t.hp > 0 && t.owner !== 'player') t.blind = Math.max(t.blind || 0, STATUS_FRAMES[0x30]);
@@ -5122,7 +5122,7 @@ function stepPlayer(s, input) {
   }
   if (input.a && [3, 4, 0x2C].includes(s.form?.bButton)) { // Beast buster, while the button is held
     const B = BEAST_BUSTER.value, n = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form.bonus || 0)));
-    p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
+    p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster'); p.chargeShot = false;
     if (s.form.bButton === 0x2C && p.junk > 0) { p.junk--; p.busterWait = 5; s.hazards.push({ kind: 'junkshot', owner: 'player', fx: p.x + 1, y: p.y, speed: 10 / 40, damage: 200 }); return; }
     if (s.form.bButton === 4) { hitEnemy(s, rowTarget(s, p.x, p.y), n, { fx: 'buster' }); p.busterWait = B.gregar.every; return; } // sub_800FAAC
     const speed = B.falzar.speed, pal = B.falzar.palettes[s.form.name] ?? 0, k = p.feather = ((p.feather ?? -1) + 1) % 3;
