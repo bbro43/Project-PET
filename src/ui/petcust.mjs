@@ -12,6 +12,14 @@ export const PRESETS = {
   Ocean: { '--rim': '#30a0e8', '--bg': '#0a2850', '--cy': '#38b0f0', '--box': '#2878c8', '--yel': '#e8f8ff', '--page': '#a8d8f8' },
   Forest: { '--rim': '#78b838', '--bg': '#142818', '--cy': '#58b868', '--box': '#408838', '--yel': '#f0f8c0', '--page': '#b8d8a0' },
 };
+// The physical Advanced PET toys' colours (owner, 13 Dec 2026, from his photo of the three): MegaMan's blue PET with gold
+// trim, a silver clip and the red / black emblem; ProtoMan's red PET with gold trim, a black clip and the black / white
+// emblem; Bass's black PET with gold trim, purple sides and clip. Picked by eye from the photo (app-made).
+export const TOY_SCHEMES = {
+  MegaMan: { '--rim': '#d4a845', '--bg': '#0c1f4f', '--cy': '#2f63d6', '--box': '#c63a32', '--yel': '#f4dc8c', '--page': '#c4cad2' },
+  'ProtoMan.EXE': { '--rim': '#d4a845', '--bg': '#1c0c0c', '--cy': '#d23428', '--box': '#3a3434', '--yel': '#f8f2ea', '--page': '#d8cec6' },
+  'Bass.EXE': { '--rim': '#d4a845', '--bg': '#100c14', '--cy': '#8c44b0', '--box': '#36303c', '--yel': '#f2eaf8', '--page': '#c8bcd6' },
+};
 const PALETTE = ['#000000', '#ffffff', '#f83030', '#f8a020', '#f8e040', '#30c048', '#2a6cf0', '#38c8f8', '#8048d0', '#f080b0', '#806040', '#808890'];
 const SIZE = 64, LIB_KEY = 'pet-marks';
 import { listZip, readZipEntry } from '../rom/zip.mjs';
@@ -224,6 +232,6 @@ export function setupPetCust({ $, root, onSay = () => {}, onTheme = () => {} }) 
   renderLib();
 
   return { // called when the Navi or form changes: refresh the suggested scheme from the model
-    suggest(canvas, name) { suggestion = suggestTheme(canvas); suggestName = name; renderPresets(); },
+    suggest(canvas, name) { suggestion = TOY_SCHEMES[name] || suggestTheme(canvas); suggestName = TOY_SCHEMES[name] ? name.replace('.EXE', '') + ' PET' : name; renderPresets(); }, // MegaMan, ProtoMan and Bass: their PET toy's colours
   };
 }
