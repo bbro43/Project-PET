@@ -1456,30 +1456,33 @@ function bn45Special(s, kind, damage, element) {
       return false; } });
     return;
   }
-  if (kind === 'punch') { // GutsMan → attack 0x44 (0x80B99B2): animation 0xA, at 20 (of 40) a hit on the panel ahead (t3 3, region 0x4050601, GutsSoul's)
-    // and its effect; animation 0 for 30. As his boss does (BN4 attack 9, 0x80F05BA; owner, 13 Dec 2026: 'try to mimic the boss'): warp to the
-    // front-most free panel of his area in the nearest enemy's row first, and the fist (t3 0x1E, 4 px a frame, a hit on each panel it enters;
-    // the boss's V3 reach, app-picked) flies on along the row; back home after.
-    const near = foes().sort((a, b) => Math.abs(a.y - y0) - Math.abs(b.y - y0) || a.x - b.x)[0];
-    let dest = [x0, y0]; if (near) for (let x = 5; x >= 0; x--) if (mine(x, near.y)) { dest = [x, near.y]; break; }
-    const W = 6, hitAt = W + 20, end = W + 40 + 30;
-    lock(end + 6); setAnim(p, 's04');
-    let fx = null, cell = null;
+  if (kind === 'quake') { // GutsMan → attack 0x44 (0x80B99B2 = BN4 GutsMan's slam, 0x80F050A; owner, 13 Dec 2026: his quake, matching the
+    // slam stance): animation 0xA for 40; at 20 a hit on the panel ahead (t3 3) and, if that panel stands, t3 0x1C: sound 0xA2, a
+    // 40-frame shake, 1 random panel of the enemy area cracked (the boss's V1 count); 30 frames on, 3 rocks (t3 0x1D) fall from 160
+    // up (gravity 1/16 a frame, hit below 30): the nearest enemy's panel and 2 random free panels of the enemy area. Mirrored; no
+    // warp (the boss slams where he stands); animation 0 for 30. MegaMan's charge damage shared by the 3 rocks (owner rule).
+    const R = { from: 160, gravity: 0.0625, hitBelow: 30 };
+    lock(40 + 30); setAnim(p, 's0a'); p.animPlan = [[40, 'idle']];
     s.hazards.push({ kind: 'fn', owner: 'player', t: 0, hit: [], step: h => {
-      const t = h.t;
-      if (t === 3) { [p.x, p.y] = dest; setAnim(p, 's03'); }
-      if (t === W) setAnim(p, 's0a');
-      if (t === hitAt) { snd(0xA4); fx = p.x + 1; cell = fx; if (fx <= 5) hitOnce(h, fx, p.y); }
-      if (fx !== null && fx <= 5.5) {
-        fx += 4 / 40; const c = Math.round(fx);
-        if (c !== cell) { cell = c; if (c <= 5) hitOnce(h, c, p.y); }
-        h.draw = c <= 5 && standable(s, c, p.y) ? { key: 'bn4gutsfist', seq: 'fist', x: fx, y: p.y, z: 0 } : null;
-        if (!h.draw) fx = 9;
-      } else h.draw = null;
-      if (t === W + 40) setAnim(p, 'idle');
-      if (t === end) setAnim(p, 's04');
-      if (t === end + 3) { [p.x, p.y] = [x0, y0]; setAnim(p, 's03'); }
-      if (t === end + 6) { setAnim(p, 'idle'); return false; }
+      if (h.t === 20) {
+        const fx = x0 + 1; if (fx <= 5) hitOnce(h, fx, y0, { hitFlags: 1 });
+        if (fx > 5 || !standable(s, fx, y0)) return false;
+        s.effects.push({ kind: 'shake', t: 0, life: 40 }); snd(0xA2);
+        const area = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (sideAt(s, x, y) === 'e' && standable(s, x, y) && !(x === fx && y === y0)) area.push([x, y]);
+        if (area.length) { const [cx, cy] = area[Math.floor(rng(s) * area.length)]; crackPanel(s, cx, cy); }
+      }
+      if (h.t === 50) {
+        const t = foes().sort((a, b) => Math.abs(a.y - y0) - Math.abs(b.y - y0) || a.x - b.x)[0];
+        const free = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (sideAt(s, x, y) === 'e' && !at(s, x, y) && !(t && x === t.x && y === t.y)) free.push([rng(s), [x, y]]);
+        const cells = [...(t ? [[t.x, t.y]] : []), ...free.sort((a, b) => a[0] - b[0]).map(q => q[1])].slice(0, 3);
+        snd(0xA3);
+        for (const [x, y] of cells) { let z = R.from, vz = 0; const rh = { hit: [] };
+          (s.spawning || s.hazards).push({ kind: 'fn', owner: 'player', t: 0, step: r => {
+            vz += R.gravity; z -= vz; r.draw = { key: 'bn4rock', seq: 'rock', x, y, z: Math.max(0, z) };
+            if (z < R.hitBelow) { const e = at(s, x, y); if (e && e.owner !== 'player') { hitOnce(rh, x, y); return false; } }
+            return z > 0; } }); }
+        return false;
+      }
       return true; } });
     return;
   }
@@ -1588,7 +1591,7 @@ function bn45Special(s, kind, damage, element) {
 // Owner, 12 Dec 2026: a charge that hits one target several times shares MegaMan's charge damage among its hits (each hit
 // = (Attack + 1) × 10 / hits, rounded), so its total matches everyone's. NumberMan's dice are the exception: each pip does
 // 5 + 2.5 a level above 1 (5 … 15), so an average roll of 3.5 makes 17.5 at level 1 and 52.5 at level 5.
-const LINK_HITS = { SlashMan: 3, ChargeMan: 3, GroundMan: 3, GyroMan: 3, SearchMan: 5, WoodMan: 3, Bass: 7 };
+const LINK_HITS = { GutsMan: 3, SlashMan: 3, ChargeMan: 3, GroundMan: 3, GyroMan: 3, SearchMan: 5, WoodMan: 3, Bass: 7 };
 function linkPowerAttack(s) {
   const p = s.player, L = s.link, B = L.bAttack, lv = atkLevel(s), damage = L.name === 'NumberMan' ? Math.round(5 + 2.5 * (lv - 1)) : Math.max(1, Math.round(10 * lv / (LINK_HITS[L.name] || 1))); // owner, 12 Dec 2026: every playable Navi's charge does MegaMan's Charge Shot damage, (Attack + 1) × 10 (0x8011A7E), so all scale the same; the attack itself stays the Navi's (data keeps each game's own base / step)
   s.events.push({ type: 'chargeShot', link: L.name, name: B.name });
