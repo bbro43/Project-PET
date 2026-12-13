@@ -21,3 +21,11 @@ for k,i in NAVIS.items():
     n=min(x for x in st if x>a)-a
     out['bn45'+k]={'offset':'%X'%a,'compression':'none','bytes':n,'sha256':hashlib.sha256(F[a:a+n]).hexdigest(),'confidence':'rom-verified','seqs':u(a+4)//4}
 print(json.dumps(out,indent=1))
+# Chip arms (sprite category 0xC, list from the category table at byte offset 0xC): one animation per partner (23),
+# BN4's arm attachments (14 animations, one per Soul) with the partner index as the animation — stat 0x23 in BN4.5.
+t12=u(CATS+0xC)-0x8000000
+for k,i in {'bn45armsword':0,'bn45armcannon':1,'bn45armbomb':2,'bn45armvulcan':0x18}.items():
+    raw=u(t12+4*i); a=(raw&0x7fffffff)-0x8000000; assert not raw>>31
+    n=min(x for x in st if x>a)-a
+    out[k]={'offset':'%X'%a,'compression':'none','bytes':n,'sha256':hashlib.sha256(F[a:a+n]).hexdigest(),'confidence':'rom-verified','seqs':u(a+4)//4}
+print(json.dumps({k:v for k,v in out.items() if k.startswith('bn45arm')},indent=1))

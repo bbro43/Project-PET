@@ -267,8 +267,23 @@ function armParts(p, tf = 0) {
 // buster spawn stops for a Navi (0x80EB594 → 0x80EB5D6), the arm being part of their own sprite.
 // Cannon arm animation 1 instead of 0 for these Navis (BN6 byte_80EBD80, BN5 byte_80EC300, by NaviIndex).
 const LINK_CANNON_ALT = { bn6: [1, 9, 10], bn5: [4, 5, 11] };
+// BN4.5 partner Navis' chip arms (owner, 13 Dec 2026): BN4.5 keeps BN4's arm attachments (sprite 0x0C/…) with one animation
+// per partner (23 against BN4's 14 Souls) — the attachment's animation is stat 0x23, the partner index — so each partner's
+// arm sits on his own hand from the sprite's own offsets, drawn at his origin. Sword 0x0C/0x00, Cannon 0x0C/0x01 (BN4's
+// HiCannon / M-Cannon palettes), Vulcan 0x0C/0x18, the bomb in hand 0x0C/0x02 (shared). Timings as MegaMan's arms for the
+// same chip; chips with no BN4.5 arm show none, and the buster is part of the Navi's own pose. Bass (boss sprite) has his
+// own arms in his poses.
+const BN45_ARM = { swordarm: 'bn45armsword', cannonarm: 'bn45armcannon', vulcanarm: 'bn45armvulcan', throwball: 'bn45armbomb' };
+function bn45Arms(p, L) {
+  if (L.name === 'Bass') return [];
+  const list = (p.state === 'chip') && (FORM_ARMS[p.chip?.name]?.[p.anim] || ARMS[p.anim]);
+  if (!list) return [];
+  return list.filter(a => BN45_ARM[a.key] && p.animT >= (a.from || 0) && p.animT < (a.until ?? 1e9)).map(a => ({
+    key: BN45_ARM[a.key], seq: a.key === 'throwball' ? 'idle' : 'n' + L.index, dx: 0, dz: 0, t: p.animT - (a.from || 0),
+    pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : 0 }));
+}
 function linkArms(p, L) {
-  if (L.game === 'bn45') return []; // BN4.5 partner Navis: their chip arms are not traced yet (no arm rows)
+  if (L.game === 'bn45') return bn45Arms(p, L);
   const R = L.game === 'bn5' ? LINK_ARM_ROWS.value.bn5[L.index] : LINK_ARM_ROWS.value.bn6[L.index];
   const list = (p.state === 'buster' || p.state === 'chip') && (FORM_ARMS[p.chip?.name]?.[p.anim] || ARMS[p.anim]);
   if (!list || !R) return [];

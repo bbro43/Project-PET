@@ -209,6 +209,11 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
   // cloak wraps him and is thrown back in his attack poses to show his arms; his player poses mapped to its sequences
   // (app-made: idle 0, flinch 1, appear 3, vanish 4, slash 14, throw / call 8, cannon / aim 10, charge 13, punch 6, rapid
   // fire 11, buster 9 — Shooting Buster's point). His net sprite and face stay BN4.5's.
+  for (const k of ['bn45armsword', 'bn45armcannon', 'bn45armbomb', 'bn45armvulcan']) if (blocks[k]) { // BN4.5 chip arms: animation n = partner n
+    const b = blocks[k], n = sequenceCount(b.data, b.block), roles = { idle: { seq: 0 } };
+    for (let i = 0; i < n; i++) roles['n' + i] = { seq: i };
+    blocks[k] = { ...b, roles };
+  }
   if (blocks.bass) {
     const R = { 0: 0, 1: 1, 2: 1, 3: 3, 4: 4, 5: 14, 6: 8, 7: 8, 8: 10, 9: 10, 10: 13, 11: 13, 12: 6, 13: 11, 14: 9 }, roles = {};
     for (let i = 0; i < 0x18; i++) roles['s' + i.toString(16).padStart(2, '0')] = { seq: R[i] ?? 0 };

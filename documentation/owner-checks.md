@@ -62,11 +62,10 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 28. **Beast Over (0.336.0).** In a Beast or Beast Cross form, take a hit that would delete you: you stay at 1 HP and
     MegaMan goes Beast Over and fights on his own (Dark Soul's driver), costing karma and 1 max HP. Tell me if it should
     look or sound different (the game's own Beast Over cue isn't traced yet).
-29. **BN4.5 Navis (0.341.0).** All 12 in the Navi list (AquaMan dropped: he is SpoutMan) (BN4.5 ROM needed). Each special is the attack its BN4 boss used,
-    now at MegaMan's charge damage (0.341.0): Roll's bow, GutsMan's punch, WindMan's wind (no damage), FireMan's flames,
-    ThunderMan's warp and beam, MetalMan's blade, JunkMan's press, WoodMan's spikes. StarMan,
-    IceMan, PlantMan and Bass fire MegaMan's Charge Shot. Where BN4.5's AI picks a panel, ThunderMan uses BN4's rule and
-    the others stay put. Tell me if any looks off (sprites facing the wrong way, a beam misplaced) or feels too strong.
+29. **BN4.5 Navis (0.344.0).** All 12 in the Navi list. Specials are their BN4 bosses' attacks with the bosses' moves:
+    MetalMan and JunkMan warp first, WoodMan jumps, WindMan's wind lasts until he flinches (B+Left = Fan). Chip arms come
+    from BN4.5's own per-Navi arm sprites; FireMan, ThunderMan, WoodMan, PlantMan and IceMan have their element weakness.
+    Check the special sprites (beam, blade, press, spikes) face the right way, the arms on each Navi, and the net colours.
 30. **One damage scale (0.341.1).** Every playable Navi's charge does MegaMan's charge damage, 10 per Attack level;
     multi-hit charges split it among their hits; NumberMan's dice do 5–15 a pip. Check the charge glow on each Navi's
     chest and Bass's cloak too.

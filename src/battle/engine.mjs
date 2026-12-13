@@ -778,6 +778,7 @@ export function hitPlayer(s, damage, opts = {}) {
     if (s.form.weak === 'sword' && opts.sword) m++; // flag 0x2000 collision types count as sword
     damage *= m;
   }
+  else if (s.link?.body && element && WEAKNESS[element] === s.link.body) damage *= 2; // a BN4.5 partner's body element (0x800D504)
   if (s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.noStatus) opts = { ...opts, paralyze: 0, bubble: false, frozen: false }; // TomahawkSoul: the status step (0x801733C) is skipped (0x8017942)
   const ph = s.navi?.floatShoes ? { damage, freeze: 0 } : panelHit(s, p.x, p.y, damage, element); // FlotShoe: no panel effects
   damage = ph.damage;
@@ -1403,14 +1404,18 @@ function bn45Special(s, kind, damage, element) {
   const lock = n => { p.state = 'chip'; p.stateT = 0; p.chip = { name: '#' + s.link.bAttack.name, lock: n, charge: true }; };
   const foes = () => s.enemies.filter(e => e.hp > 0 && e.owner !== 'player');
   const hitOnce = (h, x, y, opts = {}) => { const e = at(s, x, y); if (e && e.owner !== 'player' && !h.hit.includes(e)) { h.hit.push(e); hitEnemy(s, e, damage, { element, chip: true, ...opts }); } };
+  const ownFree = test => { const out = []; for (let x = 0; x <= 2; x++) for (let y = 0; y < 3; y++) if (sideAt(s, x, y) === 'p' && standable(s, x, y) && !at(s, x, y) && !(x === p.x && y === p.y) && test(x, y)) out.push([x, y]); return out.length ? out[Math.floor(rng(s) * out.length)] : null; };
+  const warpTo = (h, t0, dest) => { if (h.t === t0) setAnim(p, 's04'); if (h.t === t0 + 3 && dest) [p.x, p.y] = dest; if (h.t === t0 + 3) setAnim(p, 's03'); }; // animation 4 for 3, then 3 for 3 (the BN4.5 handlers' warp)
   const mine = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && sideAt(s, x, y) === 'p' && standable(s, x, y) && !(x === p.x && y === p.y ? false : at(s, x, y));
-  if (kind === 'wind') { // WindMan 0x8023652: t4 0x41 mode 0 (Wind, 0x80AFB1A r4 = 0): a gust every 13 frames, rows middle → top → bottom, from the
-    // front panel of the enemy area toward its back (the BN4 WindMan wind). No action of his own. The game's wind stays until
-    // the next command; the app runs 3 rounds (9 gusts).
-    let n = 0;
-    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
-      if (h.t % 13 === 0) { const y = [1, 0, 2][n % 3]; let x = 0; while (x <= 5 && sideAt(s, x, y) !== 'e') x++; if (x <= 5) (s.spawning || s.hazards).push({ kind: 'windgust', owner: 'player', fx: x, y, dir: 1, hit: [] }); n++; }
-      return n < 9; } });
+  if (kind === 'wind' || kind === 'fan') { // WindMan: his wind t4 0x41 (0x80AFB1A; BN4 WindMan's, 0x80E68F8): a gust every 13 frames, rows middle →
+    // top → bottom; mode 0 (Wind, his special) from the front panel of the enemy area toward its back, mode 1 (Fan, B+Left as
+    // BN4.5's other command) from its back edge toward him. One at a time; like the boss's, it blows until he flinches.
+    const dir = kind === 'wind' ? 1 : -1; s.windMode = { dir, n: 0, t: 0 };
+    for (const h of s.hazards) if (h.windT4) h.dead = true; let n = 0;
+    (s.spawning || s.hazards).push({ kind: 'fn', owner: 'player', t: 0, windT4: true, step: h => {
+      if (h.dead || p.state === 'flinch' || p.hp <= 0) return false;
+      if (h.t % 13 === 0) { const y = [1, 0, 2][n % 3]; let x = 0; while (x <= 5 && sideAt(s, x, y) !== 'e') x++; if (x <= 5) (s.spawning || s.hazards).push({ kind: 'windgust', owner: 'player', fx: dir > 0 ? x : 5, y, dir, hit: [] }); n++; }
+      return true; } });
     return;
   }
   if (kind === 'waterbomb') { // AquaMan → attack 0x52 (0x80BDBA6 = BN4 AquaMan's small bomb): animation 0xF for 17; animation 7 and a water bomb
@@ -1451,15 +1456,18 @@ function bn45Special(s, kind, damage, element) {
   }
   if (kind === 'blade') { // MetalMan → attack 0x66 (0x80BD0B8 = BN4 MetalMan's blade, 0x80F3AB4): animation 7 for 25; animation 0x10 for 60, at 9 a
     // metal blade t3 0x8F, 16 up, 4 px a frame, along the path for his row (top: to the far corner, down the back column, back
-    // along the bottom row; middle: straight across; bottom: mirrored), passing through; gone at a field object. The BN4.5
-    // AI warps him first (animation 4 / 3); the app keeps his panel so the player picks the row.
-    const path = [[[5, 0], [5, 2], [-1, 2, 1]], [[6, 1, 1]], [[5, 2], [5, 0], [-1, 0, 1]]][y0], sp = 4;
-    lock(25 + 60); setAnim(p, 's07'); p.animPlan = [[25, 's10']];
-    let k = 0, fx = x0, fy = y0;
+    // along the bottom row; middle: straight across; bottom: mirrored), passing through; gone at a field object.
+    // Warp first, as the boss does (0x80C7AF0 with no gears: a random free panel of his area off the middle row), and stay.
+    const dest = ownFree((x, y) => y !== 1), W = 6;
+    lock(W + 25 + 60); setAnim(p, 's04');
+    let k = 0, fx = x0, fy = y0, path = null;
     s.hazards.push({ kind: 'fn', owner: 'player', t: 0, hit: [], step: h => {
-      if (h.t < 25 + 9) return true;
-      if (h.t === 25 + 9) snd(0xAB);
-      const [tx, ty, through] = path[k] || []; if (tx === undefined) return false;
+      warpTo(h, 0, dest);
+      if (h.t === W) { setAnim(p, 's07'); p.animPlan = null; fx = p.x; fy = p.y; path = [[[5, 0], [5, 2], [-1, 2, 1]], [[6, 1, 1]], [[5, 2], [5, 0], [-1, 0, 1]]][p.y]; }
+      if (h.t === W + 25) setAnim(p, 's10');
+      if (h.t < W + 25 + 9) return true;
+      if (h.t === W + 25 + 9) snd(0xAB);
+      const sp = 4, [tx, ty, through] = path[k] || []; if (tx === undefined) return false;
       const dx = tx - fx, dy = ty - fy;
       if (through) { if (dx) fx += Math.sign(dx) * sp / 40; else fy += Math.sign(dy) * sp / 24; }
       else { fx += Math.sign(dx) * Math.min(Math.abs(dx), sp / 40); fy += Math.sign(dy) * Math.min(Math.abs(dy), sp / 24); if (Math.abs(fx - tx) < 1e-9 && Math.abs(fy - ty) < 1e-9) { fx = tx; fy = ty; k++; } }
@@ -1473,26 +1481,40 @@ function bn45Special(s, kind, damage, element) {
   }
   if (kind === 'press') { // JunkMan → attack 0x6F (0x80BD858 = BN4 JunkMan's press, 0x80F4200): animation 7 for 40; animation 0xA (sound 0x4B);
     // animation 0xF for 50: t3 0x98 sweeps the row from 48 px ahead at 10 px a frame, each panel it reaches takes a hit and the
-    // panels behind it keep hitting until the attack ends; shake at 22. The AI warps him first; the app keeps his panel.
-    lock(40 + 4 + 50); setAnim(p, 's07'); p.animPlan = [[40, 's0a'], [44, 's0f']];
-    let fx = x0 + 48 / 40, last = -1; const passed = [];
+    // panels behind it keep hitting until the attack ends; shake at 22.
+    // Warp first, as the boss does (to MegaMan's row in his back column): here the nearest enemy's row, in the back column of
+    // his area (x 0); stays.
+    const near = foes().sort((a, b) => Math.abs(a.y - y0) - Math.abs(b.y - y0) || a.x - b.x)[0], W = 6;
+    const dest = near && mine(0, near.y) && !(0 === x0 && near.y === y0) ? [0, near.y] : null;
+    lock(W + 40 + 4 + 50); setAnim(p, 's04');
+    let fx = 0, last = -1, yr = y0, xr = x0; const passed = [];
     s.hazards.push({ kind: 'fn', owner: 'player', t: 0, hit: [], step: h => {
-      const t = h.t - 44; if (h.t === 40) snd(0x14B); if (t < 0) return true;
+      warpTo(h, 0, dest);
+      if (h.t === W) { setAnim(p, 's07'); p.animPlan = [[40, 's0a'], [44, 's0f']]; xr = p.x; yr = p.y; fx = xr + 48 / 40; }
+      const t = h.t - W - 44; if (h.t === W + 40) snd(0x14B); if (t < 0) return true;
       if (t === 22) { s.effects.push({ kind: 'shake', t: 0, life: 40 }); snd(0xA2); }
-      if (t < 26) { fx += 10 / 40; const c = Math.round(fx); if (c !== last && c <= 5) { if (last > x0) passed.push(last); last = c; hitOnce(h, c, y0); } }
-      for (const x of passed) hitOnce(h, x, y0); // t3 0x9B: the passed panels keep a hit box (one hit a target, like every attack object)
-      h.draw = { key: 'bn4junkpress', seq: 'press', x: x0, y: y0, z: 0, dx: 80, t };
+      if (t < 26) { fx += 10 / 40; const c = Math.round(fx); if (c !== last && c <= 5) { if (last > xr) passed.push(last); last = c; hitOnce(h, c, yr); } }
+      for (const x of passed) hitOnce(h, x, yr); // t3 0x9B: the passed panels keep a hit box (one hit a target, like every attack object)
+      h.draw = { key: 'bn4junkpress', seq: 'press', x: xr, y: yr, z: 0, dx: 80, t };
       return t < 50; } });
     return;
   }
   if (kind === 'spikes') { // WoodMan → attack 0x6B (0x80BE4B0 = BN4 WoodMan's big jump, 0x80F4DA0): 3 rounds (Param 3), 60 frames apart (the last
     // waits 10): 11 frames, then 3 or 4 wood spikes t3 7 on shuffled panels of the enemy area that always include the target's
-    // panel: each flashes 31, rises with its hit for 11, stays 21, sinks 10. The BN4.5 AI jumps him to a panel first (54
-    // frames); the app keeps his panel. Animation 0xA throughout.
-    const rounds = 3, per = 60;
-    lock(per * (rounds - 1) + 11 + 31 + 11 + 21 + 10); setAnim(p, 's0a');
+    // panel: each flashes 31, rises with its hit for 11, stays 21, sinks 10.
+    // First, as the boss does (0x80F4DA0): animation 4 for 6, a 54-frame jump (27 up, gravity 1; animation 0xF in the air) to
+    // a random free panel of his area, landing shake 15 and animation 7, then animation 0xA for the rounds.
+    const rounds = 3, per = 60, J = 6 + 54, dest = ownFree(() => true);
+    lock(J + per * (rounds - 1) + 11 + 31 + 11 + 21 + 10); setAnim(p, 's04');
     s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: (h, spawn) => {
-      const k = Math.floor(h.t / per), q = h.t % per;
+      if (h.t < J) {
+        if (h.t === 6) { setAnim(p, 's0f'); p.airborne = true; }
+        if (h.t >= 6) { const u = h.t - 6, k = u / 54; p.drawZ = Math.max(0, 27 * 4 * k * (1 - k)); if (dest) { p.drawX = x0 + (dest[0] - x0) * k; p.drawY = y0 + (dest[1] - y0) * k; } }
+        if (h.t === J - 1) { if (dest) [p.x, p.y] = dest; p.drawX = null; p.drawY = null; p.drawZ = 0; p.airborne = false; setAnim(p, 's07'); s.effects.push({ kind: 'shake', t: 0, life: 15 }); snd(0xA2); }
+        return true;
+      }
+      if (h.t === J) setAnim(p, 's0a');
+      const k = Math.floor((h.t - J) / per), q = (h.t - J) % per;
       if (k < rounds && q === 11) {
         const area = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (sideAt(s, x, y) === 'e') area.push([x, y]);
         const tgt = foes().sort((a, b) => a.x - b.x)[0], n = 3 + Math.floor(rng(s) * 2), pick = [];
@@ -1505,7 +1527,7 @@ function bn45Special(s, kind, damage, element) {
           g.draw = { key: 'bn4woodspike', seq: u < 32 ? 'up' : 'down', x, y, z: 0, t: u < 32 ? u : u - 32 };
           return u < 42; } });
       }
-      if (h.t >= per * (rounds - 1) + 11 + 31 + 11 + 21 + 10) { setAnim(p, 'idle'); return false; }
+      if (h.t >= J + per * (rounds - 1) + 11 + 31 + 11 + 21 + 10) { setAnim(p, 'idle'); return false; }
       return true; } });
     return;
   }
@@ -5149,6 +5171,7 @@ function stepPlayer(s, input) {
   // B+Left (BLeftAbility, power attacks 0x3B / 0x8B / 0x3D): with B held, Left uses the program instead of moving
   const leftNow = input.dir === 'left' && p.prevDir !== 'left';
   p.prevDir = input.dir;
+  if (s.link?.traits?.bLeftFan && input.a && leftNow && !(p.chipLockout > 0)) { bn45Special(s, 'fan', 0, 'none'); p.holdT = 0; p.charge = 0; s.events.push({ type: 'bLeft', ability: 'WindMan' }); return; } // BN4.5 WindMan: his Fan
   if (((s.form && s.form.bLeft === 0x10) || s.link?.traits?.bLeft === 0x10) && input.a && leftNow && !(p.chipLockout > 0)) { // TenguMan's own B+Left 0x10 (default stats; no program carries it) // TenguCross / TenguBeast (power attack 0x10 → family 0x1C sub 0x14, sub_80CD4AC)
     for (const y of [0, 1, 2]) s.hazards.push({ kind: 'windgust', owner: 'player', fx: 5, y, dir: -1, hit: [] }); // gusts from the enemy back column toward MegaMan, mode 1 (Fan)
     p.state = 'chip'; p.stateT = 0; p.chip = { name: '#TenguWind', lock: 8, charge: true, lockoutAfter: 0x28 }; // 8 frames, then the 0x28 chip lockout (Unk_05)

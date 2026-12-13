@@ -25610,6 +25610,78 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn45armsword": {
+   "label": "BN4.5 chip arm: sword (0x0C/0x00); animation = partner index (stat 0x23)",
+   "sources": {
+    "bn45": {
+     "offset": "32BF28",
+     "compression": "none",
+     "bytes": 22720,
+     "sha256": "aa75f8dbd6541d678000b9c2c0a42273a3b9172f7e0fc3769597ab7c86a40d3f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn45armcannon": {
+   "label": "BN4.5 chip arm: Cannon (0x0C/0x01); animation = partner index (stat 0x23)",
+   "sources": {
+    "bn45": {
+     "offset": "3317E8",
+     "compression": "none",
+     "bytes": 29096,
+     "sha256": "17048733c51be69c1723d2c6f80ff62b7c6fc7bd51e8aa70e7c98b1c34ef1fac",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn45armbomb": {
+   "label": "BN4.5 chip arm: bomb in hand (0x0C/0x02, 6 animations, shared); animation = partner index (stat 0x23)",
+   "sources": {
+    "bn45": {
+     "offset": "338990",
+     "compression": "none",
+     "bytes": 3828,
+     "sha256": "54179225eef62a96667e72581b9cc266f120af76d2f09f4be86ab7733b07cd3c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn45armvulcan": {
+   "label": "BN4.5 chip arm: Vulcan (0x0C/0x18); animation = partner index (stat 0x23)",
+   "sources": {
+    "bn45": {
+     "offset": "34F800",
+     "compression": "none",
+     "bytes": 13100,
+     "sha256": "4886595aa78ace9159d46f4c040e7f6cf44a52dd14f47b9f7cef086f44b4aacc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
