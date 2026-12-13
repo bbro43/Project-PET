@@ -116,3 +116,17 @@ test('BN3 DrillMan: digs under, rushes down MegaMan\'s row, throws drills, drill
   for (const st of ['dig', 'dash', 'throw', 'towers']) assert.ok(seen.has(st), st);
   assert.ok(fly && up); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 Alpha: shield over the core, claw sweeps, head shots and beam, then spear or rocket below half HP', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('Alpha', 0), seed: 23 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 99999; let arm = false, laser = false, rocket = false;
+  assert.equal(e.name, 'Alpha'); assert.equal(e.hp, 2000);
+  for (let i = 0; i < 3000; i++) { step(t, {}); seen.add(e.state); t.player.invuln = 0; }
+  assert.equal(e.hp, 2000); e.mem.shield = 0; e.hp = 900; e.mem.lastHp = 900;
+  for (let i = 0; i < 9000; i++) {
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) { if (h.draw?.seq === 'swing') arm = true; if (h.draw?.key === 'bn3alphalaser') laser = true; if (h.draw?.key === 'bn3alpharocket') rocket = true; }
+  }
+  for (const st of ['claws', 'shots', 'beam']) assert.ok(seen.has(st), st);
+  assert.ok(seen.has('spear') || seen.has('rocket')); assert.ok(arm && laser); assert.ok(t.player.hp < t.player.maxHp);
+});

@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
@@ -630,9 +630,106 @@ function drillman(e, api) {
   function tower(x, y) { obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn3drillman', seq: 'drillUp', t: h.t, x, y, z: Math.max(0, 20 - h.t * 4) }; if (h.t >= 3 && h.t < 30) api.hitPlayerCells([[x, y]], T.tower); return h.t < 40; } }); }
 }
 
+// ======================= Alpha =======================
+// t1 0x62 (0x80D3DE0), sprite 2/7 (head 0–6, core 7–15), two versions (Alpha, Alpha Ω). Table 0x80AEE80 (6 bytes): body, claw, head shot,
+// head beam, spear, rocket; each damage is the byte × 2. He fills the back: core and head at panel (4, 1) (BN3 (5, 2)), claws at (3, 0) and
+// (5, 1), and a shield (t3 0xA0, 40 HP) over the core: while it holds (0x80D46F6) the core can't be hurt; core frame 7 / 8 (20 or less) / 10 (0x80D4710).
+// The big body behind is a background (t4 0x2A) and isn't drawn here.
+// Decision 0x80D40B0: 150 at the start; then 3 claw sweeps, then one pick: above half HP a cycle (Alpha 0x80D4154: beam, shots; Ω 0x80D41E0:
+// beam, shots, beam, gold sweep, shots), at half or below a random list (Alpha: spear or rocket, then beam; Ω 0x80D41E5 / 0x80D41E9).
+const ALPHA = [{ arm: 50, shot: 20, beam: 80, spear: 60, rocket: 100 }, { arm: 100, shot: 50, beam: 200, spear: 200, rocket: 300 }];
+const ALPHA_UP = [['beam', 'shots'], ['beam', 'shots', 'beam', 'gold', 'shots']];
+const ALPHA_LOW = [[['spear', 'beam'], ['rocket', 'beam']], [['shots', 'gold', 'beam', 'spear'], ['gold', 'beam', 'spear', 'rocket']]];
+function alpha(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 1), T = ALPHA[v], m = e.mem;
+  if (!m.init) { m.init = true; e.x = e.drawX = 4; e.y = e.drawY = 1; m.shield = 40; m.lastHp = e.hp; m.wait = 150; m.n = 0; m.up = 0; m.low = 0; m.arms = [{ x: 3, y: 0, at: [3, 0] }, { x: 5, y: 1, at: [5, 1] }]; m.head = 'head';
+    obj(api, e, { t: 0, step(h) { if (e.hp <= 0) return false; h.draw = { key: 'bn3alpha', seq: m.head, t: h.t, x: e.x, y: e.y, z: 0 }; return true; } });
+    m.arms.forEach((a, i) => obj(api, e, { t: 0, step(h) { if (e.hp <= 0) return false; h.draw = { key: 'bn3alphaarm', seq: a.seq || 'idle', t: h.t, x: a.x, y: a.y, z: a.z || 0 }; return true; } }));
+  }
+  // the shield takes the hits while it stands (app: hits on the core come off the shield's 40 HP, the core keeps its HP)
+  if (e.hp < m.lastHp && m.shield > 0) { m.shield = Math.max(0, m.shield - (m.lastHp - e.hp)); e.hp = m.lastHp; }
+  m.lastHp = e.hp;
+  if (!/core(Charge|Spear|Rocket|After)/.test(e.anim)) setAnim(e, m.shield > 20 ? 'core' : m.shield > 0 ? 'coreCracked' : 'coreOpen');
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (m.wait > 0) { m.wait--; return; }
+      if (++m.n <= 3) return go(e, 'claws', null);
+      m.n = 0;
+      if (e.hp * 2 >= e.maxHp) { const L = ALPHA_UP[v]; return go(e, L[m.up++ % L.length], null); }
+      const L = ALPHA_LOW[v][rnd(api, 2)]; return go(e, L[m.low++ % L.length], null);
+    }
+    case 'claws': case 'gold': { // 0x80D43D8: the first claw (c = 1, or 2 = gold for 0x34), 30; the second, 60; both back (0x80EB648)
+      const t = e.stateT, gold = e.state === 'gold';
+      if (t === 0) sweep(m.arms[0], gold);
+      if (t === 30) sweep(m.arms[1], gold);
+      if (t >= 90) { e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'shots': { // 0x80D446C → head 0x80EAEAC: frame 3 and sound 0x11D, 36; frame 4 for 180, a shot every 15 (0x80EB03C: at MegaMan's panel
+      // or one near it, sound 0xE0, t3 via 0x80EC8FA), core counter window 10; frame 5, 2
+      const t = e.stateT;
+      if (t === 0) { m.head = 'headOut'; snd(api, 0x11D); }
+      if (t === 36) { m.head = 'headFire'; counter(e, 10); }
+      if (t > 36 && t <= 216 && (t - 36) % 15 === 0) { const x = Math.max(0, Math.min(2, p.x + (rnd(api, 4) === 0 ? rnd(api, 3) - 1 : 0))), y = Math.max(0, Math.min(2, p.y + (rnd(api, 4) === 0 ? rnd(api, 3) - 1 : 0))); snd(api, 0xE0); laser(x, y); }
+      if (t === 216) m.head = 'headIn';
+      if (t === 218) m.head = 'head';
+      if (t >= 230) { e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'beam': { // 0x80D449E → head 0x80EAF90: frame 6 and sound 0x138, 50; then t3 via 0x80ECAAC from the head (damage byte 3 × 2), core
+      // counter window 20, 35; back at 230
+      const t = e.stateT;
+      if (t === 0) { m.head = 'headSlam'; snd(api, 0x138); }
+      if (t === 50) { counter(e, 20); m.beamRow = p.y; }
+      if (t >= 50 && t < 85) { for (let x = 0; x <= 2; x++) s.effects.push({ kind: 'bfx', key: 'bn3alphalaser', seq: 'beam', x, y: m.beamRow, z: 0, t: 0, life: 1 }); if (t >= 52) api.hitPlayerCells([[0, m.beamRow], [1, m.beamRow], [2, m.beamRow]], T.beam); }
+      if (t === 85) m.head = 'head';
+      if (t >= 230) { e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'spear': { // 0x80D4214: claws back 20; core frame 12, sound 0x93, 45 (at 10 left: t3 0xA4 from the panel ahead, damage byte 4 × 2);
+      // frame 13 while it lasts; frame 15, 13; the shield is back to 40 (0x80EBB50)
+      const t = e.stateT;
+      if (t === 20) { setAnim(e, 'coreCharge'); snd(api, 0x93); }
+      if (t === 55) setAnim(e, 'coreSpear');
+      if (t >= 55 && t < 85) { const reach = Math.min(4, 1 + ((t - 55) >> 2)); const cells = []; for (let k = 1; k <= reach; k++) cells.push([e.x - k, e.y]); api.hitPlayerCells(cells.filter(([x]) => x >= 0), T.spear); }
+      if (t === 85) setAnim(e, 'coreAfter');
+      if (t >= 98) { m.shield = 40; setAnim(e, 'core'); e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'rocket': { // 0x80D4304: claws back 20; core frame 14, sound 0x93, 20; counter window 10 and t3 0xA6 (sprite 4/0x5D) from the panel ahead:
+      // 10 frames, then 4 px a frame along the row (sound 0x94); on a hit or the field's end it bursts (shake, sound 0xED); 120; shield back to 40
+      const t = e.stateT;
+      if (t === 20) { setAnim(e, 'coreRocket'); snd(api, 0x93); }
+      if (t === 40) { counter(e, 10); rocket(e.x - 1, e.y); }
+      if (t === 60) setAnim(e, 'core');
+      if (t >= 160) { m.shield = 40; e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+  }
+  function sweep(a, gold) { // the claw (t3 0x9E 0x80EB390): up out of sight, then it swings down a column, top row to bottom (angle 0x94 → 0x6C, 2 a frame),
+    // hitting each panel it passes (0x80EB5B0); column: Alpha's random one of MegaMan's area (0x80013E0), gold: MegaMan's front column (BN3 x 3)
+    const col = gold ? 2 : rnd(api, 3); let t = 0; snd(api, 0x92); a.seq = gold ? 'gold' : 'idle';
+    obj(api, e, { t: 0, step() { t++;
+      if (t < 16) { a.z = t * 6; return true; }
+      if (t < 26) { a.x = col; a.y = -1; a.z = 40; return true; }
+      if (t < 46) { const f = (t - 26) / 20; a.seq = gold ? 'gold' : 'swing'; a.y = -0.5 + f * 3; a.z = 20 - f * 20; const y = Math.round(a.y); if (y >= 0 && y <= 2) api.hitPlayerCells([[col, y]], T.arm); return true; }
+      if (t < 56) { a.z = (t - 46) * 4; return true; }
+      a.x = a.at[0]; a.y = a.at[1]; a.z = 0; a.seq = 'idle'; return false; } });
+  }
+  function laser(x, y) { obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn3alphalaser', seq: h.t < 4 ? 'thin' : 'flash', t: h.t, x, y, z: 0 }; if (h.t === 4) api.hitPlayerCells([[x, y]], T.shot); return h.t < 10; } }); }
+  function rocket(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) {
+    h.draw = { key: 'bn3alpharocket', seq: 'fly', t: h.t, x: fx, y, z: 8 };
+    if (h.t === 10) snd(api, 0x94);
+    if (h.t > 10) fx -= 0.1;
+    const c = Math.round(fx);
+    if ((p.x === c && p.y === y) || fx < -0.5) { if (c >= 0) api.hitPlayerCells([[c, y]], T.rocket); snd(api, 0xED); s.effects.push({ kind: 'shake', t: 0, life: 30 }); s.effects.push({ kind: 'blast', x: Math.max(0, c), y, t: 0 }); return false; }
+    return true; } });
+  }
+}
+
 const KIND = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2],
   [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2]]; // 0x80BBC14
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman };
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha };

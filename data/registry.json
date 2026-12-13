@@ -26211,7 +26211,7 @@
    }
   },
   "bn3alpha": {
-   "label": "alpha (BN3 boss Navi battle sprite, category 2 / 7: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "Alpha (BN3 final boss, sprite 2/7: head 0–6, core 7–15; his code t1 0x62 0x80D3DE0)",
    "sources": {
     "bn3b": {
      "offset": "2902C8",
@@ -26229,8 +26229,52 @@
     }
    },
    "sequences": {
-    "idle": {
+    "head": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "headOut": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "headFire": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "headIn": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "headSlam": {
+     "seq": 6,
+     "confidence": "candidate"
+    },
+    "core": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "coreCracked": {
+     "seq": 8,
+     "confidence": "candidate"
+    },
+    "coreOpen": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "coreCharge": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "coreSpear": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "coreRocket": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "coreAfter": {
+     "seq": 15,
      "confidence": "candidate"
     }
    }
@@ -26564,6 +26608,109 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn3alphaarm": {
+   "label": "BN3 Alpha's claw arms (sprite 4/0x58; t3 0x9E 0x80EB15C and its pair: 0/1 silver claw, 2 gold, 3 silver swing)",
+   "sources": {
+    "bn3b": {
+     "offset": "2E64BC",
+     "compression": "none",
+     "bytes": 2752,
+     "sha256": "7a824f2c125f0cb947a7607ed3c8d1b7fa3ec5b206016c04ef64aa1ec0020f6b",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2E64BC",
+     "compression": "none",
+     "bytes": 2752,
+     "sha256": "7a824f2c125f0cb947a7607ed3c8d1b7fa3ec5b206016c04ef64aa1ec0020f6b",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "gold": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "swing": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn3alpharocket": {
+   "label": "BN3 Alpha's core rocket (sprite 4/0x5D; t3 0xA6 0x80EC430)",
+   "sources": {
+    "bn3b": {
+     "offset": "2E95AC",
+     "compression": "none",
+     "bytes": 6008,
+     "sha256": "ad2b6c583b2db27bb09c932742c531ece3db61c298184d095c868d7f4c8aaa6a",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2E95AC",
+     "compression": "none",
+     "bytes": 6008,
+     "sha256": "ad2b6c583b2db27bb09c932742c531ece3db61c298184d095c868d7f4c8aaa6a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "fly": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "high": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn3alphalaser": {
+   "label": "BN3 Alpha's head shots (sprite 4/0x5F; 0x80EC948: 0 spark, 1 flash, 2 beam, 3 thin beam)",
+   "sources": {
+    "bn3b": {
+     "offset": "2EBB4C",
+     "compression": "none",
+     "bytes": 10780,
+     "sha256": "62b2f7ed481cda0c936865e3d4a25f1d605ac08e5ecf8d0b8b13d8ec5c9c8e95",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2EBB4C",
+     "compression": "none",
+     "bytes": 10780,
+     "sha256": "62b2f7ed481cda0c936865e3d4a25f1d605ac08e5ecf8d0b8b13d8ec5c9c8e95",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spark": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flash": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "beam": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "thin": {
+     "seq": 3,
      "confidence": "rom-verified"
     }
    }
