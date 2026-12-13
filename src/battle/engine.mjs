@@ -1486,6 +1486,41 @@ function bn45Special(s, kind, damage, element) {
       return true; } });
     return;
   }
+  if (kind === 'iceball') { // IceMan: his BN1 boss's ice ball (owner, 13 Dec 2026: the playable Navis take their boss's attack; BN1 t3 1 type 3,
+    // 0x806F5F0 — BN4.5 gives him MegaMan's kit). The throw pose for 13, then the ball (sprite 0x9D, sound 0x77) arcs to the nearest
+    // enemy's panel (the front panel of the enemy area in his row when none) in 40 frames (app timing, as the CPU's) and bursts
+    // in a plus (0x806F78C: its panel, up, down, back, ahead); MegaMan's charge damage to each enemy caught, aqua.
+    const near = foes().sort((a, b) => Math.abs(a.x - x0) + Math.abs(a.y - y0) - Math.abs(b.x - x0) - Math.abs(b.y - y0))[0];
+    let tx = near ? near.x : -1, ty = near ? near.y : y0; if (!near) { for (let x = 0; x <= 5; x++) if (sideAt(s, x, y0) === 'e') { tx = x; break; } }
+    lock(13 + 40 + 6); setAnim(p, 's12');
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, hit: [], step: h => {
+      if (h.t === 13) s.events.push({ type: 'sound', id: 0x77, game: 'bn1' });
+      if (h.t < 13 || tx < 0) return tx >= 0;
+      const f = (h.t - 13) / 40;
+      if (f >= 1) {
+        for (const [dx, dy] of [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]]) { const x = tx + dx, y = ty + dy; if (x < 0 || x > 5 || y < 0 || y > 2) continue; hitOnce(h, x, y); (s.spawning || s.hazards).push({ kind: 'fn', owner: 'player', t: 0, step: g => { g.draw = { key: 'bn1iceball', seq: 'burst', t: g.t, x, y, z: 0 }; return g.t < 30; } }); }
+        setAnim(p, 'idle'); return false;
+      }
+      h.draw = { key: 'bn1iceball', seq: 'ball', t: 0, x: x0 + (tx - x0) * f, y: y0 + (ty - y0) * f, z: 24 + 128 * f * (1 - f) };
+      return true; } });
+    return;
+  }
+  if (kind === 'stars') { // StarMan: an app-made star attack (owner, 13 Dec 2026: StarMan has no boss to take one from). He raises his arm
+    // ('s12') and three shooting stars (BN6's meteor sprite, the Meteors chip's sound) fall one after another, 8 frames apart, on the
+    // enemies nearest first (again from the first when there are fewer), each landing 20 frames after it starts; MegaMan's charge
+    // damage shared by the 3.
+    const order = foes().sort((a, b) => Math.abs(a.x - x0) + Math.abs(a.y - y0) - Math.abs(b.x - x0) - Math.abs(b.y - y0));
+    let fx = -1; for (let x = 0; x <= 5; x++) if (sideAt(s, x, y0) === 'e') { fx = x; break; }
+    const spots = [0, 1, 2].map(i => order.length ? [order[i % order.length].x, order[i % order.length].y] : [fx, y0]).filter(([x]) => x >= 0);
+    lock(16 + 20 + 10); setAnim(p, 's12'); s.events.push({ type: 'sound', id: 371, game: 'bn6' });
+    spots.forEach(([x, y], i) => s.hazards.push({ kind: 'fn', owner: 'player', t: -8 * i, hit: [], step: h => {
+      if (h.t < 0) return true;
+      const z = 120 * (1 - h.t / 20);
+      if (h.t >= 20) { hitOnce(h, x, y); return false; }
+      h.draw = { key: 'meteorfx', seq: 'fall', t: h.t, x: x + z / 80, y, z }; return true; } }));
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => { if (h.t === 36) { setAnim(p, 'idle'); return false; } return true; } });
+    return;
+  }
   if (kind === 'vine') { // PlantMan: his BN3 boss's thorn vine (owner, 13 Dec 2026: the playable Navis take their boss's attack; BN3 t3 0x55, 0x80E08E8 —
     // BN4.5 gives him MegaMan's kit). Animation 3-style cast for 43 with the target flashing in the last 16; the vine starts on the front
     // panel of the enemy area in his row; each segment grows 33 (hit live from 22), stands 50, withers 21, and after 40 reaches one
@@ -1611,7 +1646,7 @@ function bn45Special(s, kind, damage, element) {
 // Owner, 12 Dec 2026: a charge that hits one target several times shares MegaMan's charge damage among its hits (each hit
 // = (Attack + 1) × 10 / hits, rounded), so its total matches everyone's. NumberMan's dice are the exception: each pip does
 // 5 + 2.5 a level above 1 (5 … 15), so an average roll of 3.5 makes 17.5 at level 1 and 52.5 at level 5.
-const LINK_HITS = { PlantMan: 3, SlashMan: 3, ChargeMan: 3, GroundMan: 3, GyroMan: 3, SearchMan: 5, WoodMan: 3, Bass: 7 };
+const LINK_HITS = { StarMan: 3, PlantMan: 3, SlashMan: 3, ChargeMan: 3, GroundMan: 3, GyroMan: 3, SearchMan: 5, WoodMan: 3, Bass: 7 };
 function linkPowerAttack(s) {
   const p = s.player, L = s.link, B = L.bAttack, lv = atkLevel(s), damage = L.name === 'NumberMan' ? Math.round(5 + 2.5 * (lv - 1)) : Math.max(1, Math.round(10 * lv / (LINK_HITS[L.name] || 1))); // owner, 12 Dec 2026: every playable Navi's charge does MegaMan's Charge Shot damage, (Attack + 1) × 10 (0x8011A7E), so all scale the same; the attack itself stays the Navi's (data keeps each game's own base / step)
   s.events.push({ type: 'chargeShot', link: L.name, name: B.name });

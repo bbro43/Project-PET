@@ -313,7 +313,7 @@ test('BN4.5 Navis: partner index (stat 0x23), net / mugshot ids from 0x8021AAC, 
   assert.deepEqual(L.map(n => [n.name, n.index, n.ow.bn45]), [['Roll', 1, 0x18], ['GutsMan', 2, 0x19], ['WindMan', 3, 0x2B], ['FireMan', 5, 0x26], ['ThunderMan', 6, 0x2F],
     ['MetalMan', 9, 0x2C], ['JunkMan', 10, 0x31], ['WoodMan', 12, 0x1E], ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F], ['Bass', 22, 0x39]]);
   assert.deepEqual(L.filter(n => !n.bAttack.mega).map(n => [n.name, n.bAttack.game, n.bAttack.base, n.bAttack.step]), [['Roll', 5, 10, 10], ['GutsMan', 30, 60, 20], ['WindMan', 0, 0, 0], ['FireMan', 10, 20, 10],
-    ['ThunderMan', 10, 20, 10], ['MetalMan', 10, 20, 10], ['JunkMan', 10, 20, 10], ['WoodMan', 10, 20, 10], ['PlantMan', 0, 0, 0], ['Bass', 0, 0, 0]]);
+    ['ThunderMan', 10, 20, 10], ['MetalMan', 10, 20, 10], ['JunkMan', 10, 20, 10], ['WoodMan', 10, 20, 10], ['StarMan', 0, 0, 0], ['IceMan', 0, 0, 0], ['PlantMan', 0, 0, 0], ['Bass', 0, 0, 0]]);
   const s = createBattle({ navi: { player: 'FireMan', flags: new Set() } }); assert.equal(s.chargeTime, createBattle({}).chargeTime); assert.equal(s.form, null);
 });
 
@@ -350,4 +350,22 @@ test('BN4.5 PlantMan: his charge is his BN3 boss\'s thorn vine, creeping through
   for (let i = 0; i < 400; i++) { step(s, {}); segs = Math.max(segs, s.hazards.filter(h => h.draw?.key === 'bn3vine').length); }
   assert.ok(segs >= 2, 'segments ' + segs);
   assert.equal(hp1 - e.hp, 3); // MegaMan's charge damage at Attack 0 shared by 3 hits; the vine reaches the Mettaur once
+});
+
+test('BN4.5 IceMan: his charge is his BN1 boss\'s ice ball, lobbed onto the nearest enemy and bursting in a plus (aqua)', () => {
+  const s = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { player: 'IceMan', flags: new Set() } }); confirmCustom(s);
+  const e = s.enemies[0]; e.x = 4; e.y = 0; e.think = 1e9; e.ai = null; s.player.invuln = 1e9;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true });
+  const hp1 = e.hp; step(s, {}); assert.equal(s.player.chip?.name, '#IceMan');
+  let ball = false; for (let i = 0; i < 80; i++) { step(s, {}); if (s.hazards.some(h => h.draw?.key === 'bn1iceball')) ball = true; }
+  assert.ok(ball); assert.equal(hp1 - e.hp, 10);
+});
+
+test('BN4.5 StarMan: his charge is an app-made star fall — three stars on the nearest enemies, the charge damage shared', () => {
+  const s = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { player: 'StarMan', flags: new Set() } }); confirmCustom(s);
+  const e = s.enemies[0]; s.enemies = [e]; e.hp = 1000; e.x = 4; e.y = 2; e.think = 1e9; e.ai = null; e.paralyzed = 1e9; s.player.invuln = 1e9;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true });
+  const hp1 = e.hp; step(s, {}); assert.equal(s.player.chip?.name, '#StarMan');
+  let star = false; for (let i = 0; i < 80; i++) { step(s, {}); if (s.hazards.some(h => h.draw?.key === 'meteorfx')) star = true; }
+  assert.ok(star); assert.equal(hp1 - e.hp, 9);
 });

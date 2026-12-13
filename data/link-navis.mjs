@@ -64,7 +64,8 @@ export const LINK_NAVIS = v([
   //   blade; JunkMan → 0x6F junk press; AquaMan → 0x52 small water bomb (left out: owner, 12 Dec 2026 — he is SpoutMan, already playable); WoodMan → 0x6B wood spikes, 3 rounds.
   //   Roll's 0x2D is BN4 Roll's arrow, GutsMan's 0x44 his slam, FireMan's 0x4B his flamethrower.
   //   Index 13–22 (StarMan, IceMan, PlantMan, Bass …) get MegaMan's entry in every partner table (0x8023320, 0x8023528,
-  //   0x800EEF0, 0x800BF10 …): they play with MegaMan's kit.
+  //   0x800EEF0, 0x800BF10 …): they play with MegaMan's kit. Owner rules (13 Dec 2026): PlantMan takes his BN3 boss's vine,
+  //   IceMan his BN1 boss's ice ball (src/battle/engine.mjs bn45Special 'iceball'), StarMan an app-made star fall ('stars').
   // The game shows no name for these attacks: the chip line reads the Navi's name.
   // Charge times: none in the game (the AI fires it); MegaMan's (owner rule: every playable Navi starts equal to him).
   // Damage (owner, 12 Dec 2026: on the Link / Liberation Navis' scale, growing with the Navi Customizer's Attack): base =
@@ -76,7 +77,7 @@ export const LINK_NAVIS = v([
     ['GutsMan', 2, 0x19, null, 30, null, null, 'punch'],
     ['WindMan', 3, 0x2B, null, 0, null, null, 'wind'], ['FireMan', 5, 0x26, null, 10, { kind: 'flamechain', at: 11, count: 5, step: 4, anim: 's0f', anims: [[11, 's0a']], lock: 11 + 61 + 1, fx: { key: 'bn4flame', seq: 'flame', life: 0x3C, dx: -4, z: 0x22 } }, 'fire'],
     ['ThunderMan', 6, 0x2F, null, 10, null, 'elec', 'thunder'], ['MetalMan', 9, 0x2C, null, 10, null, null, 'blade'], ['JunkMan', 10, 0x31, null, 10, null, null, 'press'], ['WoodMan', 12, 0x1E, null, 10, null, 'wood', 'spikes'],
-    ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F, null, 0, null, null, 'vine'], ['Bass', 22, 0x39, null, 0, null, null, 'shooting']].map(([name, index, ow, _n, base, def, element, bn45]) =>
+    ['StarMan', 15, 0x34, null, 0, null, null, 'stars'], ['IceMan', 19, 0x1C, null, 0, null, 'aqua', 'iceball'], ['PlantMan', 21, 0x3F, null, 0, null, null, 'vine'], ['Bass', 22, 0x39, null, 0, null, null, 'shooting']].map(([name, index, ow, _n, base, def, element, bn45]) =>
     ({ name, element: element || null, game: 'bn45', version: 'bn45', index, key: 'bn45' + name.toLowerCase(), spriteKey: 'bn45' + name.toLowerCase(), ow: { bn45: ow },
       bAttack: def || bn45 ? { id: index, name: name, game: base, base: 2 * base, step: base ? Math.min(20, Math.max(10, Math.round(2 * base / 3 / 10) * 10)) : 0, charge: null, mega: false, def, bn45 } : { id: 1, name: null, mega: true, charge: null },
       chip: null, traits: name === 'WindMan' ? { bLeftFan: true } : {}, face: [2, 12], body: { FireMan: 'fire', ThunderMan: 'elec', WoodMan: 'wood', IceMan: 'aqua', PlantMan: 'wood' }[name] || null })), // body: BN4.5's element by partner (0x800D504 → 0x80132DC), weak to its counter element // Bass's battle sprite is BN6's boss Bass, cloak and arms (owner, 12 Dec 2026; src/rom/bank.mjs 'link:bn45bass'); net sprite and face BN4.5's
