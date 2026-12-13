@@ -150,7 +150,7 @@ export function karmaLook(bank, linkKey, karma) {
   return { key, pal: { base: 0, swap: { tint: 'dark' } } };
 }
 function formLook(s, bank) {
-  if (s.link && bank?.has('link:' + s.link.key)) return { ...karmaLook(bank, s.link.key, s.karma), link: true };
+  if (s.link && bank?.has('link:' + s.link.key)) return { ...karmaLook(bank, s.link.key, s.karma), link: true, ...(s.link.key === 'bn45fireman' && bank.has('link:bn45firemanhead') ? { att: 'link:bn45firemanhead' } : {}) }; // FireMan's head flame (owner, 13 Dec 2026): BN4.5's 0x10/0x08, drawn over him on his own animation, as the CPU FireMan's
   if (!s.form && s.playerNavi !== 'normal' && bank) return karmaLook(bank, null, s.karma);
   if (s.playerNavi === 'normal' && bank?.has('normalnavi')) { const c = nnColorsOf(s.form?.color ? s.form.name : null); return { key: 'normalnavi', pal: { base: 0, swap: nnSwap(c.main, c.accent) }, nn: true, buster: nnBusterSwap(c.main, c.accent) }; } // Normal Navi (owner, 3 Dec 2026): its colour program's colours
   return lookOf(s.form?.soul && (s.chaos || s.player?.dark) ? { ...s.form, chaos: !!s.chaos, dark: !!s.player?.dark && s.form.soul.game === 'bn5' } : s.form, bank); }
@@ -276,7 +276,7 @@ const LINK_CANNON_ALT = { bn6: [1, 9, 10], bn5: [4, 5, 11] };
 const BN45_ARM = { swordarm: 'bn45armsword', cannonarm: 'bn45armcannon', vulcanarm: 'bn45armvulcan', throwball: 'bn45armbomb' };
 function bn45Arms(p, L) {
   if (L.name === 'Bass') return [];
-  if (p.state === 'buster' && p.chargeShot && p.animT >= 1) return [{ key: 'bn45armflash', seq: 'n' + L.index, dx: 0, dz: 0, t: p.animT - 1, pal: 0 }]; // BN4.5 Charge Shot: t3 2 at frame 1 (0x80B605E), the partner's own flash animation
+  if (p.state === 'buster' && p.anim === 's12' && p.animT >= 1) return [{ key: 'bn45armflash', seq: 'n' + L.index, dx: 0, dz: 0, t: p.animT - 1, pal: 0 }]; // BN4.5 Charge Shot: t3 2 at frame 1 (0x80B605E), the partner's own flash animation
   const list = (p.state === 'chip') && (FORM_ARMS[p.chip?.name]?.[p.anim] || ARMS[p.anim]);
   if (!list) return [];
   return list.filter(a => BN45_ARM[a.key] && p.animT >= (a.from || 0) && p.animT < (a.until ?? 1e9)).map(a => ({

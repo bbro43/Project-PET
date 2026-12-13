@@ -3326,7 +3326,7 @@ const NAVI_SCRIPTS = {
       if (j >= S && j < S + 0x5A && (j - S) % 16 === 0) s.events.push({ type: 'sound', id: 0xA8, game: 'bn4' });
       for (const F of flames) {
         if (j < F.start || j >= F.start + 0x50) { if (F.f && j >= F.start + 0x50) F.f.life = 0; continue; }
-        if (!F.f) { F.f = { key: 'bn4flame', seq: 'flame', x: F.x, y: A.y, z: 0, t: 0, life: 1e6 }; sp.fx.push(F.f); }
+        if (!F.f) { F.f = { key: 'bn4flame', seq: 'flame', x: F.x, y: A.y, z: 0x22, t: 0, life: 1e6 }; sp.fx.push(F.f); }
         const e = at(s, F.x, A.y);
         if (e && e.owner !== 'player' && e.hp > 0 && !F.hit.has(e)) { F.hit.add(e); hitEnemy(s, e, sp.damage, { element: 'fire', chip: true }); }
       }
@@ -5175,7 +5175,7 @@ function stepPlayer(s, input) {
   }
   if (pressedA && s.navi.patch?.busterSwap && !(p.chipLockout > 0)) { patchBuster(s); return; } // a buster swap (Patch Card part)
   if (pressedA) {
-    p.state = 'buster'; p.stateT = 0; setAnim(p, 'buster');
+    p.state = 'buster'; p.stateT = 0; setAnim(p, s.link?.game === 'bn45' && s.link.name !== 'Bass' ? 's12' : 'buster'); // BN4.5 buster shots (attacks 6–8, 0x80B4A20): animation 0x12 and the partner's flash, like the Charge Shot
     const roll = busterBugRoll(s); // buster bug: a normal shot may misfire (family 0x33) or come out charged (0x16)
     if (roll === 1) { p.busterWait = busterWait(s, p); s.events.push({ type: 'misfire' }); return; }
     if (roll === 2) { hitEnemy(s, rowTarget(s, p.x, p.y), 10 * atkLevel(s), { fx: 'charge' }); p.busterWait = busterWait(s, p); s.events.push({ type: 'chargeShot' }); return; }

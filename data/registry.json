@@ -25700,6 +25700,24 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn45firemanhead": {
+   "label": "FireMan's head flame in BN4.5 (sprite 0x10/0x08, the same block as BN4's t1 0x57 overlay; drawn over FireMan playing his own animation number, as the CPU FireMan's is)",
+   "sources": {
+    "bn45": {
+     "offset": "391FE0",
+     "compression": "none",
+     "bytes": 5424,
+     "sha256": "756000d47a21bc7d6bce2435516ee4a8560ed6685273852628472e892f1db070",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

@@ -510,7 +510,7 @@ function fireman(e, api) {
       const x = e.x - 1 - k; if (x < 0) break;
       obj(api, e, { t: -k * F.step, step(h) {
         if (h.t < 0) return true;
-        h.draw = { key: 'bn4flame', seq: 'flame', x, y, z: 0, flip: true };
+        h.draw = { key: 'bn4flame', seq: 'flame', x, y, dx: 4, z: 0x22, flip: true }; // at his gun's height, as the BN4.5 FireMan's flame line (owner, 13 Dec 2026: was on the floor)
         if (h.t >= F.step && p.x === x && p.y === y && !(p.invuln > 0)) api.hitPlayerCells([[x, y]], d, { element: 'fire' });
         return h.t < F.life;
       } });
