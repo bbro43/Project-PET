@@ -153,7 +153,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     form: FORMS.value[navi.cross] || colorForm(navi.cross) || null, // the Cross part on the command line: element, weakness, buster bonus (sub_801086C, sub_801265A); Normal Navi: its colour program (app)
     playerNavi: navi.player || 'megaman', // MegaMan, Normal Navi (owner, 3 Dec 2026) or a BN6 Link Navi (owner, 5 Dec 2026)
     link: LINK_NAVIS.value.find(L => L.name === navi.player) || null, // a Link Navi: its own sprite and B power attack (data/link-navis.mjs); MegaMan's baseline otherwise (owner)
-    navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, custom: navi.custom ?? 5, bLeft: navi.bLeft || null, body: navi.body || null, patch: navi.patch || {},
+    navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, weapLv: navi.weapLv || 1, custom: navi.custom ?? 5, bLeft: navi.bLeft || null, body: navi.body || null, patch: navi.patch || {},
       ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal'].map(f => [f, !!navi.flags?.has(f)])) },
   };
   s.emotion = { mood: 0x80, anger: 0, tired: 0, held: 0, pending: false, bugT: 0 }; // base MegaMan starts Normal
@@ -5213,7 +5213,7 @@ function stepPlayer(s, input) {
     if (full && s.link && !s.link.bAttack.mega) { linkPowerAttack(s); return; } // a Link Navi's B power attack (AI attack 9)
     if (full && s.formShot) { // the form's B power attack: damage base + step × min(5, buster level) (sub_8012642)
       const F = s.form.shot, lvl = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form.bonus || 0)));
-      const dmg = F.levels ? F.levels[lvl <= 2 ? 0 : lvl <= 4 ? 1 : 2] : F.base + F.step * lvl; // a BN3 style's shot by its level (app: Attack 1–2 → Lv1, 3–4 → Lv2, 5 → Lv3)
+      const dmg = F.levels ? F.levels[Math.min(3, s.navi.weapLv || 1) - 1] : F.base + F.step * lvl; // a BN3 style's shot by its level: ability 0xD, 1 + a WeapLV+1 program each, up to 3 (0x803CB30)
       if (F.styleShot && s.form.style?.ability?.crack) s.styleCrackUntil = s.tick + 90; // Ground Style: the charge shot's hits crack their panels
       useChip(s, { id: -1, name: `#${s.form.style ? s.form.name : s.form.shotName || s.form.name}`, code: '*', damage: dmg, element: F.element || 'none', secondary: F.secondary || null, charge: true, paralyze: !!F.paralyze });
       s.events.push({ type: 'chargeShot', form: s.form.name }); return;

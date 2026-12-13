@@ -1802,18 +1802,21 @@ export const STYLE_SHOTS = v({
 // two different good ones (0x8007664: 5/16 buster Attack / Speed / Charge at their max, 5/16 600 frames of invisibility from
 // the start (ability 0x29 → t3 0x5A), 5/16 a 100 HP barrier (ability 0x2A, Barr100), 1/16 Custom 10 (ability 0x13)).
 export const STYLE_ABILITY = v({
-  Guts: { bonus: 1, gun: { presses: 5, window: 10, rounds: 6, round: 7 } }, Custom: { custom: 1 }, Team: { mega: 1 }, Shield: { barrier: 10 },
+  Guts: { bonus: 1, atkCap: 9, gun: { presses: 5, window: 10, rounds: 6, round: 7 } }, Custom: { custom: 1 }, Team: { mega: 1 }, Shield: { barrier: 10 },
   Ground: { crack: true }, Shadow: {}, Bug: { bug: { bad: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 3], good: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3], jam: 3 / 8, drain: 32, invis: 600, barrier: 100, custom: 10 } },
-  // HubStyle (recalled, not traced: the compile has no Hub branch): every style's abilities, half the max HP, no element.
-  Hub: { bonus: 1, gun: { presses: 5, window: 10, rounds: 6, round: 7 }, custom: 1, mega: 1, barrier: 10, crack: true, hpPct: -50 },
-}, 'rom-verified', 'BN3 Blue: 0x8047346, 0x8007558 (Bug, tables 0x8007664 / 0x800767C / 0x8007674), 0x80B56EA, 0x80B05A2, 0x80B1068; Hub recalled');
+  // HubStyle is BN2's (BN3 has none; its HubBatc is a program). BN2 style type 5 (save byte 1 bits 3–5): max HP halved (0x802490A),
+  // buster Attack doubled and Speed held at level 1 like Guts (0x80248E8), SuperArmor like Guts (0x8085C88), 10 chips in the Custom
+  // screen (0x8004DA6: Custom 7, others 5), Mega limit 8 like Team (0x8025674), the Shield's start Barrier and B+Left Shield
+  // (0x80850F4, 0x8089234), MegaMan's own charge shot (0x80850A4: charge id 6) and body in palette 0x33 (no style body).
+  Hub: { atkDouble: 2, speedFix: 0, superArmor: true, customSet: 10, mega: 3, barrier: 10, bLeft: 'Shield', hpPct: -50 },
+}, 'rom-verified', 'BN3 Blue: 0x8047346, 0x8007558 (Bug, tables 0x8007664 / 0x800767C / 0x8007674), 0x80B56EA, 0x80B05A2, 0x80B1068, Guts Attack cap 0x803C946; Hub: BN2 0x80248E8, 0x8004DA6, 0x8025674, 0x8085C88, 0x80850F4, 0x8089234');
 const styleShot = E => { const S = STYLE_SHOTS.value[E]; return { family: S.family, sub: S.sub, def: S.def, levels: S.levels, paralyze: !!S.paralyze, base: S.levels[0], step: 0, times: S.times, element: { Elec: 'elec', Heat: 'fire', Aqua: 'aqua', Wood: 'wood' }[E] || null, styleShot: true }; };
 for (const T of STYLES.value.types) for (const E of STYLES.value.elements) {
   const name = E.name + T.short, A = STYLE_ABILITY.value[T.name];
   FORMS.value[name] = { tf: null, style: { type: T.type, typeName: T.name, code: E.code, elementName: E.name, title: `${E.name} ${T.name}`, ability: A }, name, element: E.element, weak: null, bonus: A.bonus || 0, b: null,
     shot: styleShot(T.name === 'Shadow' ? 'Shadow' : E.name), shotName: T.name === 'Shadow' ? 'Invis' : { Elec: 'ZapRing', Heat: 'Flamethrower', Aqua: 'Bubbler', Wood: 'Tornado' }[E.name], a: null, bLeft: null, bButton: null };
 }
-FORMS.value.HubStyle = { tf: null, style: { type: 0, typeName: 'Hub', code: 5, elementName: '', title: 'Hub', ability: STYLE_ABILITY.value.Hub }, name: 'HubStyle', element: null, weak: null, bonus: 1, b: null, shot: null, a: null, bLeft: null, bButton: null };
+FORMS.value.HubStyle = { tf: null, style: { type: 0, typeName: 'Hub', code: 5, elementName: '', title: 'Hub', ability: STYLE_ABILITY.value.Hub }, name: 'HubStyle', element: null, weak: null, bonus: 0, b: null, shot: null, a: null, bLeft: null, bButton: null };
 // How a form's name is shown ("Gold Bass Cross", "Heat Cross", "Proto Soul").
 export const formTitle = name => FORMS.value[name]?.style ? FORMS.value[name].style.title + ' Style' : name.replace(/^(Gold|Silver)Bass/, '$1 Bass').replace(/(Cross|Beast|Soul)$/, ' $1');
 

@@ -52,3 +52,25 @@ test('BN3 Bug style: one bad and two different good effects each battle', () => 
   }
   assert.ok(seen.size >= 3);
 });
+
+test('Style level comes from WeapLV+1 parts (BN3 0x803CB30): Lv1 by default, up to 3', async () => {
+  const { stats, WEAPLV } = await import('../src/battle/navicust.mjs');
+  const W = n => Array.from({ length: n }, (_, i) => ({ id: WEAPLV[0].id, variant: 0, x: i, y: 3, rot: 0 }));
+  assert.equal(stats([]).weapLv, 1);
+  assert.equal(stats(W(2)).weapLv, 3); assert.equal(stats(W(4)).weapLv, 3);
+  for (const [lv, dmg] of [[1, 50], [3, 100]]) {
+    const { s, e } = battle('HeatCust', { weapLv: lv }); const hp = e.hp; charge(s);
+    assert.ok(hp - e.hp >= dmg && hp - e.hp < dmg * 4, `Lv${lv} ${hp - e.hp}`);
+  }
+});
+
+test('Guts style lets Attack+1 reach level 10 (BN3 0x803C946); HubStyle is BN2\'s', async () => {
+  const { stats } = await import('../src/battle/navicust.mjs');
+  const atk = n => Array.from({ length: n }, (_, i) => ({ id: 'Attack+1', x: i % 7, y: 3, rot: 0 }));
+  const guts = { id: 'style:HeatGuts', variant: 0, x: 0, y: 3, rot: 0 }, hub = { id: 'style:HubStyle', variant: 0, x: 0, y: 3, rot: 0 };
+  assert.equal(stats([]).attack, 0);
+  const H = stats([hub]);
+  assert.equal(H.cross, 'HubStyle'); assert.equal(H.custom, 10); assert.equal(H.mega, 8); assert.equal(H.hpPct, -50);
+  assert.equal(H.patch.atkDouble, 2); assert.equal(H.speed, 0); assert.ok(H.flags.has('superArmor')); assert.equal(H.bLeft, 'Shield');
+  assert.equal(stats([guts]).cross, 'HeatGuts');
+});

@@ -88,14 +88,14 @@ export function guideHTML(formName, stats) {
 
   if (f?.style) {
     const T = f.style.typeName, A = {
-      Guts: 'Buster Attack +1. Tap B five times quickly (each within 10 frames) for the Guts Machine Gun: six buster shots.',
+      Guts: 'Buster Attack +1, and Attack+1 parts go up to level 10. Tap B five times quickly (each within 10 frames) for the Guts Machine Gun: six buster shots.',
       Custom: 'Custom +1: one more chip in the Custom screen.',
       Team: 'Mega Chip limit +1 in your folder.',
       Shield: 'Starts every battle behind a 10 HP Barrier.',
       Ground: 'Your buster shots and charge shots crack the panel they hit.',
       Shadow: 'Your charge shot turns you invisible for 80 frames instead of attacking.',
       Bug: 'Each battle draws one bad bug (the buster jams 3 shots in 8, you drift up or down on your own, or you lose 1 HP every 32 frames) and two good ones (a maxed buster, 600 frames invisible, a 100 HP barrier, or Custom 10).',
-      Hub: 'Every style\'s abilities at once (Attack +1 and the machine gun, Custom +1, Mega +1, the start Barrier, panel cracking), at half max HP.',
+      Hub: 'Half max HP. Buster Attack doubled with Speed held at 1, SuperArmor, 10 chips in the Custom screen, Mega limit 8, a 10 HP Barrier at the start and B+Left Shield. Charges MegaMan\'s own shot. (BN2\'s HubStyle.)',
     }[T];
     p(`<b>${T} Style</b> (BN3): ${A}`);
   }
@@ -112,7 +112,7 @@ export function guideHTML(formName, stats) {
       const dmg = f.shot.base + f.shot.step * n, t = f.shot.times[lvl];
       h('Charge shot');
       p(`Hold B for ${t} frames (${sec(t)}, Charge level ${lvl + 1}), then let go.`);
-      if (f.shot.levels) p(`${SHOT[f.name]}${f.shot.levels[0] ? ` <b>${f.shot.levels.join(' / ')}</b>${f.shot.element ? ' ' + f.shot.element : ''} damage.` : ''}`);
+      if (f.shot.levels) p(`${SHOT[f.name]}${f.shot.levels[0] ? ` <b>${f.shot.levels.join(' / ')}</b>${f.shot.element ? ' ' + f.shot.element : ''} damage by style level — yours is <b>${stats.weapLv || 1}</b> (each WeapLV+1 part adds one, up to 3).` : ''}`);
       else p(`${SHOT[f.name] || 'The form\'s own attack.'} <b>${dmg}</b>${f.shot.element ? ' ' + f.shot.element : ''} damage` +
         (f.shot.step ? ` (${f.shot.base} + ${f.shot.step} × Attack level, up to 5).` : ' (fixed — it doesn\'t grow with Attack).'));
     } else {

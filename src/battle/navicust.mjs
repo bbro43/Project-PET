@@ -129,11 +129,15 @@ export function formOf(list) {
 
 // RegUP parts (app-made, owner decision): the game's RegUP1/2/3 are key items found in the overworld; here they are
 // 1×1 white Plus Parts. Regular memory = 4 + RegUP1 + 2·RegUP2 + 3·RegUP3, at most 99 (sub_803CFB0, rom-verified).
+// WeapLV+1 (BN3 program 35, effect 0x803CB30, "+1 to PwrAtks"): a style's charge-shot level, 1 + one a part, up to 3 (ability 0xD).
+// The BN3 part's shape and colour are not decoded; the app gives it one panel, white.
+export const WEAPLV = [{ id: 'style:WeapLV+1', name: 'WeapLV+1', short: 'WeapLV+1', plus: false, group: 0, bug: 0,
+  variants: [{ variant: 0, color: 1 }], shape: ONE, compressed: ONE, info: ['Style', 'charge', 'level +1'] }];
 export const REGUPS = [1, 2, 3].map(n => ({ id: `regup:${n}`, name: `RegUP${n}`, short: `RegUP${n}`, regUp: n, plus: true, group: 0, bug: 0,
   variants: [{ variant: 0, color: 1 }], shape: ONE, compressed: ONE, info: ['Regular', 'memory', `+${n}MB`] }));
 export const REG_MAX = 99;
 
-const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...STYLE_PARTS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c]), ...PATCH_PARTS.map(c => [c.id, c])]);
+const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...STYLE_PARTS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c]), ...WEAPLV.map(c => [c.id, c]), ...PATCH_PARTS.map(c => [c.id, c])]);
 export const programOf = id => byId.get(id);
 
 // The shape of an installed part: 7×7, always the game's compressed shape (owner, 30 Nov 2026: no codes to enter), turned 90° clockwise `rot` times
@@ -239,7 +243,7 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
   const all = [...parts, ...page2], off = parts.length; // page 2's indexes follow page 1's
   const r = r2 ? { programs: [...r1.programs, ...r2.programs.map(i => i + off)], plus: [...r1.plus, ...r2.plus.map(i => i + off)], bugs: r1.bugs.map((n, k) => n + r2.bugs[k]), colors: colors.size } : r1;
   r.levels = r.bugs.map(n => Math.min(3, n));
-  const s = { attack: 0, speed: 0, charge: 0, custom: 5, mega: 5, giga: 1, reg: 4, hpPlus: 0, flags: new Set(), cross: null, bugs: r.levels, bugStop: false, run: r1, run2: r2 };
+  const s = { attack: 0, speed: 0, charge: 0, weapLv: 1, custom: 5, mega: 5, giga: 1, reg: 4, hpPlus: 0, flags: new Set(), cross: null, bugs: r.levels, bugStop: false, run: r1, run2: r2 };
   parts = all;
   const add = (k, n, max) => { s[k] = Math.min(max, s[k] + n); };
   const fx = {
@@ -255,7 +259,7 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
     BodyPack: () => ['superArmor', 'floatShoes', 'airShoes', 'underShirt'].forEach(f => s.flags.add(f)),
     FldrPak1: () => { add('mega', 1, 10); add('custom', 1, 8); }, FldrPak2: () => { add('mega', 2, 10); add('custom', 2, 8); },
     BugStop: () => { s.bugStop = true; }, Rush: () => s.flags.add('rush'), Beat: () => s.flags.add('beat'), Tango: () => s.flags.add('tango'),
-    'Attack+1': () => add('attack', 1, 4), 'Speed+1': () => add('speed', 1, 4), 'Charge+1': () => add('charge', 1, 4),
+    'Attack+1': () => add('attack', 1, 9), 'WeapLV+1': () => add('weapLv', 1, 3), 'Speed+1': () => add('speed', 1, 4), 'Charge+1': () => add('charge', 1, 4),
     AttckMAX: () => (s.attack = 4), SpeedMAX: () => (s.speed = 4), ChargMAX: () => (s.charge = 4),
     'HP+50': () => (s.hpPlus += 50), 'HP+100': () => (s.hpPlus += 100), 'HP+200': () => (s.hpPlus += 200),
     RegUP1: () => add('reg', 1, REG_MAX), RegUP2: () => add('reg', 2, REG_MAX), RegUP3: () => add('reg', 3, REG_MAX),
@@ -282,7 +286,10 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
   const B = BASS_CROSS.value[s.cross]; // the Patch Card's effects, after the programs (TREZ: Patch Cards apply after NaviCust changes)
   if (B) { s.hpPlus += B.hpPlus || 0; s.hpPct = B.hpPct || 0; for (const k of B.flags) s.flags.add(k); s.mega = Math.max(0, s.mega - B.megaMinus); }
   const SA = FORMS.value[s.cross]?.style?.ability; // a BN3 style's NaviCust-side abilities (data/rules.mjs STYLE_ABILITY): Custom +1, Mega limit +1, Hub's half HP
-  if (SA && !s.formError) { if (SA.custom) add('custom', SA.custom, 8); if (SA.mega) add('mega', SA.mega, 10); if (SA.hpPct) s.hpPct = (s.hpPct || 0) + SA.hpPct; }
+  s.attack = Math.min(s.attack, SA && !s.formError && SA.atkCap || 4); // Attack+1 stops at level 5; Guts Style raises it to 10 (BN3 0x803C946)
+  if (SA && !s.formError) { if (SA.custom) add('custom', SA.custom, 8); if (SA.mega) add('mega', SA.mega, 10); if (SA.hpPct) s.hpPct = (s.hpPct || 0) + SA.hpPct;
+    if (SA.customSet) s.custom = SA.customSet; if (SA.atkDouble) s.patch.atkDouble = SA.atkDouble; if (SA.speedFix != null) s.speed = SA.speedFix;
+    if (SA.superArmor) s.flags.add('superArmor'); if (SA.bLeft) s.bLeft = SA.bLeft; } // HubStyle (BN2)
   if (s.bugStop) s.bugs = Array(16).fill(0); // BugStop: bug effects are skipped (sub_813CBCC → sub_813C490)
   for (const t of cardBugs) s.bugs[t] = Math.min(3, s.bugs[t] + 1); // a Patch Card part's own bug: one level each, past BugStop
   return s;

@@ -188,7 +188,7 @@ function iceman(e, api) {
 // out / 2 in (0x80631C4); then 0x14 Skull fire 0x8062FD2: animation 3; at its fire frame a blue flame (t3 0x2E, sprite 0xA0) on
 // the panel ahead (sound 0xB6) that sits 9 + 15 frames and passes itself one panel on (0x807499C), 80 a hit.
 // 0x18 Arms 0x8063040: animation 4, animation 5 (he throws both arms), animation 6: two arms (t3 0x2F, sprite 0xA1) on the top and
-// bottom rows (0x80013A8; sound 0xB7) that wait 120 / 100 / 80 frames (0x8074A38 by version) and crawl a panel in 20 (0x8074C64),
+// bottom rows (0x80013A8; sound 0xB7) that wait 120 / 100 / 80 frames (0x8074A38 by version) and crawl a panel in 20 (2 px / 1.2 px a frame) along the longer axis to MegaMan, x on a tie, the other axis when blocked (0x8074C64),
 // 80 on contact; an arm breaks with sound 0x76. 0x1C Drop 0x806313A: animation 7, animation 8: a stone block (t3 0x30, sprite 0xA2,
 // sound 0x81) leaves upward, comes over MegaMan's panel, waits 0x60 frames, drops: shake 30, sound 0x7E, 100 there; 60 frames;
 // he waits for it, animation 9, idle.
@@ -244,7 +244,10 @@ function skullman(e, api) {
     return body(api, e, { sprite: 'bn1skullarm', anim: 'crawl', hp: 50, x, y, drawX: x, drawY: y, stepFn(h) {
       if (h.hp <= 0) return false;
       k++;
-      if (!to && k >= wait) { const dx = Math.sign(p.x - h.x), dy = Math.sign(p.y - h.y), n = dy ? [h.x, h.y + dy] : [h.x + dx, h.y]; if ((dx || dy) && n[0] >= 0 && n[0] <= 5 && standable(s, ...n) && (!api.at(...n) || (n[0] === p.x && n[1] === p.y))) { from = [h.x, h.y]; to = n; [h.x, h.y] = n; k = 0; } else k = 0; }
+      if (!to && k >= wait) { const ax = p.x - h.x, ay = p.y - h.y, ok = n => n[0] >= 0 && n[0] <= 5 && standable(s, ...n) && (!api.at(...n) || (n[0] === p.x && n[1] === p.y));
+        // 0x8074C64: the longer axis first (x on a tie), the other when that panel is blocked (0x8074C9A ↔ 0x8074CDC)
+        const nx = ax ? [h.x + Math.sign(ax), h.y] : null, ny = ay ? [h.x, h.y + Math.sign(ay)] : null, order = ax * ax >= ay * ay ? [nx, ny] : [ny, nx];
+        const n = order.find(c => c && ok(c)); if (n) { from = [h.x, h.y]; to = n; [h.x, h.y] = n; } k = 0; }
       if (to) { const f = Math.min(1, k / 20); h.drawX = from[0] + (to[0] - from[0]) * f; h.drawY = from[1] + (to[1] - from[1]) * f; if (k >= 20) { from = to = null; k = 0; } }
       if ((!to || k >= 10) && p.x === h.x && p.y === h.y) { api.hitPlayerCells([[p.x, p.y]], 80); snd(api, 0x76); return false; }
       return true; } });
@@ -270,7 +273,7 @@ function skullman(e, api) {
 // frames (0xC000 a frame, turning at an edge or a blocked panel), then the decision 0x806395C: AreaGrab while [r5+0x62] (3 at
 // the start) lasts and 100+ damage has piled up since the last; else the Ball once a quarter of his max HP has piled up; else
 // Bob again. Ball 0x80636D6: animation 2, animation 3: a ball (t3 0x31 0x8074FD4, sprite 0xA4, 100 HP, 100 a hit) drops on
-// MegaMan's panel from 96 px (sound 0xAC) and keeps bouncing at him (2.5 px a frame up, 1/16 down each frame: 80 frames a hop)
+// MegaMan's panel from 96 px (sound 0xAC) and keeps bouncing a panel at a time toward him (0x80751EA: the longer axis, x on a tie; 2.5 px a frame up, 1/16 down each frame: 80 frames a hop)
 // until broken; he waits for it, then animation 4. AreaGrab 0x806377A: battle event 2 (0x8006A24 → 0x809857C): after 30 frames
 // three orbs (t3 0x17 0x80716D0, sprite 0x7E, sound 0x78) fall 8 px a frame on the front column of MegaMan's area; on landing
 // (sound 0x79) a panel with MegaMan takes 10, the others become ColorMan's.
@@ -322,7 +325,8 @@ function colorman(e, api) {
       if (z <= 0) {
         z = 0; snd(api, 0xAC); fx = h.x; fy = h.y;
         if (p.x === h.x && p.y === h.y) api.hitPlayerCells([[h.x, h.y]], 100);
-        from = [h.x, h.y]; k = 0; vz = 2.5; [h.x, h.y] = [p.x, p.y];
+        from = [h.x, h.y]; k = 0; vz = 2.5; const dx = p.x - h.x, dy = p.y - h.y; // 0x80751EA: one panel toward MegaMan, on the longer axis (x on a tie)
+        if (dx * dx >= dy * dy) { if (dx) h.x += Math.sign(dx); } else h.y += Math.sign(dy);
       }
       h.z = z; h.airborne = z > 16; h.drawX = fx; h.drawY = fy;
       return true; } });
@@ -349,7 +353,7 @@ function colorman(e, api) {
 // cutting (shared flag 0, 0x800164C); else Bob. Fin cutter 0x8065E68: animation 1, then 3 and sound 0x94, it races left until the
 // panel ends (120 to MegaMan on the way), animation 7, back home, animation 9 (0x8065E14). Leap 0x8065C02: animation 4 for 53
 // with a splash (effect 0x26): a spike (t3 0x10 type 3, sprite 0x7D, 80) rises at the edge of MegaMan's area in his row and runs
-// at MegaMan, turning to his row (it reads MegaMan's position); 120 frames; animation 6 (the dive); then the three fins shuffle
+// at MegaMan a panel every 24 frames, turning a row a step toward his (0x8070E08 / 0x8070F44); he stays out 120 frames; animation 6 (the dive); then the three fins shuffle
 // (0x8065D44): one to each of his columns 4–6, each on a random free row (0x8066100).
 function sharkman(e, api) {
   const s = api.s, p = s.player, m = e.mem, v = Math.min(e.variant, 2), SPEED = [5, 7, 9][v];
@@ -412,13 +416,12 @@ function sharkman(e, api) {
   function spike() {
     let fx = -1; for (let x = 0; x <= 5; x++) if (api.side(x, e.y) === 'p') fx = x;
     if (fx < 0) return;
-    let fy = e.y, hit = false;
-    obj(api, e, { step(h) {
-      if (h.t > 16) { fx -= 1 / 16; if (Math.abs(fy - p.y) > 0.01) fy += Math.sign(p.y - fy) * Math.min(1 / 16, Math.abs(p.y - fy)); }
-      const c = Math.round(fx), r = Math.round(fy);
-      if (c < 0) return false;
-      if (!hit && c === p.x && r === p.y) { hit = true; api.hitPlayerCells([[c, r]], 80); }
-      h.draw = { key: 'bn1sharkspike', seq: h.t < 16 ? 'rise' : 'spike', t: h.t, x: fx, y: fy, z: 0 }; return h.t < 120; } });
+    let fy = e.y, turn = 0, hit = false; // 0x8070E08: a step, animation 0 (11 frames), a 12-frame wait (record 3, 0x8070D9C) — 24 frames
+    obj(api, e, { step(h) { // a panel; the first cycle only rises. Each step adds the last turn to the row, then turns toward MegaMan's row (0x8070F44)
+      if (h.t > 0 && h.t % 24 === 0) { fy += turn; turn = Math.sign(p.y - fy); fx -= 1; hit = false; }
+      if (fx < 0) return false;
+      if (!hit && fx === p.x && fy === p.y) { hit = true; api.hitPlayerCells([[fx, fy]], 80); }
+      h.draw = { key: 'bn1sharkspike', seq: h.t % 24 < 11 ? 'rise' : 'spike', t: h.t % 24, x: fx, y: fy, z: 0 }; return true; } });
   }
   function shuffle() {
     m.fakes = m.fakes.filter(f => f && f.hp > 0);
