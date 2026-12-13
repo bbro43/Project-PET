@@ -5,8 +5,8 @@
 import BN2 from '../../data/bn2-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN2_NAVIS = ['AirMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
-export const BN2_SPRITE = { AirMan: 'bn2airman' };
+export const BN2_NAVIS = ['AirMan', 'QuickMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
+export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman' };
 export const bn2Stats = navi => BN2.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn2'); // a BN2 sound effect (registry audio2) at the frame its code plays it
@@ -112,4 +112,73 @@ function airman(e, api) {
   }
 }
 
-export const BN2_BEHAVIOUR = { AirMan: airman };
+// ======================= QuickMan =======================
+// t1 7 (0x808B7BC), sprite 2/1. State list 0x808B864: 9 decision 0x808BAF0, 0xA stance 0x808BBF6, 0xB boomerangs 0x808BCB6,
+// 0xC slash 0x808BF30. Per-version bytes 0x808B7AB: wait after throws 60 / 45 / 30, boomerang damage 40 / 80 / 120, slash
+// damage 60 / 120 / 180, stance 240 / 120 / 120.
+// Decision: the stance, then the boomerangs — V1: 1 at half HP or more, else 0x808BB6C (2 in 3 of 4: two); V2 / V3: 1–2,
+// below half 2 and 1 in 4 the slash after. Stance 0x808BC14: guarded (collision flag 4, 0x8084094) for the stance time; a
+// hit on him (+0x6C) plays sound 0xF0 and frame 8 for 30. Boomerangs: 6 quick warps (0x808BEC2), then frame 5 for 13 and
+// t3 0x1A (sprite 4/0x14) from the panel ahead with sound 0xB0, again after 10 for each more; wait, frame 6. The boomerang
+// flies to MegaMan's edge and back (V3's second, table 0x808BE7C: along the field edge, the U path 0x80A8660 / 0x80A86E0).
+// Slash: beside MegaMan (0x808C108: his panel + 1), frame 7, at 24 the hit on the panel ahead (t3 7, sound 0x75), back.
+const QUICK = [{ after: 60, boom: 40, slash: 60, stance: 240 }, { after: 45, boom: 80, slash: 120, stance: 120 }, { after: 30, boom: 120, slash: 180, stance: 120 }];
+function quickman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = QUICK[v], m = e.mem;
+  if (e.state !== 'stance') e.guard = false;
+  if (stepMove(e)) return;
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (--e.think > 0) return;
+      if (!m.stood) { m.stood = true; return go(e, 'stance', null); }
+      m.stood = false; const half = e.hp * 2 >= e.maxHp;
+      if (v === 0) m.count = half ? 1 : [2, 2, 2, 1][rnd(api, 4)]; else m.count = half ? 1 + rnd(api, 2) : 2;
+      m.slashNext = v > 0 && !half && rnd(api, 4) === 3; m.zips = 6; return go(e, 'zip', null);
+    }
+    case 'stance': {
+      const t = e.stateT;
+      if (t === 0) { e.guard = true; e.guardHit = false; setAnim(e, 'idle'); }
+      if (e.guardHit) { e.guardHit = false; snd(api, 0xF0); setAnim(e, 'slash'); m.react = 30; }
+      if (m.react && --m.react === 0) setAnim(e, 'idle');
+      if (t >= T.stance) { e.guard = false; e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'zip': {
+      if (m.zips-- > 0) { const d = own(api, e, (x, y) => !(x === e.x && y === e.y)); if (d.length) return move(e, d[rnd(api, d.length)], 1, 'zip'); }
+      m.k = 0; return go(e, 'throw', null);
+    }
+    case 'throw': {
+      const t = e.stateT;
+      if (t === 0) setAnim(e, 'throwReady');
+      if (t === 13) { setAnim(e, 'throw'); snd(api, 0xB0); boomerang(v >= 2 && m.k === 1 ? 1 : 0); m.k++; }
+      if (t === 23 && m.k < m.count) return go(e, 'throw', null);
+      if (t >= 23 + T.after) { setAnim(e, 'idle'); if (m.slashNext) { m.slashNext = false; return go(e, 'slash', null); } e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'slash': {
+      const t = e.stateT;
+      if (t === 0) { m.home = [e.x, e.y]; const x = p.x + 1, y = p.y; if (x <= 5 && !api.at(x, y)) return move(e, [x, y], 1, 'slash2'); e.think = 1; return go(e, 'idle', null); }
+      return;
+    }
+    case 'slash2': {
+      const t = e.stateT;
+      if (t === 0) { setAnim(e, 'slashReady'); counter(e, 10); }
+      if (t === 24) { setAnim(e, 'slash'); snd(api, 0x75); api.hitPlayerCells([[e.x - 1, e.y]], T.slash, { sword: true }); }
+      if (t >= 24 + 20) { setAnim(e, 'idle'); const h = m.home && (!api.at(...m.home) || api.at(...m.home) === e) ? m.home : null; return h ? move(e, h, 20, 'idle') : (e.think = 20, go(e, 'idle', null)); }
+      return;
+    }
+  }
+  function boomerang(kind) { // out to the far edge of MegaMan's side and back (kind 1: across to the other edge row first)
+    let fx = e.x - 1, fy = e.y, dir = -1, phase = 0, hits = new Set(); const y2 = e.y === 2 ? 0 : 2, sp = 0.12;
+    obj(api, e, { t: 0, step(h) {
+      if (phase === 0) { fx -= sp; if (fx <= 0) { fx = 0; phase = kind ? 1 : 2; } }
+      else if (phase === 1) { fy += Math.sign(y2 - fy) * sp; if (Math.abs(fy - y2) < sp) { fy = y2; phase = 2; } }
+      else { fx += sp; if (fx > 6) return false; }
+      h.draw = { key: 'bn2boomerang', seq: 'spin', t: h.t, x: fx, y: fy, z: 20 };
+      const c = Math.round(fx), r = Math.round(fy), key = phase + ':' + c + ':' + r;
+      if (c === p.x && r === p.y && !hits.has(phase)) { hits.add(phase); api.hitPlayerCells([[c, r]], T.boom); }
+      return true; } });
+  }
+}
+
+export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman };

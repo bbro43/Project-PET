@@ -27437,7 +27437,7 @@
    }
   },
   "bn2quickman": {
-   "label": "quickman (BN2 boss Navi battle sprite, category 2 / 1: list 0x801EAA4)",
+   "label": "QuickMan (BN2 boss Navi, sprite 2/1; t1 7 0x808B7BC: 5 / 6 boomerang, 7 / 8 slash)",
    "sources": {
     "bn2": {
      "offset": "22FD30",
@@ -27450,7 +27450,39 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "flinch2": {
+     "seq": 2,
      "confidence": "candidate"
+    },
+    "move": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "warp": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "throwReady": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "slashReady": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "slash": {
+     "seq": 8,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -27629,6 +27661,24 @@
    },
    "sequences": {
     "ball": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2boomerang": {
+   "label": "BN2 Quick Boomerang (sprite 4/0x14; QuickMan's t3 0x1A 0x80A84C8)",
+   "sources": {
+    "bn2": {
+     "offset": "2C661C",
+     "compression": "none",
+     "bytes": 3452,
+     "sha256": "23c0d53b5260a68fe42c1040ebc35a46be6aaa6915167ea418f979b3bc74930f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "spin": {
      "seq": 0,
      "confidence": "rom-verified"
     }

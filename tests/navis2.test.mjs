@@ -19,3 +19,11 @@ test('BN2 AirMan: warps, tornadoes from his back column, fan shots that push, wh
     assert.ok(t.player.hp < t.player.maxHp);
   }
 });
+
+test('BN2 QuickMan: guarded stance, zips, boomerangs out and back, the slash beside MegaMan (V2 / V3 below half)', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('QuickMan', 2), seed: 5 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 1e8; let boom = false, guarded = false;
+  for (let i = 0; i < 20000; i++) { if (i === 8000) e.hp = 200; step(t, {}); seen.add(e.state); if (e.state === 'stance' && e.guard) guarded = true; t.player.invuln = 0; for (const h of t.hazards) if (h.draw?.key === 'bn2boomerang') boom = true; }
+  for (const st of ['stance', 'zip', 'throw', 'slash2']) assert.ok(seen.has(st), st);
+  assert.ok(boom && guarded); assert.ok(t.player.hp < t.player.maxHp);
+});
