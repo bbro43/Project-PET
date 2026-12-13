@@ -6,8 +6,8 @@ import { NAVI_AI, GRAB } from '../../data/rules.mjs';
 const GRAB_RETURN = GRAB.returnTicks.value;
 import { standable, crackPanel } from './panels.mjs';
 
-export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan', 'CloudMan', 'CosmoMan', 'LarkMan', 'GridMan'];
-export const BN5_SPRITE = { GridMan: 'gridman', LarkMan: 'larkman', CosmoMan: 'cosmoman', CloudMan: 'cloudman', BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
+export const BN5_NAVIS = ['GyroMan', 'SearchMan', 'NapalmMan', 'MagnetMan', 'Meddy', 'ShadowMan', 'NumberMan', 'KnightMan', 'ToadMan', 'ShadeMan', 'BlizzardMan', 'CloudMan', 'CosmoMan', 'LarkMan', 'GridMan', 'NebulaGrey'];
+export const BN5_SPRITE = { NebulaGrey: 'nebulagrey', GridMan: 'gridman', LarkMan: 'larkman', CosmoMan: 'cosmoman', CloudMan: 'cloudman', BlizzardMan: 'blizzardman', ShadeMan: 'shademan', ToadMan: 'toadman', KnightMan: 'knightman', NumberMan: 'numberman', GyroMan: 'gyroman', SearchMan: 'searchman', NapalmMan: 'napalmman', MagnetMan: 'magnetman', Meddy: 'meddy', ShadowMan: 'shadowman' };
 export const bn5Stats = navi => BN5.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -1686,4 +1686,99 @@ function gridman(e, api) {
   }
 }
 
-export const BN5_BEHAVIOUR = { GridMan: gridman, LarkMan: larkman, CosmoMan: cosmoman, CloudMan: cloudman, BlizzardMan: blizzardman, ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };
+
+// ======================= Nebula Grey =======================
+// AI 20, attack list 0x8102EB0 (Team ProtoMan): pre 0x80177D4 / 0x8102EC8, post 0x8102F90, 6 decision 0x8103096, 7 wait, 8 dark ball, 9 Dark
+// MegaMan, 0xA meteor, 0xB claws. He fills the back (BN5 (6, 2) = app (5, 1), column 4 reserved by 0x800B46A); the body is t4 0x63, whose
+// five t1 0x1A parts show sprite 8/0x14 animations 13 (vortex), 4 (claw arm), 7 (punch arm), 1 (fist) and 10 (head). First wait 60.
+// Decision 0x81030CA: after two meteor rounds at half HP or less: claws (counters cleared); else after 3 attacks: meteor (round + 1);
+// else after 2 steps: Dark MegaMan; else dark ball (steps + 1 or 2, RNG). Damage tables 0x81031B4 / 0x81031BC: 100 / 200 / 300 / 400.
+const NEBULA = [{ hit: 100, body: 50, claw: 10 }, { hit: 200, body: 100, claw: 20 }, { hit: 300, body: 150, claw: 30 }, { hit: 400, body: 200, claw: 40 }];
+function nebulagrey(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = NEBULA[v], m = e.mem;
+  if (!m.init) { m.init = true; e.x = e.drawX = 5; e.y = e.drawY = 1; m.wait = 60; m.a = 0; m.b = 0; m.c = 0; m.head = 'head';
+    for (const [seq, dz] of [['vortex', 0], ['claws', 0], ['punchArm', 0]]) obj(api, e, { t: 0, step(h) { if (e.hp <= 0) return false; h.draw = { key: 'nebulagrey', seq, t: h.t, x: e.x, y: e.y - 0.05, z: dz, flip: true }; return true; } });
+  }
+  setAnim(e, m.head); e.animT = s.tick;
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (m.wait > 0) { m.wait--; return; }
+      if (m.c >= 2 && e.hp * 2 <= e.maxHp) { m.a = m.b = m.c = 0; return go(e, 'claws', null); }
+      if (m.b >= 3) { m.b = 0; m.c = Math.min(10, m.c + 1); return go(e, 'meteor', null); }
+      if (m.a >= 2) { m.a = rnd(api, 2); m.b++; return go(e, 'dark', null); }
+      m.a += 1 + rnd(api, 2); m.b++; return go(e, 'ball', null);
+    }
+    case 'ball': { // 8 (0x810320C): head 0x80E7C74, 19; the target (MegaMan's column, BN5 row 2, or 3 when MegaMan is in row 2) flashes 25;
+      // t3 0xB5 (a dark ball, animation 15, sound 0x146) is thrown from (6, 2) in version + 7 frames; on landing t3 0xB6 (dark flame, animations
+      // 16–18, sound 0xF7) burns 69 frames and moves to MegaMan's panel every 23 (0x80DD174), flashing it first; then 40
+      const t = e.stateT;
+      if (t === 19) { m.tgt = [p.x, p.y]; }
+      if (t === 44) { snd(api, 0x146); const [tx, ty] = m.tgt, fl = v + 7; let k = 0;
+        obj(api, e, { t: 0, step(h) { k++; const f = k / fl; h.draw = { key: 'nebulagrey', seq: 'ball', t: k, x: e.x + (tx - e.x) * f, y: e.y + (ty - e.y) * f, z: 40 * Math.sin(Math.PI * f), flip: true }; if (k < fl) return true; flame(tx, ty, 3); return false; } }); }
+      e.highlight = t >= 19 && t < 44 && (t & 4) ? [[m.tgt]] : null;
+      if (t >= 44 + v + 7 + 69 + 40) { go(e, 'idle', null); }
+      return;
+    }
+    case 'dark': { // 9 (0x81032DC): t4 0x7A — an orb (animation 0x1B, sound 0x90) slides from (5, 2) to BN x 4, turns (animation 14, sound 0x139)
+      // and rises 30 frames, then calls t1 0x23 at (4, 2): a dark copy of MegaMan (sprite 0/0, palette 1) that slashes the panel ahead (sound 0xCE)
+      // or throws thunder down the row; 20 (40 if MegaMan is ... flag 0x800)
+      const t = e.stateT;
+      if (t === 0) { snd(api, 0x90); m.orb = 4; }
+      if (t < 30) { m.orb = 4 - t / 30; s.effects.push({ kind: 'bfx', key: 'nebulagrey', seq: 'trail', x: m.orb, y: 1, z: 0, t, life: 1, flip: true }); }
+      if (t === 30) snd(api, 0x139);
+      if (t >= 30 && t < 60) s.effects.push({ kind: 'bfx', key: 'nebulagrey', seq: 'orb', x: 3, y: 1, z: (t - 30), t: t - 30, life: 1, flip: true });
+      if (t === 60) darkMegaMan();
+      if (t >= 60 + 90 + 20) go(e, 'idle', null);
+      return;
+    }
+    case 'meteor': { // 0xA (0x810333A): head opens (0x80E7C7A, sound 0x107); at 3 MegaMan's panel is the target, flashing; t3 0xBD (animation 0x13,
+      // sound 0x147) arcs onto it; landing: shake (2, 40), sound 0x13F, the hit; the panel smoulders (x + 3) × 6 + 20 frames; head shuts, 60
+      const t = e.stateT;
+      if (t === 0) { m.head = 'headOpen'; snd(api, 0x107); }
+      if (t === 1) m.tgt = [p.x, p.y];
+      e.highlight = t >= 1 && t < 5 ? [[m.tgt]] : null;
+      if (t === 5) { snd(api, 0x147); const [tx, ty] = m.tgt; let k = 0;
+        obj(api, e, { t: 0, step(h) { k++; const f = k / 30; h.draw = { key: 'nebulagrey', seq: 'meteor', t: k, x: e.x + (tx - e.x) * f, y: e.y + (ty - e.y) * f, z: 60 * Math.sin(Math.PI * f) + 20 * (1 - f), flip: true }; h.lit = [[tx, ty]];
+          if (k < 30) return true; snd(api, 0x13F); s.effects.push({ kind: 'shake', t: 0, life: 40 }); s.effects.push({ kind: 'blast', x: tx, y: ty, t: 0 }); api.hitPlayerCells([[tx, ty]], T.hit); return false; } }); }
+      if (t === 40) m.head = 'head';
+      if (t >= 40 + 60) go(e, 'idle', null);
+      return;
+    }
+    case 'claws': { // 0xB (0x81033EA): head opens (sound 0x107), 27; 12 claws (t3 0xBE, animation 0x16), one every 10 frames, each thrown onto a
+      // panel (0x81034AA) with a shake (0, 15); one landing on MegaMan grabs him (animations 0x19 / 0x1A, 90 frames) — app: the hit only, no hold
+      const t = e.stateT;
+      if (t === 0) { m.head = 'headOpen'; snd(api, 0x107); }
+      if (t >= 27 && t < 27 + 120 && (t - 27) % 10 === 0) { const k = (t - 27) / 10; const tx = k % 3 === 2 ? p.x : rnd(api, 3), ty = k % 3 === 2 ? p.y : rnd(api, 3); claw(tx, ty); }
+      if (t === 27 + 120 + 30) m.head = 'head';
+      if (t >= 27 + 120 + 30 + 60) go(e, 'idle', null);
+      return;
+    }
+  }
+  function flame(x, y, jumps) { // t3 0xB6: 69 frames, hits its panel; at 16 left it picks MegaMan's panel, flashes it and jumps
+    snd(api, 0xF7); let tx = x, ty = y, k = 0, left = jumps, next = null;
+    obj(api, e, { t: 0, step(h) { k++;
+      h.draw = { key: 'nebulagrey', seq: k < 8 ? 'flameRise' : k > 60 ? 'flameEnd' : 'flame', t: k, x: tx, y: ty, z: 0, flip: true };
+      if (k >= 4 && k < 60) api.hitPlayerCells([[tx, ty]], T.hit);
+      if (left > 0 && k === 46) next = [p.x, p.y];
+      h.lit = next ? [next] : null;
+      if (left > 0 && k === 69) { [tx, ty] = next; next = null; left--; k = 0; snd(api, 0xF7); }
+      return k < 69; } });
+  }
+  function darkMegaMan() { // t1 0x23: appears in MegaMan's row at the front of Nebula Grey's side, slashes or throws thunder, and goes (app timings)
+    const y = p.y, x = 3, mode = rnd(api, 2); let k = 0;
+    obj(api, e, { t: 0, step(h) { k++;
+      h.draw = { key: 'megaman', seq: k > 20 && k < 40 ? (mode ? 'slash' : 'buster') : 'idle', t: k, x, y, z: 0, flip: true, shade: { sub: [14, 14, 6] } };
+      if (k === 1) snd(api, 0x94);
+      if (k === 22 && mode) { snd(api, 0xCE); api.hitPlayerCells([[x - 1, y]], T.body); }
+      if (k === 22 && !mode) { let fx = x - 1; obj(api, e, { t: 0, step(b) { fx -= 0.08; const c = Math.round(fx); b.draw = { key: 'nebulagrey', seq: 'orb', t: b.t, x: fx, y, z: 8, flip: true }; if (c < 0) return false; if (p.x === c && p.y === y) { api.hitPlayerCells([[c, y]], T.body, { element: 'elec' }); return false; } return true; } }); }
+      return k < 90; } });
+  }
+  function claw(x, y) { let k = 0; snd(api, 0x10E);
+    obj(api, e, { t: 0, step(h) { k++; const f = Math.min(1, k / 20);
+      h.draw = { key: 'nebulagrey', seq: k <= 20 ? 'claw' : h.grab ? 'clawGrab' : 'clawLand', t: k, x: e.x + (x - e.x) * f, y: e.y + (y - e.y) * f, z: 50 * Math.sin(Math.PI * f), flip: true }; h.lit = k < 20 ? [[x, y]] : null;
+      if (k === 20) { s.effects.push({ kind: 'shake', t: 0, life: 15 }); if (p.x === x && p.y === y) { api.hitPlayerCells([[x, y]], T.claw); h.grab = true; } }
+      return k < 60; } });
+  }
+}
+
+export const BN5_BEHAVIOUR = { NebulaGrey: nebulagrey, GridMan: gridman, LarkMan: larkman, CosmoMan: cosmoman, CloudMan: cloudman, BlizzardMan: blizzardman, ShadeMan: shademan, ToadMan: toadman, KnightMan: knightman, NumberMan: numberman, GyroMan: gyroman, SearchMan: searchman, NapalmMan: napalmman, MagnetMan: magnetman, Meddy: meddy, ShadowMan: shadowman };

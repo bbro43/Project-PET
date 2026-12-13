@@ -26714,6 +26714,273 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "nebulagrey": {
+   "label": "Nebula Grey (BN5 final boss, sprite 8/0x14; AI 20, attack list 0x8102EB0: body parts t1 0x1A, dark ball t3 0xB5 / flame 0xB6, Dark MegaMan orb t4 0x7A, meteor t3 0xBD, claws t3 0xBE)",
+   "sources": {
+    "bn5tp": {
+     "offset": "2E3B20",
+     "compression": "lz77",
+     "bytes": 45988,
+     "sha256": "037a58aeda6cbd781acddd095fcb201f97a885fa46bab7c33d78d2429b4498d5",
+     "confidence": "rom-verified"
+    },
+    "bn5tc": {
+     "offset": "2E3B20",
+     "compression": "lz77",
+     "bytes": 45988,
+     "sha256": "037a58aeda6cbd781acddd095fcb201f97a885fa46bab7c33d78d2429b4498d5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "core": {
+     "seq": 0,
+     "confidence": "candidate"
+    },
+    "fist": {
+     "seq": 1,
+     "confidence": "candidate"
+    },
+    "claws": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "punchArm": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "head": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "headOpen": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "headFire": {
+     "seq": 12,
+     "confidence": "candidate"
+    },
+    "vortex": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "orb": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "ball": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "flameRise": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "flame": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "flameEnd": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "meteor": {
+     "seq": 19,
+     "confidence": "rom-verified"
+    },
+    "meteorBig": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "meteor2": {
+     "seq": 21,
+     "confidence": "candidate"
+    },
+    "claw": {
+     "seq": 22,
+     "confidence": "rom-verified"
+    },
+    "clawLand": {
+     "seq": 23,
+     "confidence": "candidate"
+    },
+    "clawOrb": {
+     "seq": 24,
+     "confidence": "rom-verified"
+    },
+    "clawGrab": {
+     "seq": 25,
+     "confidence": "rom-verified"
+    },
+    "clawDrag": {
+     "seq": 26,
+     "confidence": "rom-verified"
+    },
+    "trail": {
+     "seq": 27,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "duo": {
+   "label": "Duo (BN4 final boss, sprite 8/0x18; t1 0x2A 0x80C03F4, AI list 0x80C04F8: hand t3 0x61, missiles t3 0x68, spike ball t3 0x69 (sprite 0x10/0x2C), laser t3 0x5E, hand slam t3 0x62)",
+   "sources": {
+    "bn4rs": {
+     "offset": "33FC3C",
+     "compression": "lz77",
+     "bytes": 61040,
+     "sha256": "55d0a756eedaf0b0babb53184a481c8745c3a58c6a7f96903df6bd3bd38ef7f6",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "33FC3C",
+     "compression": "lz77",
+     "bytes": 61040,
+     "sha256": "55d0a756eedaf0b0babb53184a481c8745c3a58c6a7f96903df6bd3bd38ef7f6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "glow": {
+     "seq": 2,
+     "confidence": "candidate"
+    },
+    "palm": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "missile": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "eye": {
+     "seq": 5,
+     "confidence": "candidate"
+    },
+    "eye2": {
+     "seq": 6,
+     "confidence": "candidate"
+    },
+    "laserStart": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "laser": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "laserThin": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "ring": {
+     "seq": 10,
+     "confidence": "candidate"
+    },
+    "ringBig": {
+     "seq": 11,
+     "confidence": "candidate"
+    },
+    "ringFade": {
+     "seq": 12,
+     "confidence": "candidate"
+    },
+    "fistDrop": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "fistDrop2": {
+     "seq": 14,
+     "confidence": "candidate"
+    },
+    "shock": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "fist": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "fist2": {
+     "seq": 17,
+     "confidence": "candidate"
+    },
+    "fistDown": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "fistDown2": {
+     "seq": 19,
+     "confidence": "candidate"
+    },
+    "face": {
+     "seq": 20,
+     "confidence": "candidate"
+    },
+    "faceMid": {
+     "seq": 21,
+     "confidence": "candidate"
+    },
+    "faceBig": {
+     "seq": 22,
+     "confidence": "candidate"
+    },
+    "flash": {
+     "seq": 23,
+     "confidence": "candidate"
+    },
+    "spikes": {
+     "seq": 24,
+     "confidence": "candidate"
+    },
+    "spikeRing": {
+     "seq": 25,
+     "confidence": "candidate"
+    },
+    "chip": {
+     "seq": 26,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn4duoball": {
+   "label": "Duo's spike ball (BN4 sprite 0x10/0x2C, palette 4; t3 0x69 0x80DA870)",
+   "sources": {
+    "bn4rs": {
+     "offset": "3BD71C",
+     "compression": "none",
+     "bytes": 1356,
+     "sha256": "8a799356e41e88979d478af725f666445d5f15593983f795b0825789d3441bc5",
+     "confidence": "rom-verified"
+    },
+    "bn4bm": {
+     "offset": "3BD71C",
+     "compression": "none",
+     "bytes": 1356,
+     "sha256": "8a799356e41e88979d478af725f666445d5f15593983f795b0825789d3441bc5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "roll": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

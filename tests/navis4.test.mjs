@@ -280,3 +280,17 @@ for (const [navi, states, seed] of [['HeelNavi', ['moved', 'sword', 'throw'], 61
     if (navi === 'HeelNaviX') { assert.ok(viruses >= 1 && viruses <= 2, String(viruses)); }
   });
 }
+
+test('BN4 Duo: moves rows, combos of missiles and spike balls, laser, hand slams, palm sweeps, fist rain and the big strike', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('Duo', 3), seed: 41 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 1e8; let missile = false, ball = false;
+  assert.equal(e.name, 'Duo SP'); assert.equal(e.hp, 3500); assert.equal(e.palette, 10);
+  for (let i = 0; i < 30000; i++) {
+    if (i === 10000) e.hp = 1000;
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) if (h.draw?.seq === 'missile') missile = true;
+    if (t.enemies.some(o => o.sprite === 'bn4duoball' && o.hp > 0)) ball = true;
+  }
+  for (const st of ['move', 'combo', 'laser', 'slam', 'sweep', 'rain', 'strike']) assert.ok(seen.has(st), st);
+  assert.ok(missile && ball); assert.ok(t.player.hp < t.player.maxHp);
+});

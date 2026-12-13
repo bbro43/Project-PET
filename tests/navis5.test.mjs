@@ -231,3 +231,16 @@ test('ToadMan: an AreaGrab leaves the lily pad panel (owner report, 7 Dec 2026)'
   s.queue = [{ id: 1, name: 'AreaGrab', code: '*' }]; step(s, { b: true }); for (let i = 0; i < 200; i++) step(s, {});
   assert.equal(s.panels[2][3].side ?? 'e', 'e'); assert.equal(s.panels[0][3].side, 'p');
 });
+
+test('BN5 Nebula Grey: dark balls and flames, Dark MegaMan, meteors, claws below half HP after two meteor rounds', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('NebulaGrey', 1), seed: 31 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 1e8; let flame = false, dark = false, meteor = false, claw = false;
+  assert.equal(e.name, 'NebulaGrey V2'); assert.equal(e.hp, 2500); step(t, {}); assert.deepEqual([e.x, e.y], [5, 1]);
+  for (let i = 0; i < 12000; i++) {
+    if (i === 4000) e.hp = 1000;
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) { const q = h.draw?.seq; if (q === 'flame') flame = true; if (h.draw?.key === 'megaman') dark = true; if (q === 'meteor') meteor = true; if (q === 'claw') claw = true; }
+  }
+  for (const st of ['ball', 'dark', 'meteor', 'claws']) assert.ok(seen.has(st), st);
+  assert.ok(flame && dark && meteor && claw); assert.ok(t.player.hp < t.player.maxHp);
+});

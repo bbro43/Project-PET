@@ -7,10 +7,10 @@ import { NAVI_AI } from '../../data/rules.mjs';
 import { standable, crackPanel, panelType } from './panels.mjs';
 import { createVirus } from './viruses.mjs';
 
-export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan', 'LaserMan', 'KendoMan', 'VideoMan', 'HeelNavi', 'HeelNaviX'];
-export const BN4_SPRITE = { Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman', SparkMan: 'sparkman', LaserMan: 'laserman', KendoMan: 'kendoman', VideoMan: 'videoman', HeelNavi: 'heelnavi', HeelNaviX: 'heelnavi' };
+export const BN4_NAVIS = ['Roll', 'GutsMan', 'WindMan', 'FireMan', 'ThunderMan', 'MetalMan', 'JunkMan', 'AquaMan', 'WoodMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan', 'LaserMan', 'KendoMan', 'VideoMan', 'HeelNavi', 'HeelNaviX', 'Duo'];
+export const BN4_SPRITE = { Duo: 'duo', Roll: 'roll', GutsMan: 'gutsman', WindMan: 'windman', FireMan: 'fireman', ThunderMan: 'thunderman', MetalMan: 'metalman', JunkMan: 'junkman', AquaMan: 'aquaman', WoodMan: 'woodman', TopMan: 'topman', BurnerMan: 'burnerman', ColdMan: 'coldman', SparkMan: 'sparkman', LaserMan: 'laserman', KendoMan: 'kendoman', VideoMan: 'videoman', HeelNavi: 'heelnavi', HeelNaviX: 'heelnavi' };
 // 0x800B950(k): [1, 2, 1, 2, 2, 1, 2, 2][k] × [0, 0, 0, 2][version] (0x800B9B1 / 0x800B9AC); Roll k = 1, GutsMan k = 2, WindMan k = 3, FireMan k = 5, ThunderMan k = 6, MetalMan k = 6, JunkMan k = 0xA, AquaMan k = 0xB, WoodMan k = 0xC
-export const BN4_PALETTE = { Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0), SparkMan: v => (v === 3 ? 3 : 0), LaserMan: v => (v === 3 ? 10 : 0), KendoMan: v => (v === 3 ? 3 : 0), VideoMan: v => (v === 3 ? 5 : 0), HeelNavi: v => (v === 3 ? 1 : 0), HeelNaviX: v => (v === 3 ? 1 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
+export const BN4_PALETTE = { Duo: v => v === 3 ? 10 : 0, Roll: v => [0, 0, 0, 2][v] * 2, GutsMan: v => [0, 0, 0, 2][v] * 1, WindMan: v => [0, 0, 0, 2][v] * 2, FireMan: v => [0, 0, 0, 2][v] * 1, ThunderMan: v => [0, 0, 0, 2][v] * 2, MetalMan: v => [0, 0, 0, 2][v] * 2, JunkMan: v => [0, 0, 0, 2][v] * 2, AquaMan: v => [0, 0, 0, 2][v] * 1, WoodMan: v => [0, 0, 0, 2][v] * 2, TopMan: v => (v === 3 ? 3 : 0), BurnerMan: v => (v === 3 ? 2 : 0), ColdMan: v => (v === 3 ? 2 : 0), SparkMan: v => (v === 3 ? 3 : 0), LaserMan: v => (v === 3 ? 10 : 0), KendoMan: v => (v === 3 ? 3 : 0), VideoMan: v => (v === 3 ? 5 : 0), HeelNavi: v => (v === 3 ? 1 : 0), HeelNaviX: v => (v === 3 ? 1 : 0) }; // TopMan: palette 3 for SP only (0x80B68FC)
 export const bn4Stats = navi => BN4.navis[navi];
 
 const pv = (param, v) => Array.isArray(param) ? param[Math.min(v, param.length - 1)] : param;
@@ -2243,4 +2243,124 @@ function heelnavi(e, api) {
   }
 }
 
-export const BN4_BEHAVIOUR = { Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman, SparkMan: sparkman, LaserMan: laserman, KendoMan: kendoman, VideoMan: videoman, HeelNavi: heelnavi, HeelNaviX: heelnavi };
+
+// ======================= Duo =======================
+// t1 0x2A (0x80C03F4), sprite 8/0x18 (SP palette 0xA), AI list 0x80C04F8: 7 wait, 8 move a row (0x80C0658), 9 combo, 0xA laser,
+// 0xB hand slam, 0xC fist rain, 0xD palm sweeps, 0xE big strike. He stands two columns wide (BN5 columns 5–6 reserved); his hand (t3 0x61,
+// animation 3) rests on him and leaves for 0xB–0xD.
+// Decision 0x80C05A0: moves until 2 steps (1 or 2 a move), then a combo (or, in the middle row with 6 in 16, the laser) and with 6 in 16
+// the hand slam after it; after 3 rounds: palm sweeps (twice), then the fist rain, or at half HP or less the big strike (10 in 16).
+// Combos (0x80C06B8, shuffled): three of the words at 0x80C06FC by version (half HP: the second set), each a list of up to 3 parts:
+// 0 missile down MegaMan's row, 1 / 2 missiles down the other rows, 3 the spike ball (40 HP); a part every 20 frames.
+const DUO_W = [[3, 0, 4], [3, 4], [0, 1, 2], [0, 3], [3, 0, 1], [3, 0, 3], [0, 3, 1], [3, 3, 0]];
+const DUO_SETS = [[[0, 1, 2], [0, 2, 4], [0, 2, 6], [4, 5, 6]], [[1, 2, 3], [2, 3, 4], [4, 6, 7], [5, 6, 7]]];
+const DUO = { missile: [50, 100, 150, 200], hit: [100, 200, 300, 400], ball: [1.5, 2, 3, 4] };
+function duo(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), m = e.mem, H = DUO.hit[v];
+  if (!m.init) { m.init = true; e.x = e.drawX = 4; m.wait = 30; m.c8 = 0; m.c9 = 0; m.ca = 0; m.half = false; m.hand = { x: e.x, y: e.y, z: 0, seq: 'palm', on: true };
+    obj(api, e, { t: 0, step(h) { if (e.hp <= 0) return false; const a = m.hand; if (a.on) { a.x = e.drawX ?? e.x; a.y = e.drawY ?? e.y; a.z = 0; } h.draw = a.hide ? null : { key: 'duo', seq: a.seq, t: h.t, x: a.x, y: a.y, z: a.z, flip: true, pal: e.palette }; return true; } });
+    shuffle();
+  }
+  function shuffle() { const set = DUO_SETS[m.half ? 1 : 0][v].map(i => DUO_W[i]); for (let i = set.length - 1; i > 0; i--) { const j = rnd(api, i + 1); [set[i], set[j]] = [set[j], set[i]]; } m.combos = set; m.ci = 0; }
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (m.wait > 0) { m.wait--; return; }
+      if (!m.half && e.hp * 2 <= e.maxHp) { m.half = true; shuffle(); }
+      if (m.c9 < 3) {
+        if (m.c8 < 2) { m.c8 += 1 + rnd(api, 2); return go(e, 'move', null); }
+        m.c9++; m.c8 = 0; m.slam = rnd(api, 16) >= 10;
+        return go(e, e.y === 1 && rnd(api, 16) >= 10 ? 'laser' : 'combo', null);
+      }
+      m.c9 = 0;
+      if (m.ca < 2) { m.ca++; return go(e, 'sweep', null); }
+      m.ca = 0; return go(e, e.hp * 2 <= e.maxHp && rnd(api, 16) < 10 ? 'strike' : 'rain', null);
+    }
+    case 'move': { // 8: a row up or down (0x800F83C, table 0x80C069C)
+      const t = e.stateT;
+      if (t === 0) { const ys = [e.y - 1, e.y + 1].filter(y => y >= 0 && y <= 2); m.to = ys[rnd(api, ys.length)]; }
+      if (t === 8) { e.y = e.drawY = m.to; }
+      if (t >= 24) { m.wait = 10; go(e, 'idle', null); }
+      return;
+    }
+    case 'combo': { // 9 (0x80C1106 → 0x80C0856): the next shuffled combo, a part every 20 frames, then 10
+      const t = e.stateT, w = m.combos[m.ci % 3];
+      if (t % 20 === 0 && t / 20 < w.length) part(w[t / 20]);
+      if (t >= w.length * 20 + 10) { m.ci++; if (m.ci % 3 === 0) shuffle(); return m.slam ? go(e, 'slam', null) : (m.wait = 10, go(e, 'idle', null)); }
+      return;
+    }
+    case 'laser': { // 0xA (0x80C0AE4): he fades (effect 0x14C, sound 0xA0) for 50, then the laser (t3 0x5E, animations 7–9) runs from the panel
+      // ahead down his row, damage 0x80C0B9C 100 / 200 / 300 / 400; 150; back (effect 0x14D at 17 left)
+      const t = e.stateT;
+      if (t === 0) { snd(api, 0xA0); e.hidden = true; e.airborne = true; m.hand.hide = true; }
+      if (t >= 50 && t < 200) { const seq = t < 58 ? 'laserStart' : t > 190 ? 'laserThin' : 'laser'; for (let x = e.x - 1; x >= 0; x--) s.effects.push({ kind: 'bfx', key: 'duo', seq, x, y: e.y, z: 20, t: t - 50, life: 1, flip: true, pal: e.palette }); if (t >= 52 && t < 190) api.hitPlayerCells([0, 1, 2, 3].filter(x => x < e.x).map(x => [x, e.y]), H); }
+      if (t === 200) { e.hidden = false; e.airborne = false; m.hand.hide = false; }
+      if (t >= 230) { m.wait = 10; go(e, 'idle', null); }
+      return;
+    }
+    case 'slam': case 'slam2': { // 0xB (0x80C0DAC): the hand leaves (0x80D9A70); a 2×2 block holding MegaMan (0x80C3024: his panel minus 0 / 1 each way)
+      // flashes 30 of 46; the slam (t3 0x62, damage 0x80C0EDC); 67; at half HP or less a second slam; the hand returns
+      const t = e.stateT;
+      if (t === 0) { m.hand.on = false; const bx = Math.max(0, Math.min(1, p.x - rnd(api, 2))), by = Math.max(0, Math.min(1, p.y - rnd(api, 2))); m.blk = [[bx, by], [bx + 1, by], [bx, by + 1], [bx + 1, by + 1]]; m.hand.x = bx + 0.5; m.hand.y = by + 0.5; m.hand.z = 80; m.hand.seq = 'palm'; }
+      e.highlight = t >= 16 && t < 46 && (t & 4) ? [m.blk] : null;
+      if (t > 30 && t < 46) m.hand.z = 80 - (t - 30) * 5;
+      if (t === 46) { m.hand.z = 0; s.effects.push({ kind: 'shake', t: 0, life: 20 }); snd(api, 0x9C); }
+      if (t >= 46 && t < 52) api.hitPlayerCells(m.blk, H);
+      if (t === 46 + 67) { if (e.state === 'slam' && e.hp * 2 <= e.maxHp) return go(e, 'slam2', null); m.hand.on = true; }
+      if (t >= 46 + 67 + 36) { m.wait = 10; go(e, 'idle', null); }
+      return;
+    }
+    case 'sweep': { // 0xD (0x80C0F34): the hand leaves; BN columns 1–2 flash (0x80C0770) 30 of 46, the palm strikes them (0x80D9E9A, damage
+      // 0x80C07D8); columns 2–3 flash 30 of 54 and are struck; 54; the hand returns
+      const t = e.stateT;
+      if (t === 0) m.hand.on = false;
+      const A = [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]], B = A.map(([x, y]) => [x + 1, y]);
+      e.highlight = t >= 16 && t < 46 && (t & 4) ? [A] : t >= 70 && t < 100 && (t & 4) ? [B] : null;
+      if (t === 40) { m.hand.x = 0.5; m.hand.y = 1; m.hand.z = 30; }
+      if (t === 46) { s.effects.push({ kind: 'shake', t: 0, life: 15 }); m.hand.z = 0; }
+      if (t >= 46 && t < 52) api.hitPlayerCells(A, H);
+      if (t === 94) { m.hand.x = 1.5; m.hand.z = 30; }
+      if (t === 100) { s.effects.push({ kind: 'shake', t: 0, life: 15 }); m.hand.z = 0; }
+      if (t >= 100 && t < 106) api.hitPlayerCells(B, H);
+      if (t === 154) m.hand.on = true;
+      if (t >= 154 + 36) { m.wait = 10; go(e, 'idle', null); }
+      return;
+    }
+    case 'rain': { // 0xC (0x80C0FF6): the hand leaves, 46; MegaMan's 9 panels (0x80C1068) shuffled; each flashes 10, then a fist drops on it
+      // (sub_80DBE82, damage 0x80C10EC); 24, 136; the hand returns
+      const t = e.stateT;
+      if (t === 0) { m.hand.hide = true; m.order = []; for (let x = 0; x < 3; x++) for (let y = 0; y < 3; y++) m.order.push([x, y]); for (let i = 8; i > 0; i--) { const j = rnd(api, i + 1); [m.order[i], m.order[j]] = [m.order[j], m.order[i]]; } }
+      if (t >= 46 && t < 46 + 90) { const k = Math.floor((t - 46) / 10), f = (t - 46) % 10, c = m.order[k]; e.highlight = (f & 4) ? null : [[c]]; if (f === 9) fist(c[0], c[1]); }
+      if (t === 46 + 90) e.highlight = null;
+      if (t === 46 + 90 + 24 + 136) m.hand.hide = false;
+      if (t >= 46 + 90 + 24 + 136 + 36) { m.wait = 10; go(e, 'idle', null); }
+      return;
+    }
+    case 'strike': { // 0xE (0x80C0C1C): animation 1, sound 0x155; effects build up (0x80C0D30) about 40 frames, then a hit two panels ahead
+      // in his row (t3 3 via 0x80CD7E2, damage 0x80C0D24) with a shake (2, 32) — app: along his row through MegaMan's area
+      const t = e.stateT;
+      if (t === 0) { setAnim(e, 'charge'); snd(api, 0x155); }
+      if (t === 40) { setAnim(e, 'idle'); s.effects.push({ kind: 'shake', t: 0, life: 32 }); for (let x = 0; x <= 2; x++) s.effects.push({ kind: 'bfx', key: 'duo', seq: 'shock', x, y: e.y, z: 0, t: 0, life: 20, flip: true }); }
+      if (t >= 40 && t < 46) api.hitPlayerCells([[0, e.y], [1, e.y], [2, e.y]], H);
+      if (t >= 40 + 54) { m.wait = 10; go(e, 'idle', null); }
+      return;
+    }
+  }
+  function part(k) {
+    if (k <= 2) { // t3 0x68 (animation 4): a missile down a row — 0 MegaMan's, 1 / 2 the other two (0x800A17A, shuffled)
+      if (k === 0) { m.rows = [0, 1, 2].filter(y => y !== p.y); if (rnd(api, 2)) m.rows.reverse(); }
+      const y = k === 0 ? p.y : m.rows[k - 1]; let fx = e.x - 1; snd(api, 0xC5);
+      obj(api, e, { t: 0, step(h) { fx -= 0.15; const c = Math.round(fx); h.draw = { key: 'duo', seq: 'missile', t: h.t, x: fx, y, z: 24, flip: true }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], DUO.missile[v]); s.effects.push({ kind: 'blast', x: c, y, t: 0 }); return false; } return true; } });
+      return;
+    }
+    // 3: t3 0x69 the spike ball (40 HP, sound 0x152): rolls from the panel ahead along the row at 0x80DA934 (1.5 / 2 / 3 / 4 px a frame); row by
+    // Duo's (middle: either, bottom: up, top: down — candidate)
+    const y = e.y === 1 ? rnd(api, 2) * 2 : e.y === 2 ? 1 : 1; snd(api, 0x152);
+    body(api, e, { sprite: 'bn4duoball', anim: 'roll', hp: 40, noHp: true, palette: 4, x: e.x - 1, y, drawX: e.x - 1, drawY: y, fx: e.x - 1, stepFn(h) {
+      h.fx -= DUO.ball[v] / 40; const c = Math.round(h.fx); if (h.fx < -1) return false;
+      if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], DUO.missile[v]); return false; }
+      h.drawX = h.fx; h.x = Math.max(0, Math.min(5, c)); return true; } });
+  }
+  function fist(x, y) { let k = 0; obj(api, e, { t: 0, step(h) { k++; h.draw = { key: 'duo', seq: k < 8 ? 'fistDrop' : 'shock', t: k, x, y, z: Math.max(0, 64 - k * 8), flip: true, pal: e.palette }; if (k === 8) { s.effects.push({ kind: 'shake', t: 0, life: 8 }); } if (k >= 8 && k < 12) api.hitPlayerCells([[x, y]], H); return k < 20; } }); }
+}
+
+export const BN4_BEHAVIOUR = { Duo: duo, Roll: roll, GutsMan: gutsman, WindMan: windman, FireMan: fireman, ThunderMan: thunderman, MetalMan: metalman, JunkMan: junkman, AquaMan: aquaman, WoodMan: woodman, TopMan: topman, BurnerMan: burnerman, ColdMan: coldman, SparkMan: sparkman, LaserMan: laserman, KendoMan: kendoman, VideoMan: videoman, HeelNavi: heelnavi, HeelNaviX: heelnavi };
