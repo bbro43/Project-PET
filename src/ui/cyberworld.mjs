@@ -163,7 +163,8 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   for (const m of w.navis || []) { const [mx, my] = w.map.screen(m.x, m.y, m.z || 0); things.push({ y: my, at: m, draw: () => { // a boss Navi's model
     const X = Math.round(mx - cx + 120), Y = Math.round(my - cy + 80), fr = naviModel(ow, m);
     if (fr?.length) { const f = fr[(w.t >> 3) % fr.length]; // a one-facing sprite (BN3's boss net sprites face down-left): mirrored to face down-right (owner, 13 Dec 2026)
-      if (m.facing === 'left' && m.owAnim === 3) { g.save(); g.translate(X, 0); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, Y - f.originY); g.restore(); return; }
+      const k = m.scale || 1, sx = m.facing === 'left' && m.owAnim === 3 ? -1 : 1; // m.scale: a still model shrunk to the BN4–6 net size (owner, 13 Dec 2026)
+      if (k !== 1 || sx !== 1) { g.save(); g.imageSmoothingEnabled = false; g.translate(X, Y); g.scale(sx * k, k); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); return; }
       g.drawImage(f.canvas, X - f.originX, Y - f.originY); return; }
     const N = createNavi(m.navi, 0, 0, 0, 0), seqs = (bank || w.bank)?.get?.(N.sprite, N.palette), F = seqs?.idle || seqs?.[Object.keys(seqs || {})[0]]; // no overworld sprite: the battle sprite's idle frame (app choice)
     const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(m.owAnim === 3 ? 1 : -1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
@@ -408,7 +409,7 @@ export function navisFor(ow, game, group, map, M, beaten = new Set(), after = 0)
     if (!atHome(e, game, group, map)) continue;
     if (e.spOnly) continue; // no model: only its SP ghost (owner)
     const i = k++; if (beaten.has(e.navi) || !M) continue;
-    const at = e.at && M.floorAt?.(e.at.x, e.at.y, 0) != null ? { x: e.at.x, y: e.at.y, z: M.floorAt(e.at.x, e.at.y, 0) } : freeSpot(M, after + i); /* e.at: a fixed spot (the BN3 preview line-up) */ if (at) out.push({ navi: e.navi, x: at.x, y: at.y, z: at.z, ow: e.ow, facing: e.facing, owAnim: e.walk ? e.owAnim || 0 : faceOpen(M, at), move: e.walk ? patrol(M, at) : null });
+    const at = e.at && M.floorAt?.(e.at.x, e.at.y, 0) != null ? { x: e.at.x, y: e.at.y, z: M.floorAt(e.at.x, e.at.y, 0) } : freeSpot(M, after + i); /* e.at: a fixed spot (the BN3 preview line-up) */ if (at) out.push({ navi: e.navi, x: at.x, y: at.y, z: at.z, ow: e.ow, facing: e.facing, scale: e.scale, owAnim: e.walk ? e.owAnim || 0 : faceOpen(M, at), move: e.walk ? patrol(M, at) : null });
   }
   return out;
 }

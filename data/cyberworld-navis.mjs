@@ -16,23 +16,26 @@
 // 2 faces the camera). Without a sprite the model is the battle sprite's idle frame (app choice).
 // spOnly (owner, 2 Dec 2026): BN5 GridMan and BN4 TopMan and SparkMan have no overworld sprite in any NPC table, so they stand
 // nowhere — their SP ghost is in their map's random battles (1 in 10) from the start.
+// BN3 net sprites are drawn larger than BN4–6's: BN3 MegaMan stands 40 px, BN6 MegaMan 32 px (first standing frames), so a
+// still BN3 model is shrunk to 32 / 40 (owner, 13 Dec 2026: match the BN4–6 size; nearest-neighbour).
+const BN3_NET_SCALE = 32 / 40;
 export default [
   // BN3 — previewed in the owner's Central Small HP (owner, 13 Dec 2026: to compare the BN3 net sprites' height with BN4–6's;
   // they stand still). BN3's net isn't imported. Net sprite ids from the BN3 category-6 list (same in Blue and White); Punk
   // and Alpha have none there.
-  { navi: 'FlashMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 150, y: 50 }, ow: { bn3b: 78, bn3w: 78 }, facing: 'left' },
-  { navi: 'BeastMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -100, y: -60 }, ow: { bn3b: 81, bn3w: 81 }, facing: 'left' },
-  { navi: 'BubbleMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -50, y: -60 }, ow: { bn3b: 82, bn3w: 82 }, facing: 'left' },
-  { navi: 'PlantMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 0, y: -60 }, ow: { bn3b: 84, bn3w: 84 }, facing: 'left' },
-  { navi: 'DesertMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 50, y: -60 }, ow: { bn3b: 86, bn3w: 86 }, facing: 'left' },
-  { navi: 'KingMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 100, y: -60 }, ow: { bn3b: 87, bn3w: 87 }, facing: 'left' },
-  { navi: 'BowlMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 150, y: -60 }, ow: { bn3b: 88, bn3w: 88 }, facing: 'left' },
-  { navi: 'MistMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -150, y: 50 }, ow: { bn3b: 89, bn3w: 89 }, facing: 'left' },
-  { navi: 'FlameMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -100, y: 50 }, ow: { bn3b: 90, bn3w: 90 }, facing: 'left' },
-  { navi: 'DrillMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -50, y: 50 }, ow: { bn3b: 91, bn3w: 91 }, facing: 'left' },
-  { navi: 'DarkMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 0, y: 50 }, ow: { bn3b: 101, bn3w: 101 }, facing: 'left' },
-  { navi: 'JapanMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 50, y: 50 }, ow: { bn3b: 102, bn3w: 102 }, facing: 'left' },
-  { navi: 'Serenade', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 100, y: 50 }, ow: { bn3b: 103, bn3w: 103 }, facing: 'left' },
+  { navi: 'FlashMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 150, y: 50 }, ow: { bn3b: 78, bn3w: 78 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'BeastMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -100, y: -60 }, ow: { bn3b: 81, bn3w: 81 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'BubbleMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -50, y: -60 }, ow: { bn3b: 82, bn3w: 82 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'PlantMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 0, y: -60 }, ow: { bn3b: 84, bn3w: 84 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'DesertMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 50, y: -60 }, ow: { bn3b: 86, bn3w: 86 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'KingMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 100, y: -60 }, ow: { bn3b: 87, bn3w: 87 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'BowlMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 150, y: -60 }, ow: { bn3b: 88, bn3w: 88 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'MistMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -150, y: 50 }, ow: { bn3b: 89, bn3w: 89 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'FlameMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -100, y: 50 }, ow: { bn3b: 90, bn3w: 90 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'DrillMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -50, y: 50 }, ow: { bn3b: 91, bn3w: 91 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'DarkMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 0, y: 50 }, ow: { bn3b: 101, bn3w: 101 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'JapanMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 50, y: 50 }, ow: { bn3b: 102, bn3w: 102 }, facing: 'left', scale: BN3_NET_SCALE },
+  { navi: 'Serenade', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 100, y: 50 }, ow: { bn3b: 103, bn3w: 103 }, facing: 'left', scale: BN3_NET_SCALE },
   // BN6 — from the ROM
   { navi: 'BlastMan', game: 'bn6', group: 0x90, map: 1, src: 'rom', ow: { bn6f: 0x51, bn6g: 0x51 }, owAnim: 2 },
   { navi: 'CircusMan', game: 'bn6', group: 0x90, map: 2, src: 'rom', ow: { bn6f: 0x54, bn6g: 0x54 } },
