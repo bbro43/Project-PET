@@ -828,18 +828,19 @@ export function render(g, s, bank) {
         g.drawImage(c, ax - 48, ay - 80); g.restore();
       }
       // Navi Customizer abilities: the game's barrier (t4 0x7) and guard (t3 0x2B) sprites; app-drawn without a ROM
-      if (p.barrier > 0 && bank?.get('barrierfx')) { g.save(); g.globalAlpha = 0.5; sprite(g, bank, 'barrierfx', 'barrier', s.tick, ax, ay - 2, () => {}); g.restore(); } // on MegaMan's X / Y / Z, Y16 − 2 (sub_80E0B8C); see-through (blend level not traced)
-      else if (p.barrier > 0) { g.strokeStyle = 'rgba(140,220,255,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(ax, ay - 16, 15, 20, 0, 0, 7); g.stroke(); }
-      if (p.state === 'guard' && bank?.get('guardfx')) sprite(g, bank, 'guardfx', p.guardReflect ? (p.guardHitT > 0 ? 'reflectHit' : 'reflect') : (p.guardHitT > 0 ? 'shieldHit' : 'shield'), p.stateT, ax + 16, ay - 16, () => {});
-      else if (p.state === 'guard') { g.fillStyle = p.guardReflect ? 'rgba(255,240,120,.55)' : 'rgba(160,200,255,.55)'; g.fillRect(ax + 10, ay - 34, 6, 30); g.strokeStyle = '#fff'; g.strokeRect(ax + 10.5, ay - 33.5, 5, 29); }
-      if (p.state === 'antidmg' && (s.tick >> 1) & 1) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(ax, ay - 16, 13, 18, 0, 0, 7); g.stroke(); }
+      const [box, boy] = look.link ? chestOffset(bank, look.key) : [0, 0]; // owner, 13 Dec 2026: barriers and guards centred on the Navi in use, not MegaMan's height
+      if (p.barrier > 0 && bank?.get('barrierfx')) { g.save(); g.globalAlpha = 0.5; sprite(g, bank, 'barrierfx', 'barrier', s.tick, ax + box, ay - 2 + boy, () => {}); g.restore(); } // on MegaMan's X / Y / Z, Y16 − 2 (sub_80E0B8C); see-through (blend level not traced)
+      else if (p.barrier > 0) { g.strokeStyle = 'rgba(140,220,255,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(ax + box, ay - 16 + boy, 15, 20, 0, 0, 7); g.stroke(); }
+      if (p.state === 'guard' && bank?.get('guardfx')) sprite(g, bank, 'guardfx', p.guardReflect ? (p.guardHitT > 0 ? 'reflectHit' : 'reflect') : (p.guardHitT > 0 ? 'shieldHit' : 'shield'), p.stateT, ax + 16 + box, ay - 16 + boy, () => {});
+      else if (p.state === 'guard') { g.fillStyle = p.guardReflect ? 'rgba(255,240,120,.55)' : 'rgba(160,200,255,.55)'; g.fillRect(ax + 10 + box, ay - 34 + boy, 6, 30); g.strokeStyle = '#fff'; g.strokeRect(ax + 10.5 + box, ay - 33.5 + boy, 5, 29); }
+      if (p.state === 'antidmg' && (s.tick >> 1) & 1) { g.strokeStyle = 'rgba(255,255,255,.7)'; g.beginPath(); g.ellipse(ax + box, ay - 16 + boy, 13, 18, 0, 0, 7); g.stroke(); }
       if (p.charge >= val('chargeDelay')) { // the charge aura (t4 0x8): charging from 10 held ticks, charged at full; palette 2, arm offset (2, 0)
         const full = p.charge >= (s.chargeTime ?? val('chargeTime'));
         const [cox, coy] = look.link ? chestOffset(bank, look.key) : [0, 0]; // owner, 12 Dec 2026: centred on a playable Navi's chest, where his arm is
         if (s.chaos && bank?.has('chaosfx')) sprite(g, bank, 'chaosfx', full ? 'window' : 'charging', p.holdT - (full ? s.chargeTime : val('chargeDelay')), ax + 2 + cox, ay + coy, () => {}, 0); // BN5 Chaos: sprite 0x14/0x1C; at full charge animation 4 (the game's release window, always open here by owner rule)
         else sprite(g, bank, 'chargefx', full ? 'charged' : 'charging', p.holdT - (full ? (s.chargeTime ?? val('chargeTime')) : val('chargeDelay')), ax + 2 + cox, ay + coy, () => {}, 2);
       }
-      if (p.bubble > 0) sprite(g, bank, 'bubblefx', 'bubble', s.tick, ax, ay - 16, () => { g.strokeStyle = 'rgba(200,230,255,.8)'; g.beginPath(); g.arc(ax, ay - 16, 16, 0, 7); g.stroke(); }); // bubble (colour bug)
+      if (p.bubble > 0) sprite(g, bank, 'bubblefx', 'bubble', s.tick, ax + box, ay - 16 + boy, () => { g.strokeStyle = 'rgba(200,230,255,.8)'; g.beginPath(); g.arc(ax + box, ay - 16 + boy, 16, 0, 7); g.stroke(); }); // bubble (colour bug)
       if (p.frozen && p.paralyzed > 0) { g.fillStyle = 'rgba(180,230,255,.55)'; g.fillRect(ax - 12, ay - 34, 24, 34); } // frozen on ice
       else if (p.paralyzed > 0 && (s.tick >> 1) & 1) { // paralysis: flicker bright
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6;

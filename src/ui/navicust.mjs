@@ -252,11 +252,12 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
       g.drawImage(f.image, sx + 9 - f.originX, sy + 9 - f.originY);
     }
     if (mode === 'menu') { const [sx, sy] = CELL(bx, by), m = N.menu; const mx = Math.min(240 - m.image.width, sx + 20), my = Math.min(160 - m.image.height, sy); g.drawImage(m.image, mx, my); g.fillStyle = '#f8f040'; g.fillRect(mx + 3, my + 4 + 10 * menu, 3, 5); }
-    if (auto) { g.fillStyle = 'rgba(8,24,48,.94)'; g.fillRect(12, 96, 216, 32); g.strokeStyle = '#a8d8f8'; g.strokeRect(12.5, 96.5, 215, 31); text(g, 'AUTO FILL...', 20, 99); text(g, 'Finding the best parts', 20, 113); }
+    if (auto) { g.fillStyle = 'rgb(8,24,48)'; g.fillRect(12, 96, 216, 32); g.strokeStyle = '#a8d8f8'; g.strokeRect(12.5, 96.5, 215, 31); text(g, 'AUTO FILL...', 20, 99); text(g, 'Finding the best parts', 20, 113); }
     if (msg) {
-      g.fillStyle = 'rgba(8,24,48,.94)'; g.fillRect(12, 96, 216, 60); g.strokeStyle = '#a8d8f8'; g.strokeRect(12.5, 96.5, 215, 59);
+      const T0 = getBank()?.custom?.text, lh = Math.max(12, T0 ? T0('A').height - 1 : 14), lines = msg.split('|'), h = lh * lines.length + 6, y0 = Math.max(2, 160 - 2 - h); // the box sized to its lines and kept on screen (owner, 13 Dec 2026)
+      g.fillStyle = 'rgb(8,24,48)'; g.fillRect(12, y0, 216, h); g.strokeStyle = '#a8d8f8'; g.strokeRect(12.5, y0 + 0.5, 215, h - 1);
       const T = getBank()?.custom?.text, fit = l => { if (T) while (l.length > 1 && T(l).width > 204) l = l.slice(0, -1); return l; }; // inside the box
-      msg.split('|').forEach((l, i) => text(g, fit(l), 20, 99 + 14 * i));
+      lines.forEach((l, i) => text(g, fit(l), 20, y0 + 3 + lh * i));
     }
     g.restore();
   }
