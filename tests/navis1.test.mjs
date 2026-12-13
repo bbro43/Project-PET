@@ -53,3 +53,10 @@ test('BN1 SharkMan: three fins bob, a fin in MegaMan\'s row cuts across it, a hi
   assert.equal(t.enemies.filter(o => o.sprite === 'bn1sharkman' && o.hp > 0).length, 3);
   assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN1 BombMan: sets bombs on his side, warps onto each and kicks it into MegaMan\'s area, where it blows up', () => {
+  const { t, seen, keys, sprites } = run('BombMan', 2, 3000, 2);
+  for (const st of ['wait', 'warp', 'kick']) assert.ok(seen.has(st), st);
+  assert.ok(sprites.has('bn1bomb') && keys.has('bn1explosion'));
+  assert.ok(t.player.hp < t.player.maxHp);
+});

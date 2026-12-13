@@ -29077,6 +29077,88 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn1bombman": {
+   "label": "BombMan (BN1 boss Navi, sprite 0x5B; t1 0x2E 0x8067228: 1 / 2 warp, 5 kick, 7 after)",
+   "sources": {
+    "bn1": {
+     "offset": "2EC140",
+     "compression": "none",
+     "bytes": 18196,
+     "sha256": "3ff1096a9197d0d49eaed33fadc5502df7991db40d04ad305ffc1043783d048f",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "kick": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "kicked": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1bomb": {
+   "label": "BN1 BombMan bomb (sprite 0xAB; t3 0x44 0x807787C)",
+   "sources": {
+    "bn1": {
+     "offset": "36AB8C",
+     "compression": "none",
+     "bytes": 2940,
+     "sha256": "ef863661846ae7b29f30f2230c43d1aeb39b3c2e09d4fb024ddfad993cafce0a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "appear": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "sit": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "blink": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1explosion": {
+   "label": "BN1 bomb explosion (sprite 0xCC; t4 0x34 0x80801DC)",
+   "sources": {
+    "bn1": {
+     "offset": "387870",
+     "compression": "none",
+     "bytes": 2224,
+     "sha256": "5d6af5c9dcf5c9114a0f5cb68e9f37743449029a52839027bbed79c9bf077ce4",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "boom": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

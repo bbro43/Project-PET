@@ -5,8 +5,8 @@
 import BN1 from '../../data/bn1-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan', 'ColorMan', 'SharkMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
-export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman', SkullMan: 'bn1skullman', ColorMan: 'bn1colorman', SharkMan: 'bn1sharkman' };
+export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan', 'ColorMan', 'SharkMan', 'BombMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
+export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman', SkullMan: 'bn1skullman', ColorMan: 'bn1colorman', SharkMan: 'bn1sharkman', BombMan: 'bn1bombman' };
 export const bn1Stats = navi => BN1.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn1'); // a BN1 sound effect (registry audio1; 0x8000668 → m4a 0x809CC2C) at the frame its code plays it
@@ -426,4 +426,65 @@ function sharkman(e, api) {
   }
 }
 
-export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman, SkullMan: skullman, ColorMan: colorman, SharkMan: sharkman };
+// ======================= BombMan =======================
+// t1 0x2E (0x8067228), sprite 0x5B. Wait 0x8067406: animation 0 for 300 / 240 / 180 frames (0x8067452 by version); with no bomb
+// out he sets up to 3 bombs (t3 0x44 0x807787C, sprite 0xAB, 40 HP) on shuffled panels of his area off his back column
+// (0x80678B8, flags 0x6000820); at the end, with none left, one under himself (0x8067918). Kick 0x806751A, bomb by bomb: warp onto
+// its panel (animation 1 out, 2 in), animation 5 and at its 15th frame the kick (0x8077BE6, sound 0x8E): the bomb arcs (vz 2.5,
+// 0x1800 down a frame in 16.16) to a random panel of MegaMan's area (0x8067848), sits 60 frames blinking, then explodes on that
+// panel for 140 (t4 0x34, sprite 0xCC, sound 0x76) — as it does when broken; animation 7 for 25. Then a warp to a random panel
+// of his (0x806788C) and Wait. Index 6 (battle event 0x15: a named attack, t3 0x35) is never chosen by this code.
+function bombman(e, api) {
+  const s = api.s, p = s.player, m = e.mem, v = Math.min(e.variant, 2);
+  m.bombs = (m.bombs || []).filter(b => b.hp > 0 && !b.thrown);
+  const warp = (x, y, then) => { m.dest = [x, y]; m.then = then; go(e, 'warp', 'vanish'); };
+  switch (e.state) {
+    case 'idle': case 'idle0': return go(e, 'wait', 'idle');
+    case 'wait': {
+      const t = e.stateT;
+      if (t === 0 && !m.bombs.length) { const c = []; for (let x = 0; x <= 4; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && free(api, x, y)) c.push([x, y]); for (const [x, y] of pickN(api, c, 3)) m.bombs.push(bomb(x, y)); }
+      if (t >= [300, 240, 180][v]) { if (!m.bombs.length) m.bombs.push(bomb(e.x, e.y)); m.queue = m.bombs.slice(); return next(); }
+      return;
+    }
+    case 'warp': {
+      const t = e.stateT;
+      if (t === 3) { [e.x, e.y] = m.dest; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'appear'); }
+      if (t >= 7) { const f = m.then; m.then = null; f(); }
+      return;
+    }
+    case 'kick': {
+      const t = e.stateT;
+      if (t === 0) setAnim(e, 'kick');
+      if (t === 15) { const b = m.cur; if (b && b.hp > 0) { const c = theirs(api, (x, y) => !api.at(x, y) || (x === p.x && y === p.y)); if (c.length) { snd(api, 0x8E); throwBomb(b, ...c[rnd(api, c.length)]); } } }
+      if (t === 20) setAnim(e, 'kicked');
+      if (t >= 45) return next();
+      return;
+    }
+  }
+  function next() {
+    m.queue = (m.queue || []).filter(b => b.hp > 0 && !b.thrown);
+    const b = m.queue.shift();
+    if (b) { m.cur = b; return warp(b.x, b.y, () => go(e, 'kick', null)); }
+    const c = own(api, e, (x, y) => !(x === e.x && y === e.y));
+    if (c.length) return warp(...c[rnd(api, c.length)], () => { setAnim(e, 'idle'); go(e, 'wait', null); });
+    setAnim(e, 'idle'); go(e, 'wait', null);
+  }
+  function bomb(x, y) {
+    return body(api, e, { sprite: 'bn1bomb', anim: 'appear', hp: 40, x, y, drawX: x, drawY: y, z: 0, stepFn(h) {
+      h.k = (h.k || 0) + 1;
+      if (h.k === 11 && !h.thrown) { h.anim = 'sit'; h.animT = 0; }
+      if (h.hp <= 0) { boom(h.x, h.y); return false; }
+      if (h.thrown) {
+        if (h.flying) { h.vz -= 0x1800 / 65536; h.z += h.vz; const f = Math.min(1, (h.k - h.t0) / h.T); h.drawX = h.from[0] + (h.x - h.from[0]) * f; h.drawY = h.from[1] + (h.y - h.from[1]) * f; if (h.z <= 0) { h.z = 0; h.flying = false; h.airborne = false; h.drawX = h.x; h.drawY = h.y; h.landT = h.k; h.anim = 'blink'; h.animT = 0; if (!standable(s, h.x, h.y)) return false; } return true; }
+        if (h.k >= h.landT + 60) { boom(h.x, h.y); return false; }
+      }
+      return true; } });
+  }
+  function throwBomb(b, x, y) { b.thrown = true; b.flying = true; b.airborne = true; b.from = [b.x, b.y]; b.vz = 2.5; b.t0 = b.k; b.T = Math.round(2 * 2.5 / (0x1800 / 65536)); [b.x, b.y] = [x, y]; }
+  function boom(x, y) {
+    snd(api, 0x76); let hit = false;
+    obj(api, e, { step(h) { if (!hit && p.x === x && p.y === y) { hit = true; api.hitPlayerCells([[x, y]], 140); } h.draw = { key: 'bn1explosion', seq: 'boom', t: h.t, x, y, z: 0 }; return h.t < 12; } });
+  }
+}
+
+export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman, SkullMan: skullman, ColorMan: colorman, SharkMan: sharkman, BombMan: bombman };
