@@ -1762,8 +1762,24 @@ for (const [name, B] of Object.entries(BASS_CROSS.value)) {
   FORMS.value[name] = { tf: null, bass: B, soul: { name, game: 'bn5', tf: 0, element: null }, name, element: null, weak: null, bonus: 0, b: B.shot.b,
     shot: { family: B.shot.family, def: B.shot.def, base: B.shot.base, step: B.shot.step, times: B.shot.times, bn5: true }, a: null, bLeft: null, bButton: null };
 }
+// BN3 Style Change (owner, 13 Dec 2026: Style Change for MegaMan the way the Souls and Crosses were done). BN3's style byte
+// (save +4, unpacked by 0x8007288): bits 3–5 the type, bits 0–2 the element. Types 1–7 Guts, Custom, Team, Shield, Ground,
+// Shadow, Bug; elements 1–4 Elec, Heat, Aqua, Wood — item names 0x80 + 5 × type + element ("NormStyl", "ElecGuts" …
+// "WoodBug", Blue text 0x712100). The battle object (0x80B03D8) takes the type as its animation set and element × 3 as its
+// palette ([r5+0x10], [r7+6]). HubStyle has no item name in this list; the app gives it type 0 with palette group 5 (the next
+// colour set in the sprite — a candidate). BN2's styles (Guts, Custom, Team, Shield, Hub) are all in BN3 (newest game first).
+export const STYLES = v({
+  types: ['Guts', 'Custom', 'Team', 'Shield', 'Ground', 'Shadow', 'Bug'].map((name, i) => ({ name, type: i + 1, short: ['Guts', 'Cust', 'Team', 'Shld', 'Grnd', 'Shdw', 'Bug'][i] })),
+  elements: [['Elec', 'elec', 1], ['Heat', 'fire', 2], ['Aqua', 'aqua', 3], ['Wood', 'wood', 4]].map(([name, element, code]) => ({ name, element, code })),
+  hub: { name: 'HubStyle', type: 0, code: 5 },
+}, 'rom-verified', 'BN3 Blue: item names 0x712100, 0x8007288 (type / element bits), 0x80B03D8 (animation set, palette element × 3); HubStyle look a candidate');
+for (const T of STYLES.value.types) for (const E of STYLES.value.elements) {
+  const name = E.name + T.short;
+  FORMS.value[name] = { tf: null, style: { type: T.type, typeName: T.name, code: E.code, elementName: E.name, title: `${E.name} ${T.name}` }, name, element: E.element, weak: null, bonus: 0, b: null, shot: null, a: null, bLeft: null, bButton: null };
+}
+FORMS.value.HubStyle = { tf: null, style: { type: 0, typeName: 'Hub', code: 5, elementName: '', title: 'Hub' }, name: 'HubStyle', element: null, weak: null, bonus: 0, b: null, shot: null, a: null, bLeft: null, bButton: null };
 // How a form's name is shown ("Gold Bass Cross", "Heat Cross", "Proto Soul").
-export const formTitle = name => name.replace(/^(Gold|Silver)Bass/, '$1 Bass').replace(/(Cross|Beast|Soul)$/, ' $1');
+export const formTitle = name => FORMS.value[name]?.style ? FORMS.value[name].style.title + ' Style' : name.replace(/^(Gold|Silver)Bass/, '$1 Bass').replace(/(Cross|Beast|Soul)$/, ' $1');
 
 // Sword wave object t3 0x96 records byte_80D7F4C by sword sub: [region list, panels it travels (Param4)], 8 px a frame.
 export const SWORD_WAVE = v([[1, 8], [4, 8], [2, 8], [4, 8], [2, 8], [0x11, 8], [0x11, 8], [0x11, 8], [2, 8], [6, 8], [0xB, 8], [0x11, 8], [4, 8], [4, 8], [4, 8], [4, 8], [4, 1], [0x10, 8], [0x11, 8]], 'rom-verified', 'bytes 3 and 9 of each 16-byte record; X speed 0x80000');

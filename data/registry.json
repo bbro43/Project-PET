@@ -29303,6 +29303,390 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn3style0": {
+   "label": "BN3 MegaMan, Normal / Hub Style (category 0 sprite; sequences 0–7 standing, 10–17 aim, 20–27 shot by style type; palette element × 3)",
+   "sources": {
+    "bn3b": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "charge-hold": {
+     "seq": 10,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster aim of this style"
+    },
+    "buster": {
+     "seq": 20,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster shot of this style"
+    },
+    "flinch": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "shared by every style"
+    },
+    "throw": {
+     "seq": 34,
+     "confidence": "visual-candidate"
+    },
+    "slash": {
+     "seq": 35,
+     "confidence": "visual-candidate"
+    }
+   }
+  },
+  "bn3style1": {
+   "label": "BN3 MegaMan, Guts Style (category 0 sprite; sequences 0–7 standing, 10–17 aim, 20–27 shot by style type; palette element × 3)",
+   "sources": {
+    "bn3b": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "charge-hold": {
+     "seq": 11,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster aim of this style"
+    },
+    "buster": {
+     "seq": 21,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster shot of this style"
+    },
+    "flinch": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "shared by every style"
+    },
+    "throw": {
+     "seq": 34,
+     "confidence": "visual-candidate"
+    },
+    "slash": {
+     "seq": 35,
+     "confidence": "visual-candidate"
+    }
+   }
+  },
+  "bn3style2": {
+   "label": "BN3 MegaMan, Custom Style (category 0 sprite; sequences 0–7 standing, 10–17 aim, 20–27 shot by style type; palette element × 3)",
+   "sources": {
+    "bn3b": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "charge-hold": {
+     "seq": 12,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster aim of this style"
+    },
+    "buster": {
+     "seq": 22,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster shot of this style"
+    },
+    "flinch": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "shared by every style"
+    },
+    "throw": {
+     "seq": 34,
+     "confidence": "visual-candidate"
+    },
+    "slash": {
+     "seq": 35,
+     "confidence": "visual-candidate"
+    }
+   }
+  },
+  "bn3style3": {
+   "label": "BN3 MegaMan, Team Style (category 0 sprite; sequences 0–7 standing, 10–17 aim, 20–27 shot by style type; palette element × 3)",
+   "sources": {
+    "bn3b": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "charge-hold": {
+     "seq": 13,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster aim of this style"
+    },
+    "buster": {
+     "seq": 23,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster shot of this style"
+    },
+    "flinch": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "shared by every style"
+    },
+    "throw": {
+     "seq": 34,
+     "confidence": "visual-candidate"
+    },
+    "slash": {
+     "seq": 35,
+     "confidence": "visual-candidate"
+    }
+   }
+  },
+  "bn3style4": {
+   "label": "BN3 MegaMan, Shield Style (category 0 sprite; sequences 0–7 standing, 10–17 aim, 20–27 shot by style type; palette element × 3)",
+   "sources": {
+    "bn3b": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "charge-hold": {
+     "seq": 14,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster aim of this style"
+    },
+    "buster": {
+     "seq": 24,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster shot of this style"
+    },
+    "flinch": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "shared by every style"
+    },
+    "throw": {
+     "seq": 34,
+     "confidence": "visual-candidate"
+    },
+    "slash": {
+     "seq": 35,
+     "confidence": "visual-candidate"
+    }
+   }
+  },
+  "bn3style5": {
+   "label": "BN3 MegaMan, Ground Style (category 0 sprite; sequences 0–7 standing, 10–17 aim, 20–27 shot by style type; palette element × 3)",
+   "sources": {
+    "bn3b": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "charge-hold": {
+     "seq": 15,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster aim of this style"
+    },
+    "buster": {
+     "seq": 25,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster shot of this style"
+    },
+    "flinch": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "shared by every style"
+    },
+    "throw": {
+     "seq": 34,
+     "confidence": "visual-candidate"
+    },
+    "slash": {
+     "seq": 35,
+     "confidence": "visual-candidate"
+    }
+   }
+  },
+  "bn3style6": {
+   "label": "BN3 MegaMan, Shadow Style (category 0 sprite; sequences 0–7 standing, 10–17 aim, 20–27 shot by style type; palette element × 3)",
+   "sources": {
+    "bn3b": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "charge-hold": {
+     "seq": 16,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster aim of this style"
+    },
+    "buster": {
+     "seq": 26,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster shot of this style"
+    },
+    "flinch": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "shared by every style"
+    },
+    "throw": {
+     "seq": 34,
+     "confidence": "visual-candidate"
+    },
+    "slash": {
+     "seq": 35,
+     "confidence": "visual-candidate"
+    }
+   }
+  },
+  "bn3style7": {
+   "label": "BN3 MegaMan, Bug Style (category 0 sprite; sequences 0–7 standing, 10–17 aim, 20–27 shot by style type; palette element × 3)",
+   "sources": {
+    "bn3b": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "237820",
+     "compression": "none",
+     "bytes": 116440,
+     "sha256": "ee588406dd7ec4b58dc0f8bb67a6ccf78cbd94441c95f6b6ba9ab11ce342aa26",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "charge-hold": {
+     "seq": 17,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster aim of this style"
+    },
+    "buster": {
+     "seq": 27,
+     "confidence": "visual-candidate",
+     "note": "BN3 buster shot of this style"
+    },
+    "flinch": {
+     "seq": 8,
+     "confidence": "visual-candidate",
+     "note": "shared by every style"
+    },
+    "throw": {
+     "seq": 34,
+     "confidence": "visual-candidate"
+    },
+    "slash": {
+     "seq": 35,
+     "confidence": "visual-candidate"
+    }
+   }
   }
  },
  "tables": {

@@ -6,7 +6,7 @@
 // Select (or the page tab at the top right): the other page (app-made second board; both share the list and the colours).
 import { autoFillSteps } from '../battle/autofill.mjs';
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
-import { requiredPrograms, SOULS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, PATCH_PARTS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
+import { requiredPrograms, SOULS, STYLE_PARTS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, PATCH_PARTS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
 const STORE = 'pet.navicust.v1';
 export function loadNaviCust() {
@@ -25,6 +25,7 @@ const ALL = [
   ...PROGRAMS.filter(p => !LEFT_OUT.has(p.name)).flatMap(p => p.variants.map(v => ({ id: p.id, variant: v.variant, color: v.color, name: p.name, plus: p.plus }))),
   ...CROSSES.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true })),
   ...SOULS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true })),
+  ...STYLE_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true })), // BN3 styles (owner, 13 Dec 2026)
   ...BEASTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, plus: true })),
   ...CHAOS_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, plus: true })),
   ...COLOR_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, colorPart: true })),

@@ -5,7 +5,7 @@ import { LINK_NAVIS } from '../../data/link-navis.mjs';
 // program effects applyNavicustPrograms_813C684 / navicust_jt_NCPs.
 // The Cross parts are the app's own (owner decision): 1×1, colour-coded per Cross, picked like a program.
 import NC from '../../data/bn6-navicust.mjs';
-import { BASS_CROSS } from '../../data/rules.mjs';
+import { BASS_CROSS, STYLES as STYLE_RULES } from '../../data/rules.mjs';
 
 export const PROGRAMS = NC.parts;
 export const LAYOUTS = NC.layouts;          // by Expand Memory count (0–2); the app uses the full board (2)
@@ -44,6 +44,15 @@ export const SOULS = [
   // BassCross MegaMan (BN5 Patch Card; owner decision 29 Nov 2026): a Soul part each, Gold yellow, Silver white.
   .concat([['GoldBassCross', 'GBassCrs', 2, 'Gold'], ['SilverBassCross', 'SBassCrs', 1, 'Silver']].map(([name, short, color, kind]) => ({ id: `soul:${name}`, name, short, cross: true,
     form: 'soul', bass: true, plus: false, group: 0, bug: 0, variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Fight as', `${kind} Bass`, 'Cross'] })));
+// Style parts (app-made, owner 13 Dec 2026: Style Change the way the Souls were done): one 1×1 part per BN3 style — the seven
+// types in each element, and HubStyle — on the command line like a Soul; one Cross / Soul / Style at most, no Beast with it.
+// Colours by element (the app's: Elec yellow, Heat red, Aqua blue, Wood green; Hub pink).
+const STYLE_COLOR = { Elec: 2, Heat: 4, Aqua: 5, Wood: 6 };
+export const STYLE_PARTS = [
+  ...STYLE_RULES.value.types.flatMap(T => STYLE_RULES.value.elements.map(E => [E.name + T.short, E.name + T.short, STYLE_COLOR[E.name], [E.name, T.name, 'Style']])),
+  ['HubStyle', 'HubStyle', 3, ['Hub', 'Style', '']],
+].map(([name, short, color, info]) => ({ id: `style:${name}`, name, short, cross: true, form: 'style', plus: false, group: 0, bug: 0,
+  variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info }));
 // Beast Out parts (app-made, owner decision, 28 Nov 2026): Gregar and Falzar, 1×1 Plus Parts (owner decision, 28 Nov 2026:
 // placed off the command line like other Plus Parts; on it they still work but add a bug, like any Plus Part). With a Cross of the same
 // side (Heat / Elec / Slash / Erase / Charge with Gregar, Spout / Tomahawk / Tengu / Ground / Dust with Falzar) they make
@@ -107,13 +116,13 @@ const BN5_SOULS = new Set(['ProtoSoul', 'GyroSoul', 'SearchSoul', 'NapalmSoul', 
 // Beast; a Beast with a Cross of its own side makes the Beast Cross; a Soul with a Beast, a Cross with the other side's
 // Beast, two Beasts, or two Crosses / Souls cannot be executed. Chaos (owner rule, 30 Nov 2026): only with a BN5 Soul.
 export function formOf(list) {
-  const crosses = list.filter(P => P.form === 'cross' || P.form === 'soul' || P.form === 'color'), beasts = list.filter(P => P.form === 'beast'), chaos = list.filter(P => P.form === 'chaos');
+  const crosses = list.filter(P => P.form === 'cross' || P.form === 'soul' || P.form === 'color' || P.form === 'style'), beasts = list.filter(P => P.form === 'beast'), chaos = list.filter(P => P.form === 'chaos');
   if (!crosses.length && !beasts.length && !chaos.length) return { form: null };
   if (crosses.length > 1 || beasts.length > 1 || chaos.length > 1) return { form: null, error: crosses.length > 1 ? 'two' : beasts.length > 1 ? 'beasts' : 'chaos', parts: [...crosses, ...beasts, ...chaos].map(P => P.name) };
   const [c] = crosses, [b] = beasts;
   if (chaos.length && (!c || b || !BN5_SOULS.has(c.name))) return { form: null, error: 'chaos', parts: [...crosses, ...beasts, ...chaos].map(P => P.name) };
   if (chaos.length) return { form: c.name, cross: c.name, beast: null, chaos: true };
-  if (c && b && (c.form === 'soul' || c.form === 'color' || c.side !== b.side)) return { form: null, error: c.form === 'soul' || c.form === 'color' ? 'soul' : 'side', parts: [c.name, b.name] };
+  if (c && b && (c.form === 'soul' || c.form === 'color' || c.form === 'style' || c.side !== b.side)) return { form: null, error: c.form === 'soul' || c.form === 'color' || c.form === 'style' ? 'soul' : 'side', parts: [c.name, b.name] };
   if (c && b) return { form: c.name.replace('Cross', 'Beast'), cross: c.name, beast: b.name };
   return { form: (c || b).name, cross: c?.name ?? null, beast: b?.name ?? null };
 }
@@ -124,7 +133,7 @@ export const REGUPS = [1, 2, 3].map(n => ({ id: `regup:${n}`, name: `RegUP${n}`,
   variants: [{ variant: 0, color: 1 }], shape: ONE, compressed: ONE, info: ['Regular', 'memory', `+${n}MB`] }));
 export const REG_MAX = 99;
 
-const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c]), ...PATCH_PARTS.map(c => [c.id, c])]);
+const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...STYLE_PARTS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c]), ...PATCH_PARTS.map(c => [c.id, c])]);
 export const programOf = id => byId.get(id);
 
 // The shape of an installed part: 7×7, always the game's compressed shape (owner, 30 Nov 2026: no codes to enter), turned 90° clockwise `rot` times

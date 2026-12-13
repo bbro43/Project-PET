@@ -161,6 +161,7 @@ const SOUL_OVERLAY = { FireSoul: 'bn4fireflame' };
 function lookOf(form, bank) {
   if (form?.bass) return bank?.has('bn5megaman') ? { key: 'bn5megaman', pal: form.bass.pal, soul: true, att: bank.has('bn5basscape') ? 'bn5basscape' : undefined, attPal: form.bass.pal } : { key: 'megaman', pal: 0 }; // BassCross: MegaMan's BN5 sprite in palette 25 / 30, helmet and cape over him in the same palette (t1 0x56 record 5)
   // BN5 0x800DD94 (MegaMan's palette): in a Soul 0, in Chaos (AIData +0x12) 2, under DarkInvs's auto flag (+0x48 0x200) 1.
+  if (form?.style) { const key = 'bn3style' + form.style.type; return bank?.has(key) ? { key, pal: 3 * form.style.code, style: true } : { key: 'megaman', pal: 0 }; } // BN3 style: its animation set, palette element × 3 (0x80B03D8)
   if (form?.soul) { const key = 'soul' + form.name.toLowerCase(); return bank?.has(key) ? { key, pal: form.dark ? 1 : form.chaos ? 2 : 0, soul: true, att: SOUL_OVERLAY[form.name] && bank.has(SOUL_OVERLAY[form.name]) ? SOUL_OVERLAY[form.name] : undefined } : { key: 'megaman', pal: 0 }; }
   const tf = form?.tf ?? 0;
   if (tf >= 1 && tf <= 10) return { key: 'megaman', pal: CROSS_PAL[tf], att: 'crossatt' + CROSS_ATT[tf], layers: bank?.crossLayers?.[CROSS_ATT[tf]] };
@@ -810,7 +811,7 @@ export function render(g, s, bank) {
       const [an, at] = gap && p.animT >= 2 ? ['vulcanfire', (p.animT - 2) % gap] : [p.anim, p.animT];
       const look = formLook(s, bank), seqN = bank?.seqOf?.(look.key, an), front = !look.att || !look.layers || look.layers[seqN] !== 0;
       const fl = !!p.facingBack, fd = fl ? -1 : 1; // ShadowSoul's charged sword: slashing back from behind the target
-      const parts = look.link ? linkArms(p, s.link) : look.nn ? nnArms(p, look.buster) : !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
+      const parts = look.style ? [] : look.link ? linkArms(p, s.link) : look.nn ? nnArms(p, look.buster) : !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
       if (look.wing !== undefined) sprite(g, bank, 'falzarwing', an, at, ax, ay, () => {}, look.wing, fl);
       if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
       const bodyAn = look.link ? linkRole(bank, an) : look.nn && parts.length && !bank?.get(look.key, look.pal)?.[an] ? 'buster' : an; // Normal Navi: a weapon without its own pose takes the gun pose (app)

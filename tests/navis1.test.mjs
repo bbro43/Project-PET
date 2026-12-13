@@ -83,3 +83,16 @@ test('BN1 LifeVirus aura: blocks hits under 100 while charging; a 100 hit breaks
   const e = t.enemies[0]; for (let i = 0; i < 20; i++) step(t, {});
   assert.equal(e.state, 'charge'); assert.equal(e.auraMin, 100);
 });
+
+test('BN3 Style parts: 29 (7 types × 4 elements + HubStyle), one at most, the element on MegaMan', async () => {
+  const { STYLE_PARTS, formOf } = await import('../src/battle/navicust.mjs');
+  const { FORMS, formTitle } = await import('../data/rules.mjs');
+  const { createBattle, formation } = await import('../src/battle/engine.mjs');
+  assert.equal(STYLE_PARTS.length, 29);
+  assert.equal(formOf([STYLE_PARTS.find(p => p.name === 'HeatGuts')]).form, 'HeatGuts');
+  assert.equal(formOf(STYLE_PARTS.slice(0, 2)).error, 'two');
+  assert.deepEqual([FORMS.value.AquaShdw.element, FORMS.value.AquaShdw.style.type, FORMS.value.AquaShdw.style.code], ['aqua', 6, 3]);
+  assert.equal(formTitle('WoodBug'), 'Wood Bug Style');
+  const s = createBattle({ enemies: formation('Mettaur', 0, 1), navi: { player: 'megaman', cross: 'ElecTeam', flags: new Set() } });
+  assert.equal(s.form.element, 'elec');
+});

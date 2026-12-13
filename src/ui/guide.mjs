@@ -79,12 +79,13 @@ export function guideHTML(formName, stats) {
   const f = formName ? FORMS.value[formName] : null, n = Math.min(5, 1 + (stats.attack || 0) + (f?.bonus || 0)), lvl = stats.charge || 0;
   const out = [], h = t => out.push(`<h3>${t}</h3>`), p = t => out.push(`<p>${t}</p>`), list = a => a.length && out.push('<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>');
   const title = f ? formTitle(f.name) : 'MegaMan';
-  const kind = !f ? 'Base form' : f.bass ? 'Patch Card (BN5)' : f.soul ? `Double Soul (BN${f.soul.game.slice(2)})` : f.tf >= 11 ? 'Beast Out' : 'Cross';
+  const kind = !f ? 'Base form' : f.style ? 'Style (BN3)' : f.bass ? 'Patch Card (BN5)' : f.soul ? `Double Soul (BN${f.soul.game.slice(2)})` : f.tf >= 11 ? 'Beast Out' : 'Cross';
   out.push(`<div class="guide-title"><b>${title}</b><span>${kind}</span></div>`);
   const el = f?.element;
   p(el ? `Element <b>${el}</b>: ${WEAK_TO[el]} attacks do double damage to you.` : 'No element: no elemental weakness.');
   if (f?.weak) p(`Also weak to <b>${f.weak}</b> attacks (double damage).`);
 
+  if (f?.style) p(`${f.style.typeName} Style's own abilities and the ${f.style.elementName || 'Hub'} charge shot are still to come (MegaMan's for now).`);
   h('Buster');
   const busterDmg = 1 + (stats.attack || 0) + (f?.bonus || 0);
   if (f && f.tf >= 11 && f.tf <= 22) {
