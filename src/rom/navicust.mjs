@@ -102,7 +102,7 @@ export function decodeNaviCust(rom, src) {
     colors: [0, 1].map(k => { const t = u32(rom, hex(src.strip.tables) + 4 * k) - 0x8000000; return Array.from({ length: 8 }, (_, i) => u16(rom, t + 2 * i)); }) } : null;
   const sprite = (addr, seq, palette = 0) => { const b = ram.get(addr), fr = sequenceFrames(b, 0, seq); return fr.map(r => decodeFrame(b, r, { palette })); };
   return {
-    index, overlay: { rgba: over, width: W, height: H }, bgpal, colors, pattern, palmap, strip, band, message,
+    index, overlay: { rgba: over, width: W, height: H }, bgpal, colors, pattern, palmap, exp, strip, band, message,
     cursor: sprite(0x20218F0, 0), hand: sprite(0x20218F0, 1), listBar: sprite(0x201DD70, 0)[0],
     menu: sprite(0x20222F0, 0)[0], banners: [0, 1, 2].map(q => sprite(0x20226F0, q)[0]),
   };
@@ -124,9 +124,19 @@ export function buildNaviCust(d) {
     board(cells, set = 0, used = null) {
       pal.set(base);
       if (d.strip && used) d.strip.slots.forEach((e, i) => { pal[64 + e] = pack(d.strip.colors[0][used[i] || (i < 4 ? 0 : 7)]); });
+      // The board art's top and right frame strips don't sit where the cell table (byte_813C550) says: measured by
+      // lighting each entry, the strip above column x uses entry (x+1, 0) — columns 3 and 4 share (4, 0), column 5 uses
+      // the corner's (6, 0) — and the strip right of row y uses (6, y+1) the same way. So those strips are coloured from
+      // the cells they show; a corner (not part of the board) keeps the frame's own grey. (Full board, Expand Memory 2.)
+      const show = cells.map(r => r.slice()), pick = (a, b) => (b.hi || b.covered || (b.color && !b.frame) ? b : a);
+      if (d.exp === 2) {
+        show[0][2] = cells[0][1]; show[0][3] = cells[0][2]; show[0][4] = pick(cells[0][3], cells[0][4]); show[0][6] = cells[0][5];
+        show[2][6] = cells[1][6]; show[3][6] = cells[2][6]; show[4][6] = pick(cells[3][6], cells[4][6]); show[6][6] = cells[5][6];
+        show[0][0] = show[6][0] = { frame: true };
+      }
       for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
         const k = d.palmap[7 * y + x]; if (!k) continue;
-        const c = cells[y][x], e = 64 + k, set1 = c.hi ? 1 : set;
+        const c = show[y][x], e = 64 + k, set1 = c.hi ? 1 : set;
         let a, b;
         if (c.frame && !c.hi) a = b = c.covered ? (set1 ? 0x41AA : 0x3968) : (set1 ? 0x6F15 : 0x5A91);
         else if (Array.isArray(c.color)) a = b = c.hi ? c.color.map(v => Math.min(255, v + 60)) : c.color;
