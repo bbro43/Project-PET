@@ -56,7 +56,9 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     const KL = karmaLook(bank, LINK_NAVIS.value.find(n => n.name === navi?.player)?.key || null, loadKarma()); // karma's look (Evil: the DS colours)
     const Ln = LINK_NAVIS.value.find(n => n.name === navi?.player), li = Ln && (bank.get?.(KL.key, KL.pal)?.idle || bank.get?.(Ln.key)?.idle); // a Link Navi: its own battle sprite
     const drawn = !!li || (!nn && (form || !KL.pal) && drawForm(g, bank, form, 56, 84, performance.now() / 16.7 | 0));
-    if (li) { const f = frameAt(li, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY); }
+    if (li) { const f = frameAt(li, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY);
+      const cape = Ln.cape && (bank.get?.(Ln.cape.key, KL.pal) || bank.get?.(Ln.cape.key))?.[Ln.cape.role]; // BN4.5 Bass's cloak over his standing pose
+      if (cape) { const c = frameAt(cape, performance.now() / 16.7 | 0); g.drawImage(c.image, 56 - c.originX, 84 - c.originY); } }
     g.restore();
     if (nn) { const idle = bank.get('normalnavi', nnPalette(s.formError ? null : s.cross))?.idle; if (idle) { const f = frameAt(idle, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY); } } else
     if (!drawn) {
