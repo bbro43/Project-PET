@@ -159,3 +159,16 @@ test('BN3 KingMan: hides behind his pawns and knight; pawns slash and step, the 
   }
   assert.ok(slash && jump && moved && revived); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 MistMan: moves, sends out his mist; the genie rises from it and punches MegaMan beside it; lamp rub', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('MistMan', 0), seed: 13 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 1e8; let mist = false, genie = false;
+  assert.equal(e.name, 'MistMan'); assert.equal(e.hp, 1000);
+  for (let i = 0; i < 12000; i++) {
+    const w = e.mem.wisp; if (w && !w.gone && i % 7 === 0) { t.player.y = w.y; t.player.x = Math.max(0, Math.min(2, w.x - 1)); }
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) { if (h.draw?.key === 'bn3mistwisp') mist = true; if (h.draw?.seq === 'punch') genie = true; }
+  }
+  for (const st of ['sendMist', 'blow', 'rub']) assert.ok(seen.has(st), st);
+  assert.ok(mist && genie); assert.ok(t.player.hp < t.player.maxHp);
+});

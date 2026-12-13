@@ -26457,7 +26457,7 @@
    }
   },
   "bn3mistman": {
-   "label": "mistman (BN3 boss Navi battle sprite, category 2 / 13: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "MistMan (BN3 boss Navi, sprite 2/13; t1 0x47 0x80CAC10: 3 / 4 move, 5 rub, 6 blow)",
    "sources": {
     "bn3b": {
      "offset": "2A29AC",
@@ -26477,7 +26477,31 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "hop": {
+     "seq": 1,
      "confidence": "candidate"
+    },
+    "hop2": {
+     "seq": 2,
+     "confidence": "candidate"
+    },
+    "move": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 4,
+     "confidence": "candidate"
+    },
+    "rub": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "blow": {
+     "seq": 6,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -27083,6 +27107,76 @@
     },
     "knightDown": {
      "seq": 7,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn3mistwisp": {
+   "label": "BN3 MistMan's mist (sprite 4/0x49; t3 0x78 0x80E63BC)",
+   "sources": {
+    "bn3b": {
+     "offset": "2DCD50",
+     "compression": "none",
+     "bytes": 1736,
+     "sha256": "4b17697975a8e002453e802e3d9541492ef28f6ac291fae2b57f7b7523438994",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2DCD50",
+     "compression": "none",
+     "bytes": 1736,
+     "sha256": "4b17697975a8e002453e802e3d9541492ef28f6ac291fae2b57f7b7523438994",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "mist": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn3genie": {
+   "label": "BN3 MistMan's genie (sprite 4/0x44; t3 0x7A 0x80E66F8: 0 float, 2 rise, 3 puff, 4 / 5 punch, 6 fade)",
+   "sources": {
+    "bn3b": {
+     "offset": "2D2DE8",
+     "compression": "none",
+     "bytes": 27860,
+     "sha256": "a50abac8d7b45f936a584fd1ca178c4bae4aa6a3f1a3dfdfeb2626fd2e79ae62",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2D2DE8",
+     "compression": "none",
+     "bytes": 27860,
+     "sha256": "a50abac8d7b45f936a584fd1ca178c4bae4aa6a3f1a3dfdfeb2626fd2e79ae62",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "float": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "rise": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "puff": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "punch": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "punch2": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "fade": {
+     "seq": 6,
      "confidence": "rom-verified"
     }
    }

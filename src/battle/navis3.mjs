@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk', 'KingMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk', KingMan: 'bn3kingman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk', 'KingMan', 'MistMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk', KingMan: 'bn3kingman', MistMan: 'bn3mistman' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
@@ -846,9 +846,65 @@ function kingman(e, api) {
     if (++w.t >= 360) { again(); return false; } return true; } }); }
 }
 
+// ======================= MistMan =======================
+// t1 0x47 (0x80CAC10), sprite 2/13. Table 0x80AEC90 (13 bytes): 1 genie punch 40 / 80 / 120 / 200, 5 mist 40 / 80 / 120 / 200,
+// 7 wait 30 / 25 / 20 / 20, 12 move wait (+ 14) 1 / 8 / 6 / 5. State list 0x80CACC8: 9 decision 0x80CAD5E, 0xA move 0x80CAFBC
+// (frames 3 → 4), 0xB blow 0x80CB090 (frame 5 for 13, frame 6 with effect 0x41, counter window 10, the mist told to act 0x80E63B4),
+// 0xC / 0xD lamp rub 0x80CB112 / 0x80CB156 (effect 0x42, 50, battle messages 0x3A / 0x3B).
+// Decision: moves (0x80CB1B4: a free panel of his, off his row first) 7 / 6 / 6 / 5 times, sending out his mist after a move (t3 0x78 from
+// the panel ahead, 0x80E6370) if it is gone and blowing it on while it is out; then the rub (below ¼ HP the second one).
+// The mist (sprite 4/0x49): drifts a panel left or right along its row (0x80E6514, 0xB333 a frame); every 10 frames, with MegaMan right
+// beside it in its row and no cool-down, the genie (t3 0x7A, sprite 4/0x44) rises from it (sound 0xB6, 21; counter window 20 on MistMan)
+// and punches the panel toward him (frame 4, sound 0x7F, the hit 4 frames in; 0x80D693C); cool-down 60 (0x80E65C0).
+const MIST = [{ punch: 40, mist: 40, wait: 30, mw: 15, moves: 7 }, { punch: 80, mist: 80, wait: 25, mw: 22, moves: 6 }, { punch: 120, mist: 120, wait: 20, mw: 20, moves: 6 }, { punch: 200, mist: 200, wait: 20, mw: 19, moves: 5 }];
+function mistman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = MIST[v], m = e.mem;
+  m.n ??= 0;
+  if (stepMove(e)) return;
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (--e.think > 0) return;
+      if (m.n < T.moves) { m.n++; const d = own(api, e, (x, y) => !(x === e.x && y === e.y) && (y !== e.y || rnd(api, 3) === 0)); if (d.length) return move(e, d[rnd(api, d.length)], T.mw, 'sendMist'); return go(e, 'sendMist', null); }
+      m.n = 0; return go(e, 'rub', null);
+    }
+    case 'sendMist': if (!m.wisp || m.wisp.gone) wisp(e.x - 1, e.y); return go(e, m.wisp && !m.wisp.fresh ? 'blow' : 'idle', null);
+    case 'blow': {
+      const t = e.stateT;
+      if (t === 0) setAnim(e, 'rub');
+      if (t === 13) { setAnim(e, 'blow'); counter(e, 10); if (m.wisp && !m.wisp.gone) m.wisp.push = Math.sign(p.x - m.wisp.x) || -1; }
+      if (t >= 23) { setAnim(e, 'idle'); e.think = T.wait; go(e, 'idle', null); }
+      return;
+    }
+    case 'rub': {
+      const t = e.stateT;
+      if (t === 0) { setAnim(e, 'rub'); if (m.wisp) m.wisp.gone = true; }
+      if (t >= 50) { setAnim(e, 'idle'); e.think = T.wait; go(e, 'idle', null); }
+      return;
+    }
+  }
+  function wisp(x, y) {
+    const w = m.wisp = { x, y, gone: false, fresh: true, cool: 0, t: 0, fx: x }; snd(api, 0xB6);
+    obj(api, e, { t: 0, step(h) { if (e.hp <= 0 || w.gone) { w.gone = true; return false; } w.t++; if (w.t > 30) w.fresh = false;
+      if (w.punch) { const k = ++w.punch;
+        h.draw = { key: 'bn3genie', seq: k < 21 ? 'rise' : 'punch', t: k, x: w.x, y: w.y, z: 0, flip: w.dir > 0 };
+        if (k === 13) counter(e, 20);
+        if (k === 21) snd(api, 0x7F);
+        if (k === 25) api.hitPlayerCells([[w.x + w.dir, w.y]], T.punch);
+        if (k >= 42) { w.punch = 0; w.cool = 60; }
+        return true; }
+      if (w.cool > 0) w.cool--;
+      if (w.push || w.t % 90 === 0) { let d = w.push || (rnd(api, 2) ? 1 : -1); w.push = 0; if (w.x + d < 0 || w.x + d > 5) d = -d; w.tx = w.x + d; }
+      if (w.tx != null) { w.fx += Math.sign(w.tx - w.fx) * 0.07; if (Math.abs(w.fx - w.tx) < 0.07) { w.fx = w.x = w.tx; w.tx = null; } }
+      if (w.t % 10 === 0 && !w.cool && w.tx == null && p.y === w.y && Math.abs(p.x - w.x) === 1) { w.dir = p.x - w.x; w.punch = 1; snd(api, 0xB6); }
+      if (w.t % 60 === 0) api.hitPlayerCells([[w.x, w.y]], T.mist);
+      h.draw = { key: 'bn3mistwisp', seq: 'mist', t: w.t, x: w.fx, y: w.y, z: 0 };
+      return true; } });
+  }
+}
+
 const KIND = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2],
   [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2]]; // 0x80BBC14
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk, KingMan: kingman };
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk, KingMan: kingman, MistMan: mistman };
