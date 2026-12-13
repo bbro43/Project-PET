@@ -182,7 +182,7 @@ function showForm() {
   const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null, nn = navi.player === 'normal' && bank?.has?.('normalnavi'); // Normal Navi: its colour program (owner, 3 Dec 2026)
   const L = linkOf(navi.player);
   const KL = karmaLook(bank, L ? L.key : null, loadKarma()); // karma's look (Evil: the DS colours)
-  if (L) preview($('#navi-preview').getContext('2d'), bank, KL.key, null, KL.pal);
+  if (L) preview($('#navi-preview').getContext('2d'), bank, KL.key, null, KL.pal, L.cape);
   else if (nn) preview($('#navi-preview').getContext('2d'), bank, 'normalnavi', null, nnPalette(st.formError ? null : st.cross));
   else preview($('#navi-preview').getContext('2d'), bank, 'megaman', f && st.chaos && !st.formError ? { ...f, chaos: true } : f, f ? 0 : KL.pal);
   $('#navi-form').hidden = !!L; renderGameText($('#navi-form'), L ? '' : st.formError ? 'Form: ERROR' : navi.player === 'normal' ? `Form: ${st.cross ? NN_COLORS.value[st.cross]?.label : 'Wood'}` : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
@@ -272,7 +272,7 @@ function drawChoices(cardsOnly = false) {
     const off = document.createElement('canvas'); off.width = off.height = 112; const g = b.querySelector('canvas').getContext('2d');
     if (!bank) { g.clearRect(0, 0, g.canvas.width, g.canvas.height); continue; }
     if (b.dataset.navi === 'normal') { if (bank.has?.('normalnavi')) preview(off.getContext('2d'), bank, 'normalnavi', null, nnPalette(nn && !st.formError ? st.cross : null)); }
-    else if (linkOf(b.dataset.navi)) preview(off.getContext('2d'), bank, linkOf(b.dataset.navi).key);
+    else if (linkOf(b.dataset.navi)) preview(off.getContext('2d'), bank, linkOf(b.dataset.navi).key, null, 0, linkOf(b.dataset.navi).cape);
     else preview(off.getContext('2d'), bank, 'megaman', f && st.chaos ? { ...f, chaos: true } : f);
     drawModel(g, off, true);
   }

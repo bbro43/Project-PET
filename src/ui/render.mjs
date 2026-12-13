@@ -1293,7 +1293,7 @@ export function drawForm(g, bank, form, x, y, t = 0) {
   return true;
 }
 // Draws a static preview of one sprite into a small canvas for the menu (MegaMan in his current form, `tf`).
-export function preview(g, bank, key, form = null, palette = 0) {
+export function preview(g, bank, key, form = null, palette = 0, cape = null) { // cape: a layer drawn over the standing pose (BN4.5 Bass's cloak)
   g.clearRect(0, 0, g.canvas.width, g.canvas.height);
   g.imageSmoothingEnabled = false;
   const cx = g.canvas.width / 2, by = g.canvas.height - 10;
@@ -1301,4 +1301,6 @@ export function preview(g, bank, key, form = null, palette = 0) {
   const f = bank?.get(key, palette)?.idle?.[0];
   if (f) g.drawImage(f.image, Math.round(cx - f.originX), Math.round(by - f.originY));
   else placeholderNavi(g, cx, by);
+  const c = cape && bank?.get(cape.key, palette)?.[cape.role]?.[0];
+  if (f && c) g.drawImage(c.image, Math.round(cx - c.originX), Math.round(by - c.originY));
 }
