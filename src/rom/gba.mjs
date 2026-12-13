@@ -10,6 +10,7 @@ export const GAMES = {
   BRKE: { id: 'bn5tc', title: 'Battle Network 5 Team Colonel', series: 5, sha1: '5f472f78d8de2df01d5039e045c043cb40969a39' },
   BR5E: { id: 'bn6g', title: 'Battle Network 6 Cybeast Gregar', series: 6, sha1: '89fe0bac4fd3d2ab1d2ca35e87ef8b1294a84cd6' },
   BR6E: { id: 'bn6f', title: 'Battle Network 6 Cybeast Falzar', series: 6, sha1: '0676ecd4d58a976af3346caebb44b9b6489ad099' },
+  BR4J: { id: 'bn45', title: 'Rockman EXE 4.5 Real Operation', series: 4.5, sha1: 'f89ef4ca8ec1823eb75fa184f2d0f9e66cc78a59' }, // Japanese; the English fan patch keeps the game code (its hash differs, flagged as usual)
 };
 
 export function identify(rom) {
