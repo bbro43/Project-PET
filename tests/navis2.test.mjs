@@ -124,3 +124,13 @@ test('BN2 confirmed events: FreezeMan freezes every panel after the flash, GateM
   for (let i = 0; i < 3000; i++) { ph.player.x = 0; step(ph, {}); ph.player.invuln = 0; if (ph.hazards.some(h => h.draw?.key === 'bn2trap')) trap = true; }
   assert.ok(trap); assert.ok(ph.player.hp < ph.player.maxHp);
 });
+
+test('BN2 PlanetMan planets: the rectangle track round BN (4,1)–(6,3), weak-element only, refilled once below a quarter HP (green first)', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('PlanetMan', 0), seed: 4 }); t.phase = 'battle'; t.player.hp = t.player.maxHp = 1e8;
+  const cells = new Set();
+  for (let i = 0; i < 200; i++) { step(t, {}); t.player.invuln = 0; for (const o of t.enemies) if (o.sprite === 'bn2planet') cells.add(o.x + ',' + o.y); }
+  for (const c of cells) { const [x, y] = c.split(',').map(Number); assert.ok(x >= 3 && x <= 5 && y >= 0 && y <= 2 && !(x === 4 && y === 1), c); }
+  const pl = t.enemies.filter(o => o.sprite === 'bn2planet'); assert.ok(pl.every(o => ['aqua', 'elec', 'wood'].includes(o.onlyElement)));
+  pl[0].hp = 0; t.enemies[0].hp = Math.floor(t.enemies[0].maxHp * 0.2); step(t, {});
+  assert.ok(t.enemies.some(o => o.sprite === 'bn2planet' && o.hp > 0 && o.type === 3));
+});

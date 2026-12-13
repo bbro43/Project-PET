@@ -232,14 +232,14 @@ function cutman(e, api) {
       return;
     }
   }
-  function cutter() { // round the edge of MegaMan's area (2 laps — app), hitting whatever panel it is on
+  function cutter() { // round the edge of MegaMan's area with no lap limit (path index & 7, 0x80A94F6); gone on a hit (0x80A946C) or with CutMan
     const start = CUT_START[p.y].find(i => !api.at(CUT_RING[i][0], CUT_RING[i][1])); if (start == null) return;
     m.out++; snd(api, 0xF1); let i = start, k = 0, laps = 0, fx = CUT_RING[i][0], fy = CUT_RING[i][1], wait = T.delay;
     obj(api, e, { t: 0, step(h) { k++;
       const [x, y, dir] = CUT_RING[i];
-      if (k > wait) { const [nx, ny] = CUT_RING[(i + 1) % 8], f = (k - wait) / T.step; fx = x + (nx - x) * f; fy = y + (ny - y) * f; if (k - wait >= T.step) { i = (i + 1) % 8; wait = k; if (i === start && ++laps >= 2) { m.out--; return false; } } }
+      if (k > wait) { const [nx, ny] = CUT_RING[(i + 1) % 8], f = (k - wait) / T.step; fx = x + (nx - x) * f; fy = y + (ny - y) * f; if (k - wait >= T.step) { i = (i + 1) % 8; wait = k; } }
       h.draw = { key: 'bn2cutter', seq: dir, t: k, x: fx, y: fy, z: 20, flip: true }; // t3 0x20: z 0x14 << 16, flip = side
-      const c = Math.round(fx), r = Math.round(fy); if (c === p.x && r === p.y) api.hitPlayerCells([[c, r]], T.roll);
+      const c = Math.round(fx), r = Math.round(fy); if (c === p.x && r === p.y) { api.hitPlayerCells([[c, r]], T.roll); m.out--; return false; }
       if (e.hp <= 0) { m.out--; return false; }
       return true; } });
   }
@@ -312,7 +312,8 @@ function freezeman(e, api) {
     while (cells.length < 3 && rest.length) cells.push(rest.splice(rnd(api, rest.length), 1)[0]);
     for (const [x, y] of cells) { let z = 80, vz = 0, k = 0;
       obj(api, e, { t: 0, step(h) { k++;
-        if (k > 60 && z > 0) { vz += 0.25; z -= vz; if (z <= 0) { z = 0; snd(api, 0xF4); api.hitPlayerCells([[x, y]], T.icicle); h.land = k; } }
+        if (k > 60 && z > 0) { vz += 0.25; z -= vz; if (z <= 0) { z = 0; snd(api, 0xF4); h.land = k; } }
+        if (!h.hit && k > 60 && z < 30 && (!h.land || k <= h.land + 20) && p.x === x && p.y === y) { h.hit = true; api.hitPlayerCells([[x, y]], T.icicle); } // collision on below 30 px (0x80B45C2), off 20 frames after landing (0x80B4666)
         const shake = k > 20 && k <= 60 ? (k & 1 ? 1 : -1) : 0;
         if (h.land && k > h.land + 50) return false;
         if (!h.land || k <= h.land + 20 || (k & 2)) h.draw = { key: 'bn2icicle', seq: 'fall', t: 0, x: x + shake / 40, y, z }; else h.draw = null;
@@ -349,8 +350,9 @@ function freezeman(e, api) {
 // Gospel again (frame 8).
 // Fire: frame 2, sound 0xEF, 120 frames of gusts from MegaMan's back column blowing him forward (t3 0x2A version 1); frame 3;
 // t3 0x96 (sprite 4/0x60, type 4 / 3 / 1 / 2 at random) on the 3 panels in front, 3 frames apart, 100 (sound 0x82 every 16
-// frames); 10 frames; three times (30 frames of gusts between); 30 frames; frame 5. Fire rows by type: candidate (type 4 = the
-// three-flame column hits 3 rows, the others their row).
+// frames); 10 frames; three times (30 frames of gusts between); 30 frames; frame 5. Fire (confirmed): the type is its element —
+// 1 elec, 2 fire, 3 aqua, 4 wood (palette 0x80B9618, hit type 0x80B9684); piece 0 has no collision, pieces 1–2 region 4 (its column).
+const ELEM = { 1: 'elec', 2: 'fire', 3: 'aqua', 4: 'wood' };
 function gospel(e, api) {
   const s = api.s, p = s.player, m = e.mem, DMG = 80;
   m.spawnT ??= 255; m.cycle ??= 0; m.count ??= 0; m.copies ??= 0;
@@ -474,9 +476,9 @@ function gospel(e, api) {
     if (x < 0 || n > 2) return; let k = 0; const hit = new Set();
     if (n === 0) obj(api, e, { t: 0, step() { k++; if (k % 16 === 1) snd(api, 0x82); return k < 20; } });
     let j = 0; obj(api, e, { t: 0, step(h) { j++; if (j === 3) fire(x - 1, y, type, n + 1);
-      const rows = type === 4 ? [0, 1, 2] : [y];
-      for (const r of rows) if (x === p.x && r === p.y && !hit.has(r)) { hit.add(r); api.hitPlayerCells([[x, r]], 100); }
-      h.draw = { key: 'bn2gospelfire', seq: { 4: 'triple', 3: 'big', 1: 'swirl', 2: 'small' }[type], t: j, x, y, z: n ? -10 : 0 }; return j < 18; } });
+      const rows = n ? [0, 1, 2] : []; // region 4 for pieces 1–2 (0x80B9590), none for piece 0
+      for (const r of rows) if (x === p.x && r === p.y && !hit.has(r)) { hit.add(r); api.hitPlayerCells([[x, r]], 100, { element: ELEM[type] }); } // type = element (palette 0x80B9618, hit type 0x80B9684)
+      h.draw = { key: 'bn2gospelfire', seq: n ? (j < 9 ? 'triple' : 'triple2') : (j < 4 ? 'small' : 'big'), pal: [4, 2, 0, 1, 3][type] ?? 0, t: j, x, y, z: n ? -10 : 0 }; return j < 18; } });
   }
   function gust(y) { // version 1: from MegaMan's back column, blowing him forward
     let x0 = 0; while (x0 < 5 && api.side(x0, y) === 'e') x0++;
@@ -507,7 +509,7 @@ function gospel(e, api) {
 // Snakes: frame 5 for 52, frame 6, every 10 frames a snake (t3 0x42, sprite 4/0x22, sound 0xE0) on MegaMan's panel, biting
 // after 15; frame 7; frame 0 for 90. Lunge (0x8095458): into the pot and out 3 panels in front of MegaMan (if free), 23 frames,
 // frame 8 (sound 0x89) stretching over 1, 2, 3, 3, 4 panels (collision regions 1, 2, 6, 6, 7 — read as panel counts:
-// candidate), frame 9 for 40, frame 10 back, home.
+// confirmed: region table 0x808444C gives lines of 1, 2, 3, 4 panels ahead), frame 9 for 40, frame 10 back, home.
 const SNAKE = [{ n: 3, dmg: 5, lunge: 100 }, { n: 5, dmg: 10, lunge: 200 }, { n: 18, dmg: 15, lunge: 300 }];
 function snakeman(e, api) {
   const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = SNAKE[v], m = e.mem;
@@ -664,12 +666,15 @@ function gateman(e, api) {
 // ring (t3 0x16, sprite 4/6, 8 px a frame, sound 0xBC). Gravity: frame 3, frame 4, gusts from MegaMan's back column blowing
 // him forward (t3 0x2A version 1), and meteors (t3 0x7C, sprite 4/0x4F, 40 HP) every 80 / 60 / 40, 70 / 50 / 30 or 60 / 40 /
 // 30 frames (0x809FC74) along a row other than the last (0x809FC7D) from the left edge at 4 px a frame, gone at his area;
-// frame 5; frame 0 for 180. Orbit radius (1 panel) and the planets blocking shots: candidate; the respawn of planets below a
-// quarter HP (0x809FCC8) is not in.
+// frame 5; frame 0 for 180. Confirmed: the orbit (rectangle, see planet()), the planets blocking shots and the respawn below a
+// quarter HP (0x809FCC8, event 0x2A).
 const PLANET = [{ grav: 300, met: 100, cool: 60, shot: 100, gap: [80, 60, 40] }, { grav: 420, met: 150, cool: 30, shot: 120, gap: [70, 50, 30] }, { grav: 600, met: 200, cool: 10, shot: 150, gap: [60, 40, 30] }];
 function planetman(e, api) {
   const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = PLANET[v], m = e.mem;
-  if (!m.init) { m.init = true; m.wait = 300; m.cool = 0; m.sats = 0; m.angle = 0; const types = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = rnd(api, i + 1); [types[i], types[j]] = [types[j], types[i]]; } [0, 128].forEach((a, i) => planet(types[i], a)); }
+  if (!m.init) { m.init = true; m.wait = 300; m.cool = 0; m.sats = 0; m.angle = 0; const types = [0, 1, 2]; for (let i = 2; i > 0; i--) { const j = rnd(api, i + 1); [types[i], types[j]] = [types[j], types[i]]; } m.planets = [0, 128].map((a, i) => planet(types[i], a)); }
+  // below a quarter HP, once, a destroyed planet comes back (0x809FCC8 → event 0x2A, 0x80C64D4): green first, then a type not in use
+  if (!m.refilled && e.hp * 4 < e.maxHp && m.planets.some(pl => !(pl.hp > 0))) { m.refilled = true; const used = m.planets.filter(pl => pl.hp > 0).map(pl => pl.type); const pool = [3, ...[0, 1, 2].filter(t => !used.includes(t))];
+    m.planets = m.planets.map((pl, i) => pl.hp > 0 ? pl : planet(pool.shift(), i ? 128 : 0)); }
   m.angle = (m.angle + 1.5) % 256;
   switch (e.state) {
     case 'idle': case 'idle0': {
@@ -692,11 +697,14 @@ function planetman(e, api) {
       return;
     }
   }
-  function planet(type, a0) {
+  function planet(type, a0) { // t3 0x74: on the 256-px track round BN (4, 1)–(6, 3) (0x80B50BA: down 48, right 80, up 48, left 80), z 16;
+    // it stops every hit and is broken only by its weak element (0x80B5146: red aqua, blue elec, yellow wood, green fire); green never fires
     let k = 0;
-    body(api, e, { sprite: 'bn2planet', anim: ['red', 'blue', 'yellow'][type], hp: 1e9, noHp: true, z: 16, x: e.x, y: e.y, drawX: e.x, drawY: e.y, stepFn(h) { k++;
-      const a = (m.angle + a0) / 256 * 2 * Math.PI, fx = e.x + Math.cos(a), fy = e.y + Math.sin(a) * 0.9;
-      h.drawX = fx; h.drawY = fy; h.x = Math.round(fx); h.y = Math.max(0, Math.min(2, Math.round(fy))); h.hp = 1e9;
+    return body(api, e, { sprite: 'bn2planet', anim: ['red', 'blue', 'yellow', 'green'][type], hp: 1, noHp: true, z: 16, onlyElement: ['aqua', 'elec', 'wood', 'fire'][type], type, x: 3, y: 0, drawX: 3, drawY: 0, stepFn(h) { k++;
+      const a = Math.floor(m.angle + a0) & 0xFF, [px, py] = a <= 0x2F ? [0, a] : a <= 0x7F ? [a - 0x30, 0x30] : a <= 0xAF ? [0x50, 0xB0 - a] : [0x100 - a, 0];
+      const fx = 3 + px / 40, fy = py / 24;
+      h.drawX = fx; h.drawY = fy; h.x = Math.round(fx); h.y = Math.max(0, Math.min(2, Math.round(fy)));
+      if (type === 3) return true;
       if (h.cd > 0) h.cd--;
       else if (h.y === p.y && k > 30) { h.cd = 120;
         if (type === 0) { snd(api, 0xB6); flame(h.x - 1, h.y); }
