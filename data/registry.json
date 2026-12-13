@@ -26146,7 +26146,7 @@
    }
   },
   "bn3drillman": {
-   "label": "drillman (BN3 boss Navi battle sprite, category 2 / 6: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "DrillMan (BN3 boss Navi, sprite 2/6; his code: t1 0x32 0x80C3420; drills t3 0x5D–0x65)",
    "sources": {
     "bn3b": {
      "offset": "28DF20",
@@ -26166,7 +26166,47 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
      "confidence": "candidate"
+    },
+    "dig": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "dash": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "charge": {
+     "seq": 4,
+     "confidence": "candidate"
+    },
+    "hole": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "rock": {
+     "seq": 7,
+     "confidence": "candidate"
+    },
+    "tip": {
+     "seq": 10,
+     "confidence": "candidate"
+    },
+    "drillUp": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "drillSide": {
+     "seq": 13,
+     "confidence": "candidate"
+    },
+    "drillFly": {
+     "seq": 15,
+     "confidence": "rom-verified"
     }
    }
   },

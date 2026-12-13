@@ -103,3 +103,16 @@ test('BN3 FlameMan: roams, lines up two panels in front of MegaMan for his flame
   for (const st of ['flame', 'settle']) assert.ok(seen.has(st), st);
   assert.ok(flame && roll && candles === 2, JSON.stringify({ flame, roll, candles })); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 DrillMan: digs under, rushes down MegaMan\'s row, throws drills, drills burst up under MegaMan\'s area', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('DrillMan', 2), seed: 19 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 99999; let fly = false, up = false;
+  assert.equal(e.name, 'DrillMan V3'); assert.equal(e.hp, 1200);
+  for (let i = 0; i < 16000; i++) {
+    if (i % 450 === 0) t.player.y = (t.player.y + 1) % 3;
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) { if (h.draw?.seq === 'drillFly') fly = true; if (h.draw?.seq === 'drillUp') up = true; }
+  }
+  for (const st of ['dig', 'dash', 'throw', 'towers']) assert.ok(seen.has(st), st);
+  assert.ok(fly && up); assert.ok(t.player.hp < t.player.maxHp);
+});

@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
@@ -573,9 +573,66 @@ function flameman(e, api) {
   }
 }
 
+// ======================= DrillMan =======================
+// t1 0x32 (0x80C3420), sprite 2/6. His own frame (0x80AD270); he lives underground ([r5+0x44] 0 = out of sight, not hittable).
+// State list 0x80C34EC: 9 decision 0x80C35B2 (sub-steps: dig down, emerge, choose), 0xA dig 0x80C364A (animation 3, sound 0xF3, 10,
+// then down at 8 px a frame past 160), 0xB drill dash 0x80C36DC, 0xC drill towers 0x80C3834, 0xD drill rain 0x80C3A30.
+// Table 0x80AEAB0 (14 bytes): 0 body, then three (damage, 2, wait, speed) sets for the dash / towers / thrown drills, 12, 13.
+const DRILL = [
+  { dash: [80, 4], tower: 80, throw: [80, 4], gap: 60 },
+  { dash: [120, 5], tower: 120, throw: [120, 6], gap: 100 },
+  { dash: [160, 6], tower: 160, throw: [160, 6], gap: 140 },
+  { dash: [200, 7], tower: 200, throw: [200, 8], gap: 180 },
+];
+function drillman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = DRILL[v], m = e.mem;
+  m.cnt ??= 0; m.home ??= [e.x, e.y];
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return go(e, 'dig', null);
+    case 'dig': { // 0x80C364A: animation 3, sound 0xF3, 10; then down out of sight
+      if (e.stateT === 0) { setAnim(e, 'dig'); snd(api, 0xF3); s.effects.push({ kind: 'bfx', key: 'bn3drillman', seq: 'hole', x: e.x, y: e.y, z: 0, t: 0, life: 20 }); }
+      if (e.stateT >= 10) e.z = (e.z || 0) + 8;
+      if (e.z > 40) { e.hidden = true; e.airborne = true; e.z = 0; return go(e, 'under', null); }
+      return;
+    }
+    case 'under': { // 0x80C3608: up to 8 times 7/8 the dash (when MegaMan stands on a panel it can reach, 0x80EFA6C) / 1/8 thrown drills; then towers
+      if (e.stateT < 30) return;
+      if (m.cnt < 8) { m.cnt++; return go(e, rnd(api, 8) !== 2 ? 'dash' : 'throw', null); }
+      m.cnt = 0; return go(e, 'towers', null);
+    }
+    case 'dash': { // 0x80C36DC: he comes up at the front of his area in MegaMan's row (animation 5, counter window 20) 17 frames, then rushes down
+      // the row at the dash speed with his drill (t3 via 0x80E1CE4), hitting; off the field, back underground
+      const t = e.stateT;
+      if (t === 0) { let x = -1; for (let c = 0; c <= 5; c++) if (api.side(c, p.y) === 'e' && free(api, c, p.y)) { x = c; break; } if (x < 0) { e.think = 30; return go(e, 'under', null); } e.x = x; e.y = p.y; e.drawX = x; e.drawY = p.y; e.hidden = false; e.airborne = false; setAnim(e, 'dash'); counter(e, 20); m.fx = x; m.hit = false; }
+      if (t > 17) { m.fx -= T.dash[1] / 40; e.drawX = m.fx; e.airborne = true; const c = Math.round(m.fx); if (!m.hit && p.x === c && p.y === e.y) { m.hit = true; api.hitPlayerCells([[c, e.y]], T.dash[0]); } if (m.fx < -1) { e.hidden = true; [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; e.think = 30; go(e, 'under', null); } }
+      return;
+    }
+    case 'throw': { // 0x80C3A30: drills (t3 via 0x80E22C6) shoot down up to 3 rows from his side's back edge at the throw speed; he comes up at home after
+      const t = e.stateT;
+      if (t === 0) { const rows = [0, 1, 2].sort(() => api.rng() - 0.5).slice(0, 1 + rnd(api, 3)); for (const y of rows) drill(y); }
+      if (t === 60) { [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; e.hidden = false; e.airborne = false; setAnim(e, 'idle'); }
+      if (t >= 60 + T.gap) { e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'towers': { // 0x80C3834: 90; drills burst up (t3 via 0x80E1F40) under panels of MegaMan's area (0x80C3B4E — his panel and others) after a
+      // warning; he surfaces at the first for 50 (hittable), then back down; a shake and 90 more
+      const t = e.stateT;
+      if (t === 0) { m.towers = [[p.x, p.y]]; const a = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && !(x === p.x && y === p.y)) a.push([x, y]); for (let i = 0; i < 2 && a.length; i++) m.towers.push(a.splice(rnd(api, a.length), 1)[0]); }
+      if (t < 30) { e.highlight = (t >> 2) & 1 ? [m.towers] : null; return; }
+      if (t === 30) { e.highlight = null; for (const [x, y] of m.towers) tower(x, y); }
+      if (t === 90) { [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; e.hidden = false; e.airborne = false; setAnim(e, 'idle'); }
+      if (t === 140) { s.effects.push({ kind: 'shake', t: 0, life: 20 }); }
+      if (t >= 140 + 90) { e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+  }
+  function drill(y) { let fx = 6; obj(api, e, { t: 0, step(h) { fx -= T.throw[1] / 40; const c = Math.round(fx); h.draw = { key: 'bn3drillman', seq: 'drillFly', t: h.t, x: fx, y, z: 8 }; if (c < 0) return false; if (p.x === c && p.y === y) { api.hitPlayerCells([[c, y]], T.throw[0]); return false; } return true; } }); }
+  function tower(x, y) { obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn3drillman', seq: 'drillUp', t: h.t, x, y, z: Math.max(0, 20 - h.t * 4) }; if (h.t >= 3 && h.t < 30) api.hitPlayerCells([[x, y]], T.tower); return h.t < 40; } }); }
+}
+
 const KIND = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2],
   [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2]]; // 0x80BBC14
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman };
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman };
