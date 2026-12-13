@@ -56,7 +56,8 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     const KL = karmaLook(bank, LINK_NAVIS.value.find(n => n.name === navi?.player)?.key || null, loadKarma()); // karma's look (Evil: the DS colours)
     const Ln = LINK_NAVIS.value.find(n => n.name === navi?.player), li = Ln && (bank.get?.(KL.key, KL.pal)?.idle || bank.get?.(Ln.key)?.idle); // a Link Navi: its own battle sprite
     const drawn = !!li || (!nn && (form || !KL.pal) && drawForm(g, bank, form, 56, 84, performance.now() / 16.7 | 0));
-    if (li) { const f = frameAt(li, performance.now() / 16.7 | 0); g.drawImage(f.image, 56 - f.originX, 84 - f.originY);
+    if (li) { const f = frameAt(li, performance.now() / 16.7 | 0), k = Math.min(1, 46 / Math.max(1, f.originY)); // a tall Navi scaled to fit the box (owner, 12 Dec 2026)
+      g.drawImage(f.image, 56 - f.originX * k, 84 - f.originY * k, f.image.width * k, f.image.height * k);
       const cape = Ln.cape && (bank.get?.(Ln.cape.key, KL.pal) || bank.get?.(Ln.cape.key))?.[Ln.cape.role]; // BN4.5 Bass's cloak over his standing pose
       if (cape) { const c = frameAt(cape, performance.now() / 16.7 | 0); g.drawImage(c.image, 56 - c.originX, 84 - c.originY); } }
     g.restore();

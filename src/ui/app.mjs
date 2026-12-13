@@ -272,7 +272,7 @@ function drawChoices(cardsOnly = false) {
     const off = document.createElement('canvas'); off.width = off.height = 112; const g = b.querySelector('canvas').getContext('2d');
     if (!bank) { g.clearRect(0, 0, g.canvas.width, g.canvas.height); continue; }
     if (b.dataset.navi === 'normal') { if (bank.has?.('normalnavi')) preview(off.getContext('2d'), bank, 'normalnavi', null, nnPalette(nn && !st.formError ? st.cross : null)); }
-    else if (linkOf(b.dataset.navi)) preview(off.getContext('2d'), bank, linkOf(b.dataset.navi).key, null, 0, linkOf(b.dataset.navi).cape);
+    else if (linkOf(b.dataset.navi)) { const k = linkOf(b.dataset.navi).key; preview(off.getContext('2d'), bank, bank.has?.('link:' + k) ? 'link:' + k : k, null, 0, linkOf(b.dataset.navi).cape); }
     else preview(off.getContext('2d'), bank, 'megaman', f && st.chaos ? { ...f, chaos: true } : f);
     drawModel(g, off, true);
   }

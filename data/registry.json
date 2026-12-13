@@ -25610,24 +25610,6 @@
      "confidence": "rom-verified"
     }
    }
-  },
-  "bn45basscape": {
-   "label": "Bass's cloak for BN4.5 playable Bass: sprite 8/25 (BN4.5's boss Bass, body 0–19, cloak 20–36); sequence 20 is the standing cloak, drawn over the playable sprite's standing pose (app pairing, checked by eye)",
-   "sources": {
-    "bn45": {
-     "offset": "2B09AC",
-     "compression": "none",
-     "bytes": 62220,
-     "sha256": "134fe6715c5d525a60a14851b753cdf37739b826c51c260a4798888ce8f4329a",
-     "confidence": "rom-verified"
-    }
-   },
-   "sequences": {
-    "cape": {
-     "seq": 20,
-     "confidence": "visual-candidate"
-    }
-   }
   }
  },
  "tables": {

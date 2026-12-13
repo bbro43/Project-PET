@@ -70,6 +70,9 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 30. **One damage scale (0.341.1).** Every playable Navi's charge does MegaMan's charge damage, 10 per Attack level;
     multi-hit charges split it among their hits; NumberMan's dice do 5–15 a pip. Check the charge glow on each Navi's
     chest and Bass's cloak too.
+31. **Bass (0.342.0).** Now the boss Bass sprite with his cloak, mirrored for your side. His player poses are mapped to
+    the boss's (buster = Shooting Buster's point, cannon = aim, slash = slash, throw = call). Tell me if a chip pose looks
+    wrong.
 
 ## Closed
 

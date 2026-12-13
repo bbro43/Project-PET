@@ -205,6 +205,16 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
     roles.idle = { seq: 0 }; // a pose the sprite lacks falls back to standing
     blocks['link:' + key] = { ...b, roles, layers: null };
   }
+  // BN4.5 Bass played as Your Navi (owner, 12 Dec 2026): the BN6 boss Bass sprite, body + cloak (sequence n + 20), whose
+  // cloak wraps him and is thrown back in his attack poses to show his arms; his player poses mapped to its sequences
+  // (app-made: idle 0, flinch 1, appear 3, vanish 4, slash 14, throw / call 8, cannon / aim 10, charge 13, punch 6, rapid
+  // fire 11, buster 9 — Shooting Buster's point). His net sprite and face stay BN4.5's.
+  if (blocks.bass) {
+    const R = { 0: 0, 1: 1, 2: 1, 3: 3, 4: 4, 5: 14, 6: 8, 7: 8, 8: 10, 9: 10, 10: 13, 11: 13, 12: 6, 13: 11, 14: 9 }, roles = {};
+    for (let i = 0; i < 0x18; i++) roles['s' + i.toString(16).padStart(2, '0')] = { seq: R[i] ?? 0 };
+    roles.idle = { seq: 0 };
+    blocks['link:bn45bass'] = { ...blocks.bass, roles, layers: [0, 20], mirror: true }; // the boss sprite faces left (the enemy side)
+  }
   return {
     field: from.$field ? buildField(roms[from.$field], registry.field.sources[from.$field]) : null,
     field5: from.$field5 ? buildField(roms[from.$field5], registry.field5.sources[from.$field5]) : null, // BN5-only panels (magnet, sea)
@@ -345,6 +355,10 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
           const f = decodeFrame(b.data, rec, { palette, clearFrom: b.clearFrom, swap });
           return { image: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks, loop: !!(f.flags & 0x40) };
         });
+      }
+      if (b.mirror) for (const list of Object.values(sequences)) for (const f of list) { // a sprite drawn for the enemy side, turned to face right
+        const c = document.createElement('canvas'); c.width = f.image.width; c.height = f.image.height; const g = c.getContext('2d');
+        g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(f.image, 0, 0); f.image = c; f.originX = c.width - f.originX;
       }
       cache.set(id, sequences);
       return sequences;
