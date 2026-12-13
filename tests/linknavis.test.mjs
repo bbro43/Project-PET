@@ -308,21 +308,20 @@ test('BN5 NapalmMan: a fire chip held 120 frames doubles; TomahawkMan (BN6) can\
   assert.equal(run('NapalmMan', 100), tap);
 });
 
-test('BN4.5 partner Navis: the BN4 Soul charge shots by Navi index (table 0x8019C38 = BN4 0x80184F0)', () => {
+test('BN4.5 Navis: partner index (stat 0x23), net / mugshot ids from 0x8021AAC, specials from 0x8023320', () => {
   const L = LINK_NAVIS.value.filter(n => n.game === 'bn45');
   assert.deepEqual(L.map(n => [n.name, n.index, n.ow.bn45]), [['Roll', 1, 0x18], ['GutsMan', 2, 0x19], ['WindMan', 3, 0x2B], ['FireMan', 5, 0x26], ['ThunderMan', 6, 0x2F],
-    ['MetalMan', 9, 0x2C], ['JunkMan', 10, 0x31], ['AquaMan', 11, 0x28], ['WoodMan', 12, 0x1E], ['StarMan', 15, 0x34]]);
-  assert.deepEqual(L.slice(0, 9).map(n => n.bAttack.id), [0x22, 0x24, 9, 0xC, 0x58, 0x13, 0x61, 0x23, 0x57]);
-  const s = createBattle({ navi: { player: 'FireMan', flags: new Set() } }); assert.equal(s.chargeTime, 40); assert.equal(s.form, null);
-  const t = createBattle({ navi: { player: 'StarMan', flags: new Set() } }); assert.equal(t.chargeTime, createBattle({}).chargeTime);
+    ['MetalMan', 9, 0x2C], ['JunkMan', 10, 0x31], ['AquaMan', 11, 0x28], ['WoodMan', 12, 0x1E], ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F], ['Bass', 22, 0x39]]);
+  assert.deepEqual(L.filter(n => !n.bAttack.mega).map(n => [n.name, n.bAttack.base]), [['Roll', 5], ['GutsMan', 30], ['FireMan', 10]]);
+  const s = createBattle({ navi: { player: 'FireMan', flags: new Set() } }); assert.equal(s.chargeTime, createBattle({}).chargeTime); assert.equal(s.form, null);
 });
 
-test('BN4.5 Roll: her charge is RollSoul\'s arrow, 30', () => {
+test('BN4.5 Roll: her special is the bow shot, 5 at buster level 1', () => {
   const s = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { player: 'Roll', flags: new Set() } }); confirmCustom(s);
   const e = s.enemies[0]; e.x = s.player.x + 3; e.y = s.player.y; const hp0 = e.hp; s.player.invuln = 1e9;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true });
   const hp1 = e.hp; assert.equal(hp0 - hp1, 1); // the buster shot on the press
-  step(s, {}); assert.equal(s.player.chip?.name, '#RollSoul');
+  step(s, {}); assert.equal(s.player.chip?.name, '#Roll'); assert.equal(s.player.anim, 's07');
   for (let i = 0; i < 40; i++) step(s, {});
-  assert.equal(hp1 - e.hp, 30);
+  assert.equal(hp1 - e.hp, 5);
 });

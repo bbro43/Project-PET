@@ -14,7 +14,7 @@ def starts():
             s.add(a)
     return sorted(s)
 st=starts(); t8=u(CATS+8)-0x8000000
-NAVIS={'roll':1,'gutsman':2,'windman':3,'fireman':5,'thunderman':6,'metalman':9,'junkman':10,'aquaman':11,'woodman':12,'starman':26}
+NAVIS={'roll':1,'gutsman':2,'windman':3,'fireman':5,'thunderman':6,'metalman':9,'junkman':10,'aquaman':11,'woodman':12,'starman':26,'iceman':30,'plantman':32,'bass':33}
 out={}
 for k,i in NAVIS.items():
     raw=u(t8+4*i); a=(raw&0x7fffffff)-0x8000000; assert not raw>>31

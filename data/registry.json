@@ -25574,6 +25574,60 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn45iceman": {
+   "label": "IceMan (BN4.5 Navi index 19, sprite 8/30: table 0x80196BC, list 0x802B3F4)",
+   "sources": {
+    "bn45": {
+     "offset": "3008B4",
+     "compression": "none",
+     "bytes": 24880,
+     "sha256": "939c9fcc8a637a41fa05acc326da823f80ac82a6dd2192aa76a16e71f6681a38",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn45plantman": {
+   "label": "PlantMan (BN4.5 Navi index 21, sprite 8/32: table 0x80196BC, list 0x802B3F4)",
+   "sources": {
+    "bn45": {
+     "offset": "311BA8",
+     "compression": "none",
+     "bytes": 59920,
+     "sha256": "bf62cca2870c42979ffea9a6b73398fe7678f2e9bb3d508d5d8f82669a8dd321",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn45bass": {
+   "label": "Bass (BN4.5 Navi index 22, sprite 8/33: table 0x80196BC, list 0x802B3F4)",
+   "sources": {
+    "bn45": {
+     "offset": "3205B8",
+     "compression": "none",
+     "bytes": 47472,
+     "sha256": "b545cf6b13fb9744fc1eeb9f7a804bcef6f6cd300898381e7d75292a5565cedf",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

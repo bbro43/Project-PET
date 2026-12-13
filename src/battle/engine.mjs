@@ -172,7 +172,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   if (PT.startChip) { const d = chipBehaviour(PT.startChip); if (d?.kind === 'barrier') { const p = s.player; p.barrier = d.hp; p.barrierMin = d.min || 0; p.barrierTime = d.time || 0; p.barrierWrap = d.wrap || 0; p.wrapT = 0; } }
   if (PT.startSynchro) s.emotion.mood = 0xFF; // FstSynch: Full Synchro from the start (BN4 card 045)
   s.chargeTime = CHARGE_TIMES[s.navi.charge];
-  if (s.link) { s.form = null; s.chargeTime = s.link.bAttack.mega ? CHARGE_TIMES[s.navi.charge] : s.link.bAttack.charge[s.navi.charge]; } // BN4.5 StarMan: MegaMan's own charge shot (power attack 0x01) // a Link Navi: no forms; its B power attack's charge time (powerAttackChargeTimes_8020404[BPwrAtk × 5 + Charge])
+  if (s.link) { s.form = null; s.chargeTime = s.link.bAttack.mega || !s.link.bAttack.charge ? CHARGE_TIMES[s.navi.charge] : s.link.bAttack.charge[s.navi.charge]; } // BN4.5 StarMan: MegaMan's own charge shot (power attack 0x01) // a Link Navi: no forms; its B power attack's charge time (powerAttackChargeTimes_8020404[BPwrAtk × 5 + Charge])
   if (s.form?.shot?.def) { // the form's charge shot (sub_800FEEC → B power attack) and its charge time (powerAttackChargeTimes_8020404)
     s.chargeTime = s.form.shot.times[s.navi.charge];
     s.formShot = true;
@@ -1531,6 +1531,10 @@ function linkPowerAttack(s) {
     useChip(s, { name: '#WideSword', code: '*', def: chipBehaviour('WideSwrd'), data: CHIP_DATA.WideSwrd, damage, charge: true });
     return;
   }
+  if (B.def) { // a BN4.5 partner's special (data/link-navis.mjs): its own attack code, as a chip action
+    useChip(s, { id: -1, name: '#' + B.name, code: '*', def: B.def, damage, element: L.element || 'none', charge: true });
+    return;
+  }
   if (B.soul) { // a BN5 Navi whose power attack init returns a Soul's charge family (BN5 0x800F370 table): the same attack code
     const d0 = chipBehaviour('#' + B.soul); useChip(s, { id: -1, name: '#' + B.name, code: '*', def: B.soulDef ? { ...d0, ...B.soulDef } : d0, damage, element: L.element || 'none', charge: true });
     return;
@@ -1786,7 +1790,7 @@ function useChipBody(s, chip) {
   p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim); p.animPlan = def.anims || null;
   if (def.kind === 'bn4') return bn4Attack(s, chip, def, damage, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt });
   if (def.kind === 'shot') {
-    if (def.at) s.hazards.push({ kind: 'pshot', owner: 'player', at: s.tick + def.at, name: chip.name, damage, element, paralyze }); // the action fires the shot def.at frames in
+    if (def.at) s.hazards.push({ kind: 'pshot', owner: 'player', at: s.tick + def.at, name: chip.name, def, damage, element, paralyze }); // the action fires the shot def.at frames in
     else fireShot(s, def, damage, element, paralyze);
   }
   else if (def.kind === 'hburst') { const target = rowTarget(s, p.x, p.y); if (target) s.hazards.push({ kind: 'hburst', owner: 'player', x: target.x, y: target.y, left: data.params?.[0] || 10, next: s.tick + 1, damage, element }); } // t3 0x9E
@@ -5145,7 +5149,7 @@ function stepHazards(s) {
     if (h.kind === 'fn') { const keep = h.step(h, o => spawned.push({ kind: 'fn', t: 0, owner: h.owner, ...o })); h.t++; return keep; } // a BN5 / BN4 Navi's attack object (src/battle/navis5.mjs); the second argument starts another one after this pass
     if (h.kind === 'pshot') {
       if (s.tick < h.at) return true;
-      const B = chipBehaviour(h.name);
+      const B = h.def || chipBehaviour(h.name);
       if (B?.proj) { // a drawn projectile flying to the first enemy in the row (or off the field)
         const T = rowTarget(s, p.x, p.y), x0 = p.x + (B.proj.from || 0), dist = Math.max(8, ((T ? T.x : 6) - x0) * 40);
         s.effects.push({ kind: 'bfx', key: B.proj.key, seq: B.proj.seq, x: x0, y: p.y, z: B.proj.z ?? 16, dx: B.proj.dx || 0, vx: B.proj.speed, t: 0, life: Math.ceil((dist - (B.proj.dx || 0)) / B.proj.speed) });

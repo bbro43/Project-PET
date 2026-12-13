@@ -198,7 +198,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
   for (const [key, rk] of [...['heatman', 'elecman', 'slashman', 'eraseman', 'chargeman', 'spoutman', 'tomahawkman', 'tenguman', 'groundman', 'dustman', 'protoman'].map(k => [k, k]),
     ['protomands', 'bn5protoman'], ['tomahawkmands', 'bn5tomahawkman'], // Evil karma: their BN5 sprites, for the BN5 DS colours (owner, 6 Dec 2026)
     ['gyroman', 'gyroman'], ['searchman', 'searchman'], ['napalmman', 'napalmman'], ['magnetman', 'magnetman'], ['meddy', 'meddy'], ['colonel', 'bn5colonel'], ['shadowman', 'shadowman'], ['numberman', 'numberman'], ['knightman', 'knightman'], ['toadman', 'toadman'],
-    ...['roll', 'gutsman', 'windman', 'fireman', 'thunderman', 'metalman', 'junkman', 'aquaman', 'woodman', 'starman'].map(k => ['bn45' + k, 'bn45' + k])]) { // BN4.5 partner Navis (sprite category 8 by Navi index, 0x80196BC; the game plays them as the player)
+    ...['roll', 'gutsman', 'windman', 'fireman', 'thunderman', 'metalman', 'junkman', 'aquaman', 'woodman', 'starman', 'iceman', 'plantman', 'bass'].map(k => ['bn45' + k, 'bn45' + k])]) { // BN4.5 partner Navis (sprite category 8 by Navi index, 0x80196BC; the game plays them as the player)
     const b = blocks[rk]; if (!b || registry.sprites[rk]?.layers) continue;
     const n = sequenceCount(b.data, b.block), roles = {};
     for (let i = 0; i < n; i++) roles['s' + i.toString(16).padStart(2, '0')] = { seq: i };

@@ -9,8 +9,6 @@
 //   chip       — the Navi's special chip (ChipData 400–409, family 10 subfamily 3 → AI attack 10), damage byte_80212D4[dmg + 1].
 //   traits     — default stats bytes 1–4 / 10 (SuperArmor, FloatShoes, AirShoes, UnderShirt, B+Left). HP (byte 0 × 2) is not
 //                used: every playable Navi starts at MegaMan's baseline and grows through the Navi Customizer (owner).
-import { FORMS } from './rules.mjs';
-const BN4_SOUL = new Proxy({}, { get: (_, k) => { const F = FORMS.value[k]; return F && { b: F.b, base: F.shot.base, step: F.shot.step, element: F.shot.element || F.element, times: F.shot.times }; } }); // a BN4 Soul's charge shot (data/rules.mjs)
 const v = (value, confidence, source) => ({ value, confidence, source });
 const CHARGE = { 0x40: [90, 80, 70, 65, 60], 0x41: [40, 35, 30, 25, 20], 0x42: [60, 55, 50, 45, 40], 0x43: [40, 35, 30, 25, 20], 0x44: [110, 100, 90, 85, 80],
   0x45: [140, 130, 120, 115, 110], 0x47: [60, 55, 50, 45, 40], 0x48: [120, 110, 100, 95, 90], 0x49: [100, 90, 80, 75, 70], 0x4A: [130, 120, 110, 105, 100], 0x32: [40, 35, 30, 25, 20] };
@@ -49,23 +47,32 @@ export const LINK_NAVIS = v([
   { ...B5('NumberMan', 'bn5tc', 9, 0x3D, 'Dice', [10, 10, 10, 10, 10, 20, 20], [130, 125, 120, 115, 110], {}, null, 'numberman', 'NumberSoul', { at: 6, lock: 0x16 + 0x1E, anim: 's06', faces: [1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 5, 5, 6] }), face: [2, 16] }, // attack 7 0x80F15D8: faces 0x80F1664
   { ...B5('KnightMan', 'bn5tc', 11, 0x10, 'RoyalWreck', [80, 80, 80, 100, 100, 120, 120], [80, 75, 70, 65, 60], { superArmor: 1 }, null, 'knightman', 'KnightSoul', { at: 2, anim: 's12', anims: [], lock: 2 + 0x3A }), face: [2, 18] }, // attack 9 0x80FBFF4: KnightSoul's ball (0x80C768A)
   { ...B5('ToadMan', 'bn5tc', 12, 0x2E, 'FrogJump', [100, 100, 100, 100, 100, 100, 100], [60, 60, 60, 60, 60], {}, 'aqua'), face: [2, 16] }, // attack 8 0x80F19D8
-  // ---- BN4.5 Real Operation partner Navis (owner, 12 Dec 2026). Japanese ROM ROBR4J. NaviStats 0x24 = the Navi index (text
-  // archive 0x778A4C: MegaMan, Roll, GutsMan, WindMan, SearchMan, FireMan, ThunderMan, ProtoMan, NumberMan, MetalMan, JunkMan,
-  // AquaMan, WoodMan, -, -, StarMan, ShadowMan, KnightMan, NapalmMan, IceMan, ElecMan, PlantMan, Bass). 0x800C6BC loads
-  // table 0x8019C38 (4 bytes by Navi index) into AIData +0xC…+0xF — byte for byte BN4's Soul table 0x80184F0, so byte 3,
-  // the charge-shot power attack, is that BN4 Soul's (Roll 0x22 = RollSoul's …). The attack jumptable 0x80B4550 entry 0x1B
-  // is RollSoul's handler (0x80B595C, animation 0xA, the same code as BN4 0x80EC594); the other Souls' handlers are taken as
-  // the same code (not compared one by one). Charge times: 0x8019800, BN4's 0x80180B8 table byte for byte. StarMan's byte 3
-  // is 0x01, MegaMan's own charge shot. Battle sprite: category 8, ids from 0x80196BC; net sprite and mugshot: id from
-  // 0x8021AAC. Bytes 0–2 (B+Left, A power attack: WindMan 0x6B, FireMan 0x66, MetalMan 0x0B / 0x0D, AquaMan 0x15) are
-  // not simulated yet; IceMan, PlantMan and Bass (index 19, 21, 22) read past the 16-entry table, not traced yet.
-  // documentation/audit/2026-12-12-bn45-partner-navis.md.
-  ...[['Roll', 1, 'RollSoul', 0x18], ['GutsMan', 2, 'GutsSoul', 0x19], ['WindMan', 3, 'WindSoul', 0x2B],
-    ['FireMan', 5, 'FireSoul', 0x26], ['ThunderMan', 6, 'ThunderSoul', 0x2F], ['MetalMan', 9, 'MetalSoul', 0x2C],
-    ['JunkMan', 10, 'JunkSoul', 0x31], ['AquaMan', 11, 'AquaSoul', 0x28], ['WoodMan', 12, 'WoodSoul', 0x1E],
-    ['StarMan', 15, null, 0x34]].map(([name, index, soul, ow]) => {
-    const F = soul && BN4_SOUL[soul]; // the charge is named by its BN4 Soul (the game shows no name for it)
-    return { name, element: F?.element || null, game: 'bn45', version: 'bn45', index, key: 'bn45' + name.toLowerCase(), spriteKey: 'bn45' + name.toLowerCase(), ow: { bn45: ow },
-      bAttack: F ? { id: F.b, name: soul, base: F.base, step: F.step, charge: F.times, soul } : { id: 1, name: null, mega: true, charge: null }, chip: null, traits: {}, face: [2, 12] };
-  }),
+  // ---- BN4.5 Real Operation partner Navis (owner, 12 Dec 2026). Japanese ROM ROBR4J. NaviStats 0x23 = the partner index
+  // (0 MegaMan … 22 Bass, names in the text archive 0x778A4C; 0x800C318 picks the battle sprite by it from 0x80196BC).
+  // Stat 0x24 is MegaMan's Soul (0x800C6BC: the BN4 Soul table 0x8019C38) — not the partner, which 0.338.0 misread.
+  // In BN4.5 the partner fights on its own (Real Operation): its AI (0x80B80CE …) sends a command to 0x80232A4, which
+  // runs table 0x8023320[command][partner]. Command 2 is the partner's special — here its full-charge attack:
+  //   damage 0x8023528[partner] << stat 0x2B (0x80232E4); command 1 (normal attack) 0x80234FA; gauge 0x8023584.
+  //   Roll 0x80235C0 → attack 0x2D (0x80B8F16): animation 7 (bow) for 10, then t3 0xB (RollSoul's arrow) from 8 px
+  //     ahead, 0x24 up, Param 6; 6 more frames, animation 0 for 30. Damage 5.
+  //   GutsMan 0x8023630 → 0x44 (0x80B99B2): animation 0xA; at 20 (of 40) t3 3 region Param 0x4050601 (GutsSoul's) on the
+  //     panel ahead and effect t3 0x1C there; animation 0 for 30. Damage 30.
+  //   FireMan 0x802368E → 0x4B (0x80BAE54): animation 0xF for 10 (+1), then 0xA for 60 with t3 9 (FireSoul's flames)
+  //     Param 0xF03C05 — 5 flames, 0x3C frames each — from the panel ahead, 0x22 up; fire. Damage 10.
+  //   WindMan (object 0x80AFB1A), ThunderMan 0x57, MetalMan 0x66, JunkMan 0x6F, AquaMan 0x52, WoodMan 0x6B: decoding in
+  //     progress (ThunderMan / MetalMan / JunkMan warp to a target panel the AI picks); until then MegaMan's Charge Shot.
+  //   Index 13–22 (StarMan, IceMan, PlantMan, Bass …) get MegaMan's entry in every partner table (0x8023320, 0x8023528,
+  //   0x800EEF0, 0x800BF10 …): they play with MegaMan's kit.
+  // The game shows no name for these attacks: the chip line reads the Navi's name.
+  // Charge times: none in the game (the AI fires it); MegaMan's (owner rule: every playable Navi starts equal to him).
+  // Damage by buster level (app-made): the game's shift 0 / 1 / 2 walked as ×1, ×2, ×2, ×4, ×4 for levels 1–5.
+  // Battle sprite category 8 by 0x80196BC; net sprite and mugshot id from 0x8021AAC. documentation/audit/2026-12-12-bn45-partner-navis.md.
+  ...[['Roll', 1, 0x18, null, 5, { kind: 'shot', at: 11, anim: 's07', lock: 11 + 6 + 30, proj: { key: 'bn4arrow', seq: 'fly', speed: 10, dx: 8, z: 36 } }],
+    ['GutsMan', 2, 0x19, null, 30, { kind: 'formarea', at: 20, region: 1, anim: 's0a', lock: 41 + 31 }],
+    ['WindMan', 3, 0x2B], ['FireMan', 5, 0x26, null, 10, { kind: 'flamechain', at: 11, count: 5, step: 4, anim: 's0f', anims: [[11, 's0a']], lock: 11 + 61 + 1, fx: { key: 'bn4flame', seq: 'flame', life: 0x3C, dx: -4, z: 0x22 } }, 'fire'],
+    ['ThunderMan', 6, 0x2F], ['MetalMan', 9, 0x2C], ['JunkMan', 10, 0x31], ['AquaMan', 11, 0x28], ['WoodMan', 12, 0x1E],
+    ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F], ['Bass', 22, 0x39]].map(([name, index, ow, _n, base, def, element]) =>
+    ({ name, element: element || null, game: 'bn45', version: 'bn45', index, key: 'bn45' + name.toLowerCase(), spriteKey: 'bn45' + name.toLowerCase(), ow: { bn45: ow },
+      bAttack: def ? { id: index, name: name, base, steps: [1, 1, 2, 2, 2, 4, 4].map(k => base * k), charge: null, mega: false, def } : { id: 1, name: null, mega: true, charge: null },
+      chip: null, traits: {}, face: [2, 12] })),
 ], 'rom-verified', 'byte_80210DD (default stats), off_80117D4 (B power attack inits), byte_80212D4 (damage), powerAttackChargeTimes_8020404, naviBattleSpritePtrs, ChipData 400–409; BN6 US Falzar / Gregar identical');
