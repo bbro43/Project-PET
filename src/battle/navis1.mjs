@@ -5,8 +5,8 @@
 import BN1 from '../../data/bn1-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN1_NAVIS = ['StoneMan', 'IceMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
-export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman' };
+export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
+export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman', SkullMan: 'bn1skullman' };
 export const bn1Stats = navi => BN1.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn1'); // a BN1 sound effect (registry audio1; 0x8000668 → m4a 0x809CC2C) at the frame its code plays it
@@ -179,4 +179,87 @@ function iceman(e, api) {
   function burst(x, y) { obj(api, e, { step(h) { h.draw = { key: 'bn1iceball', seq: 'burst', t: h.t, x, y, z: 0 }; return h.t < 30; } }); }
 }
 
-export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman };
+// ======================= SkullMan =======================
+// t1 0x22 (0x8062CC4), sprite 0x46. Version bytes 0x8062CB8 (equal for V1–V3): skull fire 80, arms 80, skull drop 100, 50.
+// States (0x8062DDC): 8 idle 0x8062E2A (5 frames, then 0x80632C4: 5 rounds of Move, then Arms — or Drop while an arm is out),
+// 0xC flinch, 0x10 Move 0x8062F0C: to a panel of his in MegaMan's row (any of his when already there; flags 0xC20), animation 1
+// out / 2 in (0x80631C4); then 0x14 Skull fire 0x8062FD2: animation 3; at its fire frame a blue flame (t3 0x2E, sprite 0xA0) on
+// the panel ahead (sound 0xB6) that sits 9 + 15 frames and passes itself one panel on (0x807499C), 80 a hit.
+// 0x18 Arms 0x8063040: animation 4, animation 5 (he throws both arms), animation 6: two arms (t3 0x2F, sprite 0xA1) on the top and
+// bottom rows (0x80013A8; sound 0xB7) that wait 120 / 100 / 80 frames (0x8074A38 by version) and crawl a panel in 20 (0x8074C64),
+// 80 on contact; an arm breaks with sound 0x76. 0x1C Drop 0x806313A: animation 7, animation 8: a stone block (t3 0x30, sprite 0xA2,
+// sound 0x81) leaves upward, comes over MegaMan's panel, waits 0x60 frames, drops: shake 30, sound 0x7E, 100 there; 60 frames;
+// he waits for it, animation 9, idle.
+function skullman(e, api) {
+  const s = api.s, p = s.player, m = e.mem, v = Math.min(e.variant, 2);
+  m.left ??= 5; m.arms ??= [];
+  m.arms = m.arms.filter(a => a.hp > 0);
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (e.stateT < 5) return;
+      if (m.left-- > 0) return go(e, 'move', 'vanish');
+      m.left = 5; return m.arms.length ? go(e, 'drop', 'call') : go(e, 'arms', 'armReady');
+    }
+    case 'move': {
+      const t = e.stateT;
+      if (t === 3) { let c = own(api, e, (x, y) => y === p.y && !(x === e.x && y === e.y)); if (e.y === p.y || !c.length) c = own(api, e, (x, y) => !(x === e.x && y === e.y)); if (c.length) { [e.x, e.y] = c[rnd(api, c.length)]; e.drawX = e.x; e.drawY = e.y; } setAnim(e, 'appear'); }
+      if (t >= 10) go(e, 'fire', 'fire');
+      return;
+    }
+    case 'fire': {
+      const t = e.stateT;
+      if (t === 40) { snd(api, 0xB6); flame(e.x - 1, e.y); }
+      if (t >= 106) { setAnim(e, 'idle'); go(e, 'idle', null); }
+      return;
+    }
+    case 'arms': {
+      const t = e.stateT;
+      if (t === 12) setAnim(e, 'throwArms');
+      if (t === 52) { setAnim(e, 'thrown'); snd(api, 0xB7); for (const y of [0, 2]) { const x = [2, 1, 0].find(x => free(api, x, y)); if (x != null) m.arms.push(arm(x, y)); } }
+      if (t >= 56) { setAnim(e, 'idle'); go(e, 'idle', null); }
+      return;
+    }
+    case 'drop': {
+      const t = e.stateT;
+      if (t === 5) { setAnim(e, 'dropCall'); snd(api, 0x81); m.block = block(p.x, p.y); }
+      if (t > 5 && m.block && m.block.done) { m.block = null; setAnim(e, 'dropEnd'); m.endT = t; }
+      if (m.endT != null && t >= m.endT + 5) { m.endT = null; setAnim(e, 'idle'); go(e, 'idle', null); }
+      return;
+    }
+  }
+  function flame(x, y) {
+    let hit = false;
+    obj(api, e, { step(h) {
+      if (x < 0 || !standable(s, x, y)) return false;
+      const k = h.t % 24;
+      if (h.t && k === 0) { x--; if (x < 0 || !standable(s, x, y)) return false; }
+      h.draw = { key: 'bn1skullfire', seq: k < 9 ? 'appear' : 'burn', t: k < 9 ? k : k - 9, x, y, z: 16 };
+      if (!hit && p.x === x && p.y === y) { hit = true; api.hitPlayerCells([[x, y]], 80); }
+      return true; } });
+  }
+  function arm(x, y) {
+    let k = 0, wait = [120, 100, 80][v], from = null, to = null;
+    return body(api, e, { sprite: 'bn1skullarm', anim: 'crawl', hp: 50, x, y, drawX: x, drawY: y, stepFn(h) {
+      if (h.hp <= 0) return false;
+      k++;
+      if (!to && k >= wait) { const dx = Math.sign(p.x - h.x), dy = Math.sign(p.y - h.y), n = dy ? [h.x, h.y + dy] : [h.x + dx, h.y]; if ((dx || dy) && n[0] >= 0 && n[0] <= 5 && standable(s, ...n) && (!api.at(...n) || (n[0] === p.x && n[1] === p.y))) { from = [h.x, h.y]; to = n; [h.x, h.y] = n; k = 0; } else k = 0; }
+      if (to) { const f = Math.min(1, k / 20); h.drawX = from[0] + (to[0] - from[0]) * f; h.drawY = from[1] + (to[1] - from[1]) * f; if (k >= 20) { from = to = null; k = 0; } }
+      if ((!to || k >= 10) && p.x === h.x && p.y === h.y) { api.hitPlayerCells([[p.x, p.y]], 80); snd(api, 0x76); return false; }
+      return true; } });
+  }
+  function block(tx, ty) {
+    const o = { done: false };
+    let z = 50, k = 0, phase = 'up';
+    obj(api, e, { step(h) {
+      k++;
+      if (phase === 'up') { z += 8; h.draw = { key: 'bn1skullblock', seq: 'block', t: 0, x: e.x, y: e.y, z }; if (z >= 256) { phase = 'wait'; k = 0; } return true; }
+      if (phase === 'wait') { h.lit = (k >> 2) & 1 ? [[tx, ty]] : null; if (k >= 0x60) { phase = 'fall'; h.lit = null; } return true; }
+      if (phase === 'fall') { z -= 8; if (z <= 0) { z = 0; phase = 'land'; k = 0; shake(api, 30); snd(api, 0x7E); if (p.x === tx && p.y === ty) api.hitPlayerCells([[tx, ty]], 100); } h.draw = { key: 'bn1skullblock', seq: 'block', t: 0, x: tx, y: ty, z }; return true; }
+      h.draw = { key: 'bn1skullblock', seq: 'block', t: 0, x: tx, y: ty, z: 0 };
+      if (k >= 60) { o.done = true; return false; }
+      return true; } });
+    return o;
+  }
+}
+
+export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman, SkullMan: skullman };

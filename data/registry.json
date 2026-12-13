@@ -28815,6 +28815,118 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn1skullman": {
+   "label": "SkullMan (BN1 boss Navi, sprite 0x46; t1 0x22 0x8062CC4: 1 / 2 move, 3 fire, 4–6 arms, 7–9 drop)",
+   "sources": {
+    "bn1": {
+     "offset": "2B244C",
+     "compression": "none",
+     "bytes": 24796,
+     "sha256": "b6afdd3837c4ec11381dc1b584d630e2d32d6340039d0bf4488b5ff749a413e3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "fire": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "armReady": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "throwArms": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "thrown": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "call": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "dropCall": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "dropEnd": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1skullfire": {
+   "label": "BN1 SkullMan blue flame (sprite 0xA0; t3 0x2E 0x8074884)",
+   "sources": {
+    "bn1": {
+     "offset": "3636AC",
+     "compression": "none",
+     "bytes": 3620,
+     "sha256": "1ba14e3a7011648f763c5a8b72ce12dbe12492180e5421115b5d7cc19d75617d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "appear": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "burn": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1skullarm": {
+   "label": "BN1 SkullMan arm (sprite 0xA1; t3 0x2F 0x8074A64)",
+   "sources": {
+    "bn1": {
+     "offset": "3644D0",
+     "compression": "none",
+     "bytes": 2904,
+     "sha256": "826eba571156a6a3db7a0cadc93c86e2049dd69e1bf8b9009a825df9befdd7e6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "crawl": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1skullblock": {
+   "label": "BN1 SkullMan stone block (sprite 0xA2; t3 0x30 0x8074D64)",
+   "sources": {
+    "bn1": {
+     "offset": "365028",
+     "compression": "none",
+     "bytes": 3312,
+     "sha256": "5f694f3e12511ae55c61f6eaba1567f2f5a71fe45692bed6d4fb58521c923069",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "block": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

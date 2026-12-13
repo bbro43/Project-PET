@@ -31,3 +31,10 @@ test('BN1 IceMan: wanders, kicks ice cubes down rows, lobs an ice ball that burs
   assert.ok(keys.has('bn1iceball') && sprites.has('bn1icecube'));
   assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN1 SkullMan: moves to MegaMan\'s row and sends a blue flame down it, throws his arms that crawl at MegaMan, drops a block', () => {
+  const { t, seen, keys, sprites } = run('SkullMan', 0, 12000, 9, t => { t.player.x = 0; for (const o of t.enemies) if (o.sprite === 'bn1skullarm' && o.x < 2) { o.x = 2; o.drawX = 2; } });
+  for (const st of ['move', 'fire', 'arms', 'drop']) assert.ok(seen.has(st), st);
+  assert.ok(keys.has('bn1skullfire') && keys.has('bn1skullblock') && sprites.has('bn1skullarm'));
+  assert.ok(t.player.hp < t.player.maxHp);
+});
