@@ -29349,6 +29349,91 @@
     "slash": {
      "seq": 35,
      "confidence": "visual-candidate"
+    },
+    "cannon": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "airshot": {
+     "seq": 46,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcan": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcanfire": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "batcan": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "magcoil": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "crack": {
+     "seq": 36,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "drill": {
+     "seq": 43,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "moonblade": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "windrack": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "appear": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vanish": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "s07": {
+     "seq": 20,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0a": {
+     "seq": 20,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0b": {
+     "seq": 20,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0e": {
+     "seq": 20,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s12": {
+     "seq": 20,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
     }
    }
   },
@@ -29397,6 +29482,91 @@
     "slash": {
      "seq": 35,
      "confidence": "visual-candidate"
+    },
+    "cannon": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "airshot": {
+     "seq": 46,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcan": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcanfire": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "batcan": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "magcoil": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "crack": {
+     "seq": 36,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "drill": {
+     "seq": 43,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "moonblade": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "windrack": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "appear": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vanish": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "s07": {
+     "seq": 21,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0a": {
+     "seq": 21,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0b": {
+     "seq": 21,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0e": {
+     "seq": 21,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s12": {
+     "seq": 21,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
     }
    }
   },
@@ -29445,6 +29615,91 @@
     "slash": {
      "seq": 35,
      "confidence": "visual-candidate"
+    },
+    "cannon": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "airshot": {
+     "seq": 46,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcan": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcanfire": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "batcan": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "magcoil": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "crack": {
+     "seq": 36,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "drill": {
+     "seq": 43,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "moonblade": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "windrack": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "appear": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vanish": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "s07": {
+     "seq": 22,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0a": {
+     "seq": 22,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0b": {
+     "seq": 22,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0e": {
+     "seq": 22,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s12": {
+     "seq": 22,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
     }
    }
   },
@@ -29493,6 +29748,91 @@
     "slash": {
      "seq": 35,
      "confidence": "visual-candidate"
+    },
+    "cannon": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "airshot": {
+     "seq": 46,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcan": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcanfire": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "batcan": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "magcoil": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "crack": {
+     "seq": 36,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "drill": {
+     "seq": 43,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "moonblade": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "windrack": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "appear": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vanish": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "s07": {
+     "seq": 23,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0a": {
+     "seq": 23,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0b": {
+     "seq": 23,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0e": {
+     "seq": 23,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s12": {
+     "seq": 23,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
     }
    }
   },
@@ -29541,6 +29881,91 @@
     "slash": {
      "seq": 35,
      "confidence": "visual-candidate"
+    },
+    "cannon": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "airshot": {
+     "seq": 46,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcan": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcanfire": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "batcan": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "magcoil": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "crack": {
+     "seq": 36,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "drill": {
+     "seq": 43,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "moonblade": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "windrack": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "appear": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vanish": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "s07": {
+     "seq": 24,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0a": {
+     "seq": 24,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0b": {
+     "seq": 24,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0e": {
+     "seq": 24,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s12": {
+     "seq": 24,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
     }
    }
   },
@@ -29589,6 +30014,91 @@
     "slash": {
      "seq": 35,
      "confidence": "visual-candidate"
+    },
+    "cannon": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "airshot": {
+     "seq": 46,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcan": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcanfire": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "batcan": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "magcoil": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "crack": {
+     "seq": 36,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "drill": {
+     "seq": 43,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "moonblade": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "windrack": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "appear": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vanish": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "s07": {
+     "seq": 25,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0a": {
+     "seq": 25,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0b": {
+     "seq": 25,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0e": {
+     "seq": 25,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s12": {
+     "seq": 25,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
     }
    }
   },
@@ -29637,6 +30147,91 @@
     "slash": {
      "seq": 35,
      "confidence": "visual-candidate"
+    },
+    "cannon": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "airshot": {
+     "seq": 46,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcan": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcanfire": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "batcan": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "magcoil": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "crack": {
+     "seq": 36,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "drill": {
+     "seq": 43,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "moonblade": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "windrack": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "appear": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vanish": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "s07": {
+     "seq": 26,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0a": {
+     "seq": 26,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0b": {
+     "seq": 26,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0e": {
+     "seq": 26,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s12": {
+     "seq": 26,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
     }
    }
   },
@@ -29685,6 +30280,91 @@
     "slash": {
      "seq": 35,
      "confidence": "visual-candidate"
+    },
+    "cannon": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "airshot": {
+     "seq": 46,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcan": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vulcanfire": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "batcan": {
+     "seq": 45,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "magcoil": {
+     "seq": 47,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "crack": {
+     "seq": 36,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "drill": {
+     "seq": 43,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "moonblade": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "windrack": {
+     "seq": 35,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "appear": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "vanish": {
+     "seq": 38,
+     "confidence": "visual-candidate",
+     "note": "BN3 body pose matched by sight"
+    },
+    "s07": {
+     "seq": 27,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0a": {
+     "seq": 27,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0b": {
+     "seq": 27,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s0e": {
+     "seq": 27,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
+    },
+    "s12": {
+     "seq": 27,
+     "confidence": "visual-candidate",
+     "note": "this style's buster shot"
     }
    }
   }

@@ -10,6 +10,7 @@ const cap = s => s[0].toUpperCase() + s.slice(1);
 // Buttons as in the games: B is the buster (hold to charge), A uses a chip (hold to charge it in a form).
 // What each charge shot does, in a line (the behaviour simulated in src/battle/engine.mjs).
 const SHOT = {
+  ...Object.fromEntries(Object.entries(FORMS.value).filter(([, F]) => F.style && F.shot).map(([n, F]) => [n, F.style.typeName === 'Shadow' ? 'Invis: you turn invisible for 80 frames (no damage).' : { Elec: 'ZapRing: a ring down your row that paralyses the enemy it hits.', Heat: 'Flamethrower: fire over the 3 panels ahead for 30 frames.', Aqua: 'Bubbler: bursts on the first enemy in your row and the panel behind it.', Wood: 'Tornado: a twister two panels ahead, a hit every 4 frames.' }[F.style.elementName] + ' Damage by style level (Attack 1–2 / 3–4 / 5).'])),
   GoldBassCross: 'ShootingBuster: 9 rapid shots spread over your row and the rows above and below, so your own row takes 3 of them.',
   SilverBassCross: 'HellzRolling: a wheel drops onto the first enemy panel ahead, grinds an enemy there up to 3 times, then rolls on, curving toward enemies.',
   HeatCross: 'A flamethrower on the two panels ahead.',
@@ -85,7 +86,19 @@ export function guideHTML(formName, stats) {
   p(el ? `Element <b>${el}</b>: ${WEAK_TO[el]} attacks do double damage to you.` : 'No element: no elemental weakness.');
   if (f?.weak) p(`Also weak to <b>${f.weak}</b> attacks (double damage).`);
 
-  if (f?.style) p(`${f.style.typeName} Style's own abilities and the ${f.style.elementName || 'Hub'} charge shot are still to come (MegaMan's for now).`);
+  if (f?.style) {
+    const T = f.style.typeName, A = {
+      Guts: 'Buster Attack +1. Tap B five times quickly (each within 10 frames) for the Guts Machine Gun: six buster shots.',
+      Custom: 'Custom +1: one more chip in the Custom screen.',
+      Team: 'Mega Chip limit +1 in your folder.',
+      Shield: 'Starts every battle behind a 10 HP Barrier.',
+      Ground: 'Your buster shots and charge shots crack the panel they hit.',
+      Shadow: 'Your charge shot turns you invisible for 80 frames instead of attacking.',
+      Bug: 'Each battle draws one bad bug (the buster jams 3 shots in 8, you drift up or down on your own, or you lose 1 HP every 32 frames) and two good ones (a maxed buster, 600 frames invisible, a 100 HP barrier, or Custom 10).',
+      Hub: 'Every style\'s abilities at once (Attack +1 and the machine gun, Custom +1, Mega +1, the start Barrier, panel cracking), at half max HP.',
+    }[T];
+    p(`<b>${T} Style</b> (BN3): ${A}`);
+  }
   h('Buster');
   const busterDmg = 1 + (stats.attack || 0) + (f?.bonus || 0);
   if (f && f.tf >= 11 && f.tf <= 22) {
@@ -99,7 +112,8 @@ export function guideHTML(formName, stats) {
       const dmg = f.shot.base + f.shot.step * n, t = f.shot.times[lvl];
       h('Charge shot');
       p(`Hold B for ${t} frames (${sec(t)}, Charge level ${lvl + 1}), then let go.`);
-      p(`${SHOT[f.name] || 'The form\'s own attack.'} <b>${dmg}</b>${f.shot.element ? ' ' + f.shot.element : ''} damage` +
+      if (f.shot.levels) p(`${SHOT[f.name]}${f.shot.levels[0] ? ` <b>${f.shot.levels.join(' / ')}</b>${f.shot.element ? ' ' + f.shot.element : ''} damage.` : ''}`);
+      else p(`${SHOT[f.name] || 'The form\'s own attack.'} <b>${dmg}</b>${f.shot.element ? ' ' + f.shot.element : ''} damage` +
         (f.shot.step ? ` (${f.shot.base} + ${f.shot.step} × Attack level, up to 5).` : ' (fixed — it doesn\'t grow with Attack).'));
     } else {
       h('Charge shot');

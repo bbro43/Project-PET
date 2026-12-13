@@ -5,7 +5,7 @@ import { LINK_NAVIS } from '../../data/link-navis.mjs';
 // program effects applyNavicustPrograms_813C684 / navicust_jt_NCPs.
 // The Cross parts are the app's own (owner decision): 1×1, colour-coded per Cross, picked like a program.
 import NC from '../../data/bn6-navicust.mjs';
-import { BASS_CROSS, STYLES as STYLE_RULES } from '../../data/rules.mjs';
+import { BASS_CROSS, STYLES as STYLE_RULES, FORMS } from '../../data/rules.mjs';
 
 export const PROGRAMS = NC.parts;
 export const LAYOUTS = NC.layouts;          // by Expand Memory count (0–2); the app uses the full board (2)
@@ -281,6 +281,8 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
   if (missing.length) s.formError = { form: s.cross, error: 'required', parts: missing.map(P => P.name) };
   const B = BASS_CROSS.value[s.cross]; // the Patch Card's effects, after the programs (TREZ: Patch Cards apply after NaviCust changes)
   if (B) { s.hpPlus += B.hpPlus || 0; s.hpPct = B.hpPct || 0; for (const k of B.flags) s.flags.add(k); s.mega = Math.max(0, s.mega - B.megaMinus); }
+  const SA = FORMS.value[s.cross]?.style?.ability; // a BN3 style's NaviCust-side abilities (data/rules.mjs STYLE_ABILITY): Custom +1, Mega limit +1, Hub's half HP
+  if (SA && !s.formError) { if (SA.custom) add('custom', SA.custom, 8); if (SA.mega) add('mega', SA.mega, 10); if (SA.hpPct) s.hpPct = (s.hpPct || 0) + SA.hpPct; }
   if (s.bugStop) s.bugs = Array(16).fill(0); // BugStop: bug effects are skipped (sub_813CBCC → sub_813C490)
   for (const t of cardBugs) s.bugs[t] = Math.min(3, s.bugs[t] + 1); // a Patch Card part's own bug: one level each, past BugStop
   return s;

@@ -171,6 +171,19 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   const PT = s.navi.patch; // Patch Card parts (src/battle/navicust.mjs PATCH_PARTS)
   if (PT.startChip) { const d = chipBehaviour(PT.startChip); if (d?.kind === 'barrier') { const p = s.player; p.barrier = d.hp; p.barrierMin = d.min || 0; p.barrierTime = d.time || 0; p.barrierWrap = d.wrap || 0; p.wrapT = 0; } }
   if (PT.startSynchro) s.emotion.mood = 0xFF; // FstSynch: Full Synchro from the start (BN4 card 045)
+  const SA = s.form?.style?.ability; // BN3 style abilities at the start (data/rules.mjs STYLE_ABILITY)
+  if (SA?.barrier) { const d = chipBehaviour('Barrier'); s.player.barrier = SA.barrier; s.player.barrierMin = d?.min || 0; s.player.barrierTime = d?.time || 0; } // Shield Style: the Barrier chip's 10 HP
+  if (SA?.bug) { // Bug Style (0x8007558): one bad bug and two different good ones, drawn each battle
+    const B = SA.bug, r16 = () => Math.floor(rng(s) * 16), bad = B.bad[r16()], g1 = B.good[r16()], rest = B.good.filter(g => g !== g1), g2 = rest[Math.floor(rng(s) * rest.length)];
+    s.styleBug = { bad, good: [g1, g2] };
+    if (bad === 0) s.styleBug.jam = B.jam; else if (bad === 1) s.styleBug.drift = rng(s) < 0.5 ? 'up' : 'down'; else s.styleBug.drain = B.drain;
+    for (const g of [g1, g2]) {
+      if (g === 0) { s.navi.attack = 4; s.navi.speed = 4; s.navi.charge = 4; }
+      else if (g === 1) s.player.invis = B.invis;
+      else if (g === 2) { s.player.barrier = B.barrier; s.player.barrierMin = 0; s.player.barrierTime = 0; }
+      else s.navi.custom = B.custom;
+    }
+  }
   s.chargeTime = CHARGE_TIMES[s.navi.charge];
   if (s.link) { s.form = null; s.chargeTime = s.link.bAttack.mega || !s.link.bAttack.charge ? CHARGE_TIMES[s.navi.charge] : s.link.bAttack.charge[s.navi.charge]; } // BN4.5 StarMan: MegaMan's own charge shot (power attack 0x01) // a Link Navi: no forms; its B power attack's charge time (powerAttackChargeTimes_8020404[BPwrAtk × 5 + Charge])
   if (s.form?.shot?.def) { // the form's charge shot (sub_800FEEC → B power attack) and its charge time (powerAttackChargeTimes_8020404)
@@ -690,6 +703,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (s.virusTrap?.kind === 'element' && extra.element === s.virusTrap.element && !extra.copied && s.enemies.some(o => o.id === s.virusTrap.owner && o.hp > 0)) virusTrapSprings(s, { element: extra.element }); // the catcher sees his attack
   if (!e || e.hp <= 0 || e.airborne || e.invuln > 0 || e.flashInv > 0 || e.fruitInv > 0) return; // invuln: e.g. Trumpy's song; flashInv: a Navi's flashing after a flinching hit
   if (e.owner === 'player') return hitPlacedBomb(s, e, damage, extra);
+  if (s.form?.style?.ability?.crack && (extra.fx === 'buster' || (extra.chip && s.tick < (s.styleCrackUntil || 0))) && !e.cells) crackPanel(s, e.x, e.y); // Ground / Hub Style: the buster's and charge shots' hits crack the panel (0x80B1068)
   if (e.guard) { e.guardHit = true; s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; }
   damage *= damageMultiplier(s, e, extra);
   if (e.onlyElement) { if (extra.element === e.onlyElement) e.hp = 0; else { e.guardHit = true; s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); } return; } // blocks every hit; broken only by one element (BN2 PlanetMan's planets)
@@ -2216,6 +2230,7 @@ function useChipBody(s, chip) {
   else if (def.kind === 'copydmg') s.hazards.push({ kind: 'copyshot', owner: 'player', x: p.x + 1, y: p.y, at: s.tick + 1 });
   else if (def.kind === 'batcan') for (let k = 0; k < def.shots; k++) s.hazards.push({ kind: 'batshot', owner: 'player', x: p.x + 1, y: p.y, at: s.tick + 5 + 15 * k, n: 0, damage, element }); // sub_80EC11C → t3 0x1
   else if (def.kind === 'lance') for (let y = 0; y < 3; y++) s.hazards.push({ kind: 'lance', owner: 'player', x: 5, y, start: s.tick, hit: s.tick + 6, until: s.tick + 8 + 0x14, damage, element }); // sub_80D2596: the back column, rows 1–3
+  else if (def.kind === 'styleinvis') { p.invis = Math.max(p.invis || 0, def.frames); s.events.push({ type: 'sound', id: 0x91, game: 'bn3' }); } // Shadow Style's charge: Invis sub 1 (0x80B20C0), 80 frames
   else if (def.kind === 'fullcust') s.gauge = val('customGaugeTicks'); // sub_800AF34: SetCustGauge 0x4000
   else if (def.kind === 'boomer') s.hazards.push({ kind: 'boomer', owner: 'player', fx: 0, fy: 2, leg: 0, vx: def.speed[0] / 40, vy: def.speed[1] / 24, last: null, damage, element }); // from the bottom row's back corner
   else if (def.kind === 'wavearm') for (const dy of def.rows) { // WaveArm / PwrWave (family 0x31): shockwaves (t3 0x16) from the panel ahead
@@ -5025,6 +5040,7 @@ function stepPlayer(s, input) {
     if (s.form?.name === 'FireSoul') { const h = PANELS.lavaBurn.value; p.hp = Math.min(p.maxHp, p.hp + h); setPanel(s, p.x, p.y, 'normal'); s.events.push({ type: 'heal', amount: h }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); } // FireSoul (stat 0x24 = 5): heals 50 instead
     else if (!(p.invuln > 0)) { setPanel(s, p.x, p.y, 'normal'); hitPlayer(s, PANELS.lavaBurn.value, { element: 'fire' }); } // 50 fire (doubled by a weakness), flinch and flash; the panel goes back to normal
   }
+  if (s.styleBug?.drain && p.hp > 1 && s.phase === 'battle' && s.tick % s.styleBug.drain === 0) p.hp--; // Bug Style: 1 HP every 32 frames (abilities 0x11 / 0x16, 0x80B4D86)
   if (s.hpBug && p.hp > 1 && s.phase === 'battle') { // HP bug: 1 HP every byte_80102A4[level] frames, never below 1 (sub_8010230)
     const N = BUGS.hpDrainFrames.value[s.hpBug.level];
     if (N && ++s.hpBug.t >= N) { s.hpBug.t = 0; p.hp--; }
@@ -5039,9 +5055,10 @@ function stepPlayer(s, input) {
     return;
   }
   const pressedA = input.a && !p.prevA, releasedA = !input.a && p.prevA;
-  if (s.form?.name === 'GutsSoul') { // BN4 0x800BE50: B pressed 6 times, each within 10 frames of the last
+  const GUN = s.form?.name === 'GutsSoul' ? SOUL_PASSIVE.value.GutsSoul.mash : s.form?.style?.ability?.gun; // BN4 GutsSoul 0x800BE50 (6 presses) / BN3 Guts Style 0x80B56EA (5 presses), each within 10 frames of the last
+  if (GUN) {
     if (p.gutsWin > 0 && --p.gutsWin === 0) p.gutsN = 0;
-    if (pressedA) { p.gutsN = (p.gutsN || 0) + 1; p.gutsWin = SOUL_PASSIVE.value.GutsSoul.mash.window; }
+    if (pressedA) { p.gutsN = (p.gutsN || 0) + 1; p.gutsWin = GUN.window; }
   }
   p.prevA = !!input.a;
   // Letting go of the buster while moving, sliding, flinching or acting drops the charge (sub_8012EBC clears
@@ -5168,8 +5185,9 @@ function stepPlayer(s, input) {
     if (p.home) { [p.x, p.y] = p.home; p.home = null; } // StepSwrd / the Beast lock-on: back to where he stood
     p.lockSeq = null;
   }
-  if (s.form?.name === 'GutsSoul' && p.gutsN >= SOUL_PASSIVE.value.GutsSoul.mash.presses && (p.state === 'idle' || p.state === 'buster')) { // family 0x10: the machine gun, 8 rounds of a 5-damage shot
-    const M = SOUL_PASSIVE.value.GutsSoul.mash; p.gutsN = 0; p.gutsWin = 0; p.holdT = 0; p.charge = 0;
+  if (GUN && p.gutsN >= GUN.presses && (p.state === 'idle' || p.state === 'buster')) { // family 0x10: the machine gun — GutsSoul 8 rounds of 5; Guts Style 6 buster shots (0x80B1FCC: Attack + 1 each, sound 0x6E)
+    const M = GUN.damage ? GUN : { ...GUN, damage: atkLevel(s) + (s.form.bonus || 0) }; p.gutsN = 0; p.gutsWin = 0; p.holdT = 0; p.charge = 0;
+    if (s.form.style) for (let k = 0; k < M.rounds; k++) s.hazards.push({ kind: 'fn', owner: 'player', t: -1 - k * M.round, step: h => { if (h.t === 0) s.events.push({ type: 'sound', id: 0x6E, game: 'bn3' }); return h.t < 0; } });
     p.state = 'chip'; p.stateT = 0; p.chip = { name: '#GutsGun', lock: M.rounds * M.round, charge: true }; setAnim(p, 's07');
     for (let k = 0; k < M.rounds; k++) s.hazards.push({ kind: 'pbuster', owner: 'player', at: s.tick + 1 + k * M.round, damage: M.damage });
     s.events.push({ type: 'soulBoost', soul: 'GutsSoul' }); return;
@@ -5195,7 +5213,9 @@ function stepPlayer(s, input) {
     if (full && s.link && !s.link.bAttack.mega) { linkPowerAttack(s); return; } // a Link Navi's B power attack (AI attack 9)
     if (full && s.formShot) { // the form's B power attack: damage base + step × min(5, buster level) (sub_8012642)
       const F = s.form.shot, lvl = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form.bonus || 0)));
-      useChip(s, { id: -1, name: `#${s.form.shotName || s.form.name}`, code: '*', damage: F.base + F.step * lvl, element: F.element || 'none', secondary: F.secondary || null, charge: true });
+      const dmg = F.levels ? F.levels[lvl <= 2 ? 0 : lvl <= 4 ? 1 : 2] : F.base + F.step * lvl; // a BN3 style's shot by its level (app: Attack 1–2 → Lv1, 3–4 → Lv2, 5 → Lv3)
+      if (F.styleShot && s.form.style?.ability?.crack) s.styleCrackUntil = s.tick + 90; // Ground Style: the charge shot's hits crack their panels
+      useChip(s, { id: -1, name: `#${s.form.style ? s.form.name : s.form.shotName || s.form.name}`, code: '*', damage: dmg, element: F.element || 'none', secondary: F.secondary || null, charge: true, paralyze: !!F.paralyze });
       s.events.push({ type: 'chargeShot', form: s.form.name }); return;
     }
     if (full && s.darkBug?.flower) { // DrkCanon's bug: charge family 0x21 (0x800CFEC) sets the attack's damage to 0 and pattern 0 — one
@@ -5261,7 +5281,7 @@ function stepPlayer(s, input) {
   if (pressedA && s.navi.patch?.busterSwap && !(p.chipLockout > 0)) { patchBuster(s); return; } // a buster swap (Patch Card part)
   if (pressedA) {
     p.state = 'buster'; p.stateT = 0; setAnim(p, s.link?.game === 'bn45' && s.link.name !== 'Bass' ? 's12' : 'buster'); // BN4.5 buster shots (attacks 6–8, 0x80B4A20): animation 0x12 and the partner's flash, like the Charge Shot
-    const roll = busterBugRoll(s); // buster bug: a normal shot may misfire (family 0x33) or come out charged (0x16)
+    const roll = s.styleBug?.jam && rng(s) < s.styleBug.jam ? 1 : busterBugRoll(s); // buster bug: a normal shot may misfire (family 0x33) or come out charged (0x16); Bug Style's jam (ability 7, 0x80B0FD4)
     if (roll === 1) { p.busterWait = busterWait(s, p); s.events.push({ type: 'misfire' }); return; }
     if (roll === 2) { hitEnemy(s, rowTarget(s, p.x, p.y), 10 * atkLevel(s), { fx: 'charge' }); p.busterWait = busterWait(s, p); s.events.push({ type: 'chargeShot' }); return; }
     const shot = Math.min(10 * (s.navi.patch?.atkDouble || 1), atkLevel(s) + (s.form?.bonus || 0)), tgt = rowTarget(s, p.x, p.y);
@@ -5319,7 +5339,7 @@ function stepPlayer(s, input) {
     return;
   }
   if (p.immobile > 0) { p.immobile--; return; } // held (status flag 0x4000): no moving
-  const d0 = DIRS[input.dir], d = d0 && p.confused > 0 ? [-d0[0], -d0[1]] : d0; // Confused: the D-pad is reversed
+  const d0 = DIRS[input.dir || s.styleBug?.drift], d = d0 && p.confused > 0 ? [-d0[0], -d0[1]] : d0; // Confused: the D-pad is reversed; Bug Style's drift (ability 0x10 → 0x80B4B2C: a direction when none is held)
   if (d) {
     const ok = (x, y) => x >= 0 && x <= 5 && y >= 0 && y < 3 && sideAt(s, x, y) === 'p' && !atSolid(s, x, y)
       && (standable(s, x, y) || (s.navi.airShoes && panelType(s, x, y) === 'broken')); // AirShoes: "Move ovr hole"

@@ -1773,11 +1773,47 @@ export const STYLES = v({
   elements: [['Elec', 'elec', 1], ['Heat', 'fire', 2], ['Aqua', 'aqua', 3], ['Wood', 'wood', 4]].map(([name, element, code]) => ({ name, element, code })),
   hub: { name: 'HubStyle', type: 0, code: 5 },
 }, 'rom-verified', 'BN3 Blue: item names 0x712100, 0x8007288 (type / element bits), 0x80B03D8 (animation set, palette element × 3); HubStyle look a candidate');
+// The style's charge shot (0x80B5634: ChipData 0x167 + element — BN3 ChipData 0x8011510, 0x20 bytes an entry; Shadow Style, whose
+// ability 0xD the compile 0x8047346 clears, takes 0x16C: Invis sub 1) and its charge time (0x80B5660: speed table 0x80B5A70 by
+// element and Charge level, 16 bits filled at that rate a frame — frames = 65536 ÷ value; Shadow 0x80B56A0[0] = 0x2D8).
+// Damage by the style's level (ability 0xD; tables in each attack's code). BN3 raises a style's level with battles; the app
+// takes it from the buster's Attack level (1–2 → Lv1, 3–4 → Lv2, 5 → Lv3; app-made).
+const fr = vs => vs.map(v => Math.ceil(65536 / v));
+export const STYLE_SHOTS = v({
+  Elec: { chip: 0x168, family: 0x0E, sub: 3, levels: [20, 30, 40], paralyze: true, times: fr([0xDA, 0x106, 0x138, 0x181, 0x1F8]),
+    def: { kind: 'shot', fx: 'buster', impact: 2, anim: 's0b', lock: 20 }, note: 'ZapRing (family 0x0E sub 3, 0x80B1D80 table 0x80B1DEC): a shot down the row that paralyses' },
+  Heat: { chip: 0x169, family: 0x0D, sub: 0, levels: [50, 80, 100], times: fr([0xFC, 0x129, 0x16C, 0x1D4, 0x28F]),
+    def: { kind: 'burner', life: 30, spread: 2, wide: false, crack: false, anim: 's0a', lock: 36 }, note: 'flamethrower (family 0x0D, 0x80B1C88: animation 0x36, then 0x37 for 30; 0x80D725C length 3, life 0x1E; sound 0x82 every 15; table 0x80B1CE4)' },
+  Aqua: { chip: 0x16A, family: 0x06, sub: 0x0C, levels: [40, 60, 80], times: fr([0x147, 0x181, 0x1D4, 0x253, 0x333]),
+    def: { kind: 'bn4', attack: 'shot', shape: 0, anim: 's0e', lock: 32 }, note: 'Bubbler (family 6 sub 0xC turned to sub 4 at 0x80B164E; table 0x80B1630; sound 0x7D): bursts on the first enemy and the panel behind' },
+  Wood: { chip: 0x16B, family: 0x0F, sub: 3, levels: [10, 15, 20], times: fr([0xFC, 0x129, 0x16C, 0x1D4, 0x28F]),
+    def: { kind: 'tornado', every: 4, life: 32, anim: 'buster', lock: 42 }, note: 'Tornado (family 0x0F sub 3, 0x80B1E5E; table 0x80B1ECC): two panels ahead, a hit each 4 frames' },
+  Shadow: { chip: 0x16C, family: 0x11, sub: 1, levels: [0, 0, 0], times: fr([0x2D8, 0x2D8, 0x2D8, 0x2D8, 0x2D8]), invis: 80,
+    def: { kind: 'styleinvis', frames: 80, anim: 'idle', lock: 10 }, note: 'Invis sub 1 (family 0x11, 0x80B20C0: 0x80B2110 = 360 for the chip, 80 here; sound 0x91)' },
+}, 'rom-verified', 'BN3 Blue 0x80B5634 / 0x80B5660, ChipData 0x8011510 entries 0x167–0x16C, the level tables named; the Lv-from-Attack mapping is app-made');
+// Style abilities (the compile 0x8047346 into the ability array 0x2005770, plus the style checks in the battle object):
+// Guts — Attack +1 (ability 8) and the machine gun: the buster pressed 5 times, each within 10 frames of the last (0x80B56EA),
+// fires 6 buster shots (family 0x10, 0x80B1FCC; sound 0x6E). Custom — Custom 6 (ability 0x13: 5 → 6). Team — Mega limit 6
+// (ability 0x14: 5 → 6). Shield — a 10 HP barrier from the start ([r5+0x50] +6 = 4, +0x16 = 10 at 0x80B05A2: the Barrier chip's).
+// Ground — the buster's and the charge shots' hits crack the panel (the style check ([r5+0x68]+4 = 5) in 0x80B1068 and each charge
+// attack sets their crack flag). Shadow — the charge shot is 80 frames of invisibility (above). Bug — 0x8007558 at each battle's
+// start: one bad bug (0x800767C: 4/16 the buster misfires 3 shots in 8 (ability 7 = 3), 6/16 MegaMan drifts on his own when no
+// direction is held (ability 0x10 = 4 or 8: 0x80B4B2C), 6/16 he loses 1 HP every 32 frames (abilities 0x11 / 0x16 = 0x1F)) and
+// two different good ones (0x8007664: 5/16 buster Attack / Speed / Charge at their max, 5/16 600 frames of invisibility from
+// the start (ability 0x29 → t3 0x5A), 5/16 a 100 HP barrier (ability 0x2A, Barr100), 1/16 Custom 10 (ability 0x13)).
+export const STYLE_ABILITY = v({
+  Guts: { bonus: 1, gun: { presses: 5, window: 10, rounds: 6, round: 7 } }, Custom: { custom: 1 }, Team: { mega: 1 }, Shield: { barrier: 10 },
+  Ground: { crack: true }, Shadow: {}, Bug: { bug: { bad: [0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 2, 2, 3, 3, 3, 3], good: [0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 3], jam: 3 / 8, drain: 32, invis: 600, barrier: 100, custom: 10 } },
+  // HubStyle (recalled, not traced: the compile has no Hub branch): every style's abilities, half the max HP, no element.
+  Hub: { bonus: 1, gun: { presses: 5, window: 10, rounds: 6, round: 7 }, custom: 1, mega: 1, barrier: 10, crack: true, hpPct: -50 },
+}, 'rom-verified', 'BN3 Blue: 0x8047346, 0x8007558 (Bug, tables 0x8007664 / 0x800767C / 0x8007674), 0x80B56EA, 0x80B05A2, 0x80B1068; Hub recalled');
+const styleShot = E => { const S = STYLE_SHOTS.value[E]; return { family: S.family, sub: S.sub, def: S.def, levels: S.levels, paralyze: !!S.paralyze, base: S.levels[0], step: 0, times: S.times, element: { Elec: 'elec', Heat: 'fire', Aqua: 'aqua', Wood: 'wood' }[E] || null, styleShot: true }; };
 for (const T of STYLES.value.types) for (const E of STYLES.value.elements) {
-  const name = E.name + T.short;
-  FORMS.value[name] = { tf: null, style: { type: T.type, typeName: T.name, code: E.code, elementName: E.name, title: `${E.name} ${T.name}` }, name, element: E.element, weak: null, bonus: 0, b: null, shot: null, a: null, bLeft: null, bButton: null };
+  const name = E.name + T.short, A = STYLE_ABILITY.value[T.name];
+  FORMS.value[name] = { tf: null, style: { type: T.type, typeName: T.name, code: E.code, elementName: E.name, title: `${E.name} ${T.name}`, ability: A }, name, element: E.element, weak: null, bonus: A.bonus || 0, b: null,
+    shot: styleShot(T.name === 'Shadow' ? 'Shadow' : E.name), shotName: T.name === 'Shadow' ? 'Invis' : { Elec: 'ZapRing', Heat: 'Flamethrower', Aqua: 'Bubbler', Wood: 'Tornado' }[E.name], a: null, bLeft: null, bButton: null };
 }
-FORMS.value.HubStyle = { tf: null, style: { type: 0, typeName: 'Hub', code: 5, elementName: '', title: 'Hub' }, name: 'HubStyle', element: null, weak: null, bonus: 0, b: null, shot: null, a: null, bLeft: null, bButton: null };
+FORMS.value.HubStyle = { tf: null, style: { type: 0, typeName: 'Hub', code: 5, elementName: '', title: 'Hub', ability: STYLE_ABILITY.value.Hub }, name: 'HubStyle', element: null, weak: null, bonus: 1, b: null, shot: null, a: null, bLeft: null, bButton: null };
 // How a form's name is shown ("Gold Bass Cross", "Heat Cross", "Proto Soul").
 export const formTitle = name => FORMS.value[name]?.style ? FORMS.value[name].style.title + ' Style' : name.replace(/^(Gold|Silver)Bass/, '$1 Bass').replace(/(Cross|Beast|Soul)$/, ' $1');
 
