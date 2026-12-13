@@ -1263,7 +1263,7 @@ export function render(g, s, bank) {
     else if (t >= BANNER.deleted) drawBanner(g, bank, 'YOU WIN!', t - BANNER.deleted, Infinity);
     return;
   }
-  const banner = { win: 'ENEMY DELETED!', lose: 'MegaMan deleted...', wave: `WAVE ${s.wave} CLEAR` }[s.phase];
+  const banner = { win: 'ENEMY DELETED!', lose: `${s.link?.name || (s.playerNavi === 'normal' ? 'NormalNavi' : 'MegaMan')} deleted...`, wave: `WAVE ${s.wave} CLEAR` }[s.phase];
   if (banner && bank?.custom?.text) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 54, 240, 20); romText(g, bank, banner, 120, 56, 'center'); return; }
   if (banner) {
     g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 50, 240, 22);

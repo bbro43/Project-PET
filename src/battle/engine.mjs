@@ -1418,6 +1418,31 @@ function bn45Special(s, kind, damage, element) {
       return true; } });
     return;
   }
+  if (kind === 'shooting') { // Bass: his boss's Shooting Buster (owner, 13 Dec 2026: show the attack, as the boss does; BN6 0x8102CF8):
+    // aim (animation 0xA) for 18, then rapid fire (0xC; mapped to his rapid pose 0xB) — 7 rounds, 12 frames apart, each a
+    // pair of enemy-area panels that flash and then burst (effect 0x54, sound 0xB9): the nearest enemy's panel first while he
+    // is not in the last pair, the rest random outside it. Mirrored for your side; MegaMan's charge damage shared by 7.
+    const lead = 18, gap = 12, rounds = 7, wait = 18;
+    const area = () => { const out = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (sideAt(s, x, y) === 'e') out.push([x, y]); return out; };
+    const pick = prev => {
+      const out = (c, l) => !l.some(q => q[0] === c[0] && q[1] === c[1]);
+      const t = foes().sort((a, b) => Math.abs(a.y - p.y) - Math.abs(b.y - p.y) || a.x - b.x)[0], first = t && out([t.x, t.y], prev) ? [[t.x, t.y]] : [];
+      const rest = area().filter(c => out(c, prev) && out(c, first)).map(c => [rng(s), c]).sort((a, b) => a[0] - b[0]).map(q => q[1]);
+      return [...first, ...rest].slice(0, 2);
+    };
+    lock(lead + 1 + rounds * (gap + 1) + wait); setAnim(p, 's08');
+    let cur = null, k = 0;
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
+      if (h.t === lead) { setAnim(p, 's0d'); cur = pick([]); }
+      if (h.t > lead && k < rounds) {
+        const q = (h.t - lead - 1) % (gap + 1);
+        h.lit = cur && (h.t >> 3) & 1 ? cur : null;
+        if (q === gap) { h.lit = null; s.events.push({ type: 'sound', id: 0xB9 }); for (const [x, y] of cur) { const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, damage, { element, chip: true }); s.effects.push({ kind: 'bfx', key: 'bombblast', seq: 'burst', x, y, z: 0, t: 0, life: 16, once: true }); } cur = pick(cur); k++; }
+      }
+      if (k >= rounds && h.t >= lead + 1 + rounds * (gap + 1)) { if (h.t === lead + 1 + rounds * (gap + 1)) setAnim(p, 'idle'); return h.t < lead + 1 + rounds * (gap + 1) + wait; }
+      return true; } });
+    return;
+  }
   if (kind === 'waterbomb') { // AquaMan → attack 0x52 (0x80BDBA6 = BN4 AquaMan's small bomb): animation 0xF for 17; animation 7 and a water bomb
     // t3 0x23 from 24 px ahead, 12 up, 21 frames to 2 panels ahead: there and the panel beyond if it stands (region 2), aqua;
     // 11 frames, animation 0 for 21.
@@ -1536,7 +1561,7 @@ function bn45Special(s, kind, damage, element) {
 // Owner, 12 Dec 2026: a charge that hits one target several times shares MegaMan's charge damage among its hits (each hit
 // = (Attack + 1) × 10 / hits, rounded), so its total matches everyone's. NumberMan's dice are the exception: each pip does
 // 5 + 2.5 a level above 1 (5 … 15), so an average roll of 3.5 makes 17.5 at level 1 and 52.5 at level 5.
-const LINK_HITS = { SlashMan: 3, ChargeMan: 3, GroundMan: 3, GyroMan: 3, SearchMan: 5, WoodMan: 3 };
+const LINK_HITS = { SlashMan: 3, ChargeMan: 3, GroundMan: 3, GyroMan: 3, SearchMan: 5, WoodMan: 3, Bass: 7 };
 function linkPowerAttack(s) {
   const p = s.player, L = s.link, B = L.bAttack, lv = atkLevel(s), damage = L.name === 'NumberMan' ? Math.round(5 + 2.5 * (lv - 1)) : Math.max(1, Math.round(10 * lv / (LINK_HITS[L.name] || 1))); // owner, 12 Dec 2026: every playable Navi's charge does MegaMan's Charge Shot damage, (Attack + 1) × 10 (0x8011A7E), so all scale the same; the attack itself stays the Navi's (data keeps each game's own base / step)
   s.events.push({ type: 'chargeShot', link: L.name, name: B.name });
@@ -5097,7 +5122,7 @@ function stepPlayer(s, input) {
       return;
     }
     if (full) {
-      p.state = 'buster'; p.stateT = 0; setAnim(p, s.link?.game === 'bn45' && s.link.name !== 'Bass' ? 's12' : 'buster'); p.chargeShot = true; // BN4.5's Charge Shot (attack 0x24, 0x80B6014): animation 0x12 and the partner's flash at his hand
+      p.state = 'buster'; p.stateT = 0; setAnim(p, s.link?.game === 'bn45' ? 's12' : 'buster'); p.chargeShot = true; // BN4.5's Charge Shot (attack 0x24, 0x80B6014): animation 0x12 and the partner's flash at his hand
       const add = s.navi.patch?.chargeAdd, t = rowTarget(s, p.x, p.y); // charge add-ons (Patch Card parts): paralyze / break / blind
       hitEnemy(s, t, 10 * atkLevel(s), { fx: 'charge', ...(add === 'paralyze' ? { paralyze: STATUS_FRAMES[0x12] } : add === 'break' ? { secondary: 'break' } : {}) }); // (Attack + 1) × 10 (0x8011A7E)
       if (add === 'blind' && t && t.hp > 0 && t.owner !== 'player') t.blind = Math.max(t.blind || 0, STATUS_FRAMES[0x30]);
