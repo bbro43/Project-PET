@@ -851,7 +851,7 @@ export function render(g, s, bank) {
   for (const e of s.enemies) {
     if (e.hp <= 0 && e.deadT !== undefined && e.kind !== 'coil' && e.deadT < DELETE.hold + DELETE.fade && !e.hidden) { // deletion (0x801746E / 0x80174BE)
       const [ax, ay] = anchor(e.drawX ?? e.x, e.drawY ?? e.y), seqs = bank?.get(e.sprite, e.palette);
-      const role = seqs?.flinch ? 'flinch' : e.anim, flip = (e.kind !== 'coil' || !!e.flip) && !e.faceBack;
+      const role = seqs?.flinch ? 'flinch' : e.anim, flip = (e.kind !== 'coil' || !!e.flip) && !e.faceBack && !e.facesLeft;
       const t = e.deadT - DELETE.hold, fn = c => sprite(c, bank, e.sprite, role, e.deadT, 64, 80, () => {}, e.palette, flip);
       draw.push({ y: e.drawY ?? e.y, fn: () => t < 0 ? (fn(dissolveCtx()), blitDissolve(g, ax, ay, 1, 1)) : (fn(dissolveCtx()), blitDissolve(g, ax, ay, (t >> 1) + 1, Math.max(0, 16 - (t >> 1)) / 16)) });
       continue;
@@ -862,7 +862,7 @@ export function render(g, s, bank) {
     const fallback = e.big ? placeholderBeast : e.kind === 'navi' ? placeholderEnemyNavi : e.kind === 'coil' ? placeholderCoil : placeholderVirus;
     if (e.hover && bank?.get(e.sprite)?.shadow) sprite(g, bank, e.sprite, 'shadow', 0, ax + 30, ay0, () => {}, e.palette, true); // under his talons
     else if (e.z > 0) { g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.ellipse(ax, ay0 - 2, e.hover ? 30 : 10, e.hover ? 8 : 4, 0, 0, 7); g.fill(); }
-    const flip = (e.kind !== 'coil' || !!e.flip) && !e.faceBack;
+    const flip = (e.kind !== 'coil' || !!e.flip) && !e.faceBack && !e.facesLeft; // BN3 sprites already face left (owner, 13 Dec 2026)
     if (e.holes) for (const [hx, hy] of e.holes) { // SnakeArm: its hole stays behind while it is out
       const [bx, by] = anchor(hx, hy);
       draw.push({ y: hy - 0.01, fn: () => sprite(g, bank, 'snakearm', 'hole', s.tick, bx, by, () => {}, e.palette, true) });

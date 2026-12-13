@@ -24,7 +24,7 @@ export function naviVariants(navi) {
 export function createNavi(navi, variant, x, y, id) {
   const st = BN5_SPRITE[navi] ? bn5Stats(navi).variants[variant] : BN4_SPRITE[navi] ? bn4Stats(navi).variants[variant] : BN3_SPRITE[navi] ? bn3Stats(navi).variants[variant] : BN6.navis[navi].variants[variant];
   return {
-    id, kind: 'navi', family: navi, variant, name: st.name, sprite: SPRITE[navi] || BN5_SPRITE[navi] || BN4_SPRITE[navi] || BN3_SPRITE[navi], palette: BN4_PALETTE[navi] ? BN4_PALETTE[navi](variant) : 0, game: BN5_SPRITE[navi] ? 'bn5' : BN4_SPRITE[navi] ? 'bn4' : BN3_SPRITE[navi] ? 'bn3' : 'bn6',
+    id, kind: 'navi', family: navi, variant, name: st.name, sprite: SPRITE[navi] || BN5_SPRITE[navi] || BN4_SPRITE[navi] || BN3_SPRITE[navi], palette: BN4_PALETTE[navi] ? BN4_PALETTE[navi](variant) : 0, game: BN5_SPRITE[navi] ? 'bn5' : BN4_SPRITE[navi] ? 'bn4' : BN3_SPRITE[navi] ? 'bn3' : 'bn6', ...(BN3_SPRITE[navi] ? { facesLeft: true } : {}),
     x, y, drawX: x, drawY: y, homeX: x, homeY: y, hp: st.hp, maxHp: st.hp, element: st.element,
     state: 'idle', stateT: 0, anim: 'idle', animT: 0, think: 40, flash: 0,
     mem: { c4: 0, c5: 0, c6: 0, c7: 0, c7x: 0, toggle: 0, special: 0 }, plan: null, guard: false, guardHit: false,

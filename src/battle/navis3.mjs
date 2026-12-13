@@ -20,7 +20,7 @@ const counter = (e, n) => { e.counterT = n; };
 const free = (api, x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(api.s, x, y) && !api.at(x, y);
 function own(api, e, test = () => true) { const out = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && test(x, y) && (free(api, x, y) || api.at(x, y) === e)) out.push([x, y]); return out; }
 function obj(api, e, o) { (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, ...o }); }
-function body(api, e, o) { return api.addEnemy({ kind: 'coil', family: 'NaviObject', name: '', owner: e.id, palette: 0, state: 'idle', stateT: 0, animT: 0, flash: 0, discharge: 0, flip: true, z: 0, ...o, maxHp: o.hp }); }
+function body(api, e, o) { return api.addEnemy({ kind: 'coil', family: 'NaviObject', name: '', owner: e.id, palette: 0, state: 'idle', stateT: 0, animT: 0, flash: 0, discharge: 0, flip: false, z: 0, ...o, maxHp: o.hp }); } // BN3 sprites face left, the enemy's way (owner, 13 Dec 2026): not mirrored
 
 // The shared move (state 0x28, e.g. FlashMan 0x80B62CC): fade out 3, jump, fade in 3, then `wait`; then `after`.
 function move(e, dest, wait, after) { e.dest = dest; e.moveWait = wait; e.after = after; go(e, 'fadeOut', null); }
@@ -106,8 +106,8 @@ function flashman(e, api) {
       if (x < 0 || y < 0 || y > 2 || !standable(s, x, y)) return;
       const cx = x, cy = y;
       obj(api, e, { t: 0, step(h) { // t3 0xF: sprite 0x10 for 7 (sound 0xC6), then its hit (region 1) for 20; the next link after `speed`
-        h.draw = { key: 'bn3flashman', seq: h.t < 7 ? 'bullet' : 'bulletHit', t: h.t, x: cx, y: cy, z: 0, flip: true };
-        if (h.t === 7) api.hitPlayerCells([[cx, cy]], T.shot, { element: 'elec' });
+        h.draw = { key: 'bn3flashman', seq: h.t < 7 ? 'bullet' : 'bulletHit', t: h.t, x: cx, y: cy, z: 0 };
+        if (h.t >= 7) api.hitPlayerCells([[cx, cy]], T.shot, { element: 'elec' }); // its region is live for the 20 frames (owner, 13 Dec 2026: stepping in got no hit)
         if (h.t === T.speed) { x -= 1; if (type === 1) y += Math.sign(p.y - y); else if (type === 2) { y += dy; if (y < 0 || y > 2) { dy = -dy; y += 2 * dy; } } link(); }
         return h.t < 7 + 20;
       } });
@@ -117,10 +117,10 @@ function flashman(e, api) {
   function spark() { // 0x80B66B0 → t3 0x10 on the panel ahead: 6 frames (sprite 0xE), then 0xF; its hit from frame 5 for 40 — the column ahead and the panel beyond it (0x80D78EC)
     const x0 = e.x - 1, y0 = e.y;
     obj(api, e, { t: 0, step(h) {
-      h.draw = { key: 'bn3flashman', seq: h.t < 6 ? 'sparkFx' : 'sparkFx2', t: h.t, x: x0, y: y0, z: 0, flip: true };
+      h.draw = { key: 'bn3flashman', seq: h.t < 6 ? 'sparkFx' : 'sparkFx2', t: h.t, x: x0, y: y0, z: 0 };
       const cells = [[x0, y0 - 1], [x0, y0], [x0, y0 + 1], [x0 - 1, y0]].filter(([x, y]) => x >= 0 && y >= 0 && y <= 2);
       h.lit = h.t < 5 ? cells : null;
-      if (h.t === 5) api.hitPlayerCells(cells, T.spark, { element: 'elec' });
+      if (h.t >= 5) api.hitPlayerCells(cells, T.spark, { element: 'elec' }); // live from frame 5 to its end
       return h.t < 45 && e.hp > 0;
     } });
   }
