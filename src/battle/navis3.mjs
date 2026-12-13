@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk', 'KingMan', 'MistMan', 'BowlMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk', KingMan: 'bn3kingman', MistMan: 'bn3mistman', BowlMan: 'bn3bowlman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk', 'KingMan', 'MistMan', 'BowlMan', 'DarkMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk', KingMan: 'bn3kingman', MistMan: 'bn3mistman', BowlMan: 'bn3bowlman', DarkMan: 'bn3darkman' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
@@ -953,9 +953,58 @@ function bowlman(e, api) {
     if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.ball); return false; } return true; } }); }
 }
 
+// ======================= DarkMan =======================
+// t1 0x58 (0x80D05E4), sprite 2/15. Table 0x80AEDF0 (12 bytes): 0 body (× 2), 1 fire / 2 thunder / 3 ice damage (× 2: 100 / 150 / 200 /
+// 300), 4 bat damage 50 / 75 / 100 / 150, 5 meteor damage (× 2), 6 wait 60, 7 warp wait 50, 8 / 9 bats every 40 / 35 / 30 / 30 frames,
+// 18 / 22 / 26 / 30 of them, 10 / 11 meteors every 80 / 70 / 65 / 60, 6 / 7 / 8 / 9 of them. State list 0x80D0694: 9 decision 0x80D0934,
+// 0xA warp 0x80D0992 (twice, every byte 7), 0xB spell 0x80D0B2E, 0xC summon 0x80D0C24.
+// Decision: wait byte 6, then warps; every third warp, with no summon out, he summons — bats (t3 0x99: sound 0x93, from the far side along
+// rows) and meteors (t3 0x9B: on panels of MegaMan's area) in turn; else the spell, fire → ice → thunder in turn (0x80D0B70; waits 90 / 60 / 60,
+// counter window 10): fire t3 0x7B (sprite 4/0x22) and ice t3 0x40 (sprite 4/0x25, sound 0x10D) down his row, thunder t3 0x7E (sound 0x8D).
+const DARK = [{ hit: 100, bat: 50, met: 100, wait: 60, warp: 50, batT: 40, bats: 18, metT: 80, mets: 6 }, { hit: 150, bat: 75, met: 150, wait: 60, warp: 50, batT: 35, bats: 22, metT: 70, mets: 7 },
+  { hit: 200, bat: 100, met: 200, wait: 60, warp: 50, batT: 30, bats: 26, metT: 65, mets: 8 }, { hit: 300, bat: 150, met: 300, wait: 60, warp: 50, batT: 30, bats: 30, metT: 60, mets: 9 }];
+function darkman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = DARK[v], m = e.mem;
+  m.warps ??= 3; m.spell ??= 0; m.alt ??= 0; m.left ??= 0;
+  if (stepMove(e)) return;
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (--e.think > 0) return;
+      if (m.left > 0) { m.left--; const d = own(api, e, (x, y) => !(x === e.x && y === e.y) && y !== e.y); if (d.length) return move(e, d[rnd(api, d.length)], T.warp, 'afterWarp'); }
+      m.left = 2; return go(e, 'afterWarp', null);
+    }
+    case 'afterWarp': {
+      if (m.left > 0) { e.think = 1; return go(e, 'idle', null); }
+      if (--m.warps <= 0 && !m.summon) { m.warps = 3; return go(e, 'summon', null); }
+      return go(e, 'spell', null);
+    }
+    case 'spell': {
+      const t = e.stateT, k = m.spell;
+      if (t === 0) { setAnim(e, 'cast'); counter(e, 10); if (k === 0) fire(); else if (k === 1) ice(); else thunder(); }
+      if (t >= [90, 60, 60][k]) { m.spell = (k + 1) % 3; setAnim(e, 'idle'); e.think = T.wait; go(e, 'idle', null); }
+      return;
+    }
+    case 'summon': {
+      if (e.stateT === 0) { setAnim(e, 'cast'); m.alt ^= 1; if (m.alt) bats(); else meteors(); }
+      if (e.stateT >= 30) { setAnim(e, 'idle'); e.think = T.wait; go(e, 'idle', null); }
+      return;
+    }
+  }
+  function fire() { const y = e.y; let fx = e.x - 1; snd(api, 0xC6); obj(api, e, { t: 0, step(h) { fx -= 0.08; const c = Math.round(fx); h.draw = { key: 'bn3flame', seq: 'idle', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.hit, { element: 'fire' }); return false; } return true; } }); }
+  function ice() { const y = e.y; let fx = e.x - 1; snd(api, 0x10D); obj(api, e, { t: 0, step(h) { fx -= 0.1; const c = Math.round(fx); h.draw = { key: 'bn3snow', seq: h.t < 10 ? 'small' : 'big', t: h.t, x: fx, y, z: 8 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.hit, { element: 'aqua' }); return false; } return true; } }); }
+  function thunder() { let fx = e.x - 1, fy = e.y; snd(api, 0x8D); obj(api, e, { t: 0, step(h) { fx -= 0.05; if (Math.abs(fx - Math.round(fx)) < 0.03) fy += Math.sign(p.y - fy) * 0.05; else if (Math.abs(fy - Math.round(fy)) > 0.01) fy += Math.sign(Math.round(fy + 0.5 * Math.sign(p.y - fy)) - fy) * 0.05;
+    const c = Math.round(fx), r = Math.round(fy); h.draw = { key: 'bn3darkman', seq: 'orb', t: h.t, x: fx, y: fy, z: 8 }; if (c < 0) return false; if (c === p.x && r === p.y) { api.hitPlayerCells([[c, r]], T.hit, { element: 'elec' }); return false; } return h.t < 400; } }); }
+  function bats() { m.summon = true; let n = 0; obj(api, e, { t: 0, step(h) { if (e.hp <= 0) { m.summon = false; return false; } if (h.t % T.batT === 1) { n++; snd(api, 0x93); const y = rnd(api, 3); let fx = 6;
+      obj(api, e, { t: 0, step(b) { fx -= 0.06; const c = Math.round(fx); b.draw = { key: 'bn3darkman', seq: 'bat', t: b.t, x: fx, y, z: 16 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.bat); return false; } return true; } }); }
+    if (n >= T.bats) { m.summon = false; return false; } return true; } }); }
+  function meteors() { m.summon = true; let n = 0; obj(api, e, { t: 0, step(h) { if (e.hp <= 0) { m.summon = false; return false; } if (h.t % T.metT === 1) { n++; const x = rnd(api, 3), y = rnd(api, 3); let k = 0;
+      obj(api, e, { t: 0, step(b) { k++; b.lit = k < 20 ? [[x, y]] : null; b.draw = { key: 'bn3darkman', seq: 'orb2', t: k, x, y, z: Math.max(0, 80 - k * 4) }; if (k === 20) { api.hitPlayerCells([[x, y]], T.met); s.effects.push({ kind: 'blast', x, y, t: 0 }); return false; } return true; } }); }
+    if (n >= T.mets) { m.summon = false; return false; } return true; } }); }
+}
+
 const KIND = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2],
   [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2]]; // 0x80BBC14
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk, KingMan: kingman, MistMan: mistman, BowlMan: bowlman };
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk, KingMan: kingman, MistMan: mistman, BowlMan: bowlman, DarkMan: darkman };

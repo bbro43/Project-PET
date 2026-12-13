@@ -185,3 +185,13 @@ test('BN3 BowlMan: moves, fires pins down three rows, sets standing pins and bow
   for (const st of ['shots', 'setPins', 'bowl']) assert.ok(seen.has(st), st);
   assert.ok(pinFly && ball && pins >= 2); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 DarkMan: warps, casts fire, ice and thunder in turn, summons bats and meteors every third warp', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('DarkMan', 0), seed: 11 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 1e8; const keys = new Set();
+  assert.equal(e.name, 'DarkMan'); assert.equal(e.hp, 1400);
+  for (let i = 0; i < 12000; i++) { step(t, {}); seen.add(e.state); t.player.invuln = 0; for (const h of t.hazards) if (h.draw) keys.add(h.draw.key + ':' + h.draw.seq); }
+  for (const st of ['spell', 'summon']) assert.ok(seen.has(st), st);
+  for (const k of ['bn3flame:idle', 'bn3snow:big', 'bn3darkman:orb', 'bn3darkman:bat', 'bn3darkman:orb2']) assert.ok(keys.has(k), k);
+  assert.ok(t.player.hp < t.player.maxHp);
+});

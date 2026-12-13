@@ -26587,7 +26587,7 @@
    }
   },
   "bn3darkman": {
-   "label": "darkman (BN3 boss Navi battle sprite, category 2 / 15: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "DarkMan (BN3 boss Navi, sprite 2/15; t1 0x58 0x80D05E4: 1 cast, 4 / 5 dark orb, 6 bat)",
    "sources": {
     "bn3b": {
      "offset": "2A5934",
@@ -26607,7 +26607,27 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "cast2": {
+     "seq": 2,
      "confidence": "candidate"
+    },
+    "orb": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "orb2": {
+     "seq": 5,
+     "confidence": "candidate"
+    },
+    "bat": {
+     "seq": 6,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -27233,6 +27253,35 @@
     },
     "fade": {
      "seq": 6,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn3snow": {
+   "label": "BN3 ice shot (sprite 4/0x25; t3 0x40 0x80DDE..: 0 small, 1 big) — DarkMan's ice",
+   "sources": {
+    "bn3b": {
+     "offset": "2C6A4C",
+     "compression": "none",
+     "bytes": 1044,
+     "sha256": "05b953e77eb976833ccc9caa5d1472801daa18073b7c8cef5e9faa4ec84785fe",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2C6A4C",
+     "compression": "none",
+     "bytes": 1044,
+     "sha256": "05b953e77eb976833ccc9caa5d1472801daa18073b7c8cef5e9faa4ec84785fe",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "small": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "big": {
+     "seq": 1,
      "confidence": "rom-verified"
     }
    }
