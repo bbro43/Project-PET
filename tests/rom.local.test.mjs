@@ -400,3 +400,13 @@ test('BN6 result screen decodes the same in Falzar and Gregar', { skip: !dir && 
   }
   assert.equal(out.bn6f, out.bn6g);
 });
+
+test('every imported ROM is identified and matches its known SHA-1 (BN1–6, BN4.5)', { skip: !dir && 'ROM_DIR not set' }, () => {
+  const seen = new Set();
+  for (const f of readdirSync(dir).filter(f => /\.gba$/i.test(f))) {
+    const rom = new Uint8Array(readFileSync(join(dir, f))), g = identify(rom);
+    assert.ok(g, `${f} identified`); seen.add(g.id);
+    assert.equal(createHash('sha1').update(rom).digest('hex'), g.sha1, `${g.id} hash`);
+  }
+  for (const id of ['bn1', 'bn2', 'bn3b', 'bn3w']) if (readdirSync(dir).length >= 11) assert.ok(seen.has(id), id);
+});

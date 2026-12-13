@@ -86,7 +86,7 @@ function compose(parts) {
 
 // Sprite source priority across every imported ROM (user decision, 0.32.0):
 // Gregar, Falzar, Team Colonel, Team ProtoMan, Red Sun, Blue Moon.
-export const SOURCE_ORDER = ['bn6g', 'bn6f', 'bn5tc', 'bn5tp', 'bn4rs', 'bn4bm'];
+export const SOURCE_ORDER = ['bn6g', 'bn6f', 'bn5tc', 'bn5tp', 'bn4rs', 'bn4bm', 'bn3b', 'bn3w', 'bn2', 'bn1'];
 
 // Which imported ROM supplies each sprite: the first one in `order` that is imported and mapped.
 // a map object's sprite: category table src.spriteCategories (10 pointers to sprite lists), (category, id, anim, palette) → frames
