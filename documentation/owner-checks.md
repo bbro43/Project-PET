@@ -67,10 +67,9 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
     ThunderMan's warp and beam, MetalMan's blade, JunkMan's press, WoodMan's spikes. StarMan,
     IceMan, PlantMan and Bass fire MegaMan's Charge Shot. Where BN4.5's AI picks a panel, ThunderMan uses BN4's rule and
     the others stay put. Tell me if any looks off (sprites facing the wrong way, a beam misplaced) or feels too strong.
-30. **One damage scale (0.341.0).** Every playable Navi's charge does MegaMan's charge damage, 10 per Attack level. Attacks
-    that hit several times (SlashMan, ChargeMan, GroundMan, GyroMan, SearchMan, WoodMan, NumberMan's dice) still hit that
-    much each, so they total more. Tell me if those should split it instead. Also check the charge glow on each Navi's chest
-    and Bass's cloak.
+30. **One damage scale (0.341.1).** Every playable Navi's charge does MegaMan's charge damage, 10 per Attack level;
+    multi-hit charges split it among their hits; NumberMan's dice do 5–15 a pip. Check the charge glow on each Navi's
+    chest and Bass's cloak too.
 
 ## Closed
 

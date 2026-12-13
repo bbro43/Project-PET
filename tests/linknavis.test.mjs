@@ -85,7 +85,7 @@ test('SlashMan: TripleEdge kunai strike their panels twice, then fly and hit', (
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#TripleEdge');
   assert.equal(s.hazards.filter(h => h.kind === 'fn').length, 3);
   for (let i = 0; i < 120; i++) step(s, {});
-  const lvl = 1, dmg = 10 * lvl; assert.equal(1000 - e.hp, dmg); // the upper kunai (x 1, y 0) flies into it
+  const lvl = 1, dmg = Math.round(10 * lvl / 3); assert.equal(1000 - e.hp, dmg); // the upper kunai (x 1, y 0) flies into it
 });
 test('SlashMan: RSlash loops down, forward to the enemy column, up, back and home', () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'SlashMan', flags: new Set() } }); confirmCustom(s);
@@ -126,7 +126,7 @@ test('ChargeMan: CrazyLocomotive runs his row with two cars and warps home', () 
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; e.hp = 1000; e.ai = null; e.x = 4; e.y = 1; p.invuln = 1e9;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#CrazyLocomotive'); e.hp = 1000; // (the first press's buster shot)
   let maxX = 0, cars = 0; for (let i = 0; i < 100; i++) { step(s, {}); maxX = Math.max(maxX, p.x); cars = Math.max(cars, s.hazards.filter(h => h.draw?.key === 'traincar').length); }
-  assert.equal(maxX, 5); assert.equal(cars, 2); assert.equal(1000 - e.hp, 3 * (10 * 1)); assert.equal(p.x, 1); assert.equal(p.state, 'idle');
+  assert.equal(maxX, 5); assert.equal(cars, 2); assert.equal(1000 - e.hp, 3 * 3); assert.equal(p.x, 1); assert.equal(p.state, 'idle');
 });
 test('ChargeMan: VolcChrg drops rocks on the enemies first', () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'ChargeMan', flags: new Set() } }); confirmCustom(s);
@@ -202,7 +202,7 @@ test('GroundMan: DrillAttacker drills the enemy ahead three times', () => {
   const p = s.player, e = s.enemies[0]; p.x = 1; p.y = 1; p.invuln = 1e9; e.hp = 1000; e.ai = null; e.x = 3; e.y = 1;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); step(s, {}); assert.equal(p.chip?.name, '#DrillAttacker'); e.hp = 1000;
   for (let i = 0; i < 120; i++) step(s, {});
-  assert.equal(1000 - e.hp, 3 * (10 * 1)); assert.equal(p.state, 'idle');
+  assert.equal(1000 - e.hp, 3 * 3); assert.equal(p.state, 'idle');
 });
 test('GroundMan: RC Brakr stops at an enemy in his row; with the row clear, nine rocks', () => {
   let s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: 'GroundMan', flags: new Set() } }); confirmCustom(s);
@@ -248,7 +248,7 @@ test('BN5 GyroMan: tornado charge at his 7-step damage walked by buster level; B
   assert.equal(s.chargeTime, 80);
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); e.hp = 1000; step(s, {}); assert.equal(p.chip?.name, '#Tornado');
   for (let i = 0; i < 60; i++) step(s, {});
-  assert.equal(1000 - e.hp, 3 * 10); // level 1 → step 0 (20); the enemy 3 ahead is in all three steps
+  assert.equal(1000 - e.hp, 3 * 3); // level 1 → step 0 (20); the enemy 3 ahead is in all three steps
   const { requiredPrograms } = await import('../src/battle/navicust.mjs');
   assert.deepEqual(requiredPrograms('GyroMan').map(P => P.name).sort(), ['AirShoes', 'FlotShoe']);
 });
@@ -258,7 +258,7 @@ test('BN5 SearchMan: SearchSoul\'s scope shots at the nearest enemy, 5 × 10', (
   assert.equal(s.chargeTime, 110);
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true }); e.hp = 1000; step(s, {});
   for (let i = 0; i < 80; i++) step(s, {});
-  assert.equal(1000 - e.hp, 5 * 10); assert.equal(p.state, 'idle');
+  assert.equal(1000 - e.hp, 5 * 2); assert.equal(p.state, 'idle');
 });
 for (const [name, chip, x, y, expect] of [['MagnetMan', null, 4, 1, 10], ['Meddy', null, 4, 1, 10], ['Colonel', null, 4, 1, 10]]) test(`BN5 ${name}: charged attack lands`, () => {
   const s = createBattle({ seed: 7, enemies: formation('Mettaur', 0, 1), navi: { player: name, flags: new Set() } }); confirmCustom(s);
