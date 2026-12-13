@@ -62,6 +62,10 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
 28. **Beast Over (0.336.0).** In a Beast or Beast Cross form, take a hit that would delete you: you stay at 1 HP and
     MegaMan goes Beast Over and fights on his own (Dark Soul's driver), costing karma and 1 max HP. Tell me if it should
     look or sound different (the game's own Beast Over cue isn't traced yet).
+29. **BN4.5 Navis (0.338.0).** Roll, GutsMan, WindMan, FireMan, ThunderMan, MetalMan, JunkMan, AquaMan, WoodMan and StarMan
+    are in the PET Customizer's Navi list (BN4.5 ROM needed). Each one's full charge is its BN4 Soul's charge shot, as BN4.5's
+    own table says; StarMan's is MegaMan's Charge Shot. Tell me if any of them looks or hits differently from your game,
+    if a face in the emotion window is cut badly, or if a net sprite has the wrong colours.
 
 ## Closed
 

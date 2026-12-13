@@ -5,7 +5,7 @@ import { stats, LAYOUTS, CROSSES } from '../src/battle/navicust.mjs';
 import { LINK_NAVIS } from '../data/link-navis.mjs';
 
 test('Link Navis: eleven, in the game\'s index order, with their B power attacks', () => {
-  const L = LINK_NAVIS.value.filter(n => n.game !== 'bn5');
+  const L = LINK_NAVIS.value.filter(n => !n.game);
   assert.deepEqual(L.map(n => n.name), ['HeatMan', 'ElecMan', 'SlashMan', 'EraseMan', 'ChargeMan', 'SpoutMan', 'TomahawkMan', 'TenguMan', 'GroundMan', 'DustMan', 'ProtoMan']);
   assert.deepEqual(L.map(n => n.index), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]);
   const H = L[0].bAttack; assert.equal(H.name, 'HeatArm'); assert.deepEqual([H.base, H.step], [20, 20]); assert.deepEqual(H.charge, [90, 80, 70, 65, 60]);
@@ -306,4 +306,23 @@ test('BN5 NapalmMan: a fire chip held 120 frames doubles; TomahawkMan (BN6) can\
   const tap = run('NapalmMan', 1), held = run('NapalmMan', 125);
   assert.equal(held, tap * 2, `${tap} ${held}`);
   assert.equal(run('NapalmMan', 100), tap);
+});
+
+test('BN4.5 partner Navis: the BN4 Soul charge shots by Navi index (table 0x8019C38 = BN4 0x80184F0)', () => {
+  const L = LINK_NAVIS.value.filter(n => n.game === 'bn45');
+  assert.deepEqual(L.map(n => [n.name, n.index, n.ow.bn45]), [['Roll', 1, 0x18], ['GutsMan', 2, 0x19], ['WindMan', 3, 0x2B], ['FireMan', 5, 0x26], ['ThunderMan', 6, 0x2F],
+    ['MetalMan', 9, 0x2C], ['JunkMan', 10, 0x31], ['AquaMan', 11, 0x28], ['WoodMan', 12, 0x1E], ['StarMan', 15, 0x34]]);
+  assert.deepEqual(L.slice(0, 9).map(n => n.bAttack.id), [0x22, 0x24, 9, 0xC, 0x58, 0x13, 0x61, 0x23, 0x57]);
+  const s = createBattle({ navi: { player: 'FireMan', flags: new Set() } }); assert.equal(s.chargeTime, 40); assert.equal(s.form, null);
+  const t = createBattle({ navi: { player: 'StarMan', flags: new Set() } }); assert.equal(t.chargeTime, createBattle({}).chargeTime);
+});
+
+test('BN4.5 Roll: her charge is RollSoul\'s arrow, 30', () => {
+  const s = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { player: 'Roll', flags: new Set() } }); confirmCustom(s);
+  const e = s.enemies[0]; e.x = s.player.x + 3; e.y = s.player.y; const hp0 = e.hp; s.player.invuln = 1e9;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true });
+  const hp1 = e.hp; assert.equal(hp0 - hp1, 1); // the buster shot on the press
+  step(s, {}); assert.equal(s.player.chip?.name, '#RollSoul');
+  for (let i = 0; i < 40; i++) step(s, {});
+  assert.equal(hp1 - e.hp, 30);
 });

@@ -172,7 +172,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   if (PT.startChip) { const d = chipBehaviour(PT.startChip); if (d?.kind === 'barrier') { const p = s.player; p.barrier = d.hp; p.barrierMin = d.min || 0; p.barrierTime = d.time || 0; p.barrierWrap = d.wrap || 0; p.wrapT = 0; } }
   if (PT.startSynchro) s.emotion.mood = 0xFF; // FstSynch: Full Synchro from the start (BN4 card 045)
   s.chargeTime = CHARGE_TIMES[s.navi.charge];
-  if (s.link) { s.form = null; s.chargeTime = s.link.bAttack.charge[s.navi.charge]; } // a Link Navi: no forms; its B power attack's charge time (powerAttackChargeTimes_8020404[BPwrAtk × 5 + Charge])
+  if (s.link) { s.form = null; s.chargeTime = s.link.bAttack.mega ? CHARGE_TIMES[s.navi.charge] : s.link.bAttack.charge[s.navi.charge]; } // BN4.5 StarMan: MegaMan's own charge shot (power attack 0x01) // a Link Navi: no forms; its B power attack's charge time (powerAttackChargeTimes_8020404[BPwrAtk × 5 + Charge])
   if (s.form?.shot?.def) { // the form's charge shot (sub_800FEEC → B power attack) and its charge time (powerAttackChargeTimes_8020404)
     s.chargeTime = s.form.shot.times[s.navi.charge];
     s.formShot = true;
@@ -1004,7 +1004,7 @@ function chipChargeable(s, chip) { // sub_8013236 for the forms simulated so far
 function formChipBonus(s, d, chip) {
   if (!(d.flags & 2)) return 0;
   const f1 = !!(d.flags & 1), p = s.player;
-  if (s.link && s.link.game !== 'bn5') { // BN6 Link Navi (sub_800F09E): only with a NetBattle level (s.linkLevel), never set against the CPU
+  if (s.link && !s.link.game) { // BN6 Link Navi (sub_800F09E): only with a NetBattle level (s.linkLevel), never set against the CPU
     const N = LINK_CHIP_BONUS.value.navis[s.link.index], lv = s.linkLevel;
     if (!N || lv == null || lv === 0xFF || N[0] !== d.icon || (N[1] && f1)) return 0;
     return LINK_CHIP_BONUS.value.table[LINK_CHIP_BONUS.value.rows[s.link.index]][lv] || 0;
@@ -4934,7 +4934,7 @@ function stepPlayer(s, input) {
     }
     if (full && s.navi.patch?.chargeSwap) { patchCharge(s); return; } // a charge swap (Patch Card part)
     if (full && s.chargeShot) { useChip(s, { ...s.chargeShot, charge: true }); s.events.push({ type: 'chargeShot' }); return; } // a charge-shot chip's attack (sub_80117BA)
-    if (full && s.link) { linkPowerAttack(s); return; } // a Link Navi's B power attack (AI attack 9)
+    if (full && s.link && !s.link.bAttack.mega) { linkPowerAttack(s); return; } // a Link Navi's B power attack (AI attack 9)
     if (full && s.formShot) { // the form's B power attack: damage base + step × min(5, buster level) (sub_8012642)
       const F = s.form.shot, lvl = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form.bonus || 0)));
       useChip(s, { id: -1, name: `#${s.form.shotName || s.form.name}`, code: '*', damage: F.base + F.step * lvl, element: F.element || 'none', secondary: F.secondary || null, charge: true });

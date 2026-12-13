@@ -23,3 +23,5 @@ committed. No public disassembly: offsets below were found by matching BN4's cod
 
 Next: the Navi → battle / overworld sprite tables and each partner Navi's buster, charge attack and specials from
 BN4.5's code (traced with tools/re against BN4).
+
+> Correction (0.338.0): the by-eye net sprite ids for ThunderMan, AquaMan, StarMan, IceMan and ElecMan were wrong; the game's table 0x8021AAC gives them (2026-12-12-bn45-partner-navis.md).

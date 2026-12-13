@@ -246,6 +246,7 @@ function armParts(p, tf = 0) {
 // Cannon arm animation 1 instead of 0 for these Navis (BN6 byte_80EBD80, BN5 byte_80EC300, by NaviIndex).
 const LINK_CANNON_ALT = { bn6: [1, 9, 10], bn5: [4, 5, 11] };
 function linkArms(p, L) {
+  if (L.game === 'bn45') return []; // BN4.5 partner Navis: their chip arms are not traced yet (no arm rows)
   const R = L.game === 'bn5' ? LINK_ARM_ROWS.value.bn5[L.index] : LINK_ARM_ROWS.value.bn6[L.index];
   const list = (p.state === 'buster' || p.state === 'chip') && (FORM_ARMS[p.chip?.name]?.[p.anim] || ARMS[p.anim]);
   if (!list || !R) return [];
