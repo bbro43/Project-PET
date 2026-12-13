@@ -299,10 +299,12 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank) {
   g.drawImage(pet.frame, 0, 0);
   for (let k = 0; k < 8; k++) g.drawImage(pet.button(k, k === m.cursor ? 'cursor' : PET_ACTIONS[k] ? 'normal' : 'disabled'), 32, (3 + 2 * k) * 8);
   const box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.85)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#f8d030'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
-  if (!m.chips) { box(124, 30, 104, 32); // HP panel (app-drawn; the game's is a sprite with the map name)
+  if (!m.chips) { // HP panel (app-drawn; the game's is a sprite with the map name); boxes sized to the font so the text stays inside (owner, 13 Dec 2026)
+    const lh = bank?.menus?.status?.text?.('bold', 'Hg')?.height ?? 12, h1 = 2 * lh + 6, y2 = 30 + h1 + 2;
+    box(124, 30, 104, h1);
     fitText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 129, 33, 94);
-    fitText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 129, 46, 94);
-    box(124, 64, 104, 18); fitText(g, bank, `${w.zenny || 0}z`, 129, 67, 94); } // Zenny (app-drawn)
+    fitText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 129, 33 + lh, 94);
+    box(124, y2, 104, lh + 6); fitText(g, bank, `${w.zenny || 0}z`, 129, y2 + 3, 94); } // Zenny (app-drawn)
   if (m.sub !== null) {
     const y0 = 3 * 8 + 3 * 16; box(108, y0, 86, 32);
     PET_SUB.forEach((s2, i) => worldText(g, bank, s2, 120, y0 + 4 + 12 * i));
