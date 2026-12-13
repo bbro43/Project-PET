@@ -43,3 +43,18 @@ test('BN3 PlantMan: seed shots down his row, a thorn vine that creeps toward Meg
   assert.ok(seeds && vines >= 2 && flower && petals, JSON.stringify({ seeds, vines, flower, petals }));
   assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 BeastMan: roams, pounces beside MegaMan and slashes, rushes across the field, throws claws and lunges with his head', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('BeastMan', 2), seed: 11 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 99999;
+  let claw = false, head = false;
+  assert.equal(e.name, 'BeastMan V3'); assert.equal(e.hp, 900);
+  for (let i = 0; i < 20000; i++) {
+    if (i === 6000) e.hp = Math.floor(e.maxHp / 3);
+    if (i % 450 === 0) t.player.y = (t.player.y + 1) % 3;
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    if (t.hazards.some(h => h.draw?.seq === 'claw')) claw = true; if (e.anim === 'head') head = true;
+  }
+  for (const st of ['rush', 'pounce', 'claws', 'settle']) assert.ok(seen.has(st), st);
+  assert.ok(claw && head); assert.ok(t.player.hp < t.player.maxHp);
+});

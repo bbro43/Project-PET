@@ -8,10 +8,11 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman' };
 export const bn3Stats = navi => BN3.navis[navi];
 
+const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
 const rnd = (api, n) => Math.floor(api.rng() * n);
 const pick = (list, api) => list.length ? list[rnd(api, list.length)] : null;
 function setAnim(e, anim) { e.anim = anim; e.animT = 0; }
@@ -106,6 +107,7 @@ function flashman(e, api) {
       if (x < 0 || y < 0 || y > 2 || !standable(s, x, y)) return;
       const cx = x, cy = y;
       obj(api, e, { t: 0, step(h) { // t3 0xF: sprite 0x10 for 7 (sound 0xC6), then its hit (region 1) for 20; the next link after `speed`
+        if (h.t === 0) snd(api, 0xC6);
         h.draw = { key: 'bn3flashman', seq: h.t < 7 ? 'bullet' : 'bulletHit', t: h.t, x: cx, y: cy, z: 0 };
         if (h.t >= 7) api.hitPlayerCells([[cx, cy]], T.shot, { element: 'elec' }); // its region is live for the 20 frames (owner, 13 Dec 2026: stepping in got no hit)
         if (h.t === T.speed) { x -= 1; if (type === 1) y += Math.sign(p.y - y); else if (type === 2) { y += dy; if (y < 0 || y > 2) { dy = -dy; y += 2 * dy; } } link(); }
@@ -132,9 +134,10 @@ function flashman(e, api) {
         // t3 0x11: appear (sprite 0x12) for 23 (sound 0xD2); 0x13 for the lamp wait; 0x15 for 60; then the flash — sprite 0x14,
         // sound 0xC5 and t3 7 with status 0x12 (paralysis) over MegaMan's area; 30 more, gone.
         h.t++;
+        if (h.t === 1) snd(api, 0xD2);
         if (h.t === 23) { h.anim = 'lamp'; h.animT = 0; }
         if (h.t === 23 + T.lampWait) { h.anim = 'lampCharge'; h.animT = 0; }
-        if (h.t === 23 + T.lampWait + 60) { h.anim = 'lampFlash'; h.animT = 0; s.effects.push({ kind: 'flash', t: 0 }); api.hitPlayerCells([[p.x, p.y]], 0, { status: 0x12 }); }
+        if (h.t === 23 + T.lampWait + 60) { h.anim = 'lampFlash'; h.animT = 0; snd(api, 0xC5); s.effects.push({ kind: 'flash', t: 0 }); api.hitPlayerCells([[p.x, p.y]], 0, { status: 0x12 }); }
         return h.t < 23 + T.lampWait + 60 + 30;
       } });
       if (L) m.lamps.push(L);
@@ -220,7 +223,7 @@ function plantman(e, api) {
   function seeds() { // t3 0x54: sprite 0xA; 30 frames, sound 0x7D, then along his row at the speed, a hit on each panel it reaches
     let fx = e.x - 0.5; const y = e.y;
     obj(api, e, { t: 0, hit: false, step(h) {
-      if (h.t < 30) { h.draw = { key: 'bn3plantman', seq: 'seeds', t: h.t, x: fx, y, z: 0 }; return true; }
+      if (h.t < 30) { h.draw = { key: 'bn3plantman', seq: 'seeds', t: h.t, x: fx, y, z: 0 }; if (h.t === 29) snd(api, 0x7D); return true; }
       fx -= T.speed / 40; const c = Math.round(fx);
       h.draw = { key: 'bn3plantman', seq: 'seeds', t: h.t, x: fx, y, z: 0 };
       if (c < 0) return false;
@@ -235,7 +238,7 @@ function plantman(e, api) {
   function vine(x, y, chain) { // t3 0x55 (sprite 4/0x2E): grows 33 (its hit on at 22), stands 50, withers 21; after 40 it reaches one panel on toward MegaMan (0x80E0B10); destroying one stops the chain
     if (!free(api, x, y) && !(p.x === x && p.y === y)) return;
     const V = body(api, e, { sprite: 'bn3vine', anim: 'grow', hp: chain.hp, x, y, drawX: x, drawY: y, t: 0, stepFn(h) {
-      h.t++;
+      h.t++; if (h.t === 1) snd(api, 0xFF); // t3 0x55 phase 0: sound 0xFF
       if (h.t >= 22 && h.t < 33 + 50) api.hitPlayerCells([[x, y]], T.vine, { element: 'wood' });
       if (h.t === 33) { h.anim = 'idle'; h.animT = 0; }
       if (h.t === 40 && chain.alive) { let nx = x, ny = y; if (p.y !== y) ny += Math.sign(p.y - y); else if (p.x !== x) nx += Math.sign(p.x - x); if ((nx !== x || ny !== y) && api.side(nx, ny) === 'p') vine(nx, ny, chain); }
@@ -251,11 +254,11 @@ function plantman(e, api) {
       const F = body(api, e, { sprite: 'bn3plantman', anim: 'flower', hp: T.flowerHp[i], x, y, drawX: x, drawY: y, t: 0, uses: 0, stepFn(h) {
         // appear 23 (sound 0x89), then wait to bloom: animation 8 for 25, four petals (t3 0x57, sound 0x10D) out a panel each way
         // for 50; after 5 blooms it wilts
-        h.t++;
+        h.t++; if (h.t === 1) snd(api, 0x89);
         if (h.bloom && !h.blooming) { h.blooming = true; h.bloom = false; h.bt = 0; h.anim = 'flowerAttack'; h.animT = 0; }
         if (h.blooming) {
           h.bt++;
-          if (h.bt === 25) petals(x, y);
+          if (h.bt === 25) { petals(x, y); snd(api, 0x10D); }
           if (h.bt >= 75) { h.blooming = false; h.anim = 'flower'; h.animT = 0; if (++h.uses >= 5) return false; }
         }
         return true;
@@ -277,4 +280,96 @@ function plantman(e, api) {
   }
 }
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman };
+// ======================= BeastMan =======================
+// t1 0xB (0x80B92A0), sprite 2/1. State list 0x80B9350: 9 decision (0x80B93FC; V1–V2 0x80B9434, V3+ 0x80B94E8), 0xA move (the
+// shared warp 0x80B954C: effect 2 out, 3 frames, jump, effect 3 in, 3 frames, the wait), 0xB rush (0x80B963E), 0xC pounce
+// (0x80B9920), 0xD claws and head (0x80B9B14). Table 0x80AE7C0 (11 bytes): 0 body damage, 1–3 roam waits, 4 claw speed, 5
+// rush wind-up, 6 head lunges, 7 slash damage, 8 claw damage, 9 claw gap, 10 the wait after.
+const BEAST = [
+  { body: 20, roam: [35, 23, 20], clawSpeed: 20, windup: 40, lunges: 1, slash: 20, claw: 20, after: 85 },
+  { body: 40, roam: [30, 20, 15], clawSpeed: 15, windup: 33, lunges: 3, slash: 40, claw: 40, after: 70 },
+  { body: 60, roam: [25, 15, 10], clawSpeed: 10, windup: 27, lunges: 4, slash: 60, claw: 60, after: 60 },
+  { body: 120, roam: [20, 15, 10], clawSpeed: 10, windup: 20, lunges: 6, slash: 120, claw: 120, after: 50 },
+];
+function beastman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = BEAST[v], m = e.mem;
+  m.cnt ??= 0;
+  if (stepMove(e)) return;
+  const home = () => { e.hidden = false; e.airborne = false; e.z = 0; [e.x, e.y] = m.home || [e.x, e.y]; e.drawX = e.x; e.drawY = e.y; e.faceBack = false; };
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'idle0': e.think = 1; return go(e, 'idle', 'idle');
+    case 'rush': { // 0x80B963E: warp to his back column (0x80B9DF4: a row he can run a diagonal from, or straight); crouch (animation 3) for the
+      // wind-up; then he runs at 6.86 px a frame, 4.12 down / up on a diagonal (table 0x80B97D0), his body hitting (counter window 20),
+      // turning back at the field's edge, until he leaves it; then home
+      const t = e.stateT;
+      if (t === 0) { m.home = [e.x, e.y]; const rows = [0, 1, 2].filter(y => free(api, 5, y) || (e.x === 5 && e.y === y)); const y = pick(rows, api) ?? e.y; m.dy = y === 0 ? 1 : y === 2 ? -1 : 0; e.x = 5; e.y = y; e.drawX = 5; e.drawY = y; setAnim(e, 'crouch'); m.fx = 5; m.fy = y; m.hit = false; }
+      if (t === T.windup) { setAnim(e, m.dy ? 'dashDiag' : 'dash'); counter(e, 20); snd(api, 0x9D); }
+      if (t > T.windup) {
+        m.fx -= 6.86 / 40; m.fy += m.dy * 4.12 / 24; if (m.fy < 0 || m.fy > 2) { m.dy = -m.dy; m.fy = Math.max(0, Math.min(2, m.fy)); }
+        e.drawX = m.fx; e.drawY = m.fy; e.x = Math.max(0, Math.round(m.fx)); e.y = Math.round(m.fy); e.airborne = true;
+        const cx = Math.round(m.fx), cy = Math.round(m.fy);
+        if (!m.hit && p.x === cx && p.y === cy) { m.hit = true; api.hitPlayerCells([[cx, cy]], T.body); }
+        if (m.fx < -0.6) { home(); setAnim(e, 'idle'); e.think = 1; go(e, 'idle', null); }
+      }
+      return;
+    }
+    case 'pounce': { // 0x80B9920: out 20 frames; he drops beside MegaMan (0x80B9EFC: the panel behind him, V2+ also in front) from 20 up (animation 3),
+      // lands (7, counter window 20) for 10, then slashes (6, sound 0x9E) for 41 — at its 4th frame a hit on MegaMan's side of him (t3 7); home
+      const t = e.stateT;
+      if (t === 0) { m.home = [e.x, e.y]; e.hidden = true; }
+      if (t === 20) {
+        const c = [[p.x + 1, 1], ...(v > 0 ? [[p.x - 1, -1]] : [])].filter(([x]) => x >= 0 && x <= 5 && (free(api, x, p.y)));
+        const at = pick(c, api); if (!at) { home(); e.think = 1; return go(e, 'idle', 'idle'); }
+        m.side = at[1]; e.x = at[0]; e.y = p.y; e.drawX = e.x; e.drawY = e.y; e.hidden = false; e.faceBack = m.side < 0; e.z = 20; setAnim(e, 'crouch');
+      }
+      if (t > 20 && t < 24) e.z = Math.max(0, 20 - (t - 20) * 7);
+      if (t === 24) { e.z = 0; setAnim(e, 'land'); counter(e, 20); }
+      if (t === 34) { setAnim(e, 'slash'); snd(api, 0x9E); }
+      if (t === 38) { const x = e.x - m.side; s.effects.push({ kind: 'bfx', key: 'bn3beastman', seq: 'streak', x, y: e.y, z: 0, t: 0, life: 12 }); api.hitPlayerCells([[x, e.y]], T.slash); }
+      if (t === 75) { home(); setAnim(e, 'idle'); }
+      if (t >= 75 + 22) { e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'claws': { // 0x80B9B14: out for 50; claws (t3 0x1D, sprite 9, sound 0xBD) fly diagonally through MegaMan's panel from a top / bottom
+      // panel (0x80BA074, directions 0x80BA0DC); then his head (animation 8, sound 0x94) lunges down MegaMan's row from the far edge at
+      // 9 px a frame, the lunges count times; home and the wait
+      const t = e.stateT;
+      if (t === 0) { m.home = [e.x, e.y]; e.hidden = true; m.left = T.lunges; m.phase = 'claw'; m.pt = 0; }
+      if (t < 50) return;
+      m.pt++;
+      if (m.phase === 'claw' && m.pt === 1) claw();
+      if (m.phase === 'claw' && m.pt >= 20) { m.phase = 'head'; m.pt = 0; m.hy = p.y; m.fx = 6.5; m.hit = false; e.hidden = false; e.y = m.hy; setAnim(e, 'head'); snd(api, 0x94); }
+      if (m.phase === 'head') {
+        m.fx -= 9 / 40; e.drawX = m.fx; e.drawY = m.hy; e.x = Math.max(0, Math.min(5, Math.round(m.fx))); e.airborne = true;
+        const cx = Math.round(m.fx); if (!m.hit && p.x === cx && p.y === m.hy) { m.hit = true; api.hitPlayerCells([[cx, m.hy]], T.body); }
+        if (m.fx < -1) { if (--m.left > 0) { m.phase = 'claw'; m.pt = 0; e.hidden = true; } else { home(); setAnim(e, 'idle'); m.phase = 'wait'; m.pt = 0; } }
+      }
+      if (m.phase === 'wait' && m.pt >= T.after) { e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+  }
+  function decide() {
+    if (m.cnt < 6) {
+      const r = rnd(api, 8);
+      if (v < 2 ? r !== 0 : r >= 3) { m.cnt++; return move(e, pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api) || [e.x, e.y], T.roam[rnd(api, 3)], 'idle0'); }
+      return go(e, 'pounce', null);
+    }
+    m.cnt = 0;
+    if (e.hp >= e.maxHp / 2) return go(e, 'rush', null);
+    return go(e, rnd(api, 2) ? 'claws' : 'rush', null); // table 0x80B9498: 0xD ×4, 0xB ×4
+  }
+  function claw() {
+    const dirs = [[-1, 1], [-1, -1], [1, 1], [1, -1]].map(([dx, dy]) => { const sy = dy > 0 ? 0 : 2, k = Math.abs(p.y - sy); return { dx, dy, sx: p.x - dx * k, sy }; }).filter(d => d.sx >= 0 && d.sx <= 5);
+    const d = pick(dirs, api); if (!d) return;
+    snd(api, 0xBD);
+    obj(api, e, { t: 0, hit: false, step(h) {
+      const k = h.t / T.clawSpeed, x = d.sx + d.dx * k, y = d.sy + d.dy * k, cx = Math.round(x), cy = Math.round(y);
+      h.draw = { key: 'bn3beastman', seq: 'claw', t: h.t, x, y, z: 0, flip: d.dx > 0 };
+      if (!h.hit && p.x === cx && p.y === cy) { h.hit = true; api.hitPlayerCells([[cx, cy]], T.claw); }
+      return y >= -0.5 && y <= 2.5 && x >= -0.5 && x <= 5.5;
+    } });
+  }
+}
+
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman };

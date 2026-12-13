@@ -25817,7 +25817,7 @@
    }
   },
   "bn3beastman": {
-   "label": "beastman (BN3 boss Navi battle sprite, category 2 / 1: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "BeastMan (BN3 boss Navi, sprite 2/1; animations set by his code: t1 0xB 0x80B92A0, t3 0x1D claws)",
    "sources": {
     "bn3b": {
      "offset": "280118",
@@ -25837,6 +25837,42 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "candidate"
+    },
+    "crouch": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "dash": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "dashDiag": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "slash": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "head": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "claw": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "streak": {
+     "seq": 10,
      "confidence": "candidate"
     }
    }
@@ -30340,6 +30376,19 @@
    "bn4bm": {
     "faces": "70AC54",
     "palettes": "70BCD4",
+    "confidence": "rom-verified"
+   }
+  }
+ },
+ "audio3": {
+  "label": "BN3 m4a song table (found from m4aSongNumStart Blue 0x81336EC / White 0x81335EC, called by the play-sound routine 0x80005B8), 8 bytes a song",
+  "sources": {
+   "bn3b": {
+    "table": "8148C6C",
+    "confidence": "rom-verified"
+   },
+   "bn3w": {
+    "table": "8148B6C",
     "confidence": "rom-verified"
    }
   }
