@@ -313,7 +313,7 @@ test('BN4.5 Navis: partner index (stat 0x23), net / mugshot ids from 0x8021AAC, 
   assert.deepEqual(L.map(n => [n.name, n.index, n.ow.bn45]), [['Roll', 1, 0x18], ['GutsMan', 2, 0x19], ['WindMan', 3, 0x2B], ['FireMan', 5, 0x26], ['ThunderMan', 6, 0x2F],
     ['MetalMan', 9, 0x2C], ['JunkMan', 10, 0x31], ['WoodMan', 12, 0x1E], ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F], ['Bass', 22, 0x39]]);
   assert.deepEqual(L.filter(n => !n.bAttack.mega).map(n => [n.name, n.bAttack.game, n.bAttack.base, n.bAttack.step]), [['Roll', 5, 10, 10], ['GutsMan', 30, 60, 20], ['WindMan', 0, 0, 0], ['FireMan', 10, 20, 10],
-    ['ThunderMan', 10, 20, 10], ['MetalMan', 10, 20, 10], ['JunkMan', 10, 20, 10], ['WoodMan', 10, 20, 10], ['Bass', 0, 0, 0]]);
+    ['ThunderMan', 10, 20, 10], ['MetalMan', 10, 20, 10], ['JunkMan', 10, 20, 10], ['WoodMan', 10, 20, 10], ['PlantMan', 0, 0, 0], ['Bass', 0, 0, 0]]);
   const s = createBattle({ navi: { player: 'FireMan', flags: new Set() } }); assert.equal(s.chargeTime, createBattle({}).chargeTime); assert.equal(s.form, null);
 });
 
@@ -339,4 +339,15 @@ test('BN4.5 GutsMan: warps to the front of his area, punches (animation 0xF) and
   for (let i = 0; i < 120; i++) step(s, {});
   assert.equal(hp1 - e.hp, 10);
   assert.deepEqual([s.player.x, s.player.y], home);
+});
+
+test('BN4.5 PlantMan: his charge is his BN3 boss\'s thorn vine, creeping through the enemy area toward the nearest enemy', () => {
+  const s = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { player: 'PlantMan', flags: new Set() } }); confirmCustom(s);
+  const e = s.enemies[0]; e.x = 5; e.y = (s.player.y + 1) % 3; s.player.invuln = 1e9; e.think = 1e9; e.ai = null;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true });
+  const hp1 = e.hp; step(s, {}); assert.equal(s.player.chip?.name, '#PlantMan');
+  let segs = 0;
+  for (let i = 0; i < 400; i++) { step(s, {}); segs = Math.max(segs, s.hazards.filter(h => h.draw?.key === 'bn3vine').length); }
+  assert.ok(segs >= 2, 'segments ' + segs);
+  assert.equal(hp1 - e.hp, 3); // MegaMan's charge damage at Attack 0 shared by 3 hits; the vine reaches the Mettaur once
 });

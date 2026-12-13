@@ -1483,6 +1483,26 @@ function bn45Special(s, kind, damage, element) {
       return true; } });
     return;
   }
+  if (kind === 'vine') { // PlantMan: his BN3 boss's thorn vine (owner, 13 Dec 2026: the playable Navis take their boss's attack; BN3 t3 0x55, 0x80E08E8 —
+    // BN4.5 gives him MegaMan's kit). Animation 3-style cast for 43 with the target flashing in the last 16; the vine starts on the front
+    // panel of the enemy area in his row; each segment grows 33 (hit live from 22), stands 50, withers 21, and after 40 reaches one
+    // panel on toward the nearest enemy (rows first) while it stays in the enemy area. MegaMan's charge damage shared by 3 hits.
+    let tx = -1; for (let x = 0; x <= 5; x++) if (sideAt(s, x, y0) === 'e') { tx = x; break; }
+    lock(43 + 12); setAnim(p, 's12');
+    const grow = (x, y) => {
+      if (x < 0 || x > 5 || y < 0 || y > 2 || sideAt(s, x, y) !== 'e' || !standable(s, x, y)) return;
+      (s.spawning || s.hazards).push({ kind: 'fn', owner: 'player', t: 0, hit: [], step: h => {
+        h.draw = { key: 'bn3vine', seq: h.t < 33 ? 'grow' : h.t < 83 ? 'idle' : 'wither', t: h.t < 33 ? h.t : h.t < 83 ? h.t - 33 : h.t - 83, x, y, z: 0 };
+        if (h.t >= 22 && h.t < 83) hitOnce(h, x, y);
+        if (h.t === 40) { const n = foes().sort((a, b) => Math.abs(a.y - y) + Math.abs(a.x - x) - Math.abs(b.y - y) - Math.abs(b.x - x))[0]; if (n && (n.x !== x || n.y !== y)) { if (n.y !== y) grow(x, y + Math.sign(n.y - y)); else grow(x + Math.sign(n.x - x), y); } }
+        return h.t < 104; } });
+    };
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
+      h.lit = h.t >= 27 && h.t < 43 && tx >= 0 && ((h.t >> 2) & 1) ? [[tx, y0]] : null;
+      if (h.t === 43) { h.lit = null; snd(0xA3); if (tx >= 0) grow(tx, y0); setAnim(p, 'idle'); return false; }
+      return true; } });
+    return;
+  }
   if (kind === 'thunder') { // ThunderMan → attack 0x57 (0x80BB8A8 = BN4 ThunderMan's charge, 0x80F22FC): animation 4 for 3; to the target panel,
     // animation 3 for 3; animation 7 for 33 (4 × 8: the panels ahead flash); t3 0x70 beam: a hit on every panel ahead in the
     // row for 12 frames (elec); 13; animation 0 for 20; back (animation 4 / 3). The AI picks the target ([r7+0x16]); the app
@@ -1588,7 +1608,7 @@ function bn45Special(s, kind, damage, element) {
 // Owner, 12 Dec 2026: a charge that hits one target several times shares MegaMan's charge damage among its hits (each hit
 // = (Attack + 1) × 10 / hits, rounded), so its total matches everyone's. NumberMan's dice are the exception: each pip does
 // 5 + 2.5 a level above 1 (5 … 15), so an average roll of 3.5 makes 17.5 at level 1 and 52.5 at level 5.
-const LINK_HITS = { SlashMan: 3, ChargeMan: 3, GroundMan: 3, GyroMan: 3, SearchMan: 5, WoodMan: 3, Bass: 7 };
+const LINK_HITS = { PlantMan: 3, SlashMan: 3, ChargeMan: 3, GroundMan: 3, GyroMan: 3, SearchMan: 5, WoodMan: 3, Bass: 7 };
 function linkPowerAttack(s) {
   const p = s.player, L = s.link, B = L.bAttack, lv = atkLevel(s), damage = L.name === 'NumberMan' ? Math.round(5 + 2.5 * (lv - 1)) : Math.max(1, Math.round(10 * lv / (LINK_HITS[L.name] || 1))); // owner, 12 Dec 2026: every playable Navi's charge does MegaMan's Charge Shot damage, (Attack + 1) × 10 (0x8011A7E), so all scale the same; the attack itself stays the Navi's (data keeps each game's own base / step)
   s.events.push({ type: 'chargeShot', link: L.name, name: B.name });
