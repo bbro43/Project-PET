@@ -25718,6 +25718,481 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn3flashman": {
+   "label": "flashman (BN3 boss Navi battle sprite, category 2 / 0: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "27CDA0",
+     "compression": "lz77",
+     "bytes": 37164,
+     "sha256": "e8baa6b6b1b3f1bc2079af5f53f50dd36211ae0770c7281099746ceddc943118",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "27CDA0",
+     "compression": "lz77",
+     "bytes": 37164,
+     "sha256": "e8baa6b6b1b3f1bc2079af5f53f50dd36211ae0770c7281099746ceddc943118",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3beastman": {
+   "label": "beastman (BN3 boss Navi battle sprite, category 2 / 1: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "280118",
+     "compression": "lz77",
+     "bytes": 23132,
+     "sha256": "b39c3d21fb855cb77190da70aec9f2a488cd5f852faa9d5e264ed6607923ce93",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "280118",
+     "compression": "lz77",
+     "bytes": 23132,
+     "sha256": "b39c3d21fb855cb77190da70aec9f2a488cd5f852faa9d5e264ed6607923ce93",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3bubbleman": {
+   "label": "bubbleman (BN3 boss Navi battle sprite, category 2 / 2: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "2827B8",
+     "compression": "lz77",
+     "bytes": 35228,
+     "sha256": "8ff3efe1587290ae73ac50e5a9ce18646c40d030d0716f8a2519c603f06edae3",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2827B8",
+     "compression": "lz77",
+     "bytes": 35228,
+     "sha256": "8ff3efe1587290ae73ac50e5a9ce18646c40d030d0716f8a2519c603f06edae3",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3desertman": {
+   "label": "desertman (BN3 boss Navi battle sprite, category 2 / 3: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "285A44",
+     "compression": "lz77",
+     "bytes": 18052,
+     "sha256": "d9c9112ccb421013b972108434a4a1fbfe03b7f33049b47f4ff7ebbbe8855351",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "285A44",
+     "compression": "lz77",
+     "bytes": 18052,
+     "sha256": "d9c9112ccb421013b972108434a4a1fbfe03b7f33049b47f4ff7ebbbe8855351",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3plantman": {
+   "label": "plantman (BN3 boss Navi battle sprite, category 2 / 4: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "287F8C",
+     "compression": "lz77",
+     "bytes": 30772,
+     "sha256": "b641d96daa15cdb67279a0a05c66eb5b666569898ae1e8d5ed5dfe0d2791b04a",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "287F8C",
+     "compression": "lz77",
+     "bytes": 30772,
+     "sha256": "b641d96daa15cdb67279a0a05c66eb5b666569898ae1e8d5ed5dfe0d2791b04a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3flameman": {
+   "label": "flameman (BN3 boss Navi battle sprite, category 2 / 5: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "28AD68",
+     "compression": "lz77",
+     "bytes": 34352,
+     "sha256": "765569a2e930233bec89346589c7d0105336939c427c6901e639928209a89cb5",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "28AD68",
+     "compression": "lz77",
+     "bytes": 34352,
+     "sha256": "765569a2e930233bec89346589c7d0105336939c427c6901e639928209a89cb5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3drillman": {
+   "label": "drillman (BN3 boss Navi battle sprite, category 2 / 6: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "28DF20",
+     "compression": "lz77",
+     "bytes": 28696,
+     "sha256": "b34bdc3cf59a51c77885a25da25d48512a0660c6fb6a9a5c345fd9c848a65a47",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "28DF20",
+     "compression": "lz77",
+     "bytes": 28696,
+     "sha256": "b34bdc3cf59a51c77885a25da25d48512a0660c6fb6a9a5c345fd9c848a65a47",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3alpha": {
+   "label": "alpha (BN3 boss Navi battle sprite, category 2 / 7: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "2902C8",
+     "compression": "lz77",
+     "bytes": 65860,
+     "sha256": "6cba6513ccbcdffc519b1591dac1eddff959f547f61cf8d6fc9f5fb65624f808",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2902C8",
+     "compression": "lz77",
+     "bytes": 65860,
+     "sha256": "6cba6513ccbcdffc519b1591dac1eddff959f547f61cf8d6fc9f5fb65624f808",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3gutsman": {
+   "label": "gutsman (BN3 boss Navi battle sprite, category 2 / 8: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "295F54",
+     "compression": "lz77",
+     "bytes": 29360,
+     "sha256": "b2e32cc88d26e94c0cdcb5a3a5c68a04e3067a598b9c3f7ae8c5540092b69a27",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "295F54",
+     "compression": "lz77",
+     "bytes": 29360,
+     "sha256": "b2e32cc88d26e94c0cdcb5a3a5c68a04e3067a598b9c3f7ae8c5540092b69a27",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3protoman": {
+   "label": "protoman (BN3 boss Navi battle sprite, category 2 / 9: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "2998B4",
+     "compression": "lz77",
+     "bytes": 21116,
+     "sha256": "0eb115128babdca205b834464af802426520f0469558cccad04bbf1357c6d0ec",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2998B4",
+     "compression": "lz77",
+     "bytes": 21116,
+     "sha256": "0eb115128babdca205b834464af802426520f0469558cccad04bbf1357c6d0ec",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3metalman": {
+   "label": "metalman (BN3 boss Navi battle sprite, category 2 / 10: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "29B534",
+     "compression": "lz77",
+     "bytes": 28708,
+     "sha256": "77ce33a162b1d8be02b5606e3dee3e15ca8c993064224cd8342688bbc27ed4b6",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "29B534",
+     "compression": "lz77",
+     "bytes": 28708,
+     "sha256": "77ce33a162b1d8be02b5606e3dee3e15ca8c993064224cd8342688bbc27ed4b6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3punk": {
+   "label": "punk (BN3 boss Navi battle sprite, category 2 / 11: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "29E3F4",
+     "compression": "lz77",
+     "bytes": 34844,
+     "sha256": "ad7999081b6de191b3211a86e292c936aa8b38cfdf09e803417d49442881073d",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "29E3F4",
+     "compression": "lz77",
+     "bytes": 34844,
+     "sha256": "ad7999081b6de191b3211a86e292c936aa8b38cfdf09e803417d49442881073d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3kingman": {
+   "label": "kingman (BN3 boss Navi battle sprite, category 2 / 12: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "2A19D0",
+     "compression": "lz77",
+     "bytes": 13740,
+     "sha256": "83384d622befdfc0f81df5815f7457ddc5b146a6eef7fc5b994435e3e1f969c7",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2A19D0",
+     "compression": "lz77",
+     "bytes": 13740,
+     "sha256": "83384d622befdfc0f81df5815f7457ddc5b146a6eef7fc5b994435e3e1f969c7",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3mistman": {
+   "label": "mistman (BN3 boss Navi battle sprite, category 2 / 13: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "2A29AC",
+     "compression": "lz77",
+     "bytes": 6096,
+     "sha256": "d7e522c73479d0e19d1458bb0db4d55f6b8ddb59d0f8eb5737538588cc11ebfa",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2A29AC",
+     "compression": "lz77",
+     "bytes": 6096,
+     "sha256": "d7e522c73479d0e19d1458bb0db4d55f6b8ddb59d0f8eb5737538588cc11ebfa",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3bowlman": {
+   "label": "bowlman (BN3 boss Navi battle sprite, category 2 / 14: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "2A32C0",
+     "compression": "lz77",
+     "bytes": 34620,
+     "sha256": "f359e5b35a87083cb46c56ba0239b836ff8cf0266189eb61603bc879932fe182",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2A32C0",
+     "compression": "lz77",
+     "bytes": 34620,
+     "sha256": "f359e5b35a87083cb46c56ba0239b836ff8cf0266189eb61603bc879932fe182",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3darkman": {
+   "label": "darkman (BN3 boss Navi battle sprite, category 2 / 15: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "2A5934",
+     "compression": "lz77",
+     "bytes": 4344,
+     "sha256": "46622bdbc7e17ddc20acdc67deba6bfe2a3322ade0516243d1cbe5049eb72608",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2A5934",
+     "compression": "lz77",
+     "bytes": 4344,
+     "sha256": "46622bdbc7e17ddc20acdc67deba6bfe2a3322ade0516243d1cbe5049eb72608",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3japanman": {
+   "label": "japanman (BN3 boss Navi battle sprite, category 2 / 16: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "2A611C",
+     "compression": "lz77",
+     "bytes": 28072,
+     "sha256": "a77ceb472ad3e43766368632d385a55f19c719f42fd7a1c3b9e2c98863b188bc",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2A611C",
+     "compression": "lz77",
+     "bytes": 28072,
+     "sha256": "a77ceb472ad3e43766368632d385a55f19c719f42fd7a1c3b9e2c98863b188bc",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3serenade": {
+   "label": "serenade (BN3 boss Navi battle sprite, category 2 / 17: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "2A8878",
+     "compression": "lz77",
+     "bytes": 32516,
+     "sha256": "0f59eb3f14c1be6943e6d321a956af82bb6567cea9ba37c55ca0db37e590934d",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2A8878",
+     "compression": "lz77",
+     "bytes": 32516,
+     "sha256": "0f59eb3f14c1be6943e6d321a956af82bb6567cea9ba37c55ca0db37e590934d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
+  },
+  "bn3bass": {
+   "label": "bass (BN3 boss Navi battle sprite, category 2 / 18: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "sources": {
+    "bn3b": {
+     "offset": "2AB280",
+     "compression": "lz77",
+     "bytes": 25164,
+     "sha256": "ff239f40483dbff08a4f8215e621b8a29bb6bad55836349ce084661be7cda2d5",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2AB280",
+     "compression": "lz77",
+     "bytes": 25164,
+     "sha256": "ff239f40483dbff08a4f8215e621b8a29bb6bad55836349ce084661be7cda2d5",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "candidate"
+    }
+   }
   }
  },
  "tables": {

@@ -415,9 +415,9 @@ test('Cragger punches MegaMan\'s column (the panels above and below too)', () =>
   assert.deepEqual(marked, ['1,0', '1,1', '1,2']); assert.equal(s.player.hp, 50);
 });
 
-test('sprites come from imported ROMs in order Gregar, Falzar, Colonel, ProtoMan, Red Sun, Blue Moon', async () => {
+test('sprites come from imported ROMs in order Gregar, Falzar, Colonel, ProtoMan, Red Sun, Blue Moon, then BN3 Blue, White, BN2, BN1', async () => {
   const { pickSources, SOURCE_ORDER } = await import('../src/rom/bank.mjs');
-  assert.deepEqual(SOURCE_ORDER, ['bn6g', 'bn6f', 'bn5tc', 'bn5tp', 'bn4rs', 'bn4bm']);
+  assert.deepEqual(SOURCE_ORDER, ['bn6g', 'bn6f', 'bn5tc', 'bn5tp', 'bn4rs', 'bn4bm', 'bn3b', 'bn3w', 'bn2', 'bn1']);
   const reg = { sprites: {
     megaman: { sources: { bn6f: 1, bn6g: 1, bn5tp: 1, bn4bm: 1 } },
     falzar: { sources: { bn6f: 1 } },
