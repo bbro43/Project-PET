@@ -45,3 +45,11 @@ test('BN1 ColorMan: bobs up and down; damage piles into his bouncing ball and Ar
   assert.ok(sprites.has('bn1colorball') && keys.has('bn1grab'));
   assert.ok(t.panels.some(r => r.slice(0, 3).some(c => c.side === 'e')) || t.player.hp < t.player.maxHp);
 });
+
+test('BN1 SharkMan: three fins bob, a fin in MegaMan\'s row cuts across it, a hit makes him leap, send a spike and shuffle', () => {
+  const { t, e, seen, keys } = run('SharkMan', 1, 5000, 6, (t, e, i) => { if (i % 700 === 350) e.hp -= 10; });
+  for (const st of ['bob', 'cut', 'leap']) assert.ok(seen.has(st), st);
+  assert.ok(keys.has('bn1sharkspike'));
+  assert.equal(t.enemies.filter(o => o.sprite === 'bn1sharkman' && o.hp > 0).length, 3);
+  assert.ok(t.player.hp < t.player.maxHp);
+});

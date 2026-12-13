@@ -5,8 +5,8 @@
 import BN1 from '../../data/bn1-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan', 'ColorMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
-export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman', SkullMan: 'bn1skullman', ColorMan: 'bn1colorman' };
+export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan', 'ColorMan', 'SharkMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
+export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman', SkullMan: 'bn1skullman', ColorMan: 'bn1colorman', SharkMan: 'bn1sharkman' };
 export const bn1Stats = navi => BN1.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn1'); // a BN1 sound effect (registry audio1; 0x8000668 → m4a 0x809CC2C) at the frame its code plays it
@@ -339,4 +339,91 @@ function colorman(e, api) {
   }
 }
 
-export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman, SkullMan: skullman, ColorMan: colorman };
+// ======================= SharkMan =======================
+// t1 0x29 (0x8065880), sprite 0x59 (a fin in the water), aqua. Version bytes 0x8065874: fin 120, spike 80, fin speed 5 / 7 / 9 px
+// a frame. At the start two fake fins join him (0x80660CA: the same object with [r5+4] bit 7, at (4,1) and (6,3); a fake goes at
+// the first hit, sound 0x70). Bob 0x8065B08: up or down a panel in 32 frames (0xC000 a frame, random first way), then 0x806606A:
+// the real one leaps when he was hit since ([r5+6], set by 0x8065FBE); a fin in MegaMan's row cuts at him when no other fin is
+// cutting (shared flag 0, 0x800164C); else Bob. Fin cutter 0x8065E68: animation 1, then 3 and sound 0x94, it races left until the
+// panel ends (120 to MegaMan on the way), animation 7, back home, animation 9 (0x8065E14). Leap 0x8065C02: animation 4 for 53
+// with a splash (effect 0x26): a spike (t3 0x10 type 3, sprite 0x7D, 80) rises at the edge of MegaMan's area in his row and runs
+// at MegaMan, turning to his row (it reads MegaMan's position); 120 frames; animation 6 (the dive); then the three fins shuffle
+// (0x8065D44): one to each of his columns 4–6, each on a random free row (0x8066100).
+function sharkman(e, api) {
+  const s = api.s, p = s.player, m = e.mem, v = Math.min(e.variant, 2), SPEED = [5, 7, 9][v];
+  m.dir ??= rnd(api, 2) ? 1 : -1;
+  if (m.hp0 == null) { m.hp0 = e.hp; m.fakes = [fake(3, 0), fake(5, 2)]; }
+  if (e.hp < m.hp0) m.hit = true;
+  m.hp0 = e.hp;
+  switch (e.state) {
+    case 'idle': case 'idle0': return go(e, 'bob', 'fin');
+    case 'bob': return bob(e, () => {
+      if (m.hit) { m.hit = false; return go(e, 'leap', 'rise'); }
+      if (p.y === e.y && !s.bn1FinCut) { s.bn1FinCut = e.id; return go(e, 'cut', 'emerge'); }
+      go(e, 'bob', null);
+    });
+    case 'cut': return cut(e, () => go(e, 'bob', 'fin'));
+    case 'leap': {
+      const t = e.stateT;
+      if (t === 0) snd(api, 0x94);
+      if (t === 53) { setAnim(e, 'leap'); spike(); }
+      if (t === 53 + 120) setAnim(e, 'dive');
+      if (t === 53 + 126) { shuffle(); setAnim(e, 'appear'); }
+      if (t >= 53 + 138) { setAnim(e, 'fin'); go(e, 'bob', null); }
+      return;
+    }
+  }
+  function bob(f, done) {
+    const t = f.stateT;
+    if (t === 0) {
+      let ok = false;
+      f.bobDir ??= m.dir;
+      for (let k = 0; k < 2 && !ok; k++) { const ny = f.y + f.bobDir; if (ny >= 0 && ny <= 2 && free(api, f.x, ny)) ok = true; else f.bobDir = -f.bobDir; }
+      f.from = f.y; if (ok) f.y += f.bobDir;
+    }
+    f.drawY = f.from + (f.y - f.from) * Math.min(1, (t + 1) / 32);
+    if (t >= 31) { f.drawY = f.y; done(); }
+  }
+  function cut(f, done) {
+    const t = f.stateT;
+    if (t === 0) { f.home = [f.x, f.y]; f.fx = f.x; f.hitDone = false; }
+    if (t === 12) { setAnim(f, 'cutter'); snd(api, 0x94); }
+    if (t > 12 && f.fx > -1) {
+      f.fx -= SPEED / 40; const c = Math.round(f.fx); f.drawX = f.fx;
+      if (!f.hitDone && c === p.x && f.y === p.y) { f.hitDone = true; api.hitPlayerCells([[c, f.y]], 120); }
+      if (c < 0 || !standable(s, c, f.y)) { f.fx = -1; f.endT = t; setAnim(f, 'splash'); }
+    }
+    if (f.endT != null && t === f.endT + 8) { [f.x, f.y] = f.home; f.drawX = f.x; f.drawY = f.y; setAnim(f, 'appear'); }
+    if (f.endT != null && t >= f.endT + 20) { f.endT = null; if (s.bn1FinCut === f.id) s.bn1FinCut = null; done(); }
+  }
+  function fake(x, y) {
+    if (!free(api, x, y)) return null;
+    const f = body(api, e, { sprite: 'bn1sharkman', anim: 'fin', hp: 1, element: 'aqua', x, y, drawX: x, drawY: y, stateT: 0, state: 'bob', stepFn(h) {
+      if (!(e.hp > 0)) return false;
+      if (h.hp <= 0) { snd(api, 0x70); if (s.bn1FinCut === h.id) s.bn1FinCut = null; return false; }
+      h.stateT++;
+      if (h.state === 'bob') bob(h, () => { if (p.y === h.y && !s.bn1FinCut) { s.bn1FinCut = h.id; h.state = 'cut'; h.stateT = -1; h.anim = 'emerge'; h.animT = 0; } else h.stateT = -1; });
+      else if (h.state === 'cut') cut(h, () => { h.state = 'bob'; h.stateT = -1; h.anim = 'fin'; h.animT = 0; });
+      return true; } });
+    return f;
+  }
+  function spike() {
+    let fx = -1; for (let x = 0; x <= 5; x++) if (api.side(x, e.y) === 'p') fx = x;
+    if (fx < 0) return;
+    let fy = e.y, hit = false;
+    obj(api, e, { step(h) {
+      if (h.t > 16) { fx -= 1 / 16; if (Math.abs(fy - p.y) > 0.01) fy += Math.sign(p.y - fy) * Math.min(1 / 16, Math.abs(p.y - fy)); }
+      const c = Math.round(fx), r = Math.round(fy);
+      if (c < 0) return false;
+      if (!hit && c === p.x && r === p.y) { hit = true; api.hitPlayerCells([[c, r]], 80); }
+      h.draw = { key: 'bn1sharkspike', seq: h.t < 16 ? 'rise' : 'spike', t: h.t, x: fx, y: fy, z: 0 }; return h.t < 120; } });
+  }
+  function shuffle() {
+    m.fakes = m.fakes.filter(f => f && f.hp > 0);
+    const fins = [e, ...m.fakes], cols = [3, 4, 5];
+    for (const f of fins) { f.x = -9; }
+    for (const f of fins) { const x = cols.splice(rnd(api, cols.length), 1)[0], rows = [0, 1, 2].filter(y => free(api, x, y)); f.x = x; f.y = rows.length ? rows[rnd(api, rows.length)] : 1; f.drawX = f.x; f.drawY = f.y; f.state = 'bob'; f.stateT = -1; f.endT = null; }
+  }
+}
+
+export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman, SkullMan: skullman, ColorMan: colorman, SharkMan: sharkman };
