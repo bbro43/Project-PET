@@ -25892,7 +25892,7 @@
    }
   },
   "bn3plantman": {
-   "label": "plantman (BN3 boss Navi battle sprite, category 2 / 4: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "PlantMan (BN3 boss Navi, sprite 2/4; animations set by his code: t1 0x2C 0x80C19C0, t3 0x54 seeds, 0x56 flowers, 0x57 petals)",
    "sources": {
     "bn3b": {
      "offset": "287F8C",
@@ -25912,7 +25912,39 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
      "confidence": "candidate"
+    },
+    "cast": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "shoot": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "point": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "flower": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "flowerAttack": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "petals": {
+     "seq": 9,
+     "confidence": "rom-verified"
+    },
+    "seeds": {
+     "seq": 10,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -26263,6 +26295,39 @@
     "idle": {
      "seq": 0,
      "confidence": "candidate"
+    }
+   }
+  },
+  "bn3vine": {
+   "label": "BN3 thorn vine (sprite 4/0x2E; PlantMan's t3 0x55 0x80E08E8: 0 grow, 1 stand, 2 wither)",
+   "sources": {
+    "bn3b": {
+     "offset": "2C9850",
+     "compression": "none",
+     "bytes": 4884,
+     "sha256": "36045b41d223a90bfbd372a4ae5f9713460b1e59500d07578718ab8b9cb1d946",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2C9850",
+     "compression": "none",
+     "bytes": 4884,
+     "sha256": "36045b41d223a90bfbd372a4ae5f9713460b1e59500d07578718ab8b9cb1d946",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "grow": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "idle": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "wither": {
+     "seq": 2,
+     "confidence": "rom-verified"
     }
    }
   }

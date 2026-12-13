@@ -25,3 +25,21 @@ test('BN3 FlashMan: roams, shoots spark chains, sparks the column ahead, sets la
   assert.ok(bullet && spark && lamp && paralysed, JSON.stringify({ bullet, spark, lamp, paralysed }));
   assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 PlantMan: seed shots down his row, a thorn vine that creeps toward MegaMan, flowers on MegaMan\'s side that throw petals', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('PlantMan', 2), seed: 9 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 99999;
+  let seeds = false, vines = 0, flower = false, petals = false;
+  assert.equal(e.name, 'PlantMan V3'); assert.equal(e.hp, 1700); assert.equal(e.element, 'wood');
+  for (let i = 0; i < 20000; i++) {
+    if (i === 6000) e.hp = Math.floor(e.maxHp / 3);
+    if (i % 450 === 0) t.player.y = (t.player.y + 1) % 3;
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) { if (h.draw?.seq === 'seeds') seeds = true; if (h.draw?.seq === 'petals') petals = true; }
+    vines = Math.max(vines, t.enemies.filter(o => o.sprite === 'bn3vine' && o.hp > 0).length);
+    if (t.enemies.some(o => o.anim?.startsWith('flower') && o.hp > 0)) flower = true;
+  }
+  for (const st of ['seed', 'vine', 'flowers']) assert.ok(seen.has(st), st);
+  assert.ok(seeds && vines >= 2 && flower && petals, JSON.stringify({ seeds, vines, flower, petals }));
+  assert.ok(t.player.hp < t.player.maxHp);
+});

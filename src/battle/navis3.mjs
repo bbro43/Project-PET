@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const rnd = (api, n) => Math.floor(api.rng() * n);
@@ -151,4 +151,130 @@ function flashman(e, api) {
   }
 }
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman };
+// ======================= PlantMan =======================
+// t1 0x2C (0x80C19C0), sprite 2/4. State list 0x80C1A88: 9 decision (0x80C1B14; V1 0x80C1B4C, V2+ 0x80C1C50), 0xA move,
+// 0xB seed shot (0x80C1CE0), 0xC thorn vine (0x80C1DA2), 0xD flowers (0x80C1E52). Per frame 0x80C211C sets his flowers off
+// in turn. Per-version table 0x80AEA00 (9 bytes): 0 his own damage (30), 1 roam wait (50), 2 seed damage, 3 seed speed
+// (<< 12, px a frame in 16.16), 4 vine damage, 5 vine HP, 6 / 7 the two flowers' HP, 8 half the flowers' turn.
+const PLANT = [
+  { roam: 50, seed: 50, speed: 8, vine: 40, vineHp: 40, flowerHp: [80, 80], turn: 130 },
+  { roam: 50, seed: 80, speed: 8, vine: 40, vineHp: 60, flowerHp: [100, 100], turn: 110 },
+  { roam: 50, seed: 120, speed: 12, vine: 40, vineHp: 80, flowerHp: [120, 120], turn: 90 },
+  { roam: 50, seed: 200, speed: 14, vine: 40, vineHp: 100, flowerHp: [140, 140], turn: 60 },
+];
+function plantman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = PLANT[v], m = e.mem;
+  m.cnt ??= 0; m.flowers = (m.flowers || []).filter(o => o && o.hp > 0 && s.enemies.includes(o)); for (const o of m.vines || []) if (o.hp <= 0 && !o.done && o.chain) o.chain.alive = false; // destroyed (not withered): the chain stops
+  m.vines = (m.vines || []).filter(o => o.hp > 0 && s.enemies.includes(o));
+  if (m.flowers.length) { // 0x80C211C: every 2 × turn frames the next flower in turn blooms (one at a time)
+    if (--m.flowerT <= 0) { const f = m.flowers[m.nextFlower % m.flowers.length]; m.nextFlower = (m.nextFlower + 1) % 2; if (f && !f.blooming) f.bloom = true; m.flowerT = T.turn * 2; }
+  } else m.flowerT = T.turn * 2;
+  if (stepMove(e)) return;
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'idle0': e.think = 1; return go(e, 'idle', 'idle');
+    case 'lineup': return move(e, myRow(), 1, 'seed');
+    case 'seed': { // 0x80C1CE0: 10; the seeds (t3 0x54) and animation 4 for 30; counter window 10 for 3; 12
+      const t = e.stateT;
+      if (t === 10) { setAnim(e, 'shoot'); seeds(); }
+      if (t === 40) counter(e, 10);
+      if (t >= 55) { setAnim(e, 'idle'); if (--m.shots > 0) return go(e, 'lineup', null); e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'vine': { // 0x80C1DA2: animation 3 (counter window 16 at 13) for 43, the target flashing in the last 16; animation 5 and the vine; 150
+      const t = e.stateT;
+      if (t === 0) { setAnim(e, 'cast'); m.target = vineTarget(); }
+      if (t === 13) counter(e, 16);
+      if (t >= 27 && t < 43) e.highlight = m.target && ((t >> 2) & 1) ? [[m.target]] : null;
+      if (t === 43) { e.highlight = null; setAnim(e, 'point'); if (m.target) vine(m.target[0], m.target[1], { hp: T.vineHp, alive: true }); }
+      if (t >= 43 + 150) { setAnim(e, 'idle'); e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'flowers': { // 0x80C1E52: animation 3 (counter window 16 at 13) for 43; animation 5 and the flowers (0x80C1F1C); 50
+      const t = e.stateT;
+      if (t === 0) setAnim(e, 'cast');
+      if (t === 13) counter(e, 16);
+      if (t === 43) { setAnim(e, 'point'); flowers(); }
+      if (t >= 43 + 50) { setAnim(e, 'idle'); e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+  }
+  function anyOwn() { return pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api) || [e.x, e.y]; }
+  function myRow() { const a = own(api, e, (x, y) => y === p.y); return pick(a, api) || anyOwn(); }
+  function decide() {
+    const half = e.hp < e.maxHp / 2, vineOut = m.vines.length > 0; // 0x80C1EFA: a panel of his flagged 0x1000000 — read as his vine standing
+    if (v === 0) { // 0x80C1B4C
+      if (m.cnt < 4) { if (rnd(api, 2)) { m.cnt++; return move(e, anyOwn(), T.roam, 'idle0'); } m.shots = 1; return go(e, 'lineup', null); }
+      m.cnt = 0;
+      if (!vineOut && !m.flowered && half) { m.flowered = true; return go(e, 'flowers', null); }
+      if (!vineOut) return go(e, 'vine', null);
+      m.shots = 2; return go(e, 'lineup', null);
+    }
+    if (m.cnt < 4) { m.cnt++; if (rnd(api, 8) < 3) return move(e, anyOwn(), T.roam, 'idle0'); m.shots = 1; return go(e, 'lineup', null); } // table 0x80C1CD8: 0 0 0 1 1 1 1 1
+    m.cnt = 0;
+    if (vineOut) { m.shots = 6; return go(e, 'lineup', null); }
+    if (!half) return go(e, 'vine', null);
+    if (m.flowers.length) { m.shots = 6; return go(e, 'lineup', null); }
+    return go(e, 'flowers', null);
+  }
+  function seeds() { // t3 0x54: sprite 0xA; 30 frames, sound 0x7D, then along his row at the speed, a hit on each panel it reaches
+    let fx = e.x - 0.5; const y = e.y;
+    obj(api, e, { t: 0, hit: false, step(h) {
+      if (h.t < 30) { h.draw = { key: 'bn3plantman', seq: 'seeds', t: h.t, x: fx, y, z: 0 }; return true; }
+      fx -= T.speed / 40; const c = Math.round(fx);
+      h.draw = { key: 'bn3plantman', seq: 'seeds', t: h.t, x: fx, y, z: 0 };
+      if (c < 0) return false;
+      if (p.x === c && p.y === y && !h.hit) { h.hit = true; api.hitPlayerCells([[c, y]], T.seed, { element: 'wood' }); return false; }
+      return true;
+    } });
+  }
+  function vineTarget() { // 0x80C1EE6: MegaMan's area in his row (its front panel)
+    for (let x = 5; x >= 0; x--) if (api.side(x, e.y) === 'p' && standable(s, x, e.y)) return [x, e.y];
+    return null;
+  }
+  function vine(x, y, chain) { // t3 0x55 (sprite 4/0x2E): grows 33 (its hit on at 22), stands 50, withers 21; after 40 it reaches one panel on toward MegaMan (0x80E0B10); destroying one stops the chain
+    if (!free(api, x, y) && !(p.x === x && p.y === y)) return;
+    const V = body(api, e, { sprite: 'bn3vine', anim: 'grow', hp: chain.hp, x, y, drawX: x, drawY: y, t: 0, stepFn(h) {
+      h.t++;
+      if (h.t >= 22 && h.t < 33 + 50) api.hitPlayerCells([[x, y]], T.vine, { element: 'wood' });
+      if (h.t === 33) { h.anim = 'idle'; h.animT = 0; }
+      if (h.t === 40 && chain.alive) { let nx = x, ny = y; if (p.y !== y) ny += Math.sign(p.y - y); else if (p.x !== x) nx += Math.sign(p.x - x); if ((nx !== x || ny !== y) && api.side(nx, ny) === 'p') vine(nx, ny, chain); }
+      if (h.t === 33 + 50) { h.anim = 'wither'; h.animT = 0; }
+      if (h.t >= 33 + 50 + 21) { h.done = true; return false; } return true;
+    } });
+    if (V) { V.chain = chain; m.vines.push(V); }
+  }
+  function flowers() { // 0x80C1F1C → t3 0x56 (sprite 7) on MegaMan's area: the first on the ring round its middle (else the middle), the second off its neighbours
+    const ring = [[0, 0], [1, 0], [2, 0], [0, 1], [2, 1], [0, 2], [1, 2], [2, 2]];
+    const ok = (x, y) => api.side(x, y) === 'p' && free(api, x, y) && !(p.x === x && p.y === y);
+    const place = (x, y, i) => {
+      const F = body(api, e, { sprite: 'bn3plantman', anim: 'flower', hp: T.flowerHp[i], x, y, drawX: x, drawY: y, t: 0, uses: 0, stepFn(h) {
+        // appear 23 (sound 0x89), then wait to bloom: animation 8 for 25, four petals (t3 0x57, sound 0x10D) out a panel each way
+        // for 50; after 5 blooms it wilts
+        h.t++;
+        if (h.bloom && !h.blooming) { h.blooming = true; h.bloom = false; h.bt = 0; h.anim = 'flowerAttack'; h.animT = 0; }
+        if (h.blooming) {
+          h.bt++;
+          if (h.bt === 25) petals(x, y);
+          if (h.bt >= 75) { h.blooming = false; h.anim = 'flower'; h.animT = 0; if (++h.uses >= 5) return false; }
+        }
+        return true;
+      } });
+      if (F) m.flowers[i] = F;
+    };
+    if (!m.flowers[0] || m.flowers[0].hp <= 0) { const c = ring.filter(([x, y]) => ok(x, y)); const at = pick(c, api) || (ok(1, 1) ? [1, 1] : null); if (at) place(at[0], at[1], 0); }
+    const f0 = m.flowers[0];
+    if (!m.flowers[1] || m.flowers[1].hp <= 0) { const c = []; for (let x = 0; x <= 2; x++) for (let y = 0; y < 3; y++) if (ok(x, y) && !(f0 && Math.abs(x - f0.x) <= 1 && Math.abs(y - f0.y) <= 1)) c.push([x, y]); const at = pick(c, api); if (at) place(at[0], at[1], 1); }
+    m.flowerT = T.turn * 2; m.nextFlower = 0;
+  }
+  function petals(x0, y0) { // t3 0x57: 4 petals (sprite 9) — down 0.48, up 0.48, left 0.8, right 0.8 px a frame for 50 — a hit on each panel reached
+    for (const [dx, dy] of [[0, 1], [0, -1], [-1, 0], [1, 0]]) obj(api, e, { t: 0, hit: false, step(h) {
+      const k = Math.min(1, h.t / 50), x = x0 + dx * k, y = y0 + dy * k, cx = Math.round(x), cy = Math.round(y);
+      h.draw = { key: 'bn3plantman', seq: 'petals', t: h.t, x, y, z: 0 };
+      if (!h.hit && cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2 && p.x === cx && p.y === cy) { h.hit = true; api.hitPlayerCells([[cx, cy]], 30, { element: 'wood' }); } // damage: his own (table byte 0, 30) — candidate
+      return h.t < 50;
+    } });
+  }
+}
+
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman };
