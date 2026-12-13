@@ -58,3 +58,19 @@ test('BN3 BeastMan: roams, pounces beside MegaMan and slashes, rushes across the
   for (const st of ['rush', 'pounce', 'claws', 'settle']) assert.ok(seen.has(st), st);
   assert.ok(claw && head); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 BubbleMan: keeps to his back column off MegaMan\'s row, drops bubble shots on his area, sends drifting bubbles; shields and fires below ¼ HP', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('BubbleMan', 2), seed: 13 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 99999;
+  let bubbles = 0, shot = false, harpoon = false;
+  assert.equal(e.name, 'BubbleMan V3'); assert.equal(e.hp, 1200); assert.equal(e.element, 'aqua');
+  for (let i = 0; i < 16000; i++) {
+    if (i === 8000) e.hp = Math.floor(e.maxHp / 5);
+    if (i % 450 === 0) t.player.y = (t.player.y + 1) % 3;
+    step(t, {}); seen.add(e.state); t.player.invuln = 0; t.player.immobile = 0;
+    bubbles = Math.max(bubbles, t.enemies.filter(o => o.sprite === 'bn3bubbleman' && o.kind === 'coil' && o.hp > 0).length);
+    for (const h of t.hazards) { if (h.draw?.seq === 'bubbleShot') shot = true; if (h.draw?.seq === 'harpoon') harpoon = true; }
+  }
+  for (const st of ['bshot', 'shield', 'settle']) assert.ok(seen.has(st), st);
+  assert.ok(bubbles >= 1 && shot && harpoon, JSON.stringify({ bubbles, shot, harpoon })); assert.ok(t.player.hp < t.player.maxHp);
+});

@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
@@ -372,4 +372,94 @@ function beastman(e, api) {
   }
 }
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman };
+// ======================= BubbleMan =======================
+// t1 0x12 (0x80BB530), sprite 2/2. State list 0x80BB608: 9 decision 0x80BB644, 0xA move (shared warp), 0xB bubble shot
+// 0x80BB890, 0xC glide 0x80BB9C4, 0xD shots 0x80BBAB8; his ticker (t4 0xD, 0x80BBB80) sends out bubbles. Table 0x80AE880
+// (15 bytes): 0 body, 1–6 the three bubble kinds' damage / HP, 7 bubble-shot damage, 8 its delay, 9 shot damage (× 2),
+// 10 move wait, 11 bubble speed (<< 12), 14 the gap between bubbles.
+const BUBBLE = [
+  { kinds: [[30, 1], [30, 1], [30, 40]], shot: 30, delay: 10, harpoon: 50, wait: 100, speed: 0.5, gap: 120 },
+  { kinds: [[80, 1], [80, 1], [80, 40]], shot: 80, delay: 20, harpoon: 100, wait: 80, speed: 0.75, gap: 90 },
+  { kinds: [[120, 1], [120, 1], [80, 120]], shot: 120, delay: 30, harpoon: 150, wait: 60, speed: 1, gap: 60 },
+  { kinds: [[200, 1], [200, 1], [120, 200]], shot: 200, delay: 40, harpoon: 300, wait: 40, speed: 1, gap: 30 },
+];
+function bubbleman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = BUBBLE[v], m = e.mem;
+  m.left ??= 2 + rnd(api, 2); m.bubbles = (m.bubbles || []).filter(o => o.hp > 0 && s.enemies.includes(o)); m.gapT ??= T.gap; m.toggle ??= 0;
+  ticker();
+  if (stepMove(e)) return;
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'idle0': e.think = 1; return go(e, 'idle', 'idle');
+    case 'bshot': { // 0x80BB890: animation 3 (counter window 20 at 10) for 20; animation 4 and a bubble (t3 0x26) on a panel of MegaMan's area (sound 0x77), 10; animation 0 for 60
+      const t = e.stateT;
+      if (t === 0) setAnim(e, 'aim');
+      if (t === 10) counter(e, 20);
+      if (t === 20) { setAnim(e, 'shoot'); snd(api, 0x77); bubbleShot(); }
+      if (t === 30) setAnim(e, 'idle');
+      if (t >= 90) { e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+    case 'shield': { // below ¼ HP in his back column (0x80BB724): a barrier on him (0x80AF438), then glides to MegaMan's row and fires
+      const t = e.stateT;
+      if (t === 0) { e.guard = true; setAnim(e, 'swim'); } // the barrier: hits are blocked (app: as a guard)
+      if (e.y !== p.y) { const dir = Math.sign(p.y - e.y); if (free(api, e.x, e.y + dir)) { m.gy = (m.gy ?? e.y) + dir * 1.5 / 24; e.drawY = m.gy; if (Math.abs(m.gy - (e.y + dir)) < 0.07) { e.y += dir; e.drawY = e.y; m.gy = e.y; } } return; } // 0x80BB9C4: 1.5 px a frame
+      m.gy = e.y;
+      if (!m.fire) { m.fire = { t: 0, n: 0 }; setAnim(e, 'swimShot'); counter(e, 10); }
+      const F = m.fire; F.t++;
+      if (F.t === 2) harpoon(); // 0x80BBAB8: 3 shots (t3 0x28, 4 px a frame), 20 apart
+      if (F.t >= 20) { F.t = 0; if (++F.n >= 3) { m.fire = null; setAnim(e, 'swim'); e.think = 60; go(e, 'idle', null); } }
+      return;
+    }
+  }
+  function decide() {
+    if (e.hp < e.maxHp / 4 && e.x === 5) return go(e, 'shield', null);
+    e.guard = false;
+    if (--m.left < 0) { m.left = 2 + rnd(api, 2); return go(e, 'bshot', null); } // 0x80BBD7C: 2 + rnd 2 moves between shots (table 0x80BBD98)
+    const rows = [0, 1, 2].filter(y => y !== p.y && y !== e.y && free(api, 5, y)); // 0x80BB810: his back column, a row MegaMan isn't in
+    const y = pick(rows, api) ?? (free(api, 5, p.y) ? p.y : e.y);
+    return move(e, [5, y], T.wait, 'idle0');
+  }
+  function bubbleShot() { // t3 0x26 (sprite 7): the delay, then a bubble on the panel; MegaMan there is hit and bubbled
+    const area = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(s, x, y)) area.push([x, y]); // 0x80BB94C: a panel of MegaMan's area not flagged 0x20000000
+    const [tx, ty] = pick(area, api) || [p.x, p.y];
+    obj(api, e, { t: 0, step(h) {
+      h.draw = { key: 'bn3bubbleman', seq: 'bubbleShot', t: h.t, x: tx, y: ty, z: Math.max(0, 40 - h.t * 4) };
+      h.lit = h.t < T.delay ? [[tx, ty]] : null;
+      if (h.t === T.delay) api.hitPlayerCells([[tx, ty]], T.shot, { element: 'aqua', status: 0x40 + 0 }); // bubbled: held (the game's bubble status)
+      return h.t < T.delay + 20;
+    } });
+  }
+  function harpoon() { // t3 0x28: along his row at 4 px a frame, a hit on the panel it reaches
+    let fx = e.x - 0.5; const y = e.y;
+    obj(api, e, { t: 0, step(h) { fx -= 4 / 40; const c = Math.round(fx); h.draw = { key: 'bn3bubbleman', seq: 'harpoon', t: h.t, x: fx, y, z: 12 }; if (c < 0) return false; if (p.x === c && p.y === y) { api.hitPlayerCells([[c, y]], T.harpoon, { element: 'aqua' }); return false; } return true; } });
+  }
+  function ticker() { // 0x80BBB80: every gap frames, fewer than 3 out and the panel free, a bubble (t3 0x25) at the second column, middle row; kind
+    // from table 0x80BBC14 (version, ≤ ⅜ HP, a toggle, rnd 16); it drifts panel by panel toward MegaMan (rows first) at the speed, hits on
+    // contact; kind 2 flashes 60 when next to him, then bursts on the cross round it
+    if (m.bubbles.length >= 3 || --m.gapT > 0) return; m.gapT = T.gap;
+    if (!free(api, 4, 1)) return;
+    const low = e.hp <= e.maxHp * 3 / 8 ? 1 : 0; m.toggle ^= 1;
+    const row = KIND[(v * 4 + low * 2 + m.toggle)]; const kind = row[rnd(api, 16)];
+    const [dmg, hp] = T.kinds[kind];
+    const B = body(api, e, { sprite: 'bn3bubbleman', anim: 'bubble' + kind, hp, x: 4, y: 1, drawX: 4, drawY: 1, fx: 4, fy: 1, t: 0, stepFn(h) {
+      h.t++; if (h.t === 1) snd(api, 0xAB);
+      if (h.flashT != null) { if (++h.flashT >= 60) { snd(api, 0xA9); api.hitPlayerCells([[h.x, h.y], [h.x - 1, h.y], [h.x + 1, h.y], [h.x, h.y - 1], [h.x, h.y + 1]], dmg, { element: 'aqua' }); return false; } return true; }
+      if (h.t < 13) return true;
+      if (kind === 2 && Math.abs(p.x - h.x) + Math.abs(p.y - h.y) <= 1) { h.flashT = 0; return true; }
+      const tx = p.y !== h.y ? h.x : h.x + Math.sign(p.x - h.x), ty = p.y !== h.y ? h.y + Math.sign(p.y - h.y) : h.y;
+      const k = T.speed / (tx !== h.x ? 40 : 24); h.fx += Math.sign(tx - h.x) * k; h.fy += Math.sign(ty - h.y) * k;
+      h.drawX = h.fx; h.drawY = h.fy;
+      if (Math.abs(h.fx - tx) < k && Math.abs(h.fy - ty) < k) { h.x = tx; h.y = ty; h.fx = tx; h.fy = ty; }
+      if (p.x === Math.round(h.fx) && p.y === Math.round(h.fy)) { api.hitPlayerCells([[p.x, p.y]], dmg, { element: 'aqua' }); return false; }
+      return h.x >= 0 && h.x <= 5;
+    } });
+    if (B) m.bubbles.push(B);
+  }
+}
+const KIND = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],
+  [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2],
+  [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2]]; // 0x80BBC14
+
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman };

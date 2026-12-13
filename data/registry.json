@@ -25878,7 +25878,7 @@
    }
   },
   "bn3bubbleman": {
-   "label": "bubbleman (BN3 boss Navi battle sprite, category 2 / 2: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "BubbleMan (BN3 boss Navi, sprite 2/2; animations set by his code: t1 0x12 0x80BB530, t3 0x25 bubbles (type → 11 / 13 / 17, table 0x80DA3E0), 0x26 bubble shot, 0x28 shots)",
    "sources": {
     "bn3b": {
      "offset": "2827B8",
@@ -25898,6 +25898,54 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "candidate"
+    },
+    "aim": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "shoot": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "swim": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "swimShot": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "bubbleShot": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "trap": {
+     "seq": 8,
+     "confidence": "candidate"
+    },
+    "bubble0": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "bubble1": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "bubble2": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "pop": {
+     "seq": 12,
+     "confidence": "candidate"
+    },
+    "harpoon": {
+     "seq": 23,
      "confidence": "candidate"
     }
    }
