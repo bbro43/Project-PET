@@ -26355,7 +26355,7 @@
    }
   },
   "bn3punk": {
-   "label": "punk (BN3 boss Navi battle sprite, category 2 / 11: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "Punk (BN3 boss Navi, sprite 2/11; his code t1 0x43 0x80C89B0: 7 Screw Crusher ball, 4 / 5 arms up / smash, 3 ready)",
    "sources": {
     "bn3b": {
      "offset": "29E3F4",
@@ -26375,6 +26375,42 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "flinch2": {
+     "seq": 2,
+     "confidence": "candidate"
+    },
+    "ready": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "armsUp": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "smash": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "move": {
+     "seq": 6,
+     "confidence": "candidate"
+    },
+    "screw": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 8,
+     "confidence": "candidate"
+    },
+    "idle2": {
+     "seq": 9,
      "confidence": "candidate"
     }
    }

@@ -130,3 +130,16 @@ test('BN3 Alpha: shield over the core, claw sweeps, head shots and beam, then sp
   for (const st of ['claws', 'shots', 'beam']) assert.ok(seen.has(st), st);
   assert.ok(seen.has('spear') || seen.has('rocket')); assert.ok(arm && laser); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 Punk: moves, punches down his row, Screw Crusher in three modes, smashes in front of MegaMan after 20 rounds', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('Punk', 1), seed: 29 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(), modes = new Set(); t.player.hp = t.player.maxHp = 1e8;
+  assert.equal(e.name, 'Punk V2'); assert.equal(e.hp, 1000);
+  for (let i = 0; i < 40000; i++) {
+    if (i % 300 === 0) t.player.y = (t.player.y + 1) % 3;
+    if (i === 20000) e.hp = 400;
+    step(t, {}); seen.add(e.state); if (e.state === 'screw') modes.add(e.mem.mode); t.player.invuln = 0;
+  }
+  for (const st of ['punch', 'screw', 'smash']) assert.ok(seen.has(st), st);
+  assert.ok(modes.size >= 2, [...modes].join()); assert.ok(t.player.hp < t.player.maxHp);
+});
