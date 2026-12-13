@@ -98,3 +98,16 @@ test('BN2 PlanetMan: two orbiting planets that shoot along MegaMan\'s row, a sat
   assert.ok(seen.has('gravity')); assert.ok(['bn2flame', 'bn2geyser', 'bn2ring'].some(k => keys.has(k)));
   assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN2 PharaohMan: glides up and down, coffins follow MegaMan\'s row and open with lasers, bombs, cubes or wind; the curse', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('PharaohMan', 2), seed: 2 }); t.phase = 'battle';
+  const e = t.enemies[0]; t.player.hp = t.player.maxHp = 1e8; const seen = new Set(), keys = new Set(), cmds = new Set(); const ys = new Set();
+  for (let i = 0; i < 8000; i++) {
+    if (i % 400 === 0) t.player.y = (t.player.y + 1) % 3;
+    step(t, {}); t.player.invuln = 0; seen.add(e.state); ys.add(e.y); for (const h of t.hazards) if (h.draw) keys.add(h.draw.key);
+    for (const c of t.enemies) if (c.sprite === 'bn2coffin' && c.cmd) cmds.add(c.cmd);
+  }
+  assert.ok(seen.has('curse')); assert.ok(ys.size >= 2);
+  for (const c of ['move', 'laser']) assert.ok(cmds.has(c), c);
+  assert.ok(keys.has('bn2laser')); assert.ok(t.player.hp < t.player.maxHp);
+});

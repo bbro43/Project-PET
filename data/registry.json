@@ -27787,7 +27787,7 @@
    }
   },
   "bn2pharaohman": {
-   "label": "pharaohman (BN2 boss Navi battle sprite, category 2 / 17: list 0x801EAA4)",
+   "label": "PharaohMan (BN2 boss Navi, sprite 2/0x11; t1 0x39 0x809B71C: 3 the curse)",
    "sources": {
     "bn2": {
      "offset": "27EE18",
@@ -27800,7 +27800,19 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
      "confidence": "candidate"
+    },
+    "flinch2": {
+     "seq": 2,
+     "confidence": "candidate"
+    },
+    "curse": {
+     "seq": 3,
+     "confidence": "rom-verified"
     }
    }
   },
@@ -28340,6 +28352,110 @@
     },
     "end": {
      "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2coffin": {
+   "label": "BN2 PharaohMan's coffin (sprite 4/0x3D; t3 0x5F 0x80B1890: 0 shut, 1 opening, 2 open)",
+   "sources": {
+    "bn2": {
+     "offset": "2ED15C",
+     "compression": "none",
+     "bytes": 2676,
+     "sha256": "4818e5e942d99e08654d34087fcf795249b2bafdfb0429667b0ac1f808beadb6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "shut": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "opening": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "open": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2laser": {
+   "label": "BN2 coffin laser (sprite 4/0x40; t3 0x61 0x80B21F4)",
+   "sources": {
+    "bn2": {
+     "offset": "2EFAC0",
+     "compression": "none",
+     "bytes": 8228,
+     "sha256": "46c0a6429b3d41e85e6dc6384a71ac0a663c903245469667dc1575423131e3de",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "start": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "beam": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "fade": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2bomb": {
+   "label": "BN2 small bomb (sprite 4/0xD; t3 0x55 0x80AFE60)",
+   "sources": {
+    "bn2": {
+     "offset": "2C2264",
+     "compression": "none",
+     "bytes": 396,
+     "sha256": "99f3607197ef488bc58cac977b6139cfecbd6472d2f5b8e18ece2b2db8af6259",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fly": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2cube": {
+   "label": "BN2 cubes (sprite 4/0xE; t3 0x62 0x80B23A4 uses animation 3)",
+   "sources": {
+    "bn2": {
+     "offset": "2C23F0",
+     "compression": "none",
+     "bytes": 7172,
+     "sha256": "8a57154a8b01a855da0869477e398c9c3b3b8d593ef815f469a207875ebd8ebd",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "appear": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "rock": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "stone": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "dark": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "ice": {
+     "seq": 4,
      "confidence": "rom-verified"
     }
    }

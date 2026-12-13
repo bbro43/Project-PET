@@ -5,8 +5,8 @@
 import BN2 from '../../data/bn2-navis.mjs';
 import { standable, setPanel, panelType } from './panels.mjs';
 
-export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan', 'FreezeMan', 'Gospel', 'SnakeMan', 'GateMan', 'PlanetMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
-export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman', FreezeMan: 'bn2freezeman', Gospel: 'bn2gospel', SnakeMan: 'bn2snakeman', GateMan: 'bn2gateman', PlanetMan: 'bn2planetman' };
+export const BN2_NAVIS = ['AirMan', 'QuickMan', 'CutMan', 'FreezeMan', 'Gospel', 'SnakeMan', 'GateMan', 'PlanetMan', 'PharaohMan']; // brought in one by one (owner, 13 Dec 2026: the BN2 bosses no newer game has)
+export const BN2_SPRITE = { AirMan: 'bn2airman', QuickMan: 'bn2quickman', CutMan: 'bn2cutman', FreezeMan: 'bn2freezeman', Gospel: 'bn2gospel', SnakeMan: 'bn2snakeman', GateMan: 'bn2gateman', PlanetMan: 'bn2planetman', PharaohMan: 'bn2pharaohman' };
 export const bn2Stats = navi => BN2.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn2'); // a BN2 sound effect (registry audio2) at the frame its code plays it
@@ -721,4 +721,77 @@ function planetman(e, api) {
   }
 }
 
-export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman, FreezeMan: freezeman, Gospel: gospel, SnakeMan: snakeman, GateMan: gateman, PlanetMan: planetman };
+// ======================= PharaohMan =======================
+// t1 0x39 (0x809B71C), sprite 2/0x11, with two coffins (t3 0x5F, sprite 4/0x3D, shots blocked) at BN (5, 1) and (5, 3).
+// State list 0x809B7F0: 9 → 0xA glide 0x809BA64, 0xB curse 0x809BCB0; the coffins are driven by 0x809BBB0.
+// Glide: up or down his column a panel at a time at 0.5 px a frame, turning at the ends, 30 frames between. Every 480 frames
+// (counter [0x6C] / 2 ≥ 240) the curse: t4 0x3C over him, 69 frames, battle event 0x20 (not traced: shown, no effect in the app).
+// Coffins (0x809BBB0, every 20 frames while both are shut): in turn, the coffin in MegaMan's row (or the nearer one) moves a row
+// toward him (2 px a frame), then the coffin in his row (or either) opens with one of 0x809BCA0 (middle row: bombs ×4, laser ×2,
+// cube, nothing; other rows: laser ×4, wind ×2, cube, nothing). Each opens (frame 1), waits 20, then:
+// laser t3 0x61 (sprite 4/0x40, sound 0x97, 50 frames, the row ahead) 100 / 150 / 200 (0x80B1888);
+// bombs t3 0x55 (sprite 4/0xD, sound 0xAF, 1 — 2 for V3 — every 30) 40 / 70 / 100 (0x80B188B);
+// cube t3 0x62 (sprite 4/0xE animation 3, 100 HP) dropped from 100 px on MegaMan's panel, 100, the last one removed;
+// wind 3 gusts (0x80B1E7E, sound 0xEF) blowing him back; shut (frame 0) for 30.
+const PHARAOH = [{ laser: 100, bomb: 40, shots: 1 }, { laser: 150, bomb: 70, shots: 1 }, { laser: 200, bomb: 100, shots: 2 }];
+const PHARAOH_CMD = [['bomb', 'bomb', 'bomb', 'bomb', 'laser', 'laser', 'cube', 'none'], ['laser', 'laser', 'laser', 'laser', 'wind', 'wind', 'cube', 'none']];
+function pharaohman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = PHARAOH[v], m = e.mem;
+  if (!m.init) { m.init = true; m.cnt = 0; m.tick = 0; m.turn = 0; m.dir = 1; e.x = 5; e.y = 1; e.drawX = 5; e.drawY = 1; m.coffins = [coffin(4, 0), coffin(4, 2)]; }
+  drive();
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (++m.cnt >= 480) { m.cnt = 0; return go(e, 'curse', 'curse'); }
+      if (m.glide) { m.gy += m.dir * 0.5 / 24; e.drawY = m.gy; if (Math.abs(m.gy - m.glide) < 0.03) { e.y = m.glide; e.drawY = e.y; m.glide = null; m.pause = 30; } return; }
+      if (m.pause > 0) { m.pause--; return; }
+      let ny = e.y + m.dir; if (ny < 0 || ny > 2 || !free(api, e.x, ny)) { m.dir = -m.dir; ny = e.y + m.dir; }
+      if (ny >= 0 && ny <= 2 && free(api, e.x, ny)) { m.glide = ny; m.gy = e.y; e.y = ny; } else m.pause = 30;
+      return;
+    }
+    case 'curse': {
+      if (e.stateT === 0) s.effects.push({ kind: 'bfx', x: e.x - 0.2, y: e.y, t: 0 });
+      if (e.stateT >= 69) { setAnim(e, 'idle'); go(e, 'idle', null); }
+      return;
+    }
+  }
+  function coffin(x, y) { return body(api, e, { sprite: 'bn2coffin', anim: 'shut', hp: 1e9, noHp: true, x, y, drawX: x, drawY: y, cmd: null, stepFn(h) { h.hp = 1e9; run(h); return true; } }); }
+  function drive() {
+    const [a, b] = m.coffins; if (a.cmd || b.cmd) return;
+    if (++m.tick < 20) return; m.tick = 0;
+    const inRow = m.coffins.find(c => c.y === p.y);
+    if (m.turn ^= 1) { const c = inRow || (Math.abs(a.y - p.y) < Math.abs(b.y - p.y) ? a : Math.abs(a.y - p.y) > Math.abs(b.y - p.y) ? b : m.coffins[rnd(api, 2)]); const ny = c.y + Math.sign(p.y - c.y); if (ny !== c.y && free(api, c.x, ny)) { c.cmd = 'move'; c.to = ny; c.k = 0; } }
+    else { const c = inRow || m.coffins[rnd(api, 2)]; c.cmd = PHARAOH_CMD[c.y === 1 ? 0 : 1][rnd(api, 8)]; c.k = 0; }
+  }
+  function run(c) {
+    if (!c.cmd) return;
+    const k = c.k++;
+    if (c.cmd === 'move') { c.drawY += Math.sign(c.to - c.drawY) * 2 / 24; if (Math.abs(c.drawY - c.to) < 0.09) { c.y = c.to; c.drawY = c.y; c.cmd = null; } return; }
+    if (k === 0) { c.anim = 'opening'; c.animT = 0; }
+    if (k === 6) { c.anim = 'open'; c.animT = 0; }
+    const t = k - 26; let end = 0;
+    if (c.cmd === 'laser') { if (t === 0) { snd(api, 0x97); laser(c.x - 1, c.y); } end = 50; }
+    if (c.cmd === 'bomb') { for (let i = 0; i < T.shots; i++) if (t === i * 30) { snd(api, 0xAF); bomb(c.x - 1, c.y); } end = T.shots * 30; }
+    if (c.cmd === 'cube') { if (t === 0) cube(); end = 30; }
+    if (c.cmd === 'wind') { if (t === 0) snd(api, 0xEF); for (let i = 0; i < 3; i++) if (t === i * 12) gust(2 - i); end = 56; }
+    if (t === end) { c.anim = 'shut'; c.animT = 0; }
+    if (t >= end + 30) c.cmd = null;
+  }
+  function laser(x, y) { let k = 0, hit = false; obj(api, e, { t: 0, step(h) { k++;
+    if (!hit && y === p.y && p.x <= x) { hit = true; api.hitPlayerCells([[p.x, p.y]], T.laser); }
+    h.draw = { key: 'bn2laser', seq: k < 4 ? 'start' : k < 44 ? 'beam' : 'fade', t: k, x: x - 1, y, z: 16 }; return k < 50; } }); }
+  function bomb(x, y) { let fx = x + 1; snd(api, 0x76); obj(api, e, { t: 0, step(h) { fx -= 4 / 40; const c = Math.round(fx); h.draw = { key: 'bn2bomb', seq: 'fly', t: h.t, x: fx, y, z: 16 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.bomb); return false; } return true; } }); }
+  function cube() {
+    if (m.cube && m.cube.hp > 0) m.cube.hp = 0;
+    const x = p.x, y = p.y; let z = 100;
+    m.cube = body(api, e, { sprite: 'bn2cube', anim: 'dark', hp: 100, x, y, drawX: x, drawY: y, z, airborne: true, stepFn(h) {
+      if (z > 0) { z = Math.max(0, z - 8); h.z = z; if (!z) { h.airborne = false; if (p.x === x && p.y === y) { api.hitPlayerCells([[x, y]], 100); return false; } } return true; }
+      return ++h.t < 6000; }, t: 0 });
+  }
+  function gust(y) {
+    let x0 = -1; for (let x = 5; x >= 0; x--) if (api.side(x, y) !== 'e') { x0 = x; break; } if (x0 < 0) return;
+    let fx = x0; obj(api, e, { t: 0, step(h) { fx -= 0.25; h.draw = { key: 'bn2wind', seq: 'blow', t: h.t, x: fx, y, z: 8 }; if (fx < -0.5) return false;
+      if (Math.round(fx) === p.x && y === p.y) { push(api, p); return false; } return true; } });
+  }
+}
+
+export const BN2_BEHAVIOUR = { AirMan: airman, QuickMan: quickman, CutMan: cutman, FreezeMan: freezeman, Gospel: gospel, SnakeMan: snakeman, GateMan: gateman, PlanetMan: planetman, PharaohMan: pharaohman };
