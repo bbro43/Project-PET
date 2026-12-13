@@ -26506,7 +26506,7 @@
    }
   },
   "bn3bowlman": {
-   "label": "bowlman (BN3 boss Navi battle sprite, category 2 / 14: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "BowlMan (BN3 boss Navi, sprite 2/14; t1 0x51 0x80CD3F0: 5 fire, 6 / 7 roll; pins 8–12 (t3 0x87 flying, 0x8A standing), ball 13–15 (t3 0x8B))",
    "sources": {
     "bn3b": {
      "offset": "2A32C0",
@@ -26526,7 +26526,63 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "aim": {
+     "seq": 1,
      "confidence": "candidate"
+    },
+    "aim2": {
+     "seq": 2,
+     "confidence": "candidate"
+    },
+    "ready": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "cannon": {
+     "seq": 4,
+     "confidence": "candidate"
+    },
+    "fire": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "roll": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "release": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "pinFly": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "pinSmall": {
+     "seq": 10,
+     "confidence": "candidate"
+    },
+    "pin": {
+     "seq": 11,
+     "confidence": "rom-verified"
+    },
+    "pinTilt": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "ball": {
+     "seq": 13,
+     "confidence": "rom-verified"
+    },
+    "ball2": {
+     "seq": 14,
+     "confidence": "candidate"
+    },
+    "ballRoll": {
+     "seq": 15,
+     "confidence": "rom-verified"
     }
    }
   },

@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk', 'KingMan', 'MistMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk', KingMan: 'bn3kingman', MistMan: 'bn3mistman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk', 'KingMan', 'MistMan', 'BowlMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk', KingMan: 'bn3kingman', MistMan: 'bn3mistman', BowlMan: 'bn3bowlman' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
@@ -902,9 +902,60 @@ function mistman(e, api) {
   }
 }
 
+// ======================= BowlMan =======================
+// t1 0x51 (0x80CD3F0), sprite 2/14. Table 0x80AED80 (8 bytes): 1 move wait 20 / 17 / 14 / 10, 2 pin damage 40 / 80 / 120 / 200,
+// 3 pin shots 15 / 19 / 22 / 25, 4 standing pin byte, 5 ball damage 40 / 80 / 120 / 200. State list 0x80CD4A0: 0xA move (0x80CAFBC),
+// 0xB pin shots 0x80CD85C, 0xC set pins 0x80CD9B4, 0xD bowl 0x80CDA24.
+// Decision (0x80CD540; V3 / Ω 0x80CD78A): two moves (wait byte 1), then a move (0x80CDB48) and the pin shots; after 3 rounds (V3 / Ω: 2)
+// the bowling: set pins, line up behind them (0x80CDDC6), bowl, move, wait.
+// Pin shots: frame 3 for 12, 20, frame 5 (counter window 10): byte 3 pins (t3 0x87, frame 8), one every 14 frames (sound 0xE0 at 14 and
+// 7 left) on his row, the row above, the row below in turn (0x80CD988). Set pins: up to 3 standing pins (t3 0x8A, frame 11, HP 40) on his
+// side (0x80CDC34), 90. Bowl: frame 6, the ball (t3 0x8B, frame 13) from the panel ahead, frame 7 (counter window 10), it rolls 7 px a
+// frame; pins it hits fly on toward MegaMan.
+const BOWL = [{ mw: 20, pin: 40, shots: 15, ball: 40, rounds: 3 }, { mw: 17, pin: 80, shots: 19, ball: 80, rounds: 3 }, { mw: 14, pin: 120, shots: 22, ball: 120, rounds: 2 }, { mw: 10, pin: 200, shots: 25, ball: 200, rounds: 2 }];
+function bowlman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = BOWL[v], m = e.mem;
+  m.mv ??= 0; m.rounds ??= 0; m.pins ??= [];
+  if (stepMove(e)) return;
+  const spot = () => { const d = own(api, e, (x, y) => !(x === e.x && y === e.y)); return d.length ? d[rnd(api, d.length)] : null; };
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (--e.think > 0) return;
+      if (m.rounds >= T.rounds) { m.rounds = 0; return go(e, 'setPins', null); }
+      if (m.mv < 2) { m.mv++; const d = spot(); return d ? move(e, d, T.mw, 'idle') : (e.think = T.mw, undefined); }
+      m.mv = 0; m.rounds++; const d = spot(); return d ? move(e, d, 10, 'shots') : go(e, 'shots', null);
+    }
+    case 'shots': {
+      const t = e.stateT;
+      if (t === 0) setAnim(e, 'ready');
+      if (t === 32) { setAnim(e, 'fire'); counter(e, 10); m.k = 0; }
+      if (t >= 32 && (t - 32) % 14 === 0 && m.k < T.shots) { const y = e.y + [0, -1, 1][m.k % 3]; m.k++; snd(api, 0xE0); if (y >= 0 && y <= 2) pinShot(e.x - 1, y); }
+      if (t >= 32 + T.shots * 14 + 10) { setAnim(e, 'idle'); e.think = 5; go(e, 'idle', null); }
+      return;
+    }
+    case 'setPins': {
+      const t = e.stateT;
+      if (t === 0) { m.pins = m.pins.filter(o => o.hp > 0); const free = []; for (let x = 3; x <= 4; x++) for (let y = 0; y < 3; y++) if (!api.at(x, y) && !(x === e.x && y === e.y)) free.push([x, y]); while (m.pins.length < 3 && free.length) { const [x, y] = free.splice(rnd(api, free.length), 1)[0]; m.pins.push(body(api, e, { sprite: 'bn3bowlman', anim: 'pin', hp: 40, noHp: true, x, y, drawX: x, drawY: y, stepFn: () => true })); } }
+      if (t >= 20 + 90) { const lane = m.pins.find(o => o.hp > 0); const y = lane ? lane.y : e.y; const d = !api.at(5, y) || api.at(5, y) === e ? [5, y] : null; return d ? move(e, d, 10, 'bowl') : go(e, 'bowl', null); }
+      return;
+    }
+    case 'bowl': {
+      const t = e.stateT;
+      if (t === 0) setAnim(e, 'roll');
+      if (t === 2) { setAnim(e, 'release'); counter(e, 10); snd(api, 0x8B); ball(e.x - 1, e.y); }
+      if (t >= 2 + 54) { setAnim(e, 'idle'); e.think = T.mw; go(e, 'idle', null); }
+      return;
+    }
+  }
+  function pinShot(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) { fx -= 0.1; const c = Math.round(fx); h.draw = { key: 'bn3bowlman', seq: 'pinFly', t: h.t, x: fx, y, z: 10 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.pin); return false; } return true; } }); }
+  function ball(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) { fx -= 7 / 40; const c = Math.round(fx); h.draw = { key: 'bn3bowlman', seq: 'ballRoll', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false;
+    for (const pn of m.pins) if (pn.hp > 0 && pn.x === c && pn.y === y) { pn.hp = 0; for (const dy of [-1, 0, 1]) if (y + dy >= 0 && y + dy <= 2) pinShot(c - 1, y + dy); }
+    if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.ball); return false; } return true; } }); }
+}
+
 const KIND = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2],
   [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2]]; // 0x80BBC14
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk, KingMan: kingman, MistMan: mistman };
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk, KingMan: kingman, MistMan: mistman, BowlMan: bowlman };

@@ -172,3 +172,16 @@ test('BN3 MistMan: moves, sends out his mist; the genie rises from it and punche
   for (const st of ['sendMist', 'blow', 'rub']) assert.ok(seen.has(st), st);
   assert.ok(mist && genie); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 BowlMan: moves, fires pins down three rows, sets standing pins and bowls into them', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('BowlMan', 2), seed: 7 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 1e8; let pinFly = false, ball = false, pins = 0;
+  assert.equal(e.name, 'BowlMan V3'); assert.equal(e.hp, 1600);
+  for (let i = 0; i < 12000; i++) {
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) { if (h.draw?.seq === 'pinFly') pinFly = true; if (h.draw?.seq === 'ballRoll') ball = true; }
+    pins = Math.max(pins, t.enemies.filter(o => o.anim === 'pin' && o.hp > 0).length);
+  }
+  for (const st of ['shots', 'setPins', 'bowl']) assert.ok(seen.has(st), st);
+  assert.ok(pinFly && ball && pins >= 2); assert.ok(t.player.hp < t.player.maxHp);
+});
