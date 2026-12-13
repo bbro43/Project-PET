@@ -28927,6 +28927,84 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn1colorman": {
+   "label": "ColorMan (BN1 boss Navi, sprite 0x47; t1 0x23 0x80633C6: 1 roll, 2–4 ball, 5 flinch)",
+   "sources": {
+    "bn1": {
+     "offset": "2B9EE8",
+     "compression": "none",
+     "bytes": 25072,
+     "sha256": "f6dd603b6d20b98f0de43408c2c22d0dbc8903f7f68312a0e573e5efc28447d0",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "roll": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "hold": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "after": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1colorball": {
+   "label": "BN1 ColorMan ball (sprite 0xA4; t3 0x31 0x8074FD4)",
+   "sources": {
+    "bn1": {
+     "offset": "366D44",
+     "compression": "none",
+     "bytes": 2092,
+     "sha256": "5fe9dbbe22bce2be4c4eac195f6c64651652d1c86873b1cb2158ee6b468963b2",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1grab": {
+   "label": "BN1 AreaGrab orb (sprite 0x7E; t3 0x17 0x80716D0)",
+   "sources": {
+    "bn1": {
+     "offset": "32E3A8",
+     "compression": "none",
+     "bytes": 4392,
+     "sha256": "3147dc776d0406a10cce5901cabfc87aff3e39258d97a32504ecbf84223c418e",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fall": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "land": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

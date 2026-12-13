@@ -5,8 +5,8 @@
 import BN1 from '../../data/bn1-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
-export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman', SkullMan: 'bn1skullman' };
+export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan', 'ColorMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
+export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman', SkullMan: 'bn1skullman', ColorMan: 'bn1colorman' };
 export const bn1Stats = navi => BN1.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn1'); // a BN1 sound effect (registry audio1; 0x8000668 → m4a 0x809CC2C) at the frame its code plays it
@@ -262,4 +262,81 @@ function skullman(e, api) {
   }
 }
 
-export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman, SkullMan: skullman };
+// ======================= ColorMan =======================
+// t1 0x23 (0x80633C6), sprite 0x47 (he rides a ball). He keeps the damage he takes in two counters (0x80638A0): [r5+0x60] and
+// [r5+0x61]. States (0x80634F4): 4 start (animation 1 for 48), 0xC flinch, 0x10 Bob 0x8063628: up or down a panel over 32
+// frames (0xC000 a frame, turning at an edge or a blocked panel), then the decision 0x806395C: AreaGrab while [r5+0x62] (3 at
+// the start) lasts and 100+ damage has piled up since the last; else the Ball once a quarter of his max HP has piled up; else
+// Bob again. Ball 0x80636D6: animation 2, animation 3: a ball (t3 0x31 0x8074FD4, sprite 0xA4, 100 HP, 100 a hit) drops on
+// MegaMan's panel from 96 px (sound 0xAC) and keeps bouncing at him (2.5 px a frame up, 1/16 down each frame: 80 frames a hop)
+// until broken; he waits for it, then animation 4. AreaGrab 0x806377A: battle event 2 (0x8006A24 → 0x809857C): after 30 frames
+// three orbs (t3 0x17 0x80716D0, sprite 0x7E, sound 0x78) fall 8 px a frame on the front column of MegaMan's area; on landing
+// (sound 0x79) a panel with MegaMan takes 10, the others become ColorMan's.
+function colorman(e, api) {
+  const s = api.s, p = s.player, m = e.mem;
+  m.dir ??= 1; m.grabs ??= 3; m.d60 ??= 0; m.d61 ??= 0; m.hp0 ??= e.hp;
+  if (e.hp < m.hp0) { const d = m.hp0 - e.hp; m.d60 = Math.min(255, m.d60 + d); m.d61 = Math.min(255, m.d61 + d); }
+  m.hp0 = e.hp;
+  const decide = () => {
+    if (m.grabs > 0 && m.d61 >= 100) { m.d61 = 0; m.grabs--; return go(e, 'grab', 'idle'); }
+    if (m.d60 >= e.maxHp / 4) return go(e, 'ball', 'throw');
+    return go(e, 'bob', 'roll');
+  };
+  switch (e.state) {
+    case 'idle': case 'idle0': { setAnim(e, 'roll'); return go(e, 'start', null); }
+    case 'start': { if (e.stateT >= 48) go(e, 'bob', null); return; }
+    case 'bob': {
+      const t = e.stateT;
+      if (t === 0) {
+        let ok = false;
+        for (let k = 0; k < 2 && !ok; k++) { const ny = e.y + m.dir; if (ny >= 0 && ny <= 2 && (free(api, e.x, ny))) ok = true; else m.dir = -m.dir; }
+        if (!ok) return decide();
+        m.from = e.y; e.y += m.dir;
+      }
+      e.drawY = m.from + m.dir * Math.min(1, (t + 1) / 32);
+      if (t >= 31) { e.drawY = e.y; decide(); }
+      return;
+    }
+    case 'ball': {
+      const t = e.stateT;
+      if (t === 20) { setAnim(e, 'hold'); m.ball = ball(p.x, p.y); }
+      if (t > 20 && !(m.ball && m.ball.hp > 0) && m.endT == null) { m.endT = t; setAnim(e, 'after'); m.d60 = 0; }
+      if (m.endT != null && t >= m.endT + 6) { m.endT = null; m.ball = null; decide(); }
+      return;
+    }
+    case 'grab': {
+      const t = e.stateT;
+      if (t === 30) { let col = -1; for (let x = 5; x >= 0; x--) if ([0, 1, 2].some(y => s.panels[y][x].side === 'p')) { col = x; break; } if (col >= 0) { snd(api, 0x78); for (const y of [0, 1, 2]) orb(col, y); } }
+      if (t >= 30 + 32 + 60) decide();
+      return;
+    }
+  }
+  function ball(x0, y0) {
+    let x = x0, y = y0, z = 96, vz = 0, fx = x0, fy = y0, from = null, k = 0;
+    return body(api, e, { sprite: 'bn1colorball', anim: 'ball', hp: 100, x, y, drawX: x, drawY: y, z, airborne: true, stepFn(h) {
+      if (h.hp <= 0) return false;
+      vz -= 1 / 16; z += vz; k++;
+      if (from) { const f = Math.min(1, k / 80); fx = from[0] + (h.x - from[0]) * f; fy = from[1] + (h.y - from[1]) * f; }
+      if (z <= 0) {
+        z = 0; snd(api, 0xAC); fx = h.x; fy = h.y;
+        if (p.x === h.x && p.y === h.y) api.hitPlayerCells([[h.x, h.y]], 100);
+        from = [h.x, h.y]; k = 0; vz = 2.5; [h.x, h.y] = [p.x, p.y];
+      }
+      h.z = z; h.airborne = z > 16; h.drawX = fx; h.drawY = fy;
+      return true; } });
+  }
+  function orb(x, y) {
+    let z = 256;
+    obj(api, e, { step(h) {
+      z -= 8;
+      if (z <= 0) {
+        snd(api, 0x79);
+        if (p.x === x && p.y === y) api.hitPlayerCells([[x, y]], 10);
+        else { const c = s.panels[y][x]; if (c.side === 'p' && !api.at(x, y)) { c.side = 'e'; c.stolenT = 600; s.effects.push({ kind: 'grabland', x, y, t: 0 }); } }
+        return false;
+      }
+      h.draw = { key: 'bn1grab', seq: 'fall', t: h.t, x, y, z }; return true; } });
+  }
+}
+
+export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman, SkullMan: skullman, ColorMan: colorman };
