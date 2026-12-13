@@ -64,8 +64,8 @@ Open items where the app follows my best reading of the ROM but I couldn't confi
     look or sound different (the game's own Beast Over cue isn't traced yet).
 29. **BN4.5 Navis (0.339.0).** Roll, GutsMan, WindMan, FireMan, ThunderMan, MetalMan, JunkMan, AquaMan, WoodMan,
     StarMan, IceMan, PlantMan and Bass are in the Navi list (BN4.5 ROM needed). Roll's bow, GutsMan's punch and FireMan's
-    flame line come from BN4.5's partner code; the game's damage is small (5 / 30 / 10). Tell me if you want it raised for
-    a player-held charge. The rest fire MegaMan's Charge Shot for now. Tell me if a face is cut badly or a net sprite's
+    flame line come from BN4.5's partner code, on the Link Navi scale (0.339.1: Roll 10 + 10, GutsMan 60 + 20,
+    FireMan 20 + 10 a flame, per buster Attack level). Tell me if any feels too strong or weak. The rest fire MegaMan's Charge Shot for now. Tell me if a face is cut badly or a net sprite's
     colours look wrong.
 
 ## Closed

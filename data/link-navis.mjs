@@ -65,7 +65,10 @@ export const LINK_NAVIS = v([
   //   0x800EEF0, 0x800BF10 …): they play with MegaMan's kit.
   // The game shows no name for these attacks: the chip line reads the Navi's name.
   // Charge times: none in the game (the AI fires it); MegaMan's (owner rule: every playable Navi starts equal to him).
-  // Damage by buster level (app-made): the game's shift 0 / 1 / 2 walked as ×1, ×2, ×2, ×4, ×4 for levels 1–5.
+  // Damage (owner, 12 Dec 2026: on the Link / Liberation Navis' scale, growing with the Navi Customizer's Attack): base =
+  // 2 × the game's value, step = a third of that rounded to 10 (10–20), damage = base + step × level like the BN6 Link
+  // Navis (level = Attack + 1, capped at 5; AtkDoubl to 10). Roll 10 + 10, GutsMan 60 + 20, FireMan 20 + 10 a flame.
+  // `game` keeps the BN4.5 value. Charge time: MegaMan's for the Navi's Charge level.
   // Battle sprite category 8 by 0x80196BC; net sprite and mugshot id from 0x8021AAC. documentation/audit/2026-12-12-bn45-partner-navis.md.
   ...[['Roll', 1, 0x18, null, 5, { kind: 'shot', at: 11, anim: 's07', lock: 11 + 6 + 30, proj: { key: 'bn4arrow', seq: 'fly', speed: 10, dx: 8, z: 36 } }],
     ['GutsMan', 2, 0x19, null, 30, { kind: 'formarea', at: 20, region: 1, anim: 's0a', lock: 41 + 31 }],
@@ -73,6 +76,6 @@ export const LINK_NAVIS = v([
     ['ThunderMan', 6, 0x2F], ['MetalMan', 9, 0x2C], ['JunkMan', 10, 0x31], ['AquaMan', 11, 0x28], ['WoodMan', 12, 0x1E],
     ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F], ['Bass', 22, 0x39]].map(([name, index, ow, _n, base, def, element]) =>
     ({ name, element: element || null, game: 'bn45', version: 'bn45', index, key: 'bn45' + name.toLowerCase(), spriteKey: 'bn45' + name.toLowerCase(), ow: { bn45: ow },
-      bAttack: def ? { id: index, name: name, base, steps: [1, 1, 2, 2, 2, 4, 4].map(k => base * k), charge: null, mega: false, def } : { id: 1, name: null, mega: true, charge: null },
+      bAttack: def ? { id: index, name: name, game: base, base: 2 * base, step: Math.min(20, Math.max(10, Math.round(2 * base / 3 / 10) * 10)), charge: null, mega: false, def } : { id: 1, name: null, mega: true, charge: null },
       chip: null, traits: {}, face: [2, 12] })),
 ], 'rom-verified', 'byte_80210DD (default stats), off_80117D4 (B power attack inits), byte_80212D4 (damage), powerAttackChargeTimes_8020404, naviBattleSpritePtrs, ChipData 400–409; BN6 US Falzar / Gregar identical');

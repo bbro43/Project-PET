@@ -54,5 +54,5 @@ passed by 0x80B4532 to the player routine 0x80144E4). Damage = 0x8023330[command
 
 ## App choices
 
-Charge time: MegaMan's (the game has none: the AI fires). Damage by buster level: the game's shift walked as ×1, ×2, ×2,
-×4, ×4 (levels 1–5). Face crop [2, 12]. Chip line name: the Navi's name (the game names none).
+Charge time: MegaMan's (the game has none: the AI fires). Damage (owner, 0.339.1): base 2 × the game's value, step a third of
+that rounded to 10 (10–20), base + step × level (BN6 Link rule, level = Attack + 1). Face crop [2, 12]. Chip line name: the Navi's name (the game names none).

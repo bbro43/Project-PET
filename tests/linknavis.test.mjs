@@ -312,16 +312,18 @@ test('BN4.5 Navis: partner index (stat 0x23), net / mugshot ids from 0x8021AAC, 
   const L = LINK_NAVIS.value.filter(n => n.game === 'bn45');
   assert.deepEqual(L.map(n => [n.name, n.index, n.ow.bn45]), [['Roll', 1, 0x18], ['GutsMan', 2, 0x19], ['WindMan', 3, 0x2B], ['FireMan', 5, 0x26], ['ThunderMan', 6, 0x2F],
     ['MetalMan', 9, 0x2C], ['JunkMan', 10, 0x31], ['AquaMan', 11, 0x28], ['WoodMan', 12, 0x1E], ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F], ['Bass', 22, 0x39]]);
-  assert.deepEqual(L.filter(n => !n.bAttack.mega).map(n => [n.name, n.bAttack.base]), [['Roll', 5], ['GutsMan', 30], ['FireMan', 10]]);
+  assert.deepEqual(L.filter(n => !n.bAttack.mega).map(n => [n.name, n.bAttack.game, n.bAttack.base, n.bAttack.step]), [['Roll', 5, 10, 10], ['GutsMan', 30, 60, 20], ['FireMan', 10, 20, 10]]);
   const s = createBattle({ navi: { player: 'FireMan', flags: new Set() } }); assert.equal(s.chargeTime, createBattle({}).chargeTime); assert.equal(s.form, null);
 });
 
-test('BN4.5 Roll: her special is the bow shot, 5 at buster level 1', () => {
+test('BN4.5 Roll: her special is the bow shot, 10 + 10 × level', () => {
   const s = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { player: 'Roll', flags: new Set() } }); confirmCustom(s);
   const e = s.enemies[0]; e.x = s.player.x + 3; e.y = s.player.y; const hp0 = e.hp; s.player.invuln = 1e9;
   for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true });
   const hp1 = e.hp; assert.equal(hp0 - hp1, 1); // the buster shot on the press
   step(s, {}); assert.equal(s.player.chip?.name, '#Roll'); assert.equal(s.player.anim, 's07');
   for (let i = 0; i < 40; i++) step(s, {});
-  assert.equal(hp1 - e.hp, 5);
+  assert.equal(hp1 - e.hp, 20); // level 1 = Attack 0 + 1
+  const t = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { player: 'Roll', attack: 2, flags: new Set() } });
+  assert.equal(t.navi.attack, 2);
 });
