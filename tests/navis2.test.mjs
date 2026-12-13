@@ -134,3 +134,16 @@ test('BN2 PlanetMan planets: the rectangle track round BN (4,1)–(6,3), weak-el
   pl[0].hp = 0; t.enemies[0].hp = Math.floor(t.enemies[0].maxHp * 0.2); step(t, {});
   assert.ok(t.enemies.some(o => o.sprite === 'bn2planet' && o.hp > 0 && o.type === 3));
 });
+
+test('BN2 PharaohMan per the game: Ratton turns at MegaMan\'s column, the curse trap gives Arrows, Eggsnake or Anubis', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('PharaohMan', 2), seed: 7 }); t.phase = 'battle'; t.player.hp = t.player.maxHp = 1e8;
+  const seen = new Set(); let turned = false;
+  for (let i = 0; i < 30000; i++) {
+    t.player.x = 0; if (i % 700 === 0) t.player.y = (t.player.y + 1) % 3;
+    step(t, {}); t.player.invuln = 0;
+    for (const o of t.enemies) if (o.hp > 0) { seen.add(o.sprite); if (o.sprite === 'bn2bomb' && Math.abs(o.drawY - Math.round(o.drawY)) > 0.05) turned = true; }
+    for (const h of t.hazards) if (h.draw) seen.add(h.draw.key);
+  }
+  assert.ok(seen.has('bn2bomb')); assert.ok(turned);
+  assert.ok(['bn2curserock', 'bn2eggsnake', 'bn2anubis'].filter(k => seen.has(k)).length >= 2, [...seen].join());
+});

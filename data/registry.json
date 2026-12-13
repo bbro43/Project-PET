@@ -28409,7 +28409,7 @@
    }
   },
   "bn2bomb": {
-   "label": "BN2 small bomb (sprite 4/0xD; t3 0x55 0x80AFE60)",
+   "label": "BN2 Ratton (sprite 4/0xD; t3 0x55 0x80AFE80, palette by version 0x80AFE50)",
    "sources": {
     "bn2": {
      "offset": "2C2264",
@@ -28521,7 +28521,7 @@
    }
   },
   "bn2curserock": {
-   "label": "BN2 curse drop (sprite 4/7; t3 0xA via 0x80A6B50 from the curse trap)",
+   "label": "BN2 Arrow (sprite 4/7; t3 0xA 0x80A69B4, PharaohMan's curse)",
    "sources": {
     "bn2": {
      "offset": "2BD408",
@@ -28542,6 +28542,70 @@
     },
     "fall2": {
      "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2eggsnake": {
+   "label": "BN2 Eggsnake (sprite 4/0x42; PharaohMan's curse, t3 0x65 0x80B2B64)",
+   "sources": {
+    "bn2": {
+     "offset": "2F1D54",
+     "compression": "none",
+     "bytes": 1948,
+     "sha256": "38ea2e68553f353ea15ff1436edd7ba027088ecd9bacd57ad7e44bb207b5961c",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "egg": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "crawl": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn2anubis": {
+   "label": "BN2 Anubis statue (sprite 4/0x41; PharaohMan's curse, t3 0x75 version 0, table 0x80B51AC)",
+   "sources": {
+    "bn2": {
+     "offset": "2F1AE4",
+     "compression": "none",
+     "bytes": 624,
+     "sha256": "58081ef04e39bb98ece731046e47c6e182acf9c2c8c7f0c5a0b0aff85dc465f9",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "stand": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "stand1": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "stand2": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "stand3": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "stand4": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "stand5": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "stand6": {
+     "seq": 6,
      "confidence": "rom-verified"
     }
    }

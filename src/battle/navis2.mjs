@@ -785,25 +785,54 @@ function pharaohman(e, api) {
     }
   }
   function trap() { // event 0x20 (0x80C5834): after 30, a trap (t3 0x64, sprite 4/0x3E) on a free panel of MegaMan's back column (0x80C5932);
-    // when he stands on it (0x80B29B8): sound 0xA5, 30, then one of three (0x80B2A08). Decoded: drops (t3 0xA, sprite 4/7) 9 / 12 / 18 times,
-    // every 30 / 25 / 20 frames, on his panel 10 in 16 else a free panel beside him (0x8089C04), 30 / 80 / 120 (0x8089C00). The other two
-    // (t3 0x65 via 0x80B2F24, t3 0x75 via 0x80B544C) are not decoded, so the app always uses the drops.
+    // when he stands on it (0x80B29B8): sound 0xA5, 30, then one of three (0x80B2A08; the Anubis only while none is out):
+    // Arrows (t3 0xA): 9 / 12 / 18, every 30 / 25 / 20, on his panel 10 in 16 else a free panel beside him (0x8089C04), 30 / 80 / 120;
+    // Eggsnake (t3 0x65 via 0x80B2F24): 40 / 70 / 100; Anubis (t3 0x75 version 0 via 0x80B544C at BN (4, 2)).
     const c = [0, 1, 2].filter(y => free(api, 0, y)); if (!c.length) return;
-    const y = c[rnd(api, c.length)]; let k = 0, on = -1, n = 0;
+    const y = c[rnd(api, c.length)]; let k = 0, on = -1, n = 0, kind = null;
     m.trap = true;
     obj(api, e, { t: 0, step(h) { k++;
       if (e.hp <= 0) { m.trap = false; return false; }
       if (on < 0 && k > 3 && p.x === 0 && p.y === y) { on = k; snd(api, 0xA5); }
-      if (on >= 0) { const t = k - on - 30, gap = [30, 25, 20][v];
-        if (t >= 0 && t % gap === 0) { n++; let tx = p.x, ty = p.y;
-          if (rnd(api, 16) >= 10) { const near = [[p.x, p.y - 1], [p.x, p.y + 1], [p.x + 1, p.y], [p.x - 1, p.y]].filter(([a, b]) => free(api, a, b) && api.side(a, b) === 'p'); if (near.length) [tx, ty] = near[rnd(api, near.length)]; }
-          drop(tx, ty); }
-        if (n >= [9, 12, 18][v] && t > 0) { m.trap = false; return false; } }
+      if (on >= 0) { const t = k - on - 30;
+        if (t === 0) kind = m.anubis && m.anubis.hp > 0 ? ['arrows', 'egg'][rnd(api, 2)] : ['arrows', 'egg', 'anubis'][rnd(api, 3)];
+        if (kind === 'egg' && t === 0) { eggsnake(); m.trap = false; return false; }
+        if (kind === 'anubis' && t === 0) { anubis(); m.trap = false; return false; }
+        if (kind === 'arrows') { const gap = [30, 25, 20][v];
+          if (t >= 0 && t % gap === 0) { n++; let tx = p.x, ty = p.y;
+            if (rnd(api, 16) >= 10) { const near = [[p.x, p.y - 1], [p.x, p.y + 1], [p.x + 1, p.y], [p.x - 1, p.y]].filter(([a, b]) => free(api, a, b) && api.side(a, b) === 'p'); if (near.length) [tx, ty] = near[rnd(api, near.length)]; }
+            arrow(tx, ty); }
+          if (n >= [9, 12, 18][v] && t > 0) { m.trap = false; return false; } } }
       h.draw = { key: 'bn2trap', seq: 'trap', t: k, x: 0, y, z: 0 }; return true; } });
   }
-  function drop(x, y) { let k = 0; obj(api, e, { t: 0, step(h) { k++; const z = Math.max(0, 60 - k * 6);
-    if (z === 0 && !h.hit) { h.hit = true; if (p.x === x && p.y === y) api.hitPlayerCells([[x, y]], [30, 80, 120][v]); }
-    h.draw = { key: 'bn2curserock', seq: 'fall', t: k, x, y, z }; return k < 16; } }); }
+  function arrow(x, y) { // t3 0xA (0x80A69D4): from 256 px behind and above, 16 px a frame each way for 16 frames (sound 0xE1); lands with sound 0x76,
+    // a shake and a one-frame hit on its panel (sprite 4/7, its flip side ^ 1)
+    let k = 0; snd(api, 0xE1); obj(api, e, { t: 0, step(h) { k++; const z = Math.max(0, 256 - k * 16), fx = x + z / 40;
+      if (k === 16) { snd(api, 0x76); s.effects.push({ kind: 'shake', t: 0, life: 15 }); s.effects.push({ kind: 'blast', x, y, t: 0 }); if (p.x === x && p.y === y) api.hitPlayerCells([[x, y]], [30, 80, 120][v]); return false; }
+      h.draw = { key: 'bn2curserock', seq: 'fall', t: k, x: fx, y, z }; return true; } }); }
+  function eggsnake() { // t3 0x65 (0x80B2B84): a free panel of MegaMan's area (0x80B2AD0) flashes 24, it falls from 100, 16, then for 90 / 120 / 150
+    // frames crawls a panel at a time toward him at 0.6 px a frame (sideways first, 0x80B2DB8); 40 HP, contact 40 / 70 / 100 (0x80B289C)
+    const c = []; for (let x = 0; x < 6; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && free(api, x, y)) c.push([x, y]); if (!c.length) return;
+    const [x0, y0] = c[rnd(api, c.length)]; let k = 0, z = 100, fx = x0, fy = y0, tx = x0, ty = y0, life = [90, 120, 150][v];
+    body(api, e, { sprite: 'bn2eggsnake', anim: 'egg', hp: 40, x: x0, y: y0, drawX: x0, drawY: y0, z: 0, hidden: true, airborne: true, stepFn(h) { k++;
+      if (k <= 24) { e.highlight = (k >> 2) & 1 ? [[[x0, y0]]] : null; if (k === 24) { e.highlight = null; h.hidden = false; } return true; }
+      if (z > 0) { z = Math.max(0, z - 8); h.z = z; if (!z) { h.airborne = false; h.t0 = k; } return true; }
+      if (k < h.t0 + 16) return true;
+      if (h.anim !== 'crawl') { h.anim = 'crawl'; h.animT = 0; }
+      if (Math.abs(fx - tx) < 0.01 && Math.abs(fy - ty) < 0.01) { if (p.x !== tx) tx += Math.sign(p.x - tx); else if (p.y !== ty) ty += Math.sign(p.y - ty); }
+      const d = 0.6 / 40; if (fx !== tx) { fx += Math.sign(tx - fx) * Math.min(d, Math.abs(tx - fx)); h.flip = tx > fx; } else if (fy !== ty) fy += Math.sign(ty - fy) * Math.min(0.6 / 24, Math.abs(ty - fy));
+      h.drawX = fx; h.drawY = fy; h.x = Math.round(fx); h.y = Math.round(fy);
+      if (h.x === p.x && h.y === p.y) api.hitPlayerCells([[p.x, p.y]], [40, 70, 100][v]);
+      return --life > 0 || k < h.t0 + 16; } });
+  }
+  function anubis() { // t3 0x75 version 0 (0x80B51DC): sprite 4/0x41, 50 HP, falls from 160 at 8 px a frame onto BN (4, 2), a shake (sound 0x7E);
+    // then every 6 frames 1 damage to MegaMan anywhere in his area (0x80B535A, region 0x80B53C0) until it is broken; it stays 6000 frames
+    if (!free(api, 3, 1)) return; let z = 160, k = 0;
+    m.anubis = body(api, e, { sprite: 'bn2anubis', anim: 'stand', hp: 50, x: 3, y: 1, drawX: 3, drawY: 1, z, airborne: true, stepFn(h) { k++;
+      if (z > 0) { z = Math.max(0, z - 8); h.z = z; if (!z) { h.airborne = false; snd(api, 0x7E); s.effects.push({ kind: 'shake', t: 0, life: 30 }); } return true; }
+      if (k % 6 === 0 && api.side(p.x, p.y) === 'p' && p.hp > 1) p.hp -= 1; // a drain like a poison panel's: no flinch
+      return k < 6000; } });
+  }
   function coffin(x, y) { return body(api, e, { sprite: 'bn2coffin', anim: 'shut', hp: 1e9, noHp: true, x, y, drawX: x, drawY: y, cmd: null, stepFn(h) { h.hp = 1e9; run(h); return true; } }); }
   function drive() {
     const [a, b] = m.coffins; if (a.cmd || b.cmd) return;
@@ -829,14 +858,24 @@ function pharaohman(e, api) {
   function laser(x, y) { let k = 0, hit = false; obj(api, e, { t: 0, step(h) { k++;
     if (!hit && y === p.y && p.x <= x) { hit = true; api.hitPlayerCells([[p.x, p.y]], T.laser); }
     h.draw = { key: 'bn2laser', seq: k < 4 ? 'start' : k < 44 ? 'beam' : 'fade', t: k, x: x - 1, y, z: 0 }; return k < 50; } }); }
-  function bomb(x, y) { // t3 0x55: 20 HP (shootable), z 0, 2.5 / 3.2 / 4 px a frame (0x80AFE50 + 4)
-    let fx = x + 1; snd(api, 0x76); const sp = [2.5, 3.2, 4][v];
-    body(api, e, { sprite: 'bn2bomb', anim: 'fly', hp: 20, x: Math.max(0, x), y, drawX: fx, drawY: y, z: 0, stepFn(h) { fx -= sp / 40; h.drawX = fx; const c = Math.round(fx); h.x = Math.max(0, c); if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.bomb); return false; } return true; } }); }
+  function bomb(x, y) { // Ratton (t3 0x55, sprite 4/0xD, table 0x80AFE50 by version: palette, frames a panel 16 / 12 / 10, frames a row 9 / 7 / 6,
+    // 2.5 / 3.2 / 4 px a frame), 20 HP. Down the row; at each panel (0x80B0088), once MegaMan stands in its column or behind it, it turns
+    // up or down toward his row and keeps going (0x80B001A) until it leaves the field; contact 40 / 70 / 100
+    snd(api, 0x76); const sp = [2.5, 3.2, 4][v]; let fx = x + 1, fy = y, vy = 0, k = 0;
+    body(api, e, { sprite: 'bn2bomb', anim: 'fly', palette: v, hp: 20, x: Math.max(0, x), y, drawX: fx, drawY: y, z: 0, stepFn(h) { k++;
+      if (!vy) { fx -= sp / 40; if (k % [16, 12, 10][v] === 0 && p.x >= Math.round(fx)) vy = p.y < fy ? -1 : 1; }
+      else fy += vy * sp / 24;
+      h.drawX = fx; h.drawY = fy; h.x = Math.round(fx); h.y = Math.round(fy);
+      if (fx < -0.5 || fy < -0.5 || fy > 2.5) return false;
+      if (h.x === p.x && h.y === p.y) { api.hitPlayerCells([[p.x, p.y]], T.bomb); return false; }
+      return true; } });
+  }
   function cube() {
     if (m.cube && m.cube.hp > 0) m.cube.hp = 0;
-    const x = p.x, y = p.y; let z = 100;
-    m.cube = body(api, e, { sprite: 'bn2cube', anim: 'dark', hp: 100, x, y, drawX: x, drawY: y, z, airborne: true, stepFn(h) {
-      if (z > 0) { z = Math.max(0, z - 8); h.z = z; if (!z) { h.airborne = false; if (p.x === x && p.y === y) { api.hitPlayerCells([[x, y]], 100); return false; } } return true; }
+    const x = p.x, y = p.y; let z = 100, mark = 0; // t3 0x62: its panel flashes 24 frames (0x80B2478), then it falls from 100 (0x80B24B0, sound 0x7E, a shake)
+    m.cube = body(api, e, { sprite: 'bn2cube', anim: 'dark', hp: 100, x, y, drawX: x, drawY: y, z, airborne: true, hidden: true, stepFn(h) {
+      if (mark < 24) { mark++; e.highlight = (mark >> 2) & 1 ? [[[x, y]]] : null; if (mark === 24) { e.highlight = null; h.hidden = false; } return true; }
+      if (z > 0) { z = Math.max(0, z - 8); h.z = z; if (!z) { h.airborne = false; snd(api, 0x7E); s.effects.push({ kind: 'shake', t: 0, life: 10 }); if (p.x === x && p.y === y) { api.hitPlayerCells([[x, y]], 100); return false; } } return true; }
       return ++h.t < 6000; }, t: 0 });
   }
   function gust(y) {
