@@ -1456,6 +1456,33 @@ function bn45Special(s, kind, damage, element) {
       return false; } });
     return;
   }
+  if (kind === 'punch') { // GutsMan → attack 0x44 (0x80B99B2): animation 0xA, at 20 (of 40) a hit on the panel ahead (t3 3, region 0x4050601, GutsSoul's)
+    // and its effect; animation 0 for 30. As his boss does (BN4 attack 9, 0x80F05BA; owner, 13 Dec 2026: 'try to mimic the boss'): warp to the
+    // front-most free panel of his area in the nearest enemy's row first, and the fist (t3 0x1E, 4 px a frame, a hit on each panel it enters;
+    // the boss's V3 reach, app-picked) flies on along the row; back home after.
+    const near = foes().sort((a, b) => Math.abs(a.y - y0) - Math.abs(b.y - y0) || a.x - b.x)[0];
+    let dest = [x0, y0]; if (near) for (let x = 5; x >= 0; x--) if (mine(x, near.y)) { dest = [x, near.y]; break; }
+    const W = 6, hitAt = W + 20, end = W + 40 + 30;
+    lock(end + 6); setAnim(p, 's04');
+    let fx = null, cell = null;
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, hit: [], step: h => {
+      const t = h.t;
+      if (t === 3) { [p.x, p.y] = dest; setAnim(p, 's03'); }
+      if (t === W) setAnim(p, 's0a');
+      if (t === hitAt) { snd(0xA4); fx = p.x + 1; cell = fx; if (fx <= 5) hitOnce(h, fx, p.y); }
+      if (fx !== null && fx <= 5.5) {
+        fx += 4 / 40; const c = Math.round(fx);
+        if (c !== cell) { cell = c; if (c <= 5) hitOnce(h, c, p.y); }
+        h.draw = c <= 5 && standable(s, c, p.y) ? { key: 'bn4gutsfist', seq: 'fist', x: fx, y: p.y, z: 0 } : null;
+        if (!h.draw) fx = 9;
+      } else h.draw = null;
+      if (t === W + 40) setAnim(p, 'idle');
+      if (t === end) setAnim(p, 's04');
+      if (t === end + 3) { [p.x, p.y] = [x0, y0]; setAnim(p, 's03'); }
+      if (t === end + 6) { setAnim(p, 'idle'); return false; }
+      return true; } });
+    return;
+  }
   if (kind === 'thunder') { // ThunderMan → attack 0x57 (0x80BB8A8 = BN4 ThunderMan's charge, 0x80F22FC): animation 4 for 3; to the target panel,
     // animation 3 for 3; animation 7 for 33 (4 × 8: the panels ahead flash); t3 0x70 beam: a hit on every panel ahead in the
     // row for 12 frames (elec); 13; animation 0 for 20; back (animation 4 / 3). The AI picks the target ([r7+0x16]); the app

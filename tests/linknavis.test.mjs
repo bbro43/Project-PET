@@ -328,3 +328,15 @@ test('BN4.5 Roll: her special is the bow shot, 10 + 10 × level', () => {
   const t = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { player: 'Roll', attack: 2, flags: new Set() } });
   assert.equal(t.navi.attack, 2);
 });
+
+test('BN4.5 GutsMan: warps to the front of his area, punches and the fist flies on down the row, then he goes home', () => {
+  const s = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi: { player: 'GutsMan', flags: new Set() } }); confirmCustom(s);
+  const e = s.enemies[0]; e.x = 5; e.y = s.player.y; const home = [s.player.x, s.player.y]; s.player.invuln = 1e9; e.think = 1e9; e.ai = null;
+  for (let i = 0; i < s.chargeTime + 15; i++) step(s, { a: true });
+  const hp1 = e.hp; step(s, {}); assert.equal(s.player.chip?.name, '#GutsMan');
+  for (let i = 0; i < 10; i++) step(s, {});
+  assert.equal(s.player.x, 2); // the front-most free panel of his area in the Mettaur's row
+  for (let i = 0; i < 120; i++) step(s, {});
+  assert.equal(hp1 - e.hp, 10); // MegaMan's charge damage at Attack 0, reached by the fist 3 panels on
+  assert.deepEqual([s.player.x, s.player.y], home);
+});

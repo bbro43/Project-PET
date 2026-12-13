@@ -73,7 +73,7 @@ export const LINK_NAVIS = v([
   // `game` keeps the BN4.5 value. Charge time: MegaMan's for the Navi's Charge level.
   // Battle sprite category 8 by 0x80196BC; net sprite and mugshot id from 0x8021AAC. documentation/audit/2026-12-12-bn45-partner-navis.md.
   ...[['Roll', 1, 0x18, null, 5, { kind: 'shot', at: 11, anim: 's07', lock: 11 + 6 + 30, proj: { key: 'bn4arrow', seq: 'fly', speed: 10, dx: 8, z: 36 } }],
-    ['GutsMan', 2, 0x19, null, 30, { kind: 'formarea', at: 20, region: 1, anim: 's0a', lock: 41 + 31 }],
+    ['GutsMan', 2, 0x19, null, 30, null, null, 'punch'],
     ['WindMan', 3, 0x2B, null, 0, null, null, 'wind'], ['FireMan', 5, 0x26, null, 10, { kind: 'flamechain', at: 11, count: 5, step: 4, anim: 's0f', anims: [[11, 's0a']], lock: 11 + 61 + 1, fx: { key: 'bn4flame', seq: 'flame', life: 0x3C, dx: -4, z: 0x22 } }, 'fire'],
     ['ThunderMan', 6, 0x2F, null, 10, null, 'elec', 'thunder'], ['MetalMan', 9, 0x2C, null, 10, null, null, 'blade'], ['JunkMan', 10, 0x31, null, 10, null, null, 'press'], ['WoodMan', 12, 0x1E, null, 10, null, 'wood', 'spikes'],
     ['StarMan', 15, 0x34], ['IceMan', 19, 0x1C], ['PlantMan', 21, 0x3F], ['Bass', 22, 0x39, null, 0, null, null, 'shooting']].map(([name, index, ow, _n, base, def, element, bn45]) =>
