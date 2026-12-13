@@ -33,8 +33,9 @@ const shake = (api, life) => api.s.effects.push({ kind: 'shake', t: 0, life });
 // Cube: animation 4 for 60; a stone cube (t3 0x27, sprite 0x8C) on a random panel of MegaMan's area from his column on (0x805F932);
 // it rises (animation 0, 73, sound 0x96), animation 3 for 30, then a beam (t4 0x14, 0x807E16E): 70 to the panels behind it in its
 // row for 50 frames (sound 0x97 15 frames in), 90 frames, animation 5 for 30, sinks (animation 2, sound 0x96) and is gone.
-// The code means 3 cubes ([r5+0x1E] = 3) but resets the 1-frame timer only once, so one cube comes and the 16-bit timer wraps;
-// the app gives the cube's intended 0x180 frames, then animation 6 for 32 and idle (the wrap would hold him ~18 minutes).
+// The code means 3 cubes ([r5+0x1E] = 3) but resets the 1-frame timer only once, so one cube comes and the 16-bit timer wraps.
+// Owner (13 Dec 2026): fixed — the timer is re-armed to 1 after each cube, so the 3 come on 3 frames; then 0x180 frames,
+// animation 6 for 32 and idle.
 const STONE_SEQ = ['rock', 'drop', 'drop', 'drop', 'rock', 'drop', 'drop', 'drop', 'rock', 'drop', 'drop', 'drop', 'cube'];
 function stoneman(e, api) {
   const s = api.s, p = s.player, m = e.mem;
@@ -60,9 +61,9 @@ function stoneman(e, api) {
     }
     case 'cube': {
       const t = e.stateT;
-      if (t === 61) { const c = theirs(api, (x, y) => x >= p.x && free(api, x, y)); if (c.length) cube(...c[rnd(api, c.length)]); }
-      if (t === 61 + 0x180) setAnim(e, 'cubeEnd');
-      if (t >= 61 + 0x180 + 32) idle();
+      if (t >= 61 && t < 64) { const c = theirs(api, (x, y) => x >= p.x && free(api, x, y)); if (c.length) cube(...c[rnd(api, c.length)]); } // owner (13 Dec 2026): the timer bug fixed — the 3 cubes the code means, its 1-frame timer re-armed each time
+      if (t === 63 + 0x180) setAnim(e, 'cubeEnd');
+      if (t >= 63 + 0x180 + 32) idle();
       return;
     }
   }
@@ -495,10 +496,12 @@ function bombman(e, api) {
 // for 60, animation 2: the viruses appear at (4,1) and (5,3) (0x806AC7C → enemy table, effect 0x11). Fire 0x806AB28: animation 3,
 // a spark (0x8080B7A, sound 0x8F), 30 frames, a blue flame (t3 0x2E, SkullMan's, sprite 0xA0) on the panel ahead, 160 a hit,
 // sound 0xB6; 10 frames; animation 5.
-// The lists hold BN1 enemies 2 (Mettaur, V2), 12, 30 (Swordy, aqua V3), 45, 69, 73, 79. Only Mettaur and Swordy have a newer-game
-// family in the app (owner rule: newest game first) — BN6's Mettaur2 and Swordy3; a draw of one of the other five draws again.
+// The lists hold BN1 enemies 2 (Mettaur, V2), 12, 30 (Swordy, aqua V3), 45, 69, 73, 79. Mettaur and Swordy have a newer-game family
+// in the app (owner rule: newest game first) — BN6's Mettaur2 and Swordy3. The other five are BN1 viruses no app family covers;
+// owner (13 Dec 2026): five of the weaker BN4–6 viruses in their place, picked by the app to match each slot's element / role:
+// 12 → BN6 Quaker, 45 (aqua) → BN6 Piranha, 69 (a cannon box) → BN5 CanGard, 73 (elec) → BN4 Billy, 79 → BN4 Moloko (first versions).
 const MAGIC_LIST = [[2, 2, 2, 12, 12, 30, 30, 30, 45, 45, 45, 69, 69, 73, 79, 79], [2, 2, 12, 12, 12, 30, 30, 30, 30, 45, 69, 69, 73, 73, 79, 79], [2, 2, 2, 12, 12, 12, 12, 30, 30, 30, 30, 45, 69, 73, 73, 79]];
-const MAGIC_VIRUS = { 2: ['Mettaur', 1], 30: ['Swordy', 2] };
+const MAGIC_VIRUS = { 2: ['Mettaur', 1], 30: ['Swordy', 2], 12: ['Quaker', 0], 45: ['Piranha', 0], 69: ['CanGard', 0], 73: ['Billy', 0], 79: ['Moloko', 0] };
 function magicman(e, api) {
   const s = api.s, p = s.player, m = e.mem, v = Math.min(e.variant, 2);
   m.slots ??= [{ id: null, t: 60, o: null, at: [3, 0] }, { id: null, t: 60, o: null, at: [4, 2] }];
@@ -506,7 +509,7 @@ function magicman(e, api) {
     if (sl.id != null) continue;
     if (sl.o && sl.o.hp > 0 && s.enemies.includes(sl.o)) continue;
     if (sl.o) { sl.o = null; sl.t = 420; }
-    if (--sl.t < 0) { let id; do id = MAGIC_LIST[v][rnd(api, 16)]; while (!MAGIC_VIRUS[id]); sl.id = id; }
+    if (--sl.t < 0) sl.id = MAGIC_LIST[v][rnd(api, 16)];
   }
   switch (e.state) {
     case 'idle': case 'idle0': return go(e, 'wait', 'idle');
@@ -546,8 +549,9 @@ function magicman(e, api) {
 // t1 0x39 (0x80694F0), sprite 0x68, 1000 HP — BN1's last boss. He never moves. Charge 0x80696D6: [r5+0xC] = 1 (the aura, t4 0x37
 // type 0, sprite 0xC8: the number 100 over him), a glow (t4 0x37 type 1, sprite 0x72, animation 3 / 4 / 5 from 0 / 180 / 360
 // frames), sound 0xD3, then 0xD4 every 10 frames for 420; then he is charged ([r5+0xE]). A frame's hits of 100 or more drop the
-// aura (0x8069AE0 → 0x8066E3C). The app blocks smaller hits while it is up (the aura rule its "100" stands for; the code path
-// that applies the damage was not followed far enough to confirm the block) — e.auraMin in the engine's hitEnemy. Charged, the decision 0x8069B1C (phase by HP 0x8069BA6: 750+, 500+, below):
+// aura (0x8069AE0 → 0x8066E3C mode 0). 0x8066E3C zeroes the frame's damage (the five element sums 0x8002CEC collected) on both
+// paths — below 100 the hit is simply absorbed, at 100+ it breaks the aura and is absorbed too — so 0x8002E9C then applies
+// nothing. The engine's e.auraMin does the same. Charged, the decision 0x8069B1C (phase by HP 0x8069BA6: 750+, 500+, below):
 // MegaMan in his row → Beam (in the last phase 1 in 4 Meteor); else Blast (in the last phase Meteor when MegaMan is on his back
 // column, else 1 in 4). Each attack: aura off, animation 2 for 10, the attack, 90 frames, animation 4, animation 0 for 60, Charge.
 // Beam 0x8069770: t4 0x14 type 1 — 200 along his row ahead of him for 50 frames, sound 0x97. Blast 0x806981E: t3 0x45 (sprite 0xC6)

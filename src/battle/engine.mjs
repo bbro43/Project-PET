@@ -693,7 +693,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (e.guard) { e.guardHit = true; s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; }
   damage *= damageMultiplier(s, e, extra);
   if (e.onlyElement) { if (extra.element === e.onlyElement) e.hp = 0; else { e.guardHit = true; s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); } return; } // blocks every hit; broken only by one element (BN2 PlanetMan's planets)
-  if (e.auraMin > 0) { if (damage >= e.auraMin) { e.auraMin = 0; e.auraBroke = true; } else { e.guardHit = true; s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; } } // an aura: hits below its value are blocked, one at or above it breaks it and goes through (BN1 LifeVirus)
+  if (e.auraMin > 0) { if (damage >= e.auraMin) { e.auraMin = 0; e.auraBroke = true; } e.guardHit = true; s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; } // an aura (BN1 LifeVirus, 0x8066E3C): every hit is absorbed; one of its value or more breaks it (and is absorbed too)
   if (e.shieldHp > 0) { e.shieldHp = Math.max(0, e.shieldHp - damage); e.shieldHit = true; s.effects.push({ kind: 'spark', x: e.x, y: e.y, t: 0 }); return; } // a cover with its own HP (BN2 FreezeMan's ice, t3 0x6F)
   if (extra.wind) e.windHit = true; // wind collision types (byte_8019C7C flags 0x200 / 0x800: Wind / Fan gust 0x1E, Tornado 0x12)
   if (e.family === 'HauntedCandle' && extra.element === 'fire') { e.fireHit = true; damage = 0; } // sub_8108FFE: fire damage removed (sub_800EAC4), relight flag 0x67

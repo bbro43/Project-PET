@@ -66,7 +66,7 @@ test('BN1 MagicMan: summons Mettaur2 / Swordy3 into his two slots, sends blue fl
   const { t, seen, keys } = run('MagicMan', 0, 4000, 8, t => { for (const o of t.enemies) if (o.kind !== 'navi' && o.family) fams.add(o.name); t.player.y = t.enemies[0].y; });
   for (const st of ['wait', 'summon', 'fire']) assert.ok(seen.has(st), st);
   assert.ok(keys.has('bn1skullfire'));
-  assert.ok([...fams].some(n => n === 'Mettaur2' || n === 'Swordy3'), [...fams].join());
+  assert.ok([...fams].length >= 2 && [...fams].every(n => ['Mettaur2', 'Swordy3', 'Quaker', 'Piranha', 'CanGard', 'Billy', 'Moloko'].includes(n)), [...fams].join());
   assert.ok(t.player.hp < t.player.maxHp);
 });
 
@@ -82,6 +82,10 @@ test('BN1 LifeVirus aura: blocks hits under 100 while charging; a 100 hit breaks
   const t = createBattle({ mode: 'navi', enemies: naviBattle('LifeVirus', 0), seed: 1 }); t.phase = 'battle';
   const e = t.enemies[0]; for (let i = 0; i < 20; i++) step(t, {});
   assert.equal(e.state, 'charge'); assert.equal(e.auraMin, 100);
+  t.player.invuln = 1e9; const hp = e.hp;
+  t.queue = [{ id: 900, name: 'Cannon', code: 'A' }]; e.x = t.player.x + 3; e.y = t.player.y;
+  for (let i = 0; i < 60; i++) step(t, i < 2 ? { b: true } : {});
+  assert.equal(e.hp, hp); // absorbed (40)
 });
 
 test('BN3 Style parts: 29 (7 types × 4 elements + HubStyle), one at most, the element on MegaMan', async () => {
