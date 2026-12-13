@@ -65,7 +65,7 @@ test('BN2 SnakeMan: hides in his pot while MegaMan shares his row, snakes on Meg
   const e = t.enemies[0]; t.player.hp = t.player.maxHp = 1e8; const seen = new Set(); let guarded = false, long = 0;
   for (let i = 0; i < 8000; i++) {
     if (i === 3000) e.hp = Math.floor(e.maxHp * 0.4);
-    t.player.y = Math.floor(i / 400) % 3; step(t, {}); t.player.invuln = 0; seen.add(e.state); if (e.guard) guarded = true; long = Math.max(long, e.cells?.length ?? 0);
+    t.player.y = Math.floor(i / 400) % 3; step(t, {}); t.player.invuln = 0; seen.add(e.state); if (e.airborne && e.hidden) guarded = true; long = Math.max(long, e.cells?.length ?? 0);
   }
   for (const st of ['pot', 'snakes', 'lunge']) assert.ok(seen.has(st), st);
   assert.ok(guarded); assert.equal(long, 4); assert.ok(t.player.hp < t.player.maxHp);

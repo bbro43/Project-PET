@@ -432,7 +432,7 @@ function bubbleman(e, api) {
   }
   function harpoon() { // t3 0x28: along his row at 4 px a frame, a hit on the panel it reaches
     let fx = e.x - 0.5; const y = e.y;
-    obj(api, e, { t: 0, step(h) { fx -= 4 / 40; const c = Math.round(fx); h.draw = { key: 'bn3bubbleman', seq: 'harpoon', t: h.t, x: fx, y, z: 12 }; if (c < 0) return false; if (p.x === c && p.y === y) { api.hitPlayerCells([[c, y]], T.harpoon, { element: 'aqua' }); return false; } return true; } });
+    obj(api, e, { t: 0, step(h) { fx -= 4 / 40; const c = Math.round(fx); h.draw = { key: 'bn3bubbleman', seq: 'harpoon', t: h.t, x: fx, y, z: 7 }; if (c < 0) return false; if (p.x === c && p.y === y) { api.hitPlayerCells([[c, y]], T.harpoon, { element: 'aqua' }); return false; } return true; } });
   }
   function ticker() { // 0x80BBB80: every gap frames, fewer than 3 out and the panel free, a bubble (t3 0x25) at the second column, middle row; kind
     // from table 0x80BBC14 (version, ≤ ⅜ HP, a toggle, rnd 16); it drifts panel by panel toward MegaMan (rows first) at the speed, hits on
@@ -614,19 +614,24 @@ function drillman(e, api) {
       if (t >= 60 + T.gap) { e.think = 1; go(e, 'idle', null); }
       return;
     }
-    case 'towers': { // 0x80C3834: 90; drills burst up (t3 via 0x80E1F40) under panels of MegaMan's area (0x80C3B4E — his panel and others) after a
-      // warning; he surfaces at the first for 50 (hittable), then back down; a shake and 90 more
+    case 'towers': { // 0x80C3834: 90; drills burst up (t3 0x5E via 0x80E1F40) under panels of MegaMan's area (0x80C3B4E — his panel and others);
+      // when the first one is done (0x80C3928) he stands on that panel (frame 4, collision on, counter window 10 at its 8th frame) for 14,
+      // then rises at byte 7 px a frame (0x80C3986: collision off past 60, out of sight past 160); 30; a shake (0x8022B68) and 90; 60; home
       const t = e.stateT;
-      if (t === 0) { m.towers = [[p.x, p.y]]; const a = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && !(x === p.x && y === p.y)) a.push([x, y]); for (let i = 0; i < 2 && a.length; i++) m.towers.push(a.splice(rnd(api, a.length), 1)[0]); }
-      if (t < 30) { e.highlight = (t >> 2) & 1 ? [m.towers] : null; return; }
-      if (t === 30) { e.highlight = null; for (const [x, y] of m.towers) tower(x, y); }
-      if (t === 90) { [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; e.hidden = false; e.airborne = false; setAnim(e, 'idle'); }
-      if (t === 140) { s.effects.push({ kind: 'shake', t: 0, life: 20 }); }
-      if (t >= 140 + 90) { e.think = 1; go(e, 'idle', null); }
+      if (t === 90) { m.towers = [[p.x, p.y]]; const a = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && !(x === p.x && y === p.y)) a.push([x, y]); for (let i = 0; i < 2 && a.length; i++) m.towers.push(a.splice(rnd(api, a.length), 1)[0]); }
+      if (t >= 90 && t < 120) { e.highlight = (t >> 2) & 1 ? [m.towers] : null; return; }
+      if (t === 120) { e.highlight = null; for (const [x, y] of m.towers) tower(x, y); }
+      if (t === 160) { [e.x, e.y] = m.towers[0]; e.drawX = e.x; e.drawY = e.y; e.z = 0; e.hidden = false; e.airborne = false; setAnim(e, 'charge'); }
+      if (t === 168) counter(e, 10);
+      if (t >= 174 && t < 190) { e.z = (t - 173) * 10; if (e.z > 60) e.airborne = true; if (e.z > 160) e.hidden = true; }
+      if (t === 190) { e.hidden = true; e.airborne = true; e.z = 0; }
+      if (t === 220) s.effects.push({ kind: 'shake', t: 0, life: 10 });
+      if (t === 370) { [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; e.hidden = false; e.airborne = false; setAnim(e, 'idle'); e.think = 1; go(e, 'idle', null); }
+      return;
       return;
     }
   }
-  function drill(y) { let fx = 6; obj(api, e, { t: 0, step(h) { fx -= T.throw[1] / 40; const c = Math.round(fx); h.draw = { key: 'bn3drillman', seq: 'drillFly', t: h.t, x: fx, y, z: 8 }; if (c < 0) return false; if (p.x === c && p.y === y) { api.hitPlayerCells([[c, y]], T.throw[0]); return false; } return true; } }); }
+  function drill(y) { let fx = 6; obj(api, e, { t: 0, step(h) { fx -= T.throw[1] / 40; const c = Math.round(fx); h.draw = { key: 'bn3drillman', seq: 'drillFly', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (p.x === c && p.y === y) { api.hitPlayerCells([[c, y]], T.throw[0]); return false; } return true; } }); }
   function tower(x, y) { obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn3drillman', seq: 'drillUp', t: h.t, x, y, z: Math.max(0, 20 - h.t * 4) }; if (h.t >= 3 && h.t < 30) api.hitPlayerCells([[x, y]], T.tower); return h.t < 40; } }); }
 }
 
@@ -690,10 +695,10 @@ function alpha(e, api) {
       // frame 13 while it lasts; frame 15, 13; the shield is back to 40 (0x80EBB50)
       const t = e.stateT;
       if (t === 20) { setAnim(e, 'coreCharge'); snd(api, 0x93); }
-      if (t === 55) setAnim(e, 'coreSpear');
-      if (t >= 55 && t < 85) { const reach = Math.min(4, 1 + ((t - 55) >> 2)); const cells = []; for (let k = 1; k <= reach; k++) cells.push([e.x - k, e.y]); api.hitPlayerCells(cells.filter(([x]) => x >= 0), T.spear); }
-      if (t === 85) setAnim(e, 'coreAfter');
-      if (t >= 98) { m.shield = 40; setAnim(e, 'core'); e.think = 1; go(e, 'idle', null); }
+      if (t === 65) { setAnim(e, 'coreSpear'); counter(e, 10); }
+      if (t >= 65 && t < 95) { const reach = Math.min(4, 1 + ((t - 65) >> 2)); const cells = []; for (let k = 1; k <= reach; k++) cells.push([e.x - k, e.y]); api.hitPlayerCells(cells.filter(([x]) => x >= 0), T.spear); }
+      if (t === 95) setAnim(e, 'coreAfter');
+      if (t >= 108) { m.shield = 40; setAnim(e, 'core'); e.think = 1; go(e, 'idle', null); }
       return;
     }
     case 'rocket': { // 0x80D4304: claws back 20; core frame 14, sound 0x93, 20; counter window 10 and t3 0xA6 (sprite 4/0x5D) from the panel ahead:
@@ -718,7 +723,7 @@ function alpha(e, api) {
   }
   function laser(x, y) { obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn3alphalaser', seq: h.t < 4 ? 'thin' : 'flash', t: h.t, x, y, z: 0 }; if (h.t === 4) api.hitPlayerCells([[x, y]], T.shot); return h.t < 10; } }); }
   function rocket(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) {
-    h.draw = { key: 'bn3alpharocket', seq: 'fly', t: h.t, x: fx, y, z: 8 };
+    h.draw = { key: 'bn3alpharocket', seq: 'fly', t: h.t, x: fx, y, z: 0 };
     if (h.t === 10) snd(api, 0x94);
     if (h.t > 10) fx -= 0.1;
     const c = Math.round(fx);
@@ -744,13 +749,13 @@ function punk(e, api) {
     case 'idle': case 'idle0': {
       if (--e.think > 0) return;
       if (m.rounds >= 20) { m.rounds = 0; return go(e, 'smash', null); }
-      if (m.timer >= 150 && rnd(api, 2)) { m.timer = 0; m.mode = e.hp * 2 < e.maxHp ? 1 : 0; return go(e, 'screw', null); }
+      if (m.timer >= 150 && rnd(api, 2)) { m.timer = 0; m.mode = e.hp * 2 < e.maxHp ? 1 : 0; return go(e, 'screwStart', 'move'); }
       const dests = own(api, e, (x, y) => !(x === e.x && y === e.y));
-      if (!dests.length) { m.mode = 1; return go(e, 'screw', null); }
+      if (!dests.length) { m.mode = 1; return go(e, 'screwStart', 'move'); }
       return move(e, dests[rnd(api, dests.length)], T.wait, 'after');
     }
     case 'after': {
-      if (e.y !== 1 && rnd(api, 16) >= 8) { m.mode = 2; return go(e, 'screw', null); }
+      if (e.y !== 1 && rnd(api, 16) >= 8) { m.mode = 2; return go(e, 'screwStart', 'move'); }
       if (p.y === e.y) return go(e, 'punch', null);
       m.rounds++; e.think = T.w[rnd(api, 4)]; return go(e, 'idle', null);
     }
@@ -762,11 +767,15 @@ function punk(e, api) {
       if (t >= 60) { setAnim(e, 'idle'); m.rounds++; e.think = T.w[rnd(api, 4)]; go(e, 'idle', null); }
       return;
     }
+    case 'screwStart': { // 0x80C8F78: frame 6 for 9, then sound 0x133, collision on and counter window 10; then the roll
+      if (e.stateT === 9) { snd(api, 0x133); counter(e, 10); go(e, 'screw', null); }
+      return;
+    }
     case 'screw': { // 0x80C8FBC: frame 7 (the ball), his body hits as it rolls. Mode 0 (0x80C9000): diagonally at 0x80C9048 speeds (about a
       // panel and a row every 9 frames), bouncing off the top and bottom rows, off the field's edge and home. Mode 1 (0x80C9188): left at 2 px
       // a frame on a sine across the rows. Mode 2 (0x80C930C): along his row to MegaMan's column, then up or down it. Then frame 8, 30.
       const t = e.stateT;
-      if (t === 0) { setAnim(e, 'screw'); m.home = [e.x, e.y]; m.fx = e.x; m.fy = e.y; m.vy = e.y === 0 ? 1 : e.y === 2 ? -1 : (rnd(api, 2) ? 1 : -1); m.phase = 0; m.turned = false; snd(api, 0xBD); }
+      if (t === 0) { setAnim(e, 'screw'); m.home = [e.x, e.y]; m.fx = e.x; m.fy = e.y; m.vy = e.y === 0 ? 1 : e.y === 2 ? -1 : (rnd(api, 2) ? 1 : -1); m.phase = 0; m.turned = false; }
       if (m.mode === 0) { m.fx -= 0.11; m.fy += m.vy * 0.11; if (m.fy <= 0) { m.fy = 0; m.vy = 1; } if (m.fy >= 2) { m.fy = 2; m.vy = -1; } }
       else if (m.mode === 1) { m.fx -= 0.05; m.phase += 0.08; m.fy = 1 + Math.sin(m.phase) * 1.2; m.fy = Math.max(0, Math.min(2, m.fy)); }
       else { if (!m.turned) { m.fx -= 0.1; if (Math.round(m.fx) <= p.x) { m.fx = Math.round(m.fx); m.turned = true; m.vy = e.y === 0 ? 1 : -1; } } else { m.fy += m.vy * 0.1; if (m.fy < -0.5 || m.fy > 2.5) m.fx = -2; } }
@@ -782,8 +791,8 @@ function punk(e, api) {
       const t = e.stateT;
       if (t === 0) { m.home = [e.x, e.y]; e.hidden = true; e.airborne = true; m.k = 0; m.t0 = 20; }
       if (t === m.t0) { if (m.k >= 3) { e.hidden = false; e.airborne = false; [e.x, e.y] = m.home; e.drawX = e.x; e.drawY = e.y; setAnim(e, 'idle'); e.think = 30; return go(e, 'idle', null); }
-        const x = p.x + 1, y = p.y; if (x <= 5 && !api.at(x, y)) { e.x = e.drawX = x; e.y = e.drawY = y; e.hidden = false; e.airborne = false; setAnim(e, 'armsUp'); counter(e, 10); } m.k++; }
-      if (!e.hidden && t === m.t0 + 25) { setAnim(e, 'smash'); snd(api, 0x7F); m.cell = [e.x - 1, e.y]; }
+        const x = p.x + 1, y = p.y; if (x <= 5 && !api.at(x, y)) { e.x = e.drawX = x; e.y = e.drawY = y; e.hidden = false; e.airborne = false; setAnim(e, 'armsUp'); } m.k++; }
+      if (!e.hidden && t === m.t0 + 25) { counter(e, 10); setAnim(e, 'smash'); snd(api, 0x7F); m.cell = [e.x - 1, e.y]; }
       if (!e.hidden && (t === m.t0 + 25 || t === m.t0 + 25 + 16)) api.hitPlayerCells([m.cell], T.smash);
       if (t === m.t0 + 25 + 23) { e.hidden = true; e.airborne = true; m.t0 = t + 10; }
       return;
@@ -947,7 +956,7 @@ function bowlman(e, api) {
       return;
     }
   }
-  function pinShot(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) { fx -= 0.1; const c = Math.round(fx); h.draw = { key: 'bn3bowlman', seq: 'pinFly', t: h.t, x: fx, y, z: 10 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.pin); return false; } return true; } }); }
+  function pinShot(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) { fx -= 0.1; const c = Math.round(fx); h.draw = { key: 'bn3bowlman', seq: 'pinFly', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.pin); return false; } return true; } }); }
   function ball(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) { fx -= 7 / 40; const c = Math.round(fx); h.draw = { key: 'bn3bowlman', seq: 'ballRoll', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false;
     for (const pn of m.pins) if (pn.hp > 0 && pn.x === c && pn.y === y) { pn.hp = 0; for (const dy of [-1, 0, 1]) if (y + dy >= 0 && y + dy <= 2) pinShot(c - 1, y + dy); }
     if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.ball); return false; } return true; } }); }
@@ -991,14 +1000,14 @@ function darkman(e, api) {
     }
   }
   function fire() { const y = e.y; let fx = e.x - 1; snd(api, 0xC6); obj(api, e, { t: 0, step(h) { fx -= 0.08; const c = Math.round(fx); h.draw = { key: 'bn3flame', seq: 'idle', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.hit, { element: 'fire' }); return false; } return true; } }); }
-  function ice() { const y = e.y; let fx = e.x - 1; snd(api, 0x10D); obj(api, e, { t: 0, step(h) { fx -= 0.1; const c = Math.round(fx); h.draw = { key: 'bn3snow', seq: h.t < 10 ? 'small' : 'big', t: h.t, x: fx, y, z: 8 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.hit, { element: 'aqua' }); return false; } return true; } }); }
+  function ice() { const y = e.y; let fx = e.x - 1; snd(api, 0x10D); obj(api, e, { t: 0, step(h) { fx -= 0.1; const c = Math.round(fx); h.draw = { key: 'bn3snow', seq: h.t < 10 ? 'small' : 'big', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.hit, { element: 'aqua' }); return false; } return true; } }); }
   function thunder() { let fx = e.x - 1, fy = e.y; snd(api, 0x8D); obj(api, e, { t: 0, step(h) { fx -= 0.05; if (Math.abs(fx - Math.round(fx)) < 0.03) fy += Math.sign(p.y - fy) * 0.05; else if (Math.abs(fy - Math.round(fy)) > 0.01) fy += Math.sign(Math.round(fy + 0.5 * Math.sign(p.y - fy)) - fy) * 0.05;
-    const c = Math.round(fx), r = Math.round(fy); h.draw = { key: 'bn3darkman', seq: 'orb', t: h.t, x: fx, y: fy, z: 8 }; if (c < 0) return false; if (c === p.x && r === p.y) { api.hitPlayerCells([[c, r]], T.hit, { element: 'elec' }); return false; } return h.t < 400; } }); }
+    const c = Math.round(fx), r = Math.round(fy); h.draw = { key: 'bn3darkman', seq: 'orb', t: h.t, x: fx, y: fy, z: 0 }; if (c < 0) return false; if (c === p.x && r === p.y) { api.hitPlayerCells([[c, r]], T.hit, { element: 'elec' }); return false; } return h.t < 400; } }); }
   function bats() { m.summon = true; let n = 0; obj(api, e, { t: 0, step(h) { if (e.hp <= 0) { m.summon = false; return false; } if (h.t % T.batT === 1) { n++; snd(api, 0x93); const y = rnd(api, 3); let fx = 6;
-      obj(api, e, { t: 0, step(b) { fx -= 0.06; const c = Math.round(fx); b.draw = { key: 'bn3darkman', seq: 'bat', t: b.t, x: fx, y, z: 16 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.bat); return false; } return true; } }); }
+      obj(api, e, { t: 0, step(b) { fx -= 0.06; const c = Math.round(fx); b.draw = { key: 'bn3darkman', seq: 'bat', t: b.t, x: fx, y, z: 0, flip: true }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.bat); return false; } return true; } }); }
     if (n >= T.bats) { m.summon = false; return false; } return true; } }); }
   function meteors() { m.summon = true; let n = 0; obj(api, e, { t: 0, step(h) { if (e.hp <= 0) { m.summon = false; return false; } if (h.t % T.metT === 1) { n++; const x = rnd(api, 3), y = rnd(api, 3); let k = 0;
-      obj(api, e, { t: 0, step(b) { k++; b.lit = k < 20 ? [[x, y]] : null; b.draw = { key: 'bn3darkman', seq: 'orb2', t: k, x, y, z: Math.max(0, 80 - k * 4) }; if (k === 20) { api.hitPlayerCells([[x, y]], T.met); s.effects.push({ kind: 'blast', x, y, t: 0 }); return false; } return true; } }); }
+      obj(api, e, { t: 0, step(b) { k++; b.lit = k < 20 ? [[x, y]] : null; b.draw = { key: 'bn3darkman', seq: 'orb2', t: k, x, y, z: Math.max(0, 80 - k * 4), flip: true }; if (k === 20) { api.hitPlayerCells([[x, y]], T.met); s.effects.push({ kind: 'blast', x, y, t: 0 }); return false; } return true; } }); }
     if (n >= T.mets) { m.summon = false; return false; } return true; } }); }
 }
 
@@ -1029,7 +1038,7 @@ function japanman(e, api) {
     case 'arrow': {
       const t = e.stateT;
       if (t === 0) { setAnim(e, 'aim'); snd(api, 0xB7); }
-      if (t === 60) { const y = e.y; let fx = e.x - 1; obj(api, e, { t: 0, step(h) { fx -= 0.15; const c = Math.round(fx); h.draw = { key: 'bn3japanman', seq: 'arrow', t: h.t, x: fx, y, z: 22 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.arrow); return false; } return true; } }); }
+      if (t === 60) { const y = e.y; let fx = e.x - 1; obj(api, e, { t: 0, step(h) { fx -= 0.15; const c = Math.round(fx); h.draw = { key: 'bn3japanman', seq: 'arrow', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.arrow); return false; } return true; } }); }
       if (t >= 80) { setAnim(e, 'idle'); e.think = T.mw; go(e, 'idle', null); }
       return;
     }
