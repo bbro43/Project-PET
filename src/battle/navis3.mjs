@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
@@ -505,9 +505,77 @@ function desertman(e, api) {
   }
 }
 
+// ======================= FlameMan =======================
+// t1 0x38 (0x80C5460), sprite 2/5. State list 0x80C5558: 9 decision 0x80C558C (V1–V2 0x80C55C0, V3+ 0x80C5674), 0xA move
+// (shared warp), 0xB flame 0x80C5816. Two candles (t3 0x66) at his back column's top / bottom rows; each frame 0x80C5904 reads
+// their lit colour bits. Table 0x80AEB60 (10 bytes): 0 body, 1 rolling-fire damage, 2 flame damage, 3 / 4 roam waits, 5 candle
+// HP, 6 candle relight (× 2), 7 the heal tick, 8 rolling-fire speed (<< 12), 9 the flame's length.
+const FLAME = [
+  { fire: 60, flame: 60, roam: [30, 45], candleHp: 8, relight: 360, tick: 10, speed: 1, len: 120 },
+  { fire: 80, flame: 80, roam: [25, 40], candleHp: 12, relight: 320, tick: 9, speed: 1.5, len: 100 },
+  { fire: 150, flame: 150, roam: [20, 35], candleHp: 16, relight: 280, tick: 8, speed: 2, len: 80 },
+  { fire: 200, flame: 200, roam: [15, 30], candleHp: 20, relight: 240, tick: 6, speed: 2, len: 60 },
+];
+function flameman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = FLAME[v], m = e.mem;
+  if (!m.init) { m.init = true; m.cnt = 0; m.candles = [candle(0), candle(2)]; m.tickT = 0; m.relT = [0, 0]; }
+  m.candles.forEach((c, i) => { if (c && c.hp > 0 && s.enemies.includes(c)) return; m.candles[i] = null; if (++m.relT[i] >= T.relight) { m.relT[i] = 0; m.candles[i] = candle(i ? 2 : 0); } }); // broken: relit after the relight time
+  // 0x80C5904: a lit candle's colour — 0: his flag 0x1D (read as guarding him, candidate); 1: he regains 1 HP every tick frames (0x80ADB04, candidate);
+  // 2: rolling fire (t3 0x67) from that candle down its row
+  const cols = m.candles.filter(c => c && c.hp > 0 && c.lit).map(c => c.col);
+  e.guard = cols.includes(0);
+  if (cols.includes(1) && e.hp > 0 && ++m.tickT >= T.tick) { m.tickT = 0; e.hp = Math.min(e.maxHp, e.hp + 1); }
+  if (stepMove(e)) return;
+  switch (e.state) {
+    case 'idle': if (--e.think > 0) return; return decide();
+    case 'idle0': e.think = 1; return go(e, 'idle', 'idle');
+    case 'flame': { // 0x80C5816: 20 (pattern 1: 50); animation 4 (counter window 16) for 15; animation 6 and the flame (t3 0x68) for the length, 5 for its last 20
+      const t = e.stateT, w = m.pattern ? 50 : 20;
+      if (t === w) { setAnim(e, 'aim'); counter(e, 16); }
+      if (t === w + 15) { setAnim(e, 'blast'); flame(); }
+      if (t === w + 15 + T.len - 20) setAnim(e, 'blastEnd');
+      if (t >= w + 15 + T.len) { setAnim(e, 'idle'); e.think = 1; go(e, 'idle', null); }
+      return;
+    }
+  }
+  function decide() {
+    const half = e.hp < e.maxHp / 2;
+    if (++m.cnt >= (half ? 5 : 8)) { // every 8 moves (5 below ½) the flame; its pattern 0 above ½ on V1–V2, else half 0 / half 1 (V3+ table 0x80C5718)
+      m.cnt = 0; m.pattern = !half && v < 2 ? 0 : rnd(api, 2);
+      const at = lineup(); if (at) return move(e, at, 1, 'flame');
+    }
+    return move(e, pick(own(api, e, (x, y) => !(x === e.x && y === e.y)), api) || [e.x, e.y], T.roam[rnd(api, 2)], 'idle0');
+  }
+  function lineup() { // 0x80C59C0: two panels in front of MegaMan in his row, else nearer, else farther back
+    const y = p.y; for (let x = p.x + 2; x >= 0; x--) if (api.side(x, y) === 'e' && (free(api, x, y) || (x === e.x && y === e.y))) return [x, y];
+    for (let x = p.x + 3; x <= 5; x++) if (api.side(x, y) === 'e' && free(api, x, y)) return [x, y];
+    return null;
+  }
+  function flame() { // t3 0x68 (sprite 4/0x22) from the panel ahead; patterns 0x80C58E8 read as (count, life, gap): 0 — 6 flames, 40 each, 12 apart; 1 — 2, 36, 20
+    const [n, life, gap] = m.pattern ? [2, 36, 20] : [6, 40, 12], y = e.y;
+    for (let k = 0; k < n; k++) { const x = e.x - 1 - k; if (x < 0) break;
+      obj(api, e, { t: -k * gap, step(h) { if (h.t < 0) return true; if (h.t === 0) snd(api, 0x80); h.draw = { key: 'bn3flame', seq: 'idle', t: h.t, x, y, z: 0 }; if (h.t >= 2) api.hitPlayerCells([[x, y]], T.flame, { element: 'fire' }); return h.t < life; } }); }
+  }
+  function candle(y) { // t3 0x66 (sprites 0xE–0x11): lights (0xF → 0x10, sound 0x114) in a random colour of 3; broken, it goes out (0xE) and relights after the relight time
+    if (!free(api, 5, y)) return null;
+    const C = body(api, e, { sprite: 'bn3flameman', anim: 'candleLight', hp: T.candleHp, x: 5, y, drawX: 5, drawY: y, t: 0, lit: false, col: 0, stepFn(h) {
+      h.t++;
+      if (h.t === 5) snd(api, 0x114);
+      if (h.t === 30) { h.lit = true; h.col = rnd(api, 3); h.palette = h.col; h.anim = 'candleLit'; h.animT = 0; h.fireT = 0; }
+      if (h.lit && h.col === 2 && ++h.fireT % 90 === 1) rollFire(y);
+      return true;
+    } });
+    return C;
+  }
+  function rollFire(y) { // t3 0x67 (sprite 0x12): along the candle's row toward MegaMan at the speed, hitting
+    let fx = 4.5;
+    obj(api, e, { t: 0, step(h) { fx -= T.speed / 40; const c = Math.round(fx); h.draw = { key: 'bn3flameman', seq: 'fire', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (p.x === c && p.y === y) { api.hitPlayerCells([[c, y]], T.fire, { element: 'fire' }); return false; } return true; } });
+  }
+}
+
 const KIND = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2],
   [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2]]; // 0x80BBC14
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman };
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman };

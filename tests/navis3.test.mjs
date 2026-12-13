@@ -88,3 +88,18 @@ test('BN3 DesertMan: hands punch down MegaMan\'s row, sand rises under him, and 
   }
   assert.ok(hands === 2 && sand && spots.size >= 2, JSON.stringify({ hands, sand, spots: [...spots] })); assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 FlameMan: roams, lines up two panels in front of MegaMan for his flame, candles that light in colours and roll fire', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('FlameMan', 2), seed: 17 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 99999; let flame = false, roll = false, candles = 0;
+  assert.equal(e.name, 'FlameMan V3'); assert.equal(e.hp, 1800); assert.equal(e.element, 'fire');
+  for (let i = 0; i < 16000; i++) {
+    if (i % 450 === 0) t.player.y = (t.player.y + 1) % 3;
+    if (i === 3000) for (const o of t.enemies) if (o.anim?.startsWith('candle')) o.hp = 0;
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) { if (h.draw?.key === 'bn3flame') flame = true; if (h.draw?.seq === 'fire') roll = true; }
+    candles = Math.max(candles, t.enemies.filter(o => o.anim?.startsWith('candle') && o.hp > 0).length);
+  }
+  for (const st of ['flame', 'settle']) assert.ok(seen.has(st), st);
+  assert.ok(flame && roll && candles === 2, JSON.stringify({ flame, roll, candles })); assert.ok(t.player.hp < t.player.maxHp);
+});

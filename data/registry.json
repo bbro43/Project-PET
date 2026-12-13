@@ -26077,7 +26077,7 @@
    }
   },
   "bn3flameman": {
-   "label": "flameman (BN3 boss Navi battle sprite, category 2 / 5: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "FlameMan (BN3 boss Navi, sprite 2/5; his code: t1 0x38 0x80C5460; t3 0x66 candles (0xE out, 0xF / 0x10 lighting, 0x11 lit), 0x67 rolling fire (0x12), 0x68 flame (sprite 4/0x22))",
    "sources": {
     "bn3b": {
      "offset": "28AD68",
@@ -26097,6 +26097,50 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 1,
+     "confidence": "candidate"
+    },
+    "aim": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "blast": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "blastEnd": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "cast": {
+     "seq": 3,
+     "confidence": "candidate"
+    },
+    "candleOut": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "candleLight": {
+     "seq": 15,
+     "confidence": "rom-verified"
+    },
+    "candleLit": {
+     "seq": 16,
+     "confidence": "rom-verified"
+    },
+    "candle": {
+     "seq": 17,
+     "confidence": "rom-verified"
+    },
+    "fire": {
+     "seq": 18,
+     "confidence": "rom-verified"
+    },
+    "fireBall": {
+     "seq": 19,
      "confidence": "candidate"
     }
    }
@@ -26455,6 +26499,31 @@
     },
     "wither": {
      "seq": 2,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn3flame": {
+   "label": "BN3 flame (sprite 4/0x22; FlameMan's t3 0x68)",
+   "sources": {
+    "bn3b": {
+     "offset": "2C2450",
+     "compression": "none",
+     "bytes": 5852,
+     "sha256": "40014cf0d3fb4bd07fe41521efc9ef57703a81b1c668bf3bfc4096a9ef3a8a1e",
+     "confidence": "rom-verified"
+    },
+    "bn3w": {
+     "offset": "2C2450",
+     "compression": "none",
+     "bytes": 5852,
+     "sha256": "40014cf0d3fb4bd07fe41521efc9ef57703a81b1c668bf3bfc4096a9ef3a8a1e",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
      "confidence": "rom-verified"
     }
    }
