@@ -26632,7 +26632,7 @@
    }
   },
   "bn3japanman": {
-   "label": "japanman (BN3 boss Navi battle sprite, category 2 / 16: table Blue 0x8024830 / White 0x8024848; visual identification)",
+   "label": "JapanMan (BN3 boss Navi, sprite 2/16; t1 0x60 0x80D3084: 3 aim, 4 / 5 thrust, 6 spin, 7–12 arrows, 14 / 15 soldiers)",
    "sources": {
     "bn3b": {
      "offset": "2A611C",
@@ -26652,7 +26652,67 @@
    "sequences": {
     "idle": {
      "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "throw2": {
+     "seq": 2,
      "confidence": "candidate"
+    },
+    "aim": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "thrustReady": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "thrust": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "spin": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "arrowUp": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "arrowDiag": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    },
+    "arrowDiag2": {
+     "seq": 9,
+     "confidence": "candidate"
+    },
+    "slash": {
+     "seq": 10,
+     "confidence": "rom-verified"
+    },
+    "arrowUp2": {
+     "seq": 11,
+     "confidence": "candidate"
+    },
+    "arrow": {
+     "seq": 12,
+     "confidence": "rom-verified"
+    },
+    "swish": {
+     "seq": 13,
+     "confidence": "candidate"
+    },
+    "soldier": {
+     "seq": 14,
+     "confidence": "rom-verified"
+    },
+    "soldierRun": {
+     "seq": 15,
+     "confidence": "rom-verified"
     }
    }
   },

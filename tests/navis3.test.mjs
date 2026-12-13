@@ -195,3 +195,18 @@ test('BN3 DarkMan: warps, casts fire, ice and thunder in turn, summons bats and 
   for (const k of ['bn3flame:idle', 'bn3snow:big', 'bn3darkman:orb', 'bn3darkman:bat', 'bn3darkman:orb2']) assert.ok(keys.has(k), k);
   assert.ok(t.player.hp < t.player.maxHp);
 });
+
+test('BN3 JapanMan: moves and shoots arrows down his row, jumps in front of MegaMan to spin, thrusts, calls soldiers at half HP', () => {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('JapanMan', 2), seed: 9 }); t.phase = 'battle';
+  const e = t.enemies[0]; const seen = new Set(); t.player.hp = t.player.maxHp = 1e8; let soldier = false;
+  assert.equal(e.name, 'JapanMan V3'); assert.equal(e.hp, 2000);
+  t.player.x = 1;
+  for (let i = 0; i < 20000; i++) {
+    if (i % 200 === 0) t.player.y = (t.player.y + 1) % 3;
+    if (i === 10000) e.hp = 800;
+    step(t, {}); seen.add(e.state); t.player.invuln = 0;
+    for (const h of t.hazards) if (h.draw?.seq === 'soldierRun') soldier = true;
+  }
+  for (const st of ['arrow', 'spin', 'thrust', 'soldiers']) assert.ok(seen.has(st), st);
+  assert.ok(soldier); assert.ok(t.player.hp < t.player.maxHp);
+});

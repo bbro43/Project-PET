@@ -8,8 +8,8 @@
 import BN3 from '../../data/bn3-navis.mjs';
 import { standable } from './panels.mjs';
 
-export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk', 'KingMan', 'MistMan', 'BowlMan', 'DarkMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
-export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk', KingMan: 'bn3kingman', MistMan: 'bn3mistman', BowlMan: 'bn3bowlman', DarkMan: 'bn3darkman' };
+export const BN3_NAVIS = ['FlashMan', 'PlantMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'FlameMan', 'DrillMan', 'Alpha', 'Punk', 'KingMan', 'MistMan', 'BowlMan', 'DarkMan', 'JapanMan']; // brought in one by one (owner, 13 Dec 2026: the 15 BN3-only bosses)
+export const BN3_SPRITE = { FlashMan: 'bn3flashman', PlantMan: 'bn3plantman', BeastMan: 'bn3beastman', BubbleMan: 'bn3bubbleman', DesertMan: 'bn3desertman', FlameMan: 'bn3flameman', DrillMan: 'bn3drillman', Alpha: 'bn3alpha', Punk: 'bn3punk', KingMan: 'bn3kingman', MistMan: 'bn3mistman', BowlMan: 'bn3bowlman', DarkMan: 'bn3darkman', JapanMan: 'bn3japanman' };
 export const bn3Stats = navi => BN3.navis[navi];
 
 const snd = (api, id) => api.sound(id, 'bn3'); // a BN3 sound effect (registry audio3) at the frame its code plays it
@@ -1002,9 +1002,66 @@ function darkman(e, api) {
     if (n >= T.mets) { m.summon = false; return false; } return true; } }); }
 }
 
+// ======================= JapanMan =======================
+// t1 0x60 (0x80D3084), sprite 2/16. Table 0x80AEE40 (14 bytes): 0 body / 1 arrow / 2 thrust (× 2: 150 / 200 / 250 / 300), 3 spin / 4 soldiers
+// (× 2: 100 / 150 / 200 / 200), 5 soldiers 3 / 4 / 5 / 5, 7 move wait 30 / 25 / 20 / 15, 9 arrow speed. State list 0x80D313C:
+// 9 decision 0x80D33D4, 0xA move 0x80D343E, 0xB arrow 0x80D35C2, 0xC soldiers 0x80D36B0, 0xD thrust 0x80D370C, 0xE spin 0x80D3860.
+// Decision: 5 moves (each followed 3 in 8 by the arrow); then once at half HP or less the soldiers (battle message 0x4B, t3 0xA2); else he
+// jumps two panels in front of MegaMan (0x80D39C4) and spins: frame 4, frame 6 for 48, the panel two ahead hit every 16 (sound 0x132);
+// V3 / Ω half the time follow with the thrust (0x80D3994: the front of his side in MegaMan's row; frame 5, counter window 20, sound 0x131,
+// panels 1, 2, 3 ahead hit every 4 frames). Arrow (0x80D35F4): with MegaMan in his row, frame 3, sound 0xB7, 60, t3 0xA1 down the row.
+const JAPAN = [{ arrow: 150, thrust: 150, spin: 100, sold: 100, n: 3, mw: 30 }, { arrow: 200, thrust: 200, spin: 150, sold: 150, n: 4, mw: 25 },
+  { arrow: 250, thrust: 250, spin: 200, sold: 200, n: 5, mw: 20 }, { arrow: 300, thrust: 300, spin: 200, sold: 200, n: 5, mw: 15 }];
+function japanman(e, api) {
+  const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = JAPAN[v], m = e.mem;
+  m.moves ??= 5;
+  if (stepMove(e)) return;
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (--e.think > 0) return;
+      if (m.moves > 0) { m.moves--; const d = own(api, e, (x, y) => !(x === e.x && y === e.y)); return d.length ? move(e, d[rnd(api, d.length)], T.mw, 'afterMove') : go(e, 'afterMove', null); }
+      m.moves = 5;
+      if (e.hp * 2 <= e.maxHp && !m.called) { m.called = true; return go(e, 'soldiers', null); }
+      const x = p.x + 2, y = p.y; if (x >= 3 && x <= 5 && (!api.at(x, y) || api.at(x, y) === e)) return move(e, [x, y], 4, 'spin');
+      e.think = T.mw; return;
+    }
+    case 'afterMove': if (p.y === e.y && rnd(api, 8) < 3) return go(e, 'arrow', null); e.think = 1; return go(e, 'idle', null);
+    case 'arrow': {
+      const t = e.stateT;
+      if (t === 0) { setAnim(e, 'aim'); snd(api, 0xB7); }
+      if (t === 60) { const y = e.y; let fx = e.x - 1; obj(api, e, { t: 0, step(h) { fx -= 0.15; const c = Math.round(fx); h.draw = { key: 'bn3japanman', seq: 'arrow', t: h.t, x: fx, y, z: 22 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.arrow); return false; } return true; } }); }
+      if (t >= 80) { setAnim(e, 'idle'); e.think = T.mw; go(e, 'idle', null); }
+      return;
+    }
+    case 'spin': {
+      const t = e.stateT;
+      if (t === 0) setAnim(e, 'thrustReady');
+      if (t === 10) { setAnim(e, 'spin'); counter(e, 20); }
+      if (t > 10 && t <= 58 && (t - 10) % 16 === 0) { snd(api, 0x132); api.hitPlayerCells([[e.x - 2, e.y]], T.spin); s.effects.push({ kind: 'bfx', key: 'bn3japanman', seq: 'slash', x: e.x - 2, y: e.y, z: 0, t: 0, life: 12 }); }
+      if (t >= 58 + 15) { setAnim(e, 'idle'); if (v >= 2 && rnd(api, 2)) { const x = 3, y = p.y; if (!api.at(x, y) || api.at(x, y) === e) return move(e, [x, y], 4, 'thrust'); } e.think = T.mw; go(e, 'idle', null); }
+      return;
+    }
+    case 'thrust': {
+      const t = e.stateT;
+      if (t === 0) setAnim(e, 'thrustReady');
+      if (t === 20) { setAnim(e, 'thrust'); counter(e, 20); snd(api, 0x131); }
+      for (let k = 1; k <= 3; k++) if (t === 20 + 4 * k) api.hitPlayerCells([[e.x - k, e.y]], T.thrust);
+      if (t >= 20 + 12 + 30) { setAnim(e, 'idle'); e.think = T.mw; go(e, 'idle', null); }
+      return;
+    }
+    case 'soldiers': { // 0xC (0x80D36CC): battle message 0x4B, t3 0xA2 (frames 14 / 15) — app: byte 5 spearmen charge down rows from his side
+      const t = e.stateT;
+      if (t === 0) { setAnim(e, 'aim'); for (let k = 0; k < T.n; k++) { const y = k % 3, delay = 20 + k * 25; let fx = 5.5;
+        obj(api, e, { t: 0, step(h) { if (h.t < delay) return true; fx -= 0.08; const c = Math.round(fx); h.draw = { key: 'bn3japanman', seq: 'soldierRun', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.sold); return false; } return true; } }); } }
+      if (t >= 40) { setAnim(e, 'idle'); e.think = T.mw; go(e, 'idle', null); }
+      return;
+    }
+  }
+}
+
 const KIND = [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],
   [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,1,1,1,1,2,2],[0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,2],[0,0,0,0,0,1,1,1,1,1,1,1,2,2,2,2],
   [0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2],[0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,2,2,2,2,2,2,2,2]]; // 0x80BBC14
 
-export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk, KingMan: kingman, MistMan: mistman, BowlMan: bowlman, DarkMan: darkman };
+export const BN3_BEHAVIOUR = { FlashMan: flashman, PlantMan: plantman, BeastMan: beastman, BubbleMan: bubbleman, DesertMan: desertman, FlameMan: flameman, DrillMan: drillman, Alpha: alpha, Punk: punk, KingMan: kingman, MistMan: mistman, BowlMan: bowlman, DarkMan: darkman, JapanMan: japanman };
