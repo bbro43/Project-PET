@@ -28609,6 +28609,212 @@
      "confidence": "rom-verified"
     }
    }
+  },
+  "bn1stoneman": {
+   "label": "StoneMan (BN1 boss Navi, sprite 0x3A; t1 0x15 0x805F3B0: 1 / 3 Drop, 4 / 6 Cube, 8 Rock)",
+   "sources": {
+    "bn1": {
+     "offset": "28A53C",
+     "compression": "none",
+     "bytes": 67732,
+     "sha256": "112d9fb277ecbea4b14b572615bfd9f36cdb2856e4f6418e63a0563ab285c149",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "raise": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "stomp": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "cubeCall": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "cubeEnd": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "summon": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1iceman": {
+   "label": "IceMan (BN1 boss Navi, sprite 0x2A; t1 0x1B 0x8060C14: 1 / 2 warp, 3–5 Cubes, 6 Kick, 7 Throw)",
+   "sources": {
+    "bn1": {
+     "offset": "285DA8",
+     "compression": "none",
+     "bytes": 15412,
+     "sha256": "60d12d709ffd131716d4ac4d461164f731374f72b6fe524b959fbddfdf7fdacf",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "idle": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "vanish": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    },
+    "appear": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "hold": {
+     "seq": 4,
+     "confidence": "rom-verified"
+    },
+    "kick": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "push": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    },
+    "throw": {
+     "seq": 7,
+     "confidence": "rom-verified"
+    },
+    "flinch": {
+     "seq": 8,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1cubes": {
+   "label": "BN1 rock cubes (sprite 0x8B; t3 0x25 types 1, 3–5 0x80735BC)",
+   "sources": {
+    "bn1": {
+     "offset": "34A59C",
+     "compression": "none",
+     "bytes": 8984,
+     "sha256": "420ae0756babe1763a9d2799aea653224afebf256f13cace5538417a116e4863",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rock": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1stone": {
+   "label": "BN1 StoneMan falling stone (sprite 0x8A; t3 0x26 0x8073918)",
+   "sources": {
+    "bn1": {
+     "offset": "349F04",
+     "compression": "none",
+     "bytes": 1688,
+     "sha256": "ff1aa039e1b8f7d1f984b829c0409aaecdb7baf9684970fc0865271ba05db911",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "fall": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1stonecube": {
+   "label": "BN1 StoneMan stone cube and beam (sprite 0x8C; t3 0x27 0x8073A7C, beam t4 0x14 0x807E034)",
+   "sources": {
+    "bn1": {
+     "offset": "34C8B4",
+     "compression": "none",
+     "bytes": 36868,
+     "sha256": "f7ae38f08dd43136f9c16a05e52ea5fe5221116e3111c77a2d71591f686aa49a",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "rise": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "sink": {
+     "seq": 2,
+     "confidence": "rom-verified"
+    },
+    "ready": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "fire": {
+     "seq": 3,
+     "confidence": "rom-verified"
+    },
+    "shut": {
+     "seq": 5,
+     "confidence": "rom-verified"
+    },
+    "beam": {
+     "seq": 6,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1icecube": {
+   "label": "BN1 ice cube (sprite 0x89; t3 0x25 types 2 / 6)",
+   "sources": {
+    "bn1": {
+     "offset": "348B2C",
+     "compression": "none",
+     "bytes": 5080,
+     "sha256": "92700babbacb07eb5cd1bc1dd9be8d384fae96bf68889fbd270ff0f1099b77ef",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "cube": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn1iceball": {
+   "label": "BN1 IceMan ice ball (sprite 0x9D; t3 1 type 3 0x806F5F0)",
+   "sources": {
+    "bn1": {
+     "offset": "3623DC",
+     "compression": "none",
+     "bytes": 3972,
+     "sha256": "8f5e9facfc297fd3f86b9d02158115ba6246aed506a84a47fc8f201bc82fac9d",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "ball": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    },
+    "burst": {
+     "seq": 1,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {
@@ -32641,6 +32847,15 @@
   "sources": {
    "bn2": {
     "table": "80F3898",
+    "confidence": "rom-verified"
+   }
+  }
+ },
+ "audio1": {
+  "label": "BN1 m4a song table (0x8000668 → 0x809CC2C: table 0x80A111C, 8 bytes a song)",
+  "sources": {
+   "bn1": {
+    "table": "80A111C",
     "confidence": "rom-verified"
    }
   }

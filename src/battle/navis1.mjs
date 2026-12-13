@@ -1,0 +1,182 @@
+// CPU boss Navis from BN1 (US). Stats: data/bn1-navis.mjs (enemy table 0x8009DD4). AI decoded from the BN1 code (no public
+// disassembly; documentation/audit/2026-12-13-bn1-navi-ai.md). BN1's boss objects (t1) keep their state in [r5+9] (a list of
+// handlers, 4 bytes apart) and a sub-step in [r5+0xA]; the animation is [r5+0x14]; [r5+0x1C] is the frame timer. Panels are
+// 1-based in the code (BN1 (x, y) = app (x − 1, y − 1)). A boss flinches only from a hit of 100 or more (0x805F43A).
+import BN1 from '../../data/bn1-navis.mjs';
+import { standable } from './panels.mjs';
+
+export const BN1_NAVIS = ['StoneMan', 'IceMan']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
+export const BN1_SPRITE = { StoneMan: 'bn1stoneman', IceMan: 'bn1iceman' };
+export const bn1Stats = navi => BN1.navis[navi];
+
+const snd = (api, id) => api.sound(id, 'bn1'); // a BN1 sound effect (registry audio1; 0x8000668 → m4a 0x809CC2C) at the frame its code plays it
+const rnd = (api, n) => Math.floor(api.rng() * n);
+function setAnim(e, anim) { e.anim = anim; e.animT = 0; }
+function go(e, state, anim) { e.state = state; e.stateT = -1; if (anim) setAnim(e, anim); }
+const free = (api, x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(api.s, x, y) && !api.at(x, y);
+function own(api, e, test = () => true) { const out = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && test(x, y) && (free(api, x, y) || api.at(x, y) === e)) out.push([x, y]); return out; }
+function theirs(api, test = () => true) { const out = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(api.s, x, y) && test(x, y)) out.push([x, y]); return out; }
+function pickN(api, list, n) { const a = list.slice(), out = []; while (a.length && out.length < n) out.push(a.splice(rnd(api, a.length), 1)[0]); return out; }
+function obj(api, e, o) { (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, ...o }); }
+function body(api, e, o) { return api.addEnemy({ kind: 'coil', family: 'NaviObject', name: '', owner: e.id, palette: 0, state: 'idle', stateT: 0, animT: 0, flash: 0, discharge: 0, flip: false, z: 0, ...o, maxHp: o.hp }); }
+const shake = (api, life) => api.s.effects.push({ kind: 'shake', t: 0, life });
+
+// ======================= StoneMan =======================
+// t1 0x15 (0x805F3B0), sprite 0x3A. He never moves. States (0x805F500): 0 / 4 the entry, 8 idle 0x805F5CC (animation 0 for 60, then
+// the next of 13 moves from 0x805F636: Rock, Drop × 3, three times, then Cube), 0xC Rock 0x805F648, 0x10 Drop 0x805F6CC, 0x14 Cube
+// 0x805F7D4, 0x18 flinch 0x805F882 (animation 7, flicker 50, then 60 frames safe). Every row uses version 0 (no per-version table).
+// Rock: animation 8 (45); at its end a rock cube (t3 0x25 type 1 — sprite 0x8B anim 1, sound 0x93, 100 HP, 900 frames) on a random
+// free panel of MegaMan's area (0x8000EAC, flags 0x812). Drop: animation 1 for 60, animation 3 for 10; a 30-frame shake (0x8010E1C)
+// and sound 0x7E; 40 frames; up to 3 random panels of MegaMan's area (flags 0x802): a stone (t3 0x26, sprite 0x8A) falls from 80 px,
+// 0x2400 faster a frame (16.16), and at 18 px hits its panel for 30 (t3 0x18 0x80718E6, 1 frame), sound 0x95, breaks; 80 frames.
+// Cube: animation 4 for 60; a stone cube (t3 0x27, sprite 0x8C) on a random panel of MegaMan's area from his column on (0x805F932);
+// it rises (animation 0, 73, sound 0x96), animation 3 for 30, then a beam (t4 0x14, 0x807E16E): 70 to the panels behind it in its
+// row for 50 frames (sound 0x97 15 frames in), 90 frames, animation 5 for 30, sinks (animation 2, sound 0x96) and is gone.
+// The code means 3 cubes ([r5+0x1E] = 3) but resets the 1-frame timer only once, so one cube comes and the 16-bit timer wraps;
+// the app gives the cube's intended 0x180 frames, then animation 6 for 32 and idle (the wrap would hold him ~18 minutes).
+const STONE_SEQ = ['rock', 'drop', 'drop', 'drop', 'rock', 'drop', 'drop', 'drop', 'rock', 'drop', 'drop', 'drop', 'cube'];
+function stoneman(e, api) {
+  const s = api.s, p = s.player, m = e.mem;
+  m.i ??= 0;
+  const idle = () => { setAnim(e, 'idle'); go(e, 'idle', null); e.think = 60; };
+  switch (e.state) {
+    case 'idle': case 'idle0': {
+      if (--e.think > 0) return;
+      const next = STONE_SEQ[m.i]; m.i = (m.i + 1) % STONE_SEQ.length;
+      return go(e, next, next === 'rock' ? 'summon' : next === 'drop' ? 'raise' : 'cubeCall');
+    }
+    case 'rock': {
+      if (e.stateT === 45) { const c = theirs(api, (x, y) => free(api, x, y)); if (c.length) rock(...c[rnd(api, c.length)]); idle(); }
+      return;
+    }
+    case 'drop': {
+      const t = e.stateT;
+      if (t === 60) setAnim(e, 'stomp');
+      if (t === 70) { shake(api, 30); snd(api, 0x7E); }
+      if (t === 110) for (const [x, y] of pickN(api, theirs(api), 3)) stone(x, y);
+      if (t >= 190) idle();
+      return;
+    }
+    case 'cube': {
+      const t = e.stateT;
+      if (t === 61) { const c = theirs(api, (x, y) => x >= p.x && free(api, x, y)); if (c.length) cube(...c[rnd(api, c.length)]); }
+      if (t === 61 + 0x180) setAnim(e, 'cubeEnd');
+      if (t >= 61 + 0x180 + 32) idle();
+      return;
+    }
+  }
+  function rock(x, y) { snd(api, 0x93); let k = 0; body(api, e, { sprite: 'bn1cubes', anim: 'rock', hp: 100, x, y, drawX: x, drawY: y, stepFn() { return ++k < 900; } }); }
+  function stone(x, y) {
+    let z = 80, vz = 0;
+    obj(api, e, { step(h) {
+      vz -= 0x2400 / 65536; z += vz;
+      if (z <= 18) { snd(api, 0x95); if (p.x === x && p.y === y) api.hitPlayerCells([[x, y]], 30); return false; }
+      h.draw = { key: 'bn1stone', seq: 'fall', t: 0, x, y, z }; return true; } });
+  }
+  function cube(x, y) {
+    let k = 0; snd(api, 0x96);
+    const c = body(api, e, { sprite: 'bn1stonecube', anim: 'rise', hp: 30, x, y, drawX: x, drawY: y, stepFn(h) {
+      k++;
+      if (k === 73) { h.anim = 'ready'; h.animT = 0; }
+      if (k === 103) { h.anim = 'fire'; h.animT = 0; beam(h); }
+      if (k === 193) { h.anim = 'shut'; h.animT = 0; }
+      if (k === 223) { h.anim = 'sink'; h.animT = 0; snd(api, 0x96); }
+      return k < 296; } });
+    return c;
+  }
+  function beam(c) {
+    const y = c.y, x0 = c.x; let hit = false;
+    obj(api, e, { step(h) {
+      if (h.t === 15) snd(api, 0x97);
+      if (!(c.hp > 0)) return false;
+      h.draw = { key: 'bn1stonecube', seq: 'beam', t: h.t, x: x0 - 1, y, z: 0 };
+      if (!hit && p.y === y && p.x < x0) { hit = true; api.hitPlayerCells([[p.x, y]], 70); }
+      return h.t < 50; } });
+  }
+}
+
+// ======================= IceMan =======================
+// t1 0x1B (0x8060C14), sprite 0x2A, aqua. Per-version bytes 0x8060BF8 (the same for all three): ice ball 30, ice cube 60.
+// States (0x8060D18): 0 entry (sound 0x92), 4 start → Cubes, 8 / 0xC wander 0x8060DBE: 4 or 5 warps (to a random panel of his,
+// animation 1 out, 2 in) 32 frames apart, then the decision 0x8060C04 (1 of 16: 9 Cubes, 5 Throw, 2 Kick). 0x10 flinch.
+// Cubes 0x8060FA4, 3 times: warp to a row (0x80614AC, top to bottom), animation 3, animation 4 (a pass), an ice cube (t3 0x25 type
+// 6, sprite 0x89) on the panel ahead (sound 0x9D), 4 passes, animation 5 (the kick) sends it down the row, 60 on a hit; then Throw.
+// Throw 0x8061146: animation 7; at its throw frame an ice ball (t3 1 type 3, sprite 0x9D) arcs to MegaMan's panel (sound 0x77) and
+// bursts in a plus (0x806F78C: own panel, up, down, back, ahead) for 30; at the end 180 frames; wander.
+// Kick 0x80611DE: warp to MegaMan's row (0x80614E0); an ice cube (type 2) ahead unless one is there; animation 6; a 1-frame kick
+// (t3 0x19, 40 px ahead, sound 0x99) sends it sliding; idle. A sliding cube checks the next panel every 10 frames (0x8073684).
+const ICE_DEC = ['cubes', 'cubes', 'cubes', 'cubes', 'cubes', 'cubes', 'cubes', 'cubes', 'cubes', 'kick', 'kick', 'throw', 'throw', 'throw', 'throw', 'throw'];
+function iceman(e, api) {
+  const s = api.s, p = s.player, m = e.mem;
+  m.start ??= (go(e, 'cubes', 'idle'), 1);
+  const warpTo = (x, y) => { if (x !== e.x || y !== e.y) { [e.x, e.y] = [x, y]; e.drawX = x; e.drawY = y; } };
+  switch (e.state) {
+    case 'idle': case 'idle0': { m.left = 4 + rnd(api, 2); return go(e, 'wander', 'vanish'); }
+    case 'wander': {
+      const t = e.stateT;
+      if (t === 6) { const c = own(api, e, (x, y) => !(x === e.x && y === e.y)); if (c.length) warpTo(...c[rnd(api, c.length)]); setAnim(e, 'appear'); }
+      if (t === 12) setAnim(e, 'idle');
+      if (t >= 12 + 32) { if (--m.left > 0) return go(e, 'wander', 'vanish'); return go(e, ICE_DEC[rnd(api, 16)], 'idle'); }
+      return;
+    }
+    case 'cubes': {
+      const t = e.stateT; m.n ??= 0;
+      if (t === 0) { const row = m.n; if (!(e.y === row) && (free(api, e.x, row) || api.at(e.x, row) === e)) { setAnim(e, 'vanish'); m.warp = [e.x, row]; } else m.warp = null; }
+      const o = m.warp ? 12 : 0;
+      if (m.warp && t === 6) { warpTo(...m.warp); setAnim(e, 'appear'); }
+      if (t === o) setAnim(e, 'ready');
+      if (t === o + 7) setAnim(e, 'hold');
+      if (t === o + 21) { snd(api, 0x9D); m.ice = iceCube(e.x - 1, e.y); }
+      if (t === o + 21 + 56) { setAnim(e, 'kick'); if (m.ice && m.ice.hp > 0) slide(m.ice); }
+      if (t >= o + 21 + 56 + 4) { if (++m.n < 3) return go(e, 'cubes', null); m.n = 0; return go(e, 'throw', 'throw'); }
+      return;
+    }
+    case 'throw': {
+      const t = e.stateT;
+      if (t === 13) { snd(api, 0x77); iceBall(p.x, p.y); }
+      if (t === 39) setAnim(e, 'idle');
+      if (t >= 39 + 180) go(e, 'idle', null);
+      return;
+    }
+    case 'kick': {
+      const t = e.stateT;
+      if (t === 0) { const c = own(api, e, (x, y) => y === p.y); if (c.length && e.y !== p.y) { setAnim(e, 'vanish'); m.warp = c.sort((a, b) => Math.abs(a[0] - e.x) - Math.abs(b[0] - e.x))[0]; } else m.warp = null; }
+      const o = m.warp ? 12 : 0;
+      if (m.warp && t === 6) { warpTo(...m.warp); setAnim(e, 'appear'); }
+      if (t === o) { const there = api.at(e.x - 1, e.y); m.ice = there && there.iceCube ? there : null; if (!m.ice) { setAnim(e, 'ready'); } }
+      if (!m.ice && t === o + 7) setAnim(e, 'hold');
+      if (!m.ice && t === o + 21) { snd(api, 0x9D); m.ice = iceCube(e.x - 1, e.y); }
+      const k = m.ice && t >= o + 21 ? o + 21 : o;
+      if (t === k + 1) setAnim(e, 'push');
+      if (t === k + 26) { snd(api, 0x99); if (m.ice && m.ice.hp > 0) slide(m.ice); }
+      if (t >= k + 30) { setAnim(e, 'idle'); go(e, 'idle', null); }
+      return;
+    }
+  }
+  function iceCube(x, y) {
+    if (x < 0 || !free(api, x, y)) return null;
+    return body(api, e, { sprite: 'bn1icecube', anim: 'cube', hp: 100, iceCube: true, x, y, drawX: x, drawY: y, stepFn(h) {
+      if (!h.sliding) return true;
+      h.k = (h.k || 0) + 1; h.drawX = h.x - (h.k % 10) / 10;
+      if (h.k % 10) return true;
+      const nx = h.x - 1;
+      if (p.x === nx && p.y === h.y) { api.hitPlayerCells([[nx, h.y]], 60); return false; }
+      if (nx < 0 || !standable(s, nx, h.y) || (api.at(nx, h.y) && api.at(nx, h.y) !== h)) return false;
+      h.x = nx; h.drawX = nx; return true; } });
+  }
+  function slide(c) { c.sliding = true; c.k = 0; }
+  function iceBall(tx, ty) {
+    const x0 = e.x, y0 = e.y, T = 40;
+    obj(api, e, { step(h) {
+      const f = h.t / T;
+      if (h.t >= T) {
+        for (const [dx, dy] of [[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]]) { const x = tx + dx, y = ty + dy; if (x >= 0 && x <= 5 && y >= 0 && y <= 2) burst(x, y); }
+        if ([[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => p.x === tx + dx && p.y === ty + dy)) api.hitPlayerCells([[p.x, p.y]], 30);
+        return false;
+      }
+      h.draw = { key: 'bn1iceball', seq: 'ball', t: 0, x: x0 + (tx - x0) * f, y: y0 + (ty - y0) * f, z: 16 + 64 * f * (1 - f) * 2 }; return true; } });
+  }
+  function burst(x, y) { obj(api, e, { step(h) { h.draw = { key: 'bn1iceball', seq: 'burst', t: h.t, x, y, z: 0 }; return h.t < 30; } }); }
+}
+
+export const BN1_BEHAVIOUR = { StoneMan: stoneman, IceMan: iceman };

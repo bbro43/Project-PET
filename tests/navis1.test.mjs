@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createBattle, step, naviBattle } from '../src/battle/engine.mjs';
+import BN1 from '../data/bn1-navis.mjs';
+
+test('BN1 Navi data: the 8 BN1-only bosses with the ROM\'s HP and elements', () => {
+  assert.deepEqual(Object.keys(BN1.navis).sort(), ['BombMan', 'ColorMan', 'IceMan', 'LifeVirus', 'MagicMan', 'SharkMan', 'SkullMan', 'StoneMan']);
+  assert.deepEqual(BN1.navis.StoneMan.variants.map(v => v.hp), [600, 700, 800]);
+  assert.deepEqual(BN1.navis.IceMan.variants.map(v => [v.hp, v.element]), [[500, 'aqua'], [600, 'aqua'], [700, 'aqua']]);
+  assert.deepEqual(BN1.navis.LifeVirus.variants.map(v => v.hp), [1000]);
+});
+
+function run(navi, v, n, seed, each) {
+  const t = createBattle({ mode: 'navi', enemies: naviBattle(navi, v), seed }); t.phase = 'battle';
+  const e = t.enemies[0], seen = new Set(), keys = new Set(), sprites = new Set(); t.player.hp = t.player.maxHp = 1e8;
+  for (let i = 0; i < n; i++) { step(t, {}); seen.add(e.state); t.player.invuln = 0; for (const h of t.hazards) if (h.draw) keys.add(h.draw.key); for (const o of t.enemies) if (o.sprite) sprites.add(o.sprite); each?.(t, e, i); }
+  return { t, e, seen, keys, sprites };
+}
+
+test('BN1 StoneMan: stays put; rock cubes on MegaMan\'s side, falling stones with a shake, a stone cube that fires a beam', () => {
+  const { t, e, seen, keys, sprites } = run('StoneMan', 0, 6000, 3, (t, e, i) => { if (i % 300 === 0) { t.player.x = 1; t.player.y = i / 300 % 3; } });
+  for (const st of ['rock', 'drop', 'cube']) assert.ok(seen.has(st), st);
+  assert.deepEqual([e.x, e.y], [e.homeX, e.homeY]);
+  assert.ok(keys.has('bn1stone') && sprites.has('bn1cubes') && sprites.has('bn1stonecube'));
+  assert.ok(t.player.hp < t.player.maxHp);
+});
+
+test('BN1 IceMan: wanders, kicks ice cubes down rows, lobs an ice ball that bursts in a plus', () => {
+  const { t, seen, keys, sprites } = run('IceMan', 1, 9000, 7);
+  for (const st of ['cubes', 'throw', 'wander']) assert.ok(seen.has(st), st);
+  assert.ok(keys.has('bn1iceball') && sprites.has('bn1icecube'));
+  assert.ok(t.player.hp < t.player.maxHp);
+});
