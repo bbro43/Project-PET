@@ -139,3 +139,18 @@ test('BN3 Mole: underground (no hits) while MegaMan stands still', async () => {
   s.player.invuln = 0; const hp = s.player.hp; hitPlayer(s, 10, {}); assert.equal(s.player.hp, hp);
   s.player.state = 'move'; hitPlayer(s, 10, {}); assert.equal(s.player.hp, hp - 10);
 });
+
+test('BN3 Pawn slashes on a chip-button press; Knight hops and cracks panels; Rook stands', () => {
+  let { s, e } = battle(['Pawn']); e.x = s.player.x + 3; let hp = e.hp; use(s, 150);
+  step(s, { b: true }); for (let i = 0; i < 20; i++) step(s, {}); assert.equal(hp - e.hp, 90);
+  ({ s, e } = battle(['Knight'])); e.x = 5; hp = e.hp; use(s, 150 + 40 + 0x32 * 4);
+  assert.ok(hp - e.hp >= 150, String(hp - e.hp));
+  ({ s } = battle(['Rook'])); use(s, 150); assert.ok(s.enemies.some(o => o.family === 'Rook' && o.hp === 500));
+});
+
+test('BN3 Team1 strikes the front enemy row by row; Team2 heals 500 when MegaMan drops to a quarter', async () => {
+  const { hitPlayer } = await import('../src/battle/engine.mjs');
+  let { s, e } = battle(['Team1']); let hp = e.hp; use(s, 200); assert.ok(hp - e.hp >= 10);
+  ({ s } = battle(['Team2'])); use(s, 250); step(s, {}); s.player.maxHp = 1000; s.player.hp = 260; s.player.invuln = 0; step(s, {});
+  hitPlayer(s, 100, {}); const after = s.player.hp; step(s, {}); assert.ok(after <= 250); assert.equal(s.player.hp, after + 500);
+});

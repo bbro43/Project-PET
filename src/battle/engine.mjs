@@ -5071,6 +5071,7 @@ function stepPlayer(s, input) {
     return;
   }
   const pressedA = input.a && !p.prevA, releasedA = !input.a && p.prevA;
+  s.chipPressed = !!input.b && !s.chipHeld; // BN3 Pawn: a fresh chip-button press
   s.chipHeld = !!input.b; // BN3 PoisMask / PoisFace (src/battle/chips123.mjs) run while the chip button is held
   s.keyCode = (input.b ? 1 : 0) | (input.a ? 2 : 0) | (input.right ? 0x10 : 0) | (input.left ? 0x20 : 0) | (input.up ? 0x40 : 0) | (input.down ? 0x80 : 0); // the game's held keys (A = the chip button), for BN3 command chips
   const GUN = s.form?.name === 'GutsSoul' ? SOUL_PASSIVE.value.GutsSoul.mash : s.form?.style?.ability?.gun; // BN4 GutsSoul 0x800BE50 (6 presses) / BN3 Guts Style 0x80B56EA (5 presses), each within 10 frames of the last
