@@ -9,14 +9,14 @@ import { decodeResult } from './result.mjs';
 import { buildMenus, describe5, describe4, describeOld, recipes5 } from './menus.mjs';
 import { decodeBaseFaces4, decodeSoulFaces, bassFace, nnFace } from './emotion.mjs';
 import { npcLine } from './npctext.mjs';
-import { decodeMap, encounterTable, mapSong, mapMysteryData, mapObjects, mapWarps, mapPaletteAnims, beltTable } from './overworld.mjs';
+import { decodeMap, encounterTable, mapSong, mapMysteryData, mapObjects, mapWarps, mapPaletteAnims, beltTable, oldBackdrop, OLD_PAL } from './overworld.mjs';
 import { decodePetMenu } from './petmenu.mjs';
 import { decodeSubChips } from './subchips.mjs';
 import { decodeShop } from './shops.mjs';
 import { decodeSubChipScreen } from './subchipscreen.mjs';
 import { decodeShopScreen } from './shopscreen.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
-import { decodeBattleBg, decodeBgAnim, SCROLLS } from './battlebg.mjs';
+import { decodeBattleBg, decodeBgAnim, SCROLLS, readAnim, stepAt } from './battlebg.mjs';
 
 function toCanvas(f) {
   const canvas = document.createElement('canvas');
@@ -28,12 +28,15 @@ function toCanvas(f) {
 // One game's net (BN6, BN5 or BN4; the same map engine): its maps, links, backdrops, palette animations, encounter rates
 // and, where the registry has them, songs, mystery data and belts.
 function makeNet(rom, src) {
-  const maps = new Map(), hex = h => parseInt(h, 16), rd = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0, bn4 = src.layout === 'bn4';
+  const maps = new Map(), hex = h => parseInt(h, 16), rd = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0, bn4 = src.layout === 'bn4', palBase = src.palBuffer ? parseInt(src.palBuffer, 16) : OLD_PAL;
   const bgRecord = (group, n) => { const a = src.areas?.[group.toString(16)]; if (!a?.bgAnim) return null; const p = rd(hex(a.bgAnim) + 4 * n); return p >>> 24 === 8 ? p : null; };
   const net = {
     game: src.game || 'bn6',
     encounters: src.rates ? encounterTable(rom, src) : null,
-    song: (group, n) => src.music ? mapSong(rom, src, group, n) : null,
+    song: (group, n) => { // BN3: one song byte a map per net group (0x80006CE reads the table 0x80007A8 by group − 0x80; 0xFF keeps the song playing)
+      if (!src.musicByGroup) return src.music ? mapSong(rom, src, group, n) : null;
+      const p = rd(hex(src.musicByGroup) + 4 * (group - 0x80)); if (group < 0x80 || p >>> 24 !== 8) return null;
+      const v = rom[(p & 0x1FFFFFF) + n]; return v === 0xFF ? null : v; },
     warps: (group, n) => mapWarps(rom, src, group, n),
     belts: beltTable(rom, src),
     appLinks: (group, n) => (src.appLinks || []).flatMap(L => [[L.a, L.b], [L.b, L.a]]).filter(([f]) => f.group === group && f.map === n).map(([f, t]) => ({ ...f, to: { ...t, dir: 4, type: 'app' } })), // app-made link pads
@@ -45,10 +48,24 @@ function makeNet(rom, src) {
     objectSprite: src.spriteCategories ? objectSprites(rom, src) : null,
     backdrop: (() => { // the area's animated backdrop behind the map (src/rom/battlebg.mjs decodeBgAnim)
       const cache = new Map();
-      if (src.layout === 'old') return (group, n) => { // BN1–3: the pattern block in the map's layer 0, tiled (its scroll is not traced yet: still)
+      if (src.layout === 'old') return (group, n) => { // BN1–3: the pattern block in the map's layer 0, tiled and scrolled
         const k = group * 64 + n; if (cache.has(k)) return cache.get(k);
         const M = net.map(group, n), d = M?.backdrop0; if (!d) { cache.set(k, null); return null; }
-        const c = toCanvas(d), v = { width: d.width, height: d.height, canvas: () => c, scroll: () => [0, 0] }; cache.set(k, v); return v;
+        // The area's GFX animations for this map (the same list the BN4–6 path reads): tile copies into character block 0
+        // and palette copies into the backdrop's palette rows.
+        const a = src.areas?.[group.toString(16)], list = a?.gfx ? rd(hex(a.gfx) + 4 * n) : 0, B = M.backdropSrc, rows = new Set(), A = [];
+        for (let ty = 0; ty < Math.min(B.h, 32); ty++) for (let tx = 0; tx < Math.min(B.w, 32); tx++) { const e = B.T[2 * (ty * B.w + tx)] | B.T[2 * (ty * B.w + tx) + 1] << 8; if (e & 0x3FF) rows.add(e >> 12); }
+        for (let i = 0; list >>> 24 === 8 && i < 16; i++) {
+          const s = rd((list & 0x1FFFFFF) + 4 * i); if (!s || s === 0xFFFFFFFF || s >>> 24 !== 8) break;
+          const R = readAnim(rom, s); if (!R.steps.length) continue;
+          if ((R.cmd === 4 && R.p1 >= 0x6000000 && R.p1 < 0x6004000) || (R.cmd === 0 && rows.has((R.p0 - palBase) / 32))) A.push(R);
+        }
+        const frames = new Map(), key = t => A.map(R => stepAt(R, t)).join(',');
+        const paint = t => toCanvas(oldBackdrop(B.T, B.w, B.h, B.vram, B.colors, A.map(R => ({ A: R, k: stepAt(R, t), rom }))));
+        const still = A.length ? null : toCanvas(d);
+        // Its scroll: the area's 16-byte-a-map table, +4 the callback (BN3 0x8001EA1 diagonal …; areas without a table stand still).
+        const fn = a?.scrollTable ? rd(hex(a.scrollTable) + 16 * n + 4).toString(16).toUpperCase() : null, [dx, dy] = SCROLLS[src.scrollFns?.[fn] || 'none'] || [0, 0];
+        const v = { width: d.width, height: d.height, canvas: t => { if (still) return still; const q = key(t); if (!frames.has(q)) frames.set(q, paint(t)); return frames.get(q); }, scroll: t => [(dx * t) >> 4, (dy * t) >> 4] }; cache.set(k, v); return v;
       };
       return (group, n) => {
         const a = src.areas?.[group.toString(16)]; if (!a) return null;
@@ -70,7 +87,7 @@ function makeNet(rom, src) {
     })(),
     backdropKey: (group, n) => src.layout === 'old' ? `old:${group}:${n}` : (src.areas?.[group.toString(16)] && bgRecord(group, n)) || null, // which backdrop a map shows (its record), without decoding it
     map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { let m = null; try { m = decodeMap(rom, src, group, n); } catch { m = null; } if (m) { // the map's palette animations as overlay canvases, one per step (warp pads, floor lights)
-        const p = bgRecord(group, n), base = p ? rd((p & 0x1FFFFFF) + (bn4 ? 0x1C : 0x14)) : 0x3001960; // the map palette rows start where the backdrop's palette goes
+        const p = src.layout === 'old' ? 0 : bgRecord(group, n), base = src.layout === 'old' ? palBase : p ? rd((p & 0x1FFFFFF) + (bn4 ? 0x1C : 0x14)) : 0x3001960; // the map palette rows start where the backdrop's palette goes
         m.palAnims = mapPaletteAnims(rom, src, group, n, m, base).map(A => { const fr = new Map(); return { ...A, canvas: t => { const k2 = A.step(t); if (!fr.has(k2)) fr.set(k2, toCanvas(A.paint(k2))); return fr.get(k2); } }; }); }
       maps.set(k, m && { ...m, canvas: toCanvas(m), canvas0: m.layer0 && toCanvas(m.layer0), canvas1: m.layer1 && toCanvas(m.layer1) }); } return maps.get(k); }, // null: no such map
   };

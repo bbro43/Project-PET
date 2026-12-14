@@ -148,15 +148,32 @@ export function decodeMap(rom, src, group, map) {
   if (move) move.raw = moveRaw;
   // BN1–3: the backdrop pattern block (layer 0's drawn tiles from the top-left)
   const backdrop0 = old ? oldBackdrop(T, w, h, vram, colors) : null;
-  return { backdrop0, width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, triggers };
+  return { backdrop0, backdropSrc: old ? { T, w, h, vram, colors } : null, width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, triggers };
 }
 
 // BN1–3 backdrop: layer 0 holds the area's background pattern as a small block at the map's top-left (tiled and scrolled
 // behind the map in the game). The block's size is where its drawn tiles end.
-function oldBackdrop(T, w, h, vram, colors) {
+// The game shows it on a 256×256 BG (32×32 tiles, wrapping), so the block is at most 32 tiles each way.
+// anims: the area's GFX animations at one step each — 4-bit tile copies into character block 0 (cmd 4) and palette
+// rows (cmd 0, row from the BN3 palette buffer 0x2009810 + 32 × row), the same commands as the BN4–6 backdrops.
+export function oldBackdrop(T, w, h, vram, colors, anims = []) {
   let bw = 0, bh = 0;
-  for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) if (u16(T, 2 * (ty * w + tx)) & 0x3FF) { bw = Math.max(bw, tx + 1); bh = Math.max(bh, ty + 1); }
+  for (let ty = 0; ty < Math.min(h, 32); ty++) for (let tx = 0; tx < Math.min(w, 32); tx++) if (u16(T, 2 * (ty * w + tx)) & 0x3FF) { bw = Math.max(bw, tx + 1); bh = Math.max(bh, ty + 1); }
   if (!bw || !bh) return null;
+  if (anims.length) {
+    vram = vram.slice(); colors = colors.slice();
+    for (const { A, k, rom } of anims) {
+      const st = A.steps[k];
+      if (A.cmd === 0) { const row = (A.p0 - OLD_PAL) / 32; for (let c = 0; c < 16; c++) { const v = u16(rom, (st.ptr & 0x1FFFFFF) + 2 * c); colors[row * 16 + c] = [(v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3]; } }
+      else if (A.cmd === 4) for (let j = 0; j < A.count; j++) {
+        const e = u16(rom, (st.ptr & 0x1FFFFFF) + 2 * j), so = (A.p0 & 0x1FFFFFF) + (e & 0x3FF) * 32, d = A.p1 - 0x6000000 + 32 * j, fl = e >> 10;
+        for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+          const sx = fl & 1 ? 7 - x : x, sy = fl & 2 ? 7 - y : y, val = (rom[so + sy * 4 + (sx >> 1)] >> ((sx & 1) * 4)) & 15, di = d + y * 4 + (x >> 1);
+          vram[di] = x & 1 ? (vram[di] & 0x0F) | (val << 4) : (vram[di] & 0xF0) | val;
+        }
+      }
+    }
+  }
   const W = bw * 8, H = bh * 8, rgba = new Uint8ClampedArray(W * H * 4);
   for (let ty = 0; ty < bh; ty++) for (let tx = 0; tx < bw; tx++) {
     const e = u16(T, 2 * (ty * w + tx)), o = (e & 0x3FF) * 32, hf = e >> 10 & 1, vf = e >> 11 & 1, pl = (e >> 12) * 16;
@@ -229,17 +246,26 @@ export const MD_TYPES = { 1: 'blue', 3: 'purple', 5: 'green' };
 // from OverworldMapObjects (src.mapObjects, 16 bytes: sprite category << 2, sprite id, animation, 0xFF = stands on the floor,
 // …, palette at 8, event flag at 0xA). An object with a flag shows only once that story flag is set (event_80A4A08), so
 // the app keeps only those without one; type 5's other kinds (index 3, 0x25, …) are story gates and switches, left out.
+// BN1–3 (layout 'old'): each area's per-map spawn table is given directly (areas[g].objects; the area loader passes it to
+// the spawner 0x8003284), the decor table has BN4's 12-byte entries (BN3 0x80F1A8C, read by subtype 0's set-up 0x80F1E30:
+// flag at +10, −1 none, a set flag hides it), and subtype 2 is the warp pad (0x80F20E4: sprite category 7, 9, animation 0).
 export function mapObjects(rom, src, group, map) {
-  if (!src.spawnObjects || !src.mapObjects || group < 0x80) return [];
-  const fn = u32(rom, parseInt(src.spawnObjects, 16) + 4 * (group - 0x80)); if (fn >>> 24 !== 8) return [];
-  const a = fn & 0x1FFFFFE; let table = 0;
-  for (let k = 0; k < 0x40 && !table; k += 2) { const w = u16(rom, a + k); if (w >> 11 === 0b01001 && (w >> 8 & 7) === 1) table = ptr(rom, ((a + k + 4) & ~3) + (w & 0xFF) * 4); }
+  const old = src.layout === 'old';
+  if ((!src.spawnObjects && !old) || !src.mapObjects || group < 0x80) return [];
+  let table = 0;
+  if (old) { const t = src.areas?.[group.toString(16)]?.objects; table = t ? parseInt(t, 16) & 0x1FFFFFF : 0; }
+  else {
+    const fn = u32(rom, parseInt(src.spawnObjects, 16) + 4 * (group - 0x80)); if (fn >>> 24 !== 8) return [];
+    const a = fn & 0x1FFFFFE;
+    for (let k = 0; k < 0x40 && !table; k += 2) { const w = u16(rom, a + k); if (w >> 11 === 0b01001 && (w >> 8 & 7) === 1) table = ptr(rom, ((a + k + 4) & ~3) + (w & 0xFF) * 4); }
+  }
   if (!table) return [];
   const p = u32(rom, table + 4 * map); if (p >>> 24 !== 8) return [];
-  const out = [], s32 = o => u32(rom, o) | 0, OMO = parseInt(src.mapObjects, 16), bn4 = src.layout === 'bn4', size = bn4 ? 12 : 16;
+  const out = [], s32 = o => u32(rom, o) | 0, OMO = parseInt(src.mapObjects, 16), bn4 = src.layout === 'bn4' || old, size = bn4 ? 12 : 16;
   for (let o = p & 0x1FFFFFF, n = 0; rom[o] !== 0xFF && n < 100; o += 20, n++) {
+    if (old && rom[o] === 5 && rom[o + 1] === 2) { out.push({ x: s32(o + 4) >> 16, y: s32(o + 8) >> 16, z: s32(o + 12) >> 16, category: 7, sprite: 9, anim: 0, floor: false, palette: 0 }); continue; }
     if (rom[o] !== 5 || rom[o + 1] !== 0) continue;
-    const e = OMO + size * u32(rom, o + 16), flag = u16(rom, e + 10);
+    const e = OMO + size * (old ? rom[o + 16] : u32(rom, o + 16)), flag = u16(rom, e + 10); // BN3 reads the index as a byte (ldrb [r5, #4])
     if (bn4 ? flag !== 0xFFFF : flag) continue; // BN4 (12-byte entries) hides an object once its flag is set, so it keeps those with none (-1)
     out.push({ x: s32(o + 4) >> 16, y: s32(o + 8) >> 16, z: s32(o + 12) >> 16, category: rom[e] >> 2, sprite: rom[e + 1], anim: rom[e + 2], floor: rom[e + 3] === 0xFF, palette: rom[e + 8] });
   }
@@ -272,6 +298,7 @@ export function mapMysteryData(rom, src, group, map) {
 // The map's palette animations (the area's GFX animation list, <Area>_LoadGFXAnims: palette copies, gfx_anim_pal_copy, into the
 // map's palette rows at 0x3001960 + 0x20 × row; decompAndCopyMapTiles loads the 13 rows there). They make warp pads, floor
 // lights and the like glow. Returns, per animated row, the box of the map's pixels in that row and its colours at each step.
+export const OLD_PAL = 0x2009810; // BN3's BG palette buffer: the GFX animations' palette copies go to 0x2009810 + 32 × row
 export function mapPaletteAnims(rom, src, group, map, M, base = 0x3001960) {
   const a = src.areas?.[group.toString(16)]; if (!a?.gfx) return [];
   const list = u32(rom, parseInt(a.gfx, 16) + 4 * map); if (list >>> 24 !== 8) return [];
