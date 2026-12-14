@@ -802,13 +802,13 @@ function punk(e, api) {
 
 // ======================= KingMan =======================
 // t1 0x3E (0x80C71E0), sprite 2/12. Table 0x80AEBD0 (11 bytes): 0 body (× 2: 50 / 100 / 150 / 300), 1 pawn slash 30 / 60 / 100 / 200,
-// 2 pawn byte 5, 3 knight damage (× 2), 4 knight byte 100, 5 knight wait 50 / 40 / 30 / 30, 9 checkmate HP (× 2), 10 his wait
+// 2 pawn HP 5 (passed as r3 to 0x80E4088, kept at +0x24), 3 knight damage (× 2), 4 knight byte 100, 5 knight wait 50 / 40 / 30 / 30, 9 checkmate HP (× 2), 10 his wait
 // 255 / 200 / 160 / 120. His pieces (sprite 4/0x3D): pawns t3 0x6D at BN (4, 3) / (4, 1), knight t3 0x6E at (5, 2) — app (3, 2), (3, 0), (4, 1).
 // State list 0x80C72F4: 9 decision 0x80C7370, 0xA warp (shared 0x80B954C), 0xB checkmate jump 0x80C7518.
 // Decision: checkmate (0x80C794C: MegaMan in his back column, HP at most byte 9 × 2, every piece standing) → 0xB; else when MegaMan comes
 // into his row he warps off it (0x80BB810) after 20; then waits byte 10.
-const KING = [{ body: 50, slash: 30, pawnHp: 50, kick: 50, knightHp: 100, kwait: 50, mate: 50, wait: 255 }, { body: 100, slash: 60, pawnHp: 50, kick: 100, knightHp: 100, kwait: 40, mate: 100, wait: 200 },
-  { body: 150, slash: 100, pawnHp: 50, kick: 150, knightHp: 100, kwait: 30, mate: 150, wait: 160 }, { body: 300, slash: 200, pawnHp: 50, kick: 300, knightHp: 100, kwait: 30, mate: 300, wait: 120 }];
+const KING = [{ body: 50, slash: 30, pawnHp: 5, kick: 50, knightHp: 100, kwait: 50, mate: 50, wait: 255 }, { body: 100, slash: 60, pawnHp: 5, kick: 100, knightHp: 100, kwait: 40, mate: 100, wait: 200 },
+  { body: 150, slash: 100, pawnHp: 5, kick: 150, knightHp: 100, kwait: 30, mate: 150, wait: 160 }, { body: 300, slash: 200, pawnHp: 5, kick: 300, knightHp: 100, kwait: 30, mate: 300, wait: 120 }];
 function kingman(e, api) {
   const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = KING[v], m = e.mem;
   if (!m.init) { m.init = true; e.x = e.drawX = 5; e.y = e.drawY = 1; m.pieces = []; pawn(3, 2); pawn(3, 0); knight(4, 1); e.think = T.wait; }
@@ -920,7 +920,7 @@ function mistman(e, api) {
 // Pin shots: frame 3 for 12, 20, frame 5 (counter window 10): byte 3 pins (t3 0x87, frame 8), one every 14 frames (sound 0xE0 at 14 and
 // 7 left) on his row, the row above, the row below in turn (0x80CD988). Set pins: up to 3 standing pins (t3 0x8A, frame 11, HP 40) on his
 // side (0x80CDC34), 90. Bowl: frame 6, the ball (t3 0x8B, frame 13) from the panel ahead, frame 7 (counter window 10), it rolls 7 px a
-// frame; pins it hits fly on toward MegaMan.
+// frame; each pin it knocks over arcs one pin onto MegaMan's panel or one beside him in his row (0x80E893E).
 const BOWL = [{ mw: 20, pin: 40, shots: 15, ball: 40, rounds: 3 }, { mw: 17, pin: 80, shots: 19, ball: 80, rounds: 3 }, { mw: 14, pin: 120, shots: 22, ball: 120, rounds: 2 }, { mw: 10, pin: 200, shots: 25, ball: 200, rounds: 2 }];
 function bowlman(e, api) {
   const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = BOWL[v], m = e.mem;
@@ -957,8 +957,16 @@ function bowlman(e, api) {
     }
   }
   function pinShot(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) { fx -= 0.1; const c = Math.round(fx); h.draw = { key: 'bn3bowlman', seq: 'pinFly', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.pin); return false; } return true; } }); }
+  // A pin the ball knocks over (0x80E877E, hit flag 0x1000000 → 0x80E893E) sends one pin (t3 0x89, 0x80E84AC; sound 0x37) in an arc
+  // (4 px a frame, 0x8001082) onto a panel picked by 0x80DCBFC from offsets 0x80DCC68 round MegaMan — his own panel 5 times in 8,
+  // the one behind him once, the one ahead twice — among his area's panels; it hits that panel as it lands.
+  function knocked(x0, y0) { const opts = [0, 0, 0, 0, 0, -1, 1, 1].map(dx => [p.x + dx, p.y]).filter(([x]) => x >= 0 && x <= 2);
+    if (!opts.length) return; const [tx, ty] = opts[rnd(api, opts.length)]; snd(api, 0x37);
+    const n = Math.max(8, Math.round(Math.abs(x0 - tx) * 40 / 4)); obj(api, e, { t: 0, step(h) { const f = Math.min(1, h.t / n);
+      h.draw = { key: 'bn3bowlman', seq: 'pinFly', t: h.t, x: x0 + (tx - x0) * f, y: y0 + (ty - y0) * f, z: 48 * 4 * f * (1 - f), flip: true };
+      if (h.t >= n) { api.hitPlayerCells([[tx, ty]], T.pin); return false; } return true; } }); }
   function ball(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) { fx -= 7 / 40; const c = Math.round(fx); h.draw = { key: 'bn3bowlman', seq: 'ballRoll', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false;
-    for (const pn of m.pins) if (pn.hp > 0 && pn.x === c && pn.y === y) { pn.hp = 0; for (const dy of [-1, 0, 1]) if (y + dy >= 0 && y + dy <= 2) pinShot(c - 1, y + dy); }
+    for (const pn of m.pins) if (pn.hp > 0 && pn.x === c && pn.y === y) { pn.hp = 0; knocked(c, y); }
     if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.ball); return false; } return true; } }); }
 }
 
