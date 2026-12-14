@@ -55,6 +55,17 @@ export default [
   { navi: 'PlanetMan', game: 'bn2', group: 0x94, map: 7, src: 'app' }, // WWW Area 1
   { navi: 'PharaohMan', game: 'bn2', group: 0x94, map: 8, src: 'app' }, // WWW Area 2
   { navi: 'Gospel', game: 'bn2', group: 0x94, map: 9, src: 'app' }, // WWW Area 3
+  // BN1 — owner, 14 Dec 2026: on the Internet. BN1's encounter lists (0x8005520) hold no Navi on the net, so the spots are
+  // from published guides where they name an Internet area for the Navi's later versions (src 'guide': StoneMan Internet 3,
+  // ColorMan 9, BombMan 11, MagicMan 14), else app choices along the story's Internet order (src 'app'). Battle idle frames.
+  { navi: 'StoneMan', game: 'bn1', group: 0x90, map: 2, src: 'guide' }, // Internet 3
+  { navi: 'IceMan', game: 'bn1', group: 0x90, map: 4, src: 'app' }, // Internet 5
+  { navi: 'ColorMan', game: 'bn1', group: 0x90, map: 8, src: 'guide' }, // Internet 9
+  { navi: 'SharkMan', game: 'bn1', group: 0x90, map: 6, src: 'app' }, // Internet 7
+  { navi: 'BombMan', game: 'bn1', group: 0x90, map: 10, src: 'guide' }, // Internet 11
+  { navi: 'SkullMan', game: 'bn1', group: 0x90, map: 12, src: 'app' }, // Internet 13
+  { navi: 'MagicMan', game: 'bn1', group: 0x90, map: 13, src: 'guide' }, // Internet 14
+  { navi: 'LifeVirus', game: 'bn1', group: 0x90, map: 15, src: 'app' }, // Internet 16
   // BN6 — from the ROM
   { navi: 'BlastMan', game: 'bn6', group: 0x90, map: 1, src: 'rom', ow: { bn6f: 0x51, bn6g: 0x51 }, owAnim: 2 },
   { navi: 'CircusMan', game: 'bn6', group: 0x90, map: 2, src: 'rom', ow: { bn6f: 0x54, bn6g: 0x54 } },

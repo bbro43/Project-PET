@@ -5,6 +5,7 @@ import ENC6 from '../../data/bn6-encounters.mjs';
 import ENC54 from '../../data/bn5-bn4-encounters.mjs';
 import ENC3 from '../../data/bn3-encounters.mjs';
 import ENC2 from '../../data/bn2-encounters.mjs';
+import ENC1 from '../../data/bn1-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
 
 const hex2 = g => g.toString(16).toUpperCase();
@@ -48,7 +49,7 @@ const tkey = t => mapKey(t.to.game, t.to.group, t.to.map);
 export function gateways(ow, game, group, map) {
   const k = mapKey(game, group, map); if (GATES.has(k)) return GATES.get(k);
   const here = norm(k), targets = rawTargets(ow, here).filter(t => !MOVED.has(`${here}>${norm(tkey(t))}`));
-  for (const [mk, to] of MOVED) if (to === here) { const [from, t] = mk.split('>'); const T = rawTargets(ow, from).find(x => norm(tkey(x)) === t); if (T) targets.push(T); }
+  for (const [mk, to] of MOVED) if (to === here) { const [from, t] = mk.split('>'); const T = rawTargets(ow, from).find(x => norm(tkey(x)) === t); if (T && !targets.some(x => norm(tkey(x)) === t)) targets.push(T); } // a map that already links there keeps one gateway
   const M = ow.nets[game]?.map(group, map), pads = targets.length && M ? linkSpots(M, targets.length, ow.nets[game]?.warps(group, map) || [], game, here) : [];
   const out = targets.map((t, i) => pads[i] && { ...pads[i], ...t, from: { game: t.to.game } }).filter(Boolean);
   if (M) M.gateSpots = out.map(g => [g.x, g.y]);
@@ -192,7 +193,7 @@ function ownList(k) {
   if (byKey.has(k)) return byKey.get(k);
   const { game, group, map } = parse(k); let L = [];
   if (game === 'bn6') L = (ENC6.maps[`${hex2(group)}-${map}`] || []).map(i => ENC6.encounters[i]).filter(E => E.stage !== 7);
-  else if (game === 'bn3' || game === 'bn2') L = (game === 'bn3' ? ENC3 : ENC2).encounters.filter(E => E.maps.some(([g, m]) => g === group && m === map));
+  else if (game === 'bn3' || game === 'bn2' || game === 'bn1') L = ({ bn3: ENC3, bn2: ENC2, bn1: ENC1 })[game].encounters.filter(E => E.maps.some(([g, m]) => g === group && m === map));
   else L = ENC54.encounters.filter(E => E.area.startsWith(game.toUpperCase()) && (E.maps || []).some(([g, m]) => g === group && m === map));
   L = L.filter(E => E.enemies.every(([f]) => PLAYABLE_FAMILIES.includes(f)));
   byKey.set(k, L); return L;

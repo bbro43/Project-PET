@@ -14,10 +14,12 @@ export default {
     // BN3 (owner, 14 Dec 2026: add its areas and computers that BN4–6 lack; its ACDC Area, Undernet and the kids' homepages are
     // played as the merged net's own, so their links arrive at gateways there)
     bn3: [0x80, 0x81, 0x82, 0x83, 0x88, 0x90, 0x91, 0x92, 0x93, 0x94, 0x95],
-    bn2: [0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x88, 0x90, 0x91, 0x92, 0x93, 0x94] },
+    bn2: [0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x88, 0x90, 0x91, 0x92, 0x93, 0x94],
+    bn1: [0x80, 0x81, 0x82, 0x83, 0x84, 0x85, 0x88, 0x89, 0x8A, 0x8B, 0x90] },
   maps: { bn6: { 0x80: 2, 0x81: 3, 0x82: 3, 0x83: 3, 0x85: 5, 0x88: 7, 0x8C: 16, 0x8D: 16, 0x90: 3, 0x91: 3, 0x92: 2, 0x93: 2, 0x94: 3, 0x95: 4, 0x96: 3 }, bn5: { 0x80: 2, 0x81: 4, 0x82: 4, 0x83: 4, 0x84: 5, 0x86: 9, 0x88: 6, 0x8A: 3, 0x8C: 16, 0x8D: 14, 0x8E: 16, 0x90: 2, 0x91: 2, 0x92: 3, 0x93: 3, 0x94: 6 }, bn4: { 0x80: 2, 0x81: 4, 0x82: 5, 0x88: 8, 0x8C: 16, 0x8D: 12, 0x8E: 16, 0x90: 3, 0x91: 4, 0x92: 3, 0x93: 4, 0x94: 8 },
     bn3: { 0x80: 2, 0x81: 4, 0x82: 5, 0x83: 5, 0x88: 4, 0x90: 4, 0x91: 3, 0x92: 3, 0x93: 4, 0x94: 8, 0x95: 3 },
-    bn2: { 0x80: 2, 0x81: 4, 0x82: 5, 0x83: 5, 0x84: 5, 0x85: 6, 0x88: 4, 0x90: 6, 0x91: 6, 0x92: 5, 0x93: 5, 0x94: 12 } },
+    bn2: { 0x80: 2, 0x81: 4, 0x82: 5, 0x83: 5, 0x84: 5, 0x85: 6, 0x88: 4, 0x90: 6, 0x91: 6, 0x92: 5, 0x93: 5, 0x94: 12 },
+    bn1: { 0x80: 5, 0x81: 2, 0x82: 6, 0x83: 5, 0x84: 4, 0x85: 6, 0x88: 4, 0x89: 2, 0x8A: 1, 0x8B: 1, 0x90: 16 } },
   replace: {
     // ACDC Area: BN5's layout (ACDC Area 1–3; Area 3 is a Liberation map)
     'bn6:94-2': 'bn5:90-0', 'bn4:90-0': 'bn5:90-0', 'bn4:90-1': 'bn5:90-1', 'bn4:90-2': 'bn5:86-0',
@@ -33,6 +35,8 @@ export default {
     // (BN4's) play on the newer maps. Which of BN2's 92 / 93 is Yumland and which Netopia is inferred (group order, links).
     'bn2:88-0': 'bn5:88-0', 'bn2:88-1': 'bn5:88-1', 'bn2:88-2': 'bn5:88-2', 'bn2:88-3': 'bn5:88-3',
     'bn2:92-0': 'bn4:93-0', 'bn2:92-1': 'bn4:93-0', 'bn2:92-2': 'bn4:93-0', 'bn2:93-0': 'bn4:93-1', 'bn2:93-1': 'bn4:93-1', 'bn2:93-2': 'bn4:93-1', 'bn2:93-3': 'bn4:93-1',
+    // BN1 (owner, 14 Dec 2026): the kids' homepages play on BN5's.
+    'bn1:88-0': 'bn5:88-0', 'bn1:88-1': 'bn5:88-1', 'bn1:88-2': 'bn5:88-2', 'bn1:88-3': 'bn5:88-3',
     'bn2:94-0': 'bn4:94-0', 'bn2:94-1': 'bn4:94-1', 'bn2:94-2': 'bn4:94-2', 'bn2:94-3': 'bn4:94-3', 'bn2:94-4': 'bn4:94-4', 'bn2:94-5': 'bn4:94-5', 'bn2:94-6': 'bn4:94-5',
     // Lan's, Mayl's, Dex's, Yai's homepages: BN5's
     'bn6:88-0': 'bn5:88-0', 'bn4:88-0': 'bn5:88-0', 'bn4:88-1': 'bn5:88-1', 'bn4:88-2': 'bn5:88-2', 'bn4:88-3': 'bn5:88-3',
@@ -120,6 +124,14 @@ export default {
     { id: 'c27', name: 'BN2 Comp 82', area: 'Koto Square', at: 'bn2:91-2', x: -148, y: -140, z: 0, enter: 'bn2:82-0' },
     { id: 'c28', name: 'BN2 Comp 83', area: 'Koto Square', at: 'bn2:91-2', x: 76, y: 116, z: 0, enter: 'bn2:83-0' },
     { id: 'c29', name: 'BN2 Comp 85', area: 'Koto Square', at: 'bn2:91-2', x: 76, y: -124, z: 0, enter: 'bn2:85-0' },
+    // BN1 (owner, 14 Dec 2026): no squares, so its story computers stand on Internet 1–6, one each, on open dead ends
+    // (src/ui/net.mjs homeSpots)
+    { id: 'c30', name: 'BN1 Comp 80', area: 'Internet 1', at: 'bn1:90-0', x: 116, y: -204, z: 0, enter: 'bn1:80-0' },
+    { id: 'c31', name: 'BN1 Comp 81', area: 'Internet 2', at: 'bn1:90-1', x: 164, y: -452, z: 0, enter: 'bn1:81-0' },
+    { id: 'c32', name: 'BN1 Comp 82', area: 'Internet 3', at: 'bn1:90-2', x: -68, y: -108, z: 64, enter: 'bn1:82-0' },
+    { id: 'c33', name: 'BN1 Comp 83', area: 'Internet 4', at: 'bn1:90-3', x: 492, y: -172, z: 0, enter: 'bn1:83-0' },
+    { id: 'c34', name: 'BN1 Comp 84', area: 'Internet 5', at: 'bn1:90-4', x: 196, y: 308, z: 0, enter: 'bn1:84-0' },
+    { id: 'c35', name: 'BN1 Comp 85', area: 'Internet 6', at: 'bn1:90-5', x: 204, y: -116, z: 0, enter: 'bn1:85-0' },
   ],
   // Story computer maps the games' own links don't reach from their first map here (their links stand where the story
   // keeps them shut): links from that first map, on its next link spots, and back.
@@ -127,6 +139,7 @@ export default {
     'bn5:80-0': ['bn5:80-1'], 'bn5:8A-0': ['bn5:8A-2', 'bn5:81-0', 'bn5:81-1', 'bn5:81-2', 'bn5:81-3'], 'bn5:82-0': ['bn5:82-1', 'bn5:82-2', 'bn5:82-3'],
     'bn5:83-0': ['bn5:83-1'], 'bn4:80-0': ['bn4:80-1'], 'bn4:81-0': ['bn4:81-1', 'bn4:81-2', 'bn4:81-3'],
     'bn3:83-0': ['bn3:83-2', 'bn3:83-4'],
+    'bn1:83-0': ['bn1:83-1', 'bn1:83-2', 'bn1:83-3', 'bn1:83-4'], 'bn1:85-0': ['bn1:85-1', 'bn1:85-2', 'bn1:85-3', 'bn1:85-4', 'bn1:85-5'],
     'bn2:81-0': ['bn2:81-1', 'bn2:81-2', 'bn2:81-3'], 'bn2:82-0': ['bn2:82-1'], 'bn2:83-0': ['bn2:83-1', 'bn2:83-2'], 'bn2:85-0': ['bn2:85-1', 'bn2:85-2', 'bn2:85-3', 'bn2:85-4', 'bn2:85-5'],
   },
   // BN6 story maps whose tilemaps are placeholders in the US ROMs: no gateway leads to them.
@@ -140,7 +153,7 @@ export default {
   // Gateways moved off Lan's HP (owner, 8 Dec 2026: too crowded): replaced map → { linked map: map that holds its gateway }.
   // Lan's HP keeps Central Area 1, ACDC HP, Green HP and Sky HP.
   moveGates: {
-    'bn5:88-0': { 'bn6:88-3': 'bn5:88-3', 'bn4:88-4': 'bn5:88-3', 'bn4:88-5': 'bn5:88-1', 'bn4:88-6': 'bn5:88-2', 'bn4:88-7': 'bn5:88-4' },
+    'bn5:88-0': { 'bn6:88-3': 'bn5:88-3', 'bn4:88-4': 'bn5:88-3', 'bn4:88-5': 'bn5:88-1', 'bn4:88-6': 'bn5:88-2', 'bn4:88-7': 'bn5:88-4', 'bn2:90-0': 'bn5:88-2', 'bn1:90-0': 'bn5:88-2' }, // BN2 / BN1 (14 Dec 2026): Lan's HP stays at its four
   },
   names: {
     // BN6's story computers by the disassembly's map names; BN5's and BN4's are unnamed here (Comp <group>-<n>).
@@ -160,6 +173,13 @@ export default {
       0x90: ['Den Area 1', 'Den Area 2', 'Den Area 3', 'Den Square', 'BN2 Net 90-5', 'BN2 Net 90-6'], 0x91: ['Koto Area 1', 'Koto Area 2', 'Koto Square', 'BN2 Net 91-4', 'BN2 Net 91-5', 'BN2 Net 91-6'],
       0x92: ['Yumland Area 1', 'Yumland Area 2', 'Yumland Square', 'BN2 Net 92-4', 'BN2 Net 92-5'], 0x93: ['Netopia Area 1', 'Netopia Area 2', 'Netopia Area 3', 'Netopia Square', 'BN2 Net 93-5'],
       0x94: ['Undernet 1', 'Undernet 2', 'Undernet 3', 'Undernet 4', 'Undernet 5', 'Undernet 6', 'Undernet 7', 'WWW Area 1', 'WWW Area 2', 'WWW Area 3', 'Under Square', 'BN2 Net 94-12'] },
+    // BN1: Internet 1–16 by map number (the game's own numbering of its one Internet group); its computers and the other
+    // homepages unnamed.
+    bn1: { 0x80: ['BN1 Comp 80-1', 'BN1 Comp 80-2', 'BN1 Comp 80-3', 'BN1 Comp 80-4', 'BN1 Comp 80-5'], 0x81: ['BN1 Comp 81-1', 'BN1 Comp 81-2'],
+      0x82: ['BN1 Comp 82-1', 'BN1 Comp 82-2', 'BN1 Comp 82-3', 'BN1 Comp 82-4', 'BN1 Comp 82-5', 'BN1 Comp 82-6'], 0x83: ['BN1 Comp 83-1', 'BN1 Comp 83-2', 'BN1 Comp 83-3', 'BN1 Comp 83-4', 'BN1 Comp 83-5'],
+      0x84: ['BN1 Comp 84-1', 'BN1 Comp 84-2', 'BN1 Comp 84-3', 'BN1 Comp 84-4'], 0x85: ['BN1 Comp 85-1', 'BN1 Comp 85-2', 'BN1 Comp 85-3', 'BN1 Comp 85-4', 'BN1 Comp 85-5', 'BN1 Comp 85-6'],
+      0x89: ['BN1 HP 89-1', 'BN1 HP 89-2'], 0x8A: ['BN1 HP 8A'], 0x8B: ['BN1 HP 8B'],
+      0x90: Array.from({ length: 16 }, (_, i) => `Internet ${i + 1}`) },
     bn4: { 0x80: ['BN4 Comp 80-1', 'BN4 Comp 80-2'], 0x81: ['BN4 Comp 81-1', 'BN4 Comp 81-2', 'BN4 Comp 81-3', 'BN4 Comp 81-4'], 0x82: ['BN4 Comp 82-1', 'BN4 Comp 82-2', 'BN4 Comp 82-3', 'BN4 Comp 82-4', 'BN4 Comp 82-5'], 0x90: ['ACDC Area 1', 'ACDC Area 2', 'ACDC Area 3'], 0x91: ['Town Area 1', 'Town Area 2', 'Town Area 3', 'Town Area 4'], 0x92: ['Park Area 1', 'Park Area 2', 'Park Area 3'], 0x93: ['YumLand Area', 'Netopia Area', 'NetFrica Area', 'Sharo Area'], 0x94: ['Undernet 1', 'Undernet 2', 'Undernet 3', 'Undernet 4', 'Undernet 5', 'Undernet 6', 'Black Earth 1', 'Black Earth 2'], 0x88: ["Lan's HP", "Mayl's HP", "Dex's HP", "Yai's HP", 'Hotel HP', 'Castillo HP', 'JomonElec HP', 'SpaceCtr HP'] },
   },
 };

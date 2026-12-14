@@ -34455,6 +34455,21 @@
     "scrollFns": {"800191D": "diagonal", "800193D": "up", "8001951": "fasterDown", "8001965": "none"},
     "confidence": "rom-verified",
     "note": "BN2 net (documentation/audit/2026-12-14-bn123-net-engine.md): initMapTilesState 0x801CF0C, collision 0x801D73C / floor 0x801E254 / layer 0x801E4A8 (push {r5, lr}; struct via ldr r5 at +2), encounters 0x8010D30 (rates 0x800A1FC, classes 0x800A284, picker 0x80050AC), music 0x80006CE (net table 0x8000760), scroll set-up 0x8001890 (record +4)."
+   },
+   "bn1": {
+    "game": "bn1",
+    "layout": "old",
+    "mapBG": "12C0C",
+    "coords": "13320",
+    "collision": "8011620",
+    "floorHeight": "8012108",
+    "layerPriority": "801232C",
+    "musicByGroup": "7C8",
+    "rates": "9934",
+    "rateClass": "99BC",
+    "areas": {"80": {"warps": "3EB74"}, "81": {"warps": "423C0"}, "82": {"warps": "43F58"}, "83": {"warps": "473A0"}, "84": {"warps": "49B38"}, "85": {"warps": "4CC80"}, "88": {"warps": "4ED58"}, "89": {"warps": "4F700"}, "8a": {"warps": "4FD50"}, "8b": {"warps": "5004C"}, "8c": {"warps": "50308"}, "90": {"warps": "512F8"}},
+    "confidence": "rom-verified",
+    "note": "BN1 net (documentation/audit/2026-12-14-bn123-net-engine.md): initMapTilesState 0x8010EAC, collision 0x8011620 / floor 0x8012108 / layer 0x801232C (push {lr}; struct via ldr r5 at +2), music 0x8000744 (net table 0x80007C8)."
    }
   }
  },
