@@ -944,6 +944,76 @@ export function oldAttack(s, chip, def, damage, element, H) {
       }
       return;
     }
+    case 'bn1twister': { // BN1 family 28 (0x805884C): animation 0x17 (11 frames), then animation 0x19 and a twister (t3 0x43, 0x8077740;
+      // sprite 0xAC, sound 0xC9) two panels ahead, if that's on the field; it stays 0x3C frames and hits its panel at frame 1 and then
+      // every 25 / 12 / 8 frames (0x807773C: 3 / 5 / 8 hits). MegaMan: 0x3C frames, animation 0x1A (5), then 0x1E.
+      const X = x0 + 2, y = y0, every = [25, 12, 8][def.sub];
+      fn((h) => {
+        if (h.t < 11) return true;
+        const k = h.t - 11;
+        if (k === 0) { if (X > 5) return false; s.events.push({ type: 'sound', id: 0xC9, game: 'bn1' }); s.effects.push({ kind: 'bfx', key: 'bn1:0:ac', seq: 's0', x: X, y, z: 0, t: 0, life: 0x3C, flip: true }); }
+        if (k >= 1 && (k - 1) % every === 0 && k < 0x3C) { const e = H.at(s, X, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); }
+        return k < 0x3C;
+      });
+      return;
+    }
+    case 'gaia': { // BN1 family 29 (0x8058920): animation 0xC; on its hit frame (15) an effect on the panel ahead and, if that panel is on
+      // the field, an explosion (t3 0x50, 0x8079BC8; sprite 0x106, sound 0x76) in each of its three rows, sound 0x7E, a 0x3C-frame
+      // shake. Each explosion hits its panel and at the end of its animation (22 frames) starts the next one a panel on, to the
+      // field's edge. MegaMan: 0x3C frames, animation 0xD (5), then 0x28.
+      fn((h, add) => {
+        if (h.t < 15) return true;
+        if (x0 + 1 > 5) return false;
+        s.events.push({ type: 'sound', id: 0x7E, game: 'bn1' }); s.effects.push({ kind: 'shake', t: 0, life: 0x3C });
+        for (const y of [0, 1, 2]) { let x = x0 + 1, m = 0;
+          add({ step: () => { if (m++ % 22) return true; if (x > 5) return false;
+            s.events.push({ type: 'sound', id: 0x76, game: 'bn1' }); s.effects.push({ kind: 'bfx', key: 'bn1:0:106', seq: 's0', x, y, z: 0, t: 0, life: 22 });
+            const e = H.at(s, x, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true });
+            x++; return true; } }); }
+        return false;
+      });
+      return;
+    }
+    case 'howitzer': { // BN1 family 4 sub 4 (0x80579BA): animation 0xA; 7 frames, sound 0x77, a shell (t3 0x1B, 0x8071BC0; sprite 0x86) lobbed
+      // 3 panels ahead (0x2C000 a frame, from 0x30 up). Landing, it hits there and, unless something stands on it (flags 0x6060C30),
+      // breaks the panel (sound 0x7B; explosion effect 0x2B). MegaMan: the 22-frame animation, then 0x3C.
+      const X = x0 + 3, y = y0;
+      fn((h) => {
+        if (h.t === 7) { s.events.push({ type: 'sound', id: 0x77, game: 'bn1' }); s.effects.push({ kind: 'bfx', key: 'bn1:0:86', seq: 's0', x: x0, y, z: 48, vx: 0x2C000 / 65536, t: 0, life: 44, flip: true }); }
+        if (h.t < 7 + 44) return true;
+        if (X > 5) return false;
+        s.effects.push({ kind: 'blast', x: X, y, t: 0 });
+        const e = H.at(s, X, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true });
+        else if (H.standable(s, X, y)) { H.breakPanel(s, X, y); s.events.push({ type: 'sound', id: 0x7B, game: 'bn1' }); }
+        return false;
+      });
+      return;
+    }
+    case 'bodyburn': { // BN1 family 27 (0x8058792): animation 0x23; on its hit frame (12) sound 0x80 and five flames (t3 0x3F, 0x80772xx;
+      // sprite 0x76, 0x1E frames) on MegaMan's panel and the four beside it (0x8058820), each hitting its panel. 0x1E frames, then 0x1E.
+      fn((h) => {
+        if (h.t < 12) return true;
+        s.events.push({ type: 'sound', id: 0x80, game: 'bn1' });
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]]) { const x = x0 + dx, y = y0 + dy; if (x < 0 || x > 5 || y < 0 || y > 2) continue;
+          s.effects.push({ kind: 'bfx', key: 'bn1:0:76', seq: 's1', x, y, z: 0, t: 0, life: 0x1E, flip: true });
+          const e = H.at(s, x, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); }
+        return false;
+      });
+      return;
+    }
+    case 'xpanel': { // BN1 family 11 (0x8057EF8): animation 0xC; after 0x14 frames, X-Panel1 the panel ahead, X-Panel3 the column ahead
+      // (three rows): a free panel (not flags 0x2000C30) breaks (explosion 0x2B), a held one only gets a hit effect; sound 0x7B.
+      fn((h) => {
+        if (h.t < 0x14) return true;
+        const x = x0 + 1; if (x > 5) return false;
+        for (const y of def.sub ? [y0 - 1, y0, y0 + 1] : [y0]) { if (y < 0 || y > 2) continue;
+          if (H.at(s, x, y) || !H.standable(s, x, y)) s.effects.push({ kind: 'hit', x, y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 });
+          else { H.breakPanel(s, x, y); s.effects.push({ kind: 'blast', x, y, t: 0 }); } }
+        s.events.push({ type: 'sound', id: 0x7B, game: 'bn1' });
+        return false;
+      });
+      return;
+    }
     case 'treebom': { // BN2 family 16 (0x8087190): 7 frames, sound 0x77, a seed (t3 0x27, 0x80AA138) thrown 3 panels ahead (0x2E666 a
       // frame). It lands on any floor panel (flag 0x10, 0x8008D8A; otherwise a splash, 0x80BBEFE), holds a 1-panel hit region with
       // the chip's power (0x80840B4) and sits 0x5A frames, then grows a tree line (0x80A9FA6). Aqua damage on it (+0x1A) grows it at

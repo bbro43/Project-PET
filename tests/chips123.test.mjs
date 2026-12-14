@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createBattle, step, formation, confirmCustom, CHIP_DATA } from '../src/battle/engine.mjs';
+import { panelType } from '../src/battle/panels.mjs';
 
 function battle(folder, extra = {}) {
   const s = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { player: 'megaman', flags: new Set(), ...extra } });
@@ -234,4 +235,13 @@ test('BN2 StoneBod, clouds, sensors and LavaDrag', () => {
 test('BN1 towers step toward MegaMan\'s row; TriArrow fires three arrows', () => {
   let { s, e } = battle(['FireTowr']); e.x = 4; let hp = e.hp; use(s, 120); assert.equal(hp - e.hp, 100);
   ({ s, e } = battle(['TriArrow'])); e.x = 5; hp = e.hp; use(s, 140); assert.equal(hp - e.hp, 120);
+});
+
+test('BN1 twisters, Gaia, Howitzer, BodyBurn and X-Panel', () => {
+  let { s, e } = battle(['Cyclone']); e.x = s.player.x + 2; let hp = e.hp; use(s, 100); assert.equal(hp - e.hp, 8 * 30);
+  ({ s, e } = battle(['Gaia1'])); e.x = 5; e.y = 0; hp = e.hp; use(s, 150); assert.equal(hp - e.hp, 100);
+  ({ s, e } = battle(['Howitzer'])); e.x = s.player.x + 3; hp = e.hp; use(s, 80); assert.equal(hp - e.hp, 150);
+  ({ s, e } = battle(['Howitzer'])); e.x = 5; use(s, 80); assert.equal(panelType(s, s.player.x + 3, s.player.y), 'broken');
+  ({ s, e } = battle(['BodyBurn'])); e.x = s.player.x + 1; hp = e.hp; use(s, 30); assert.equal(hp - e.hp, 100);
+  ({ s, e } = battle(['X-Panel3'])); e.x = 5; use(s, 40); assert.equal(panelType(s, s.player.x + 1, s.player.y), 'broken');
 });
