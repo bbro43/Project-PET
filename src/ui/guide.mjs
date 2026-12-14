@@ -91,7 +91,7 @@ export function guideHTML(formName, stats) {
       Guts: 'Buster Attack +1, and Attack+1 parts go up to level 10. Tap B five times quickly (each within 10 frames) for the Guts Machine Gun: six buster shots.',
       Custom: 'Custom +1: one more chip in the Custom screen.',
       Team: 'Mega Chip limit +1 in your folder.',
-      Shield: 'Starts every battle behind a 10 HP Barrier.',
+      Shield: 'Starts every battle behind a 10 HP Barrier. With a Shield or Reflect program, a hit blocked in the first 9 frames of B+Left gives back a tenth of your max HP.',
       Ground: 'Your buster shots and charge shots crack the panel they hit.',
       Shadow: 'Your charge shot turns you invisible for 80 frames instead of attacking.',
       Bug: 'Each battle draws one bad bug (the buster jams 3 shots in 8, you drift up or down on your own, or you lose 1 HP every 32 frames) and two good ones (a maxed buster, 600 frames invisible, a 100 HP barrier, or Custom 10).',

@@ -275,6 +275,16 @@ const LINK_CANNON_ALT = { bn6: [1, 9, 10], bn5: [4, 5, 11] };
 // same chip; chips with no BN4.5 arm show none, and the buster is part of the Navi's own pose. Bass (boss sprite) has his
 // own arms in his poses.
 const BN45_ARM = { swordarm: 'bn45armsword', cannonarm: 'bn45armcannon', vulcanarm: 'bn45armvulcan', throwball: 'bn45armbomb' };
+// A BN3 style's chip arms: the chip family's t3 0 attachment (0x80D5DAC: sprite 0x0C/n, animation byte 5, palette byte 4 low
+// nibble) at MegaMan's origin — MegaBuster 0x0C/0x17 (0x80B1198), Cannon 0x0C/0x01 in the chip's palette (0x80B1318), Sword
+// 0x0C/0x00 (0x80B185C), AirShot 0x0C/0x05 (0x80B267E). BN3 has no Vulcan or bomb-in-hand attachment.
+const BN3_ARM = { busterarm: 'bn3armbuster', cannonarm: 'bn3armcannon', swordarm: 'bn3armsword', airshotarm: 'bn3armairshot' };
+function styleArms(p) {
+  const list = (p.state === 'buster' || p.state === 'chip') && (FORM_ARMS[p.chip?.name]?.[p.anim] || ARMS[p.anim]);
+  if (!list) return [];
+  return list.filter(a => BN3_ARM[a.key] && p.animT >= (a.from || 0) && p.animT < (a.until ?? 1e9)).map(a => ({
+    key: BN3_ARM[a.key], seq: 'arm', dx: 0, dz: 0, t: p.animT - (a.from || 0), pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : 0 }));
+}
 function bn45Arms(p, L) {
   if (L.name === 'Bass') return [];
   if (p.state === 'buster' && p.anim === 's12' && p.animT >= 1) return [{ key: 'bn45armflash', seq: 'n' + L.index, dx: 0, dz: 0, t: p.animT - 1, pal: 0 }]; // BN4.5 Charge Shot: t3 2 at frame 1 (0x80B605E), the partner's own flash animation
@@ -811,7 +821,7 @@ export function render(g, s, bank) {
       const [an, at] = gap && p.animT >= 2 ? ['vulcanfire', (p.animT - 2) % gap] : [p.anim, p.animT];
       const look = formLook(s, bank), seqN = bank?.seqOf?.(look.key, an), front = !look.att || !look.layers || look.layers[seqN] !== 0;
       const fl = !!p.facingBack, fd = fl ? -1 : 1; // ShadowSoul's charged sword: slashing back from behind the target
-      const parts = look.style ? [] : look.link ? linkArms(p, s.link) : look.nn ? nnArms(p, look.buster) : !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
+      const parts = look.style ? styleArms(p) : look.link ? linkArms(p, s.link) : look.nn ? nnArms(p, look.buster) : !look.soul ? armParts(p, s.form?.tf ?? 0) : s.form.soul.game === 'bn5' ? soulArms(p, s.form.soul) : bn4Arms(p, s.form.soul);
       if (look.wing !== undefined) sprite(g, bank, 'falzarwing', an, at, ax, ay, () => {}, look.wing, fl);
       if (look.att && !front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
       const bodyAn = look.link ? linkRole(bank, an) : look.nn && parts.length && !bank?.get(look.key, look.pal)?.[an] ? 'buster' : an; // Normal Navi: a weapon without its own pose takes the gun pose (app)

@@ -33,6 +33,8 @@ const shake = (api, life) => api.s.effects.push({ kind: 'shake', t: 0, life });
 // Cube: animation 4 for 60; a stone cube (t3 0x27, sprite 0x8C) on a random panel of MegaMan's area from his column on (0x805F932);
 // it rises (animation 0, 73, sound 0x96), animation 3 for 30, then a beam (t4 0x14, 0x807E16E): 70 to the panels behind it in its
 // row for 50 frames (sound 0x97 15 frames in), 90 frames, animation 5 for 30, sinks (animation 2, sound 0x96) and is gone.
+// It has no hit region and no HP (0x8073A7C: only panel flag 1 and a 30-damage attack record, 0x44028, on its own panel), so attacks
+// pass through it and it can't be broken; it goes when StoneMan does (0x8073AE4).
 // The code means 3 cubes ([r5+0x1E] = 3) but resets the 1-frame timer only once, so one cube comes and the 16-bit timer wraps.
 // Owner (13 Dec 2026): fixed — the timer is re-armed to 1 after each cube, so the 3 come on 3 frames; then 0x180 frames,
 // animation 6 for 32 and idle.
@@ -77,7 +79,7 @@ function stoneman(e, api) {
   }
   function cube(x, y) {
     let k = 0; snd(api, 0x96);
-    const c = body(api, e, { sprite: 'bn1stonecube', anim: 'rise', hp: 30, x, y, drawX: x, drawY: y, stepFn(h) {
+    const c = body(api, e, { sprite: 'bn1stonecube', anim: 'rise', hp: 1, intangible: true, noHp: true, x, y, drawX: x, drawY: y, stepFn(h) {
       k++;
       if (k === 73) { h.anim = 'ready'; h.animT = 0; }
       if (k === 103) { h.anim = 'fire'; h.animT = 0; beam(h); }
@@ -168,7 +170,9 @@ function iceman(e, api) {
   }
   function slide(c) { c.sliding = true; c.k = 0; }
   function iceBall(tx, ty) {
-    const x0 = e.x, y0 = e.y, T = 40;
+    // t3 1 type 3 (0x806F5F0): from 16 px up, 0x2E666 px a frame toward the panel (0x8000C9C angle), falling 0x2800 a frame²;
+    // frames = the distance ÷ that speed, rounded (0x8000DD4; a panel is 40 × 24 px, 0x80097E6)
+    const x0 = e.x, y0 = e.y, G = 0x2800 / 65536, T = Math.max(1, Math.round(Math.hypot(40 * (tx - x0), 24 * (ty - y0)) / (0x2E666 / 65536))), vz = -16 / T + G * T / 2;
     obj(api, e, { step(h) {
       const f = h.t / T;
       if (h.t >= T) {
@@ -176,7 +180,7 @@ function iceman(e, api) {
         if ([[0, 0], [0, -1], [0, 1], [-1, 0], [1, 0]].some(([dx, dy]) => p.x === tx + dx && p.y === ty + dy)) api.hitPlayerCells([[p.x, p.y]], 30);
         return false;
       }
-      h.draw = { key: 'bn1iceball', seq: 'ball', t: 0, x: x0 + (tx - x0) * f, y: y0 + (ty - y0) * f, z: 16 + 64 * f * (1 - f) * 2 }; return true; } });
+      h.draw = { key: 'bn1iceball', seq: 'ball', t: 0, x: x0 + (tx - x0) * f, y: y0 + (ty - y0) * f, z: Math.max(0, 16 + vz * h.t - G * h.t * h.t / 2) }; return true; } });
   }
   function burst(x, y) { obj(api, e, { step(h) { h.draw = { key: 'bn1iceball', seq: 'burst', t: h.t, x, y, z: 0 }; return h.t < 30; } }); }
 }
@@ -257,9 +261,10 @@ function skullman(e, api) {
     let z = 50, k = 0, phase = 'up';
     obj(api, e, { step(h) {
       k++;
-      if (phase === 'up') { z += 8; h.draw = { key: 'bn1skullblock', seq: 'block', t: 0, x: e.x, y: e.y, z }; if (z >= 256) { phase = 'wait'; k = 0; } return true; }
+      if (phase === 'up') { z += 10; // t3 0x30 (0x8074D64): [r5+0x4C] = 10 px a frame, up from 50 to 256, down the same (0x8074EC0)
+        h.draw = { key: 'bn1skullblock', seq: 'block', t: 0, x: e.x, y: e.y, z }; if (z >= 256) { phase = 'wait'; k = 0; } return true; }
       if (phase === 'wait') { h.lit = (k >> 2) & 1 ? [[tx, ty]] : null; if (k >= 0x60) { phase = 'fall'; h.lit = null; } return true; }
-      if (phase === 'fall') { z -= 8; if (z <= 0) { z = 0; phase = 'land'; k = 0; shake(api, 30); snd(api, 0x7E); if (p.x === tx && p.y === ty) api.hitPlayerCells([[tx, ty]], 100); } h.draw = { key: 'bn1skullblock', seq: 'block', t: 0, x: tx, y: ty, z }; return true; }
+      if (phase === 'fall') { z -= 10; if (z <= 0) { z = 0; phase = 'land'; k = 0; shake(api, 30); snd(api, 0x7E); if (p.x === tx && p.y === ty) api.hitPlayerCells([[tx, ty]], 100); } h.draw = { key: 'bn1skullblock', seq: 'block', t: 0, x: tx, y: ty, z }; return true; }
       h.draw = { key: 'bn1skullblock', seq: 'block', t: 0, x: tx, y: ty, z: 0 };
       if (k >= 60) { o.done = true; return false; }
       return true; } });
@@ -282,6 +287,7 @@ function colorman(e, api) {
   m.dir ??= 1; m.grabs ??= 3; m.d60 ??= 0; m.d61 ??= 0; m.hp0 ??= e.hp;
   if (e.hp < m.hp0) { const d = m.hp0 - e.hp; m.d60 = Math.min(255, m.d60 + d); m.d61 = Math.min(255, m.d61 + d); }
   m.hp0 = e.hp;
+  if ([0, 1, 2].every(y => s.panels[y][3].side === 'e')) m.d61 = 0; // 0x80639A2, every frame: while his front column (BN1 column 4) is all his, [r5+0x61] stays 0 — so AreaGrab answers a steal of it
   const decide = () => {
     if (m.grabs > 0 && m.d61 >= 100) { m.d61 = 0; m.grabs--; return go(e, 'grab', 'idle'); }
     if (m.d60 >= e.maxHp / 4) return go(e, 'ball', 'throw');

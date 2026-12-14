@@ -30367,6 +30367,78 @@
      "note": "this style's buster shot"
     }
    }
+  },
+  "bn3armsword": {
+   "label": "BN3 chip attachment 0x0C/0x00: Sword / WideSwrd / LongSwrd (family 8, 0x80B185C); spawned by 0x80D5DAC as t3 0, drawn at MegaMan's origin",
+   "sources": {
+    "bn3b": {
+     "offset": "2EEA78",
+     "compression": "none",
+     "bytes": 3220,
+     "sha256": "c652263fde619040d37b6713c91030954fdba11fdf25a3c32f3de2a3baa975eb",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn3armcannon": {
+   "label": "BN3 chip attachment 0x0C/0x01: Cannon / HiCannon / M-Cannon (family 4, 0x80B1318; palette = sub); spawned by 0x80D5DAC as t3 0, drawn at MegaMan's origin",
+   "sources": {
+    "bn3b": {
+     "offset": "2EF70C",
+     "compression": "none",
+     "bytes": 7648,
+     "sha256": "cd16231363265c41e0a00318cd381a1335b3e3e011f3a7f262927b81ab92e465",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn3armairshot": {
+   "label": "BN3 chip attachment 0x0C/0x05: AirShot (family 0x19, 0x80B267E); spawned by 0x80D5DAC as t3 0, drawn at MegaMan's origin",
+   "sources": {
+    "bn3b": {
+     "offset": "2F949C",
+     "compression": "none",
+     "bytes": 1868,
+     "sha256": "18e8d90a329c1cf8aa893ab339e658c8ff2574e4a16cbfaa08179bf254a5d929",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
+  },
+  "bn3armbuster": {
+   "label": "BN3 chip attachment 0x0C/0x17: MegaBuster (family 1, 0x80B1176 table 0x80B1198); spawned by 0x80D5DAC as t3 0, drawn at MegaMan's origin",
+   "sources": {
+    "bn3b": {
+     "offset": "30ED48",
+     "compression": "none",
+     "bytes": 1040,
+     "sha256": "bec59cd05b49491c78f667649a887d72df9e64765cdfe5906f31478b09a653f6",
+     "confidence": "rom-verified"
+    }
+   },
+   "sequences": {
+    "arm": {
+     "seq": 0,
+     "confidence": "rom-verified"
+    }
+   }
   }
  },
  "tables": {

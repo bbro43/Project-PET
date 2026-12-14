@@ -40,7 +40,7 @@ test('BN1 SkullMan: moves to MegaMan\'s row and sends a blue flame down it, thro
 });
 
 test('BN1 ColorMan: bobs up and down; damage piles into his bouncing ball and AreaGrab', () => {
-  const { t, e, seen, keys, sprites } = run('ColorMan', 0, 6000, 4, (t, e, i) => { if (i % 400 === 200) e.hp -= 60; });
+  const { t, e, seen, keys, sprites } = run('ColorMan', 0, 6000, 4, (t, e, i) => { if (i % 400 === 200) e.hp -= 60; if (i === 100) t.panels[1][3].side = 'p'; }); // a stolen panel of his front column lets [0x61] pile up (0x80639A2)
   for (const st of ['bob', 'ball', 'grab']) assert.ok(seen.has(st), st);
   assert.ok(sprites.has('bn1colorball') && keys.has('bn1grab'));
   assert.ok(t.panels.some(r => r.slice(0, 3).some(c => c.side === 'e')) || t.player.hp < t.player.maxHp);

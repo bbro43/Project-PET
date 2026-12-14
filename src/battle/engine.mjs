@@ -496,7 +496,7 @@ function darkSlots(s) {
 // ---------- combat helpers ----------
 // Big bosses (the Cybeasts) fill several panels: e.cells lists the ones they can be hit on.
 const covers = (e, x, y) => e.cells ? e.cells.some(c => c[0] === x && c[1] === y) : e.x === x && e.y === y;
-const at = (s, x, y) => s.enemies.find(e => e.hp > 0 && !e.airborne && covers(e, x, y));
+const at = (s, x, y) => s.enemies.find(e => e.hp > 0 && !e.airborne && !e.intangible && covers(e, x, y)); // intangible: blocks the panel but has no hit region (BN1 StoneMan's cube)
 const atSolid = (s, x, y) => s.enemies.find(e => e.hp > 0 && !e.airborne && !e.passable && covers(e, x, y)); // what MegaMan can't step onto (a passable object, e.g. VideoMan's screen, only hits)
 
 export function elementMultiplier(attack, defend) {
@@ -701,7 +701,7 @@ function impactSound(s, chip) { // a chip's second sound (data/sounds.mjs CHIP_I
 }
 function hitEnemy(s, e, damage, extra = {}) {
   if (s.virusTrap?.kind === 'element' && extra.element === s.virusTrap.element && !extra.copied && s.enemies.some(o => o.id === s.virusTrap.owner && o.hp > 0)) virusTrapSprings(s, { element: extra.element }); // the catcher sees his attack
-  if (!e || e.hp <= 0 || e.airborne || e.invuln > 0 || e.flashInv > 0 || e.fruitInv > 0) return; // invuln: e.g. Trumpy's song; flashInv: a Navi's flashing after a flinching hit
+  if (!e || e.hp <= 0 || e.airborne || e.intangible || e.invuln > 0 || e.flashInv > 0 || e.fruitInv > 0) return; // invuln: e.g. Trumpy's song; flashInv: a Navi's flashing after a flinching hit
   if (e.owner === 'player') return hitPlacedBomb(s, e, damage, extra);
   if (s.form?.style?.ability?.crack && (extra.fx === 'buster' || (extra.chip && s.tick < (s.styleCrackUntil || 0))) && !e.cells) crackPanel(s, e.x, e.y); // Ground / Hub Style: the buster's and charge shots' hits crack the panel (0x80B1068)
   if (e.guard) { e.guardHit = true; s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; }
@@ -756,6 +756,10 @@ export function hitPlayer(s, damage, opts = {}) {
   const element = opts.element ?? s.attacker?.element;
   if (p.state === 'guard') { // Shield / Reflect (attack family 0x2B): the hit is blocked; Reflect answers with a 50-damage shot
     s.events.push({ type: 'guard' }); s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); p.guardHitT = 12; // the guard's hit animation
+    if (p.bLeftGuard && s.form?.style?.typeName === 'Shield' && p.stateT < 9 && p.hp > 0) { // Shield Style (BN3 0x80B1416): B+Left Shield / Reflect (chips 353 / 354, family 5
+      // sub 1 / 2; table 0x80B1490 = 9) hit in its first 9 frames (collision 0x2C bits 25–31, the hit-received flags) → max HP ÷ 10 back (0x80B59F0, sound 0x72)
+      const h = Math.min(p.maxHp, p.hp + Math.floor(p.maxHp / 10)) - p.hp; p.hp += h; s.events.push({ type: 'heal', amount: h }, { type: 'sound', game: 'bn3', id: 0x72 }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 });
+    }
     if (p.guardReflect && !p.reflected && p.crsShld != null) { // CrsShld1–3 (BN5 family 0x1F sub 5–7): t3 0xA8 from the panel ahead, and the guard ends
       p.reflected = true; s.hazards.push({ kind: 'crsshot', owner: 'player', fx: p.x + 1, x: p.x + 1, y: p.y, start: s.tick, pal: p.crsShld * 2, damage: p.reflectDamage, srcChip: true }); p.abilityTicks = p.stateT;
     }
@@ -897,7 +901,7 @@ function busterWait(s, p) {
   const t = rowTarget(s, p.x, p.y), panels = Math.min(5, t ? frontX(t, p.y) - p.x - 1 : 5 - p.x);
   return 5 + BUSTER_WAIT[s.navi.speed][Math.max(0, panels)];
 }
-const rowTarget = (s, x, y) => s.enemies.filter(e => e.hp > 0 && !e.airborne && (e.cells ? e.cells.some(c => c[1] === y) : e.y === y) && frontX(e, y) > x).sort((a, b) => frontX(a, y) - frontX(b, y))[0];
+const rowTarget = (s, x, y) => s.enemies.filter(e => e.hp > 0 && !e.airborne && !e.intangible && (e.cells ? e.cells.some(c => c[1] === y) : e.y === y) && frontX(e, y) > x).sort((a, b) => frontX(a, y) - frontX(b, y))[0];
 
 function fireShot(s, def, damage, element, paralyze) {
   const p = s.player, target = rowTarget(s, p.x, p.y);
@@ -2272,7 +2276,7 @@ function useChipBody(s, chip) {
     }
   }
   else if (def.kind === 'reflector') { // Rflectr (family 0x2B, subfamily 0–2): the guard for params[0] frames; the first hit blocked is sent back
-    p.state = 'guard'; p.stateT = 0; p.abilityTicks = def.ticks; p.guardReflect = true; p.reflected = false; p.reflectDamage = damage; p.crsShld = def.crs ?? null; setAnim(p, 'idle');
+    p.state = 'guard'; p.stateT = 0; p.abilityTicks = def.ticks; p.bLeftGuard = false; p.guardReflect = true; p.reflected = false; p.reflectDamage = damage; p.crsShld = def.crs ?? null; setAnim(p, 'idle');
     return;
   }
   else if (def.kind === 'bubblestar') s.hazards.push({ kind: 'shell', owner: 'player', fx: p.x + 1, x: p.x + 1, y: p.y, speed: def.speed / 40, pal: 0, sprite: 'starfish', seq: 'idle', toX: 5, stopOnHit: true, bubble: true, damage, element, start: s.tick, hit: [] });
@@ -5327,12 +5331,12 @@ function stepPlayer(s, input) {
     p.antiCounter = A.counter ? A : null; setAnim(p, 'idle');
     return;
   }
-  if (!s.form && !s.link?.traits?.bLeftSoul && s.navi.patch?.bLeftChip && input.a && leftNow && !s.patchBLeftUsed && !(p.chipLockout > 0)) { // B+Left = a chip (Patch Card part), once a custom turn (app-made)
+  if ((!s.form || s.form.style) && !s.link?.traits?.bLeftSoul && s.navi.patch?.bLeftChip && input.a && leftNow && !s.patchBLeftUsed && !(p.chipLockout > 0)) { // B+Left = a chip (Patch Card part), once a custom turn (app-made)
     s.patchBLeftUsed = true; p.holdT = 0; p.charge = 0; s.events.push({ type: 'bLeft', ability: s.navi.patch.bLeftChip });
     useChip(s, { id: -1, name: s.navi.patch.bLeftChip, code: '*', patch: true }); return;
   }
-  if (!s.form && !s.link?.traits?.bLeftSoul && s.navi.bLeft && input.a && leftNow && !(p.bLeftCool > 0)) { // a form replaces the B+Left program (sub_800FEEC: the form's byte 4)
-    const A = B_LEFT[s.navi.bLeft]; p.antiCounter = null;
+  if ((!s.form || s.form.style) && !s.link?.traits?.bLeftSoul && s.navi.bLeft && input.a && leftNow && !(p.bLeftCool > 0)) { // a form replaces the B+Left program (sub_800FEEC: the form's byte 4); a BN3 style keeps it (0x80B496C: ability 0xF)
+    const A = B_LEFT[s.navi.bLeft]; p.antiCounter = null; p.bLeftGuard = true;
     p.state = A.state; p.stateT = 0; p.abilityTicks = A.ticks; p.guardReflect = !!A.reflect; p.reflected = false; p.reflectDamage = null; p.bLeftCool = A.ticks + A.cool;
     p.holdT = 0; p.charge = 0; setAnim(p, 'idle');
     s.events.push({ type: 'bLeft', ability: s.navi.bLeft });
@@ -5357,7 +5361,7 @@ function virusApi(s) {
   const p = s.player;
   return {
     s,
-    at: (x, y) => at(s, x, y) || (standable(s, x, y) && !(x >= 3 && sideAt(s, x, y) === 'p') ? undefined : HOLE), // a broken or stolen panel can't be moved onto
+    at: (x, y) => at(s, x, y) || s.enemies.find(e => e.intangible && e.hp > 0 && covers(e, x, y)) || (standable(s, x, y) && !(x >= 3 && sideAt(s, x, y) === 'p') ? undefined : HOLE), // a broken or stolen panel can't be moved onto
     crackPanel: (x, y) => crackPanel(s, x, y),
     breakPanel: (x, y) => breakPanel(s, x, y),
     setPanel: (x, y, type) => setPanel(s, x, y, type),

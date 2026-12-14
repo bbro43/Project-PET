@@ -74,3 +74,11 @@ test('Guts style lets Attack+1 reach level 10 (BN3 0x803C946); HubStyle is BN2\'
   assert.equal(H.patch.atkDouble, 2); assert.equal(H.speed, 0); assert.ok(H.flags.has('superArmor')); assert.equal(H.bLeft, 'Shield');
   assert.equal(stats([guts]).cross, 'HeatGuts');
 });
+
+test('Shield style: B+Left Shield blocking a hit in its first 9 frames gives back max HP / 10 (BN3 0x80B1416)', async () => {
+  const { hitPlayer } = await import('../src/battle/engine.mjs');
+  const { s } = battle('AquaShld', { bLeft: 'Shield' }); const p = s.player; p.invuln = 0; p.barrier = 0;
+  p.hp = 50; for (let i = 0; i < 20; i++) step(s, { a: true }); step(s, { a: true, dir: 'left' }); assert.equal(p.state, 'guard');
+  hitPlayer(s, 40); assert.equal(p.hp, 50 + Math.floor(p.maxHp / 10));
+  const b = battle('AquaCust', { bLeft: 'Shield' }); b.s.player.invuln = 0; b.s.player.hp = 50; for (let i = 0; i < 20; i++) step(b.s, { a: true }); step(b.s, { a: true, dir: 'left' }); assert.equal(b.s.player.state, 'guard'); hitPlayer(b.s, 40); assert.equal(b.s.player.hp, 50);
+});
