@@ -49,10 +49,10 @@ ROLES = {
     'Fishy': {'idle': 0, 'swimDown': 1, 'swimUp': 3, 'windup': 5, 'dash': 6},
     'Totem': {'idle': 0, 'toHeal': 1, 'healIdle': 2, 'toFire': 3},
     'Beetle': {'idle': 0, 'move': 1, 'throw': 2},
-    'Slimer': {'idle': 0, 'hop': 1, 'leap': 3},
+    'Slimer': {'idle': 0, 'crouch': 1, 'air': 2, 'land': 3},
     'Scuttle': {'idle': 0, 'walk': 1, 'attack': 2},
     'Spooky': {'idle': 0, 'fade': 1, 'appear': 2, 'lick': 3, 'leave': 4},
-    'Handy': {'idle': 0, 'plant': 2, 'after': 3},
+    'Handy': {'idle': 0, 'plant': 2, 'after': 3, 'in': 4, 'out': 5},
     'Snapper': {'idle': 0, 'bite': 1},
 }
 out = {}

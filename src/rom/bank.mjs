@@ -216,7 +216,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
   // game's sprite table (data/registry.json spriteTables; BN3 / BN2 by category, BN1 one flat list); sequences s0, s1, ...
   const oldBlocks = new Map();
   function oldBlock(key) {
-    const m = /^(bn[123]):([0-9a-f]+):([0-9a-f]+)$/.exec(key); if (!m) return null;
+    const m = /^(bn[123]):([0-9a-f]+):([0-9a-f]+)(?:#h([0-9a-f]+))?$/.exec(key); if (!m) return null; // #h<mask>: a BN1–3 OAM hide mask (bit b hides piece 15 − b; BN3 0x8002DD0, e.g. the aura's value labels)
     if (oldBlocks.has(key)) return oldBlocks.get(key);
     let out = null;
     const ids = (registry.spriteTables?.[m[1]] || {}), id = Object.keys(ids).find(g => roms[g]);
@@ -227,7 +227,8 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const B = openBlock(rom, { offset: off, compression: raw >>> 31 ? 'lz77' : 'none' }, lz77), roles = {};
       for (let i = 0, c = sequenceCount(B.data, B.block); i < c; i++) roles['s' + i] = { seq: i };
       for (const [r, q] of Object.entries(OLD_ROLES[key] || {})) roles[r] = { seq: q };
-      out = { ...B, roles, layers: null };
+      let hidden = 0; if (m[4]) { const h = parseInt(m[4], 16); for (let b = 0; b < 16; b++) if (h >> b & 1 && 15 - b >= 0) hidden |= 1 << (31 - (15 - b)); }
+      out = { ...B, roles, layers: null, hidden: hidden >>> 0 };
     } catch { out = null; }
     oldBlocks.set(key, out); return out;
   }
@@ -405,7 +406,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
           continue;
         }
         sequences[role] = sequenceFrames(b.data, b.block, seq + (stack && typeof stack[0] === 'number' ? stack[0] : 0)).map(rec => {
-          const f = decodeFrame(b.data, rec, { palette, clearFrom: b.clearFrom, swap });
+          const f = decodeFrame(b.data, rec, { palette, clearFrom: b.clearFrom, swap, hidden: b.hidden || 0 });
           return { image: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks, loop: !!(f.flags & 0x40) };
         });
       }
