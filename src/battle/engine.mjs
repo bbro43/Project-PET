@@ -4644,6 +4644,55 @@ const NAVI_SCRIPTS = {
       return j >= END + 0x14 + 9 + 10 && !sp.fx.some(f => f.shot && f.life > 1);
     };
   },
+  DesrtMan(s, sp, A) { // type 31 (0x80FAA64) → t1 0x28 (0x80C0F50): rises (animation 3, sound 0x11B) for 0x11, idle 0x28 (palette cycling 0–2
+    // every 8, 0x80C1124), then two fists (t3 0x4B, 0x80DF518; DesertMan's sprite 8/3) on the panels ahead and up / ahead and down,
+    // where there's a panel (0x80C1148): each appears (animation 9 / 10, sound 0x11B) for 0xE, waits 0x14, winds up (animation 6 / 7)
+    // 0xB and flies 5 px a frame along its row (sound 0xBD), hitting each panel it enters, until off the field. ↘ + A (top fist) or
+    // ↗ + A (bottom fist) while it waits sends it diagonally instead (4.29, ±2.57; 0x80DF7A6, sound 0xC8). When both are gone he sinks
+    // (animation 1) for 0x11.
+    const p = s.player; A.sprite = 'bn3desertman'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
+    const F0 = 0x11 + 0x28, fists = [];
+    const fist = (type, x, y) => { const f = { key: 'bn3desertman', seq: type ? 'pit2' : 'pit', x, y, fx: x, fy: y, z: 0, t: 0, life: 1e6, flip: true, pal: 0, type, hit: new Set(), cell: `${x},${y}`, vx: 5 / 40, vy: 0, diag: false, fly: false };
+      sp.fx.push(f); fists.push(f); s.events.push({ type: 'sound', id: 0x11B, game: 'bn3' }); };
+    let sinkAt = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'rise'; s.events.push({ type: 'sound', id: 0x11B, game: 'bn3' }); }
+      if (j === 0x11) A.anim = 'idle';
+      if (j >= 0x11) A.pal = Math.floor((j - 0x11) / 8) % 3;
+      if (j === F0) { for (const [type, dy] of [[0, -1], [1, 1]]) if (A.y + dy >= 0 && A.y + dy <= 2 && A.x + 1 <= 5) fist(type, A.x + 1, A.y + dy); }
+      for (const f of fists) if (f.life > 1) {
+        const k = f.t;
+        f.pal = Math.floor(k / 8) % 3;
+        if (!f.fly && k < 0xE + 0x14 && !f.diag) { const I = sp.input || {}, D = I.dirs || []; if ((I.b || I.bHeld) && D.includes('right') && D.includes(f.type === 0 ? 'down' : 'up')) { f.diag = true; s.events.push({ type: 'sound', id: 0xC8, game: 'bn3' }); } }
+        if (k === 0xE + 0x14) f.seq = f.type ? 'handWind1' : 'handWind0';
+        if (k === 0xE + 0x14 + 0xB) { f.fly = true; s.events.push({ type: 'sound', id: 0xBD, game: 'bn3' }); if (f.diag) { f.vx = 4.2875 / 40; f.vy = (f.type === 0 ? 2.5725 : -2.5725) / 24; } }
+        if (f.fly) {
+          f.fx += f.vx; f.fy += f.vy; f.x = f.fx; f.y = f.fy; const cx = Math.round(f.fx), cy = Math.round(f.fy);
+          if (cx > 5 || cy < 0 || cy > 2) { f.life = 0; continue; }
+          if (`${cx},${cy}` !== f.cell) { f.cell = `${cx},${cy}`; const e = at(s, cx, cy); if (e && e.owner !== 'player' && !f.hit.has(e.id)) { f.hit.add(e.id); hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } }
+        }
+      }
+      if (j > F0 && sinkAt === null && fists.every(f => f.life <= 0)) { sinkAt = j; A.anim = 'sink'; }
+      if (sinkAt !== null && j === sinkAt + 0x11) A.visible = false;
+      return sinkAt !== null && j >= sinkAt + 0x11 + 10;
+    };
+  },
+  PlantMan(s, sp, A) { // type 39 (0x80FB3B4) → t1 0x2E (0x80C2480): fades in 0x1F (sound 0x92), idle 0x18, animation 3 for 0x17, animation 5;
+    // vines over the enemy area (0x80C2700) and three hits on it (t3 7, region 0x1A190688), 15 frames apart, the last with status
+    // 0x30 / 0x31 / 0x32 by version (table 0x80C264C — what that status does in BN3 isn't traced, so it isn't applied); fades out 0x1F.
+    const p = s.player; A.sprite = 'bn3plantman'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
+    const H0 = 0x1F + 0x18 + 0x17, END = H0 + 15 * 3 + 15;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; A.alpha = 0; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j <= 0x1F) A.alpha = j / 0x1F;
+      if (j === 0x1F + 0x18) A.anim = 'cast';
+      if (j === H0) A.anim = 'point';
+      if (j > H0 && j <= H0 + 45 && (j - H0) % 15 === 0) for (const e of foesOf(s)) if (sideAt(s, e.x, e.y) === 'e') { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); s.effects.push({ kind: 'hit', x: e.x, y: e.y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 }); }
+      if (j === END) A.anim = 'idle';
+      if (j > END) A.alpha = Math.max(0, 1 - (j - END) / 0x1F);
+      return j >= END + 0x1F;
+    };
+  },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
     const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
     const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;

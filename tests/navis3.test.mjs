@@ -248,3 +248,13 @@ test('BN3 Navi chips: FlashMan paralyses the enemy area, BeastMan\'s claws hit 3
   { const { t, e } = mk('BeastMan'); for (let i = 0; i < 400; i++) step(t, {}); assert.ok(5000 - e.hp >= 120); }
   { const { t, e } = mk('BubblMnV2'); for (let i = 0; i < 500; i++) step(t, {}); const { CHIP_DATA } = await import('../src/battle/engine.mjs'); assert.equal(5000 - e.hp, 7 * CHIP_DATA.BubblMnV2.damage); }
 });
+
+test('BN3 Navi chips: DesertMan\'s fists fly the rows above and below (↘ + A turns the top one down); PlantMan hits the enemy area 3 times', async () => {
+  const { formation, confirmCustom, CHIP_DATA } = await import('../src/battle/engine.mjs');
+  const mk = (name, dy) => { const t = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { player: 'megaman', flags: new Set() } });
+    const e = t.enemies[0]; t.enemies = [e]; e.hp = e.maxHp = 5000; e.think = 1e9; e.ai = null; t.player.y = 1; e.x = t.player.x + (dy === 0 ? 2 : 3); e.y = 1 + dy;
+    t.hand = [{ id: 900, name, code: '*' }]; t.picked = [0]; confirmCustom(t); step(t, { b: true }); return { t, e }; };
+  { const { t, e } = mk('DesrtMan', -1); for (let i = 0; i < 400; i++) step(t, {}); assert.equal(5000 - e.hp, CHIP_DATA.DesrtMan.damage); }
+  { const { t, e } = mk('DesrtMan', 0); for (let i = 0; i < 400; i++) step(t, { bHeld: true, dirs: ['down', 'right'] }); assert.equal(5000 - e.hp, CHIP_DATA.DesrtMan.damage); }
+  { const { t, e } = mk('PlantMan', 1); for (let i = 0; i < 400; i++) step(t, {}); assert.equal(5000 - e.hp, 3 * CHIP_DATA.PlantMan.damage); }
+});
