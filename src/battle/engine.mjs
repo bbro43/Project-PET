@@ -4808,6 +4808,156 @@ const NAVI_SCRIPTS = {
       return j >= B0 + 10 + 0x63 + 0x1F + 6 && !busy;
     };
   },
+  DrillMan(s, sp, A) { // type 41 (0x80FB5A8) → t1 0x37 (0x80C5040). Part 1 (helper t4 0x1B, 0x80EFC90): for each target row it lists
+    // (0x80EFD88, not traced: here the rows with enemies), one every 0x14 frames, a drill (t3 0x64, DrillMan's sprite) runs the row from
+    // the back column at 8 px a frame; DrillMan himself takes one of them at random (dash: animation 5, 1 px a frame for 0x11, then 8 px a
+    // frame with his drill until off the field). If no row is listed there is no dash. Then 0x1E. Part 2 (0x80C51F8): up to 3 enemy panels
+    // (0x80C5398, mask 0x20), shuffled; on each a drill (t3 0x65) flashes the panel for 0x1E, bursts up (animation 0xA, sound 0xF3 and 0x12C,
+    // the hit, a crack) for 0xE, then rises 10 px a frame out of view; DrillMan comes up with the first (animation 4 for 0xE, then rises).
+    // Wait 10; then (if 0x801493A, not traced, allows) the screen shakes and rocks (t3 0x5F, sprite 0x10/0x35) fall from Z 0xA0 on up to
+    // 3 enemy-area panels (0x80C53E8; which panels not traced: here random ones), 0x5A + 0x3C.
+    const p = s.player; A.sprite = 'bn3drillman'; A.x = p.x; A.y = p.y; A.flip = true; A.z = 0; sp.fx ??= [];
+    const P1 = 6 + 0x1F, hitAt = (x, y, seen) => { const e = x >= 0 && x <= 5 && y >= 0 && y <= 2 ? at(s, x, y) : null; if (e && e.owner !== 'player' && !(seen && seen.has(e.id))) { seen?.add(e.id); hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } };
+    let rows = null, dashRow = -1, runs = [], p1End = null, P2 = null, bursts = [], rocks = [], R0 = null, me = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j === P1) { rows = [...new Set(foesOf(s).filter(e => sideAt(s, e.x, e.y) === 'e').map(e => e.y))].slice(0, 3); dashRow = rows.length ? Math.floor(rng(s) * rows.length) : -1; A.visible = false; }
+      if (rows && j >= P1 && (j - P1) % 0x14 === 0 && (j - P1) / 0x14 < rows.length) {
+        const i = (j - P1) / 0x14, y = rows[i], me0 = i === dashRow;
+        const f = { key: 'bn3drillman', seq: me0 ? 'dash' : 'drillSide', x: 0, fx: me0 ? -0.5 : 0, y, z: 0, t: 0, life: 1e6, flip: true, k: 0, me: me0, seen: new Set(), cell: null };
+        sp.fx.push(f); runs.push(f); if (!me0) s.events.push({ type: 'sound', id: 0xF3, game: 'bn3' });
+      }
+      for (const f of runs) if (f.life > 1) {
+        f.k++; f.fx += (f.me && f.k <= 0x11 ? 1 : 8) / 40; f.x = f.fx; const c = Math.round(f.fx);
+        if (f.me && f.k === 0x11) { f.seq = 'dash'; s.events.push({ type: 'sound', id: 0xF3, game: 'bn3' }); }
+        if (c > 5) { f.life = 0; continue; }
+        if (c !== f.cell) { f.cell = c; hitAt(c, f.y, f.seen); }
+      }
+      if (rows && p1End === null && j >= P1 + 0x14 * Math.max(0, rows.length - 1) && runs.length === rows.length && runs.every(f => f.life <= 1)) p1End = j;
+      if (p1End !== null && P2 === null && j === p1End + 0x1E) {
+        P2 = j; const t = foesOf(s).filter(e => sideAt(s, e.x, e.y) === 'e').map(e => [e.x, e.y]);
+        for (let i = t.length - 1; i > 0; i--) { const k = Math.floor(rng(s) * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; }
+        bursts = t.slice(0, 3).map(([x, y], i) => ({ x, y, i, f: null }));
+        if (!bursts.length) R0 = j;
+      }
+      if (P2 !== null && bursts.length) {
+        const a = j - P2; sp.flash = a < 0x1E && !((a >> 3) & 1) ? bursts.map(b => [b.x, b.y]) : null;
+        if (a === 0x1E) { s.events.push({ type: 'sound', id: 0xF3, game: 'bn3' }, { type: 'sound', id: 0x12C, game: 'bn3' });
+          for (const b of bursts) { hitAt(b.x, b.y); if (standable(s, b.x, b.y)) crackPanel(s, b.x, b.y);
+            if (b.i === 0) { me = b; A.x = b.x; A.y = b.y; A.z = 0; A.visible = true; A.anim = 'charge'; }
+            else { b.f = { key: 'bn3drillman', seq: 'tip', x: b.x, y: b.y, z: 0, t: 0, life: 1e6, flip: true }; sp.fx.push(b.f); } } }
+        if (a === 0x1E + 0xE) { for (const b of bursts) if (b.f) b.f.seq = 'drillUp'; }
+        if (a > 0x1E + 0xE) { for (const b of bursts) if (b.f && b.f.life > 1) { b.f.z += 10; if (b.f.z > 0xA0) b.f.life = 0; } if (A.visible) { A.z += 10; if (A.z > 0xA0) A.visible = false; } }
+        if (R0 === null && a > 0x1E + 0xE && !A.visible && bursts.every(b => !b.f || b.f.life <= 1)) R0 = j + 10;
+      }
+      if (R0 !== null && j === R0 && foesOf(s).length) {
+        s.effects.push({ kind: 'shake', t: 0, life: 10 });
+        const all = [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === 'e' && standable(s, x, y));
+        for (let i = all.length - 1; i > 0; i--) { const k = Math.floor(rng(s) * (i + 1)); [all[i], all[k]] = [all[k], all[i]]; }
+        for (const [x, y] of all.slice(0, 3)) { const r = { key: 'bn3:10:35', seq: 's0', x, y, z: 0xA0, t: 0, life: 1e6, n: 0, hit: false }; rocks.push(r); sp.fx.push(r); }
+      }
+      for (const r of rocks) if (r.life > 1) { r.n++; r.z = 0xA0 - r.n * (r.n + 1) / 32; // Z − (0x1000 more each frame); region 1 under 0x1E
+        if (!r.hit && r.z < 0x1E) { r.hit = true; hitAt(r.x, r.y); }
+        if (r.z <= 0) { r.life = 0; s.effects.push({ kind: 'blast', x: r.x, y: r.y, t: 0 }); } }
+      return R0 !== null && j >= R0 + 0x5A + 0x3C && rocks.every(r => r.life <= 1);
+    };
+  },
+  Punk(s, sp, A) { // type 54 (0x80FC728) → t1 0x45 (0x80C9C70), power 180. The move (0x80CA618): MegaMan's HP above a quarter → the
+    // screw run (0x80C9DF4), else the wave run (0x80C9F90). (The button and flag moves, states 0xC / 0x10 / 0x14, are not done here.)
+    // Screw run: animation 6 for 9, sound 0x133, animation 7; up or down the column at 8 px a frame, hitting each panel he enters
+    // (0x80CA426, region 0x1C130901, the power); at the edge, across at 8 px a frame to the next column ahead with an enemy (0x80CA128;
+    // none: off the field), then the other way down the column; gone off the field. Wave run: animation 6 for 9, sound 0x133; along the
+    // row at 4 px a frame, Y = the middle row + sin × 0x18 (phase + 0xCCCC a frame), hitting each panel he enters for the power + 180.
+    // Which way the screw run starts and the wave's period in panels are not traced (here: up first; one swing per 3 panels).
+    const p = s.player; A.sprite = 'bn3punk'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
+    const wave = p.hp <= p.maxHp / 4, dmg = wave ? sp.damage + 180 : sp.damage, M0 = 6 + 0x1F + 9;
+    let fx = A.x, fy = A.y, vy = -1, mode = 'v', tx = null, cell = `${A.x},${A.y}`, k = 0, done = false; const seen = new Set();
+    const hit = (x, y) => { const e = x >= 0 && x <= 5 && y >= 0 && y <= 2 ? at(s, x, y) : null; if (e && e.owner !== 'player') hitEnemy(s, e, dmg, { element: sp.element, chip: true }); };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j === 6 + 0x1F) { A.anim = 'move'; }
+      if (j === M0) { s.events.push({ type: 'sound', id: 0x133, game: 'bn3' }); A.anim = wave ? 'move' : 'screw'; }
+      if (j > M0 && !done) {
+        k++;
+        if (wave) { fx += 4 / 40; fy = 1 + Math.sin(k * 2 * Math.PI / 30) * 0x18 / 24; }
+        else if (mode === 'v') { fy += vy * 8 / 24; if (fy <= 0 || fy >= 2) { fy = Math.max(0, Math.min(2, fy)); const c = Math.round(fx); const ahead = foesOf(s).filter(e => e.x > c).map(e => e.x); tx = ahead.length ? Math.min(...ahead) : 7; mode = 'h'; } }
+        else { fx += 8 / 40; if (fx >= tx) { fx = tx; mode = 'v'; vy = fy <= 0 ? 1 : -1; } }
+        A.fx = fx; A.fy = fy; const cx = Math.round(fx), cy = Math.round(fy), key = `${cx},${cy}`;
+        if (key !== cell) { cell = key; seen.clear(); hit(cx, cy); }
+        if (fx > 5.5) { done = j; A.visible = false; }
+      }
+      return done !== false && j >= done + 10;
+    };
+  },
+  DarkMan(s, sp, A) { // type 69 (0x80FD7A8) → t1 0x5B (0x80D1E3C): comes in white (sound 0x92), 0x1F, 0x3C; then t3 0x99 (0x80EA81E): one bat
+    // every 0xC frames (sound 0x93), 16 / 18 / 20 / 22 / 24 by version (table 0x80D1FA4), each from a row with an enemy (0x80EA7BA), flying
+    // ahead (as DarkMan's own bats) and hitting the first enemy it meets. Then he fades out. He also leaves a 1 HP object (t3 0x6C, sound
+    // 0x93) on the panel ahead of MegaMan, replacing the last one; what it does is not traced, so it is not placed here.
+    const p = s.player; A.sprite = 'bn3darkman'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
+    const N = [16, 18, 20, 22, 24][Math.min(4, sp.def.ver)], B0 = 6 + 0x1F + 0x3C, bats = [];
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j === 6 + 0x1F) A.anim = 'cast';
+      if (j >= B0 && (j - B0) % 0xC === 0 && (j - B0) / 0xC < N) {
+        const rows = [...new Set(foesOf(s).map(e => e.y))], y = rows.length ? rows[Math.floor(rng(s) * rows.length)] : Math.floor(rng(s) * 3);
+        const f = { key: 'bn3darkman', seq: 'bat', x: A.x + 0.5, fx: A.x + 0.5, y, z: 8, t: 0, life: 1e6, flip: true, cell: null }; sp.fx.push(f); bats.push(f);
+        s.events.push({ type: 'sound', id: 0x93, game: 'bn3' });
+      }
+      for (const f of bats) if (f.life > 1) {
+        f.fx += 0.06; f.x = f.fx; const c = Math.round(f.fx); if (c > 5) { f.life = 0; continue; }
+        if (c !== f.cell) { f.cell = c; const e = at(s, c, f.y); if (e && e.owner !== 'player') { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); f.life = 0; } }
+      }
+      const E = B0 + 0xC * (N - 1);
+      if (j >= E) A.alpha = Math.max(0, 1 - (j - E) / 0x1F);
+      return j >= E + 0x1F && bats.every(f => f.life <= 1);
+    };
+  },
+  JapanMan(s, sp, A) { // type 74 (0x80FDAA0) → t1 0x61 (0x80D3A14): comes in white (sound 0x92), 0x1F, 0x1E; animation 6 (the spear spin)
+    // for 0x30: every 0x10 frames (from 1) sound 0x132 and a hit on the column 2 ahead (region 0x2B2C0904). Pressing A and B in turn 8 times
+    // in that window gives another 0x20 of spinning, then 3 more another (states 8 / 0xC). Then animation 0 for 0x14, the thrust
+    // (animation 5, sound 0x131) for 12 with a hit every 4 frames 1, 2, then 3 panels ahead (region 0x2B2C0901); 0x1E; she fades out.
+    const p = s.player; A.sprite = 'bn3japanman'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
+    const S0 = 6 + 0x1F + 0x1E; let end = S0 + 0x30, need = 8, mash = 0, last = null, prevA = false, ext = 0, T = null;
+    const hit = (x, y) => { const e = x >= 0 && x <= 5 && y >= 0 && y <= 2 ? at(s, x, y) : null; if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j === S0) A.anim = 'spin';
+      if (j >= S0 && j < end) {
+        const a = j - S0; if (a % 0x10 === 1) { s.events.push({ type: 'sound', id: 0x132, game: 'bn3' }); for (const dy of [-1, 0, 1]) hit(A.x + 2, A.y + dy); }
+        const inp = sp.input ?? {}, pa = !!inp.a && !prevA; prevA = !!inp.a; const press = inp.b ? 'b' : pa ? 'a' : null;
+        if (press && press !== last) { last = press; mash++; }
+        if (j === end - 1 && ext < 2 && mash >= need) { ext++; end += 0x20; mash = 0; need = 3; }
+      }
+      if (j === end) { A.anim = 'idle'; T = end + 0x14; }
+      if (T !== null && j === T) { A.anim = 'thrust'; s.events.push({ type: 'sound', id: 0x131, game: 'bn3' }); }
+      if (T !== null && j >= T && j < T + 12 && (j - T) % 4 === 0) hit(A.x + 1 + (j - T) / 4, A.y);
+      if (T !== null && j === T + 12) A.anim = 'idle';
+      if (T !== null && j >= T + 12 + 0x1E) A.alpha = Math.max(0, 1 - (j - T - 12 - 0x1E) / 0x1F);
+      return T !== null && j >= T + 12 + 0x1E + 0x1F;
+    };
+  },
+  Serenade(s, sp, A) { // type 84 (0x80FE2DC) → t1 0x67 (0x80D59F8): comes in (sound 0x92), 10, 0x1F, 0x1E; animation 3 for 10, then the light
+    // (t3 0xB1, 0x80ED5D8, chip mode) with animation 4 until it ends: 0xF0 frames of sound 0xF3 and a light shake; every 0xF frames
+    // (0x80ED898) up to 2 enemy panels (mask 0x20), shuffled, each get a strike (t3 0xA7 records 3 / 4, sprite 0x10/0x50): the panel lit
+    // for 20, then the hit (region 0x18190801, the chip's power) and 8 more. Then she fades out.
+    const p = s.player; A.sprite = 'bn3serenade'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
+    const L0 = 10 + 0x1F + 0x1E + 10, LEN = 0xF0, strikes = [];
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j === L0 - 10) A.anim = 'ready';
+      if (j === L0) { A.anim = 'point'; s.events.push({ type: 'sound', id: 0xF3, game: 'bn3' }); s.effects.push({ kind: 'shake', t: 0, life: LEN }); }
+      if (j >= L0 && j < L0 + LEN && (j - L0) % 0xF === 0) {
+        const t = foesOf(s).filter(e => sideAt(s, e.x, e.y) === 'e').map(e => [e.x, e.y]);
+        for (let i = t.length - 1; i > 0; i--) { const k = Math.floor(rng(s) * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; }
+        for (const [x, y] of t.slice(0, 2)) { const f = { key: 'bn3:10:50', seq: rng(s) < 0.75 ? 's0' : 's1', x, y, z: 0, t: 0, life: 20 + 8, k: 0 }; sp.fx.push(f); strikes.push(f); }
+      }
+      for (const f of strikes) if (f.k < 20 + 8) { f.k++; if (f.k === 20) { const e = at(s, f.x, f.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } }
+      sp.flash = strikes.filter(f => f.k < 20).map(f => [f.x, f.y]);
+      const E = L0 + LEN; if (j === E) A.anim = 'idle';
+      if (j >= E) A.alpha = Math.max(0, 1 - (j - E) / 0x1F);
+      return j >= E + 0x1F && strikes.every(f => f.k >= 28);
+    };
+  },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
     const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
     const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;

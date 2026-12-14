@@ -277,3 +277,18 @@ test('BN3 Navi chips: MistMan\'s genie punches each enemy; BowlMan\'s ball hits 
   { const { t, e } = mk('MistManV2', 3, 0); for (let i = 0; i < 500; i++) step(t, {}); assert.equal(5000 - e.hp, CHIP_DATA.MistManV2.damage); }
   { const { t, e } = mk('BowlMan', 4, 1); for (let i = 0; i < 600; i++) step(t, {}); assert.equal(5000 - e.hp, CHIP_DATA.BowlMan.damage + 3 * 50); }
 });
+
+test('BN3 Navi chips: DrillMan\'s drills run the rows, burst under enemies, then rocks fall; Punk screws or waves; DarkMan\'s bats; JapanMan\'s spear; Serenade\'s light', async () => {
+  const { formation, confirmCustom, CHIP_DATA } = await import('../src/battle/engine.mjs');
+  const mk = (name, ex, ey, hp) => { const t = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { player: 'megaman', flags: new Set() } });
+    const e = t.enemies[0]; t.enemies = [e]; e.hp = e.maxHp = 5000; e.think = 1e9; e.ai = null; t.player.y = 1; e.x = t.player.x + ex; e.y = ey; if (hp) t.player.hp = hp;
+    t.hand = [{ id: 900, name, code: '*' }]; t.picked = [0]; confirmCustom(t); step(t, { b: true }); return { t, e }; };
+  const run = (t, n, inp = () => ({})) => { for (let i = 0; i < n; i++) { step(t, inp(i)); t.player.invuln = 0; } };
+  { const { t, e } = mk('DrillMnV2', 3, 1); run(t, 700); const d = 5000 - e.hp; assert.ok(d >= 2 * CHIP_DATA.DrillMnV2.damage && d % CHIP_DATA.DrillMnV2.damage === 0, String(d)); assert.equal(t.chipSpecial ?? null, null); }
+  { const { t, e } = mk('Punk', 3, 0); run(t, 400); assert.equal(5000 - e.hp, 180); }
+  { const { t, e } = mk('Punk', 3, 1, 10); run(t, 400); assert.equal(5000 - e.hp, 360); }
+  { const { t, e } = mk('DarkManV2', 3, 2); run(t, 800); assert.equal(5000 - e.hp, 18 * 30); }
+  { const { t, e } = mk('JapanMan', 2, 0); run(t, 600); assert.equal(5000 - e.hp, 3 * 40); }
+  { const { t, e } = mk('JapanMan', 2, 1); run(t, 700, i => ({ b: i % 2 === 0, a: i % 2 === 1 })); assert.ok(5000 - e.hp >= 6 * 40, String(5000 - e.hp)); }
+  { const { t, e } = mk('Serenade', 3, 1); run(t, 600); assert.equal(5000 - e.hp, 16 * 100); }
+});
