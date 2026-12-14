@@ -1104,6 +1104,74 @@ export function oldAttack(s, chip, def, damage, element, H) {
         return true;
       };
     }
+    case 'lockon': { // BN1 family 13 sub 42–44 → special type 47 (0x809B6F4): name, MegaMan's pose (0x8057294), 0x15 frames, then the
+      // satellite (t3 0x59, 0x807ADCC; sprite 0x52, 10 HP, 0xBB8 frames) on the panel ahead (none if that panel isn't floor); time
+      // runs again 0x60 later. The satellite appears (effect 0x12), waits 0x3C and sends a cursor (t3 0x53, 0x807A086; sprite 0x8F):
+      // it slides forward 2 px a frame until it reaches the enemy area, then every 15 / 12 / 9 frames by level (0x807A080; sound 0xE2)
+      // steps a panel across the enemy area, bouncing at its edges, and up or down when it bounces (0x807A28C); 0x12C frames
+      // without finding anyone and it's gone. On a panel with an enemy it locks on (animation 2, sound 0x98) and follows it. The
+      // satellite rises 16 px (animation 1), waits 0x1E, and (animation 2) fires 10 shots, one every 10 frames, at the cursor's panel
+      // (0x80719AC; effect 0x2D, sound 0xE0), then lowers and waits 0x3C for a new cursor. Shot down or out of time: sound 0x76, effect 0.
+      const per = [15, 12, 9][def.sub];
+      return (t) => {
+        if (t !== 0x15) return t < 0x15 + 0x60;
+        const X = x0 + 1, Y = y0;
+        if (X > 5 || !H.standable(s, X, Y) || H.at(s, X, Y)) return true;
+        const S = { id: s.nextId++, kind: 'coil', family: 'Lockon', name: 'Satellite', owner: 'player', sprite: 'bn1:0:52', palette: 0, flip: true, x: X, y: Y, drawX: X, drawY: Y, hp: 10, maxHp: 10, noHp: true, life: 1e9, anim: 's0', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0 };
+        s.enemies.push(S); s.effects.push({ kind: 'bfx', key: 'bn1:0:e7', seq: 's3', x: X, y: Y, z: 8, t: 0, life: 20, once: true });
+        let life = 0xBB8, st = 'wait', k = 0x3C, cur = null, shots = 0;
+        const anim = a => { S.anim = a; S.animT = 0; };
+        const newCursor = () => { cur = { x: X, y: Y, fx: X, mode: 'slide', k: 0, hx: 1, vy: 1, left: 0x12C, target: null };
+          fn((h) => { if (!cur || cur.dead) return false; h.draw = { key: 'bn1:0:8f', seq: cur.target ? 's2' : 's1', x: cur.target ? cur.target.drawX ?? cur.target.x : cur.fx, y: cur.target ? cur.target.drawY ?? cur.target.y : cur.y, z: 4, t: h.t }; return true; }); };
+        const hStep = () => { for (let nx = cur.x + cur.hx; nx >= 0 && nx <= 5; nx += cur.hx) if (H.sideAt(s, nx, cur.y) === 'e') { cur.x += cur.hx; cur.fx = cur.x; return true; } cur.hx = -cur.hx; return false; };
+        const vStep = () => { for (let ny = cur.y + cur.vy; ny >= 0 && ny <= 2; ny += cur.vy) if (H.sideAt(s, cur.x, ny) === 'e') { cur.y += cur.vy; return true; } cur.vy = -cur.vy; return false; };
+        const stepCursor = () => {
+          if (cur.target) return;
+          if (cur.mode === 'slide') {
+            cur.fx += 2 / 40; if (++cur.k < 20) return;
+            cur.k = 0; cur.x = Math.round(cur.fx); cur.fx = cur.x;
+            if (cur.x > 5) { cur.dead = true; return; }
+            if (H.sideAt(s, cur.x, cur.y) === 'e') { cur.mode = 'search'; cur.k = per; }
+            return;
+          }
+          if (--cur.left <= 0) { cur.dead = true; return; }
+          if (--cur.k <= 0) { cur.k = per; s.events.push({ type: 'sound', id: 0xE2, game: 'bn1' }); if (!hStep() && !vStep() && !vStep()) hStep(); }
+          const e = s.enemies.find(o => o.hp > 0 && o.owner !== 'player' && o.kind !== 'coil' && o.x === cur.x && o.y === cur.y);
+          if (e) { cur.target = e; s.events.push({ type: 'sound', id: 0x98, game: 'bn1' }); }
+        };
+        fn(() => {
+          if (!s.enemies.includes(S) || S.hp <= 0 || --life <= 0) {
+            if (cur) cur.dead = true;
+            if (S.hp > 0 || life <= 0) { S.hp = 0; s.events.push({ type: 'sound', id: 0x76, game: 'bn1' }); s.effects.push({ kind: 'blast', x: S.x, y: S.y, t: 0 }); }
+            return false;
+          }
+          if (cur && !cur.dead) stepCursor();
+          if (st === 'wait') { if (--k <= 0) { st = 'cursor'; newCursor(); } }
+          else if (st === 'cursor') { if (cur.dead) { st = 'wait'; k = 0x3C; cur = null; } else if (cur.target) { st = 'rise'; k = 16; anim('s1'); } }
+          else if (st === 'rise') { S.z++; if (--k <= 0) { st = 'aim'; k = 0x1E; } }
+          else if (st === 'aim') { if (--k <= 0) { st = 'fire'; k = 10; shots = 0; anim('s2'); } }
+          else if (st === 'fire') {
+            if (--k <= 0) {
+              k = 10; const T = cur.target, tx = T.x, ty = T.y;
+              const e = H.at(s, tx, ty); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true });
+              s.effects.push({ kind: 'bfx', key: 'bn1:0:113', seq: 's0', x: tx, y: ty, z: 0, t: 0, life: 20, once: true });
+              s.events.push({ type: 'sound', id: 0xE0, game: 'bn1' });
+              if (++shots === 10) { st = 'lower'; k = 16; anim('s1'); cur.dead = true; cur = null; }
+            }
+          }
+          else if (st === 'lower') { S.z--; if (--k <= 0) { st = 'wait'; k = 0x3C; anim('s0'); } }
+          return true;
+        });
+        return true;
+      };
+    }
+    case 'bstr': { // BN1 family 21 (0x80827E0): special type 4 (0x8098770) with name 0x6C + sub — 0xC frames, effect 0x2C (sprite 0xBC)
+      // over MegaMan, 0x28 frames — and [stats +8] = chip 34 / 13 / 4 / 28 (MetGuard, MiniBomb, Sword, GutsPnch) for the battle.
+      return (t) => {
+        if (t === 1) { p.bstr = ['MetGuard', 'MiniBomb', 'Sword', 'GutsPnch'][def.sub]; p.charge = 0; s.effects.push({ kind: 'bfx', key: 'bn1:0:bc', seq: 's0', x: p.x, y: p.y, z: 0, t: 0, life: 0x28, once: true }); }
+        return t < 1 + 0x28;
+      };
+    }
     case 'dynamyt': { // BN1 family 13 sub 39–41 → special type 41 (0x809AF70): in the time stop, dynamite (t3 0x4A, 0x8078D48; sprite 0xC1,
       // 30 HP, sound 0x93) on the panel ahead, gone if that isn't free floor. It watches its lines (0x8078EF0: Dynamyt1 straight ahead,
       // Dynamyt2 both forward diagonals, Dynamyt3 up and down) to the field's edge for an enemy (0x8078FCC); one seen, 8 frames

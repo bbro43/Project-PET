@@ -767,6 +767,7 @@ export function hitPlayer(s, damage, opts = {}) {
   if (p.shadowT > 0 && !opts.sword) return; // BN3 Shadow (0x80FA5E8 → 0x80B58E4: object flag 0x20 for 0x168 frames): only sword attacks hurt
   if (p.invuln > 0 || p.invis > 0 || p.intangible || p.hp <= 0) return; // intangible: no collision region (RSlash); invisible (colour bug): attacks pass through
   const element = opts.element ?? s.attacker?.element;
+  if (p.state === 'guard' && p.metGuard && p.stateT < 8) { /* BstrGard's helmet isn't up yet */ } else
   if (p.state === 'guard') { // Shield / Reflect (attack family 0x2B): the hit is blocked; Reflect answers with a 50-damage shot
     s.events.push({ type: 'guard' }); s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); p.guardHitT = 12; // the guard's hit animation
     if (p.bLeftGuard && s.form?.style?.typeName === 'Shield' && p.stateT < 9 && p.hp > 0) { // Shield Style (BN3 0x80B1416): B+Left Shield / Reflect (chips 353 / 354, family 5
@@ -1944,6 +1945,17 @@ function patchCharge(s) {
     return;
   }
   useChip(s, patchChargeChip(s, fam));
+}
+// BN1 BstrGard / BstrBomb / BstrSwrd / BstrPnch (family 21, 0x80827E0): [stats +8] = chip 34 / 13 / 4 / 28 (table 0x80827DC) for the
+// rest of the battle; the buster button then uses that chip (0x8058AD6, its ChipData power) and the buster doesn't charge (0x8056C2E).
+// MetGuard (family 6, 0x8057B7C): the helmet (t3 7, sprite 0x6F), sound 0x8C, guarding from 8 frames for up to 0xB4 while a button is held.
+// GutsPnch (BN1 60) plays as BN4's GutPnch1.
+const BSTR = { MetGuard: null, MiniBomb: ['MiniBomb', 50], Sword: ['Sword', 80], GutsPnch: ['GutPnch1', 60] };
+function bstrBuster(s) {
+  const p = s.player;
+  if (p.bstr === 'MetGuard') { p.state = 'guard'; p.stateT = 0; p.abilityTicks = 8 + 0xB4; p.metGuard = true; p.guardReflect = false; p.reflected = false; setAnim(p, 'idle'); s.events.push({ type: 'sound', id: 0x8C, game: 'bn1' }); return; }
+  const [name, damage] = BSTR[p.bstr];
+  useChip(s, { id: -1, name, code: '*', damage, buster: true });
 }
 function patchBuster(s) {
   const p = s.player, fam = s.navi.patch.busterSwap, L = Math.min(10, atkLevel(s));
@@ -5137,7 +5149,7 @@ function stepPlayer(s, input) {
   }
   if (p.bLeftCool > 0) p.bLeftCool--;
   if (p.state === 'guard' || p.state === 'antidmg') { // B+Left abilities run for their window
-    if (p.stateT >= p.abilityTicks) { p.state = 'idle'; setAnim(p, 'idle'); }
+    if (p.stateT >= p.abilityTicks || (p.metGuard && p.stateT >= 8 && !input.a && !input.b)) { p.state = 'idle'; setAnim(p, 'idle'); p.metGuard = false; } // BstrGard: down when the buttons are let go (stats +0x1E & 3)
     return;
   }
   if (p.state === 'vanish') {
@@ -5173,7 +5185,7 @@ function stepPlayer(s, input) {
   }
   // Charge accumulates while A is held in any non-flinch state.
   // Charge counts every held tick (sub_8012EBC): the aura shows from chargeDelay, full at chargeTime.
-  if (input.a && s.form?.b !== 0xFF) { p.holdT++; p.charge = Math.min(s.chargeTime, p.charge + 1); } // Beasts: no charge shot (B power attack 0xFF)
+  if (input.a && s.form?.b !== 0xFF && !p.bstr) { p.holdT++; p.charge = Math.min(s.chargeTime, p.charge + 1); } // Beasts: no charge shot (B power attack 0xFF)
   if (p.state === 'appear' && p.stateT >= val('moveAppearTicks')) { p.state = 'idle'; setAnim(p, 'idle'); }
   if (p.dark) { // DarkInvs: MegaMan acts on his own (sub_802D4C6) until the timer runs out
     const D = p.dark;
@@ -5324,6 +5336,7 @@ function stepPlayer(s, input) {
     return;
   }
   if (pressedA && s.navi.patch?.busterSwap && !(p.chipLockout > 0)) { patchBuster(s); return; } // a buster swap (Patch Card part)
+  if (pressedA && p.bstr) { bstrBuster(s); return; } // BN1 Bstr chips: the buster uses a chip
   if (pressedA) {
     p.state = 'buster'; p.stateT = 0; setAnim(p, s.link?.game === 'bn45' && s.link.name !== 'Bass' ? 's12' : 'buster'); // BN4.5 buster shots (attacks 6–8, 0x80B4A20): animation 0x12 and the partner's flash, like the Charge Shot
     const roll = s.styleBug?.jam && rng(s) < s.styleBug.jam ? 1 : busterBugRoll(s); // buster bug: a normal shot may misfire (family 0x33) or come out charged (0x16); Bug Style's jam (ability 7, 0x80B0FD4)

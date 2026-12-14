@@ -280,3 +280,18 @@ test('BN1 Snakegg drops an egg on the enemy area; the snake hatches, hops and bi
   step(s, { b: true }); for (let i = 0; i < 1200 && e.hp === hp; i++) { step(s, {}); if (s.enemies.some(o => o.family === 'Snake' && o.sprite === 'bn1:0:be')) snake = true; }
   assert.ok(snake); assert.ok(hp - e.hp >= 130);
 });
+
+test('BN1 Lockon: a satellite on the panel ahead; its cursor finds the enemy and it fires 10 shots', () => {
+  const { s, e } = battle(['Lockon1']); const hp = e.hp; let sat = false;
+  step(s, { b: true }); for (let i = 0; i < 1500; i++) { step(s, {}); if (s.enemies.some(o => o.family === 'Lockon' && o.hp > 0)) sat = true; }
+  assert.ok(sat); assert.ok(hp - e.hp >= 100 && (hp - e.hp) % 10 === 0, String(hp - e.hp));
+});
+
+test('BN1 Bstr chips: the buster uses Sword / MiniBomb / GutsPnch / MetGuard for the rest of the battle, with no charge', () => {
+  const { s, e } = battle(['BstrSwrd']); use(s, 200); assert.equal(s.player.bstr, 'Sword');
+  e.x = s.player.x + 1; const hp = e.hp; step(s, { a: true }); for (let i = 0; i < 60; i++) step(s, {}); assert.equal(hp - e.hp, 80);
+  for (let i = 0; i < 80; i++) step(s, { a: true }); assert.equal(s.player.charge, 0);
+  const g = battle(['BstrGard']); use(g.s, 200); step(g.s, { a: true }); for (let i = 0; i < 10; i++) step(g.s, { a: true });
+  assert.equal(g.s.player.state, 'guard'); const php = g.s.player.hp; g.s.player.invuln = 0; hitPlayer(g.s, 50); assert.equal(g.s.player.hp, php);
+  step(g.s, {}); step(g.s, {}); assert.notEqual(g.s.player.state, 'guard');
+});
