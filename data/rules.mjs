@@ -3696,6 +3696,14 @@ export const BN123_CHIP_BEHAVIOUR = {
   // BN2 family 4 sub 4 (0x80867FC): 7 frames, sound 0x77, a bomb (t3 5, 0x80A6294; sprite 0x10/0x09) thrown 3 panels ahead (0x2C000 a
   // frame); where it lands: a hit (region 1), the panel breaks (0x80085D0), sound 0x7B
   Wrecker: { kind: 'throw', range: 3, flight: 44, release: 7, region: 1, landPanel: 'broken', anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
+  Meteor9: { kind: 'old', attack: 'metr', game: 'bn2', hp: 40, rec: [9, 30], freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  Meteor12: { kind: 'old', attack: 'metr', game: 'bn2', hp: 60, rec: [12, 25], freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  Meteor15: { kind: 'old', attack: 'metr', game: 'bn2', hp: 80, rec: [15, 20], freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  Meteor18: { kind: 'old', attack: 'metr', game: 'bn2', hp: 100, rec: [18, 20], freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  LineOut: { kind: 'old', attack: 'lineout', freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  Satelit1: { kind: 'old', attack: 'satelit', sub: 0, freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'the swing\'s screen centre and the orbit size are read as one row / one panel' },
+  Satelit2: { kind: 'old', attack: 'satelit', sub: 1, freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  Satelit3: { kind: 'old', attack: 'satelit', sub: 2, freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
   BgRedWav: { kind: 'old', attack: 'bn2style', style: 'fire', anim: 'throw', release: 11, lock: 34 + 0x50, confidence: 'rom-verified' },
   FreezBom: { kind: 'old', attack: 'bn2style', style: 'aqua', anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified', note: 'the ice is app-drawn over the frozen enemy' },
   Sparker: { kind: 'old', attack: 'bn2style', style: 'elec', anim: 'idle', release: 1, lock: 1e9, confidence: 'rom-verified' },

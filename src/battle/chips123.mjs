@@ -297,15 +297,23 @@ export function oldAttack(s, chip, def, damage, element, H) {
       // Then 0x3C frames and it goes. Pickers — RndmMetr (0x80DBD10): 10 in 16 a random enemy panel with someone on it (0x410020),
       // else any enemy floor panel (0x10020); HoleMetr (0x80DBD88): the enemy area panel by panel, row 1–3 then the next column;
       // ShotMetr (0x80DBE12): the column as far past the launcher as MegaMan is behind it, rows 1–3 in turn, enemy floor only.
-      const x = x0 + 1, y = y0;
-      s.events.push({ type: 'sound', id: 0x92, game: 'bn3' });
+      // BN2's Meteor9–18 (family 13 sub 24–27 → special type 7, 0x80C39C4) is the same design: after 0x41 frames of the name, sound
+      // 0x92 and a magic wand (t3 0x30, 0x80AB530; sprite 0x0C/0x26, HP 40 / 60 / 80 / 100 from 0x80C3A78) on the panel ahead; it
+      // needs a free floor panel (0x8008D46: 0x10, not 0x3E100000) or it breaks. Records 0x80AB528: 9 / 30, 12 / 25, 15 / 20, 18 / 20
+      // (count / frames). Its picker (0x80AB748) takes any enemy-area panel at random (flag 0x20); the meteor (t3 0xA, sprite
+      // 0x10/0x07) shows its marker 0x1E frames, sound 0xE1, falls 0x10 frames and, over floor (0x3E100010), bursts (sound 0x76,
+      // shake) with a 1-panel hit. With no panel to pick, the wand stops; after its last meteor it blinks 0x3C frames and goes.
+      const G = def.game || 'bn3', x = x0 + 1, y = y0;
+      s.events.push({ type: 'sound', id: 0x92, game: G });
       if (x > 5 || !H.standable(s, x, y) || H.at(s, x, y)) { s.effects.push({ kind: 'puff', x, y, t: 0 }); return; }
-      const L = { id: s.nextId++, kind: 'coil', family: 'MetrLaunch', name: 'Launcher', owner: 'player', sprite: 'bn3:c:f', palette: 0, flip: false, x, y, drawX: x, drawY: y, hp: [40, 60, 80][def.sub], maxHp: [40, 60, 80][def.sub], life: 1e9, anim: 's0', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0 };
+      const hp0 = def.hp ?? [40, 60, 80][def.sub];
+      const L = { id: s.nextId++, kind: 'coil', family: 'MetrLaunch', name: G === 'bn2' ? 'Wand' : 'Launcher', owner: 'player', sprite: G === 'bn2' ? 'bn2:c:26' : 'bn3:c:f', palette: 0, flip: false, x, y, drawX: x, drawY: y, hp: hp0, maxHp: hp0, life: 1e9, anim: 's0', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0 };
       s.enemies.push(L);
-      const [count0, every] = [[12, 30], [15, 20], [9, 20]][def.sub];
+      const [count0, every] = def.rec || [[12, 30], [15, 20], [9, 20]][def.sub];
       let count = count0, wait = every, done = -1, sx = x, sy = 0, row = 0;
       const enemyFloor = (cx, cy) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2 && H.sideAt(s, cx, cy) === 'e' && H.standable(s, cx, cy);
       const pick = () => {
+        if (G === 'bn2') { const all = [0, 1, 2, 3, 4, 5].flatMap(cx => [0, 1, 2].map(cy => [cx, cy])).filter(([cx, cy]) => H.sideAt(s, cx, cy) === 'e'); return all.length ? all[Math.floor(H.rng(s) * all.length)] : null; }
         if (def.sub === 0) { const all = [0, 1, 2, 3, 4, 5].flatMap(cx => [0, 1, 2].map(cy => [cx, cy])); const body = all.filter(([cx, cy]) => enemyFloor(cx, cy) && H.at(s, cx, cy) && H.at(s, cx, cy).owner !== 'player');
           const list = (Math.floor(H.rng(s) * 16) < 10 && body.length ? body : all.filter(([cx, cy]) => enemyFloor(cx, cy))); return list.length ? list[Math.floor(H.rng(s) * list.length)] : null; }
         if (def.sub === 1) { for (let n = 0; n < 18; n++) { sy++; if (sy > 3) { sy = 1; sx++; } if (sx > 5) sx = 0; if (sx >= 0 && sx <= 5 && H.sideAt(s, sx, sy - 1) === 'e') return [sx, sy - 1]; } return null; }
@@ -315,13 +323,13 @@ export function oldAttack(s, chip, def, damage, element, H) {
         if (L.hp <= 0 || !s.enemies.includes(L)) return false;
         if (done >= 0) { if (h.t - done >= 0x3C) { L.hp = 0; s.effects.push({ kind: 'puff', x: L.x, y: L.y, t: 0 }); return false; } return true; }
         if (--wait > 0) return true;
-        wait = every; const tg = pick(); if (!tg) return true;
+        wait = every; const tg = pick(); if (!tg) { if (G === 'bn2') done = h.t; return true; }
         const [tx, ty] = tg; let m = 0;
         s.effects.push({ kind: 'panelflash', x: tx, y: ty, t: 0, life: 45, period: 10, on: 5 }); // the target panel flashes (0x80EE430 → t4 6, record 0x80EE370[0] = 45 frames, 5 lit of every 10)
         add({ step: () => {
           m++;
-          if (m === 0x1E) { s.events.push({ type: 'sound', id: 0xE1, game: 'bn3' }); s.effects.push({ kind: 'bfx', key: 'bn3:8:a', seq: 's16', x: tx, y: ty, z: 256, vz: -16, dx: -256, vx: 16, t: 0, life: 0x10, flip: true }); }
-          if (m === 0x1E + 0x10) { s.events.push({ type: 'sound', id: 0x76, game: 'bn3' }); s.effects.push({ kind: 'blast', x: tx, y: ty, t: 0 }); const e = H.standable(s, tx, ty) && H.at(s, tx, ty); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); return false; }
+          if (m === 0x1E) { s.events.push({ type: 'sound', id: 0xE1, game: G }); s.effects.push({ kind: 'bfx', key: G === 'bn2' ? 'bn2:10:7' : 'bn3:8:a', seq: G === 'bn2' ? 's0' : 's16', x: tx, y: ty, z: 256, vz: -16, dx: -256, vx: 16, t: 0, life: 0x10, flip: true }); }
+          if (m === 0x1E + 0x10) { if (G === 'bn2' && !H.standable(s, tx, ty)) return false; s.events.push({ type: 'sound', id: 0x76, game: G }); s.effects.push({ kind: 'blast', x: tx, y: ty, t: 0 }); const e = H.standable(s, tx, ty) && H.at(s, tx, ty); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); return false; }
           return true;
         } });
         if (--count <= 0) done = h.t;
@@ -759,6 +767,66 @@ export function oldAttack(s, chip, def, damage, element, H) {
         const e = H.rowTarget(s, x0, y0);
         if (e) { H.hitEnemy(s, e, damage, { element, chip: true }); if (e.hp > 0 && e.kind !== 'coil') e.confused = Math.max(e.confused || 0, def.confuse); }
         return false;
+      });
+      return;
+    }
+    case 'lineout': { // BN2 family 13 sub 28 → special type 8 (0x80C3AAC): after 0x41 frames of the name, sound 0x92 and a digger (t3 0x32,
+      // 0x80AB8F4; sprite 0x04/0x16, HP 40) on the panel ahead, which must be free floor (0x8008D46) or it breaks. It hits its own
+      // panel as it lands, turns (animation 1, 0x2D frames; animation 2), jumps (sound 0xF3, 8 px a frame for 0x14 frames) and
+      // comes down on the first enemy-area panel of its row (0x80ABD96). Then along the row, panel by panel: 0x1E frames under its
+      // marker, then either a drop from 0xA0 at 8 px a frame or a pop-up from below; each touch hits the panel and, over free
+      // floor, bursts and breaks it (0x800859C clears the floor flag; sound 0xF4 / 0x95). Past the field's edge it is gone.
+      const x = x0 + 1, y = y0;
+      if (x > 5 || !H.standable(s, x, y) || H.at(s, x, y)) { s.effects.push({ kind: 'puff', x: Math.min(x, 5), y, t: 0 }); return; }
+      const D = { id: s.nextId++, kind: 'coil', family: 'LineOut', name: 'LineOut', owner: 'player', sprite: 'bn2:4:16', palette: 0, flip: false, x, y, drawX: x, drawY: y, hp: 40, maxHp: 40, life: 1e9, anim: 's1', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0 };
+      s.enemies.push(D); s.events.push({ type: 'sound', id: 0x92, game: 'bn2' });
+      const touch = (tx, snd) => { const e = H.at(s, tx, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true });
+        if (H.standable(s, tx, y) && !H.at(s, tx, y)) { s.effects.push({ kind: 'blast', x: tx, y, t: 0 }); H.breakPanel(s, tx, y); s.events.push({ type: 'sound', id: snd, game: 'bn2' }); } };
+      touch(x, 0xF4);
+      let first = -1; for (let cx = x + 1; cx <= 5; cx++) if (H.sideAt(s, cx, y) === 'e') { first = cx; break; }
+      const plan = []; let T = 0x2D + 6 + 0x14;
+      if (first >= 0) for (let cx = first, k = 0; cx <= 5; cx++, k++) { if (k % 2 === 0) { T += 0x1E + 0x14; plan.push([T, cx, 0xF4, 'fall']); } else { T += 0x1E; plan.push([T, cx, 0x95, 'pop']); T += 0x14; } }
+      const end = (plan.length ? plan[plan.length - 1][0] : 0x2D + 6) + 0x14;
+      fn((h) => {
+        if (!s.enemies.includes(D) || D.hp <= 0) return false;
+        const t = h.t;
+        if (t === 0x2D) D.anim = 's2';
+        if (t === 0x2D + 6) { D.anim = 's3'; s.events.push({ type: 'sound', id: 0xF3, game: 'bn2' }); s.effects.push({ kind: 'bfx', key: 'bn2:4:16', seq: 's3', x: D.x, y, z: 0, vz: 8, t: 0, life: 0x14 }); D.hidden = true; D.x = -9; D.drawX = -9; }
+        for (const [at, cx, snd, how] of plan) {
+          if (t === at - (how === 'fall' ? 0x14 + 0x1E : 0x1E)) s.effects.push({ kind: 'panelflash', x: cx, y, life: 0x1E, period: 4, on: 2 });
+          if (how === 'fall' && t === at - 0x14) s.effects.push({ kind: 'bfx', key: 'bn2:4:16', seq: 's4', x: cx, y, z: 0xA0, vz: -8, t: 0, life: 0x14 });
+          if (t === at) { touch(cx, snd); if (how === 'pop') s.effects.push({ kind: 'bfx', key: 'bn2:4:16', seq: 's3', x: cx, y, z: 0, vz: 8, t: 0, life: 0x14 }); }
+        }
+        if (t >= end) { D.hp = 0; return false; }
+        return true;
+      });
+      return;
+    }
+    case 'satelit': { // BN2 family 13 sub 29–31 → special type 9 (0x80C3B94): after 0x41 frames of the name, sound 0x92 and a satellite
+      // (t3 0x33, 0x80ABDE0; sprite 0x04/0x19, palette by level, HP 50 / 80 / 120) from the panel ahead, sound 0xBB. Records 0x808C9A8:
+      // it flies forward 1.5 / 2.2 / 3 px a frame while swinging a row up and down (sine, period 53 / 36 / 26 frames, random start
+      // side), hitting each panel it enters; leaving the field ends it. Meeting an obstacle (panel flag 0x8000000: rocks, cubes) it
+      // circles it instead (a panel out, 2.4 / 3.3 / 4.5° a frame) for 300 frames, hitting as it goes, then bursts.
+      const lv = def.sub, speed = [1.5, 0x23333 / 0x10000, 3][lv] / 40, per = [0x4D487, 0x71C71, 0x9D89D][lv] / 0x1000000, spin = [0x1B4E8, 0x253C8, 0x33333][lv] / 0x1000000;
+      const hp0 = [50, 80, 120][lv];
+      const S = { id: s.nextId++, kind: 'coil', family: 'Satelit', name: 'Satelit', owner: 'player', sprite: 'bn2:4:19', palette: lv, flip: false, x: x0 + 1, y: y0, drawX: x0 + 1, drawY: y0, hp: hp0, maxHp: hp0, life: 1e9, anim: 's0', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0, passable: true };
+      s.enemies.push(S); s.events.push({ type: 'sound', id: 0x92, game: 'bn2' }); s.events.push({ type: 'sound', id: 0xBB, game: 'bn2' });
+      let fx = x0 + 1, ph = H.rng(s) < 0.5 ? 0 : 0.5, orbit = null, cell = null;
+      const enter = (cx, cy) => { const k = cx + ',' + cy; if (k === cell) return; cell = k; S.x = cx; S.y = cy;
+        const e = s.enemies.find(o => o !== S && o.hp > 0 && o.owner !== 'player' && o.x === cx && o.y === cy && o.kind !== 'coil'); if (e) H.hitEnemy(s, e, damage, { element, chip: true }); };
+      const obstacle = (cx, cy) => s.enemies.some(o => o !== S && o.hp > 0 && (o.kind === 'coil' || o.family === 'Rock' || o.family === 'Cube') && o.x === cx && o.y === cy) || (s.objects || []).some(o => o.x === cx && o.y === cy);
+      fn(() => {
+        if (!s.enemies.includes(S) || S.hp <= 0) return false;
+        if (orbit) { orbit.a += spin; const ox = orbit.x + Math.cos(orbit.a * 2 * Math.PI), oy = orbit.y + Math.sin(orbit.a * 2 * Math.PI); S.drawX = ox; S.drawY = oy;
+          const cx = Math.round(ox), cy = Math.round(oy); if (cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2 && !obstacle(cx, cy)) enter(cx, cy);
+          if (--orbit.left <= 0) { S.hp = 0; s.events.push({ type: 'sound', id: 0x76, game: 'bn2' }); s.effects.push({ kind: 'blast', x: S.x, y: S.y, t: 0 }); return false; } return true; }
+        ph = (ph + per) % 1; fx += speed; const fy = 1 + Math.sin(ph * 2 * Math.PI);
+        S.drawX = fx; S.drawY = fy;
+        if (fx > 5.5 + 152 / 40 - 3) { S.hp = 0; return false; }
+        const cx = Math.round(fx), cy = Math.max(0, Math.min(2, Math.round(fy)));
+        if (cx > 5) return true;
+        if (obstacle(cx, cy)) { orbit = { x: cx, y: cy, a: Math.atan2(fy - cy, fx - cx) / (2 * Math.PI), left: 300 }; return true; }
+        enter(cx, cy); return true;
       });
       return;
     }

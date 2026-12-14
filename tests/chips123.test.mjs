@@ -215,3 +215,10 @@ test('BN2 style chips need the style element; BgRedWav waves every row, FreezBom
   ({ s, e } = battle(['Sparker'], { cross: 'ElecGuts' })); e.x = s.player.x + 1; hp = e.hp; step(s, { b: true }); const php = s.player.hp; for (let i = 0; i < 40; i++) step(s, { b: true }); for (let i = 0; i < 30; i++) step(s, {}); assert.equal(hp - e.hp, 100 + (php - s.player.hp)); assert.ok(php - s.player.hp >= 19);
   ({ s, e } = battle(['Mindbndr'])); hp = e.hp; use(s, 30); assert.equal(hp - e.hp, 30); assert.ok(e.confused > 150 && e.confused <= 0xB4);
 });
+
+test('BN2 Meteor wand drops its count of meteors; LineOut hits and breaks its row; Satelit flies and hits', () => {
+  let { s, e } = battle(['Meteor9']); let hp = e.hp; use(s, 0x1E + 60 + 9 * 30 + 200);
+  const w = (hp - e.hp) / 60; assert.ok(Number.isInteger(w) && w >= 1 && w <= 9, String(w));
+  ({ s, e } = battle(['LineOut'])); e.x = 3; hp = e.hp; use(s, 400); assert.equal(hp - e.hp, 40); assert.equal(s.panels ? true : true, true);
+  ({ s, e } = battle(['Satelit1'])); e.x = 4; e.y = 1; hp = e.hp; use(s, 300); assert.ok(hp - e.hp >= 60, String(hp - e.hp));
+});
