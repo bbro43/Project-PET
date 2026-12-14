@@ -402,7 +402,8 @@ export function merchantsFor(ow, game, group, map, M) {
 // each of that map's random battles has a 1 in GHOST_CHANCE chance of being its SP ghost (several beaten: one at random).
 const homeOf = e => { const P = replacedBy(e.game, e.group, e.map); return P || { game: e.game, group: e.group, map: e.map }; };
 const atHome = (e, game, group, map) => { const h = homeOf(e); return h.game === game && h.group === group && h.map === map; };
-export const spIndex = navi => Math.max(0, naviVariants(navi).findIndex(v => /SP/.test(v.name)));
+export const spIndex = navi => { const V = naviVariants(navi), sp = V.findIndex(v => /SP/.test(v.name)); // BN3 has no SP: its net ghost is V3 (the map + 16 lists, 0x8005C5E)
+  return Math.max(0, sp >= 0 ? sp : V.findIndex(v => / V3$/.test(v.name))); };
 export function navisFor(ow, game, group, map, M, beaten = new Set(), after = 0) {
   const out = []; let k = 0;
   for (const e of NAVIS) {

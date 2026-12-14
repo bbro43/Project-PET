@@ -20,26 +20,27 @@
 // still BN3 model is shrunk to 32 / 40 (owner, 13 Dec 2026: match the BN4–6 size; nearest-neighbour).
 const BN3_NET_SCALE = 32 / 40;
 export default [
-  // BN3 — each model stands on the map of its V2 (the game's fixed net battle; V3 is that map's random ghost). The map comes from the
-  // game's own map scripts for FlashMan, BubbleMan and DesertMan (their V2 battles are called from ACDC / Yoka / Beach scripts,
-  // 0x8122894 / 0x81236fc / 0x8123ff0); the rest from published guides (src 'guide': the map is the guide's, the battle call
-  // isn't traced). The spot on the map is a free one picked by the app. KingMan, BowlMan and MistMan are fought in the real
-  // world (DNN), so the app puts them in Yoka Square (src 'app'). Undernet and ACDC maps the net replaced send their Navi to the
-  // replacing map. Net sprite ids from the BN3 category-6 list (same in Blue and White); Punk and Alpha have none there.
-  // Drawn at BN4–6 size (owner, 13 Dec 2026).
-  { navi: 'FlashMan', game: 'bn3', group: 0x90, map: 2, src: 'rom', ow: { bn3b: 78, bn3w: 78 }, facing: 'left', scale: BN3_NET_SCALE }, // ACDC 3
-  { navi: 'BeastMan', game: 'bn3', group: 0x91, map: 0, src: 'guide', ow: { bn3b: 81, bn3w: 81 }, facing: 'left', scale: BN3_NET_SCALE }, // SciLab 1
-  { navi: 'BubbleMan', game: 'bn3', group: 0x92, map: 0, src: 'rom', ow: { bn3b: 82, bn3w: 82 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka 1
-  { navi: 'DesertMan', game: 'bn3', group: 0x93, map: 0, src: 'rom', ow: { bn3b: 86, bn3w: 86 }, facing: 'left', scale: BN3_NET_SCALE }, // Beach 1
-  { navi: 'PlantMan', game: 'bn3', group: 0x94, map: 3, src: 'guide', ow: { bn3b: 84, bn3w: 84 }, facing: 'left', scale: BN3_NET_SCALE }, // Undernet 4
-  { navi: 'FlameMan', game: 'bn3', group: 0x94, map: 4, src: 'guide', ow: { bn3b: 90, bn3w: 90 }, facing: 'left', scale: BN3_NET_SCALE }, // Undernet 5
-  { navi: 'DrillMan', game: 'bn3', group: 0x94, map: 5, src: 'guide', ow: { bn3b: 91, bn3w: 91 }, facing: 'left', scale: BN3_NET_SCALE }, // Undernet 6
-  { navi: 'DarkMan', game: 'bn3', group: 0x95, map: 0, src: 'guide', ow: { bn3b: 101, bn3w: 101 }, facing: 'left', scale: BN3_NET_SCALE }, // Secret Area 1
-  { navi: 'JapanMan', game: 'bn3', group: 0x95, map: 1, src: 'guide', ow: { bn3b: 102, bn3w: 102 }, facing: 'left', scale: BN3_NET_SCALE }, // Secret Area 2
-  { navi: 'Serenade', game: 'bn3', group: 0x95, map: 2, src: 'guide', ow: { bn3b: 103, bn3w: 103 }, facing: 'left', scale: BN3_NET_SCALE }, // Secret Area 3
-  { navi: 'KingMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 87, bn3w: 87 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square
-  { navi: 'BowlMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 88, bn3w: 88 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square
-  { navi: 'MistMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 89, bn3w: 89 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square
+  // BN3 — owner, 14 Dec 2026: on the main net, not in computers. A model stands where its game's net ghost is: BN3's V3,
+  // from the encounter lists the picker 0x8005C5E uses when the group's state function returns 0x40 (map + 16;
+  // tools/extract_bn3_encounters.py). Navis whose V3 is inside a computer stand where their V2 (the fixed net battle) is:
+  // DesertMan's from a Beach script (0x8123ff0), the rest from published guides (src 'guide': map only, the call not
+  // traced). KingMan, BowlMan and MistMan are fought in the real world (DNN), so the app puts them in Yoka Square (src 'app').
+  // Replaced maps (ACDC, Undernet) send their Navi to the map that replaced it. The spot is the app's free-spot picker.
+  // Net sprite ids from the BN3 category-6 list (same in Blue and White); Punk and Alpha have none there. Drawn at BN4–6
+  // size (owner, 13 Dec 2026).
+  { navi: 'FlashMan', game: 'bn3', group: 0x90, map: 1, src: 'rom', ow: { bn3b: 78, bn3w: 78 }, facing: 'left', scale: BN3_NET_SCALE }, // ACDC 2 — FlashMan V3 in its map + 16 list
+  { navi: 'FlameMan', game: 'bn3', group: 0x92, map: 0, src: 'rom', ow: { bn3b: 90, bn3w: 90 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka 1 — FlamMan V3
+  { navi: 'BubbleMan', game: 'bn3', group: 0x93, map: 0, src: 'rom', ow: { bn3b: 82, bn3w: 82 }, facing: 'left', scale: BN3_NET_SCALE }, // Beach 1 — BubbleMn V3
+  { navi: 'DrillMan', game: 'bn3', group: 0x93, map: 3, src: 'rom', ow: { bn3b: 91, bn3w: 91 }, facing: 'left', scale: BN3_NET_SCALE }, // Hades (93-3) — DrillMan V3
+  { navi: 'DarkMan', game: 'bn3', group: 0x94, map: 5, src: 'rom', ow: { bn3b: 101, bn3w: 101 }, facing: 'left', scale: BN3_NET_SCALE }, // Undernet 6 — DarkMan V3
+  { navi: 'BeastMan', game: 'bn3', group: 0x91, map: 0, src: 'guide', ow: { bn3b: 81, bn3w: 81 }, facing: 'left', scale: BN3_NET_SCALE }, // SciLab 1 (V2); V3 is in a computer (8C-0)
+  { navi: 'DesertMan', game: 'bn3', group: 0x93, map: 0, src: 'rom', ow: { bn3b: 86, bn3w: 86 }, facing: 'left', scale: BN3_NET_SCALE }, // Beach 1 (V2, battle called from a Beach script 0x8123ff0); V3 is in a computer (8C-15)
+  { navi: 'PlantMan', game: 'bn3', group: 0x94, map: 3, src: 'guide', ow: { bn3b: 84, bn3w: 84 }, facing: 'left', scale: BN3_NET_SCALE }, // Undernet 4 (V2); V3 is in the Hospital computer (82-2)
+  { navi: 'JapanMan', game: 'bn3', group: 0x95, map: 1, src: 'guide', ow: { bn3b: 102, bn3w: 102 }, facing: 'left', scale: BN3_NET_SCALE }, // Secret Area 2 (V2); V3 is in a computer (8D-0)
+  { navi: 'Serenade', game: 'bn3', group: 0x95, map: 2, src: 'guide', ow: { bn3b: 103, bn3w: 103 }, facing: 'left', scale: BN3_NET_SCALE }, // Secret Area 3; no V3 in the game
+  { navi: 'KingMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 87, bn3w: 87 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square — fought in the real world
+  { navi: 'BowlMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 88, bn3w: 88 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square — fought in the real world
+  { navi: 'MistMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 89, bn3w: 89 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square — fought in the real world
   // BN6 — from the ROM
   { navi: 'BlastMan', game: 'bn6', group: 0x90, map: 1, src: 'rom', ow: { bn6f: 0x51, bn6g: 0x51 }, owAnim: 2 },
   { navi: 'CircusMan', game: 'bn6', group: 0x90, map: 2, src: 'rom', ow: { bn6f: 0x54, bn6g: 0x54 } },
