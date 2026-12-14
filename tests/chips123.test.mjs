@@ -49,3 +49,21 @@ test('BN3 Burning hits the panel ahead and the cross round it; Spice hits enemie
   const b = battle(['GrassStg', 'Spice1']); use(b.s, 400); const h2 = b.e.hp; use(b.s, 60); assert.equal(h2 - b.e.hp, 80);
   const c = battle(['IceWave1']); const h3 = c.e.hp; use(c.s, 200); assert.equal(h3 - c.e.hp, 80);
 });
+
+test('BN3 Hammer hits the panel ahead; GutStrgt reaches 2 panels without pushing; GutImpct pushes', () => {
+  let b = battle(['Hammer']); b.e.x = b.s.player.x + 1; let hp = b.e.hp; use(b.s, 60); assert.equal(hp - b.e.hp, 100);
+  b = battle(['GutStrgt']); b.e.x = b.s.player.x + 2; hp = b.e.hp; const x = b.e.x; use(b.s, 200); assert.equal(hp - b.e.hp, 100); assert.equal(b.e.x, x);
+  b = battle(['GutImpct']); b.e.x = b.s.player.x + 1; hp = b.e.hp; use(b.s, 200); assert.equal(hp - b.e.hp, 160); assert.equal(b.e.x, b.s.player.x + 2);
+});
+
+test('BN3 Totem stands ahead, its fire runs 3 panels, it heals MegaMan 120 each round and goes after sub + 1 rounds', () => {
+  const { s, e } = battle(['Totem1']); e.x = s.player.x + 3; s.player.maxHp = 500; s.player.hp = 50; const hp = e.hp;
+  use(s, 100); assert.ok(s.enemies.some(o => o.family === 'Totem')); assert.equal(hp - e.hp, 100);
+  use(s, 600); assert.equal(s.player.hp, 170); assert.ok(!s.enemies.some(o => o.family === 'Totem' && o.hp > 0));
+});
+
+test('BN3 Wave runs down all three rows; Rope hits and holds an enemy next to MegaMan; Shake sways in the column 3 ahead', () => {
+  let b = battle(['Wave']); let hp = b.e.hp; use(b.s, 150); assert.equal(hp - b.e.hp, 80);
+  b = battle(['Rope1']); b.s.player.x = 2; b.e.x = 3; hp = b.e.hp; use(b.s, 40); assert.equal(hp - b.e.hp, 50); assert.ok(b.e.immobile > 0);
+  b = battle(['Shake1']); b.e.x = b.s.player.x + 3; b.e.y = 2; b.s.player.y = 1; hp = b.e.hp; use(b.s, 200); assert.ok(hp - b.e.hp >= 90);
+});

@@ -3619,8 +3619,27 @@ export const BN123_CHIP_BEHAVIOUR = {
   Ratton1: { kind: 'old', attack: 'ratton', rec: [0, 16, 9], release: 10, anim: 'throw', lock: 10 + 66, confidence: 'rom-verified', note: 'the release frame of animation 0x23 taken as 10; cooldown 0x80B2DA4' },
   Ratton2: { kind: 'old', attack: 'ratton', rec: [1, 12, 7], release: 10, anim: 'throw', lock: 10 + 50, confidence: 'rom-verified' },
   Ratton3: { kind: 'old', attack: 'ratton', rec: [2, 10, 6], release: 10, anim: 'throw', lock: 10 + 42, confidence: 'rom-verified' },
-  Burner: { kind: 'old', attack: 'burner', ahead: 0, release: 8, anim: 'throw', lock: 8 + 10 + 0x30, confidence: 'rom-verified', note: 'release frame of animation 0x23 taken as 8' },
-  Burning: { kind: 'old', attack: 'burner', ahead: 1, release: 8, anim: 'throw', lock: 8 + 10 + 0x30, confidence: 'rom-verified' },
+  // BN3 family 0x1A (0x80B26E2): GutStrgt (sub 1) — animation 0x2C with the Guts arm (attachment 0x0C/0x12), a fist (t3 0x1A record 0:
+  // 8 px a frame, 2 panels, 0x80D8AC8); GutImpct (sub 2) — animation 0x2B, a hit on the panel ahead (0x80D693C, region 1, modifier 4
+  // = push). Both read a held command for 0x30 frames first (lists 0x80B2774) — the command attacks are not in. Drawn with BN4
+  // GutPnch's GutsMan (owner: no new arm sprites); GutStrgt's fist reach given as a 2-panel punch.
+  GutStrgt: { kind: 'navichip', navi: 'GutPnch', reach: 2, push: false, freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'drawn with BN4 GutPnch (owner)' },
+  GutImpct: { kind: 'navichip', navi: 'GutPnch', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'drawn with BN4 GutPnch (owner)' },
+  // BN3 family 0x22 (0x80B32AA): animation 0x24 with the hammer arm (0x0C/0x13); on its hit frame the panel ahead is hit (0x80D693C,
+  // region 1, modifier 3), sound 0xCD (0x7E when an object stands there), then animation 0x25. Drawn with BN4 BigHamr's hammer (owner).
+  Hammer: { kind: 'old', attack: 'hammer', release: 16, anim: 'idle', lock: 32 + 5, confidence: 'rom-verified', note: 'animation 0x24: hit frame 16 of 32, then 0x25 (5); drawn with the BN4 hammer (owner)' },
+  Totem1: { kind: 'old', attack: 'totem', sub: 0, anim: 'idle', lock: 0x10, confidence: 'rom-verified', note: 'heals MegaMan 120 after each breath (0x80E8E2E → 0x80ADB04 on the side\'s Navi)' },
+  Totem2: { kind: 'old', attack: 'totem', sub: 1, anim: 'idle', lock: 0x10, confidence: 'rom-verified' },
+  Totem3: { kind: 'old', attack: 'totem', sub: 2, anim: 'idle', lock: 0x10, confidence: 'rom-verified' },
+  Wave: { kind: 'old', attack: 'wave', release: 11, anim: 'throw', lock: 34 + 0x50, confidence: 'rom-verified' },
+  Rope1: { kind: 'old', attack: 'rope', release: 10, anim: 'idle', lock: 10 + 0x3C + 10 + 0x36, confidence: 'rom-verified', note: 'the entwine is drawn as a hold (no moving) while the rope stands' },
+  Rope2: { kind: 'old', attack: 'rope', release: 10, anim: 'idle', lock: 10 + 0x3C + 10 + 0x36, confidence: 'rom-verified' },
+  Rope3: { kind: 'old', attack: 'rope', release: 10, anim: 'idle', lock: 10 + 0x3C + 10 + 0x36, confidence: 'rom-verified' },
+  Shake1: { kind: 'old', attack: 'shake', period: 60, release: 7, anim: 'throw', lock: 22 + 0x1E, confidence: 'rom-verified' },
+  Shake2: { kind: 'old', attack: 'shake', period: 50, release: 7, anim: 'throw', lock: 22 + 0x1E, confidence: 'rom-verified' },
+  Shake3: { kind: 'old', attack: 'shake', period: 40, release: 7, anim: 'throw', lock: 22 + 0x1E, confidence: 'rom-verified' },
+  Burner: { kind: 'old', attack: 'burner', ahead: 0, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified', note: 'animation 0x23\'s hit frame: 11' },
+  Burning: { kind: 'old', attack: 'burner', ahead: 1, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified' },
   IceWave1: { kind: 'old', attack: 'icewave', every: 20, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified', note: 'the swing shape (sine, 12 px) drawn, its hit taken as the row it is nearer' },
   IceWave2: { kind: 'old', attack: 'icewave', every: 15, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified' },
   IceWave3: { kind: 'old', attack: 'icewave', every: 10, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified' },

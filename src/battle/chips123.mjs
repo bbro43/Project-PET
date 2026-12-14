@@ -6,7 +6,7 @@
 
 export function oldAttack(s, chip, def, damage, element, H) {
   const p = s.player, x0 = p.x, y0 = p.y;
-  const fn = (step) => s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step });
+  const fn = (step) => s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step }); // inside a step, start more with its second argument (add)
   switch (def.attack) {
     case 'gun': { // BN3 family 6: t3 2 (0x80D5F40) from the panel ahead moves a panel a frame (0x80D5FF0) and bursts on the
       // first enemy or object it meets over its region (0x80D60B0); the shot leaves the field otherwise.
@@ -53,6 +53,110 @@ export function oldAttack(s, chip, def, damage, element, H) {
           if (!turned) { const foe = H.foesOf(s).find(o => o.x === x && o.y !== y); if (foe) { dy = Math.sign(foe.y - y); turned = true; } } }
         else { y += dy; if (y < 0 || y > 2) { f.life = 0; return false; } }
         f.x = x; f.y = y; return true;
+      });
+      return;
+    }
+    case 'hammer': { // see Hammer in data/rules.mjs
+      const x = x0 + 1, y = y0, f = { kind: 'bfx', key: 'bn4gaia', seq: 'slam', x: x0, y, z: 0, t: 0, life: def.release + 20, flip: false }; // BigHamr's Gaia on MegaMan's panel, striking the one ahead
+      s.effects.push(f);
+      fn(h => {
+        if (h.t < def.release) return true;
+        const e = x <= 5 && H.at(s, x, y);
+        s.events.push({ type: 'sound', id: e ? 0x7E : 0xCD, game: 'bn3' });
+        if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true });
+        return false;
+      });
+      return;
+    }
+    case 'totem': { // BN3 family 0x39 (0x80B43A0): on a free floor panel ahead (0x10 / 0x3E000000) a totem (t3 0x8C, 0x80E8C4C; sprite
+      // 0x04/0x25, palette = sub, HP 50), sound 0x92, MegaMan waits 0x10. Its script (0x80E8D18): 0x1E frames; a fire breath
+      // (t3 0xC, 0x80D70A4; sprite 0x0C/0x10) whose flames run 3 panels ahead, the next on each flame's animation end (6 frames),
+      // each burning 0x1E frames from then; sound 0x82 every 0xF frames 0x1E times; animation 1; 10 frames, then MegaMan heals 120
+      // (0x80ADB04, effect 0xD, sound 0x72); 0x64 frames; sub + 1 rounds (animation 3 and 0x1E frames between), then it goes.
+      const x = x0 + 1, y = y0;
+      s.events.push({ type: 'sound', id: 0x92, game: 'bn3' });
+      if (x > 5 || !H.standable(s, x, y) || H.at(s, x, y)) return;
+      const T = { id: s.nextId++, kind: 'coil', family: 'Totem', name: 'Totem', owner: 'player', sprite: 'bn3:4:25', palette: def.sub, flip: true, /* 0x8002D9E(side ^ 1): drawn the way the other side's objects are */ x, y, drawX: x, drawY: y, hp: 50, maxHp: 50, life: 1e9, anim: 's0', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0 };
+      s.enemies.push(T);
+      const BLOW = 0x1E, FIRE = 0x1E * 0xF, HEAL = FIRE + 8 + 10, END = HEAL + 0x64;
+      let rounds = def.sub + 1, t0 = 0, flames = [];
+      fn(h => {
+        if (T.hp <= 0 || !s.enemies.includes(T)) { flames = []; return false; }
+        const k = h.t - t0;
+        if (k === BLOW) { T.anim = 's0'; for (let i = 0; i < 3; i++) { const fx = x + 1 + i; if (fx > 5) break; flames.push({ x: fx, on: h.t + 6 * (i + 1), off: h.t + 6 * (i + 1) + 0x1E, hit: new Set() }); s.effects.push({ kind: 'bfx', key: 'bn3:c:10', seq: 's0', x: fx, y, z: 0, t: -6 * i, life: 6 * (i + 1) + 0x1E }); } }
+        if (k > BLOW && k <= BLOW + FIRE && (k - BLOW - 1) % 0xF === 0) s.events.push({ type: 'sound', id: 0x82, game: 'bn3' });
+        for (const F of flames) if (h.t >= F.on && h.t < F.off) { const e = H.at(s, F.x, y); if (e && e.owner !== 'player' && !F.hit.has(e.id)) { F.hit.add(e.id); H.hitEnemy(s, e, damage, { element, chip: true }); } }
+        if (k === BLOW + FIRE) { T.anim = 's1'; T.animT = 0; }
+        if (k === HEAL) { p.hp = Math.min(p.maxHp, p.hp + 120); s.events.push({ type: 'heal', amount: 120 }, { type: 'sound', id: 0x72, game: 'bn3' }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); }
+        if (k === END) { if (--rounds <= 0) { T.hp = 0; s.effects.push({ kind: 'puff', x, y, t: 0 }); return false; } T.anim = 's3'; T.animT = 0; t0 = h.t; flames = []; }
+        return true;
+      });
+      return;
+    }
+    case 'wave': { // BN3 family 0x33 (0x80B4004): animation 0x23; on its hit frame (11) a wave (t3 0x6B, 0x80E36CA; record 0x80E36C8:
+      // sprite 0x10/0x3B, 20 frames a panel) on the panel ahead of each row, sound 0xB0. Each needs floor (0x10); 20 frames on it
+      // spawns the next one panel on and ends with its animation (25 frames); it hits whatever stands in its panel. Cooldown 0x50.
+      fn((h, add) => {
+        if (h.t < def.release) return true;
+        s.events.push({ type: 'sound', id: 0xB0, game: 'bn3' });
+        for (const y of [0, 1, 2]) {
+          let x = x0 + 1, k = 0, hit = new Set();
+          add({ step: w => {
+            if (k === 0) { if (x > 5 || !H.standable(s, x, y)) return false; s.effects.push({ kind: 'bfx', key: 'bn3:10:3b', seq: 's0', x, y, z: 0, t: 0, life: 25 }); s.events.push({ type: 'sound', id: 0xB3, game: 'bn3' }); hit = new Set(); }
+            const e = H.at(s, x, y); if (e && e.owner !== 'player' && !hit.has(e.id)) { hit.add(e.id); H.hitEnemy(s, e, damage, { element, chip: true }); }
+            if (++k >= 20) { k = 0; x++; }
+            return true;
+          } });
+        }
+        return false;
+      });
+      return;
+    }
+    case 'rope': { // BN3 family 0x32 (0x80B3F00): animation 0x3A (10 frames), then 0x3B; on each of the 8 panels round MegaMan
+      // (0x80B3FC4) that is floor with an enemy on it a rope (t3 0x62, 0x80E2424; sprite 0x10/0x2E, sound 0xFF): it strikes on
+      // its animation's hit frame (26) and holds 0x3C frames past its rise (34) — the enemy entwined — then sinks (22 frames).
+      // MegaMan waits 0x3C, plays animation 0x3C (10) and cools down 0x36.
+      fn((h, add) => {
+        if (h.t < def.release) return true;
+        for (const [dx, dy] of [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]]) {
+          const x = x0 + dx, y = y0 + dy, e = x >= 0 && x <= 5 && y >= 0 && y <= 2 && H.standable(s, x, y) ? H.at(s, x, y) : null;
+          if (!e || e.owner === 'player') continue;
+          s.events.push({ type: 'sound', id: 0xFF, game: 'bn3' });
+          s.effects.push({ kind: 'bfx', key: 'bn3:10:2e', seq: 's0', x, y, z: 0, t: 0, life: 34 }, { kind: 'bfx', key: 'bn3:10:2e', seq: 's1', x, y, z: 0, t: -34, life: 34 + 0x3C }, { kind: 'bfx', key: 'bn3:10:2e', seq: 's2', x, y, z: 0, t: -(34 + 0x3C), life: 34 + 0x3C + 22 });
+          let done = false;
+          add({ step: r => {
+            if (r.t >= 26 && !done) { const o = H.at(s, x, y); if (o && o.owner !== 'player') { done = true; H.hitEnemy(s, o, damage, { element, chip: true }); if (o.hp > 0) o.immobile = Math.max(o.immobile || 0, 34 + 0x3C - r.t); } }
+            return r.t < 34 + 0x3C;
+          } });
+        }
+        return false;
+      });
+      return;
+    }
+    case 'shake': { // BN3 family 0x36 (0x80B4244): animation 0x22; 7 frames, sound 0x77, a shaker thrown (t3 0x84, 0x80E7A14; sprite
+      // 0x0C/0x2F) 0x28 frames to 3 panels ahead. If that panel is free floor (0x10010 / 0x3E000000) it lands (t3 0x82, 0x80E74B0;
+      // sprite 0x04/0x19, record 0x80AEC70 + 5 × sub: a cycle of 60 / 50 / 40 frames): 5 frames, then it sways up and down its
+      // column (24 px × sine, starting angle by row 0x80E7644: top 192, middle 0, bottom 64), hitting each panel it enters, for 8
+      // panel changes. Otherwise it bursts on that panel (region 1, modifier 3). MegaMan cools down 0x1E after his animation.
+      const X = x0 + 3, period = def.period, a0 = [192, 0, 64][y0];
+      fn((h, add) => {
+        if (h.t === def.release) { s.events.push({ type: 'sound', id: 0x77, game: 'bn3' }); s.effects.push({ kind: 'bfx', key: 'bn3:c:2f', seq: 's0', x: x0 + 4 / 40, y: y0, z: 48, vx: 0x2E666 / 65536, t: 0, life: 0x28 }); }
+        if (h.t < def.release + 0x28) return true;
+        if (X > 5) return false;
+        if (!H.standable(s, X, y0) || H.at(s, X, y0)) {
+          const e = H.at(s, X, y0); s.effects.push({ kind: 'blast', x: X, y: y0, t: 0 });
+          if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); return false;
+        }
+        let row = y0, n = 0, t0 = h.t + 5; const f = { kind: 'bfx', key: 'bn3:4:19', seq: 's1', x: X, y: y0, z: 0, t: 0, life: 1e6 }; s.effects.push(f);
+        add({ step: k => {
+          if (k.t < 5) return true;
+          const ang = (a0 + 256 * (k.t - 5) / period) * Math.PI / 128, sy = Math.sin(ang);
+          f.y = 1 + sy; const r = 1 + Math.round(sy);
+          if (r !== row) { row = r; n++; const e = H.at(s, X, row); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); }
+          if (n >= 8) { f.life = 0; s.effects.push({ kind: 'puff', x: X, y: row, t: 0 }); return false; }
+          return true;
+        } });
+        return false;
       });
       return;
     }

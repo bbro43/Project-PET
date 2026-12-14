@@ -3297,8 +3297,8 @@ const NAVI_SCRIPTS = {
       if (j === 0) { A.visible = true; A.anim = 'appear'; s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
       if (j === 5) A.anim = 'idle';
       if (j === P) { A.anim = 'punch'; s.events.push({ type: 'sound', id: 0xA4, game: 'bn4' }); }
-      if (j === HIT) { const e = at(s, A.x + 1, A.y); if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true });
-        if (e.hp > 0 && !e.cells && e.kind !== 'coil' && sideAt(s, e.x + 1, e.y) === 'e' && standable(s, e.x + 1, e.y) && !at(s, e.x + 1, e.y)) { e.x++; e.drawX = e.x; } } } // the knockback
+      if (j === HIT) for (let r = 1; r <= (sp.def.reach || 1); r++) { const e = at(s, A.x + r, A.y); if (e && e.owner !== 'player' && e.hp > 0) { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); // BN3 GutStrgt: 2 panels (sp.def.reach); BN3 GutImpct / BN4 GutPnch push
+        if (sp.def.push !== false && e.hp > 0 && !e.cells && e.kind !== 'coil' && sideAt(s, e.x + 1, e.y) === 'e' && standable(s, e.x + 1, e.y) && !at(s, e.x + 1, e.y)) { e.x++; e.drawX = e.x; } } } // the knockback
       if (j === P + 0x2A) A.anim = 'vanish';
       if (j === END) A.visible = false;
       return j >= END;
