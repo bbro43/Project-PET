@@ -697,6 +697,51 @@ export function oldAttack(s, chip, def, damage, element, H) {
       });
       return;
     }
+    case 'treebom': { // BN2 family 16 (0x8087190): 7 frames, sound 0x77, a seed (t3 0x27, 0x80AA138; sprite 0x10/0x27) thrown 3 panels
+      // ahead (0x2E666 a frame). On floor it sits 0x5A frames (0x80AA2DC) then grows a tree line (t3 0x25, 0x80A9DF0, records 0x80A9D90
+      // by level: sprite 0x10/0x18, 0x0C/0x0B, 0x0C/0x0D; a tree a panel further every 16 frames, wood); an aqua hit on the seed
+      // first makes it grow at once with record +3 (a tree every 4 frames) at twice the power. How long each tree stays and the
+      // 0x9C sound are app choices. MegaMan cools
+      // down 0x3C.
+      const X = x0 + 3, y = y0;
+      fn((h, add) => {
+        if (h.t === 7) { s.events.push({ type: 'sound', id: 0x77, game: 'bn2' }); s.effects.push({ kind: 'bfx', key: 'bn2:10:27', seq: 's0', x: x0, y, z: 48, vx: 0x2E666 / 65536, t: 0, life: 41 }); }
+        if (h.t < 7 + 41) return true;
+        if (X > 5 || !H.standable(s, X, y) || H.at(s, X, y)) { s.effects.push({ kind: 'puff', x: Math.min(X, 5), y, t: 0 }); return false; }
+        const O = { id: s.nextId++, kind: 'coil', family: 'TreeSeed', name: 'TreeBom', owner: 'player', sprite: 'bn2:10:27', palette: 0, flip: true, x: X, y, drawX: X, drawY: y, hp: 1, maxHp: 1, noHp: true, life: 1e9, anim: 's1', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0 };
+        s.enemies.push(O); let k = 0;
+        add({ step: (h2, add2) => {
+          if (!s.enemies.includes(O)) return false;
+          if (!O.watered && ++k < 0x5A) return true;
+          const fast = !!O.watered, every = fast ? 4 : 16, dmg = fast ? damage * 2 : damage; O.hp = 0;
+          let tx = X + 1, m = 0;
+          add2({ step: () => {
+            if (m === 0) { if (tx > 5) return false; s.events.push({ type: 'sound', id: 0x9C, game: 'bn2' }); s.effects.push({ kind: 'bfx', key: ['bn2:10:18', 'bn2:c:b', 'bn2:c:d'][def.sub || 0], seq: 's0', x: tx, y, z: 0, t: 0, life: every, flip: true });
+              const e = H.at(s, tx, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, dmg, { element: 'wood', chip: true }); }
+            if (++m >= every) { m = 0; tx++; } return true; } });
+          return false; } });
+        return false;
+      });
+      return;
+    }
+    case 'magbomb': { // BN2 family 37 (0x80881EC): 7 frames, sound 0x77, a magnet bomb (t3 0x63, 0x80B2658; sprite 0x0C/0x27) thrown 3
+      // panels ahead (0x2C000 a frame). On floor it sets (sound 0x8F) and 7 frames later holds its area (0x80B2654[sub]: BN2 region
+      // 1 / 4 / 8) for 0x1E frames, its hits reaching even floating enemies (type 0x11, flag 0x20000, 0x8084222)
+      const X = x0 + 3, y = y0, area = H.REGIONS[[1, 4, 9][def.sub]];
+      fn((h, add) => {
+        if (h.t === 7) { s.events.push({ type: 'sound', id: 0x77, game: 'bn2' }); s.effects.push({ kind: 'bfx', key: 'bn2:c:27', seq: 's0', x: x0, y, z: 48, vx: 0x2C000 / 65536, t: 0, life: 44 }); }
+        if (h.t < 7 + 44) return true;
+        if (X > 5 || !H.standable(s, X, y)) { s.effects.push({ kind: 'puff', x: Math.min(X, 5), y, t: 0 }); return false; }
+        s.events.push({ type: 'sound', id: 0x8F, game: 'bn2' });
+        let k = 0; const hit = new Set();
+        add({ step: () => { if (++k < 7) return true; if (k > 7 + 0x1E) return false;
+          for (const [dx, dy] of area) { const cx = X + dx, cy = y + dy; if (k === 7 && cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2) s.effects.push({ kind: 'bfx', key: 'bn2:c:27', seq: 's1', x: cx, y: cy, z: 0, t: 0, life: 0x1E });
+            const e = s.enemies.find(o => o.hp > 0 && o.owner !== 'player' && o.x === cx && o.y === cy); if (e && !hit.has(e.id)) { hit.add(e.id); H.hitEnemy(s, e, damage, { element, chip: true }); if (e.hp > 0) e.immobile = Math.max(e.immobile || 0, 0x1E - (k - 7)); } }
+          return true; } });
+        return false;
+      });
+      return;
+    }
     case 'burner': { // BN3 family 0x24 (0x80B3406): animation 0x23; on its release frame a flame (t3 0x3B, 0x80DD3BC; sprite 0x10/0x22)
       // for 0xF frames on the centre panel — MegaMan's own (Burner) or the one ahead (Burning) — sound 0x80, MegaMan untouchable;
       // 10 frames later four flames round it (0x80B3510: left, right, below, above), sound 0x80; 10 frames, then cooldown 0x30.

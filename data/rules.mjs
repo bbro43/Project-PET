@@ -3696,6 +3696,12 @@ export const BN123_CHIP_BEHAVIOUR = {
   // BN2 family 4 sub 4 (0x80867FC): 7 frames, sound 0x77, a bomb (t3 5, 0x80A6294; sprite 0x10/0x09) thrown 3 panels ahead (0x2C000 a
   // frame); where it lands: a hit (region 1), the panel breaks (0x80085D0), sound 0x7B
   Wrecker: { kind: 'throw', range: 3, flight: 44, release: 7, region: 1, landPanel: 'broken', anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
+  TreeBom1: { kind: 'old', attack: 'treebom', sub: 0, anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified', note: 'the seed landing on an occupied panel fizzles (not traced); tree stay time and sound are app choices' },
+  TreeBom2: { kind: 'old', attack: 'treebom', sub: 1, anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
+  TreeBom3: { kind: 'old', attack: 'treebom', sub: 2, anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
+  MagBomb1: { kind: 'old', attack: 'magbomb', sub: 0, anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified', note: 'BN2 region 8 read as the app\'s 9 (plus); the stop is drawn as a hold while its area lasts' },
+  MagBomb2: { kind: 'old', attack: 'magbomb', sub: 1, anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
+  MagBomb3: { kind: 'old', attack: 'magbomb', sub: 2, anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
   Burner: { kind: 'old', attack: 'burner', ahead: 0, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified', note: 'animation 0x23\'s hit frame: 11' },
   Burning: { kind: 'old', attack: 'burner', ahead: 1, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified' },
   IceWave1: { kind: 'old', attack: 'icewave', every: 20, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified' },

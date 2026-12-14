@@ -561,6 +561,7 @@ function hitPlacedBomb(s, o, damage, extra) {
   if (o.family === 'Guardian') return guardianStrikes(s, o, 'enemies');
   if (o.family === 'FireRatn' && extra.element === 'fire') { o.lit = true; return; } // BN3 FireRatn (t3 0x24): a fire hit sets it running
   if (o.family === 'ElemBall') { o.power = Math.min(999, (o.power || 0) + damage); s.events.push({ type: 'sound', id: 0x6F, game: 'bn2' }); return; } // BN2 Aqua / Elec / HeatBall (t3 0x1C, 0x80A8D1C): a hit adds its damage to the ball's power, at most 999
+  if (o.family === 'TreeSeed' && extra.element === 'aqua') { o.watered = true; return; } // BN2 TreeBom (t3 0x27, 0x80AA2DC): an aqua hit (+0x1A) powers it up
   if (o.family === 'Prism') { o.prismDmg = (o.prismDmg || 0) + damage; return; } // BN3 Prism (t3 0x4E): never breaks; the damage it takes is spread round it next frame (chips123.mjs)
   if (o.family === 'BlackBomb' && extra.element === 'fire') return placedBombBurst(s, o);
   if (o.family === 'VDoll') { if (!o.cursed && damage > 0 && !s.timestop) { o.cursed = true; o.hp = 0; startSpecial(s, 'VDoll', { kind: 'curse', hold: 0x3C + 10 + 0x1E }, damage); } return; } // sub_80D48AE → t4 0x4E
@@ -4708,6 +4709,7 @@ function objectsHitAt(s, cells, damage, opts = {}) {
   fieldObjectsHitAt(s, cells, damage);
   for (const o of s.enemies) if (o.hp > 0 && o.owner === 'player' && cells.some(([x, y]) => x === o.x && y === o.y)) {
     if (o.family === 'FireRatn' && (opts.element ?? s.attacker?.element) === 'fire') { o.lit = true; continue; }
+    if (o.family === 'TreeSeed' && (opts.element ?? s.attacker?.element) === 'aqua') { o.watered = true; continue; }
     if (o.family === 'ElemBall') { o.power = Math.min(999, (o.power || 0) + damage); continue; } // an enemy's hit feeds the BN2 ball too // an enemy's fire sets the BN3 FireRatn running too
     if (o.family === 'Apple') { o.hp = 0; s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 });
       const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil').slice(0, 4), e = foes[Math.floor(rng(s) * foes.length)];

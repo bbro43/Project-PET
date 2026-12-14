@@ -200,3 +200,9 @@ test('BN2 Whirlpl adds 200 to its hit; Wrecker breaks the panel 3 ahead', () => 
   let { s, e } = battle(['Whirlpl']); e.x = s.player.x + 3; let hp = e.hp; use(s, 100); assert.equal(hp - e.hp, 210);
   ({ s, e } = battle(['Wrecker'])); e.x = 5; use(s, 100); assert.equal(s.panels[s.player.y][s.player.x + 3].type, 'broken');
 });
+
+test('BN2 TreeBom grows a tree line after 0x5A (twice the power when watered); MagBomb holds its area', () => {
+  let { s, e } = battle(['TreeBom1']); e.x = 5; let hp = e.hp; use(s, 0x30 + 0x5A + 40); assert.equal(hp - e.hp, 100);
+  ({ s, e } = battle(['TreeBom1'])); e.x = 5; hp = e.hp; use(s, 60); s.enemies.find(o => o.family === 'TreeSeed').watered = true; use(s, 30); assert.equal(hp - e.hp, 200);
+  ({ s, e } = battle(['MagBomb1'])); e.x = s.player.x + 3; hp = e.hp; use(s, 70); assert.equal(hp - e.hp, 80); assert.ok(e.immobile > 0);
+});
