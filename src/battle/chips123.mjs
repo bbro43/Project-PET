@@ -903,6 +903,47 @@ export function oldAttack(s, chip, def, damage, element, H) {
         return t < roar + 0x5A + 6 + 0x28 + 12 + 0x1E;
       };
     }
+    case 'bn1tower': { // BN1 family 9 sub 0–2 (0x8057D44): animation 0xF (sound 0x8F); its flag-2 frame (23) sound 0xB4, its flag-1 frame
+      // (32) starts the tower (t3 0x10, 0x8070CF4) on MegaMan's panel, aimed at his position. Records 0x8070D9C by level: sound
+      // 0x80 / 0xB2 / 0x9C, sprite 0x76 / 0x7B / 0x7D. Each step it moves a panel forward and a row toward MegaMan's current row
+      // (0x8070F44), plays animation 0 (3 frames) with its sound and hits its panel (0x80010DA), then waits 12 frames; it stops
+      // past the field or over a panel that isn't floor. MegaMan waits for the 53-frame animation, then 0x78.
+      const [snd, key] = [[0x80, 'bn1:0:76'], [0xB2, 'bn1:0:7b'], [0x9C, 'bn1:0:7d']][def.sub];
+      let x = x0, y = y0, k = -1;
+      fn((h) => {
+        if (h.t === 0) s.events.push({ type: 'sound', id: 0x8F, game: 'bn1' });
+        if (h.t === 23) s.events.push({ type: 'sound', id: 0xB4, game: 'bn1' });
+        if (h.t < 32) return true;
+        if (++k % 15) return true;
+        x += 1; y += Math.sign(p.y - y);
+        if (x > 5 || ['hole', 'broken'].includes(H.panelType(s, x, y))) return false;
+        s.events.push({ type: 'sound', id: snd, game: 'bn1' });
+        s.effects.push({ kind: 'bfx', key, seq: 's0', x, y, z: 0, t: 0, life: 3, flip: true }, { kind: 'bfx', key, seq: 's1', x, y, z: 0, t: 0, life: 15, flip: true });
+        const e = H.at(s, x, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true });
+        return true;
+      });
+      return;
+    }
+    case 'triarrow': { // BN1 family 17 (0x80581CC): animation 0x11 for 0x18 frames, then three shots (animation 0x12, sound 0x7D) 20 / 14 / 8
+      // frames apart by level (0x8058288), then animation 0x13 for 7 frames. Each arrow (t3 0x22 sub 1, 0x8072DAC; sprite 0x8E) moves a
+      // panel every 4 frames from the panel ahead and stops at the first enemy (hit sound 0x98) or a non-floor panel.
+      const gap = [20, 14, 8][def.sub];
+      for (let i = 0; i < 3; i++) {
+        const at = 0x18 + i * gap;
+        fn((h, add) => {
+          if (h.t < at) return true;
+          s.events.push({ type: 'sound', id: 0x7D, game: 'bn1' });
+          let x = x0 + 1, m = 0; const y = y0;
+          const f = { kind: 'bfx', key: 'bn1:0:8e', seq: 's0', x, y, z: 16, t: 0, life: 1e6, flip: true }; s.effects.push(f);
+          add({ step: () => {
+            if (x > 5 || ['hole', 'broken'].includes(H.panelType(s, x, y))) { f.life = 0; return false; }
+            const e = H.at(s, x, y); if (e && e.owner !== 'player') { f.life = 0; H.hitEnemy(s, e, damage, { element, chip: true }); s.events.push({ type: 'sound', id: 0x98, game: 'bn1' }); s.effects.push({ kind: 'hit', x, y, t: 0, fx: 'buster', damage, jx: 0, jy: 0 }); return false; }
+            if (++m % 4 === 0) { x++; f.x = x; } return true; } });
+          return false;
+        });
+      }
+      return;
+    }
     case 'treebom': { // BN2 family 16 (0x8087190): 7 frames, sound 0x77, a seed (t3 0x27, 0x80AA138) thrown 3 panels ahead (0x2E666 a
       // frame). It lands on any floor panel (flag 0x10, 0x8008D8A; otherwise a splash, 0x80BBEFE), holds a 1-panel hit region with
       // the chip's power (0x80840B4) and sits 0x5A frames, then grows a tree line (0x80A9FA6). Aqua damage on it (+0x1A) grows it at

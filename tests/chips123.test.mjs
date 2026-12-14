@@ -230,3 +230,8 @@ test('BN2 StoneBod, clouds, sensors and LavaDrag', () => {
   ({ s, e } = battle(['DblSnsr'])); e.x = s.player.x + 2; e.y = s.player.y === 0 ? 1 : s.player.y - 1; hp = e.hp; use(s, 200); assert.equal(hp - e.hp, 100);
   ({ s, e } = battle(['LavaDrag'])); e.x = 5; e.y = 0; hp = e.hp; use(s, 400); assert.equal(hp - e.hp, 200);
 });
+
+test('BN1 towers step toward MegaMan\'s row; TriArrow fires three arrows', () => {
+  let { s, e } = battle(['FireTowr']); e.x = 4; let hp = e.hp; use(s, 120); assert.equal(hp - e.hp, 100);
+  ({ s, e } = battle(['TriArrow'])); e.x = 5; hp = e.hp; use(s, 140); assert.equal(hp - e.hp, 120);
+});
