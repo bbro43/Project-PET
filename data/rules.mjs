@@ -3597,13 +3597,13 @@ export const BN123_CHIP_BEHAVIOUR = {
   // thing it bursts over region 0x80D5F3C[sub & 3] = [2, 13, 4, 15] (ShotGun, V-Gun, SideGun, Spreader); MegaMan waits 0xF.
   ShotGun: gun3(2), 'V-Gun': gun3(13), SideGun: gun3(4),
   // BN2 family 3 (subs 2 / 6 / 10): the cross shots, "Explodes 4 diagonal squares" — region 11 (taken from the description).
-  CrossGun: gun3(11, { confidence: 'unverified' }), BubCross: gun3(11, { confidence: 'unverified' }), HeatCros: gun3(11, { confidence: 'unverified' }),
+  CrossGun: gun3(11), BubCross: gun3(11), HeatCros: gun3(11), // BN2 t3 2 (0x80A5CC0): burst 0x80A5CA8[sub & 3] = 10 in BN2's numbering = the app's 11
   // BN1 Heater: the fire Spreader ("a 1-panel blast" = BN1 Spreader's 3×3) — region 15 from the description.
-  Heater: gun3(15, { confidence: 'unverified' }),
+  Heater: gun3(15), // BN1 family 5 t3 0xC (0x8070488): sub 2 bursts on all 8 panels round the hit (table 0x80704F8)
   // Family 8 swords: t3 6 (0x80D6754) record 0x80D66BC by sub: byte 3 = the hit region, the app's region numbers.
   HeroSwrd: slash3(6), GaiaSwrd: slash3(4, { gaia: true }), GaiaBlad: slash3(2, { gaia: true }),
   // BN2 blades (family 5 subs 9–11): "cuts 2 horiz." — region 2 (description), the chip's element.
-  FireBlde: slash3(2, { confidence: 'unverified' }), AquaBlde: slash3(2, { confidence: 'unverified' }), ElecBlde: slash3(2, { confidence: 'unverified' }),
+  FireBlde: slash3(2), AquaBlde: slash3(2), ElecBlde: slash3(2), // BN2 t3 6 records 0x80A6454 (subs 9–11: region 2)
   // Family 7 (BN3 0x80B16B0): animation 0x22, the throw 7 frames in (sound 0x77), as many throws as 0x80B16F4[sub] (Sngl 1,
   // Dubl 2, Trpl 3). A bomb (t3 3, 0x80D60FC) flies 0x28 frames at 0x2E666 px a frame (3 panels) and bursts over region
   // 0x80D62B0[type] = 4 (its column of 3). Subs 5 / 6 throw a ball (t3 5, 0x80D6484) to the 3rd panel ahead at 0x2C000 a frame
@@ -3616,9 +3616,9 @@ export const BN123_CHIP_BEHAVIOUR = {
   Kunai1: { kind: 'old', attack: 'kunai', range: 1, release: 9, anim: 'throw', lock: 9 + 0x1E, confidence: 'rom-verified' },
   Kunai2: { kind: 'old', attack: 'kunai', range: 2, release: 9, anim: 'throw', lock: 9 + 0x1E, confidence: 'rom-verified' },
   Kunai3: { kind: 'old', attack: 'kunai', range: 3, release: 9, anim: 'throw', lock: 9 + 0x1E, confidence: 'rom-verified' },
-  Ratton1: { kind: 'old', attack: 'ratton', rec: [0, 16, 9], release: 10, anim: 'throw', lock: 10 + 66, confidence: 'rom-verified', note: 'the release frame of animation 0x23 taken as 10; cooldown 0x80B2DA4' },
-  Ratton2: { kind: 'old', attack: 'ratton', rec: [1, 12, 7], release: 10, anim: 'throw', lock: 10 + 50, confidence: 'rom-verified' },
-  Ratton3: { kind: 'old', attack: 'ratton', rec: [2, 10, 6], release: 10, anim: 'throw', lock: 10 + 42, confidence: 'rom-verified' },
+  Ratton1: { kind: 'old', attack: 'ratton', rec: [0, 16, 9], release: 11, anim: 'throw', lock: 11 + 66, confidence: 'rom-verified', note: 'animation 0x23\'s hit frame 11; cooldown 0x80B2DA4' },
+  Ratton2: { kind: 'old', attack: 'ratton', rec: [1, 12, 7], release: 11, anim: 'throw', lock: 11 + 50, confidence: 'rom-verified' },
+  Ratton3: { kind: 'old', attack: 'ratton', rec: [2, 10, 6], release: 11, anim: 'throw', lock: 11 + 42, confidence: 'rom-verified' },
   // BN3 family 0x1A (0x80B26E2): for 0x30 frames while the chip button is held the keys are read against a command (0x80B2774 by
   // sub and facing); typed out it gives the command attack, else the plain one (see chips123.mjs 'guts'). Drawn with BN4's
   // GutsMan on MegaMan's panel (owner: no new arm sprites).
@@ -3631,19 +3631,19 @@ export const BN123_CHIP_BEHAVIOUR = {
   Totem2: { kind: 'old', attack: 'totem', sub: 1, anim: 'idle', lock: 0x10, confidence: 'rom-verified' },
   Totem3: { kind: 'old', attack: 'totem', sub: 2, anim: 'idle', lock: 0x10, confidence: 'rom-verified' },
   Wave: { kind: 'old', attack: 'wave', release: 11, anim: 'throw', lock: 34 + 0x50, confidence: 'rom-verified' },
-  Rope1: { kind: 'old', attack: 'rope', release: 10, anim: 'idle', lock: 10 + 0x3C + 10 + 0x36, confidence: 'rom-verified', note: 'the entwine is drawn as a hold (no moving) while the rope stands' },
-  Rope2: { kind: 'old', attack: 'rope', release: 10, anim: 'idle', lock: 10 + 0x3C + 10 + 0x36, confidence: 'rom-verified' },
-  Rope3: { kind: 'old', attack: 'rope', release: 10, anim: 'idle', lock: 10 + 0x3C + 10 + 0x36, confidence: 'rom-verified' },
+  Rope1: { kind: 'old', attack: 'rope', sub: 0, release: 10, anim: 'idle', lock: 10 + 0x3C + 10 + 0x36, confidence: 'rom-verified' },
+  Rope2: { kind: 'old', attack: 'rope', sub: 1, release: 10, anim: 'idle', lock: 10 + 0x3C + 10 + 0x36, confidence: 'rom-verified' },
+  Rope3: { kind: 'old', attack: 'rope', sub: 2, release: 10, anim: 'idle', lock: 10 + 0x3C + 10 + 0x36, confidence: 'rom-verified' },
   Shake1: { kind: 'old', attack: 'shake', period: 60, release: 7, anim: 'throw', lock: 22 + 0x1E, confidence: 'rom-verified' },
   Shake2: { kind: 'old', attack: 'shake', period: 50, release: 7, anim: 'throw', lock: 22 + 0x1E, confidence: 'rom-verified' },
   Shake3: { kind: 'old', attack: 'shake', period: 40, release: 7, anim: 'throw', lock: 22 + 0x1E, confidence: 'rom-verified' },
-  Arrow1: { kind: 'old', attack: 'arrow', sub: 0, release: 6, anim: 'buster', lock: 6 + 0xF + 0xF, confidence: 'rom-verified', note: 'the chip animation (ChipData +0x13) hit frame taken as 6' },
-  Arrow2: { kind: 'old', attack: 'arrow', sub: 1, release: 6, anim: 'buster', lock: 6 + 0xF + 0xF, confidence: 'rom-verified' },
-  Arrow3: { kind: 'old', attack: 'arrow', sub: 2, release: 6, anim: 'buster', lock: 6 + 0xF + 0xF, confidence: 'rom-verified' },
+  Arrow1: { kind: 'old', attack: 'arrow', sub: 0, release: 1, anim: 'buster', lock: 1 + 0xF + 0xF, confidence: 'rom-verified', note: 'ChipData +0x13 = animation 4, one frame with the end flag: the bee leaves at once' },
+  Arrow2: { kind: 'old', attack: 'arrow', sub: 1, release: 1, anim: 'buster', lock: 1 + 0xF + 0xF, confidence: 'rom-verified' },
+  Arrow3: { kind: 'old', attack: 'arrow', sub: 2, release: 1, anim: 'buster', lock: 1 + 0xF + 0xF, confidence: 'rom-verified' },
   NoBeam1: { kind: 'old', attack: 'nobeam', release: 6, anim: 'buster', lock: 6 + 0x14 + 0xF, confidence: 'rom-verified' },
   NoBeam2: { kind: 'old', attack: 'nobeam', release: 6, anim: 'buster', lock: 6 + 0x14 + 0xF, confidence: 'rom-verified' },
   NoBeam3: { kind: 'old', attack: 'nobeam', release: 6, anim: 'buster', lock: 6 + 0x14 + 0xF, confidence: 'rom-verified' },
-  Panic: { kind: 'old', attack: 'panic', confuse: 960, anim: 'idle', lock: 0x10, confidence: 'rom-verified', note: 'status 0x22 read with the BN6 status lengths' },
+  Panic: { kind: 'old', attack: 'panic', confuse: 960, anim: 'idle', lock: 0x10, confidence: 'rom-verified', note: 'status 0x22: 960 frames in BN3\'s own table (0x8019DC6)' },
   PoisMask: { kind: 'old', attack: 'poismask', sub: 0, region: 8, anim: 'idle', lock: 0x38 + 0x4B0 + 1, confidence: 'rom-verified', note: 'each hit is 1 (r6 = 1 at 0x80DC59E), not the listed power' },
   PoisFace: { kind: 'old', attack: 'poismask', sub: 1, region: 0x11, anim: 'idle', lock: 0x38 + 0x4B0 + 1, confidence: 'rom-verified' },
   // StepCros (family 0x29 sub 1, 0x80B382C): 2 panels forward if free (0x10000 / 0x38000000), animation 0x1D with the sword, a
@@ -3656,7 +3656,7 @@ export const BN123_CHIP_BEHAVIOUR = {
   ShotMetr: { kind: 'old', attack: 'metr', sub: 2, freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
   Burner: { kind: 'old', attack: 'burner', ahead: 0, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified', note: 'animation 0x23\'s hit frame: 11' },
   Burning: { kind: 'old', attack: 'burner', ahead: 1, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified' },
-  IceWave1: { kind: 'old', attack: 'icewave', every: 20, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified', note: 'the swing shape (sine, 12 px) drawn, its hit taken as the row it is nearer' },
+  IceWave1: { kind: 'old', attack: 'icewave', every: 20, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified' },
   IceWave2: { kind: 'old', attack: 'icewave', every: 15, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified' },
   IceWave3: { kind: 'old', attack: 'icewave', every: 10, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified' },
   Spice1: { kind: 'old', attack: 'spice', anim: 'idle', lock: 0x40, confidence: 'rom-verified' },
@@ -3683,8 +3683,8 @@ export const BN123_CHIP_BEHAVIOUR = {
   // "300"); BN2 ElecAura: under 100 but a wood hit gets through.
   Aura: { kind: 'barrier', freeze: true, hold: 60, hp: 1, min: 100, time: 3000, anim: 'idle', lock: 20, confidence: 'rom-verified' },
   DarkAura: { kind: 'barrier', freeze: true, hold: 60, hp: 1, min: 300, time: 3000, anim: 'idle', lock: 20, confidence: 'rom-verified' },
-  ElecAura: { kind: 'barrier', freeze: true, hold: 60, hp: 1, min: 100, time: 3000, weakTo: 'wood', anim: 'idle', lock: 20, confidence: 'unverified' },
+  ElecAura: { kind: 'barrier', freeze: true, hold: 60, hp: 1, min: 100, time: 3000, weakTo: 'wood', anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'BN2 family 35 sub 6 → barrier type 28 (0x808361C): non-wood hits under 100 are stopped, 100 or more breaks it (stopped too), wood breaks it and lands' },
   // Family 0xC sub 4 (BN3): AirShoes for the rest of the battle; sub 72 Balance: MegaMan's HP and every enemy's halved.
-  AirShoes: { kind: 'old', attack: 'airshoes', anim: 'idle', lock: 20, confidence: 'unverified' },
-  Balance: { kind: 'old', attack: 'balance', anim: 'idle', lock: 20, confidence: 'unverified' },
+  AirShoes: { kind: 'old', attack: 'airshoes', freeze: true, hold: 10 + 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  Balance: { kind: 'old', attack: 'balance', freeze: true, hold: 0x5A + 0x28 + 0x78, anim: 'idle', lock: 2, confidence: 'rom-verified' },
 };

@@ -786,6 +786,7 @@ export function hitPlayer(s, damage, opts = {}) {
     return;
   }
   if (s.trap && springTrap(s, damage, element, opts)) return; // AntiDmg / BodyGrd / AntiSwrd: the hit is cleared
+  if (p.barrier > 0 && p.barrierWeak && element === p.barrierWeak) { p.barrier = 0; p.barrierMin = 0; p.barrierWeak = null; s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); } // BN2 ElecAura (barrier type 28, 0x808361C): a wood hit breaks it and gets through
   if (p.barrier > 0 && p.barrierMin && damage < p.barrierMin && !(p.barrierWeak && element === p.barrierWeak)) { s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); s.events.push({ type: 'barrier' }); return; } // LifeAur: too small to touch it
   if (p.barrier > 0 && p.barrierWrap) { // BblWrap: pops, blocking the hit; grows back unless Elec popped it
     p.barrier = 0; p.wrapT = 0; if (element === 'elec') p.barrierWrap = 0;

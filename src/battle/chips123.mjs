@@ -125,7 +125,7 @@ export function oldAttack(s, chip, def, damage, element, H) {
           s.effects.push({ kind: 'bfx', key: 'bn3:10:2e', seq: 's0', x, y, z: 0, t: 0, life: 34, flip: true }, { kind: 'bfx', key: 'bn3:10:2e', seq: 's1', x, y, z: 0, t: -34, life: 34 + 0x3C, flip: true }, { kind: 'bfx', key: 'bn3:10:2e', seq: 's2', x, y, z: 0, t: -(34 + 0x3C), life: 34 + 0x3C + 22, flip: true });
           let done = false;
           add({ step: r => {
-            if (r.t >= 26 && !done) { const o = H.at(s, x, y); if (o && o.owner !== 'player') { done = true; H.hitEnemy(s, o, damage, { element, chip: true }); if (o.hp > 0) o.immobile = Math.max(o.immobile || 0, 34 + 0x3C - r.t); } }
+            if (r.t >= 26 && !done) { const o = H.at(s, x, y); if (o && o.owner !== 'player') { done = true; H.hitEnemy(s, o, damage, { element, chip: true }); if (o.hp > 0) o.immobile = Math.max(o.immobile || 0, [120, 180, 240][def.sub]); } /* hit status 0x30 + sub (0x80E2490): BN3's status lengths (0x8019DC6 group 0x3N: 120 / 180 / 240) — held in place */ }
             return r.t < 34 + 0x3C;
           } });
         }
@@ -351,7 +351,7 @@ export function oldAttack(s, chip, def, damage, element, H) {
       fn(h => {
         if (x > 5) { if (f) f.life = 0; return false; }
         if (!f) { f = { kind: 'bfx', key: 'bn3:10:25', seq: 's0', x, y: y0, z: 0, t: 0, life: 1e6 }; s.effects.push(f); }
-        const ph = (h.t % (2 * F)) / (2 * F), y = ph < 0.5 ? y0 : other; f.x = x; f.y = y0 + (other - y0) * (0.5 - 0.5 * Math.cos(ph * 2 * Math.PI));
+        const ph = (h.t % (2 * F)) / (2 * F); f.x = x; f.y = y0 + (other - y0) * (0.5 - 0.5 * Math.cos(ph * 2 * Math.PI)); const y = Math.round(f.y); // 0x80DDE24: 12 px × sine round the mid-line, angle 0xC0 + (1 << 23) / F a frame; its panel is read from where it is (0x801453C)
         const e = H.at(s, x, y);
         if (e && e.owner !== 'player') { H.hitEnemy(s, e, damage, { element, chip: true }); s.effects.push({ kind: 'blast', x, y, t: 0 }); f.life = 0; return false; }
         if (++k >= F) { k = 0; x += 1; }
@@ -371,10 +371,15 @@ export function oldAttack(s, chip, def, damage, element, H) {
       }));
       return;
     }
-    case 'airshoes': s.navi.airShoes = true; return; // "Can stand on empty squares": AirShoes for the rest of the battle
-    case 'balance': { // "Both HP reduced by half"
-      p.hp = Math.max(1, Math.floor(p.hp / 2));
-      for (const e of H.foesOf(s)) if (e.hp > 0 && !e.noHp) e.hp = Math.max(1, Math.floor(e.hp / 2));
+    case 'airshoes': // BN3 family 0xC sub 4 → special chip type 13 (0x80F96AC), in the time stop: a puff on MegaMan (effect 0x25,
+      // sound 0x91), then 0x80B5914 sets his flag 0x4000 (AirShoes) for the rest of the battle
+      s.events.push({ type: 'sound', id: 0x91, game: 'bn3' }); s.effects.push({ kind: 'puff', x: p.x, y: p.y, t: 0 }); s.navi.airShoes = true; return;
+    case 'balance': { // BN3 family 0xC sub 72 → special chip type 76 (0x80FDBE4), in the time stop: the screen shakes and flashes
+      // (0x80EEE98, 0x8022B68(3, 0x3C)) 0x5A frames, two more flashes 0x14 apart, then every Navi slot's HP becomes (HP + 1) >> 1
+      // (0x80FDCB4); 0x78 frames
+      s.effects.push({ kind: 'shake', t: 0, life: 0x5A }, { kind: 'flash', t: 0, life: 0x3C });
+      p.hp = (p.hp + 1) >> 1;
+      for (const e of H.foesOf(s)) if (e.hp > 0 && !e.noHp) e.hp = (e.hp + 1) >> 1;
       return;
     }
   }

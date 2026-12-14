@@ -33,8 +33,8 @@ test('BN3 GaiaSwrd takes the next attack chip\'s power', () => {
 test('BN3 stage chips change every panel; Balance halves both sides', () => {
   const { s } = battle(['GrassStg']); use(s, 200);
   assert.ok(s.panels.every(r => r.every(c => c.type === 'grass' || c.type === 'broken' || c.type === 'hole')));
-  const b = battle(['Balance']); const hp = b.s.player.hp; use(b.s, 30);
-  assert.equal(b.e.hp, 1000); assert.equal(b.s.player.hp, Math.floor(hp / 2));
+  const b = battle(['Balance']); const hp = b.s.player.hp; use(b.s, 400);
+  assert.equal(b.e.hp, 1000); assert.equal(b.s.player.hp, (hp + 1) >> 1);
 });
 
 test('BN3 Ratton turns into the enemy\'s row at its column; BN2 Kunai hits the panels a row up and down', () => {
