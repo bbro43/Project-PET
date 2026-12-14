@@ -189,3 +189,14 @@ test('BN3 NavRcycl fizzles with no Navi chip used, else runs the last one again'
   ({ s, e } = battle(['HeatMan', 'NavRcycl'])); hp = e.hp; use(s, 400); const once = hp - e.hp; assert.ok(once > 0);
   use(s, 400); assert.ok(hp - e.hp >= 2 * once - 1, `${once} ${hp - e.hp}`);
 });
+
+test('BN2 needles fire their volleys; Twister is an 8-hit tornado; the element balls drift and grow when hit', () => {
+  let { s, e } = battle(['TripNdl']); let hp = e.hp; use(s, 150); assert.equal(hp - e.hp, 150);
+  ({ s, e } = battle(['Twister'])); e.x = s.player.x + 2; hp = e.hp; use(s, 80); assert.equal(hp - e.hp, 160);
+  ({ s, e } = battle(['AquaBall'])); e.x = 3; hp = e.hp; use(s, 10); const B = s.enemies.find(o => o.family === 'ElemBall'); B.power += 40; use(s, 200); assert.equal(hp - e.hp, 50);
+});
+
+test('BN2 Whirlpl adds 200 to its hit; Wrecker breaks the panel 3 ahead', () => {
+  let { s, e } = battle(['Whirlpl']); e.x = s.player.x + 3; let hp = e.hp; use(s, 100); assert.equal(hp - e.hp, 210);
+  ({ s, e } = battle(['Wrecker'])); e.x = 5; use(s, 100); assert.equal(s.panels[s.player.y][s.player.x + 3].type, 'broken');
+});

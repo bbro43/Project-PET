@@ -3680,6 +3680,22 @@ export const BN123_CHIP_BEHAVIOUR = {
   Bolt: { kind: 'old', attack: 'holechip', style: 'elec', anim: 'idle', lock: 10 + 4 * 6 + 0x14, confidence: 'rom-verified' },
   FireRatn: { kind: 'old', attack: 'fireratn', release: 11, anim: 'throw', lock: 34 + 66, confidence: 'rom-verified' },
   NavRcycl: { kind: 'navrcycl', anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  DoubNdl: { kind: 'old', attack: 'needles', count: 2, anim: 'buster', lock: 0x18 + 2 * 20, confidence: 'rom-verified' },
+  TripNdl: { kind: 'old', attack: 'needles', count: 3, anim: 'buster', lock: 0x18 + 3 * 20, confidence: 'rom-verified' },
+  QuadNdl: { kind: 'old', attack: 'needles', count: 4, anim: 'buster', lock: 0x18 + 4 * 20, confidence: 'rom-verified' },
+  Trident: { kind: 'old', attack: 'needles', count: 3, spear: true, anim: 'buster', lock: 0x18 + 3 * 20, confidence: 'rom-verified' },
+  // BN2 family 30 (0x8087D1A): arm 0x0C/0x18; a tornado (0x80AEA00) 2 panels ahead, sound 0xC9, 0x20 frames — BN6's Tornado (t3 at
+  // the same distance, 8 hits 4 frames apart) with the chip's own element
+  Twister: { kind: 'tornado', every: 4, life: 32, anim: 'buster', lock: 42, confidence: 'rom-verified' },
+  Blower: { kind: 'tornado', every: 4, life: 32, anim: 'buster', lock: 42, confidence: 'rom-verified' },
+  AquaBall: { kind: 'old', attack: 'elemball', sub: 0, anim: 'throw', lock: 0x41, confidence: 'rom-verified' },
+  ElecBall: { kind: 'old', attack: 'elemball', sub: 1, anim: 'throw', lock: 0x41, confidence: 'rom-verified' },
+  HeatBall: { kind: 'old', attack: 'elemball', sub: 2, anim: 'throw', lock: 0x41, confidence: 'rom-verified' },
+  Whirlpl: { kind: 'old', attack: 'whirl', sub: 0, anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
+  Blckhole: { kind: 'old', attack: 'whirl', sub: 1, anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
+  // BN2 family 4 sub 4 (0x80867FC): 7 frames, sound 0x77, a bomb (t3 5, 0x80A6294; sprite 0x10/0x09) thrown 3 panels ahead (0x2C000 a
+  // frame); where it lands: a hit (region 1), the panel breaks (0x80085D0), sound 0x7B
+  Wrecker: { kind: 'throw', range: 3, flight: 44, release: 7, region: 1, landPanel: 'broken', anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
   Burner: { kind: 'old', attack: 'burner', ahead: 0, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified', note: 'animation 0x23\'s hit frame: 11' },
   Burning: { kind: 'old', attack: 'burner', ahead: 1, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified' },
   IceWave1: { kind: 'old', attack: 'icewave', every: 20, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified' },

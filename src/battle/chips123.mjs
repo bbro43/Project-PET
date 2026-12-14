@@ -644,6 +644,59 @@ export function oldAttack(s, chip, def, damage, element, H) {
       });
       return;
     }
+    case 'needles': { // BN2 family 23 (0x8087778): arm 0x0C/0x15 on; after 0x18 frames, def.count volleys (0x80877D8: 2 / 3 / 4, Trident 3)
+      // 20 frames apart (0x8087871), sound 0x7D each: a needle (t3 0x24, 0x80A9C58; record 3, Trident's spear record 4: sprite
+      // 0x0C/0x15, a panel every 4 frames) from the panel ahead down the row, ending on its first hit.
+      let n = 0;
+      fn((h, add) => {
+        if (h.t < 0x18 || (h.t - 0x18) % 20) return true;
+        s.events.push({ type: 'sound', id: 0x7D, game: 'bn2' });
+        let x = x0 + 1, k = 0; const f = { kind: 'bfx', key: 'bn2:c:15', seq: def.spear ? 's4' : 's3', x, y: y0, z: 24, t: 0, life: 1e6, flip: true };
+        s.effects.push(f);
+        add({ step: () => { if (x > 5) { f.life = 0; return false; }
+          const e = H.at(s, x, y0); if (e && e.owner !== 'player') { H.hitEnemy(s, e, damage, { element, chip: true }); f.life = 0; return false; }
+          if (++k >= 4) { k = 0; x++; f.x = x; } return true; } });
+        return ++n < def.count;
+      });
+      return;
+    }
+    case 'elemball': { // BN2 family 25 (0x808788E): animation 0x30; a ball (t3 0x1C, 0x80A8A9C; sprite 0x10/0x1A, palette sub) from the panel
+      // ahead, 0x18 px up; MegaMan waits 0x41. The ball drifts ahead 0x9999 (0.6 px) a frame, bobbing 6 px (0x8004A6C sine); every
+      // hit on it adds that damage to its power (0x80A8D1C, at most 999, sound 0x6F); touching an enemy it pops (0x80A8CE0) for its
+      // power; it leaves at the field's end.
+      const x = x0 + 1; if (x > 5) return;
+      const O = { id: s.nextId++, kind: 'coil', family: 'ElemBall', name: chip.name, owner: 'player', sprite: 'bn2:10:1a', palette: def.sub, flip: true, x, y: y0, drawX: x, drawY: y0, hp: 1, maxHp: 1, noHp: true, life: 1e9, anim: 's0', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0x18, cycle: 0, power: damage };
+      s.enemies.push(O); let fx = x * 40, k = 0;
+      fn(() => {
+        if (!s.enemies.includes(O) || O.hp <= 0) return false;
+        fx += 0x9999 / 65536; O.drawX = fx / 40; O.z = 0x18 + 6 * Math.sin((k += 2) * Math.PI / 128); const c = Math.round(fx / 40);
+        if (c > 5) { O.hp = 0; return false; }
+        const e = s.enemies.find(o => o.hp > 0 && o.owner !== 'player' && o.x === c && o.y === O.y);
+        if (e) { H.hitEnemy(s, e, O.power, { element, chip: true }); s.effects.push({ kind: 'blast', x: c, y: O.y, t: 0 }); s.events.push({ type: 'sound', id: 0xAE, game: 'bn2' }); O.hp = 0; return false; }
+        O.x = c; return true;
+      });
+      return;
+    }
+    case 'whirl': { // BN2 family 36 (0x8088138): 7 frames, sound 0x77, a ball (t3 0x60, 0x80B1FB4; sprite 0x0C/0x27) thrown 3 panels ahead
+      // (0x2C000 a frame, 44 frames). On a floor panel it becomes a whirlpool (t3 0x5C, 0x80B1018; sprite 0x10/0x35, record
+      // 0x80B100C[sub + 1]: Whirlpl 120 frames, Blckhole 240, palette 0 / 1), sound 0x11C. Its hits are type 0x14 (flag 0x100000),
+      // which the receiver turns into +200 damage (0x80833A8) — the "kills weak enemies" part. MegaMan cools down 0x3C.
+      const X = x0 + 3, y = y0;
+      fn((h, add) => {
+        if (h.t === 7) { s.events.push({ type: 'sound', id: 0x77, game: 'bn2' }); s.effects.push({ kind: 'bfx', key: 'bn2:c:27', seq: 's0', x: x0, y, z: 48, vx: 0x2C000 / 65536, t: 0, life: 44 }); }
+        if (h.t < 7 + 44) return true;
+        if (X > 5 || !H.standable(s, X, y)) { s.effects.push({ kind: 'puff', x: Math.min(X, 5), y, t: 0 }); return false; }
+        s.events.push({ type: 'sound', id: 0x11C, game: 'bn2' });
+        const life = def.sub ? 240 : 120; s.effects.push({ kind: 'bfx', key: 'bn2:10:35', seq: 's1', x: X, y, z: 0, t: 0, life, pal: def.sub });
+        let k = 0, inside = new Set();
+        add({ step: () => { if (++k > life) return false;
+          const e = H.at(s, X, y), now = new Set();
+          if (e && e.owner !== 'player') { now.add(e.id); if (!inside.has(e.id)) H.hitEnemy(s, e, damage + 200, { element, chip: true }); }
+          inside = now; return true; } });
+        return false;
+      });
+      return;
+    }
     case 'burner': { // BN3 family 0x24 (0x80B3406): animation 0x23; on its release frame a flame (t3 0x3B, 0x80DD3BC; sprite 0x10/0x22)
       // for 0xF frames on the centre panel — MegaMan's own (Burner) or the one ahead (Burning) — sound 0x80, MegaMan untouchable;
       // 10 frames later four flames round it (0x80B3510: left, right, below, above), sound 0x80; 10 frames, then cooldown 0x30.
