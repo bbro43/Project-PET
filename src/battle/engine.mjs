@@ -5081,6 +5081,7 @@ function stepPlayer(s, input) {
   if (p.invuln > 0) p.invuln--;
   if (p.invis > 0) p.invis--;
   if (p.ironT > 0) p.ironT--; // BN1 IronBody's 0x708 frames (0x8057120)
+  if (p.zpa?.t > 0) p.zpa.t--; // a BN1 Z- / O- PA's 300 / 600 frames (stats +0x1A)
   if (p.stoneT > 0 && --p.stoneT === 0) s.events.push({ type: 'sound', id: 0x92, game: 'bn2' }); // BN2 StoneBod wears off (0x8085FE0)
   if (p.shadowT > 0) p.shadowT--; // BN3 Shadow (special chip type 27): only sword hits land
   if (p.moleT > 0 && --p.moleT === 0) s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); // BN3 Mole (type 3): 0x80B53D8 counts it down
@@ -5303,6 +5304,7 @@ function stepPlayer(s, input) {
     if (chip) useChip(s, full ? { ...chip, charged: true } : chip);
     return;
   }
+  if (input.b && !s.queue.length && p.zpa?.t > 0 && !(p.chipLockout > 0)) { useChip(s, { id: -1, name: p.zpa.chip, code: '*', damage: p.zpa.damage, bonus: 0 }); return; } // a BN1 Z- / O- PA: its chip with no chips left (0x8058AA8)
   if (input.b && s.queue.length && !(p.chipLockout > 0)) { // sub_800A772: no chip while ChipLockoutTimer runs
     if (input.bHeld && chipChargeable(s, s.queue[0])) { p.chipHold = 0; return; }
     useChip(s, s.queue.shift()); return;

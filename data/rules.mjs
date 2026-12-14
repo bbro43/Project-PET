@@ -79,6 +79,14 @@ export const BUGS = {
 export const PROGRAM_ADVANCES = [ // off_802BCB0 (sub_8029520, both versions): [PA, kind, count, chips]; codes: one chip ×count with
   // consecutive codes (one * allowed, sub_80295C8); chips: these chips in this order (sub_802961A; the custom screen already
   // needs one code or *). Tried from each start position in the selection, table order; the first match is used.
+  // BN1 Program Advances (0x807C9BC: five chips; 0x807C828: three; 0x807C974: four). Their five-chip recipes are tried first, as a
+  // longer combination than any newer game's; the rest come after the newer games' (BN6 / BN5 recipes win on the same chips).
+  // BN1 lists exact codes (Cannon A–E, HiCannon F–J …); here any consecutive codes do (app rule, as BN6's code PAs).
+  ["O-Canon1", "codes", 5, ["Cannon"]], ["O-Canon2", "codes", 5, ["HiCannon"]], ["O-Canon3", "codes", 5, ["M-Cannon"]],
+  ["O-Spread", "codes", 5, ["Spreader"]], ["O-Raton1", "codes", 5, ["Ratton1"]], ["O-Raton2", "codes", 5, ["Ratton2"]],
+  ["O-Raton3", "codes", 5, ["Ratton3"]], ["O-Arrow", "codes", 5, ["TriArrow"]], ["O-Spear", "codes", 5, ["TriSpear"]], ["O-Lance", "codes", 5, ["TriLance"]],
+  ["S-Sword", "chips", 5, ["Sword", "Sword", "WideSwrd", "WideSwrd", "LongSwrd"]], ["S-Sword", "chips", 5, ["Sword", "Sword", "WideSwrd", "LongSwrd", "LongSwrd"]], ["S-Sword", "chips", 5, ["Sword", "WideSwrd", "WideSwrd", "LongSwrd", "LongSwrd"]], ["S-Sword", "chips", 5, ["Sword", "Sword", "Sword", "WideSwrd", "LongSwrd"]], ["S-Sword", "chips", 5, ["Sword", "WideSwrd", "WideSwrd", "WideSwrd", "LongSwrd"]], ["S-Sword", "chips", 5, ["Sword", "WideSwrd", "LongSwrd", "LongSwrd", "LongSwrd"]],
+  ["S-Quake", "chips", 5, ["Quake1", "Quake1", "Quake2", "Quake2", "Quake3"]], ["S-Quake", "chips", 5, ["Quake1", "Quake1", "Quake2", "Quake3", "Quake3"]], ["S-Quake", "chips", 5, ["Quake1", "Quake2", "Quake2", "Quake3", "Quake3"]], ["S-Quake", "chips", 5, ["Quake1", "Quake1", "Quake1", "Quake2", "Quake3"]], ["S-Quake", "chips", 5, ["Quake1", "Quake2", "Quake2", "Quake2", "Quake3"]], ["S-Quake", "chips", 5, ["Quake1", "Quake2", "Quake3", "Quake3", "Quake3"]],
   ["LifeSrd", "chips", 3, ["Sword", "WideSwrd", "LongSwrd"]],
   ["LifeSrd", "chips", 3, ["Sword", "WideBlde", "LongBlde"]],
   ["PoisPhar", "chips", 3, ["PoisSeed", "PoisSeed", "Anubis"]],
@@ -184,6 +192,13 @@ export const PROGRAM_ADVANCES = [ // off_802BCB0 (sub_8029520, both versions): [
   ["MagShok2", "codes", 3, ["MagBolt2"]],
   ["MagShok3", "codes", 3, ["MagBolt3"]],
   ["TimeBom+", "codes", 3, ["TimeBom1"]],
+  // BN1 three- and four-chip recipes (after the newer games': Z-Canon1–3 = GigaCan1–3, Z-Spread = H-Burst and B-Sword = LifeSrd
+  // never form; B-Bomb / S-Bomb need BN1's CrosBomb and B-Wave / S-Wave its wave chips, which the app doesn't have).
+  ["Z-Canon1", "codes", 3, ["Cannon"]], ["Z-Canon2", "codes", 3, ["HiCannon"]], ["Z-Canon3", "codes", 3, ["M-Cannon"]], ["Z-Spread", "codes", 3, ["Spreader"]],
+  ["Z-Raton1", "codes", 3, ["Ratton1"]], ["Z-Raton2", "codes", 3, ["Ratton2"]], ["Z-Raton3", "codes", 3, ["Ratton3"]],
+  ["Z-Arrow", "codes", 3, ["TriArrow"]], ["Z-Spear", "codes", 3, ["TriSpear"]], ["Z-Lance", "codes", 3, ["TriLance"]],
+  ["B-Sword", "chips", 3, ["Sword", "WideSwrd", "LongSwrd"]], ["B-Quake", "chips", 3, ["Quake1", "Quake2", "Quake3"]],
+  ["PwrCanon", "chips", 4, ["ShotGun", "CrossGun", "Spreader", "M-Cannon"]],
 ];
 // Counter hits (bn6f): an attack whose collision byte 7 (StaminaDamageCounterDisabler) has a value in its low 7 bits and not
 // 0x80 hits during the target's counter window (object_setCounterTime) → collision flag 0x40 (0x3007360). sub_800EB26 then
@@ -3745,6 +3760,32 @@ export const BN123_CHIP_BEHAVIOUR = {
   BstrBomb: { kind: 'old', attack: 'bstr', sub: 1, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
   BstrSwrd: { kind: 'old', attack: 'bstr', sub: 2, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
   BstrPnch: { kind: 'old', attack: 'bstr', sub: 3, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'BN1 GutsPnch (60) plays as BN4 GutPnch1' },
+  // BN1 Program Advances
+  'Z-Canon1': { kind: 'old', attack: 'zpa', chip: 'Cannon', power: 40, frames: 300, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'Z-Canon2': { kind: 'old', attack: 'zpa', chip: 'HiCannon', power: 80, frames: 300, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'Z-Canon3': { kind: 'old', attack: 'zpa', chip: 'M-Cannon', power: 120, frames: 300, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'Z-Spread': { kind: 'old', attack: 'zpa', chip: 'Spreader', power: 30, frames: 300, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'Z-Raton1': { kind: 'old', attack: 'zpa', chip: 'Ratton1', power: 80, frames: 300, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'Z-Raton2': { kind: 'old', attack: 'zpa', chip: 'Ratton2', power: 100, frames: 300, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'Z-Raton3': { kind: 'old', attack: 'zpa', chip: 'Ratton3', power: 120, frames: 300, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'Z-Arrow': { kind: 'old', attack: 'zpa', chip: 'TriArrow', power: 40, frames: 300, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'Z-Spear': { kind: 'old', attack: 'zpa', chip: 'TriSpear', power: 50, frames: 300, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'Z-Lance': { kind: 'old', attack: 'zpa', chip: 'TriLance', power: 60, frames: 300, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'O-Canon1': { kind: 'old', attack: 'zpa', chip: 'Cannon', power: 40, frames: 600, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'O-Canon2': { kind: 'old', attack: 'zpa', chip: 'HiCannon', power: 80, frames: 600, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'O-Canon3': { kind: 'old', attack: 'zpa', chip: 'M-Cannon', power: 120, frames: 600, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'O-Spread': { kind: 'old', attack: 'zpa', chip: 'Spreader', power: 30, frames: 600, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'O-Raton1': { kind: 'old', attack: 'zpa', chip: 'Ratton1', power: 80, frames: 600, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'O-Raton2': { kind: 'old', attack: 'zpa', chip: 'Ratton2', power: 100, frames: 600, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'O-Raton3': { kind: 'old', attack: 'zpa', chip: 'Ratton3', power: 120, frames: 600, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'O-Arrow': { kind: 'old', attack: 'zpa', chip: 'TriArrow', power: 40, frames: 600, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'O-Spear': { kind: 'old', attack: 'zpa', chip: 'TriSpear', power: 50, frames: 600, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'O-Lance': { kind: 'old', attack: 'zpa', chip: 'TriLance', power: 60, frames: 600, freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'B-Sword': { kind: 'old', attack: 'bpa', list: [['Sword', 80], ['Sword', 80], ['WideSwrd', 80], ['WideSwrd', 80], ['LongSwrd', 80], ['LongSwrd', 80]], freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'B-Quake': { kind: 'old', attack: 'bpa', list: [['Quake1', 90], ['Quake1', 90], ['Quake2', 120], ['Quake2', 120], ['Quake3', 150], ['Quake3', 150]], freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'S-Sword': { kind: 'old', attack: 'bpa', list: [['Sword', 80], ['Sword', 80], ['Sword', 80], ['WideSwrd', 80], ['WideSwrd', 80], ['WideSwrd', 80], ['LongSwrd', 80], ['LongSwrd', 80], ['LongSwrd', 80]], freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  'S-Quake': { kind: 'old', attack: 'bpa', list: [['Quake1', 90], ['Quake1', 90], ['Quake1', 90], ['Quake2', 120], ['Quake2', 120], ['Quake2', 120], ['Quake3', 150], ['Quake3', 150], ['Quake3', 150]], freeze: true, hold: 1 + 0x28, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  PwrCanon: { kind: 'old', attack: 'pwrcanon', freeze: true, hold: 0xC0, anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'the stand-in MegaMan\'s BN1 animation 0x10 is drawn as MegaMan with his charge glow' },
   Dynamyt1: { kind: 'old', attack: 'dynamyt', sub: 0, freeze: true, hold: 0x3C, anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'the whirls stand only on the first panel of each line, as the code places them' },
   Dynamyt2: { kind: 'old', attack: 'dynamyt', sub: 1, freeze: true, hold: 0x3C, anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'the whirls stand only on the first panel of each line, as the code places them' },
   Dynamyt3: { kind: 'old', attack: 'dynamyt', sub: 2, freeze: true, hold: 0x3C, anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'the whirls stand only on the first panel of each line, as the code places them' },

@@ -1172,6 +1172,33 @@ export function oldAttack(s, chip, def, damage, element, H) {
         return t < 1 + 0x28;
       };
     }
+    case 'zpa': { // BN1 Z- / O- Program Advances (family 15, 0x808268C): special type 4 (name 0xCA + sub, effect 0x2C, 0x28 frames); then
+      // table 0x808263C: [stats +5] = the chip, [stats +0x1A] = 300 (Z) / 600 (O) frames, the same frames of invincibility
+      // (0x8057488 → stats +0x1C), sound 0x91. While it lasts, the chip button with no chips left uses that chip (0x8058AA8).
+      return (t) => {
+        if (t === 1) { p.zpa = { chip: def.chip, damage: def.power, t: def.frames }; p.invuln = Math.max(p.invuln || 0, def.frames); s.events.push({ type: 'sound', id: 0x91, game: 'bn1' }); s.effects.push({ kind: 'bfx', key: 'bn1:0:bc', seq: 's0', x: p.x, y: p.y, z: 0, t: 0, life: 0x28, once: true }); }
+        return t < 1 + 0x28;
+      };
+    }
+    case 'bpa': { // BN1 B- / S- Program Advances (family 20, 0x8082760): special type 4 (name 0xDE + sub); then the chip list (stats +0x60)
+      // is overwritten with the PA's 6 / 9 chips (table 0x8082710, 10 bytes a PA), used one at a time from the first; the rest of
+      // the hand is gone. Powers: the BN1 chips' (Sword / WideSwrd / LongSwrd 80, Quake1–3 90 / 120 / 150).
+      return (t) => {
+        if (t === 1) { s.queue = def.list.map(([name, damage], i) => ({ id: -100 - i, name, code: '*', damage, bonus: 0 })); s.effects.push({ kind: 'bfx', key: 'bn1:0:bc', seq: 's0', x: p.x, y: p.y, z: 0, t: 0, life: 0x28, once: true }); }
+        return t < 1 + 0x28;
+      };
+    }
+    case 'pwrcanon': { // BN1 PwrCanon (family 14, 0x80825F4 → special type 3, 0x80986A8): name 0x1E frames, then a stand-in MegaMan
+      // (t1 0xB, 0x805BF40) plays animation 0x10: its charge glow (0x806F5A4) 0x19 frames, sound 0xE4; at its flag-1 frame (80) the
+      // cannon shot (0x807168A, 200; sound 0x74) down the row; time runs again 0xC0 frames after the name.
+      return (t) => {
+        if (t === 1) p.charge = s.chargeTime ?? 60;
+        if (t === 1 + 0x19) s.events.push({ type: 'sound', id: 0xE4, game: 'bn1' });
+        if (t === 80) { p.charge = 0; s.events.push({ type: 'sound', id: 0x74, game: 'bn1' }); const e = H.rowTarget(s, p.x, p.y); if (e) { H.hitEnemy(s, e, damage, { element, chip: true }); s.effects.push({ kind: 'blast', x: e.x, y: e.y, t: 0 }); } }
+        if (t >= 0xC0) { p.charge = 0; return false; }
+        return true;
+      };
+    }
     case 'dynamyt': { // BN1 family 13 sub 39–41 → special type 41 (0x809AF70): in the time stop, dynamite (t3 0x4A, 0x8078D48; sprite 0xC1,
       // 30 HP, sound 0x93) on the panel ahead, gone if that isn't free floor. It watches its lines (0x8078EF0: Dynamyt1 straight ahead,
       // Dynamyt2 both forward diagonals, Dynamyt3 up and down) to the field's edge for an enemy (0x8078FCC); one seen, 8 frames

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createBattle, step, formation, confirmCustom, CHIP_DATA, hitPlayer, naviBattle } from '../src/battle/engine.mjs';
+import { createBattle, step, formation, confirmCustom, CHIP_DATA, hitPlayer, naviBattle, programAdvance } from '../src/battle/engine.mjs';
 import { panelType } from '../src/battle/panels.mjs';
 
 function battle(folder, extra = {}) {
@@ -294,4 +294,25 @@ test('BN1 Bstr chips: the buster uses Sword / MiniBomb / GutsPnch / MetGuard for
   const g = battle(['BstrGard']); use(g.s, 200); step(g.s, { a: true }); for (let i = 0; i < 10; i++) step(g.s, { a: true });
   assert.equal(g.s.player.state, 'guard'); const php = g.s.player.hp; g.s.player.invuln = 0; hitPlayer(g.s, 50); assert.equal(g.s.player.hp, php);
   step(g.s, {}); step(g.s, {}); assert.notEqual(g.s.player.state, 'guard');
+});
+
+test('BN1 Program Advances form from their recipes (five-chip first; newer games\' recipes win on the same three chips)', () => {
+  const pa = list => programAdvance(list.map(([name, code]) => ({ name, code })))[0].name;
+  assert.equal(pa([['Cannon', 'A'], ['Cannon', 'B'], ['Cannon', 'C'], ['Cannon', 'D'], ['Cannon', 'E']]), 'O-Canon1');
+  assert.equal(pa([['Cannon', 'A'], ['Cannon', 'B'], ['Cannon', 'C']]), 'GigaCan1');
+  assert.equal(pa([['TriArrow', 'A'], ['TriArrow', 'B'], ['TriArrow', 'C']]), 'Z-Arrow');
+  assert.equal(pa([['Quake1', 'Q'], ['Quake2', 'Q'], ['Quake3', 'Q']]), 'B-Quake');
+  assert.equal(pa([['Sword', 'S'], ['Sword', 'S'], ['WideSwrd', 'S'], ['WideSwrd', 'S'], ['LongSwrd', 'S']]), 'S-Sword');
+  assert.equal(pa([['ShotGun', 'K'], ['CrossGun', 'K'], ['Spreader', 'K'], ['M-Cannon', 'K']]), 'PwrCanon');
+});
+
+test('BN1 Z-PA: invincible, and the chip button fires its chip with no chips left', () => {
+  const { s, e } = battle(['Z-Arrow']); use(s, 200); const p = s.player;
+  assert.equal(p.zpa.chip, 'TriArrow'); assert.ok(p.invuln > 100);
+  const hp = e.hp; step(s, { b: true }); for (let i = 0; i < 120; i++) step(s, {}); assert.ok(hp - e.hp >= 40);
+});
+
+test('BN1 B-Quake replaces the hand with six Quakes; PwrCanon hits for 200', () => {
+  const { s } = battle(['B-Quake', 'Cannon']); use(s, 200); assert.deepEqual(s.queue.map(c => c.name), ['Quake1', 'Quake1', 'Quake2', 'Quake2', 'Quake3', 'Quake3']);
+  const b = battle(['PwrCanon']); const hp = b.e.hp; use(b.s, 300); assert.equal(hp - b.e.hp, 200);
 });
