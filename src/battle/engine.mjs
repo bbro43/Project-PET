@@ -155,7 +155,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     playerNavi: navi.player || 'megaman', // MegaMan, Normal Navi (owner, 3 Dec 2026) or a BN6 Link Navi (owner, 5 Dec 2026)
     link: LINK_NAVIS.value.find(L => L.name === navi.player) || null, // a Link Navi: its own sprite and B power attack (data/link-navis.mjs); MegaMan's baseline otherwise (owner)
     navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, weapLv: navi.weapLv || 1, custom: navi.custom ?? 5, bLeft: navi.bLeft || null, body: navi.body || null, patch: navi.patch || {},
-      ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal', 'darkLicense'].map(f => [f, !!navi.flags?.has(f)])) },
+      ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal', 'darkLicense', 'breakBuster', 'breakCharge', 'shadowShoes', 'fastGauge'].map(f => [f, !!navi.flags?.has(f)])) },
   };
   s.emotion = { mood: 0x80, anger: 0, tired: 0, held: 0, pending: false, bugT: 0 }; // base MegaMan starts Normal
   const SP = s.form?.soul ? SOUL_PASSIVE.value[s.form.name] : null; // BN5 per-Soul setup, 0x8011B92 (table 0x8011BAC by TF)
@@ -196,6 +196,8 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     s.chargeTime = chaosChargeTime(s);
   }
   s.panels = createPanels(field, () => rng(s));
+  if (navi.setPanel) for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) // BN3 Set* programs (0x8006C62 → 0x8006CC2 → 0x800B7AA): every normal panel
+    if ((navi.setPanel !== 'holy' || sideAt(s, x, y) === 'p') && panelType(s, x, y) === 'normal') setPanel(s, x, y, navi.setPanel); // of the field; SetHoly (high nibble 1): MegaMan's area only
   if (SP?.grassPanels) for (const [x, y] of SP.grassPanels) setPanel(s, x, y, 'grass'); // BN4 FireSoul: t4 0x12 (0x80E3552) turns the middle row and 4 more panels to grass (type 6; at once here, 10 frames in the game)
   s.draw = deal(s, s.folder, regular, tag); s.dealt = { regular, tag }; // kept for Survival's reload after each boss
   if (mode === 'survival') spawnSurvival(s); else spawn(s, enemies);
@@ -920,6 +922,7 @@ const frontX = (e, y) => e.cells ? Math.min(...e.cells.filter(c => c[1] === y).m
 const B_LEFT = {
   Shield: { state: 'guard', ticks: 20, cool: 40 }, Reflect: { state: 'guard', ticks: 20, cool: 40, reflect: true },
   AntiDmg: { state: 'antidmg', ticks: 30, cool: 70 },
+  Block: { state: 'guard', ticks: 19, cool: 0 }, // BN3 Block: chip 0x160 C-Guard (family 2, 0x80B1230): guard flag 8 while MegaMan's animation 0x26 plays (frames 2+2+2+2+3+4+4)
 };
 // Buster recovery: 5 ticks, then byte_80209CC[Speed][empty panels before the target, max 5] (0x80EB502).
 function busterWait(s, p) {
@@ -5621,7 +5624,7 @@ function stepPlayer(s, input) {
   if (p.state === 'slide') { // ice: glide one panel at a time until off the ice or blocked
     const T = PANELS.iceSlideTicks.value, [dx, dy] = p.slide;
     p.drawX = p.x + dx * Math.min(1, p.stateT / T); p.drawY = p.y + dy * Math.min(1, p.stateT / T);
-    if (p.stateT >= T) { p.x += dx; p.y += dy; p.drawX = p.drawY = null; p.state = 'idle'; p.stateT = 0; setAnim(p, 'idle'); if (panelType(s, p.x, p.y) === 'sand' && !s.navi?.floatShoes) { p.road = false; p.slide = null; } /* BN4 sand stops a slide (0x8010338) */ else if (p.road) { p.road = false; p.slide = null; p.roadWait = PANELS.roadPause.value; } else if (panelType(s, p.x, p.y) !== 'ice') p.slide = null; }
+    if (p.stateT >= T) { p.x += dx; p.y += dy; p.drawX = p.drawY = null; p.state = 'idle'; p.stateT = 0; setAnim(p, 'idle'); if (panelType(s, p.x, p.y) === 'sand' && !s.navi?.floatShoes && !s.navi?.shadowShoes) { p.road = false; p.slide = null; } /* BN4 sand stops a slide (0x8010338) */ else if (p.road) { p.road = false; p.slide = null; p.roadWait = PANELS.roadPause.value; } else if (panelType(s, p.x, p.y) !== 'ice') p.slide = null; }
     else return;
   }
   if (p.roadWait > 0) p.roadWait--;
@@ -5735,7 +5738,7 @@ function stepPlayer(s, input) {
     if (full) {
       p.state = 'buster'; p.stateT = 0; setAnim(p, s.link?.game === 'bn45' ? 's12' : 'buster'); p.chargeShot = true; // BN4.5's Charge Shot (attack 0x24, 0x80B6014): animation 0x12 and the partner's flash at his hand
       const add = s.navi.patch?.chargeAdd, t = rowTarget(s, p.x, p.y); // charge add-ons (Patch Card parts): paralyze / break / blind
-      hitEnemy(s, t, 10 * atkLevel(s), { fx: 'charge', ...(add === 'paralyze' ? { paralyze: STATUS_FRAMES[0x12] } : add === 'break' ? { secondary: 'break' } : {}) }); // (Attack + 1) × 10 (0x8011A7E)
+      hitEnemy(s, t, 10 * atkLevel(s), { fx: 'charge', ...(add === 'paralyze' ? { paralyze: STATUS_FRAMES[0x12] } : add === 'break' || s.navi.breakCharge ? { secondary: 'break' } : {}) }); // BN3 BrakChrg: shot type 4 // (Attack + 1) × 10 (0x8011A7E)
       if (add === 'blind' && t && t.hp > 0 && t.owner !== 'player') t.blind = Math.max(t.blind || 0, STATUS_FRAMES[0x30]);
       p.busterWait = busterWait(s, p);
       s.events.push({ type: 'chargeShot' });
@@ -5797,7 +5800,7 @@ function stepPlayer(s, input) {
       if (PT.shotPanel === 'cracked') crackPanel(s, tgt.x, tgt.y); else if (PT.shotPanel && standable(s, tgt.x, tgt.y)) setPanel(s, tgt.x, tgt.y, PT.shotPanel, { revert: PANELS.brokenRepair.value }); // back to normal after 600 frames, like a broken panel (owner, 7 Dec 2026)
       if (PT.shotBlind) tgt.blind = Math.max(tgt.blind || 0, STATUS_FRAMES[0x30]);
     }
-    hitEnemy(s, tgt, shot, { fx: 'buster', ...(s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.breakBuster ? { secondary: 'break' } : {}) }); // Attack + 1 + the form's bonus, at most 10 (sub_801265A); BN4 MetalSoul: record 5, a breaking shot
+    hitEnemy(s, tgt, shot, { fx: 'buster', ...((s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.breakBuster) || s.navi.breakBuster ? { secondary: 'break' } : {}) }); // BN3 BrakBust: shot type 3 (record 0x80D5DE0, byte 3 0x1B) // Attack + 1 + the form's bonus, at most 10 (sub_801265A); BN4 MetalSoul: record 5, a breaking shot
     if (s.form?.bass) for (const dy of [1, -1]) { // TripleBuster (0x800F590): two more shots from the panel ahead, stepping a row on their first move
       const ahead = at(s, p.x + 1, p.y), y = p.y + dy;
       if (ahead && ahead.owner !== 'player' && ahead.hp > 0) hitEnemy(s, ahead, shot, { fx: 'buster' });
@@ -7175,7 +7178,7 @@ export function step(s, input = {}) {
   if (s.darkBug?.move) input = { ...input, dir: s.darkBug.move }; // DrkSword / DarkBomb: the move is forced every frame
   stepArea(s);
   const gm = s.gaugeMod; if (gm && --gm.t <= 0) s.gaugeMod = null; // SloGauge / FstGauge: 0x10 / 0x40 a frame instead of 0x20
-  s.gauge = Math.min(val('customGaugeTicks'), s.gauge + (gm ? gm.rate / 0x20 : 1));
+  s.gauge = Math.min(val('customGaugeTicks'), s.gauge + (gm ? gm.rate / 0x20 : s.navi.fastGauge ? 2 : 1)); // BN3 FstGauge program: 0x40 a frame (0x8006D06)
   if (input.l && s.gauge >= val('customGaugeTicks') && s.player.state === 'idle') { openCustom(s); return s; }
   if (s.copyDmg) { // CopyDmg: last frame's largest hit on another enemy, onto the marked one (sub_802CDFE / sub_802CE10)
     const c = s.copyDmg, t = s.enemies.find(e => e.id === c.target && e.hp > 0);

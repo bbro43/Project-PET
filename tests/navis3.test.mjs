@@ -310,3 +310,21 @@ test('DarkLcns (BN3 program 50): on the command line it lets Serenade through', 
   for (let i = 0; i < 600; i++) { step(t, {}); t.player.invuln = 0; }
   assert.ok(5000 - e.hp > 0);
 });
+
+test('BN3-only Navi Customizer programs: stats and battle effects from BN3 code', async () => {
+  const { stats, BN3_PARTS } = await import('../src/battle/navicust.mjs');
+  const P = n => ({ id: `bn3:${n}`, variant: 0, x: 3, y: 3, rot: 0 });
+  assert.equal(BN3_PARTS.length, 13);
+  const st = n => stats([P(n)]);
+  assert.ok(st('BrakBust').flags.has('breakBuster')); assert.ok(st('BrakChrg').flags.has('breakCharge'));
+  assert.equal(st('SetLava').setPanel, 'lava'); assert.equal(st('SetHoly').setPanel, 'holy'); assert.equal(st('Block').bLeft, 'Block');
+  assert.ok(st('ShdwShoe').flags.has('shadowShoes')); assert.ok(st('FstGauge').flags.has('fastGauge'));
+  assert.equal(stats([{ ...P('Reg+5'), y: 1 }]).reg, 9);
+  const m = st('BustrMAX'); assert.deepEqual([m.attack, m.speed, m.charge], [4, 4, 4]);
+  const { formation, panelType } = await import('../src/battle/engine.mjs').then(async m => ({ ...m, ...(await import('../src/battle/panels.mjs')) }));
+  const b = navi => createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { player: 'megaman', flags: new Set(), ...navi } });
+  { const t = b({ setPanel: 'ice' }); assert.equal(panelType(t, 0, 0), 'ice'); assert.equal(panelType(t, 5, 2), 'ice'); }
+  { const t = b({ setPanel: 'holy' }); assert.equal(panelType(t, 0, 0), 'holy'); assert.equal(panelType(t, 5, 2), 'normal'); }
+  { const t = b({ flags: new Set(['fastGauge']) }); t.phase = 'battle'; const g0 = t.gauge; step(t, {}); assert.equal(t.gauge - g0, 2); }
+  { const t = b({ bLeft: 'Block' }); t.phase = 'battle'; for (let i = 0; i < 20; i++) step(t, { a: true }); step(t, { a: true, dir: 'left' }); assert.equal(t.player.state, 'guard'); for (let i = 0; i < 25; i++) step(t, {}); assert.notEqual(t.player.state, 'guard'); }
+});

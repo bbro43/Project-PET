@@ -6,7 +6,7 @@
 // Select (or the page tab at the top right): the other page (app-made second board; both share the list and the colours).
 import { autoFillSteps } from '../battle/autofill.mjs';
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
-import { requiredPrograms, SOULS, STYLE_PARTS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, WEAPLV, DARKLCNS, PATCH_PARTS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
+import { requiredPrograms, SOULS, STYLE_PARTS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, WEAPLV, DARKLCNS, BN3_PARTS, PATCH_PARTS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
 
 const STORE = 'pet.navicust.v1';
 export function loadNaviCust() {
@@ -32,6 +32,7 @@ const ALL = [
   ...REGUPS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true })),
   ...WEAPLV.flatMap(c => c.variants.map(v => ({ id: c.id, variant: v.variant, color: v.color, name: c.short }))),
   ...DARKLCNS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short })), // BN3 DarkLcns (owner, 14 Dec 2026)
+  ...BN3_PARTS.flatMap(c => c.variants.map(v => ({ id: c.id, variant: v.variant, color: v.color, name: c.short, plus: c.plus }))), // BN3-only programs (owner, 14 Dec 2026)
   ...SPECIAL_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true, special: c.special })), // a Link Navi's special chip (owner, 5 Dec 2026)
   ...PATCH_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: c.plus, patch: true })), // Patch Card parts (owner plan, 7 Dec 2026)
 ];

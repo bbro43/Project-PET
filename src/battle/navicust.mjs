@@ -143,10 +143,32 @@ export const REG_MAX = 99;
 // colour 9 — a BN3 colour the BN6 board doesn't have, so it shows as White (app-made). Shape: the game's 5×5 compressed shape
 // (pointer +0xC), centred in the 7×7 grid.
 const DARK_SHAPE = (() => { const g = Array.from({ length: 7 }, () => Array(7).fill(0)); ['.....', '.##..', '..##.', '...#.', '.....'].forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') g[y + 1][x + 1] = 1; })); return g; })();
+const G5 = rows => { const g = Array.from({ length: 7 }, () => Array(7).fill(0)); rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') g[y + 1][x + 1] = 1; })); return g; };
+// BN3-only programs (owner, 14 Dec 2026), from BN3's program table 0x8039408 (16 bytes a program × 4 colour slots: byte 1 = 1 Plus Part,
+// byte 3 the colour, +0xC the compressed 5×5 shape) and their effects (handler table 0x803C7E4, index = program − 1). Colours read with
+// BN6's numbers (as WeapLV+1); BrakChrg's colour-7 slot is a BN3-only colour and is left out. Left out: Press, EngyChng, Alpha (read only
+// by net-map scripts) and BlckMind (NaviStats +0x21: nothing in the code reads it).
+const BN3P = [ // [name, stat comment, colours, plus, shape, info]
+  ['BrakBust', [4], false, ['.....', '####.', '..##.', '..#..', '.....'], ['Buster', 'shots', 'break']],      // +6 = 1 → shot type 3 (0x80B1040)
+  ['BrakChrg', [4], false, ['.....', '...#.', '..##.', '..#..', '.....'], ['Charge', 'shot', 'breaks']],   // +0xE = 1 → shot type 4 (0x80B105E)
+  ['SetGreen', [6], false, ['.....', '...#.', '..##.', '..#..', '.....'], ['Start on', 'Grass', 'panels']], // +0x17 = 0x36 (0x8006C62)
+  ['SetIce', [6], false, ['.....', '...#.', '..##.', '..#..', '.....'], ['Start on', 'Ice', 'panels']],     // 0x37
+  ['SetLava', [6], false, ['..##.', '..##.', '..##.', '.###.', '.....'], ['Start on', 'Lava', 'panels']],  // 0x38
+  ['SetSand', [6], false, ['.....', '...#.', '..##.', '..#..', '.....'], ['Start on', 'Sand', 'panels']],   // 0x3A
+  ['SetMetal', [6], false, ['.....', '...#.', '..##.', '..#..', '.....'], ['Start on', 'Metal', 'panels']], // 0x35
+  ['SetHoly', [6], false, ['.###.', '.###.', '.###.', '..#..', '.....'], ['Own area', 'Holy', 'panels']],   // 0x19: own area only
+  ['Block', [5], false, ['.....', '.....', '..#..', '.....', '.....'], ['B+Left', '=', 'Guard']],            // +0xF = 2 → chip 0x160 C-Guard (0x80B496C)
+  ['ShdwShoe', [4], false, ['.....', '..#..', '.##..', '.....', '.....'], ['Sand', 'doesn\'t', 'hold']],     // +2 = 1 → region 0x61 (0x80B04BC)
+  ['FstGauge', [2], false, ['..##.', '..#..', '..#..', '..#..', '..#..'], ['Custom', 'gauge', 'fast']],     // +0x18 = 1 → gauge 0x40 a frame (0x8006D06)
+  ['Reg+5', [1, 2, 3], true, ['.....', '.....', '.###.', '.....', '.....'], ['Regular', 'memory', '+5MB']], // +0x12 += 5, at most 99 (0x803CBA0)
+  ['BustrMAX', [2], false, ['.....', '..#..', '.###.', '..#..', '.....'], ['Buster', 'all', 'MAX']],         // Attack to the cap, Rapid 4, Charge 4 (0x803CC38)
+];
+export const BN3_PARTS = BN3P.map(([name, cols, plus, rows, info]) => ({ id: `bn3:${name}`, name, short: name, plus, group: 0, bug: 0,
+  variants: cols.map((color, variant) => ({ variant, color })), shape: G5(rows), compressed: G5(rows), info }));
 export const DARKLCNS = [{ id: 'bn3:DarkLcns', name: 'DarkLcns', short: 'DarkLcns', plus: false, group: 0, bug: 0,
   variants: [{ variant: 0, color: 1 }], shape: DARK_SHAPE, compressed: DARK_SHAPE, info: ['Serenade', 'Bass chips', 'usable'] }];
 
-const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...STYLE_PARTS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c]), ...WEAPLV.map(c => [c.id, c]), ...DARKLCNS.map(c => [c.id, c]), ...PATCH_PARTS.map(c => [c.id, c])]);
+const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...STYLE_PARTS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c]), ...WEAPLV.map(c => [c.id, c]), ...DARKLCNS.map(c => [c.id, c]), ...BN3_PARTS.map(c => [c.id, c]), ...PATCH_PARTS.map(c => [c.id, c])]);
 export const programOf = id => byId.get(id);
 
 // The shape of an installed part: 7×7, always the game's compressed shape (owner, 30 Nov 2026: no codes to enter), turned 90° clockwise `rot` times
@@ -267,7 +289,9 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
     BustPack: () => { add('attack', 3, 4); add('speed', 3, 4); add('charge', 3, 4); },
     BodyPack: () => ['superArmor', 'floatShoes', 'airShoes', 'underShirt'].forEach(f => s.flags.add(f)),
     FldrPak1: () => { add('mega', 1, 10); add('custom', 1, 8); }, FldrPak2: () => { add('mega', 2, 10); add('custom', 2, 8); },
-    BugStop: () => { s.bugStop = true; }, DarkLcns: () => s.flags.add('darkLicense'), Rush: () => s.flags.add('rush'), Beat: () => s.flags.add('beat'), Tango: () => s.flags.add('tango'),
+    BugStop: () => { s.bugStop = true; }, DarkLcns: () => s.flags.add('darkLicense'), BrakBust: () => s.flags.add('breakBuster'), BrakChrg: () => s.flags.add('breakCharge'),
+    SetGreen: () => (s.setPanel = 'grass'), SetIce: () => (s.setPanel = 'ice'), SetLava: () => (s.setPanel = 'lava'), SetSand: () => (s.setPanel = 'sand'), SetMetal: () => (s.setPanel = 'metal'), SetHoly: () => (s.setPanel = 'holy'),
+    Block: () => (s.bLeft = 'Block'), ShdwShoe: () => s.flags.add('shadowShoes'), FstGauge: () => s.flags.add('fastGauge'), 'Reg+5': () => add('reg', 5, REG_MAX), BustrMAX: () => { s.bustrMax = true; s.speed = 4; s.charge = 4; }, Rush: () => s.flags.add('rush'), Beat: () => s.flags.add('beat'), Tango: () => s.flags.add('tango'),
     'Attack+1': () => add('attack', 1, 9), 'WeapLV+1': () => add('weapLv', 1, 3), 'Speed+1': () => add('speed', 1, 4), 'Charge+1': () => add('charge', 1, 4),
     AttckMAX: () => (s.attack = 4), SpeedMAX: () => (s.speed = 4), ChargMAX: () => (s.charge = 4),
     'HP+50': () => (s.hpPlus += 50), 'HP+100': () => (s.hpPlus += 100), 'HP+200': () => (s.hpPlus += 200),
@@ -295,7 +319,7 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
   const B = BASS_CROSS.value[s.cross]; // the Patch Card's effects, after the programs (TREZ: Patch Cards apply after NaviCust changes)
   if (B) { s.hpPlus += B.hpPlus || 0; s.hpPct = B.hpPct || 0; for (const k of B.flags) s.flags.add(k); s.mega = Math.max(0, s.mega - B.megaMinus); }
   const SA = FORMS.value[s.cross]?.style?.ability; // a BN3 style's NaviCust-side abilities (data/rules.mjs STYLE_ABILITY): Custom +1, Mega limit +1, Hub's half HP
-  s.attack = Math.min(s.attack, SA && !s.formError && SA.atkCap || 4); // Attack+1 stops at level 5; Guts Style raises it to 10 (BN3 0x803C946)
+  s.attack = Math.min(s.attack, SA && !s.formError && SA.atkCap || 4); if (s.bustrMax) s.attack = SA && !s.formError && SA.atkCap || 4; // BustrMAX: Attack to 0x803C946's cap // Attack+1 stops at level 5; Guts Style raises it to 10 (BN3 0x803C946)
   if (SA && !s.formError) { if (SA.custom) add('custom', SA.custom, 8); if (SA.mega) add('mega', SA.mega, 10); if (SA.hpPct) s.hpPct = (s.hpPct || 0) + SA.hpPct;
     if (SA.customSet) s.custom = SA.customSet; if (SA.atkDouble) s.patch.atkDouble = SA.atkDouble; if (SA.speedFix != null) s.speed = SA.speedFix;
     if (SA.superArmor) s.flags.add('superArmor'); if (SA.bLeft) s.bLeft = SA.bLeft; } // HubStyle (BN2)
