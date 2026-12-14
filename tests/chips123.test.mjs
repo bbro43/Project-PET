@@ -245,3 +245,7 @@ test('BN1 twisters, Gaia, Howitzer, BodyBurn and X-Panel', () => {
   ({ s, e } = battle(['BodyBurn'])); e.x = s.player.x + 1; hp = e.hp; use(s, 30); assert.equal(hp - e.hp, 100);
   ({ s, e } = battle(['X-Panel3'])); e.x = 5; use(s, 40); assert.equal(panelType(s, s.player.x + 1, s.player.y), 'broken');
 });
+
+test('BN1 Dynamyt goes off when an enemy is on its line and whirls the next panel', () => {
+  const { s, e } = battle(['Dynamyt1']); e.x = s.player.x + 2; const hp = e.hp; use(s, 200); assert.equal(hp - e.hp, 100);
+});

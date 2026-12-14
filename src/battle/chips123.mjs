@@ -1014,6 +1014,30 @@ export function oldAttack(s, chip, def, damage, element, H) {
       });
       return;
     }
+    case 'dynamyt': { // BN1 family 13 sub 39–41 → special type 41 (0x809AF70): in the time stop, dynamite (t3 0x4A, 0x8078D48; sprite 0xC1,
+      // 30 HP, sound 0x93) on the panel ahead, gone if that isn't free floor. It watches its lines (0x8078EF0: Dynamyt1 straight ahead,
+      // Dynamyt2 both forward diagonals, Dynamyt3 up and down) to the field's edge for an enemy (0x8078FCC); one seen, 8 frames
+      // later it goes off (sound 0x76, effect 0xB) and leaves a whirl (t3 0x42, 0x80775B0; sprite 0xAC, sound 0xC9) on the first
+      // panel of each line, which hits whatever is there or comes in over its 0x3C frames. It waits at most 0xBB8 frames.
+      const x = x0 + 1, y = y0, dirs = [[[1, 0]], [[1, -1], [1, 1]], [[0, -1], [0, 1]]][def.sub];
+      if (x > 5 || !H.standable(s, x, y) || H.at(s, x, y)) { s.effects.push({ kind: 'puff', x: Math.min(x, 5), y, t: 0 }); return; }
+      const N = { id: s.nextId++, kind: 'coil', family: 'Dynamyt', name: 'Dynamyt', owner: 'player', sprite: 'bn1:0:c1', palette: 0, flip: true, x, y, drawX: x, drawY: y, hp: 30, maxHp: 30, life: 1e9, anim: 's' + def.sub, animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0 };
+      s.enemies.push(N); s.events.push({ type: 'sound', id: 0x93, game: 'bn1' });
+      const foeAt = (cx, cy) => s.enemies.some(o => o.hp > 0 && o.owner !== 'player' && o.kind !== 'coil' && o.x === cx && o.y === cy);
+      const sees = () => dirs.some(([dx, dy]) => { for (let cx = x + dx, cy = y + dy; cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2; cx += dx, cy += dy) if (foeAt(cx, cy)) return true; return false; });
+      let fire = -1;
+      fn((h, add) => {
+        if (!s.enemies.includes(N) || N.hp <= 0) return false;
+        if (fire < 0) { if (h.t >= 0xBB8) { N.hp = 0; return false; } if (sees()) fire = h.t + 8; return true; }
+        if (h.t < fire) return true;
+        N.hp = 0; s.events.push({ type: 'sound', id: 0x76, game: 'bn1' }); s.effects.push({ kind: 'blast', x, y, t: 0 });
+        for (const [dx, dy] of dirs) { const cx = x + dx, cy = y + dy; if (cx < 0 || cx > 5 || cy < 0 || cy > 2) continue; let m = 0;
+          s.events.push({ type: 'sound', id: 0xC9, game: 'bn1' }); s.effects.push({ kind: 'bfx', key: 'bn1:0:ac', seq: 's0', x: cx, y: cy, z: 0, t: 0, life: 0x3C, flip: true });
+          add({ step: () => { const e = H.at(s, cx, cy); if (e && e.owner !== 'player') { H.hitEnemy(s, e, damage, { element, chip: true }); return false; } return ++m < 0x3C; } }); }
+        return false;
+      });
+      return;
+    }
     case 'treebom': { // BN2 family 16 (0x8087190): 7 frames, sound 0x77, a seed (t3 0x27, 0x80AA138) thrown 3 panels ahead (0x2E666 a
       // frame). It lands on any floor panel (flag 0x10, 0x8008D8A; otherwise a splash, 0x80BBEFE), holds a 1-panel hit region with
       // the chip's power (0x80840B4) and sits 0x5A frames, then grows a tree line (0x80A9FA6). Aqua damage on it (+0x1A) grows it at
