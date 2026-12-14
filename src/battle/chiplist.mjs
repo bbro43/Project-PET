@@ -29,7 +29,8 @@ const bn5 = BN5.chips.map(c => ({ ...c, game: 'bn5', bn5abc: c.abc, order: 1000 
 const bn4 = BN4.chips.map(c => ({ ...c, game: 'bn4', bn4abc: c.abc, order: 2000 + c.bn4, library: c.pa ? 0 : 1, ...(c.flags & 0x20 ? { darkOnly: true } : {}) })); // darkOnly: BN4's Dark Chips (ChipData +9 flag 0x20) come only from the custom screen's dark slots (src/battle/engine.mjs), never the Pack
 // BN3, BN2 and BN1's (owner, 13 Dec 2026): only chips no newer game gives the app (tools/extract_bn123_chips.py), ids 3000 / 4000 /
 // 5000 + the game's id, after BN4's in chip order. BN1 has no MB: its chips carry app-made MB by rarity (mbAppMade).
-const old = (D, g, base) => D.chips.map(c => ({ ...c, game: g, [g + 'abc']: c.abc, order: base + c[g], library: c.pa ? 0 : 1, icon: c.icon || (c.element !== 'none' ? c.element : 'none'), flags: c.flags ?? (c.damage > 0 && c.damage < 9999 ? 2 : 0), lockout: c.lockout ?? 30 }));
+const NAVI_FAMILY = { bn3: 0x14, bn2: 24, bn1: 16 }; // the Navi chips' family in each game
+const old = (D, g, base) => D.chips.map(c => ({ ...c, game: g, [g + 'abc']: c.abc, order: base + c[g], library: c.pa ? 0 : 1, icon: c.icon || (c.element !== 'none' ? c.element : 'none'), flags: c.flags ?? ((c.damage > 0 && c.damage < 9999 ? 2 : 0) | (NAVI_FAMILY[g] === c.family ? 4 : 0)), lockout: c.lockout ?? 30 })); // flags 2: an attack chip, 4: a Navi chip (the plus chips' joins)
 const bn3 = old(BN3, 'bn3', 3000), bn2 = old(BN2, 'bn2', 4000), bn1 = old(BN1, 'bn1', 5000);
 const byOwn = g => (x, y) => x[g + 'abc'] - y[g + 'abc'];
 const named = merge(merge(bn6.filter(c => c.name && c.abc && !c.hidden).sort((x, y) => x.abc - y.abc), bn5.filter(c => !c.pa).sort((x, y) => x.bn5abc - y.bn5abc)), bn4.filter(c => !c.pa).sort((x, y) => x.bn4abc - y.bn4abc));

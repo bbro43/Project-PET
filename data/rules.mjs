@@ -3585,3 +3585,48 @@ for (const [bn4, as] of [['Thunder2', 'Thunder'], ['Thunder3', 'Thunder'], ['Air
   ['PitHoky2', 'PitHocky'], ['PitHoky3', 'PitHocky'], ['CircGun1', 'CircGun'], ['CircGun3', 'CircGun'], ['Boomer2', 'Boomer']])
   BN4_CHIP_BEHAVIOUR[bn4] = { ...CHIP_BEHAVIOUR[as], as };
 BN4_CHIP_BEHAVIOUR.HawkCut2 = { ...BN5_CHIP_BEHAVIOUR.Katana2, as: 'Katana2' };
+
+// BN3 / BN2 / BN1 chips the app adds (data/bn3-chips.mjs, bn2, bn1; documentation/audit/2026-12-13-bn123-chips.md). Each from
+// its own game's code: BN3 Blue's family list 0x80B0E94 (by ChipData +7) and family 0xC's subfamily list; BN2 / BN1 by name
+// where BN3 has no such chip. kind 'old': src/battle/chips123.mjs.
+const SLASH_AREA = { 2: [[1, 0], [2, 0]], 4: [[1, 0], [1, -1], [1, 1]], 6: [[1, 0], [2, 0], [3, 0]] };
+const slash3 = (region, extra = {}) => ({ kind: 'slash', region, area: SLASH_AREA[region], slashFx: region === 4 ? 'wide' : 'long', anim: 'slash', lock: 24, confidence: 'rom-verified', ...extra });
+const gun3 = (region, extra = {}) => ({ kind: 'old', attack: 'gun', region, anim: 'buster', lock: 16 + 15, confidence: 'rom-verified', ...extra });
+export const BN123_CHIP_BEHAVIOUR = {
+  // Family 6 (0x80B15C3): buster pose; t3 2 (0x80D5F40) from the panel ahead, one panel a frame down the row; on the first
+  // thing it bursts over region 0x80D5F3C[sub & 3] = [2, 13, 4, 15] (ShotGun, V-Gun, SideGun, Spreader); MegaMan waits 0xF.
+  ShotGun: gun3(2), 'V-Gun': gun3(13), SideGun: gun3(4),
+  // BN2 family 3 (subs 2 / 6 / 10): the cross shots, "Explodes 4 diagonal squares" — region 11 (taken from the description).
+  CrossGun: gun3(11, { confidence: 'unverified' }), BubCross: gun3(11, { confidence: 'unverified' }), HeatCros: gun3(11, { confidence: 'unverified' }),
+  // BN1 Heater: the fire Spreader ("a 1-panel blast" = BN1 Spreader's 3×3) — region 15 from the description.
+  Heater: gun3(15, { confidence: 'unverified' }),
+  // Family 8 swords: t3 6 (0x80D6754) record 0x80D66BC by sub: byte 3 = the hit region, the app's region numbers.
+  HeroSwrd: slash3(6), GaiaSwrd: slash3(4, { gaia: true }), GaiaBlad: slash3(2, { gaia: true }),
+  // BN2 blades (family 5 subs 9–11): "cuts 2 horiz." — region 2 (description), the chip's element.
+  FireBlde: slash3(2, { confidence: 'unverified' }), AquaBlde: slash3(2, { confidence: 'unverified' }), ElecBlde: slash3(2, { confidence: 'unverified' }),
+  // Family 0x15 (BN3): an Atk / element / Navi plus chip joins the chip before it (its effect flags) and adds its power.
+  'Fire+30': { kind: 'plus', join: { need: 2, element: 'fire' }, amount: 30, anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  'Aqua+30': { kind: 'plus', join: { need: 2, element: 'aqua' }, amount: 30, anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  'Elec+30': { kind: 'plus', join: { need: 2, element: 'elec' }, amount: 30, anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  'Wood+30': { kind: 'plus', join: { need: 2, element: 'wood' }, amount: 30, anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  'Navi+40': { kind: 'plus', join: { need: 4 }, amount: 40, anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  'Atk+20': { kind: 'plus', join: { need: 2 }, amount: 20, anim: 'idle', lock: 1, confidence: 'rom-verified' },
+  // Family 0xC subs 19–23 (BN3): every panel of the field to one type ("Changes all panls to …"); BN2 subs 35–38 your row.
+  LavaStge: { kind: 'panels', freeze: true, hold: 64, type: 'lava', where: 'all', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  IceStage: { kind: 'panels', freeze: true, hold: 64, type: 'ice', where: 'all', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GrassStg: { kind: 'panels', freeze: true, hold: 64, type: 'grass', where: 'all', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  SandStge: { kind: 'panels', freeze: true, hold: 64, type: 'sand', where: 'all', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  MetlStge: { kind: 'panels', freeze: true, hold: 64, type: 'metal', where: 'all', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  MagLine: { kind: 'panels', freeze: true, hold: 64, type: 'magnet', where: 'row', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  LavaLine: { kind: 'panels', freeze: true, hold: 64, type: 'lava', where: 'row', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  IceLine: { kind: 'panels', freeze: true, hold: 64, type: 'ice', where: 'row', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  GrassLne: { kind: 'panels', freeze: true, hold: 64, type: 'grass', where: 'row', anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  // Family 3 (BN3 0x80B126D) sub 6 Aura / 8 DarkAura: the LifeAura barrier with its own floor ("Repels attacks under 100" /
+  // "300"); BN2 ElecAura: under 100 but a wood hit gets through.
+  Aura: { kind: 'barrier', freeze: true, hold: 60, hp: 1, min: 100, time: 3000, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  DarkAura: { kind: 'barrier', freeze: true, hold: 60, hp: 1, min: 300, time: 3000, anim: 'idle', lock: 20, confidence: 'rom-verified' },
+  ElecAura: { kind: 'barrier', freeze: true, hold: 60, hp: 1, min: 100, time: 3000, weakTo: 'wood', anim: 'idle', lock: 20, confidence: 'unverified' },
+  // Family 0xC sub 4 (BN3): AirShoes for the rest of the battle; sub 72 Balance: MegaMan's HP and every enemy's halved.
+  AirShoes: { kind: 'old', attack: 'airshoes', anim: 'idle', lock: 20, confidence: 'unverified' },
+  Balance: { kind: 'old', attack: 'balance', anim: 'idle', lock: 20, confidence: 'unverified' },
+};

@@ -5,7 +5,7 @@ import { BN4_DARK_CHIPS, KARMA_START, karmaBand, loadPet } from './karma.mjs';
 import { CHIP_IMPACT, CHIP_IMPACT5, CHIP_SOUND5 } from '../../data/sounds.mjs';
 import ENCOUNTERS from '../../data/bn6-encounters.mjs';
 import BN54 from '../../data/bn5-bn4-encounters.mjs';
-import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, colorForm, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, LINK_CHIP_BONUS, LINK5_CHIP, BN4_CHIP_BEHAVIOUR, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
+import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, colorForm, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, LINK_CHIP_BONUS, LINK5_CHIP, BN4_CHIP_BEHAVIOUR, BN123_CHIP_BEHAVIOUR, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
@@ -16,6 +16,7 @@ export const HP_CAP = 2500;
 export const megamanMaxHp = (navi = {}) => Math.min(HP_CAP, Math.floor(Math.max(1, val('megamanHp') + (navi.hpPlus || 0) - (navi.hpLost ?? loadPet().hpLost)) * (100 + (navi.hpPct || 0)) / 100)); // hpLost: dark power (src/battle/karma.mjs)
 import { createPanels, stepPanels, panelHit, standable, sideAt, crackPanel, breakPanel, setPanel, panelType, panelAt, FIELDS, magnetDirs } from './panels.mjs';
 import { bn4Attack } from './chips4.mjs';
+import { oldAttack } from './chips123.mjs';
 export { FIELDS };
 export { hitEnemy as hitEnemyForTest }; // tests only
 
@@ -24,7 +25,7 @@ export const CHIP_DATA = {};
 for (const c of ALL_CHIPS) if (c.name && !CHIP_DATA[c.name]) CHIP_DATA[c.name] = c; // BN5 PAs too (formed in the custom screen; chiplist keeps them out of folders) // BN6, then BN5's own chips (src/battle/chiplist.mjs)
 export const DEFAULT_FOLDER = FOLDERS[0].map(([id, code]) => [ALL_CHIPS[id].name, code]);
 const RECOV_HEAL = [10, 30, 50, 80, 120, 150, 200, 300, 1000]; // byte_80EC870 by subfamily
-export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || BN5_CHIP_BEHAVIOUR[name] || BN4_CHIP_BEHAVIOUR[name] || (name?.[0] === '#' ? FORMS.value[name.slice(1)]?.shot?.def : null) || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
+export const chipBehaviour = name => CHIP_BEHAVIOUR[name] || BN5_CHIP_BEHAVIOUR[name] || BN4_CHIP_BEHAVIOUR[name] || BN123_CHIP_BEHAVIOUR[name] || (name?.[0] === '#' ? FORMS.value[name.slice(1)]?.shot?.def : null) || (/^Recov\d+$/.test(name) ? { ...CHIP_BEHAVIOUR.Recov, heal: RECOV_HEAL[CHIP_DATA[name]?.subfamily ?? 0] } : null);
 export { PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants };
 
 // Single CPU Navi battle (Navi starts on the middle panel of the enemy area).
@@ -339,8 +340,9 @@ export function confirmCustom(s) {
     const b = chipBehaviour(c.name), prev = s.queue[s.queue.length - 1];
     if (b?.join && prev) {
       const f = CHIP_DATA[prev.name]?.flags || 0;
-      if ((f & b.join.need) && !(f & (b.join.not || 0))) { prev.bonus += b.adds ? 0 : CHIP_DATA[c.name].damage; if (b.adds) prev[b.adds] = true; continue; }
+      if ((f & b.join.need) && !(f & (b.join.not || 0)) && (!b.join.element || (CHIP_DATA[prev.name]?.element === b.join.element))) { prev.bonus += b.adds ? 0 : b.amount ?? CHIP_DATA[c.name].damage; if (b.adds) prev[b.adds] = true; continue; }
     }
+    if (prev && chipBehaviour(prev.name)?.gaia && (CHIP_DATA[c.name]?.flags & 2) && !prev.gaiaFed) { prev.bonus += (CHIP_DATA[c.name].damage || 0) + (c.bonus || 0); prev.gaiaFed = true; continue; } // BN3 GaiaSwrd / GaiaBlad: "Take power frm next chip"
     s.queue.push(c);
   }
   if (s.form?.name === 'WoodSoul') for (let i = 0; i + 1 < s.queue.length; i++) { // BN4 0x800E294: a wood chip takes in the no-icon attack chip after it
@@ -783,7 +785,7 @@ export function hitPlayer(s, damage, opts = {}) {
     return;
   }
   if (s.trap && springTrap(s, damage, element, opts)) return; // AntiDmg / BodyGrd / AntiSwrd: the hit is cleared
-  if (p.barrier > 0 && p.barrierMin && damage < p.barrierMin) { s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); s.events.push({ type: 'barrier' }); return; } // LifeAur: too small to touch it
+  if (p.barrier > 0 && p.barrierMin && damage < p.barrierMin && !(p.barrierWeak && element === p.barrierWeak)) { s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); s.events.push({ type: 'barrier' }); return; } // LifeAur: too small to touch it
   if (p.barrier > 0 && p.barrierWrap) { // BblWrap: pops, blocking the hit; grows back unless Elec popped it
     p.barrier = 0; p.wrapT = 0; if (element === 'elec') p.barrierWrap = 0;
     s.effects.push({ kind: 'guard', x: p.x, y: p.y, t: 0 }); s.events.push({ type: 'barrier' }); return;
@@ -2060,6 +2062,7 @@ function useChipBody(s, chip) {
     s.events.push({ type: 'chargedChip', name: chip.name }); return;
   }
   p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim); p.animPlan = def.anims || null;
+  if (def.kind === 'old') return oldAttack(s, chip, def, damage, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt });
   if (def.kind === 'bn4') return bn4Attack(s, chip, def, damage, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt });
   if (def.kind === 'shot') {
     if (def.at) s.hazards.push({ kind: 'pshot', owner: 'player', at: s.tick + def.at, name: chip.name, def, damage, element, paralyze }); // the action fires the shot def.at frames in
@@ -2363,6 +2366,7 @@ function startSpecial(s, name, def, damage, element) {
     def = { ...def, cellsTyped: [...all.filter(([x, y]) => sideAt(s, x, y) === 'p').map(c => [...c, 'broken']), ...all.filter(([x, y]) => sideAt(s, x, y) === 'e').map(c => [...c, 'poison'])] }; }
   let cells = def.cellsTyped ? def.cellsTyped : def.kind === 'panels' && def.where === 'ahead' ? [[p.x + 1, p.y]].filter(([x, y]) => free(x, y))
     : def.kind === 'panels' && def.where === 'row' ? [0, 1, 2, 3, 4, 5].map(x => [x, p.y]).filter(([x, y]) => free(x, y))
+    : def.kind === 'panels' && def.where === 'all' ? [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => standable(s, x, y))
     : def.kind !== 'panels' ? [] : def.where === 'self' ? [[p.x, p.y]] : [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === (def.where === 'enemy' ? 'e' : 'p') && (def.where !== 'enemy' || standable(s, x, y)));
   let hold = def.hold || 0, order = null; const sp0 = {};
   if (def.kind === 'geddon') { // every solid panel but MegaMan's (reserved), shuffled (ShuffleByteList_PrimaryRNG), one every 8 frames
@@ -4641,7 +4645,7 @@ function larkDive(s, sp, A, type) {
 }
 function applySpecial(s, sp) {
   const p = s.player, def = sp.def;
-  if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; p.barrierRegen = def.regen ? { hp: def.hp, n: def.regen } : null; p.regenT = 0; }
+  if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierWeak = def.weakTo || null; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; p.barrierRegen = def.regen ? { hp: def.hp, n: def.regen } : null; p.regenT = 0; }
   else if (def.kind === 'invis') { p.invis = def.ticks; }
   else if (def.kind === 'darkinvs') { p.dark = { until: s.tick + def.ticks, move: true, table: def.table, fromFolder: def.fromFolder }; p.invuln = Math.max(p.invuln, def.ticks); p.invis = def.ticks; } // sub_802E4E4
   else if (def.kind === 'panels') for (const [x, y, t] of sp.cells) setPanel(s, x, y, t || def.type);
