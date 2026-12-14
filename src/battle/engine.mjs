@@ -4579,6 +4579,71 @@ const NAVI_SCRIPTS = {
       return false;
     };
   },
+  // BN3 Navi chips (family 0x14, 0x8047490): table 0x80473CC (sub → special type, version) → 0x8008E54; the special (table 0x8008D00)
+  // after the name spawns the Navi's chip object on MegaMan's panel (MegaMan hidden). Each comes in white (sound 0x92), waits 0x1E
+  // (0x80B62BC), attacks, and fades out (3 white, 16 fading by 3, 10). BN3 sprites face left, so they're drawn flipped.
+  FlashMan(s, sp, A) { // type 6 (0x80F9188) → t1 3 (0x80B6880): animation 6 for 0x17, then (0x80B69F4) sound 0xC5, the flash (palette
+    // cycle 0x28) and a hit on every panel of the enemy area (t3 7 0x80D693C, region 0x1F130385) with paralysis (+4 = 0x10 / 0x11 /
+    // 0x12 by version, table 0x80B6A58); animation 7 for 0x1B.
+    const p = s.player, v = sp.def.ver; A.sprite = 'bn3flashman'; A.x = p.x; A.y = p.y; A.flip = true;
+    const status = 0x10 + Math.min(2, v), T0 = 7 + 0x1E, F = T0 + 0x17;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j === T0) A.anim = 'raise';
+      if (j === F) { s.events.push({ type: 'sound', id: 0xC5, game: 'bn3' }); s.effects.push({ kind: 'flash', t: 0 });
+        for (const e of foesOf(s)) if (sideAt(s, e.x, e.y) === 'e') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true, paralyze: STATUS_FRAMES[status] }); }
+      if (j === F + 0x28) A.anim = 'lampEnd';
+      if (j === F + 0x28 + 0x1B) A.anim = 'idle';
+      if (j === F + 0x28 + 0x1B + 9) A.visible = false;
+      return j >= F + 0x28 + 0x1B + 9 + 10;
+    };
+  },
+  BeastMan(s, sp, A) { // type 10 (0x80F9480) → t1 0x10 (0x80BAEAC): sound 0x92, 0x14, animation 3 for 0x19, animation 6 for 7, gone; then
+    // three claws (t3 0x21, 0x80D9714; records 0x80D97EC) through the panel 3 ahead, 10 frames apart: from 3 back and 3 rows up
+    // (BeastMan's claw, sound 0xBD), 3 back and 3 rows down (sound 0xBD), then his head along the row from off the field (10 px a
+    // frame, sound 0x94). The claws fly (8.57, ±5.14) px a frame. Each hits what it passes over; the chip ends when the head is off the field.
+    const p = s.player; A.sprite = 'bn3beastman'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
+    const tx = p.x + 3, ty = p.y, C0 = 2 + 0x14 + 0x19 + 7 + 2;
+    const claws = [];
+    const launch = type => {
+      const f = type === 0 ? { key: 'bn3beastman', seq: 'head', fx: -1, fy: ty, vx: 10 / 40, vy: 0 } : { key: 'bn3beastman', seq: 'claw', fx: tx - 3, fy: ty + (type === 1 ? -3 : 3), vx: 8.575 / 40, vy: (type === 1 ? 5.145 : -5.145) / 24 };
+      Object.assign(f, { x: f.fx, y: f.fy, z: 0, t: 0, life: 1e6, flip: true, type, hit: new Set(), cell: null }); sp.fx.push(f); claws.push(f);
+      s.events.push({ type: 'sound', id: type === 0 ? 0x94 : 0xBD, game: 'bn3' });
+    };
+    return j => {
+      if (j === 2) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j === 2 + 0x14) A.anim = 'crouch';
+      if (j === 2 + 0x14 + 0x19) A.anim = 'slash';
+      if (j === C0 - 2) A.visible = false;
+      if (j === C0) launch(1); if (j === C0 + 10) launch(2); if (j === C0 + 20) launch(0);
+      for (const f of claws) if (f.life > 1) {
+        f.fx += f.vx; f.fy += f.vy; f.x = f.fx; f.y = f.fy; const cx = Math.round(f.fx), cy = Math.round(f.fy);
+        if (cx > 6 || (f.vy < 0 && cy < -1) || (f.vy > 0 && cy > 3)) { f.life = 0; continue; } // past its bound (0x80D9966, table 0x80D99D4)
+        if (`${cx},${cy}` !== f.cell) { f.cell = `${cx},${cy}`; const e = cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2 ? at(s, cx, cy) : null; if (e && e.owner !== 'player' && !f.hit.has(e.id)) { f.hit.add(e.id); hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } }
+      }
+      return j > C0 + 20 && claws.every(f => f.life <= 0);
+    };
+  },
+  BubblMan(s, sp, A) { // type 14 (0x80F97A4) → t1 0x14 (0x80BC2F0): sound 0x92, animation 5 for 10, then 6 + version shots: animation 6, on
+    // its 2nd frame a bubble shot (t3 0x28, 0x80DADAC: sprite 8/2 animation 0x16, aqua, sound 0x7D) from the panel ahead at 9 px a
+    // frame, bursting on the first thing it hits; 8 frames a shot; animation 5 for 0x14.
+    const p = s.player, n = 6 + sp.def.ver; A.sprite = 'bn3bubbleman'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
+    const S0 = 7 + 0x1E + 10, END = S0 + 8 * n;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'swim'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j >= S0 && j < END) { const k = (j - S0) % 8; if (k === 0) { A.anim = 'swimShot'; A.t = 0; A.shown = null; }
+        if (k === 2) { s.events.push({ type: 'sound', id: 0x7D, game: 'bn3' }); sp.fx.push({ key: 'bn3bubbleman', seq: 'chipShot', fx: A.x + 1, x: A.x + 1, y: A.y, z: 9, t: 0, life: 1e6, flip: true, shot: true, cell: A.x }); } }
+      if (j === END) A.anim = 'swim';
+      for (const f of sp.fx) if (f.shot && f.life > 1) {
+        f.fx += 9 / 40; f.x = f.fx; const c = Math.round(f.fx);
+        if (c > 5) { f.life = 0; continue; }
+        if (c !== f.cell) { f.cell = c; } const e = at(s, c, f.y); if (e && e.owner !== 'player') { hitEnemy(s, e, sp.damage, { element: 'aqua', chip: true }); s.effects.push({ kind: 'hit', x: c, y: f.y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 }); f.life = 0; }
+      }
+      if (j === END + 0x14) A.anim = 'idle';
+      if (j === END + 0x14 + 9) A.visible = false;
+      return j >= END + 0x14 + 9 + 10 && !sp.fx.some(f => f.shot && f.life > 1);
+    };
+  },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
     const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
     const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;

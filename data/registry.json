@@ -25955,6 +25955,10 @@
     "harpoon": {
      "seq": 23,
      "confidence": "candidate"
+    },
+    "chipShot": {
+     "seq": 22,
+     "confidence": "rom-verified"
     }
    }
   },
