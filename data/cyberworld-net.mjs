@@ -10,14 +10,23 @@ export default {
   start: { game: 'bn6', group: 0x90, map: 0, x: 0, y: 0, dir: 4 },
   // Story computers (0x80–0x8A; owner, 8 Dec 2026: free areas to explore) are in too; map counts from each group's coordinate
   // table (the distance to the next group's).
-  groups: { bn6: [0x80, 0x81, 0x82, 0x83, 0x85, 0x88, 0x8C, 0x8D, 0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96], bn5: [0x80, 0x81, 0x82, 0x83, 0x84, 0x86, 0x88, 0x8A, 0x8C, 0x8D, 0x8E, 0x90, 0x91, 0x92, 0x93, 0x94], bn4: [0x80, 0x81, 0x82, 0x88, 0x8C, 0x8D, 0x8E, 0x90, 0x91, 0x92, 0x93, 0x94] },
-  maps: { bn6: { 0x80: 2, 0x81: 3, 0x82: 3, 0x83: 3, 0x85: 5, 0x88: 7, 0x8C: 16, 0x8D: 16, 0x90: 3, 0x91: 3, 0x92: 2, 0x93: 2, 0x94: 3, 0x95: 4, 0x96: 3 }, bn5: { 0x80: 2, 0x81: 4, 0x82: 4, 0x83: 4, 0x84: 5, 0x86: 9, 0x88: 6, 0x8A: 3, 0x8C: 16, 0x8D: 14, 0x8E: 16, 0x90: 2, 0x91: 2, 0x92: 3, 0x93: 3, 0x94: 6 }, bn4: { 0x80: 2, 0x81: 4, 0x82: 5, 0x88: 8, 0x8C: 16, 0x8D: 12, 0x8E: 16, 0x90: 3, 0x91: 4, 0x92: 3, 0x93: 4, 0x94: 8 } },
+  groups: { bn6: [0x80, 0x81, 0x82, 0x83, 0x85, 0x88, 0x8C, 0x8D, 0x90, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96], bn5: [0x80, 0x81, 0x82, 0x83, 0x84, 0x86, 0x88, 0x8A, 0x8C, 0x8D, 0x8E, 0x90, 0x91, 0x92, 0x93, 0x94], bn4: [0x80, 0x81, 0x82, 0x88, 0x8C, 0x8D, 0x8E, 0x90, 0x91, 0x92, 0x93, 0x94],
+    // BN3 (owner, 14 Dec 2026: add its areas and computers that BN4–6 lack; its ACDC Area, Undernet and the kids' homepages are
+    // played as the merged net's own, so their links arrive at gateways there)
+    bn3: [0x80, 0x81, 0x82, 0x83, 0x88, 0x90, 0x91, 0x92, 0x93, 0x94, 0x95] },
+  maps: { bn6: { 0x80: 2, 0x81: 3, 0x82: 3, 0x83: 3, 0x85: 5, 0x88: 7, 0x8C: 16, 0x8D: 16, 0x90: 3, 0x91: 3, 0x92: 2, 0x93: 2, 0x94: 3, 0x95: 4, 0x96: 3 }, bn5: { 0x80: 2, 0x81: 4, 0x82: 4, 0x83: 4, 0x84: 5, 0x86: 9, 0x88: 6, 0x8A: 3, 0x8C: 16, 0x8D: 14, 0x8E: 16, 0x90: 2, 0x91: 2, 0x92: 3, 0x93: 3, 0x94: 6 }, bn4: { 0x80: 2, 0x81: 4, 0x82: 5, 0x88: 8, 0x8C: 16, 0x8D: 12, 0x8E: 16, 0x90: 3, 0x91: 4, 0x92: 3, 0x93: 4, 0x94: 8 },
+    bn3: { 0x80: 2, 0x81: 4, 0x82: 5, 0x83: 5, 0x88: 4, 0x90: 4, 0x91: 3, 0x92: 3, 0x93: 4, 0x94: 8, 0x95: 3 } },
   replace: {
     // ACDC Area: BN5's layout (ACDC Area 1–3; Area 3 is a Liberation map)
     'bn6:94-2': 'bn5:90-0', 'bn4:90-0': 'bn5:90-0', 'bn4:90-1': 'bn5:90-1', 'bn4:90-2': 'bn5:86-0',
     // Undernet: BN4's six maps
     'bn5:94-0': 'bn4:94-0', 'bn5:94-1': 'bn4:94-1', 'bn5:94-2': 'bn4:94-2', 'bn5:86-5': 'bn4:94-3',
     'bn6:95-0': 'bn4:94-0', 'bn6:95-1': 'bn4:94-1', 'bn6:95-2': 'bn4:94-2',
+    // BN3 (owner, 14 Dec 2026): ACDC Area 1–3, Undernet 1–7 and Lan's / Mayl's / Dex's / Yai's HPs played as the merged net's own;
+    // its squares (90-3 ACDC Square, 94-7 Under Square) stay
+    'bn3:90-0': 'bn5:90-0', 'bn3:90-1': 'bn5:90-1', 'bn3:90-2': 'bn5:86-0',
+    'bn3:94-0': 'bn4:94-0', 'bn3:94-1': 'bn4:94-1', 'bn3:94-2': 'bn4:94-2', 'bn3:94-3': 'bn4:94-3', 'bn3:94-4': 'bn4:94-4', 'bn3:94-5': 'bn4:94-5', 'bn3:94-6': 'bn4:94-5',
+    'bn3:88-0': 'bn5:88-0', 'bn3:88-1': 'bn5:88-1', 'bn3:88-2': 'bn5:88-2', 'bn3:88-3': 'bn5:88-3',
     // Lan's, Mayl's, Dex's, Yai's homepages: BN5's
     'bn6:88-0': 'bn5:88-0', 'bn4:88-0': 'bn5:88-0', 'bn4:88-1': 'bn5:88-1', 'bn4:88-2': 'bn5:88-2', 'bn4:88-3': 'bn5:88-3',
   },
@@ -89,12 +98,20 @@ export default {
     { id: 'c16', name: 'BN5 Comp 84-5', area: 'SciLab', at: 'bn5:92-1', x: 324, y: 28, z: 0, enter: 'bn5:84-4' },
     { id: 'c17', name: 'BN4 Comp 81', area: 'Town', at: 'bn4:91-2', x: 20, y: 292, z: 0, enter: 'bn4:81-0' },
     { id: 'c18', name: 'BN4 Comp 82', area: 'Park', at: 'bn4:92-2', x: 4, y: 428, z: 0, enter: 'bn4:82-0' },
+    // BN3 (owner, 14 Dec 2026): its computers on its squares, and the Secret Area (reached in the game by a story event in the
+    // Under Square) on the Under Square; spots from the squares' open floor (src/ui/net.mjs freeSpots)
+    { id: 'c19', name: 'BN3 Comp 80', area: 'ACDC Square', at: 'bn3:90-3', x: -180, y: -20, z: 0, enter: 'bn3:80-0' },
+    { id: 'c20', name: 'BN3 Comp 81', area: 'SciLab Square', at: 'bn3:91-2', x: -124, y: 220, z: 0, enter: 'bn3:81-0' },
+    { id: 'c21', name: 'BN3 Comp 82', area: 'Beach Square', at: 'bn3:93-2', x: -164, y: -36, z: 0, enter: 'bn3:82-0' },
+    { id: 'c22', name: 'BN3 Comp 83', area: 'Under Square', at: 'bn3:94-7', x: -220, y: -52, z: 0, enter: 'bn3:83-0' },
+    { id: 'c23', name: 'Secret Area 1', area: 'Under Square', at: 'bn3:94-7', x: 196, y: -68, z: 0, enter: 'bn3:95-0' },
   ],
   // Story computer maps the games' own links don't reach from their first map here (their links stand where the story
   // keeps them shut): links from that first map, on its next link spots, and back.
   compChain: {
     'bn5:80-0': ['bn5:80-1'], 'bn5:8A-0': ['bn5:8A-2', 'bn5:81-0', 'bn5:81-1', 'bn5:81-2', 'bn5:81-3'], 'bn5:82-0': ['bn5:82-1', 'bn5:82-2', 'bn5:82-3'],
     'bn5:83-0': ['bn5:83-1'], 'bn4:80-0': ['bn4:80-1'], 'bn4:81-0': ['bn4:81-1', 'bn4:81-2', 'bn4:81-3'],
+    'bn3:83-0': ['bn3:83-2', 'bn3:83-4'],
   },
   // BN6 story maps whose tilemaps are placeholders in the US ROMs: no gateway leads to them.
   placeholders: ['bn6:95-3', 'bn6:96-0', 'bn6:96-2'],
@@ -113,6 +130,12 @@ export default {
     // BN6's story computers by the disassembly's map names; BN5's and BN4's are unnamed here (Comp <group>-<n>).
     bn6: { 0x80: ['Robot Control Comp 1', 'Robot Control Comp 2'], 0x81: ['Aquarium Comp 1', 'Aquarium Comp 2', 'Aquarium Comp 3'], 0x82: ['JudgeTree Comp 1', 'JudgeTree Comp 2', 'JudgeTree Comp 3'], 0x83: ['Mr. Weather Comp 1', 'Mr. Weather Comp 2', 'Mr. Weather Comp 3'], 0x85: ['Pavilion Comp 1', 'Pavilion Comp 2', 'Pavilion Comp 3', 'Pavilion Comp 4', 'CopyBot Comp'], 0x90: ['Central Area 1', 'Central Area 2', 'Central Area 3'], 0x91: ['Seaside Area 1', 'Seaside Area 2', 'Seaside Area 3'], 0x92: ['Green Area 1', 'Green Area 2'], 0x93: ['Underground 1', 'Underground 2'], 0x94: ['Sky Area 1', 'Sky Area 2', 'ACDC Area'], 0x95: ['Undernet 1', 'Undernet 0', 'Undernet 2', 'Undernet 3'], 0x96: ['Graveyard 1', 'Graveyard', 'Immortal Area'], 0x88: ["Lan's HP", 'ACDC HP', '', 'Aquarium HP', '', 'Green HP', 'Sky HP'] },
     bn5: { 0x80: ['BN5 Comp 80-1', 'BN5 Comp 80-2'], 0x81: ['BN5 Comp 81-1', 'BN5 Comp 81-2', 'BN5 Comp 81-3', 'BN5 Comp 81-4'], 0x82: ['BN5 Comp 82-1', 'BN5 Comp 82-2', 'BN5 Comp 82-3', 'BN5 Comp 82-4'], 0x83: ['BN5 Comp 83-1', 'BN5 Comp 83-2', 'BN5 Comp 83-3', 'BN5 Comp 83-4'], 0x84: ['BN5 Comp 84-1', 'BN5 Comp 84-2', 'BN5 Comp 84-3', 'BN5 Comp 84-4', 'BN5 Comp 84-5'], 0x8A: ['BN5 Comp 8A-1', 'BN5 Comp 8A-2', 'BN5 Comp 8A-3'], 0x90: ['ACDC Area 1', 'ACDC Area 2'], 0x91: ['Oran Area 1', 'Oran Area 2'], 0x92: ['SciLab 1', 'SciLab 2', 'SciLab 4'], 0x93: ['End Area 1', 'End Area 3', 'End Area 4'], 0x94: ['Undernet 1', 'Undernet 2', 'Undernet 3', 'Nebula Area 2', 'Nebula Area 4', 'Nebula Area 6'], 0x86: ['ACDC Area 3', 'Oran Area 3', 'SciLab 3', 'End Area 2', 'End Area 5', 'Undernet 4', 'Nebula Area 1', 'Nebula Area 3', 'Nebula Area 5'], 0x88: ["Lan's HP", "Mayl's HP", "Dex's HP", "Yai's HP", 'SciLab HP', 'GargCastle HP'] },
+    // BN3: no map-name text in the game; area names from the warp links and group order (90 ACDC → 91 SciLab → 92 Yoka → 93 Beach,
+    // each with its square; 94 Undernet + Under Square; 95 Secret Area). Computers unnamed (Comp <group>-<n>).
+    bn3: { 0x80: ['BN3 Comp 80-1', 'BN3 Comp 80-2'], 0x81: ['BN3 Comp 81-1', 'BN3 Comp 81-2', 'BN3 Comp 81-3', 'BN3 Comp 81-4'], 0x82: ['BN3 Comp 82-1', 'BN3 Comp 82-2', 'BN3 Comp 82-3', 'BN3 Comp 82-4', 'BN3 Comp 82-5'],
+      0x83: ['BN3 Comp 83-1', 'BN3 Comp 83-2', 'BN3 Comp 83-3', 'BN3 Comp 83-4', 'BN3 Comp 83-5'], 0x90: ['ACDC Area 1', 'ACDC Area 2', 'ACDC Area 3', 'ACDC Square'],
+      0x91: ['SciLab Area 1', 'SciLab Area 2', 'SciLab Square'], 0x92: ['Yoka Area 1', 'Yoka Area 2', 'Yoka Square'], 0x93: ['Beach Area 1', 'Beach Area 2', 'Beach Square', 'Beach Area (93-3)'],
+      0x94: ['Undernet 1', 'Undernet 2', 'Undernet 3', 'Undernet 4', 'Undernet 5', 'Undernet 6', 'Undernet 7', 'Under Square'], 0x95: ['Secret Area 1', 'Secret Area 2', 'Secret Area 3'] },
     bn4: { 0x80: ['BN4 Comp 80-1', 'BN4 Comp 80-2'], 0x81: ['BN4 Comp 81-1', 'BN4 Comp 81-2', 'BN4 Comp 81-3', 'BN4 Comp 81-4'], 0x82: ['BN4 Comp 82-1', 'BN4 Comp 82-2', 'BN4 Comp 82-3', 'BN4 Comp 82-4', 'BN4 Comp 82-5'], 0x90: ['ACDC Area 1', 'ACDC Area 2', 'ACDC Area 3'], 0x91: ['Town Area 1', 'Town Area 2', 'Town Area 3', 'Town Area 4'], 0x92: ['Park Area 1', 'Park Area 2', 'Park Area 3'], 0x93: ['YumLand Area', 'Netopia Area', 'NetFrica Area', 'Sharo Area'], 0x94: ['Undernet 1', 'Undernet 2', 'Undernet 3', 'Undernet 4', 'Undernet 5', 'Undernet 6', 'Black Earth 1', 'Black Earth 2'], 0x88: ["Lan's HP", "Mayl's HP", "Dex's HP", "Yai's HP", 'Hotel HP', 'Castillo HP', 'JomonElec HP', 'SpaceCtr HP'] },
   },
 };

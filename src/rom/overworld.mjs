@@ -28,17 +28,24 @@ export function decodeMap(rom, src, group, map) {
   const hex = h => parseInt(h, 16), g = group - 0x80;
   const desc = ptr(rom, hex(src.mapBG) + 4 * g) + 12 * map; // MapBGDescriptor: 12 bytes (tileset, palette, tilemap)
   const ts = ptr(rom, desc), pal = ptr(rom, desc + 4), tm = ptr(rom, desc + 8);
-  const w = rom[tm], h = rom[tm + 1], T = lz77(rom, tm + 12);
+  // BN1–3 (src.layout 'old'; documentation/audit/2026-12-14-bn123-net-engine.md): a 16-byte tilemap header, three layers
+  // (0 the backdrop pattern, 1 the floor, 2 what stands on it, from character block 1 = tile + 512), three tilesets, and a
+  // coordinate grid the map's own size (w × h) instead of 0xFE × 0xFE.
+  const old = src.layout === 'old';
+  const w = rom[tm], h = rom[tm + 1], T = lz77(rom, tm + (old ? 16 : 12));
+  const GW = old ? w : 0xFE, GH = old ? h : 0xFE, HW = GW >> 1, HH = GH >> 1;
+  // Section keys are converted to the BN4–6 key (0xFE grid) as they are read, so every lookup and the UI use one cell key.
+  const rekey = k => old ? KEY(k % GW - HW, Math.floor(k / GW) - HH) : k, inGrid = (cx, cy) => cx >= -0x7F && cx < 0x7F && cy >= -0x7F && cy < 0x7F;
   const vram = new Uint8Array(0x10000);
-  for (let i = 0; i < 2; i++) { const off = u32(rom, ts + 12 * i + 4), at = u32(rom, ts + 12 * i + 8), t = lz77(rom, ts + off); vram.set(t.subarray(0, Math.min(t.length, 0x10000 - at)), at); }
+  for (let i = 0; i < (old ? 3 : 2); i++) { const off = u32(rom, ts + 12 * i + 4), at = u32(rom, ts + 12 * i + 8), t = lz77(rom, ts + off); vram.set(t.subarray(0, Math.min(t.length, 0x10000 - at)), at); }
   const colors = Array.from({ length: 13 * 16 }, (_, i) => { const v = u16(rom, pal + 4 + 2 * i); return [(v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3]; });
   const bpp8 = src.layout === 'bn4'; // BN4's maps use 256-colour tiles (64 bytes a tile, one 208-colour palette)
   const W = w * 8, H = h * 8, rgba = new Uint8ClampedArray(W * H * 4), pix = new Uint8Array(W * H).fill(255); // pix: palette row × 16 + colour
   const layers = [new Uint8ClampedArray(W * H * 4), new Uint8ClampedArray(W * H * 4)]; // each layer alone, for drawing objects between them
   for (const layer of [0, 1]) { // layer 1 (BG2) over layer 0: it holds what stands on the floor — counters, pad centres, bridges, water currents
-    const base = layer * w * h * 2;
+    const base = (old ? layer + 1 : layer) * w * h * 2, tb = old && layer === 1 ? 512 : 0;
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
-      const e = u16(T, base + 2 * (ty * w + tx)), o = (e & 0x3FF) * (bpp8 ? 64 : 32), hf = e >> 10 & 1, vf = e >> 11 & 1, pl = bpp8 ? 0 : (e >> 12) * 16;
+      const e = u16(T, base + 2 * (ty * w + tx)), o = ((e & 0x3FF) + tb) * (bpp8 ? 64 : 32), hf = e >> 10 & 1, vf = e >> 11 & 1, pl = bpp8 ? 0 : (e >> 12) * 16;
       for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
         const c = bpp8 ? vram[o + y * 8 + x] : (vram[o + y * 4 + (x >> 1)] >> (4 * (x & 1))) & 15; if (!c) continue;
         const p = ((ty * 8 + (vf ? 7 - y : y)) * W + tx * 8 + (hf ? 7 - x : x)) * 4, col = colors[pl + c] || [0, 0, 0];
@@ -51,7 +58,7 @@ export function decodeMap(rom, src, group, map) {
   // by key, a shape being 4 bytes (z as s8, a byte, height, type). Section 0 walls, 1 floor heights, 3 triggers (warps).
   const cd = ptr(rom, ptr(rom, hex(src.coords) + 4 * g) + 4 * map), D = lz77(rom, cd + 0x10);
   const section = s => { const at = u32(rom, cd + 4 * s), n = u32(D, at), out = new Map();
-    for (let i = 0; i < n; i++) { const key = u16(D, at + 4 + 4 * i), sh = at + 4 + u16(D, at + 6 + 4 * i), z = D[sh] > 127 ? D[sh] - 256 : D[sh];
+    for (let i = 0; i < n; i++) { const key = rekey(u16(D, at + 4 + 4 * i)), sh = at + 4 + u16(D, at + 6 + 4 * i), z = D[sh] > 127 ? D[sh] - 256 : D[sh];
       if (!out.has(key)) out.set(key, []); out.get(key).push({ z, b: D[sh + 1], h: D[sh + 2], type: D[sh + 3] }); }
     return out; };
   // Walls only stand at their own heights: a wall at z with height h blocks a floor at f when z <= f < z + h (shapes from
@@ -84,7 +91,7 @@ export function decodeMap(rom, src, group, map) {
   // MegaMan coming into a cell at height z: walls stop him at the height he has (checkCollision runs before his height is
   // updated); otherwise his new height is the cell's (zAt), if the map draws a floor there. Returns the new height or null.
   const floorIn = (cx, cy, z) => {
-    if (cx < -0x7F || cx >= 0x7F || cy < -0x7F || cy >= 0x7F) return null;
+    if (!inGrid(cx, cy)) return null;
     const k = KEY(cx, cy); if (blockedAt(k, z)) return null;
     const f = zAt(k, z); return drawn(cx, cy, f) && !blockedAt(k, f) ? f : null;
   };
@@ -125,7 +132,7 @@ export function decodeMap(rom, src, group, map) {
   let collide = colliders.get(rom); if (collide === undefined) { collide = src.collision ? makeCollider(rom, parseInt(src.collision, 16), src.floorHeight && parseInt(src.floorHeight, 16), src.layerPriority && parseInt(src.layerPriority, 16)) : null; colliders.set(rom, collide); }
   const at0 = u32(rom, cd), at1 = u32(rom, cd + 4), at2 = u32(rom, cd + 8);
   // Layer priority by the game's own code where it runs (the line test), else the whole-cell approximation above.
-  if (collide?.layer) { const raw = behindAt; behindAt = (x, y, z = 0) => !raw(x, y, z) ? false : collide.layer(D, at2, x, y, z) === 3; }
+  if (collide?.layer) { const raw = behindAt; behindAt = (x, y, z = 0) => { if (!raw(x, y, z)) return false; collide.grid = [GW, GH]; return collide.layer(D, at2, x, y, z) === 3; }; }
   // Something drawn within 4 screen pixels of the point (the walls let MegaMan stand a little past a floor tip, and edges
   // and rails leave thin undrawn seams; app tolerance).
   const onDrawn = (x, y, f) => { const [X, Y] = screen(x, y, f), xi = X | 0, yi = Y | 0;
@@ -133,15 +140,33 @@ export function decodeMap(rom, src, group, map) {
     return false; };
   // Story gates are open (see above); a few open onto nothing the map draws, which the guard stops.
   const moveRaw = collide && ((x0, y0, z, x1, y1, gates = true) => { // the game's rule alone
-    const p = collide(D, at0, x0, y0, z, x1, y1, gates), cx = cellOf(p.x), cy = cellOf(p.y);
-    if (cx < -0x7F || cx >= 0x7F || cy < -0x7F || cy >= 0x7F) return null;
+    collide.grid = [GW, GH]; const p = collide(D, at0, x0, y0, z, x1, y1, gates), cx = cellOf(p.x), cy = cellOf(p.y);
+    if (!inGrid(cx, cy)) return null;
     return { x: p.x, y: p.y, z: collide.floor ? collide.floor(D, at1, p.x, p.y, z) : zAt(KEY(cx, cy), z), hit: p.hit };
   });
   const move = moveRaw && ((x0, y0, z, x1, y1) => { const p = moveRaw(x0, y0, z, x1, y1); return p && (wallsOnly || onDrawn(p.x, p.y, p.z)) ? p : null; });
   if (move) move.raw = moveRaw;
-  return { width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, triggers };
+  // BN1–3: the backdrop pattern block (layer 0's drawn tiles from the top-left)
+  const backdrop0 = old ? oldBackdrop(T, w, h, vram, colors) : null;
+  return { backdrop0, width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, triggers };
 }
 
+// BN1–3 backdrop: layer 0 holds the area's background pattern as a small block at the map's top-left (tiled and scrolled
+// behind the map in the game). The block's size is where its drawn tiles end.
+function oldBackdrop(T, w, h, vram, colors) {
+  let bw = 0, bh = 0;
+  for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) if (u16(T, 2 * (ty * w + tx)) & 0x3FF) { bw = Math.max(bw, tx + 1); bh = Math.max(bh, ty + 1); }
+  if (!bw || !bh) return null;
+  const W = bw * 8, H = bh * 8, rgba = new Uint8ClampedArray(W * H * 4);
+  for (let ty = 0; ty < bh; ty++) for (let tx = 0; tx < bw; tx++) {
+    const e = u16(T, 2 * (ty * w + tx)), o = (e & 0x3FF) * 32, hf = e >> 10 & 1, vf = e >> 11 & 1, pl = (e >> 12) * 16;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const c = (vram[o + y * 4 + (x >> 1)] >> (4 * (x & 1))) & 15, col = colors[pl + c] || [0, 0, 0];
+      const q = ((ty * 8 + (vf ? 7 - y : y)) * W + tx * 8 + (hf ? 7 - x : x)) * 4; rgba[q] = col[0]; rgba[q + 1] = col[1]; rgba[q + 2] = col[2]; rgba[q + 3] = 255;
+    }
+  }
+  return { width: W, height: H, rgba };
+}
 // Overworld movement (byte_809CF5C walk / byte_809CFBC run): direction d → animation, flip, step per frame (world units).
 // d: 0 up, 1 up-right, 2 right, 3 down-right, 4 down, 5 down-left, 6 left, 7 up-left (screen directions). The sheet draws
 // the left-facing sequences itself (5–7, 13–15, 21–23 face left: checked from the pictures, the face sits left of the body),

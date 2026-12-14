@@ -45,6 +45,11 @@ function makeNet(rom, src) {
     objectSprite: src.spriteCategories ? objectSprites(rom, src) : null,
     backdrop: (() => { // the area's animated backdrop behind the map (src/rom/battlebg.mjs decodeBgAnim)
       const cache = new Map();
+      if (src.layout === 'old') return (group, n) => { // BN1–3: the pattern block in the map's layer 0, tiled (its scroll is not traced yet: still)
+        const k = group * 64 + n; if (cache.has(k)) return cache.get(k);
+        const M = net.map(group, n), d = M?.backdrop0; if (!d) { cache.set(k, null); return null; }
+        const c = toCanvas(d), v = { width: d.width, height: d.height, canvas: () => c, scroll: () => [0, 0] }; cache.set(k, v); return v;
+      };
       return (group, n) => {
         const a = src.areas?.[group.toString(16)]; if (!a) return null;
         const k = group * 64 + n; if (cache.has(k)) return cache.get(k);
@@ -63,7 +68,7 @@ function makeNet(rom, src) {
         cache.set(k, v); return v;
       };
     })(),
-    backdropKey: (group, n) => (src.areas?.[group.toString(16)] && bgRecord(group, n)) || null, // which backdrop a map shows (its record), without decoding it
+    backdropKey: (group, n) => src.layout === 'old' ? `old:${group}:${n}` : (src.areas?.[group.toString(16)] && bgRecord(group, n)) || null, // which backdrop a map shows (its record), without decoding it
     map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { let m = null; try { m = decodeMap(rom, src, group, n); } catch { m = null; } if (m) { // the map's palette animations as overlay canvases, one per step (warp pads, floor lights)
         const p = bgRecord(group, n), base = p ? rd((p & 0x1FFFFFF) + (bn4 ? 0x1C : 0x14)) : 0x3001960; // the map palette rows start where the backdrop's palette goes
         m.palAnims = mapPaletteAnims(rom, src, group, n, m, base).map(A => { const fr = new Map(); return { ...A, canvas: t => { const k2 = A.step(t); if (!fr.has(k2)) fr.set(k2, toCanvas(A.paint(k2))); return fr.get(k2); } }; }); }
@@ -304,7 +309,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const mm = openBlock(rom, { offset: src.megaman, compression: 'none' }, lz77);
       const pet = src.petMap ? decodePetMenu(rom, src) : null, btns = new Map();
       const nets = { bn6: makeNet(rom, src) };
-      for (const [game, ids] of [['bn5', ['bn5tp', 'bn5tc']], ['bn4', ['bn4rs', 'bn4bm']]]) {
+      for (const [game, ids] of [['bn5', ['bn5tp', 'bn5tc']], ['bn4', ['bn4rs', 'bn4bm']], ['bn3', ['bn3b', 'bn3w']]]) {
         const k = ids.find(i => roms[i] && registry.overworld.sources[i]); if (k) nets[game] = makeNet(roms[k], registry.overworld.sources[k]);
       }
       return {

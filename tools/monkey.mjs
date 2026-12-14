@@ -12,9 +12,9 @@ import { mapKey, inNet, replacedBy } from '../src/ui/net.mjs';
 const dir = process.argv[2], FRAMES = +(process.argv[3] || 200000); let seed = +(process.argv[4] || 1);
 const registry = JSON.parse(readFileSync(new URL('../data/registry.json', import.meta.url)));
 const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, ri = n => Math.floor(rnd() * n);
-const want = { bn6: [/Falzar/i, 'bn6f'], bn5: [/Protoman/i, 'bn5tp'], bn4: [/Red Sun/i, 'bn4rs'] }, nets = {};
-for (const [game, [re, id]] of Object.entries(want)) {
-  const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) throw new Error('no ROM for ' + game);
+const want = { bn6: [/Falzar/i, 'bn6f'], bn5: [/Protoman/i, 'bn5tp'], bn4: [/Red Sun/i, 'bn4rs'], bn3: [/bn3b|Network 3 - Blue/i, 'bn3b', true] }, nets = {};
+for (const [game, [re, id, optional]] of Object.entries(want)) {
+  const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) { if (optional) continue; throw new Error('no ROM for ' + game); }
   const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id], cache = new Map();
   nets[game] = {
     game, warps: (g, m) => mapWarps(rom, src, g, m), belts: beltTable(rom, src), mystery: (g, m) => src.mystery ? mapMysteryData(rom, src, g, m) : [],
@@ -58,9 +58,9 @@ for (let t = 0; t < FRAMES; t++) {
   still = now === before && held.size ? still + 1 : 0;
   if (still === 400) { if (!canLeave()) { report('trapped'); if (process.env.V) { const near = [...(w.md || []).filter(m => !m.taken), ...(w.npcs || []), ...(w.navis || []), ...(w.merchants || [])].filter(m => Math.hypot(m.x - w.x, m.y - w.y) < 30).map(m => `${m.x},${m.y}`); console.log('TRAPPED', where(), 'near', near.join(' '), 'belt', !!w.belt, 'held', [...held].join('+'), DIRS.map(d => { const c = { ...w, belt: null, warp: 0 }; for (let i = 0; i < 12; i++) stepWorld(c, new Set(d)); return d.join('+') + ':' + Math.hypot(c.x - w.x, c.y - w.y).toFixed(1); }).join(' ')); } arrive(w, ow, { game: 'bn6', group: 0x90, map: 0, x: 0, y: 0, z: 0, dir: 4 }); } still = 0; }
   if (t % 8000 === 7999) { // now and then start again somewhere random on the net, to cover more of it
-    const games = Object.keys(nets), game = games[ri(games.length)], cands = starts[game] ||= (() => { const c = []; for (let g = 0x88; g <= 0x96; g++) for (let m = 0; m < 16; m++) { const md = nets[game].mystery(g, m); if (md[0]?.places?.[0] && inNet(game, g, m) && !replacedBy(game, g, m) && nets[game].map(g, m)) c.push([g, m, md[0].places[0]]); } return c; })();
+    const games = Object.keys(nets), game = games[ri(games.length)], cands = starts[game] ||= (() => { const c = []; for (let g = 0x80; g <= 0x96; g++) for (let m = 0; m < 16; m++) { const md = nets[game].mystery(g, m); if (!inNet(game, g, m) || replacedBy(game, g, m)) continue; const M = nets[game].map(g, m); if (!M) continue; if (md[0]?.places?.[0]) c.push([g, m, md[0].places[0]]); else if (!md.length && M.walk?.size) { const ks = [...M.walk.keys()], k = ks[ks.length >> 1]; c.push([g, m, [(k % 0xFE - 0x7F) * 8 + 4, (Math.floor(k / 0xFE) - 0x7F) * 8 + 4, M.walk.get(k)[0]]]); } } return c; })(); // BN3 has no mystery data read yet: a walkable cell
     if (cands.length) { const [g, m, p] = cands[ri(cands.length)]; arrive(w, ow, { game, group: g, map: m, x: p[0], y: p[1], z: p[2], dir: 4 }); seen.add(mapKey(game, g, m)); }
   }
 }
-console.log(`${FRAMES} frames, ${warps} links taken, ${seen.size} maps visited`);
+console.log(`${FRAMES} frames, ${warps} links taken, ${seen.size} maps visited`); if (process.env.V) console.log([...seen].sort().join(" "));
 for (const { kind, detail, n } of [...issues.values()].sort((a, b) => a.kind.localeCompare(b.kind))) console.log(`${kind.padEnd(42)} ${detail}  ×${n}`);

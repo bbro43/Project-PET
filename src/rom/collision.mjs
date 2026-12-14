@@ -34,7 +34,7 @@ export function makeCollider(rom, fn, zfn, lfn) {
     open = gates;
     if (loaded !== D) { cpu.ew.set(D.subarray(0, Math.min(D.length, COORDS - BUF)), BUF - 0x02000000); loaded = D; }
     const n = (D[at] | D[at + 1] << 8 | D[at + 2] << 16 | D[at + 3] << 24) >>> 0;
-    cpu.w32(st, BUF + at + 4); cpu.w16(st + 4, n); cpu.w8(st + 8, 0xFE); cpu.w8(st + 9, 0xFE);
+    const [gw, gh] = collide.grid || [0xFE, 0xFE]; cpu.w32(st, BUF + at + 4); cpu.w16(st + 4, n); cpu.w8(st + 8, gw); cpu.w8(st + 9, gh); // BN1–3: the map's own grid
     const F = v => Math.round(v * 65536) | 0;
     cpu.w32(COORDS, F(x1)); cpu.w32(COORDS + 4, F(y1)); cpu.w32(COORDS + 8, F(z));
     cpu.w32(COORDS + 12, F(x0)); cpu.w32(COORDS + 16, F(y0)); cpu.w32(COORDS + 20, F(z));
@@ -45,7 +45,7 @@ export function makeCollider(rom, fn, zfn, lfn) {
   if (zst >>> 24 === 2) collide.floor = (D, at1, x, y, z) => {
     if (loaded !== D) { cpu.ew.set(D.subarray(0, Math.min(D.length, COORDS - BUF)), BUF - 0x02000000); loaded = D; }
     const n = (D[at1] | D[at1 + 1] << 8 | D[at1 + 2] << 16 | D[at1 + 3] << 24) >>> 0;
-    cpu.w32(zst, BUF + at1 + 4); cpu.w16(zst + 4, n); cpu.w8(zst + 6, 0xFE); cpu.w8(zst + 7, 0xFE);
+    const [gw, gh] = collide.grid || [0xFE, 0xFE]; cpu.w32(zst, BUF + at1 + 4); cpu.w16(zst + 4, n); cpu.w8(zst + 6, gw); cpu.w8(zst + 7, gh);
     const F = v => Math.round(v * 65536) | 0;
     cpu.w32(COORDS, F(x)); cpu.w32(COORDS + 4, F(y)); cpu.w32(COORDS + 8, F(z));
     return cpu.call(zfn, [COORDS]);
@@ -54,7 +54,7 @@ export function makeCollider(rom, fn, zfn, lfn) {
   if (lst >>> 24 === 2) collide.layer = (D, at2, x, y, z) => {
     if (loaded !== D) { cpu.ew.set(D.subarray(0, Math.min(D.length, COORDS - BUF)), BUF - 0x02000000); loaded = D; }
     const n = (D[at2] | D[at2 + 1] << 8 | D[at2 + 2] << 16 | D[at2 + 3] << 24) >>> 0; if (!n) return 2;
-    cpu.w32(lst, BUF + at2 + 4); cpu.w16(lst + 4, n); cpu.w8(lst + 6, 0xFE); cpu.w8(lst + 7, 0xFE);
+    const [gw, gh] = collide.grid || [0xFE, 0xFE]; cpu.w32(lst, BUF + at2 + 4); cpu.w16(lst + 4, n); cpu.w8(lst + 6, gw); cpu.w8(lst + 7, gh);
     const F = v => Math.round(v * 65536) | 0;
     cpu.w32(COORDS, F(x)); cpu.w32(COORDS + 4, F(y)); cpu.w32(COORDS + 8, F(z));
     return cpu.call(lfn, [COORDS]);
