@@ -114,3 +114,13 @@ test('BN3 meteor launchers: placed in the time stop, drop their count of meteors
   for (let i = 0; i < 12 * 30 + 0x3C + 0x2E; i++) step(s, {});
   assert.ok(hp - e.hp >= 300, String(hp - e.hp)); assert.ok(!s.enemies.some(o => o.family === 'MetrLaunch' && o.hp > 0));
 });
+
+test('BN3 GodStone / OldWood need a hole ahead; they play out in the time stop', async () => {
+  const { setPanel } = await import('../src/battle/panels.mjs').catch(() => ({}));
+  let { s, e } = battle(['GodStone']); let hp = e.hp; use(s, 400); assert.equal(e.hp, hp, 'no hole: nothing');
+  ({ s, e } = battle(['OldWood'])); s.panels[s.player.y][s.player.x + 1].type = 'broken'; hp = e.hp; let stopped = 0;
+  step(s, { b: true }); for (let i = 0; i < 600; i++) { step(s, {}); if (s.timestop) stopped++; }
+  assert.equal(hp - e.hp, 100); assert.ok(stopped > 200);
+  ({ s, e } = battle(['GodStone'])); s.panels[s.player.y][s.player.x + 1].type = 'broken'; hp = e.hp;
+  let rocks = 0; step(s, { b: true }); for (let i = 0; i < 800; i++) { step(s, {}); rocks += s.events.filter(v => v.id === 0x95).length; } assert.ok(rocks >= 9 && rocks <= 15, String(rocks));
+});

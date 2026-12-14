@@ -4650,7 +4650,7 @@ function applySpecial(s, sp) {
   const p = s.player, def = sp.def;
   if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierWeak = def.weakTo || null; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; p.barrierRegen = def.regen ? { hp: def.hp, n: def.regen } : null; p.regenT = 0; }
   else if (def.kind === 'invis') { p.invis = def.ticks; }
-  else if (def.kind === 'old') oldAttack(s, { name: sp.name }, def, sp.damage, sp.element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt }); // BN3 special chips (type table 0x8008D00) that act inside the time stop
+  else if (def.kind === 'old') sp.stepper = oldAttack(s, { name: sp.name }, def, sp.damage, sp.element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt }); // BN3 special chips (type table 0x8008D00) that act inside the time stop
   else if (def.kind === 'darkinvs') { p.dark = { until: s.tick + def.ticks, move: true, table: def.table, fromFolder: def.fromFolder }; p.invuln = Math.max(p.invuln, def.ticks); p.invis = def.ticks; } // sub_802E4E4
   else if (def.kind === 'panels') for (const [x, y, t] of sp.cells) setPanel(s, x, y, t || def.type);
   else if (def.kind === 'gauge') s.gaugeMod = { rate: def.rate, t: def.ticks };
@@ -4887,6 +4887,7 @@ function stepTimestop(s, input = {}) {
     else if (sp.def.kind === 'mine') { if (t === ts.start + sp.def.hold && sp.order.length) { const [x, y] = sp.order[59 % sp.order.length]; s.hazards.push({ kind: 'chipmine', owner: 'player', x, y, damage: sp.damage, element: sp.element }); } }
     else if (sp.def.kind === 'geddon') { const k = (t - ts.start) / 8 - 1; if (Number.isInteger(k) && k >= 0 && sp.order[k]) { const [x, y] = sp.order[k]; const P = sp.def.panel; if (P === 'crack') crackPanel(s, x, y); else if (P === 'poison') setPanel(s, x, y, 'poison'); else breakPanel(s, x, y); s.effects.push({ kind: 'puff', x, y, t: 0 }); } } // BN5 Geddon1–3: 0x80E27A8 crack / break / poison
     else if (t === ts.start) applySpecial(s, sp);
+    else if (sp.stepper && t > ts.start) { if (sp.stepper(t - ts.start) === false) ts.end = Math.min(ts.end, t + GRAB.dim.value); } // a BN3 special chip that plays out inside the stop (returns false when done)
     s.effects = s.effects.filter(f => ++f.t < Math.max(24, f.life || 0));
     if (t >= ts.end) s.timestop = null;
     return;

@@ -472,6 +472,9 @@ export function render(g, s, bank) {
     const [ax, ay] = anchor(h.fx, h.fy);
     sprite(g, bank, 'thunderfx', 'ball', h.t, ax, ay - 12, (g, x, y) => { g.fillStyle = '#ffe060'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); }, 0, false);
   }
+  for (const f of s.effects) if (f.kind === 'panelflash' && f.t < f.life && f.t % f.period < f.on) { // BN3 t4 6 (0x80EE380): a panel lit (0x800B76C) `on` frames of every `period`
+    g.fillStyle = 'rgba(255,240,80,.85)'; g.fillRect(f.x * PANEL_W + 3, FIELD_Y + f.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9);
+  }
   for (const h of s.hazards) if (h.kind === 'raidbomb' && !((h.hit - s.tick) & 4)) { // AirRaid's bomb: its panel flashes (object_highlightPanel)
     g.fillStyle = 'rgba(255,240,80,.85)'; g.fillRect(h.x * PANEL_W + 3, FIELD_Y + h.y * PANEL_H + 3, PANEL_W - 6, PANEL_H - 9);
   }

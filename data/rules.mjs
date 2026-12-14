@@ -3654,6 +3654,8 @@ export const BN123_CHIP_BEHAVIOUR = {
   RndmMetr: { kind: 'old', attack: 'metr', sub: 0, freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
   HoleMetr: { kind: 'old', attack: 'metr', sub: 1, freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
   ShotMetr: { kind: 'old', attack: 'metr', sub: 2, freeze: true, hold: 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified' },
+  GodStone: { kind: 'old', attack: 'holesummon', summon: 'GodStone', freeze: true, hold: 1e6, anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'needs a hole on the panel ahead' },
+  OldWood: { kind: 'old', attack: 'holesummon', summon: 'OldWood', freeze: true, hold: 1e6, anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'needs a hole on the panel ahead' },
   Burner: { kind: 'old', attack: 'burner', ahead: 0, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified', note: 'animation 0x23\'s hit frame: 11' },
   Burning: { kind: 'old', attack: 'burner', ahead: 1, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified' },
   IceWave1: { kind: 'old', attack: 'icewave', every: 20, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified' },

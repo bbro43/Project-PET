@@ -317,6 +317,7 @@ export function oldAttack(s, chip, def, damage, element, H) {
         if (--wait > 0) return true;
         wait = every; const tg = pick(); if (!tg) return true;
         const [tx, ty] = tg; let m = 0;
+        s.effects.push({ kind: 'panelflash', x: tx, y: ty, t: 0, life: 45, period: 10, on: 5 }); // the target panel flashes (0x80EE430 → t4 6, record 0x80EE370[0] = 45 frames, 5 lit of every 10)
         add({ step: () => {
           m++;
           if (m === 0x1E) { s.events.push({ type: 'sound', id: 0xE1, game: 'bn3' }); s.effects.push({ kind: 'bfx', key: 'bn3:8:a', seq: 's16', x: tx, y: ty, z: 256, vz: -16, dx: -256, vx: 16, t: 0, life: 0x10, flip: true }); }
@@ -327,6 +328,57 @@ export function oldAttack(s, chip, def, damage, element, H) {
         return true;
       });
       return;
+    }
+    case 'holesummon': { // BN3 family 0xC sub 41 / 42 → special chip type 34 GodStone (0x80FAD1C) / 35 OldWood (0x80FAE7C), played out in
+      // the time stop. 0x1E frames, then a stone (t3 0x50, 0x80E0068; sprite 0x0C/0x0E) falls 32 frames onto the panel ahead; if
+      // that panel is a hole with nothing on it (no 0x3E000010) the summon rises from it, else the stone shatters (effect 0x35,
+      // sound 0x112) and 0x1E frames later it's over.
+      // GodStone (t1 0x29, 0x80C11B8; sprite 0x0C/0x2B) rises 32 frames with an arm (t3 0x51; 0x0C/0x2C) on the rows above and below,
+      // 0x28 frames, then three claps 0x5A apart: the arms swing (animation 1, 35 frames) and rocks (t3 0x52, 0x80E0394; 0x0C/0x2D,
+      // 32 frames' fall) drop on 3–5 shuffled enemy panels (0x80E02F6: 3 + rand % 3, at most the panels there), sound 0x7E, a flash;
+      // 0x78 frames after the last it sinks (32).
+      // OldWood (t1 0x2A, 0x80C13A4; 0x0C/0x2E) rises 32, 0x28 frames, then one wood spike every 0xF frames on each enemy floor panel
+      // (0x80C1554, shuffled; t3 0x53 record 4: the panel flashes 30 frames, the spike (0x0C/0x31) rises 11 and hits, stays 8, sinks
+      // 10); 0x78 after the last it sinks (32).
+      const x = x0 + 1, y = y0, god = def.summon === 'GodStone', D = 0x1E + 32;
+      let res = null, out = [], rocks = [];
+      const stone = { kind: 'bfx', key: 'bn3:c:e', seq: 's0', x, y, z: 256, vz: -8, t: -0x1E, life: 32 };
+      s.effects.push(stone);
+      const S = { kind: 'bfx', key: god ? 'bn3:c:2b' : 'bn3:c:2e', seq: 's0', x, y, z: 0, t: 0, life: 0, flip: true };
+      const arms = god ? [y - 1, y + 1].filter(r => r >= 0 && r <= 2).map(r => ({ kind: 'bfx', key: 'bn3:c:2c', seq: 's0', x, y: r, z: 0, t: 0, life: 0 })) : [];
+      let order = [], next = 0, endAt = Infinity;
+      const enemyPanels = floorOnly => [0, 1, 2, 3, 4, 5].flatMap(cx => [0, 1, 2].map(cy => [cx, cy])).filter(([cx, cy]) => H.sideAt(s, cx, cy) === 'e' && (!floorOnly || H.standable(s, cx, cy)));
+      const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(H.rng(s) * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+      return k => {
+        if (k === D) {
+          res = x <= 5 && ['broken', 'hole'].includes(H.panelType(s, x, y)) && !H.at(s, x, y);
+          if (!res) { s.effects.push({ kind: 'puff', x, y, t: 0 }); s.events.push({ type: 'sound', id: 0x112, game: 'bn3' }); endAt = k + 0x1E; }
+          else { S.life = 1e6; S.z = -32; S.vz = 1; S.t = 0; s.effects.push(S, ...arms.map(a => (a.life = 1e6, a))); s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+        }
+        if (res) {
+          const r = k - D; // from the rise
+          if (r === 32) { S.vz = 0; S.z = 0; S.t = 0; }
+          if (god) {
+            for (let n = 0; n < 3; n++) { const c = 32 + 0x28 + 1 + n * 0x5A;
+              if (r === c) for (const a of arms) { a.seq = 's1'; a.t = 0; }
+              if (r === c + 35) { for (const a of arms) a.seq = 's0'; s.events.push({ type: 'sound', id: 0x7E, game: 'bn3' }); s.effects.push({ kind: 'flash', t: 0, life: 0x1E });
+                const p2 = shuffle(enemyPanels(false)); let m = p2.length > 3 ? Math.min(p2.length, 3 + Math.floor(H.rng(s) * 3)) : p2.length;
+                for (const [cx, cy] of p2.slice(0, m)) { rocks.push({ cx, cy, at: k + 32 }); s.effects.push({ kind: 'bfx', key: 'bn3:c:2d', seq: 's0', x: cx, y: cy, z: 256, vz: -8, t: 0, life: 32 }); } }
+            }
+            if (r === 32 + 0x28 + 1 + 2 * 0x5A + 0x78) { S.vz = -1; S.t = 0; for (const a of arms) a.life = 0; endAt = k + 32; }
+          } else {
+            if (r === 32 + 0x28) { order = damage ? shuffle(enemyPanels(true)) : []; next = 0; if (!order.length) endAt = k + 0x78 + 32; }
+            if (order.length && r >= 32 + 0x28 && (r - 32 - 0x28) % 0xF === 0 && next < order.length) { const [cx, cy] = order[next++];
+              s.effects.push({ kind: 'panelflash', x: cx, y: cy, t: 0, life: 30, period: 10, on: 5 }, { kind: 'bfx', key: 'bn3:c:31', seq: 's0', x: cx, y: cy, z: 0, t: -30, life: 30 + 11 + 8 + 10, flip: true });
+              s.events.push({ type: 'sound', id: 0x9C, game: 'bn3' }); rocks.push({ cx, cy, at: k + 30 + 11 });
+              if (next === order.length) endAt = k + 30 + 11 + 8 + 10 + 0x78 + 32; }
+            if (k === endAt - 32 && endAt !== Infinity) { S.vz = -1; S.t = 0; }
+          }
+          for (const R of rocks) if (k === R.at) { const e = (god ? H.standable(s, R.cx, R.cy) : true) && H.at(s, R.cx, R.cy); if (god) { s.effects.push({ kind: 'blast', x: R.cx, y: R.cy, t: 0 }); s.events.push({ type: 'sound', id: 0x95, game: 'bn3' }); } if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); }
+        }
+        if (k >= endAt) { S.life = 0; for (const a of arms) a.life = 0; return false; }
+        return true;
+      };
     }
     case 'burner': { // BN3 family 0x24 (0x80B3406): animation 0x23; on its release frame a flame (t3 0x3B, 0x80DD3BC; sprite 0x10/0x22)
       // for 0xF frames on the centre panel — MegaMan's own (Burner) or the one ahead (Burning) — sound 0x80, MegaMan untouchable;
