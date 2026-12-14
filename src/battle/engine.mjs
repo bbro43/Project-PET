@@ -754,6 +754,7 @@ function hitEnemy(s, e, damage, extra = {}) {
 export function hitPlayer(s, damage, opts = {}) {
   const p = s.player;
   elemTrapSees(s, opts);
+  if (p.moleT > 0 && p.state === 'idle') return; // BN3 Mole: underground (collision flag 0x40) whenever MegaMan stands still (0x80B540A)
   if (p.shadowT > 0 && !opts.sword) return; // BN3 Shadow (0x80FA5E8 → 0x80B58E4: object flag 0x20 for 0x168 frames): only sword attacks hurt
   if (p.invuln > 0 || p.invis > 0 || p.intangible || p.hp <= 0) return; // intangible: no collision region (RSlash); invisible (colour bug): attacks pass through
   const element = opts.element ?? s.attacker?.element;
@@ -5044,6 +5045,7 @@ function stepPlayer(s, input) {
   if (p.invuln > 0) p.invuln--;
   if (p.invis > 0) p.invis--;
   if (p.shadowT > 0) p.shadowT--; // BN3 Shadow (special chip type 27): only sword hits land
+  if (p.moleT > 0 && --p.moleT === 0) s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); // BN3 Mole (type 3): 0x80B53D8 counts it down
   if (p.chipLockout > 0) p.chipLockout--; // sub_80107D4 (not during a time freeze)
   if (p.barrierTime > 0 && --p.barrierTime === 0) p.barrier = 0;        // LifeAur runs out (Unk_1a_1b)
   if (p.barrierWrap && p.barrier === 0 && ++p.wrapT >= p.barrierWrap) p.barrier = 1; // BblWrap grows back (sub_801A802)

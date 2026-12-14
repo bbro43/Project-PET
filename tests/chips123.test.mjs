@@ -124,3 +124,18 @@ test('BN3 GodStone / OldWood need a hole ahead; they play out in the time stop',
   ({ s, e } = battle(['GodStone'])); s.panels[s.player.y][s.player.x + 1].type = 'broken'; hp = e.hp;
   let rocks = 0; step(s, { b: true }); for (let i = 0; i < 800; i++) { step(s, {}); rocks += s.events.filter(v => v.id === 0x95).length; } assert.ok(rocks >= 9 && rocks <= 15, String(rocks));
 });
+
+test('BN3 Needler walks while the chip button is held, then fires', () => {
+  const { s, e } = battle(['Needler1']); e.x = 5; const hp = e.hp;
+  step(s, { b: true }); for (let i = 0; i < 160; i++) step(s, { b: true });
+  const N = s.enemies.find(o => o.family === 'Needler'); assert.ok(N && N.hp === 10);
+  for (let i = 0; i < 120; i++) step(s, { b: true }); assert.ok(N.x >= 3, 'walked');
+  for (let i = 0; i < 300; i++) step(s, {}); assert.ok(hp - e.hp >= 30, String(hp - e.hp));
+});
+
+test('BN3 Mole: underground (no hits) while MegaMan stands still', async () => {
+  const { hitPlayer } = await import('../src/battle/engine.mjs');
+  const { s } = battle(['Mole1']); use(s, 200); assert.ok(s.player.moleT > 0);
+  s.player.invuln = 0; const hp = s.player.hp; hitPlayer(s, 10, {}); assert.equal(s.player.hp, hp);
+  s.player.state = 'move'; hitPlayer(s, 10, {}); assert.equal(s.player.hp, hp - 10);
+});

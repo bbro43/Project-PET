@@ -380,6 +380,49 @@ export function oldAttack(s, chip, def, damage, element, H) {
         return true;
       };
     }
+    case 'needler': { // BN3 family 0xC sub 48–50 → special chip type 40 (0x80FB44C): in the time stop, on a free floor panel ahead
+      // (0x10 / 0x3E000000) a needler (t3 0x5C, 0x80E1778; sprite 0x04/0x1E, palette sub; HP 0x80E176C = 10 / 50 / 100), sound
+      // 0x92; else a puff. Once time runs: 10 frames, then while MegaMan holds the chip button (0x80E1A92) it walks ahead, speed
+      // 5 / 7 / 9 px every 0x28 / speed frames; it breaks off any panel without floor (0x10010). Let go and it fires (0x80E1A2C,
+      // sound 0x7D) for 0x104 frames, a volley 10 frames after the last one is gone: needles (t3 0x5B; sprite 0x10/0x32) — one 21 px ahead at 6 / 7 / 8 px a frame
+      // down the row, two from 13 px above / below at 3 px a frame up and down its column (t3 0x5B; records 0x80AEA70).
+      const x = x0 + 1, y = y0;
+      s.events.push({ type: 'sound', id: 0x92, game: 'bn3' });
+      if (x > 5 || !H.standable(s, x, y) || H.at(s, x, y)) { s.effects.push({ kind: 'puff', x, y, t: 0 }); return; }
+      const hp = [10, 50, 100][def.sub], speed = [5, 7, 9][def.sub], every = Math.floor(0x28 / speed), shot = [6, 7, 8][def.sub];
+      const N = { id: s.nextId++, kind: 'coil', family: 'Needler', name: 'Needler', owner: 'player', sprite: 'bn3:4:1e', palette: def.sub, flip: true, x, y, drawX: x, drawY: y, hp, maxHp: hp, life: 1e9, anim: 's0', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0 };
+      s.enemies.push(N);
+      let fx = x * 40, mode = 'wait', k = 0, left = 0x104, live = 0, gap = 10;
+      fn((h, add) => {
+        if (N.hp <= 0 || !s.enemies.includes(N)) return false;
+        k++;
+        if (mode === 'wait') { if (k >= 10) { mode = 'walk'; N.anim = 's1'; k = 0; } return true; }
+        if (mode === 'walk') {
+          if (!s.chipHeld) { mode = 'fire'; N.anim = 's2'; k = 0; return true; }
+          if (k % every === 0) { fx += speed; const c = Math.round(fx / 40); N.drawX = fx / 40; if (c !== N.x) { if (c > 5 || !H.standable(s, c, y) || (H.at(s, c, y) && H.at(s, c, y) !== N)) { N.hp = 0; s.effects.push({ kind: 'puff', x: N.x, y, t: 0 }); return false; } N.x = c; } }
+          return true;
+        }
+        if (--left < 0) { N.hp = 0; s.effects.push({ kind: 'puff', x: N.x, y, t: 0 }); return false; }
+        if (live === 0 && --gap <= 0) {
+          gap = 10; s.events.push({ type: 'sound', id: 0x7D, game: 'bn3' });
+          for (const [dx, dy, vx, vy] of [[21, 0, shot, 0], [0, -13, 0, -3], [0, 13, 0, 3]]) {
+            let px = N.drawX * 40 + dx, py = y * 24 + dy, cell = null; live++;
+            const f = { kind: 'bfx', key: 'bn3:10:32', seq: 's0', x: px / 40, y: py / 24, z: 16, t: 0, life: 1e6, flip: vx < 0 };
+            s.effects.push(f);
+            add({ step: () => { px += vx; py += vy; f.x = px / 40; f.y = py / 24; const cx = Math.round(px / 40), cy = Math.round(py / 24);
+              if (cx < 0 || cx > 5 || cy < 0 || cy > 2) { f.life = 0; live--; return false; }
+              if (cell !== cx + ',' + cy) { cell = cx + ',' + cy; const e = H.at(s, cx, cy); if (e && e.owner !== 'player') { H.hitEnemy(s, e, damage, { element, chip: true }); f.life = 0; live--; return false; } }
+              return true; } });
+          }
+        }
+        return true;
+      });
+      return;
+    }
+    case 'mole': // BN3 family 0xC sub 32–34 → special chip type 3 (0x80F8E70), in the time stop: a puff on MegaMan (effect 0x25,
+      // sound 0x91), then Mole for 0x80F8F00[sub] = 480 / 720 / 960 frames (0x80B58FC: collision flag 0x80): while he stands still
+      // he is underground (flag 0x40, hidden, a mound) and nothing hits him; moving or attacking brings him up
+      s.events.push({ type: 'sound', id: 0x91, game: 'bn3' }); s.effects.push({ kind: 'puff', x: p.x, y: p.y, t: 0 }); p.moleT = [480, 720, 960][def.sub]; return;
     case 'burner': { // BN3 family 0x24 (0x80B3406): animation 0x23; on its release frame a flame (t3 0x3B, 0x80DD3BC; sprite 0x10/0x22)
       // for 0xF frames on the centre panel — MegaMan's own (Burner) or the one ahead (Burning) — sound 0x80, MegaMan untouchable;
       // 10 frames later four flames round it (0x80B3510: left, right, below, above), sound 0x80; 10 frames, then cooldown 0x30.
