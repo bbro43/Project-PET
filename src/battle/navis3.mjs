@@ -375,7 +375,7 @@ function beastman(e, api) {
 // ======================= BubbleMan =======================
 // t1 0x12 (0x80BB530), sprite 2/2. State list 0x80BB608: 9 decision 0x80BB644, 0xA move (shared warp), 0xB bubble shot
 // 0x80BB890, 0xC glide 0x80BB9C4, 0xD shots 0x80BBAB8; his ticker (t4 0xD, 0x80BBB80) sends out bubbles. Table 0x80AE880
-// (15 bytes): 0 body, 1–6 the three bubble kinds' damage / HP, 7 bubble-shot damage, 8 its delay, 9 shot damage (× 2),
+// (15 bytes): 0 body, 1–6 the three bubble kinds' damage / HP, 7 bubble-shot damage, 8 its bubble's HP, 9 shot damage (× 2),
 // 10 move wait, 11 bubble speed (<< 12), 14 the gap between bubbles.
 const BUBBLE = [
   { kinds: [[30, 1], [30, 1], [30, 40]], shot: 30, delay: 10, harpoon: 50, wait: 100, speed: 0.5, gap: 120 },
@@ -420,22 +420,33 @@ function bubbleman(e, api) {
     const y = pick(rows, api) ?? (free(api, 5, p.y) ? p.y : e.y);
     return move(e, [5, y], T.wait, 'idle0');
   }
-  function bubbleShot() { // t3 0x26 (sprite 7): the delay, then a bubble on the panel; MegaMan there is hit and bubbled
-    const area = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(s, x, y)) area.push([x, y]); // 0x80BB94C: a panel of MegaMan's area not flagged 0x20000000
-    const [tx, ty] = pick(area, api) || [p.x, p.y];
-    obj(api, e, { t: 0, step(h) {
-      h.draw = { key: 'bn3bubbleman', seq: 'bubbleShot', t: h.t, x: tx, y: ty, z: Math.max(0, 40 - h.t * 4) };
-      h.lit = h.t < T.delay ? [[tx, ty]] : null;
-      if (h.t === T.delay) api.hitPlayerCells([[tx, ty]], T.shot, { element: 'aqua', status: 0x40 + 0 }); // bubbled: held (the game's bubble status)
-      return h.t < T.delay + 20;
-    } });
+  function bubbleShot() { // t3 0x26 (0x80DA8EC; sprite 2/2 animation 0x14): lobbed from BubbleMan onto a panel of MegaMan's area (0x80BB94C)
+    // at 2 px a frame with gravity 0x2000 (0x8001008); landed (animation 0x15) it is a bubble with HP byte 8 (10 / 20 / 30 / 40) that rolls
+    // 2.5 px a frame toward MegaMan's side, and once it reaches his column turns up or down toward his row (0x80DAB22); it hits him
+    // on contact (damage byte 7) and pops at the field's edge.
+    const area = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'p' && standable(s, x, y)) area.push([x, y]);
+    const [tx, ty] = pick(area, api) || [p.x, p.y], x0 = e.x, y0 = e.y;
+    const n = Math.max(8, Math.round(Math.hypot((tx - x0) * 40, (ty - y0) * 24) / 2)), vz0 = 0x2000 / 65536 * (n - 1) / 2;
+    obj(api, e, { t: 0, step(h) { const k = h.t, f = Math.min(1, k / n);
+      h.draw = { key: 'bn3bubbleman', seq: 'shotFly', t: k, x: x0 + (tx - x0) * f, y: y0 + (ty - y0) * f, z: Math.max(0, 16 + vz0 * k - 0x2000 / 65536 * k * k / 2) };
+      if (k < n) return true;
+      let fx = tx, fy = ty, vert = 0;
+      body(api, e, { sprite: 'bn3bubbleman', anim: 'shotRoll', hp: T.delay, noHp: true, x: tx, y: ty, drawX: tx, drawY: ty, stepFn(b) {
+        if (!vert && p.x >= Math.round(fx)) vert = Math.sign(p.y - fy) || 1;
+        if (vert) fy += vert * 2.5 / 24; else fx -= 2.5 / 40;
+        b.drawX = fx; b.drawY = fy; b.x = Math.round(fx); b.y = Math.round(fy);
+        if (b.x < 0 || b.x > 5 || fy < -0.5 || fy > 2.5) return false;
+        if (b.x === p.x && b.y === p.y) { api.hitPlayerCells([[p.x, p.y]], T.shot, { element: 'aqua' }); snd(api, 0x70); return false; }
+        return true; } });
+      return false; } });
   }
   function harpoon() { // t3 0x28: along his row at 4 px a frame, a hit on the panel it reaches
     let fx = e.x - 0.5; const y = e.y;
     obj(api, e, { t: 0, step(h) { fx -= 4 / 40; const c = Math.round(fx); h.draw = { key: 'bn3bubbleman', seq: 'harpoon', t: h.t, x: fx, y, z: 7 }; if (c < 0) return false; if (p.x === c && p.y === y) { api.hitPlayerCells([[c, y]], T.harpoon, { element: 'aqua' }); return false; } return true; } });
   }
   function ticker() { // 0x80BBB80: every gap frames, fewer than 3 out and the panel free, a bubble (t3 0x25) at the second column, middle row; kind
-    // from table 0x80BBC14 (version, ≤ ⅜ HP, a toggle, rnd 16); it drifts panel by panel toward MegaMan (rows first) at the speed, hits on
+    // from table 0x80BBC14 (version, ≤ ⅜ HP, a toggle, rnd 16); it rises 26 px, then drifts panel by panel toward MegaMan (rows first on his
+    // side, columns first once in MegaMan's area, 0x80DA700) at the speed, hits on
     // contact; kind 2 flashes 60 when next to him, then bursts on the cross round it
     if (m.bubbles.length >= 3 || --m.gapT > 0) return; m.gapT = T.gap;
     if (!free(api, 4, 1)) return;
@@ -445,9 +456,13 @@ function bubbleman(e, api) {
     const B = body(api, e, { sprite: 'bn3bubbleman', anim: 'bubble' + kind, hp, x: 4, y: 1, drawX: 4, drawY: 1, fx: 4, fy: 1, t: 0, stepFn(h) {
       h.t++; if (h.t === 1) snd(api, 0xAB);
       if (h.flashT != null) { if (++h.flashT >= 60) { snd(api, 0xA9); api.hitPlayerCells([[h.x, h.y], [h.x - 1, h.y], [h.x + 1, h.y], [h.x, h.y - 1], [h.x, h.y + 1]], dmg, { element: 'aqua' }); return false; } return true; }
-      if (h.t < 13) return true;
+      if (h.t < 13) { h.z = 2 * h.t; return true; } // animation 0xA, z += 2 a frame for 0xD frames (0x80DA4BA)
       if (kind === 2 && Math.abs(p.x - h.x) + Math.abs(p.y - h.y) <= 1) { h.flashT = 0; return true; }
-      const tx = p.y !== h.y ? h.x : h.x + Math.sign(p.x - h.x), ty = p.y !== h.y ? h.y + Math.sign(p.y - h.y) : h.y;
+      // 0x80DA700: in MegaMan's area (panel flag 0x20) columns first, else rows first; the other way if that panel is blocked (0x1F000000)
+      const colFirst = api.side(h.x, h.y) === 'p', blocked = (x, y) => s.enemies.some(o => o !== h && o.hp > 0 && o.x === x && o.y === y && o.owner !== 'player' && o.family !== 'NaviObject');
+      const byCol = h.x !== p.x ? [h.x + Math.sign(p.x - h.x), h.y] : null, byRow = h.y !== p.y ? [h.x, h.y + Math.sign(p.y - h.y)] : null;
+      const order = colFirst ? [byCol, byRow] : [byRow, byCol], nxt = order.find(c => c && !blocked(c[0], c[1])) || [h.x, h.y];
+      const [tx, ty] = nxt;
       const k = T.speed / (tx !== h.x ? 40 : 24); h.fx += Math.sign(tx - h.x) * k; h.fy += Math.sign(ty - h.y) * k;
       h.drawX = h.fx; h.drawY = h.fy;
       if (Math.abs(h.fx - tx) < k && Math.abs(h.fy - ty) < k) { h.x = tx; h.y = ty; h.fx = tx; h.fy = ty; }

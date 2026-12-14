@@ -25944,6 +25944,14 @@
      "seq": 12,
      "confidence": "candidate"
     },
+    "shotFly": {
+     "seq": 20,
+     "confidence": "rom-verified"
+    },
+    "shotRoll": {
+     "seq": 21,
+     "confidence": "rom-verified"
+    },
     "harpoon": {
      "seq": 23,
      "confidence": "candidate"

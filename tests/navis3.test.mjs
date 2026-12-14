@@ -69,7 +69,7 @@ test('BN3 BubbleMan: keeps to his back column off MegaMan\'s row, drops bubble s
     if (i % 450 === 0) t.player.y = (t.player.y + 1) % 3;
     step(t, {}); seen.add(e.state); t.player.invuln = 0; t.player.immobile = 0;
     bubbles = Math.max(bubbles, t.enemies.filter(o => o.sprite === 'bn3bubbleman' && o.kind === 'coil' && o.hp > 0).length);
-    for (const h of t.hazards) { if (h.draw?.seq === 'bubbleShot') shot = true; if (h.draw?.seq === 'harpoon') harpoon = true; }
+    for (const h of t.hazards) { if (h.draw?.seq === 'shotFly') shot = true; if (h.draw?.seq === 'harpoon') harpoon = true; }
   }
   for (const st of ['bshot', 'shield', 'settle']) assert.ok(seen.has(st), st);
   assert.ok(bubbles >= 1 && shot && harpoon, JSON.stringify({ bubbles, shot, harpoon })); assert.ok(t.player.hp < t.player.maxHp);
