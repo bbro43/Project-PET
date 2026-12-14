@@ -380,8 +380,8 @@ function beastman(e, api) {
 const BUBBLE = [
   { kinds: [[30, 1], [30, 1], [30, 40]], shot: 30, delay: 10, harpoon: 50, wait: 100, speed: 0.5, gap: 120 },
   { kinds: [[80, 1], [80, 1], [80, 40]], shot: 80, delay: 20, harpoon: 100, wait: 80, speed: 0.75, gap: 90 },
-  { kinds: [[120, 1], [120, 1], [80, 120]], shot: 120, delay: 30, harpoon: 150, wait: 60, speed: 1, gap: 60 },
-  { kinds: [[200, 1], [200, 1], [120, 200]], shot: 200, delay: 40, harpoon: 300, wait: 40, speed: 1, gap: 30 },
+  { kinds: [[120, 1], [120, 1], [120, 80]], shot: 120, delay: 30, harpoon: 150, wait: 60, speed: 1, gap: 60 },
+  { kinds: [[200, 1], [200, 1], [200, 120]], shot: 200, delay: 40, harpoon: 300, wait: 40, speed: 1, gap: 30 },
 ];
 function bubbleman(e, api) {
   const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = BUBBLE[v], m = e.mem;
@@ -936,7 +936,7 @@ function mistman(e, api) {
 // 7 left) on his row, the row above, the row below in turn (0x80CD988). Set pins: up to 3 standing pins (t3 0x8A, frame 11, HP 40) on his
 // side (0x80CDC34), 90. Bowl: frame 6, the ball (t3 0x8B, frame 13) from the panel ahead, frame 7 (counter window 10), it rolls 7 px a
 // frame; each pin it knocks over arcs one pin onto MegaMan's panel or one beside him in his row (0x80E893E).
-const BOWL = [{ mw: 20, pin: 40, shots: 15, ball: 40, rounds: 3 }, { mw: 17, pin: 80, shots: 19, ball: 80, rounds: 3 }, { mw: 14, pin: 120, shots: 22, ball: 120, rounds: 2 }, { mw: 10, pin: 200, shots: 25, ball: 200, rounds: 2 }];
+const BOWL = [{ mw: 20, pin: 40, shots: 15, ball: 40, rounds: 3, ps: 5 }, { mw: 17, pin: 80, shots: 19, ball: 80, rounds: 3, ps: 6 }, { mw: 14, pin: 120, shots: 22, ball: 120, rounds: 2, ps: 7 }, { mw: 10, pin: 200, shots: 25, ball: 200, rounds: 2, ps: 8 }]; // ps: pin speed, table byte 7 (80 / 96 / 112 / 128) << 12 as the pin's +0x40 (0x80E816C) — px a frame
 function bowlman(e, api) {
   const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = BOWL[v], m = e.mem;
   m.mv ??= 0; m.rounds ??= 0; m.pins ??= [];
@@ -953,7 +953,7 @@ function bowlman(e, api) {
       const t = e.stateT;
       if (t === 0) setAnim(e, 'ready');
       if (t === 32) { setAnim(e, 'fire'); counter(e, 10); m.k = 0; }
-      if (t >= 32 && (t - 32) % 14 === 0 && m.k < T.shots) { const y = e.y + [0, -1, 1][m.k % 3]; m.k++; snd(api, 0xE0); if (y >= 0 && y <= 2) pinShot(e.x - 1, y); }
+      if (t >= 32 && (t - 32) % 14 === 0 && m.k < T.shots) { const y = e.y + [0, -1, 1][m.k % 3]; m.k++; snd(api, 0xE0); if (y >= 0 && y <= 2) pinShot(e.x, y); /* launched from his own panel ([r5+0x12], 0x80CD956) */ }
       if (t >= 32 + T.shots * 14 + 10) { setAnim(e, 'idle'); e.think = 5; go(e, 'idle', null); }
       return;
     }
@@ -971,7 +971,7 @@ function bowlman(e, api) {
       return;
     }
   }
-  function pinShot(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) { fx -= 0.1; const c = Math.round(fx); h.draw = { key: 'bn3bowlman', seq: 'pinFly', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.pin); return false; } return true; } }); }
+  function pinShot(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) { fx -= T.ps / 40; const c = Math.round(fx); h.draw = { key: 'bn3bowlman', seq: 'pinFly', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.pin); return false; } return true; } }); }
   // A pin the ball knocks over (0x80E877E, hit flag 0x1000000 → 0x80E893E) sends one pin (t3 0x89, 0x80E84AC; sound 0x37) in an arc
   // (4 px a frame, 0x8001082) onto a panel picked by 0x80DCBFC from offsets 0x80DCC68 round MegaMan — his own panel 5 times in 8,
   // the one behind him once, the one ahead twice — among his area's panels; it hits that panel as it lands.

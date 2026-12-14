@@ -372,9 +372,9 @@ export function setKarma(s, k, chips = {}, combos = []) {
 // recorded chip combos (0x2000000, ids 0x8000 + n, played back chip by chip until 0xFFFF) — the app records neither.
 // Moves, ROM (AI 0x800E4F8, decision state 0x800E548): only when he can act (0x8007C3E); chips locked → idle. Otherwise
 // random & 15 < 12 → the pool's front chip, which then goes to the back (0x800E9B4); an empty pool counts a miss, and after 5
-// misses each decision first swaps a random entry to the front (0x800EB60). Idle is a coin flip: the Buster twice, lining up
-// with the target's row before each shot (0x800E638 / 0x800E656), or a PowerAttack held at least 50 frames (0x32, 0x800E6B6)
-// then fired. There is no timer between actions — each one's own length is the pace. Before the roll, two panel rules
+// misses each decision first swaps a random entry to the front (0x800EB60). Idle is a coin flip: the Buster twice, each shot
+// after a straight move into the row of the enemy nearest his own row (0x800E638 / 0x800FA0C / 0x800C9BA), or a PowerAttack held
+// at least 50 frames (0x32, 0x800E6B6) where he stands, then fired. There is no timer between actions — each one's own length is the pace. Before the roll, two panel rules
 // (counters kept every frame by 0x800E9E0, outside time stops): stolen panels (0x800EA16: MegaMan's three columns owned by the
 // other side) — frames while any are stolen ÷ 60 × how many ≥ 50 → the first of the pool's first 30 entries with ChipData +0xE
 // bit 1 (the grab chips, 0x800E910) goes to the front and is used; bad panels (0x800EA5E: his side's broken (type 1) or poison
@@ -408,14 +408,18 @@ function darkSoulInput(s, input) {
   }
   const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil');
   const target = foes.sort((a, b) => Math.abs(a.y - p.y) - Math.abs(b.y - p.y) || a.x - b.x)[0];
-  const toRow = () => target && target.y !== p.y ? (target.y < p.y ? 'up' : 'down') : null;
-  if (D.charge) { // PowerAttack: held at least 50 frames, lining up with the target's row
+  if (D.charge) { // PowerAttack (0x800E69C / 0x800E6B6): held at least 0x32 frames where he stands, then let go
     D.charge.t++; out.a = true;
-    const d = toRow(); if (d && p.state === 'idle') out.dir = d;
-    if (D.charge.t >= 50 && !d && p.state === 'idle') { out.a = false; D.charge = null; }
+    if (D.charge.t >= 0x32 && p.state === 'idle') { out.a = false; D.charge = null; }
     return out;
   }
-  if (D.shots) { const d = toRow(); if (d) { if (p.state === 'idle') out.dir = d; return out; } if (p.state === 'idle') { out.a = !D.prevA; D.prevA = out.a; if (out.a) D.shots--; } else D.prevA = false; return out; }
+  if (D.shots) { // Buster (0x800E638 / 0x800E656): before each shot a straight move (0x800C9BA) to a random free panel of his in the row of
+    // the enemy nearest his row (0x800FA0C); none free → he shoots from where he is. Two shots.
+    if (p.state !== 'idle') { D.prevA = false; return out; }
+    if (!D.lined) { D.lined = true; const ty = target?.y;
+      const row = ty == null ? [] : [0, 1, 2, 3, 4, 5].filter(x => sideAt(s, x, ty) === 'p' && standable(s, x, ty) && !at(s, x, ty) && !(x === p.x && ty === p.y));
+      if (ty != null && ty !== p.y && row.length) { const x = row[Math.floor(rng(s) * row.length)]; p.dest = [x, ty]; p.moveDir = null; p.state = 'vanish'; p.stateT = 0; setAnim(p, 'vanish'); return out; } }
+    out.a = !D.prevA; D.prevA = out.a; if (out.a) { D.shots--; D.lined = false; } return out; }
   if (D.goto) { // moving to a free panel of his own before a +9 bit 1 chip
     if (p.x === D.goto.x && p.y === D.goto.y) D.goto = null;
     else { if (p.state === 'idle') out.dir = p.y !== D.goto.y ? (D.goto.y < p.y ? 'up' : 'down') : D.goto.x < p.x ? 'left' : 'right'; if (++D.goto.t > 60) D.goto = null; return out; }

@@ -233,7 +233,7 @@ function cutman(e, api) {
     }
   }
   function cutter() { // round the edge of MegaMan's area with no lap limit (path index & 7, 0x80A94F6); gone on a hit (0x80A946C) or with CutMan
-    const start = CUT_START[p.y].find(i => !api.at(CUT_RING[i][0], CUT_RING[i][1])); if (start == null) return;
+    const start = CUT_START[p.y].find(i => !api.at(CUT_RING[i][0], CUT_RING[i][1]) && !(CUT_RING[i][0] === p.x && CUT_RING[i][1] === p.y)); if (start == null) return; // a free panel: not MegaMan's own (it used to appear on him and hit at once)
     m.out++; snd(api, 0xF1); let i = start, k = 0, laps = 0, fx = CUT_RING[i][0], fy = CUT_RING[i][1], wait = T.delay;
     obj(api, e, { t: 0, step(h) { k++;
       const [x, y, dir] = CUT_RING[i];

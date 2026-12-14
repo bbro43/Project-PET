@@ -249,7 +249,10 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const old = Object.fromEntries([3, 2, 1].map(n => [n, from['$chipart' + n] ? buildChipArt(roms[from['$chipart' + n]], registry['chipart' + n].sources[from['$chipart' + n]]) : null])); // BN3 / BN2 / BN1: 3000 / 4000 / 5000 + id
       if (!a6 && !a5 && !a4 && !old[3] && !old[2] && !old[1]) return null;
       const pick = kind => id => id >= 5000 ? old[1]?.[kind](id - 5000) ?? null : id >= 4000 ? old[2]?.[kind](id - 4000) ?? null : id >= 3000 ? old[3]?.[kind](id - 3000) ?? null : id >= 2000 ? a4?.[kind](id - 2000) ?? null : id >= 1000 ? a5?.[kind](id - 1000) ?? null : a6?.[kind](id) ?? null;
-      return { icon: pick('icon'), picture: pick('picture') };
+      // BN6's Dark Chips (286–290) are unfinished records in the US ROMs: their icons and pictures are placeholders showing the
+      // chip number (owner report, 14 Dec 2026). They take BN5's art for the same chip (BN5 ids 188 / 193 / 194 / 189 / 190 by name).
+      const DARK6 = { 286: 1188, 287: 1193, 288: 1194, 289: 1189, 290: 1190 }, art = kind => { const f = pick(kind); return id => (a5 && DARK6[id] && f(DARK6[id])) || f(id); };
+      return { icon: art('icon'), picture: art('picture') };
     })(),
     result: from.$resultscreen ? (() => { const d = decodeResult(roms[from.$resultscreen], registry.resultscreen.sources[from.$resultscreen]); return { window: toCanvas(d.window), digits: d.digits.map(toCanvas), S: toCanvas(d.S), pictures: Object.fromEntries(Object.entries(d.pictures).map(([k, v]) => [k, toCanvas(v)])), layout: registry.resultscreen.layout }; })() : null,
     custom: from.$customscreen ? buildCustom(roms[from.$customscreen], registry.customscreen.sources[from.$customscreen]) : null,
@@ -332,7 +335,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const r5 = src5 && registry.chipdesc5.sources[src5].recipes ? recipes5(roms[src5], registry.chipdesc5.sources[src5].recipes) : null;
       const src4 = from.$chipdesc4, d4 = src4 ? id => cache.get(-id) ?? (cache.set(-id, describe4(roms[src4], registry.chipdesc4.sources[src4].descriptions, id)), cache.get(-id)) : null;
       const dOld = n => { const s = from['$chipdesc' + n]; return s ? id => cache.get('o' + n + id) ?? (cache.set('o' + n + id, describeOld(roms[s], registry['chipdesc' + n].sources[s], id)), cache.get('o' + n + id)) : null; }, d3 = dOld(3), d2 = dOld(2), d1 = dOld(1);
-      return { ...m, recipes5: r5, describe: id => id >= 5000 ? d1?.(id - 5000) ?? null : id >= 4000 ? d2?.(id - 4000) ?? null : id >= 3000 ? d3?.(id - 3000) ?? null : id >= 2000 ? d4?.(id - 2000) ?? null : id >= 1000 ? d5?.(id - 1000) ?? null : d6?.(id) ?? null };
+      return { ...m, recipes5: r5, describe: id => id >= 5000 ? d1?.(id - 5000) ?? null : id >= 4000 ? d2?.(id - 4000) ?? null : id >= 3000 ? d3?.(id - 3000) ?? null : id >= 2000 ? d4?.(id - 2000) ?? null : id >= 1000 ? d5?.(id - 1000) ?? null : (d5 && { 286: 188, 287: 193, 288: 194, 289: 189, 290: 190 }[id] != null ? d5({ 286: 188, 287: 193, 288: 194, 289: 189, 290: 190 }[id]) : null) ?? d6?.(id) ?? null }; // BN6 Dark Chips: BN5's text (their BN6 records are placeholders)
     })(),
     navicust: from.$navicust ? buildNaviCust(decodeNaviCust(roms[from.$navicust], registry.navicust.sources[from.$navicust])) : null,
     audio: from.$audio ? { rom: roms[from.$audio], table: parseInt(registry.audio.sources[from.$audio].table, 16), source: from.$audio } : null, // m4a music / sound effects (src/ui/audio.mjs)
