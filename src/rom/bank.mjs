@@ -188,6 +188,24 @@ export function pickSources(registry, imported, order = SOURCE_ORDER) {
 // `roms` maps game ids to imported ROM bytes; every sprite comes from its highest-priority ROM.
 export function buildBank(roms, registry, order = SOURCE_ORDER) {
   const blocks = {}, cache = new Map(), from = pickSources(registry, Object.keys(roms), order);
+  // BN1-3 sprites by number (owner, 13 Dec 2026: the BN1-3 chips' own effects): key 'bn3:<category>:<id>' (hex), read from that
+  // game's sprite table (data/registry.json spriteTables; BN3 / BN2 by category, BN1 one flat list); sequences s0, s1, ...
+  const oldBlocks = new Map();
+  function oldBlock(key) {
+    const m = /^(bn[123]):([0-9a-f]+):([0-9a-f]+)$/.exec(key); if (!m) return null;
+    if (oldBlocks.has(key)) return oldBlocks.get(key);
+    let out = null;
+    const ids = (registry.spriteTables?.[m[1]] || {}), id = Object.keys(ids).find(g => roms[g]);
+    if (id) try {
+      const rom = roms[id], T = ids[id], cat = parseInt(m[2], 16), n = parseInt(m[3], 16), u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
+      const list = T.flat ? parseInt(T.table, 16) : (u32(parseInt(T.table, 16) + cat) & 0x1FFFFFF);
+      const raw = u32(list + 4 * n), off = (raw & 0x1FFFFFF).toString(16);
+      const B = openBlock(rom, { offset: off, compression: raw >>> 31 ? 'lz77' : 'none' }, lz77), roles = {};
+      for (let i = 0, c = sequenceCount(B.data, B.block); i < c; i++) roles['s' + i] = { seq: i };
+      out = { ...B, roles, layers: null };
+    } catch { out = null; }
+    oldBlocks.set(key, out); return out;
+  }
   for (const [key, id] of Object.entries(from)) {
     const sprite = registry.sprites[key];
     blocks[key] = { ...openBlock(roms[id], sprite.sources[id], lz77), roles: sprite.sequences, layers: sprite.layers, clearFrom: sprite.clearFrom };
@@ -330,11 +348,11 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const f = key => { const [game, n] = String(key).includes(':') ? String(key).split(':') : ['bn6', key]; return g[game]?.(+n) ?? null; };
       f.games = Object.keys(g); return f;
     })(),
-    has: key => key in blocks,
+    has: key => key in blocks || !!oldBlock(key),
     sourceOf: key => from[key] || null,
     sources: [...new Set([...Object.values(from), from.$field, from.$chipart, from.$chipart5, from.$chipdesc5, from.$chipart4, from.$chipdesc4, from.$chipart3, from.$chipdesc3, from.$chipart2, from.$chipdesc2, from.$chipart1, from.$chipdesc1, from.$customscreen, from.$menus, from.$navicust].filter(Boolean))],
     crossLayers: registry.tables?.crossLayers?.value || null, // off_80C42D4 (Cross attachments in front of / behind MegaMan)
-    seqOf: (key, role) => blocks[key]?.roles[role]?.seq ?? null, // a role's sequence number
+    seqOf: (key, role) => (blocks[key] || oldBlock(key))?.roles[role]?.seq ?? null, // a role's sequence number
     paletteColors(key, palette = 0) { // the 16 colours of one of a sprite's palettes (its first frame's palette block), as [r, g, b]
       const b = blocks[key]; if (!b) return null;
       const rec = sequenceFrames(b.data, b.block, 0)[0], u16 = o => b.data[o] | b.data[o + 1] << 8;
@@ -344,7 +362,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const id = key + ':' + (palette && typeof palette === 'object' ? JSON.stringify(palette) : palette), swap = palette && typeof palette === 'object' ? palette.swap : null;
       if (swap) palette = palette.base || 0;
       if (cache.has(id)) return cache.get(id);
-      const b = blocks[key];
+      const b = blocks[key] || oldBlock(key);
       if (!b) return null;
       const sequences = {};
       for (const [role, { seq, layers: own }] of Object.entries(b.roles)) {

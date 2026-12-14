@@ -34680,5 +34680,27 @@
     "confidence": "rom-verified"
    }
   }
+ },
+ "spriteTables": {
+  "bn3": {
+   "bn3b": {
+    "table": "24764"
+   },
+   "bn3w": {
+    "table": "2477C"
+   }
+  },
+  "bn2": {
+   "bn2": {
+    "table": "1E9D8"
+   }
+  },
+  "bn1": {
+   "bn1": {
+    "table": "12690",
+    "flat": true
+   }
+  },
+  "note": "BN1-3 sprite tables (BN3 0x80026C4 → 0x8024764 by category byte; BN2 0x8002134 → 0x801E9D8; BN1 0x8002420 → 0x8012690, one list). Pointer bit 31: LZ77."
  }
 }

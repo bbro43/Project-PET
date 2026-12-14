@@ -2096,7 +2096,7 @@ function useChipBody(s, chip) {
   else if (def.kind === 'dragon') { const col = s.enemies.some(e => e.hp > 0 && e.owner !== 'player' && e.x > p.x) ? nearestEnemyColumn(s, p.x) : p.x + 1; s.hazards.push({ kind: 'dragon', owner: 'player', col, t: -2, pal: def.pal, damage, element, last: null }); }
   else if (def.freeze) startSpecial(s, chip.name, def, damage, element); // family 0x15: time stops, the name shows, then the effect
   else if (def.kind === 'place') { const r = def.release || 0; s.hazards.push({ kind: 'bomb', owner: 'player', x: p.x, y: p.y, tx: p.x + 3, land: s.tick + r + def.flight, start: s.tick + r, damage, element, place: def, sprite: def.sprite }); }
-  else if (def.kind === 'throw') { const r = def.release || 0; s.hazards.push({ kind: 'bomb', owner: 'player', x: p.x, y: p.y, tx: p.x + def.range, land: s.tick + r + def.flight, start: s.tick + r, damage, paralyze, element, region: def.region, hits: def.hits, seed: def.seed, special: def.special, def, pal: def.pal }); } // the ball leaves the hand on frame 9 (0x80EB69A)
+  else if (def.kind === 'throw') for (let k = 0; k < (def.count || 1); k++) { const r = (def.release || 0) + k * (def.every || 0); s.hazards.push({ kind: 'bomb', owner: 'player', x: p.x, y: p.y, tx: p.x + def.range, land: s.tick + r + def.flight, start: s.tick + r, damage, paralyze, element, region: def.region, hits: def.hits, seed: def.seed, special: def.special, def, pal: def.pal }); } // the ball leaves the hand on frame 9 (0x80EB69A)
   else if (def.kind === 'heal') { p.hp = Math.min(p.maxHp, p.hp + def.heal); s.events.push({ type: 'heal', amount: def.heal }); s.effects.push({ kind: 'heal', x: p.x, y: p.y, t: 0 }); } // effect object 6 (0x800E2FC): sprite 0x0C/0x12
   else if (def.kind === 'vulcan') for (let k = 0; k < def.hits; k++) s.hazards.push({ kind: 'pvulcan', owner: 'player', y: p.y, from: p.x, at: s.tick + (def.lead || 0) + k * def.gap, damage, element, paralyze });
   else if (def.kind === 'grab') startGrab(s, def, damage, element);
@@ -5830,6 +5830,11 @@ function stepHazards(s) {
         s.enemies.push({ id: s.nextId++, kind: 'coil', family: d.obj, name: d.obj, owner: 'player', statusCode: d.statusCode, sprite: d.sprite, palette: 0, flip: true, x: h.tx, y: h.y, drawX: h.tx, drawY: h.y,
           hp: d.hp, maxHp: d.hp, noHp: true, anim: 'idle', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: d.life, hitsLeft: d.hits, soaked: 0, damage: h.damage, element: h.element });
         return false;
+      }
+      if (h.def?.landPanel) { // BN3 IceBall / LavaBall (t3 5, 0x80D65A8): a hit on the panel, then the panel turns to ice / lava (0x80D6652 / 0x80D667A)
+        if (target && target.owner !== 'player') hitEnemy(s, target, h.damage, { element: h.element, chip: true });
+        if (panelType(s, h.tx, h.y) !== 'broken') setPanel(s, h.tx, h.y, h.def.landPanel);
+        s.effects.push({ kind: 'puff', x: h.tx, y: h.y, t: 0 }); return false;
       }
       if (h.seed) { // seeds (t3 0x4F): the panel type over 3×3, or only the panel hit if it hit someone (sub_80CE3C4)
         if (target) hitEnemy(s, target, h.damage, { element: h.element, chip: true });

@@ -3604,6 +3604,21 @@ export const BN123_CHIP_BEHAVIOUR = {
   HeroSwrd: slash3(6), GaiaSwrd: slash3(4, { gaia: true }), GaiaBlad: slash3(2, { gaia: true }),
   // BN2 blades (family 5 subs 9–11): "cuts 2 horiz." — region 2 (description), the chip's element.
   FireBlde: slash3(2, { confidence: 'unverified' }), AquaBlde: slash3(2, { confidence: 'unverified' }), ElecBlde: slash3(2, { confidence: 'unverified' }),
+  // Family 7 (BN3 0x80B16B0): animation 0x22, the throw 7 frames in (sound 0x77), as many throws as 0x80B16F4[sub] (Sngl 1,
+  // Dubl 2, Trpl 3). A bomb (t3 3, 0x80D60FC) flies 0x28 frames at 0x2E666 px a frame (3 panels) and bursts over region
+  // 0x80D62B0[type] = 4 (its column of 3). Subs 5 / 6 throw a ball (t3 5, 0x80D6484) to the 3rd panel ahead at 0x2C000 a frame
+  // (44 frames for 120 px): a hit there, and the panel turns to ice (IceBall) or lava (LavaBall).
+  SnglBomb: { kind: 'throw', range: 3, flight: 40, release: 7, region: 4, anim: 'throw', lock: 22, confidence: 'rom-verified' },
+  DublBomb: { kind: 'throw', range: 3, flight: 40, release: 7, region: 4, count: 2, every: 22, anim: 'throw', lock: 44, confidence: 'rom-verified' },
+  TrplBomb: { kind: 'throw', range: 3, flight: 40, release: 7, region: 4, count: 3, every: 22, anim: 'throw', lock: 66, confidence: 'rom-verified' },
+  IceBall: { kind: 'throw', range: 3, flight: 44, release: 7, region: 1, landPanel: 'ice', anim: 'throw', lock: 22, confidence: 'rom-verified' },
+  LavaBall: { kind: 'throw', range: 3, flight: 44, release: 7, region: 1, landPanel: 'lava', anim: 'throw', lock: 22, confidence: 'rom-verified' },
+  Kunai1: { kind: 'old', attack: 'kunai', range: 1, release: 9, anim: 'throw', lock: 9 + 0x1E, confidence: 'rom-verified' },
+  Kunai2: { kind: 'old', attack: 'kunai', range: 2, release: 9, anim: 'throw', lock: 9 + 0x1E, confidence: 'rom-verified' },
+  Kunai3: { kind: 'old', attack: 'kunai', range: 3, release: 9, anim: 'throw', lock: 9 + 0x1E, confidence: 'rom-verified' },
+  Ratton1: { kind: 'old', attack: 'ratton', rec: [0, 16, 9], release: 10, anim: 'throw', lock: 10 + 66, confidence: 'rom-verified', note: 'the release frame of animation 0x23 taken as 10; cooldown 0x80B2DA4' },
+  Ratton2: { kind: 'old', attack: 'ratton', rec: [1, 12, 7], release: 10, anim: 'throw', lock: 10 + 50, confidence: 'rom-verified' },
+  Ratton3: { kind: 'old', attack: 'ratton', rec: [2, 10, 6], release: 10, anim: 'throw', lock: 10 + 42, confidence: 'rom-verified' },
   // Family 0x15 (BN3): an Atk / element / Navi plus chip joins the chip before it (its effect flags) and adds its power.
   'Fire+30': { kind: 'plus', join: { need: 2, element: 'fire' }, amount: 30, anim: 'idle', lock: 1, confidence: 'rom-verified' },
   'Aqua+30': { kind: 'plus', join: { need: 2, element: 'aqua' }, amount: 30, anim: 'idle', lock: 1, confidence: 'rom-verified' },

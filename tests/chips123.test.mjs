@@ -36,3 +36,10 @@ test('BN3 stage chips change every panel; Balance halves both sides', () => {
   const b = battle(['Balance']); const hp = b.s.player.hp; use(b.s, 30);
   assert.equal(b.e.hp, 1000); assert.equal(b.s.player.hp, Math.floor(hp / 2));
 });
+
+test('BN3 Ratton turns into the enemy\'s row at its column; BN2 Kunai hits the panels a row up and down', () => {
+  const { s, e } = battle(['Ratton1']); e.y = (s.player.y + 1) % 3; const hp = e.hp; use(s, 200);
+  assert.equal(hp - e.hp, 80);
+  const b = battle(['Kunai2']); b.e.x = b.s.player.x + 2; b.e.y = b.s.player.y === 0 ? 1 : b.s.player.y - 1; const h2 = b.e.hp; use(b.s, 60);
+  assert.equal(h2 - b.e.hp, 40);
+});
