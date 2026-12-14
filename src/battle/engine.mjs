@@ -4693,6 +4693,63 @@ const NAVI_SCRIPTS = {
       return j >= END + 0x1F;
     };
   },
+  FlamMan(s, sp, A) { // type 42 (0x80FB640) → t1 0x3B (0x80C6130): comes in white (sound 0x92), 0x1F, animation 3 for 0x14, animation 4 for
+    // 0xF, then animation 6 for 0x5A (5 from 0x14 in). A flame column (t3 0x6A, 0x80E353C: sprite 0x10/0x22, fire, sound 0x80; 2 + 0x24 + 2
+    // frames, hitting what's on its panel) starts on the panel ahead, and every 0x14 frames the next one goes a panel further
+    // (0x80C6472), a row up or down if ↑ / ↓ was pressed since the last; it stops at a missing panel or the field's edge. When the
+    // flames are done he fades out. (The table-driven spread at 0x80C658C, byte 5, isn't reached by the traced code.)
+    const p = s.player; A.sprite = 'bn3flameman'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
+    const B0 = 6 + 0x1F + 0x14 + 0xF;
+    let fx = A.x + 1, fy = A.y, dy = 0, next = null, done = false, out = null;
+    const flame = (x, y) => { sp.fx.push({ key: 'bn3:10:22', seq: 's0', x, y, z: 0, t: 0, life: 2 + 0x24 + 2, flame: true, hit: new Set() }); s.events.push({ type: 'sound', id: 0x80, game: 'bn3' }); };
+    const ok = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && panelType(s, x, y) !== 'broken' && panelType(s, x, y) !== 'hole';
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j === 6 + 0x1F) A.anim = 'cast';
+      if (j === 6 + 0x1F + 0x14) A.anim = 'aim';
+      if (j === B0) { A.anim = 'blast'; if (ok(fx, fy)) { flame(fx, fy); next = j + 0x14; } else done = true; }
+      if (j === B0 + 0x14) A.anim = 'blastEnd';
+      if (next !== null && !done) {
+        const D = sp.input?.dirs || []; if (!dy) dy = D.includes('up') ? -1 : D.includes('down') ? 1 : 0;
+        if (j === next) { if (fy + dy >= 0 && fy + dy <= 2) fy += dy; dy = 0; fx++; if (ok(fx, fy)) { flame(fx, fy); next = j + 0x14; } else done = true; }
+      }
+      for (const f of sp.fx) if (f.flame && f.life > 0) {
+        f.seq = f.t < 2 ? 's0' : f.t < 2 + 0x24 ? 's1' : 's2';
+        if (f.t >= 2 && f.t < 2 + 0x24) for (const e of foesOf(s)) if (e.x === f.x && e.y === f.y && !f.hit.has(e.id)) { f.hit.add(e.id); hitEnemy(s, e, sp.damage, { element: 'fire', chip: true }); }
+      }
+      if (out === null && j >= B0 + 0x5A && done) { out = j; A.anim = 'idle'; }
+      if (out !== null && j === out + 0x1F) A.visible = false;
+      return out !== null && j >= out + 0x1F + 6 && !sp.fx.some(f => f.flame && f.life > 0 && f.t < f.life);
+    };
+  },
+  KingMan(s, sp, A) { // type 50 (0x80FC31C) → t1 0x41 (0x80C83FC): drops in from 140 px (falling 0.67 px/frame² faster each frame) onto
+    // MegaMan's panel, lands (sound 0x7E, shake 10), animation 3 for 0x1E, then jumps (7 px/frame up, −0.375 a frame) to the panel 3
+    // ahead (0x80C8554). Landing on a panel (0x80C85B0): sound 0x7E, a shake, and hits on it (t3 7, region 0x1A19FE01) and the four
+    // round it (t3 0x70, 0x80E4D10: sprite 0x10/0x3E, sound 0xB2, 0x14 frames); no panel there, he's gone (effect 6). 0x1E, then he fades.
+    const p = s.player; A.sprite = 'bn3kingman'; A.x = p.x; A.y = p.y; A.flip = true; A.z = 140; sp.fx ??= [];
+    let v = 0, land = null, jump = null, hop = null, end = null;
+    const tx = p.x + 3, ty = p.y, JT = Math.round(2 * 7 / 0.375);
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; }
+      if (land === null) { v -= 0xAAAA / 65536; A.z = Math.max(0, A.z + v); if (A.z === 0) { land = j; s.events.push({ type: 'sound', id: 0x7E, game: 'bn3' }); s.effects.push({ kind: 'shake', t: 0, life: 10 }); } return false; }
+      if (j === land + 4) A.anim = 'jump';
+      if (j === land + 4 + 0x1E) { jump = j; hop = { x0: A.x }; }
+      if (jump !== null && end === null) {
+        const k = j - jump; A.x = hop.x0 + (tx - hop.x0) * Math.min(1, k / JT); A.z = Math.max(0, 7 * k - 0.375 * k * (k + 1) / 2);
+        if (k >= JT) {
+          A.x = tx; A.z = 0; end = j;
+          if (tx > 5 || panelType(s, tx, ty) === 'broken' || panelType(s, tx, ty) === 'hole') { A.visible = false; s.effects.push({ kind: 'blast', x: Math.min(tx, 5), y: ty, t: 0 }); return false; }
+          s.events.push({ type: 'sound', id: 0x7E, game: 'bn3' }, { type: 'sound', id: 0xB2, game: 'bn3' }); s.effects.push({ kind: 'shake', t: 0, life: 10 });
+          for (const [dx, dy] of [[0, 0], [0, -1], [0, 1], [1, 0], [-1, 0]]) { const x = tx + dx, y = ty + dy; if (x < 0 || x > 5 || y < 0 || y > 2) continue;
+            if (dx || dy) sp.fx.push({ key: 'bn3:10:3e', seq: 's0', x, y, z: 0, t: 0, life: 0x14 });
+            const e = at(s, x, y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); }
+        }
+      }
+      if (end !== null && j === end + 0x1E) A.anim = 'idle';
+      if (end !== null && j > end + 0x1E) A.alpha = Math.max(0, 1 - (j - end - 0x1E) / 0x1F);
+      return end !== null && (!A.visible || j >= end + 0x1E + 0x1F + 6);
+    };
+  },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
     const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
     const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;
