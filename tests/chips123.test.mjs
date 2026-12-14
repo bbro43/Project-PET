@@ -85,7 +85,25 @@ test('BN3 PoisMask hits the row ahead for 1 every 5 frames while the chip button
 
 test('BN3 Shadow lets only sword hits through; FoldrBak refills the draw pile', async () => {
   const { hitPlayer } = await import('../src/battle/engine.mjs');
-  const { s } = battle(['Shadow']); s.player.invuln = 0; use(s, 0x41 + 12); assert.ok(s.player.shadowT > 0);
+  const { s } = battle(['Shadow']); s.player.invuln = 0; use(s, 150); assert.ok(s.player.shadowT > 0);
   const hp = s.player.hp; s.player.invuln = 0; hitPlayer(s, 10, {}); assert.equal(s.player.hp, hp); hitPlayer(s, 10, { sword: true }); assert.equal(s.player.hp, hp - 10);
-  const b = battle(['FoldrBak']); b.s.draw = []; use(b.s, 10); assert.ok(b.s.draw.length > 20);
+  const b = battle(['FoldrBak']); b.s.draw = []; use(b.s, 200); assert.ok(b.s.draw.length > 20);
+});
+
+test('BN3 PoisMask breaks on an enemy hit; StepCros steps exactly 2 or not at all', async () => {
+  const { hitPlayer } = await import('../src/battle/engine.mjs');
+  const { s } = battle(['PoisMask']); step(s, { b: true }); for (let i = 0; i < 60; i++) step(s, { b: true });
+  const M = s.enemies.find(o => o.family === 'PoisMask'); assert.ok(M); M.hp = 0; for (let i = 0; i < 5; i++) step(s, { b: true }); for (let i = 0; i < 30; i++) step(s, { b: true });
+  assert.notEqual(s.player.state, 'chip');
+  const b = battle(['StepCros']); b.e.x = 3; b.e.y = 1; const x0 = b.s.player.x; step(b.s, { b: true }); step(b.s, {}); assert.equal(b.s.player.x, x0, 'blocked: no step');
+});
+
+test('BN3 GutImpct typed command: four 100 punches and the chip\'s push; GutStrgt command: three long fists', () => {
+  const keys = { 0x03: { a: true, b: true }, 0x01: { b: true }, 0x21: { b: true, left: true }, 0x81: { b: true, down: true }, 0x11: { b: true, right: true } };
+  let { s, e } = battle(['GutImpct']); e.x = s.player.x + 1; let hp = e.hp; step(s, { b: true });
+  for (const c of [0x21, 0x03, 0x81, 0x03, 0x81, 0x03]) step(s, keys[c]);
+  for (let i = 0; i < 120; i++) step(s, {}); assert.equal(hp - e.hp, 400 + 160);
+  ({ s, e } = battle(['GutStrgt'])); e.x = 5; hp = e.hp; step(s, { b: true });
+  for (const c of [0x03, 0x01, 0x03, 0x81, 0x21, 0x11, 0x03]) step(s, keys[c]);
+  for (let i = 0; i < 120; i++) step(s, {}); assert.equal(hp - e.hp, 300);
 });

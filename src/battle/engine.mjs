@@ -2063,7 +2063,7 @@ function useChipBody(s, chip) {
     s.events.push({ type: 'chargedChip', name: chip.name }); return;
   }
   p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim); p.animPlan = def.anims || null;
-  if (def.kind === 'old') return oldAttack(s, chip, def, damage, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt });
+  if (def.kind === 'old' && !def.freeze) return oldAttack(s, chip, def, damage, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt });
   if (def.kind === 'bn4') return bn4Attack(s, chip, def, damage, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt });
   if (def.kind === 'shot') {
     if (def.at) s.hazards.push({ kind: 'pshot', owner: 'player', at: s.tick + def.at, name: chip.name, def, damage, element, paralyze }); // the action fires the shot def.at frames in
@@ -2074,6 +2074,7 @@ function useChipBody(s, chip) {
     const home = [p.x, p.y];
     if (def.step) { // StepSwrd: step forward first (as far as `step` free panels), slash, then back
       let k = 0; while (k < def.step && p.x + k + 1 <= 5 && !at(s, p.x + k + 1, p.y) && standable(s, p.x + k + 1, p.y)) k++;
+      if (def.exactStep && (p.x + def.step > 5 || at(s, p.x + def.step, p.y) || !standable(s, p.x + def.step, p.y))) k = 0; else if (def.exactStep) k = def.step; // BN3 StepCros (0x80B3858): only the destination panel is checked (floor 0x10000, no 0x38000000); else no step
       p.x += k; p.home = home;
     }
     let back = false;
@@ -3292,7 +3293,7 @@ const NAVI_SCRIPTS = {
     // frames, animation 0xF and sound 0xA4, and 8 frames on a hit on the panel ahead (0x04050601: region 1, hit modifier 0x21 —
     // bit 0x20 is BN4's one-panel knockback, 0x800B1C0 table 0x800B218 entry (−1, 0, 1) × the side sign: the enemy goes one
     // panel back if it can), 0x14 frames on, 0x15 more, animation 0, then animation 4 for 5 frames (0x80C859A).
-    const p = s.player; A.sprite = 'gutsman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = 0;
+    const p = s.player; A.sprite = 'gutsman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = 0;
     const P = 7, HIT = P + 8, END = P + 0x15 + 0x15 + 5;
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'appear'; s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
@@ -3309,7 +3310,7 @@ const NAVI_SCRIPTS = {
     // on his panel: warp effect 0x2E and sound 0xB0, 0xF frames; animation 7 for 0xA; then the arrow — CPU Roll's t3 0xB, record
     // 0xF (0x80CE5B0: sprite 0x0C/0x10, 7 px a frame, 8 panels) from 8 px ahead, 36 up — and 6 frames; animation 0 for 0x1E;
     // animation 4 for 5 and away up 15 px a frame. Its other effect (removing an enemy's chips) has no target vs the CPU.
-    const p = s.player; A.sprite = 'roll'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = 0; sp.fx ??= [];
+    const p = s.player; A.sprite = 'roll'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = 0; sp.fx ??= [];
     const S = 0x10, F = S + 0xB, I = F + 7, V = I + 0x1F, END = V + 5 + 11;
     let ar = null;
     return j => {
@@ -3363,7 +3364,7 @@ const NAVI_SCRIPTS = {
     // 8 frames, animation 7 and a ball t3 0x91 (0x80DF4E4; sprite 0x10/0x05, 3 px a frame from the panel ahead, 16 up) that
     // bursts on the first thing it meets (effect 0, sound 0xC8; power code 1049 = MegaMan's HP mod 100), then 0x18; animation 0
     // for 0x1E; animation 4 for 5.
-    const p = s.player; A.sprite = 'bn4numbrnavi'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = 0; sp.fx ??= [];
+    const p = s.player; A.sprite = 'bn4numbrnavi'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = 0; sp.fx ??= [];
     const balls = [], T0 = 5 + 0x15, per = 9 + 0x19, END = T0 + 3 * per + 0x1F + 5;
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'appear'; s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
@@ -3392,7 +3393,7 @@ const NAVI_SCRIPTS = {
     // GutsMan's slam: if that panel stands, sound 0xA2, shake 40 and mode-many shuffled enemy panels cracked (0x80D05FE); 30
     // later 3 rocks t3 0x1D — on the enemy side's Navi (0x80D06BE; none in a virus battle) and on shuffled free enemy panels;
     // then animation 4 for 5.
-    const p = s.player, v = bn4Tier(sp), mode = v >= 3 ? 2 : 1; A.sprite = 'gutsman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(2, v); sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp), mode = v >= 3 ? 2 : 1; A.sprite = 'gutsman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(2, v); sp.fx ??= [];
     const S = 5 + 0x15, HIT = S + 20, ROCKS = HIT + 30, END = S + 0x5B + 5, rocks = [];
     return j => {
       bn4Appear(s, A, j, S, END);
@@ -3427,7 +3428,7 @@ const NAVI_SCRIPTS = {
     // animation 0 for 0x14; animation 0xA for 0x5A with CPU FireMan's flamethrower — t3 9 (0x80CE49C) Param 0x01F05005: 5
     // flames from the panel ahead along the row, one a panel on every 4 frames, 0x50 frames each (the 0x80 bit, set in the story
     // when MegaMan's HP matches a list at 0x80B9298, isn't used here); sound 0xA8 every 16 frames; animation 4 for 5.
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'fireman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(5, v); sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'fireman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(5, v); sp.fx ??= [];
     const S = 5 + 0x15, END = S + 0x5B + 5, flames = [];
     return j => {
       bn4Appear(s, A, j, S, END);
@@ -3448,7 +3449,7 @@ const NAVI_SCRIPTS = {
     // the chip button raises a spray count, but 0x80D362E then overwrites it with 2, so every faucet sprays twice, as here), then per spray animation 2 and a hit on the panel ahead of it
     // (region 1) for 8, animation 3 and a hit 2 ahead for 7 (sound 0xA1); 0xA; animation 4 for 4; 0x14; gone (effect 0x15).
     // AquaMan waits for it, 0x14, then animation 4 for 0xA.
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'aquaman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(0xB, v); sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'aquaman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(0xB, v); sp.fx ??= [];
     const S = 5 + 0x15, F0 = S + 0xA, fx = A.x + 1, ok = fx <= 5 && standable(s, fx, A.y) && !at(s, fx, A.y);
     const SPRAY = F0 + 0x14 + 0x14 + 0x19, FEND = SPRAY + 2 * 15 + 0xA + 4 + 0x14, END = (ok ? FEND : F0) + 0x14 + 0xA;
     let f = null;
@@ -3479,7 +3480,7 @@ const NAVI_SCRIPTS = {
     // sound 0xBA and CPU SparkMan's spark t3 0x22 (0x80D1272 → 0x80D1252, Param 0x104: delay 4, climbing) on the panel ahead:
     // each link lasts 19 frames, hits once, and after its delay (doubled when it steps a column) starts the next — up to the
     // top row, a column on, down to the bottom, a column on... off the field. 0x1C more, then the t4 waits 0x14.
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'sparkman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 3 : 0; sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'sparkman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 3 : 0; sp.fx ??= [];
     const C = 0xA, H = C + 0x14, END = H + 0x1C, links = [];
     const link = (x, y, up, t0) => { if (x < 0 || x > 5 || y < 0 || y > 2) return; let nx = x, ny = y, nup = up; if (up) { if (y === 0) { nx = x + 1; nup = 0; } else ny = y - 1; } else { if (y === 2) { nx = x + 1; nup = 1; } else ny = y + 1; } links.push({ x, y, t0, next: [nx, ny, nup, t0 + 4 * (nx !== x ? 2 : 1)], hit: false, f: null }); s.events.push({ type: 'sound', id: 0xB8, game: 'bn4' }); };
     return j => {
@@ -3501,7 +3502,7 @@ const NAVI_SCRIPTS = {
     // (0x80B8640) on floor panels without objects, lasting 0x1E + 15 × k frames, hitting what touches them; animation 4 for 0x1E
     // (sound 0xAC), animation 5 to its end, then animation 6, sound 0xB6 and a jump — 0x1B0AD px a frame ahead, 11 up slowing
     // 0x4F80 a frame; landing: shake 10, sound 0xA2 and region-1 hits on that panel 3 times 0xC apart while it stands.
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'topman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 3 : 0; sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'topman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 3 : 0; sp.fx ??= [];
     const tops = [], JUMP = 0x1E + 8; let fx = A.x * 40, vz = 0, z = 0, landed = null, hits = 0;
     const hitAt = (x, y, set) => { const e = at(s, x, y); if (e && e.owner !== 'player' && e.hp > 0 && (!set || !set.has(e))) { set?.add(e); hitEnemy(s, e, sp.damage, { chip: true }); } };
     return j => {
@@ -3531,7 +3532,7 @@ const NAVI_SCRIPTS = {
     // column toward and past MegaMan's row (0x80D48B8). BurnerMan: animation 4 for 0x32 after the first 0x14, then animation 5
     // with CPU BurnerMan's flamethrower t3 0x37 (0x80D3FA8) on the panel ahead, 8 px back, for 60: the 3 panels from there, a
     // hit box each (each hits once); sound 0x14D every 16 for 0x3C.
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'burnerman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 2 : 0; sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'burnerman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 2 : 0; sp.fx ??= [];
     const bpal = v === 3 ? 2 : v === 4 ? 4 : 0, boxes = [], FL = 0x14 + 0x32, END = FL + 0x3C;
     const ok = standable(s, A.x, A.y);
     const box = (x, y, from, to) => { if (x >= 0 && x <= 5 && y >= 0 && y <= 2) boxes.push({ x, y, from, to, done: false }); };
@@ -3540,7 +3541,7 @@ const NAVI_SCRIPTS = {
       if (!ok) return true;
       if (j === 0) {
         A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0xA0, game: 'bn4' });
-        for (const B of burners) { B.f = { key: 'burnerman', seq: B.k ? 'b1' : 'b0', x: B.x + (B.k ? -8.5 : 8.5) / 40, y: B.y, z: 0, t: 0, life: 1e6, pal: bpal, flip: true }; sp.fx.push(B.f); }
+        for (const B of burners) { B.f = { key: 'burnerman', seq: B.k ? 'b1' : 'b0', x: B.x + (B.k ? -8.5 : 8.5) / 40, y: B.y, z: 0, t: 0, life: 1e6, pal: bpal, flip: false }; sp.fx.push(B.f); }
       }
       for (const B of burners) {
         const W = 0x14 + [30, 40][B.k], F = W + [78, 68][B.k];
@@ -3549,7 +3550,7 @@ const NAVI_SCRIPTS = {
         if (j === F) { B.f.life = 0; s.effects.push({ kind: 'puff', x: B.x, y: B.y, t: 0 }); }
       }
       if (j === 0x14) A.anim = 'flameWind';
-      if (j === FL) { A.anim = 'flame'; const f = { key: 'burnerman', seq: 'fire', x: A.x + 1 - 8 / 40, y: A.y, z: 0, t: 0, life: 60, flip: true }; sp.fx.push(f); for (let d = 1; d <= 3; d++) box(A.x + d, A.y, j, j + 60); }
+      if (j === FL) { A.anim = 'flame'; const f = { key: 'burnerman', seq: 'fire', x: A.x + 1 - 8 / 40, y: A.y, z: 0, t: 0, life: 60, flip: false }; sp.fx.push(f); for (let d = 1; d <= 3; d++) box(A.x + d, A.y, j, j + 60); }
       if (j >= FL && j < END && (j - FL) % 16 === 0) s.events.push({ type: 'sound', id: 0x14D, game: 'bn4' });
       for (const b of boxes) if (!b.done && j >= b.from && j < b.to) { const e = at(s, b.x, b.y); if (e && e.owner !== 'player' && e.hp > 0) { b.done = true; hitEnemy(s, e, sp.damage, { element: 'fire', chip: true }); } }
       const last = Math.max(END, ...burners.map(B => 0x14 + [30, 40][B.k] + [78, 68][B.k]));
@@ -3562,7 +3563,7 @@ const NAVI_SCRIPTS = {
     // panel animation 0xF for 0x1E, then animation 0xA and three thunderbolts — CPU ThunderMan's t3 0x71 (0x80DB6CE) at game
     // column +3 in rows 1, 2, 3 (0x80C5B3A), 0x14 apart: each panel flashes 33 frames, then the bolt (sound 0xAD at its start,
     // sprite 0x14/0x14) hits it for 20; animation 0 for 0x1E; animation 4 for 5.
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'thunderman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(6, v); sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'thunderman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(6, v); sp.fx ??= [];
     const IN = 16, R = IN + 0x14, B = R + 0x1E, I = B + 3 * 0x14, END = I + 0x1E + 5, bolts = [];
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0xB0, game: 'bn4' }); }
@@ -3590,7 +3591,7 @@ const NAVI_SCRIPTS = {
     // for 3, then animation 3 there for 3); animation 0xF and sound 0xB7 for 0x28; animation 0xA for 0x3C, and 4 in (0x80C80A4) a hit on the panel ahead
     // (0x15050A01: region 1); if it stands, it breaks (0x8009C4C), shake 40, sound 0xA2 and CPU MetalMan's 20-frame hold on
     // the enemy area (0x80F3E36: effect 0x47, sprite 0x14/0x13, on the punched panel — a visual); animation 4 for 5.
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'metalman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(6, v);
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'metalman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(6, v);
     let AIM = 0x16, P = AIM + 0x28, HIT = P + 4, END = P + 0x3C + 5, tx = A.x, ty = A.y, lock = 0, prev = null;
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'idle'; }
@@ -3620,7 +3621,7 @@ const NAVI_SCRIPTS = {
     // the thrown-object code (0x80115A2): sound 0xFA, it rises to 64 px over 0x20 frames; waits its delay jittering (±3,
     // 0x8014620); sound 0x146 and flies straight at 8 px a frame to the target (0x800B37C), dropping to 0 on arrival, where a
     // region-1 hit (0x06050001) carries the chip's damage and the object is gone. Then 0x1E, JunkMan 0x14, animation 4 for 5.
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'junkman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(0xA, v); sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'junkman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(0xA, v); sp.fx ??= [];
     const objs = s.enemies.filter(e => e.kind === 'coil' && e.hp > 0).sort((a, b) => b.x - a.x || a.y - b.y).slice(0, 8);
     const foes = s.enemies.filter(e => e.owner !== 'player' && e.kind !== 'coil' && e.hp > 0 && e.x > p.x).sort((a, b) => (a.x - b.x) || Math.abs(a.y - p.y) - Math.abs(b.y - p.y) || a.y - b.y);
     const tx = foes[0] ? foes[0].x : 6, ty = foes[0] ? foes[0].y : 1;
@@ -3656,7 +3657,7 @@ const NAVI_SCRIPTS = {
     // The whirlwind moves 4 px a frame (0x80DAD60): a row down (up if there is none — then no move, only the turn), 2 columns
     // ahead, a row back, then back along the row; region 1 re-armed on each panel it enters; gone 4 frames into its 7th new
     // panel or off the screen.
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'windman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(3, v); sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'windman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(3, v); sp.fx ??= [];
     const winds = [], S0 = 5 + 0x15, per = 0xB + 0x10, END = S0 + 3 * per + 0xB + 3;
     const spawn = (x0, y0) => {
       const way = []; let x = x0, y = y0, dy = 1;
@@ -3695,11 +3696,11 @@ const NAVI_SCRIPTS = {
     // ahead (0x04050001: region 1, 16 up), animation 4 to its end + 0xA. Effect 0x13, sound 0x8E, and he reappears 2 panels on
     // if that is floor with no object (0x80C87C0), else gone; animation 5 (sound 0x88) to its end, then animation 6 with a hit
     // box (0x80DCD8E, 0x0405FF01) charging back along the row at 12 px a frame (afterimages every 4) until a panel isn't solid.
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'kendoman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 3 : 0; sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'kendoman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 3 : 0; sp.fx ??= [];
     const y = p.y; let tx = 6; for (let x = p.x; x <= 5; x++) { const e = at(s, x, y); if (e && e.owner !== 'player' && e.hp > 0 && e.kind !== 'coil') { tx = x - 1; break; } }
     const solid = x => x >= 0 && x <= 5 && standable(s, x, y) && !(at(s, x, y)?.kind === 'coil');
     let ph = 'dash', t0 = 0, fx = A.x * 40; const dashV = (tx - A.x) * 40 / 6, hit = new Set();
-    const ghost = () => sp.fx.push({ key: 'kendoman', seq: A.anim, x: A.drawFx ?? A.x, y, z: 0, t: 0, life: 12, flip: true, shade: 0.5 });
+    const ghost = () => sp.fx.push({ key: 'kendoman', seq: A.anim, x: A.drawFx ?? A.x, y, z: 0, t: 0, life: 12, flip: false, shade: 0.5 });
     return j => {
       const k = j - t0;
       if (ph === 'dash') {
@@ -3733,7 +3734,7 @@ const NAVI_SCRIPTS = {
     // (0x80E0F4C): 0xFD = its hit, region 8 (the whole row from its panel, 0x0B05FF08); modes 1–4 first add zero-damage hits
     // whose r7 bytes 2–3 (0x80CD7E2 → 0x8013444 → collision +0x74 → the target's +0x48, read by the battle-hand code
     // 0x801F090) change the struck player Navi's battle chips — NetBattle only, nothing against the CPU.
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'laserman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 10 : 0; sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'laserman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 10 : 0; sp.fx ??= [];
     if (!standable(s, A.x, A.y)) return () => true;
     const L = 0x1E, HIT = L + 12 + 6, END = L + 0x50 + 8; // animation 0x11 (row0) 12 ticks, then the 6-frame step; rowEnd 8
     return j => {
@@ -3750,9 +3751,9 @@ const NAVI_SCRIPTS = {
     // animations 0xF / 0x10 / 0x11, 20 px across and 46 down from its panel) at game (+2, −1) unless he is on the top row; at
     // timer 0x41 one at (+2, 0) unless on the bottom row; animation 7 at 0x14. A block: sound 0xA0, 0x1E frames, then animation
     // 0x10 and sound 0x14F and three rounds 15 frames apart of hits on its 2×2 panels (0x80D926A).
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'videoman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 5 : 0; sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'videoman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 5 : 0; sp.fx ??= [];
     const blocks = [], CAST = 9; // animation 5: 9 ticks
-    const block = (x, y, j) => { const f = { key: 'videoman', seq: 'block0', x: x + 0.5, y: y + 0.5, z: 0, t: 0, life: 1e6, flip: true }; sp.fx.push(f); blocks.push({ x, y, t0: j, f, n: 0 }); s.events.push({ type: 'sound', id: 0xA0, game: 'bn4' }); };
+    const block = (x, y, j) => { const f = { key: 'videoman', seq: 'block0', x: x + 0.5, y: y + 0.5, z: 0, t: 0, life: 1e6, flip: false }; sp.fx.push(f); blocks.push({ x, y, t0: j, f, n: 0 }); s.events.push({ type: 'sound', id: 0xA0, game: 'bn4' }); };
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'cast'; }
       if (j === CAST) { A.anim = 'castHold'; if (A.y > 0) block(A.x + 2, A.y - 1, j); }
@@ -3777,7 +3778,7 @@ const NAVI_SCRIPTS = {
     // animation 7 to its end, animation 0xA for 0xA; then RNG & 1 + 4 wood spikes — CPU WoodMan's t3 7 (0x80CE074 → 0x80CDEB8:
     // 31 frames flashing, up with its hit for 11, 21 more, down 10; sound 0x13E) — on shuffled enemy floor panels (0x80C9A60:
     // 0x30); 0x3C frames, and again while the chip button is pressed in time (0x80C9A94 sets +5).
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'woodman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(0xC, v); sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'woodman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = bn4NaviPal(0xC, v); sp.fx ??= [];
     if (!standable(s, A.x, A.y)) return () => true;
     const spikes = []; let z = 0, vz = 0, land = null, round = null, again = false;
     const plant = j => {
@@ -3795,8 +3796,8 @@ const NAVI_SCRIPTS = {
       if (round != null && j === round + 0x3C) { if (again) plant(j); else round = -1; }
       for (const S of spikes) {
         const k = j - S.t0;
-        if (k === 31) { if (!standable(s, S.x, S.y) || at(s, S.x, S.y)?.kind === 'coil') { S.dead = true; continue; } S.f = { key: 'bn4woodspike', seq: 'up', x: S.x, y: S.y, z: 0, t: 0, life: 32, flip: true }; sp.fx.push(S.f); s.events.push({ type: 'sound', id: 0x13E, game: 'bn4' }); }
-        if (k === 31 + 32 && S.f) { S.f = { key: 'bn4woodspike', seq: 'down', x: S.x, y: S.y, z: 0, t: 0, life: 10, flip: true }; sp.fx.push(S.f); }
+        if (k === 31) { if (!standable(s, S.x, S.y) || at(s, S.x, S.y)?.kind === 'coil') { S.dead = true; continue; } S.f = { key: 'bn4woodspike', seq: 'up', x: S.x, y: S.y, z: 0, t: 0, life: 32, flip: false }; sp.fx.push(S.f); s.events.push({ type: 'sound', id: 0x13E, game: 'bn4' }); }
+        if (k === 31 + 32 && S.f) { S.f = { key: 'bn4woodspike', seq: 'down', x: S.x, y: S.y, z: 0, t: 0, life: 10, flip: false }; sp.fx.push(S.f); }
         if (!S.dead && !S.hit && k >= 31 && k < 31 + 32) { const e = at(s, S.x, S.y); if (e && e.owner !== 'player' && e.hp > 0) { S.hit = true; hitEnemy(s, e, sp.damage, { element: 'wood', chip: true }); } }
       }
       const done = round === -1 && spikes.every(S => S.dead || j >= S.t0 + 31 + 42);
@@ -3813,7 +3814,7 @@ const NAVI_SCRIPTS = {
     // an ice block t3 0xA3 (0x80E13FC; sprite 0x10/0x02, 10 px a frame) that bursts on the first thing it meets; animation 7
     // (4); then 0x3C. (An iced object that isn't kicked in time turns into an ice cube after 0x3C frames, 0x8011746 — kicks come
     // sooner here.)
-    const p = s.player, v = bn4Tier(sp); A.sprite = 'coldman'; A.flip = true; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 2 : 0; sp.fx ??= [];
+    const p = s.player, v = bn4Tier(sp); A.sprite = 'coldman'; A.flip = false; A.x = p.x; A.y = p.y; A.pal = v === 3 ? 2 : 0; sp.fx ??= [];
     if (!standable(s, A.x, A.y)) return () => true;
     const home = [A.x, A.y], list = [{ x: A.x, y: A.y, o: null }];
     for (const o of s.enemies.filter(e => e.kind === 'coil' && e.hp > 0).slice(0, 6)) {
@@ -3861,9 +3862,9 @@ const NAVI_SCRIPTS = {
     // frames to game (4, 2) dropping his 40 px (0x80CB5D0), animation 0xB to its end, animation 0xC, sound 0xFC and Darkness
     // Overload: one hit over region 0x11 round game (5, 2), flags 3 (0x80CD81E); shake 0x3C; animation 0xD for 0x14; gone.
     // Every hit is the chip's power (ChipData 250).
-    const p = s.player, x0 = p.x, y0 = p.y; A.sprite = 'bn4darkneonavi'; A.flip = true; A.x = x0; A.y = y0; A.z = 0; A.pal = 0; sp.fx ??= [];
+    const p = s.player, x0 = p.x, y0 = p.y; A.sprite = 'bn4darkneonavi'; A.flip = false; A.x = x0; A.y = y0; A.z = 0; A.pal = 0; sp.fx ??= [];
     const R = 0x65, CH = R + 5, CP = CH + 0x1F, DV = CP + 0x8D, LD = DV + 6, HT = LD + 3, AN = HT + 0x3D, END = AN + 0x15;
-    const cape = { key: 'bn4darkneonavi', seq: 'c0', x: x0, y: y0, z: 0, t: 0, life: 1e6, flip: true };
+    const cape = { key: 'bn4darkneonavi', seq: 'c0', x: x0, y: y0, z: 0, t: 0, life: 1e6, flip: false };
     const ROWS = [1, -1, 0, 1, -1, 0, 1, -1, 0], shots = [];
     let copy = null;
     const set = (a, c) => { A.anim = a; cape.seq = c; cape.t = 0; };
@@ -3881,7 +3882,7 @@ const NAVI_SCRIPTS = {
         if (c === 0x10 + 0x15) { copy.seq = 's0d'; copy.t = 0; s.events.push({ type: 'sound', id: 0x139, game: 'bn4' }); }
         const k = c - (0x10 + 0x15 + 11); if (k >= 0 && k % 11 === 0 && k / 11 < 9) {
           const y = y0 + ROWS[8 - k / 11];
-          if (y >= 0 && y <= 2) { const f = { key: 'bn4darkneoshot', seq: 'a', fx: x0 + 1, x: x0 + 1, y, z: 16, t: 0, life: 1e6, flip: true }; sp.fx.push(f); shots.push({ f, hit: new Set() }); s.events.push({ type: 'sound', id: 0x88, game: 'bn4' }); }
+          if (y >= 0 && y <= 2) { const f = { key: 'bn4darkneoshot', seq: 'a', fx: x0 + 1, x: x0 + 1, y, z: 16, t: 0, life: 1e6, flip: false }; sp.fx.push(f); shots.push({ f, hit: new Set() }); s.events.push({ type: 'sound', id: 0x88, game: 'bn4' }); }
         }
         if (c === 0x10 + 0x15 + 11 * 9 + 0xA) { copy.seq = 'idle'; copy.flick = 0x1E; }
         if (copy.flick > 0) { copy.hidden = (copy.flick-- >> 1) & 1 ? false : copy.flick <= 0xA && (copy.flick & 2) > 0; if (copy.flick <= 0) { copy.hidden = true; copy.life = 0; } }
@@ -3912,13 +3913,13 @@ const NAVI_SCRIPTS = {
     // hit of 40 (its Param, 0x850028); a free panel breaks (0x8009BAC)); 0x3C; animation 2, sound 0x19F, 10 frames down to the
     // panel 3 ahead: the chip's power on it (region 1, flags 3), the 3 × 3 round it cracked (0x8009AEC, 0x80DDD84), shake 0x3C,
     // effect 6; gone; 0x3C. Then MegaMan back (t4: 0x1E, shown, 0x1E).
-    const p = s.player, x0 = p.x, y0 = p.y, tx = x0 + 3; A.sprite = 'bn4redsun'; A.flip = true; A.x = x0; A.y = y0; A.z = 70; A.pal = 0; sp.fx ??= [];
+    const p = s.player, x0 = p.x, y0 = p.y, tx = x0 + 3; A.sprite = 'bn4redsun'; A.flip = false; A.x = x0; A.y = y0; A.z = 70; A.pal = 0; sp.fx ??= [];
     const R = 0x2D, M = R + 0x1F, D = M + 64 + 0x3D, I = D + 11, END = I + 0x3D, mets = [];
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'a0'; s.events.push({ type: 'sound', id: 0xA0, game: 'bn4' }); }
       if (j === R - 0x11 - 1) s.events.push({ type: 'sound', id: 0x19E, game: 'bn4' });
       if (j === R) A.anim = 'a1';
-      if (j >= M && j < M + 80 && (j - M) % 16 === 0) { const f = { key: 'bn4sunmeteor', seq: 'a', fx: x0 + 0.5, x: x0, y: y0, z: 50, t: 0, life: 1e6, flip: true }; sp.fx.push(f); mets.push({ f, t: 0 }); s.events.push({ type: 'sound', id: 0x146, game: 'bn4' }); }
+      if (j >= M && j < M + 80 && (j - M) % 16 === 0) { const f = { key: 'bn4sunmeteor', seq: 'a', fx: x0 + 0.5, x: x0, y: y0, z: 50, t: 0, life: 1e6, flip: false }; sp.fx.push(f); mets.push({ f, t: 0 }); s.events.push({ type: 'sound', id: 0x146, game: 'bn4' }); }
       for (const m of mets) if (!m.done) {
         m.t++; m.f.fx = x0 + 0.5 + (tx - x0 - 0.5) * m.t / 16; m.f.z = 50 * (1 - m.t / 16);
         if (m.t < 16) continue;
@@ -3946,7 +3947,7 @@ const NAVI_SCRIPTS = {
     // the beam t3 0x87 (0x80DE2A8 → 0x80DE160; sprite 0x0C/0x4E, sound 0x1A0): after 3 frames one hit of the chip's power on the
     // panel 3 ahead (region 1, flags 3), then 9 zero-power hits there whose bytes 2–3 change the other player's chips — a
     // NetBattle-only effect (the "drain"); 0x5A; animation 2 for 0xA; gone. Then MegaMan back.
-    const p = s.player, x0 = p.x, y0 = p.y, tx = x0 + 3; A.sprite = 'bn4bluemoon'; A.flip = true; A.x = x0; A.y = y0; A.z = 0; A.pal = 0; sp.fx ??= [];
+    const p = s.player, x0 = p.x, y0 = p.y, tx = x0 + 3; A.sprite = 'bn4bluemoon'; A.flip = false; A.x = x0; A.y = y0; A.z = 0; A.pal = 0; sp.fx ??= [];
     const R = 0x2D, B = R + 0x15, END = B + 0x5B + 0xB;
     let beam = null;
     return j => {
@@ -3968,7 +3969,7 @@ const NAVI_SCRIPTS = {
     // panel isn't floor. It stays 0x3C frames. Palette params[3] × 4, GodHammr 0xA.
     const p = s.player, god = (CHIP_DATA[sp.name]?.params?.[3] ?? 0) >= 3, x = p.x + 1, y = p.y;
     const ok = x <= 5 && standable(s, x, y) && !at(s, x, y);
-    A.sprite = 'bn4gaia'; A.flip = true; A.x = x; A.y = y; // object_getFlip: MegaMan's side faces right A.pal = god ? 0xA : 4 * (CHIP_DATA[sp.name]?.params?.[3] ?? 0);
+    A.sprite = 'bn4gaia'; A.flip = false; A.x = x; A.y = y; A.pal = god ? 0xA : 4 * (CHIP_DATA[sp.name]?.params?.[3] ?? 0);
     const S = 0xA + 0x18 + 1, HIT = S + 5, END = HIT + 0x3C;
     return j => {
       if (!ok) return true;
@@ -4648,6 +4649,7 @@ function applySpecial(s, sp) {
   const p = s.player, def = sp.def;
   if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierWeak = def.weakTo || null; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; p.barrierRegen = def.regen ? { hp: def.hp, n: def.regen } : null; p.regenT = 0; }
   else if (def.kind === 'invis') { p.invis = def.ticks; }
+  else if (def.kind === 'old') oldAttack(s, { name: sp.name }, def, sp.damage, sp.element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt }); // BN3 special chips (type table 0x8008D00) that act inside the time stop
   else if (def.kind === 'darkinvs') { p.dark = { until: s.tick + def.ticks, move: true, table: def.table, fromFolder: def.fromFolder }; p.invuln = Math.max(p.invuln, def.ticks); p.invis = def.ticks; } // sub_802E4E4
   else if (def.kind === 'panels') for (const [x, y, t] of sp.cells) setPanel(s, x, y, t || def.type);
   else if (def.kind === 'gauge') s.gaugeMod = { rate: def.rate, t: def.ticks };
@@ -5066,6 +5068,7 @@ function stepPlayer(s, input) {
   }
   const pressedA = input.a && !p.prevA, releasedA = !input.a && p.prevA;
   s.chipHeld = !!input.b; // BN3 PoisMask / PoisFace (src/battle/chips123.mjs) run while the chip button is held
+  s.keyCode = (input.b ? 1 : 0) | (input.a ? 2 : 0) | (input.right ? 0x10 : 0) | (input.left ? 0x20 : 0) | (input.up ? 0x40 : 0) | (input.down ? 0x80 : 0); // the game's held keys (A = the chip button), for BN3 command chips
   const GUN = s.form?.name === 'GutsSoul' ? SOUL_PASSIVE.value.GutsSoul.mash : s.form?.style?.ability?.gun; // BN4 GutsSoul 0x800BE50 (6 presses) / BN3 Guts Style 0x80B56EA (5 presses), each within 10 frames of the last
   if (GUN) {
     if (p.gutsWin > 0 && --p.gutsWin === 0) p.gutsN = 0;

@@ -122,7 +122,7 @@ export function oldAttack(s, chip, def, damage, element, H) {
           const x = x0 + dx, y = y0 + dy, e = x >= 0 && x <= 5 && y >= 0 && y <= 2 && H.standable(s, x, y) ? H.at(s, x, y) : null;
           if (!e || e.owner === 'player') continue;
           s.events.push({ type: 'sound', id: 0xFF, game: 'bn3' });
-          s.effects.push({ kind: 'bfx', key: 'bn3:10:2e', seq: 's0', x, y, z: 0, t: 0, life: 34 }, { kind: 'bfx', key: 'bn3:10:2e', seq: 's1', x, y, z: 0, t: -34, life: 34 + 0x3C }, { kind: 'bfx', key: 'bn3:10:2e', seq: 's2', x, y, z: 0, t: -(34 + 0x3C), life: 34 + 0x3C + 22 });
+          s.effects.push({ kind: 'bfx', key: 'bn3:10:2e', seq: 's0', x, y, z: 0, t: 0, life: 34, flip: true }, { kind: 'bfx', key: 'bn3:10:2e', seq: 's1', x, y, z: 0, t: -34, life: 34 + 0x3C, flip: true }, { kind: 'bfx', key: 'bn3:10:2e', seq: 's2', x, y, z: 0, t: -(34 + 0x3C), life: 34 + 0x3C + 22, flip: true });
           let done = false;
           add({ step: r => {
             if (r.t >= 26 && !done) { const o = H.at(s, x, y); if (o && o.owner !== 'player') { done = true; H.hitEnemy(s, o, damage, { element, chip: true }); if (o.hp > 0) o.immobile = Math.max(o.immobile || 0, 34 + 0x3C - r.t); } }
@@ -147,7 +147,7 @@ export function oldAttack(s, chip, def, damage, element, H) {
           const e = H.at(s, X, y0); s.effects.push({ kind: 'blast', x: X, y: y0, t: 0 });
           if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); return false;
         }
-        let row = y0, n = 0, t0 = h.t + 5; const f = { kind: 'bfx', key: 'bn3:4:19', seq: 's1', x: X, y: y0, z: 0, t: 0, life: 1e6 }; s.effects.push(f);
+        let row = y0, n = 0, t0 = h.t + 5; const f = { kind: 'bfx', key: 'bn3:4:19', seq: 's1', x: X, y: y0, z: 0, t: 0, life: 1e6, flip: true }; s.effects.push(f);
         add({ step: k => {
           if (k.t < 5) return true;
           const ang = (a0 + 256 * (k.t - 5) / period) * Math.PI / 128, sy = Math.sin(ang);
@@ -166,7 +166,7 @@ export function oldAttack(s, chip, def, damage, element, H) {
       // the top row, up from the bottom, from the middle toward a row with a foe (0x80E8444) or at random — 8 px a frame across and
       // 0x4CCCC (4.8 px) a frame up or down, until it leaves the field.
       let fx = (x0 + 1) * 40, fy = y0 * 24, cx = x0 + 1, cy = y0, k = 0, mode = 0, wait = 0, dy = 0; const hit = new Set();
-      const f = { kind: 'bfx', key: 'bn3:4:1d', seq: 's0', x: cx, y: cy, z: 0, t: 0, life: 1e6, pal: def.sub * 2 };
+      const f = { kind: 'bfx', key: 'bn3:4:1d', seq: 's0', x: cx, y: cy, z: 0, t: 0, life: 1e6, pal: def.sub * 2, flip: true };
       const enter = () => { const e = H.at(s, cx, cy); if (e && e.owner !== 'player' && !hit.has(e.id)) { hit.add(e.id); H.hitEnemy(s, e, damage, { element, chip: true }); } };
       fn(h => {
         if (h.t < def.release) return true;
@@ -192,7 +192,7 @@ export function oldAttack(s, chip, def, damage, element, H) {
         if (!back) return false;
         s.events.push({ type: 'sound', id: 0x97, game: 'bn3' });
         let fx = (x0 + 1) * 40, done = false, cell = -1;
-        const f = { kind: 'bfx', key: 'bn3:c:36', seq: 's0', x: x0 + 1, y: y0, z: 0, t: 0, life: 1e6 }; s.effects.push(f);
+        const f = { kind: 'bfx', key: 'bn3:c:36', seq: 's0', x: x0 + 1, y: y0, z: 0, t: 0, life: 1e6, flip: true }; s.effects.push(f);
         add({ step: b => {
           if (b.t > 0 && b.t % 4 === 0) { s.effects.push({ kind: 'puff', x: fx / 40, y: y0, t: 0 }); fx += 16; }
           const c = Math.round(fx / 40); f.x = fx / 40;
@@ -215,14 +215,16 @@ export function oldAttack(s, chip, def, damage, element, H) {
       // (animation 1, 53 frames), then sits on the panel ahead (animation 2, sound 0xF5). MegaMan waits 0x38 frames, then keeps it
       // up while the chip button is held, at most 0x4B0 frames. Every record[0] = 5 frames it hits its region (0x80DC5B0: PoisMask
       // region 8, the row ahead; PoisFace region 0x11, two columns) for 1; every 0x10 frames it puffs poison over it (0x80DC608).
-      // The mask has 1 HP (an enemy hit ends it; not modelled).
-      const f = { kind: 'bfx', key: 'bn3:10:10', seq: 's1', x: x0, y: y0, z: 0, t: 0, life: 1e6, pal: def.sub };
+      // The mask has 1 HP: an enemy hit breaks it and the attack ends.
+      const f = { kind: 'bfx', key: 'bn3:10:10', seq: 's1', x: x0, y: y0, z: 0, t: 0, life: 1e6, pal: def.sub, flip: true };
       s.effects.push(f);
       const mx = x0 + 1, area = () => H.REGIONS[def.region].map(([dx, dy]) => [mx + dx, y0 + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2);
-      let k = 0;
+      let k = 0, M = null;
       fn(h => {
-        if (h.t === 53) { f.x = mx; f.seq = 's2'; s.events.push({ type: 'sound', id: 0xF5, game: 'bn3' }); }
-        if (h.t > 0x38 && !s.chipHeld || h.t > 0x38 + 0x4B0 || p.state !== 'chip') { f.life = 0; if (p.state === 'chip' && p.chip) p.chip.lock = p.stateT; return false; }
+        if (h.t === 53) { f.life = 0; s.events.push({ type: 'sound', id: 0xF5, game: 'bn3' });
+          if (mx <= 5 && !H.at(s, mx, y0)) { M = { id: s.nextId++, kind: 'coil', family: 'PoisMask', name: 'PoisMask', owner: 'player', sprite: 'bn3:10:10', palette: def.sub, flip: true, x: mx, y: y0, drawX: mx, drawY: y0, hp: 1, maxHp: 1, noHp: true, life: 1e9, anim: 's2', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0 }; s.enemies.push(M); } }
+        const gone = M && (M.hp <= 0 || !s.enemies.includes(M)); // HP 1 (0x80DC45E): a hit breaks it (0x80DC4D6)
+        if (gone || h.t > 0x38 && !s.chipHeld || h.t > 0x38 + 0x4B0 || p.state !== 'chip') { f.life = 0; if (M) { M.hp = 0; s.effects.push({ kind: 'puff', x: M.x, y: M.y, t: 0 }); } if (p.state === 'chip' && p.chip) p.chip.lock = p.stateT; return false; }
         if (h.t >= 53) {
           if (++k % 0x10 === 0) for (const [x, y] of area()) s.effects.push({ kind: 'puff', x, y, t: 0 });
           if (k % 5 === 0) for (const [x, y] of area()) { const e = H.at(s, x, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, 1, { element, chip: true, hitFlags: 0 }); }
@@ -231,7 +233,9 @@ export function oldAttack(s, chip, def, damage, element, H) {
       });
       return;
     }
-    case 'foldrbak': { // BN3 family 0xC sub 61 → special chip type 52 (0x80FC50C): sound 0x120, the screen flashes (0x8022B68(3,
+    case 'foldrbak': { // Facing: each BN3 object's flip is the value its init passes to 0x8002D9E — the side (player 0: none) or side ^ 1 (the
+      // player's then flipped); the app draws the raw sprite the same way.
+      // BN3 family 0xC sub 61 → special chip type 52 (0x80FC50C): sound 0x120, the screen flashes (0x8022B68(3,
       // 0x46)) for 0x46 frames, then the folder is reset (0x8010B20): every chip not in hand comes back, shuffled; 0x14 frames.
       s.events.push({ type: 'sound', id: 0x120, game: 'bn3' }); s.effects.push({ kind: 'flash', t: 0, life: 0x46 });
       const keep = new Set([...s.hand, ...s.queue].map(c => c.id));
@@ -240,13 +244,47 @@ export function oldAttack(s, chip, def, damage, element, H) {
       s.draw = back; s.events.push({ type: 'folderReload' });
       return;
     }
-    case 'shadow': { // BN3 family 0xC sub 29 → special chip type 27 (0x80FA5E8): the screen dims (0x8005288), 0x41 frames, a puff on
-      // MegaMan (effect 0x25, sound 0x91), 10 frames, then Shadow for 0x168 frames (0x80FA6C0; 0x80B58E4 sets object flag 0x20):
-      // only sword hits land; 0x1E frames and the screen comes back.
-      s.effects.push({ kind: 'dim', t: 0, life: 0x41 + 10 + 0x1E });
-      fn(h => {
-        if (h.t === 0x41) { s.events.push({ type: 'sound', id: 0x91, game: 'bn3' }); s.effects.push({ kind: 'puff', x: p.x, y: p.y, t: 0 }); }
-        if (h.t === 0x41 + 10) { p.shadowT = 0x168; return false; }
+    case 'shadow': { // BN3 family 0xC sub 29 → special chip type 27 (0x80FA5E8), run inside the time stop: the screen dims
+      // (0x8005288) and the name shows 0x41 frames; a puff on MegaMan (effect 0x25, sound 0x91), 10 frames, then Shadow for 0x168
+      // frames (0x80FA6C0; 0x80B58E4 sets object flag 0x20): only sword hits land; 0x1E frames and time runs again.
+      s.events.push({ type: 'sound', id: 0x91, game: 'bn3' }); s.effects.push({ kind: 'puff', x: p.x, y: p.y, t: 0 });
+      p.shadowT = 0x168; // counts once time runs again
+      return;
+    }
+    case 'guts': { // BN3 family 0x1A (0x80B26E2). Command phase (0x80B27D8): while the chip button is held, for 0x30 frames, the
+      // held keys are matched in order against the command (a match moves on); done → sound 0x117 and the command attack;
+      // timer out or button up → the plain attack.
+      // Plain GutStrgt (0x80B2982): animation 0x2C; on its frame 4 a fist (t3 0x1A record 0: 8 px a frame, 2 panels; it ends on
+      // its first hit); ends with the animation (14). Plain GutImpct (0x80B28EE): animation 0x2B; on frame 4 the panel ahead is
+      // hit (region 1, modifier 4 = a push); ends with it (30).
+      // Command GutStrgt (0x80B2868): 3 fists (0x80B2864[1]) of record 2 (16 px a frame, 8 panels) 0xF frames apart, sound 0xBD
+      // each; then animation 0x25 (5). Command GutImpct (0x80B29DE…0x80B2BB4): four punches of 100 (modifier 0x1000: no flinch)
+      // at 4, 12, 17 and 29 (animations 0x2C, 0x39, 0x1E, 0x2C; sounds 0x7F, 0x7F, 0x75, 0x7F), then the chip's own punch at 37
+      // (animation 0x39, modifier 4: push) and 0x20 frames.
+      const G = { kind: 'bfx', key: 'gutsman', seq: 'idle', x: x0, y: y0, z: 0, t: 0, life: 1e6, flip: false };
+      s.effects.push(G);
+      let prog = 0, mode = null, t0 = 0;
+      const end = () => { G.life = 0; if (p.state === 'chip' && p.chip) p.chip.lock = p.stateT; };
+      const punch = (dmg, push, hitFlags) => { G.seq = 'punch'; G.t = 0; const e = H.at(s, x0 + 1, y0); if (!e || e.owner === 'player') return;
+        H.hitEnemy(s, e, dmg, { element, chip: true, ...(hitFlags != null ? { hitFlags } : {}) });
+        if (push && e.hp > 0 && !e.cells && e.kind !== 'coil' && H.sideAt(s, e.x + 1, e.y) === 'e' && H.standable(s, e.x + 1, e.y) && !H.at(s, e.x + 1, e.y)) { e.x++; e.drawX = e.x; } };
+      const fist = (add, speed, panels) => { let fx = x0 * 40, n = 0, cell = x0; const f = { kind: 'bfx', key: 'bn3:c:12', seq: 's1', x: x0, y: y0, z: 0, t: 0, life: 1e6 }; s.effects.push(f);
+        add({ step: () => { fx += speed; f.x = fx / 40; const c = Math.round(fx / 40); if (c !== cell) { cell = c; if (c > 5 || ++n > panels) { f.life = 0; return false; } const e = H.at(s, c, y0); if (e && e.owner !== 'player') { H.hitEnemy(s, e, damage, { element, chip: true }); f.life = 0; return false; } } return true; } }); };
+      fn((h, add) => {
+        if (!mode) {
+          if (s.keyCode === def.cmd[prog]) prog++;
+          if (prog >= def.cmd.length) { mode = 'cmd'; t0 = h.t; s.events.push({ type: 'sound', id: 0x117, game: 'bn3' }, { type: 'guts command' }); }
+          else if (h.t >= 0x30 || !s.chipHeld) { mode = 'plain'; t0 = h.t; }
+          else return true;
+        }
+        const k = h.t - t0;
+        if (mode === 'plain' && def.sub === 1) { if (k === 4) { G.seq = 'punch'; G.t = 0; fist(add, 8, 2); } if (k >= 14) { end(); return false; } return true; }
+        if (mode === 'plain') { if (k === 4) punch(damage, true); if (k >= 30) { end(); return false; } return true; }
+        if (def.sub === 1) { if (k === 4 || k === 4 + 0xF || k === 4 + 0x1E) { s.events.push({ type: 'sound', id: 0xBD, game: 'bn3' }); G.seq = 'punch'; G.t = 0; fist(add, 16, 8); } if (k >= 4 + 0x1E + 5) { end(); return false; } return true; }
+        for (const [at, snd] of [[0, 0x7F], [8, 0x7F], [16, 0x75], [25, 0x7F], [33, 0x7F]]) if (k === at && at) s.events.push({ type: 'sound', id: snd, game: 'bn3' });
+        if (k === 4 || k === 12 || k === 17 || k === 29) punch(100, false, 0);
+        if (k === 37) punch(damage, true);
+        if (k >= 37 + 0x20) { end(); return false; }
         return true;
       });
       return;

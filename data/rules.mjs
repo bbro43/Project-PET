@@ -3619,12 +3619,11 @@ export const BN123_CHIP_BEHAVIOUR = {
   Ratton1: { kind: 'old', attack: 'ratton', rec: [0, 16, 9], release: 10, anim: 'throw', lock: 10 + 66, confidence: 'rom-verified', note: 'the release frame of animation 0x23 taken as 10; cooldown 0x80B2DA4' },
   Ratton2: { kind: 'old', attack: 'ratton', rec: [1, 12, 7], release: 10, anim: 'throw', lock: 10 + 50, confidence: 'rom-verified' },
   Ratton3: { kind: 'old', attack: 'ratton', rec: [2, 10, 6], release: 10, anim: 'throw', lock: 10 + 42, confidence: 'rom-verified' },
-  // BN3 family 0x1A (0x80B26E2): GutStrgt (sub 1) — animation 0x2C with the Guts arm (attachment 0x0C/0x12), a fist (t3 0x1A record 0:
-  // 8 px a frame, 2 panels, 0x80D8AC8); GutImpct (sub 2) — animation 0x2B, a hit on the panel ahead (0x80D693C, region 1, modifier 4
-  // = push). Both read a held command for 0x30 frames first (lists 0x80B2774) — the command attacks are not in. Drawn with BN4
-  // GutPnch's GutsMan (owner: no new arm sprites); GutStrgt's fist reach given as a 2-panel punch.
-  GutStrgt: { kind: 'navichip', navi: 'GutPnch', reach: 2, push: false, freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'drawn with BN4 GutPnch (owner)' },
-  GutImpct: { kind: 'navichip', navi: 'GutPnch', freeze: true, hold: 1e6, anim: 'idle', lock: 20, confidence: 'rom-verified', note: 'drawn with BN4 GutPnch (owner)' },
+  // BN3 family 0x1A (0x80B26E2): for 0x30 frames while the chip button is held the keys are read against a command (0x80B2774 by
+  // sub and facing); typed out it gives the command attack, else the plain one (see chips123.mjs 'guts'). Drawn with BN4's
+  // GutsMan on MegaMan's panel (owner: no new arm sprites).
+  GutStrgt: { kind: 'old', attack: 'guts', sub: 1, cmd: [0x03, 0x01, 0x03, 0x81, 0x21, 0x11, 0x03], anim: 'idle', lock: 1e9, confidence: 'rom-verified' },
+  GutImpct: { kind: 'old', attack: 'guts', sub: 2, cmd: [0x21, 0x03, 0x81, 0x03, 0x81, 0x03], anim: 'idle', lock: 1e9, confidence: 'rom-verified' },
   // BN3 family 0x22 (0x80B32AA): animation 0x24 with the hammer arm (0x0C/0x13); on its hit frame the panel ahead is hit (0x80D693C,
   // region 1, modifier 3), sound 0xCD (0x7E when an object stands there), then animation 0x25. Drawn with BN4 BigHamr's hammer (owner).
   Hammer: { kind: 'old', attack: 'hammer', release: 16, anim: 'idle', lock: 32 + 5, confidence: 'rom-verified', note: 'animation 0x24: hit frame 16 of 32, then 0x25 (5); drawn with the BN4 hammer (owner)' },
@@ -3649,9 +3648,9 @@ export const BN123_CHIP_BEHAVIOUR = {
   PoisFace: { kind: 'old', attack: 'poismask', sub: 1, region: 0x11, anim: 'idle', lock: 0x38 + 0x4B0 + 1, confidence: 'rom-verified' },
   // StepCros (family 0x29 sub 1, 0x80B382C): 2 panels forward if free (0x10000 / 0x38000000), animation 0x1D with the sword, a
   // slash record 0x10 (region 18) and a hit at the panel ahead with region 19 (0x26270213) — an X over the panel ahead; back after.
-  StepCros: { kind: 'slash', region: 11, area: [[1, 0], [2, -1], [0, 1], [2, 1], [0, -1]], slashFx: 'both', step: 2, anim: 'slash', lock: 24, confidence: 'rom-verified', note: 'steps as far as 2 free panels (the game: exactly 2 or none)' },
-  FoldrBak: { kind: 'old', attack: 'foldrbak', anim: 'idle', lock: 0x46 + 0x14, confidence: 'rom-verified', note: 'FoldrBak itself stays used' },
-  Shadow: { kind: 'old', attack: 'shadow', anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'the game freezes time for its 0x41 + 10 + 0x1E frames; here the battle runs on' },
+  StepCros: { kind: 'slash', region: 11, area: [[1, 0], [2, -1], [0, 1], [2, 1], [0, -1]], slashFx: 'both', step: 2, exactStep: true, anim: 'slash', lock: 24, confidence: 'rom-verified' },
+  FoldrBak: { kind: 'old', attack: 'foldrbak', freeze: true, hold: 0x46 + 0x14, anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'time stops for the flash (0x46) and 0x14 after; FoldrBak itself stays used' },
+  Shadow: { kind: 'old', attack: 'shadow', freeze: true, hold: 10 + 0x1E, anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'time stops: dim and name (0x41), 10, Shadow on, 0x1E' },
   Burner: { kind: 'old', attack: 'burner', ahead: 0, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified', note: 'animation 0x23\'s hit frame: 11' },
   Burning: { kind: 'old', attack: 'burner', ahead: 1, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified' },
   IceWave1: { kind: 'old', attack: 'icewave', every: 20, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified', note: 'the swing shape (sine, 12 px) drawn, its hit taken as the row it is nearer' },
