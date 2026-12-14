@@ -3638,6 +3638,18 @@ export const BN123_CHIP_BEHAVIOUR = {
   Shake1: { kind: 'old', attack: 'shake', period: 60, release: 7, anim: 'throw', lock: 22 + 0x1E, confidence: 'rom-verified' },
   Shake2: { kind: 'old', attack: 'shake', period: 50, release: 7, anim: 'throw', lock: 22 + 0x1E, confidence: 'rom-verified' },
   Shake3: { kind: 'old', attack: 'shake', period: 40, release: 7, anim: 'throw', lock: 22 + 0x1E, confidence: 'rom-verified' },
+  Arrow1: { kind: 'old', attack: 'arrow', sub: 0, release: 6, anim: 'buster', lock: 6 + 0xF + 0xF, confidence: 'rom-verified', note: 'the chip animation (ChipData +0x13) hit frame taken as 6' },
+  Arrow2: { kind: 'old', attack: 'arrow', sub: 1, release: 6, anim: 'buster', lock: 6 + 0xF + 0xF, confidence: 'rom-verified' },
+  Arrow3: { kind: 'old', attack: 'arrow', sub: 2, release: 6, anim: 'buster', lock: 6 + 0xF + 0xF, confidence: 'rom-verified' },
+  NoBeam1: { kind: 'old', attack: 'nobeam', release: 6, anim: 'buster', lock: 6 + 0x14 + 0xF, confidence: 'rom-verified' },
+  NoBeam2: { kind: 'old', attack: 'nobeam', release: 6, anim: 'buster', lock: 6 + 0x14 + 0xF, confidence: 'rom-verified' },
+  NoBeam3: { kind: 'old', attack: 'nobeam', release: 6, anim: 'buster', lock: 6 + 0x14 + 0xF, confidence: 'rom-verified' },
+  Panic: { kind: 'old', attack: 'panic', confuse: 960, anim: 'idle', lock: 0x10, confidence: 'rom-verified', note: 'status 0x22 read with the BN6 status lengths' },
+  PoisMask: { kind: 'old', attack: 'poismask', sub: 0, region: 8, anim: 'idle', lock: 0x38 + 0x4B0 + 1, confidence: 'rom-verified', note: 'each hit is 1 (r6 = 1 at 0x80DC59E), not the listed power' },
+  PoisFace: { kind: 'old', attack: 'poismask', sub: 1, region: 0x11, anim: 'idle', lock: 0x38 + 0x4B0 + 1, confidence: 'rom-verified' },
+  // StepCros (family 0x29 sub 1, 0x80B382C): 2 panels forward if free (0x10000 / 0x38000000), animation 0x1D with the sword, a
+  // slash record 0x10 (region 18) and a hit at the panel ahead with region 19 (0x26270213) — an X over the panel ahead; back after.
+  StepCros: { kind: 'slash', region: 11, area: [[1, 0], [2, -1], [0, 1], [2, 1], [0, -1]], slashFx: 'both', step: 2, anim: 'slash', lock: 24, confidence: 'rom-verified', note: 'steps as far as 2 free panels (the game: exactly 2 or none)' },
   Burner: { kind: 'old', attack: 'burner', ahead: 0, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified', note: 'animation 0x23\'s hit frame: 11' },
   Burning: { kind: 'old', attack: 'burner', ahead: 1, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified' },
   IceWave1: { kind: 'old', attack: 'icewave', every: 20, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified', note: 'the swing shape (sine, 12 px) drawn, its hit taken as the row it is nearer' },

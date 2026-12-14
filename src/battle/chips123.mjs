@@ -160,6 +160,77 @@ export function oldAttack(s, chip, def, damage, element, H) {
       });
       return;
     }
+    case 'arrow': { // BN3 family 0x37 (0x80B42C8): on the chip animation's hit frame, sound 0x7D and a bee (t3 0x88, 0x80E81A4; sprite
+      // 0x04/0x1D, palette sub × 2) on the panel ahead. It flies down its row 8 px a frame, hitting each panel it enters; every 5
+      // frames it checks the panel's side, and on the first enemy panel it hovers 0xF frames, then flies on diagonally — down from
+      // the top row, up from the bottom, from the middle toward a row with a foe (0x80E8444) or at random — 8 px a frame across and
+      // 0x4CCCC (4.8 px) a frame up or down, until it leaves the field.
+      let fx = (x0 + 1) * 40, fy = y0 * 24, cx = x0 + 1, cy = y0, k = 0, mode = 0, wait = 0, dy = 0; const hit = new Set();
+      const f = { kind: 'bfx', key: 'bn3:4:1d', seq: 's0', x: cx, y: cy, z: 0, t: 0, life: 1e6, pal: def.sub * 2 };
+      const enter = () => { const e = H.at(s, cx, cy); if (e && e.owner !== 'player' && !hit.has(e.id)) { hit.add(e.id); H.hitEnemy(s, e, damage, { element, chip: true }); } };
+      fn(h => {
+        if (h.t < def.release) return true;
+        if (h.t === def.release) { s.events.push({ type: 'sound', id: 0x7D, game: 'bn3' }, { type: 'sound', id: 0x136, game: 'bn3' }); if (cx > 5) return false; s.effects.push(f); enter(); }
+        if (mode === 0) { fx += 8; if (++k % 5 === 0 && H.sideAt(s, cx, cy) === 'e') { mode = 1; wait = 0xF; } }
+        else if (mode === 1) { if (--wait <= 0) { mode = 2; dy = cy === 0 ? 1 : cy === 2 ? -1 : (() => { const foe = (r) => [0, 1, 2, 3, 4, 5].some(x => { const e = H.at(s, x, r); return e && e.owner !== 'player'; }); return foe(0) && !foe(2) ? -1 : foe(2) && !foe(0) ? 1 : (H.rng(s) < 0.5 ? -1 : 1); })(); f.seq = dy < 0 ? 's3' : 's1'; } }
+        else { fx += 8; fy += dy * 0x4CCCC / 65536; }
+        const nx = Math.round(fx / 40), ny = Math.round(fy / 24);
+        f.x = fx / 40; f.y = fy / 24;
+        if (nx < 0 || nx > 5 || ny < 0 || ny > 2) { f.life = 0; return false; }
+        if (nx !== cx || ny !== cy) { cx = nx; cy = ny; enter(); }
+        return true;
+      });
+      return;
+    }
+    case 'nobeam': { // BN3 family 0x3A (0x80B4414): animation 0x3E (6 frames); when it ends, if an object stands on the panel behind
+      // MegaMan (flags 0xE000000) a beam (t3 0x81, 0x80E7344; sprite 0x0C/0x36) leaves the panel ahead, sound 0x97: every 4 frames it
+      // moves 16 px and leaves a trail (effect 0x44); it hits the first thing it meets (then flies on harmless) and leaves the field.
+      // MegaMan waits 0x14, then cools down 0xF.
+      fn((h, add) => {
+        if (h.t < def.release) return true;
+        const back = x0 - 1 >= 0 && s.enemies.find(o => o.hp > 0 && o.x === x0 - 1 && o.y === y0);
+        if (!back) return false;
+        s.events.push({ type: 'sound', id: 0x97, game: 'bn3' });
+        let fx = (x0 + 1) * 40, done = false, cell = -1;
+        const f = { kind: 'bfx', key: 'bn3:c:36', seq: 's0', x: x0 + 1, y: y0, z: 0, t: 0, life: 1e6 }; s.effects.push(f);
+        add({ step: b => {
+          if (b.t > 0 && b.t % 4 === 0) { s.effects.push({ kind: 'puff', x: fx / 40, y: y0, t: 0 }); fx += 16; }
+          const c = Math.round(fx / 40); f.x = fx / 40;
+          if (c > 5) { f.life = 0; return false; }
+          if (!done && c !== cell) { cell = c; const e = H.at(s, c, y0); if (e && e.owner !== 'player') { done = true; H.hitEnemy(s, e, damage, { element, chip: true }); } }
+          return true;
+        } });
+        return false;
+      });
+      return;
+    }
+    case 'panic': { // BN3 family 0x38 (0x80B4352): only while MegaMan is Confused (flag 0x1000): every enemy panel is hit with
+      // confusion (region 0x80, status 0x22), sound 0xC5; cooldown 0x10.
+      if (!(p.confused > 0)) return;
+      s.events.push({ type: 'sound', id: 0xC5, game: 'bn3' });
+      for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil') { e.confused = Math.max(e.confused || 0, def.confuse); s.effects.push({ kind: 'hit', x: e.x, y: e.y, t: 0, fx: 'buster', damage: 0, jx: 0, jy: 0 }); }
+      return;
+    }
+    case 'poismask': { // BN3 family 0x2C (0x80B3A7A): a mask (t3 0x34, 0x80DC410; sprite 0x10/0x10, palette sub) rises on MegaMan's panel
+      // (animation 1, 53 frames), then sits on the panel ahead (animation 2, sound 0xF5). MegaMan waits 0x38 frames, then keeps it
+      // up while the chip button is held, at most 0x4B0 frames. Every record[0] = 5 frames it hits its region (0x80DC5B0: PoisMask
+      // region 8, the row ahead; PoisFace region 0x11, two columns) for 1; every 0x10 frames it puffs poison over it (0x80DC608).
+      // The mask has 1 HP (an enemy hit ends it; not modelled).
+      const f = { kind: 'bfx', key: 'bn3:10:10', seq: 's1', x: x0, y: y0, z: 0, t: 0, life: 1e6, pal: def.sub };
+      s.effects.push(f);
+      const mx = x0 + 1, area = () => H.REGIONS[def.region].map(([dx, dy]) => [mx + dx, y0 + dy]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2);
+      let k = 0;
+      fn(h => {
+        if (h.t === 53) { f.x = mx; f.seq = 's2'; s.events.push({ type: 'sound', id: 0xF5, game: 'bn3' }); }
+        if (h.t > 0x38 && !s.chipHeld || h.t > 0x38 + 0x4B0 || p.state !== 'chip') { f.life = 0; if (p.state === 'chip' && p.chip) p.chip.lock = p.stateT; return false; }
+        if (h.t >= 53) {
+          if (++k % 0x10 === 0) for (const [x, y] of area()) s.effects.push({ kind: 'puff', x, y, t: 0 });
+          if (k % 5 === 0) for (const [x, y] of area()) { const e = H.at(s, x, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, 1, { element, chip: true, hitFlags: 0 }); }
+        }
+        return true;
+      });
+      return;
+    }
     case 'burner': { // BN3 family 0x24 (0x80B3406): animation 0x23; on its release frame a flame (t3 0x3B, 0x80DD3BC; sprite 0x10/0x22)
       // for 0xF frames on the centre panel — MegaMan's own (Burner) or the one ahead (Burning) — sound 0x80, MegaMan untouchable;
       // 10 frames later four flames round it (0x80B3510: left, right, below, above), sound 0x80; 10 frames, then cooldown 0x30.

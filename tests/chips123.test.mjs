@@ -67,3 +67,18 @@ test('BN3 Wave runs down all three rows; Rope hits and holds an enemy next to Me
   b = battle(['Rope1']); b.s.player.x = 2; b.e.x = 3; hp = b.e.hp; use(b.s, 40); assert.equal(hp - b.e.hp, 50); assert.ok(b.e.immobile > 0);
   b = battle(['Shake1']); b.e.x = b.s.player.x + 3; b.e.y = 2; b.s.player.y = 1; hp = b.e.hp; use(b.s, 200); assert.ok(hp - b.e.hp >= 90);
 });
+
+test('BN3 Arrow turns diagonally on the first enemy panel; NoBeam fires only with an object behind; Panic needs MegaMan confused', () => {
+  let b = battle(['Arrow1']); b.e.x = 3; b.e.y = 1; let hp = b.e.hp; use(b.s, 60); assert.equal(hp - b.e.hp, 100);
+  b = battle(['Arrow1']); b.e.x = 4; b.e.y = 0; hp = b.e.hp; use(b.s, 80); assert.equal(hp - b.e.hp, 100, 'diagonal');
+  b = battle(['NoBeam1']); hp = b.e.hp; use(b.s, 80); assert.equal(hp - b.e.hp, 0);
+  b = battle(['NoBeam1']); b.s.enemies.push({ id: 99, kind: 'coil', family: 'Cube', owner: 'player', x: 0, y: b.s.player.y, hp: 200, maxHp: 200, life: 1e9, anim: 'rock', animT: 0, stateT: 0 }); hp = b.e.hp; use(b.s, 120); assert.equal(hp - b.e.hp, 200);
+  b = battle(['Panic']); use(b.s, 20); assert.ok(!(b.e.confused > 0)); b = battle(['Panic']); b.s.player.confused = 100; use(b.s, 20); assert.ok(b.e.confused > 0);
+});
+
+test('BN3 PoisMask hits the row ahead for 1 every 5 frames while the chip button is held; StepCros slashes an X', () => {
+  const { s, e } = battle(['PoisMask']); const hp = e.hp;
+  step(s, { b: true }); for (let i = 0; i < 160; i++) step(s, { b: true }); for (let i = 0; i < 20; i++) step(s, {});
+  assert.ok(hp - e.hp >= 15 && hp - e.hp <= 25, String(hp - e.hp)); assert.equal(s.player.state, 'idle');
+  const b = battle(['StepCros']); b.e.x = 5; b.e.y = 0; const h2 = b.e.hp; use(b.s, 60); assert.equal(h2 - b.e.hp, 130);
+});
