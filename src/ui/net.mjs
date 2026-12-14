@@ -4,6 +4,7 @@ import NET from '../../data/cyberworld-net.mjs';
 import ENC6 from '../../data/bn6-encounters.mjs';
 import ENC54 from '../../data/bn5-bn4-encounters.mjs';
 import ENC3 from '../../data/bn3-encounters.mjs';
+import ENC2 from '../../data/bn2-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
 
 const hex2 = g => g.toString(16).toUpperCase();
@@ -191,7 +192,7 @@ function ownList(k) {
   if (byKey.has(k)) return byKey.get(k);
   const { game, group, map } = parse(k); let L = [];
   if (game === 'bn6') L = (ENC6.maps[`${hex2(group)}-${map}`] || []).map(i => ENC6.encounters[i]).filter(E => E.stage !== 7);
-  else if (game === 'bn3') L = ENC3.encounters.filter(E => E.maps.some(([g, m]) => g === group && m === map));
+  else if (game === 'bn3' || game === 'bn2') L = (game === 'bn3' ? ENC3 : ENC2).encounters.filter(E => E.maps.some(([g, m]) => g === group && m === map));
   else L = ENC54.encounters.filter(E => E.area.startsWith(game.toUpperCase()) && (E.maps || []).some(([g, m]) => g === group && m === map));
   L = L.filter(E => E.enemies.every(([f]) => PLAYABLE_FAMILIES.includes(f)));
   byKey.set(k, L); return L;

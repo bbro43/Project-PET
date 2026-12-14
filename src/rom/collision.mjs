@@ -19,11 +19,13 @@ const BUF = 0x02027A00, COORDS = 0x02039F00; // where the map's coordinate data 
 // object: of a cell's section-2 shapes whose height range holds the object's height, the first one's handler (lines
 // across the cell, dword_8031918) answers 3 (drawn under the map's top layer) or 2 (over it) by the side of its line.
 // collide.layer(D, at2, x, y, z) gives that answer.
+// BN1 and BN2 open with push {r5, lr} and load the struct at once (ldr r5, =…); BN3–6 save r4–r12 first (the load at +10).
 export function makeCollider(rom, fn, zfn, lfn) {
-  const o = fn - 0x08000000; if (!(o > 0 && rom[o] === 0xF0 && rom[o + 1] === 0xB5)) return null;
   const lit = a => { const op = u16(rom, a - 0x08000000); return ((a + 4) & ~3) + (op & 0xFF) * 4; }; // ldr rX, [pc, #imm]
   const rd32 = a => { const p = a - 0x08000000; return (rom[p] | rom[p + 1] << 8 | rom[p + 2] << 16 | rom[p + 3] << 24) >>> 0; };
-  const st = rd32(lit(fn + 10)); // dword_2011D10 in BN6: [0] shapes, [4] count, [8] / [9] grid size
+  const structOf = f => { const q = f - 0x08000000; if (!(q > 0 && rom[q + 1] === 0xB5)) return 0;
+    for (let a = f + 2; a < f + 12; a += 2) if (u16(rom, a - 0x08000000) >> 8 === 0x4D) return rd32(lit(a)); return 0; }; // ldr r5, =struct
+  const st = structOf(fn); // dword_2011D10 in BN6: [0] shapes, [4] count, [8] / [9] grid size
   const bls = []; for (let a = fn; a < fn + 0xD0 && bls.length < 3; a += 2) { const h = u16(rom, a - 0x08000000);
     if (h >> 11 === 0x1E) { const l = u16(rom, a + 2 - 0x08000000); let off = ((h & 0x7FF) << 12) | ((l & 0x7FF) << 1); if (off & 0x400000) off -= 0x800000; bls.push(a + 4 + off); a += 2; } }
   if (bls.length < 3 || st >>> 24 !== 2) return null;
@@ -41,7 +43,7 @@ export function makeCollider(rom, fn, zfn, lfn) {
     const hit = cpu.call(fn, [COORDS]);
     return { x: cpu.r32(COORDS) / 65536, y: cpu.r32(COORDS + 4) / 65536, hit };
   };
-  const zo = zfn ? zfn - 0x08000000 : 0, zst = zfn && rom[zo] === 0xF0 && rom[zo + 1] === 0xB5 ? rd32(lit(zfn + 10)) : 0; // dword_2011A20 in BN6
+  const zst = zfn ? structOf(zfn) : 0; // dword_2011A20 in BN6
   if (zst >>> 24 === 2) collide.floor = (D, at1, x, y, z) => {
     if (loaded !== D) { cpu.ew.set(D.subarray(0, Math.min(D.length, COORDS - BUF)), BUF - 0x02000000); loaded = D; }
     const n = (D[at1] | D[at1 + 1] << 8 | D[at1 + 2] << 16 | D[at1 + 3] << 24) >>> 0;
@@ -50,7 +52,7 @@ export function makeCollider(rom, fn, zfn, lfn) {
     cpu.w32(COORDS, F(x)); cpu.w32(COORDS + 4, F(y)); cpu.w32(COORDS + 8, F(z));
     return cpu.call(zfn, [COORDS]);
   };
-  const lo = lfn ? lfn - 0x08000000 : 0, lst = lfn && rom[lo] === 0xF0 && rom[lo + 1] === 0xB5 ? rd32(lit(lfn + 10)) : 0; // dword_2013940 in BN6
+  const lst = lfn ? structOf(lfn) : 0; // dword_2013940 in BN6
   if (lst >>> 24 === 2) collide.layer = (D, at2, x, y, z) => {
     if (loaded !== D) { cpu.ew.set(D.subarray(0, Math.min(D.length, COORDS - BUF)), BUF - 0x02000000); loaded = D; }
     const n = (D[at2] | D[at2 + 1] << 8 | D[at2 + 2] << 16 | D[at2 + 3] << 24) >>> 0; if (!n) return 2;

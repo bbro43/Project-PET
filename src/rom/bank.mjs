@@ -326,7 +326,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const mm = openBlock(rom, { offset: src.megaman, compression: 'none' }, lz77);
       const pet = src.petMap ? decodePetMenu(rom, src) : null, btns = new Map();
       const nets = { bn6: makeNet(rom, src) };
-      for (const [game, ids] of [['bn5', ['bn5tp', 'bn5tc']], ['bn4', ['bn4rs', 'bn4bm']], ['bn3', ['bn3b', 'bn3w']]]) {
+      for (const [game, ids] of [['bn5', ['bn5tp', 'bn5tc']], ['bn4', ['bn4rs', 'bn4bm']], ['bn3', ['bn3b', 'bn3w']], ['bn2', ['bn2']], ['bn1', ['bn1']]]) {
         const k = ids.find(i => roms[i] && registry.overworld.sources[i]); if (k) nets[game] = makeNet(roms[k], registry.overworld.sources[k]);
       }
       return {

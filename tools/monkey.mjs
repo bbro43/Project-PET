@@ -12,9 +12,9 @@ import { mapKey, inNet, replacedBy } from '../src/ui/net.mjs';
 const dir = process.argv[2], FRAMES = +(process.argv[3] || 200000); let seed = +(process.argv[4] || 1);
 const registry = JSON.parse(readFileSync(new URL('../data/registry.json', import.meta.url)));
 const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, ri = n => Math.floor(rnd() * n);
-const want = { bn6: [/Falzar/i, 'bn6f'], bn5: [/Protoman/i, 'bn5tp'], bn4: [/Red Sun/i, 'bn4rs'], bn3: [/bn3b|Network 3 - Blue/i, 'bn3b', true] }, nets = {};
+const want = { bn6: [/Falzar/i, 'bn6f'], bn5: [/Protoman/i, 'bn5tp'], bn4: [/Red Sun/i, 'bn4rs'], bn3: [/bn3b|Network 3 - Blue/i, 'bn3b', true], bn2: [/bn2\.gba|Network 2 /i, 'bn2', true], bn1: [/bn1\.gba|Network \(U|Network U/i, 'bn1', true] }, nets = {};
 for (const [game, [re, id, optional]] of Object.entries(want)) {
-  const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) { if (optional) continue; throw new Error('no ROM for ' + game); }
+  const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f || !registry.overworld.sources[id]) { if (optional) continue; throw new Error('no ROM for ' + game); }
   const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id], cache = new Map();
   nets[game] = {
     game, warps: (g, m) => mapWarps(rom, src, g, m), belts: beltTable(rom, src), mystery: (g, m) => src.mystery ? mapMysteryData(rom, src, g, m) : [],

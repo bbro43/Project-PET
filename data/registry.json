@@ -34438,6 +34438,23 @@
     "npcSprites": "024B84",
     "confidence": "rom-verified",
     "note": "BN3 White net sprites (category table 0x802477C + 0x18); FlashMan 78. Net maps: the Blue tables + 0x18."
+   },
+   "bn2": {
+    "game": "bn2",
+    "layout": "old",
+    "mapBG": "1F1F4",
+    "coords": "20660",
+    "collision": "801D73C",
+    "floorHeight": "801E254",
+    "layerPriority": "801E4A8",
+    "rates": "A1FC",
+    "rateClass": "A284",
+    "musicByGroup": "760",
+    "palBuffer": "2009090",
+    "areas": {"80": {"warps": "587F0", "gfx": "58A50", "scrollTable": "8058A8C"}, "81": {"warps": "59760", "gfx": "59BD8"}, "82": {"warps": "5AEA8", "gfx": "5B154"}, "83": {"warps": "5D7DC", "gfx": "5DAA4"}, "84": {"warps": "621E0", "gfx": "628F8", "scrollTable": "806295C"}, "85": {"warps": "63FBC", "gfx": "64F84", "scrollTable": "8064FF8"}, "88": {"warps": "66BBC", "gfx": "678C8", "scrollTable": "8067978"}, "8c": {"warps": "6A134", "gfx": "6A294", "scrollTable": "806A300"}, "8d": {"warps": "6C700", "gfx": "6C854", "scrollTable": "806C8C0"}, "90": {"warps": "6D51C", "gfx": "6E2F8", "scrollTable": "806E41C"}, "91": {"warps": "73EBC", "gfx": "748BC", "scrollTable": "8074980"}, "92": {"warps": "774EC", "gfx": "77BE0", "scrollTable": "8077C6C"}, "93": {"warps": "7A50C", "gfx": "7ABB4", "scrollTable": "807AC84"}, "94": {"warps": "7D1F8", "gfx": "7E280", "scrollTable": "807E350"}},
+    "scrollFns": {"800191D": "diagonal", "800193D": "up", "8001951": "fasterDown", "8001965": "none"},
+    "confidence": "rom-verified",
+    "note": "BN2 net (documentation/audit/2026-12-14-bn123-net-engine.md): initMapTilesState 0x801CF0C, collision 0x801D73C / floor 0x801E254 / layer 0x801E4A8 (push {r5, lr}; struct via ldr r5 at +2), encounters 0x8010D30 (rates 0x800A1FC, classes 0x800A284, picker 0x80050AC), music 0x80006CE (net table 0x8000760), scroll set-up 0x8001890 (record +4)."
    }
   }
  },

@@ -12,7 +12,7 @@ const color = c => [(c & 31) << 3, ((c >> 5) & 31) << 3, ((c >> 10) & 31) << 3];
 const palette = (rom, o) => Array.from({ length: 16 }, (_, i) => color(u16(rom, o + 2 * i)));
 
 // The scroll callbacks by background (BGScrollCB_*): per-frame change of the BG1 counters (offset = counter >> 4).
-export const SCROLLS = { diagonal: [-8, -4], up: [0, -4], down: [0, 4], slowRight: [1, 0], fastLeft: [-8, 0], fastRight: [8, 0], fasterLeft: [-0x50, 0], none: [0, 0] }; // BN3 also has +8 and −0x50 a frame along x (0x8001EE5, 0x8001F0D)
+export const SCROLLS = { diagonal: [-8, -4], up: [0, -4], down: [0, 4], slowRight: [1, 0], fastLeft: [-8, 0], fastRight: [8, 0], fasterLeft: [-0x50, 0], fasterDown: [0, 0x20], none: [0, 0] }; // BN3 also has +8 and −0x50 a frame along x (0x8001EE5, 0x8001F0D); BN2 +0x20 along y (0x8001951)
 
 // One GFX animation as a list of steps: { ptr, ticks } and where it loops back to (null: it stops on its last step).
 // Which step an animation shows at a frame (LoadGFXAnim applies step 0; each expiry moves on, looping as scripted).

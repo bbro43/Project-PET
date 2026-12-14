@@ -41,6 +41,20 @@ export default [
   { navi: 'KingMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 87, bn3w: 87 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square — fought in the real world
   { navi: 'BowlMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 88, bn3w: 88 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square — fought in the real world
   { navi: 'MistMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 89, bn3w: 89 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square — fought in the real world
+  // BN2 — owner, 14 Dec 2026: on the main net. BN2's encounter picker (0x80050AC) uses a second list per map (map + 16)
+  // for Navi ghosts: CutMan in Den Area 1 and FreezeMan in Netopia Area 1 are BN2 Navis the app has (src 'rom'; Netopia plays
+  // on BN4's Netopia Area). AirMan's V2 / V3 are in Den Area 1 by published guides (src 'guide'). The rest have no net ghost,
+  // so the app chose areas (src 'app'): QuickMan, SnakeMan Koto; GateMan Koto Square; PlanetMan, PharaohMan, Gospel the
+  // WWW Areas. BN2 has no overworld sprite the app reads for them yet, so each model is its battle sprite's idle frame.
+  { navi: 'AirMan', game: 'bn2', group: 0x90, map: 0, src: 'guide' }, // Den Area 1
+  { navi: 'CutMan', game: 'bn2', group: 0x90, map: 0, src: 'rom' }, // Den Area 1 (its ghost list)
+  { navi: 'FreezeMan', game: 'bn2', group: 0x93, map: 0, src: 'rom' }, // Netopia Area 1 → BN4's Netopia Area
+  { navi: 'QuickMan', game: 'bn2', group: 0x91, map: 0, src: 'app' }, // Koto Area 1
+  { navi: 'SnakeMan', game: 'bn2', group: 0x91, map: 1, src: 'app' }, // Koto Area 2
+  { navi: 'GateMan', game: 'bn2', group: 0x91, map: 2, src: 'app' }, // Koto Square
+  { navi: 'PlanetMan', game: 'bn2', group: 0x94, map: 7, src: 'app' }, // WWW Area 1
+  { navi: 'PharaohMan', game: 'bn2', group: 0x94, map: 8, src: 'app' }, // WWW Area 2
+  { navi: 'Gospel', game: 'bn2', group: 0x94, map: 9, src: 'app' }, // WWW Area 3
   // BN6 — from the ROM
   { navi: 'BlastMan', game: 'bn6', group: 0x90, map: 1, src: 'rom', ow: { bn6f: 0x51, bn6g: 0x51 }, owAnim: 2 },
   { navi: 'CircusMan', game: 'bn6', group: 0x90, map: 2, src: 'rom', ow: { bn6f: 0x54, bn6g: 0x54 } },
