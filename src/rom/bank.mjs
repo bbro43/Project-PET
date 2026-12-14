@@ -17,6 +17,8 @@ import { decodeSubChipScreen } from './subchipscreen.mjs';
 import { decodeShopScreen } from './shopscreen.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
 import { decodeBattleBg, decodeBgAnim, SCROLLS, readAnim, stepAt } from './battlebg.mjs';
+import BN123V from '../../data/bn123-viruses.mjs';
+const OLD_ROLES = Object.fromEntries(Object.values(BN123V.families).map(F => [F.sprite, F.roles])); // BN1-3 virus sprites: their code's sequences by name
 
 function toCanvas(f) {
   const canvas = document.createElement('canvas');
@@ -224,6 +226,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const raw = u32(list + 4 * n), off = (raw & 0x1FFFFFF).toString(16);
       const B = openBlock(rom, { offset: off, compression: raw >>> 31 ? 'lz77' : 'none' }, lz77), roles = {};
       for (let i = 0, c = sequenceCount(B.data, B.block); i < c; i++) roles['s' + i] = { seq: i };
+      for (const [r, q] of Object.entries(OLD_ROLES[key] || {})) roles[r] = { seq: q };
       out = { ...B, roles, layers: null };
     } catch { out = null; }
     oldBlocks.set(key, out); return out;

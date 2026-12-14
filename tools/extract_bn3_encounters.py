@@ -19,7 +19,9 @@ The picker is 0x8005C5E (BN3 Blue). It takes group, map and a flag mask (0x1F wh
 Kept: entries whose every virus is in a family the app plays. Names map to the newest game's family and version
 (BN6 when it has the family, else BN5, else BN4; those games list each version and its EX at the next index).
 """
-import json, struct, sys
+import json, os, struct, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bn123_virus_names as VN  # the added families and the swaps (owner rule, 14 Dec 2026)
 
 F = open(sys.argv[1], 'rb').read(); assert F[0xAC:0xB0] == b'A3XE', 'BN3 Blue ROM expected'
 u = lambda o: struct.unpack_from('<I', F, o)[0]
@@ -69,7 +71,7 @@ for g in range(32):
             field, weight, level, flags = F[o:o + 4]; s = u(o + 4) & 0x1FFFFFF; e = []; ok = True
             while F[s] != 0xFF:
                 if F[s + 3] == 1:
-                    a = APP.get(name(F[s]))
+                    nm = name(F[s]); a = APP.get(nm) or VN.app(nm)
                     if not a: ok = False; break
                     e.append([a[0], a[1], F[s + 1], F[s + 2]])
                 s += 4

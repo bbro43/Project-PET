@@ -8,7 +8,7 @@ test('BN3 encounters: playable families, board positions, no squares', () => {
   assert.ok(ENC3.encounters.length > 100);
   for (const E of ENC3.encounters) {
     assert.ok(E.weight > 0 && E.level > 0);
-    for (const [f, v, x, y] of E.enemies) { assert.ok(PLAYABLE_FAMILIES.includes(f), f); assert.ok(v >= 0 && v <= 4); assert.ok(x >= 4 && x <= 6 && y >= 1 && y <= 3, `${f} ${x},${y}`); }
+    for (const [f, v, x, y] of E.enemies) { assert.ok(PLAYABLE_FAMILIES.includes(f), f); assert.ok(v >= 0 && v <= 5); assert.ok(x >= 4 && x <= 6 && y >= 1 && y <= 3, `${f} ${x},${y}`); }
     for (const [g, m] of E.maps) assert.ok(!(g === 0x90 && m === 3) && !(g === 0x91 && m === 2) && !(g === 0x92 && m === 2) && !(g === 0x93 && m === 2) && !(g === 0x94 && m === 7), 'a square has no battles');
   }
 });

@@ -1,3 +1,4 @@
+import BN123V from '../../data/bn123-viruses.mjs';
 import { KARMA_LABEL, karmaBand, loadKarma, loadPet, savePet, settleDark, resetPet, mergeCombos } from '../battle/karma.mjs';
 import { createLibraryUI } from './library.mjs';
 import { survivalBoss } from '../battle/engine.mjs';
@@ -42,7 +43,7 @@ $('#version').textContent = `App ${release.app} · Asset pack ${release.assets}`
 for (const f of PLAYABLE_FAMILIES) $('#family').add(new Option(f, f));
 function fillVariants() {
   const f = $('#family').value, keep = $('#variant').value;
-  $('#variant').replaceChildren(...(BN6.families[f] || BN5V.families[f] || BN4V.families[f]).variants.map((v, i) => new Option(`${virusName(f, i)} · HP ${v.hp}`, i)));
+  $('#variant').replaceChildren(...(BN6.families[f] || BN5V.families[f] || BN4V.families[f] || BN123V.families[f]).variants.map((v, i) => new Option(`${virusName(f, i)} · HP ${v.hp}`, i)));
   $('#variant').value = keep && keep < 6 ? keep : 0;
 }
 for (const n of PLAYABLE_NAVIS) $('#cpu-navi').add(new Option(n, n));

@@ -7,14 +7,16 @@ import { BN5_VIRUS_FAMILIES, BN5_VIRUS_SPRITE, BN5_VIRUS_BEHAVIOUR, bn5Palette }
 import { useVirusChip, assignVirusChips } from './viruschips4.mjs';
 import { BN4_VIRUS_FAMILIES, BN4_VIRUS_SPRITE, BN4_VIRUS_BEHAVIOUR, bn4Palette } from './viruses4.mjs';
 import { AI } from '../../data/rules.mjs';
+import { BN123_VIRUS_FAMILIES, BN123_VIRUS_SPRITE, BN123_VIRUS_BEHAVIOUR, bn123Stats } from './viruses123.mjs';
 import { standable } from './panels.mjs';
 const snd6 = (api, id) => api.sound(id, 'bn6'); // a BN6 sound at the frame its code plays it (PlaySoundEffect 0x80005CC)
 
-export const PLAYABLE_FAMILIES = ['Mettaur', 'Piranha', 'Heady', 'Swordy', 'KillerEye', 'Quaker', 'Catack', 'Champy', 'WindBox', 'Trumpy', 'OldStove', 'HauntedCandle', 'Kettle', 'Puffy', 'StarFish', 'Dragon', 'ScareCrow', 'PulseBulb', 'BigHat', 'BombCorn', 'Shrubby', 'HoneyBomber', 'Gunner', 'FighterPlane', 'DarkMech', 'SnakeArm', 'Armadillo', 'Cragger', 'Nightmare', 'Billy', 'Melody', ...BN5_VIRUS_FAMILIES, ...BN4_VIRUS_FAMILIES];
+export const PLAYABLE_FAMILIES = ['Mettaur', 'Piranha', 'Heady', 'Swordy', 'KillerEye', 'Quaker', 'Catack', 'Champy', 'WindBox', 'Trumpy', 'OldStove', 'HauntedCandle', 'Kettle', 'Puffy', 'StarFish', 'Dragon', 'ScareCrow', 'PulseBulb', 'BigHat', 'BombCorn', 'Shrubby', 'HoneyBomber', 'Gunner', 'FighterPlane', 'DarkMech', 'SnakeArm', 'Armadillo', 'Cragger', 'Nightmare', 'Billy', 'Melody', ...BN5_VIRUS_FAMILIES, ...BN4_VIRUS_FAMILIES, ...BN123_VIRUS_FAMILIES];
 const SPRITE = { Mettaur: 'mettaur', Piranha: 'piranha', Heady: 'heady', Swordy: 'swordy', KillerEye: 'killereye', Quaker: 'quaker', Catack: 'catack', Champy: 'champy', WindBox: 'windbox', Trumpy: 'trumpy', OldStove: 'oldstove', HauntedCandle: 'hauntedcandle', Kettle: 'kettle', Puffy: 'puffy', StarFish: 'starfish', Dragon: 'dragon', ScareCrow: 'scarecrow', PulseBulb: 'pulsebulb', BigHat: 'bighat', BombCorn: 'bombcorn', Shrubby: 'shrubby', HoneyBomber: 'honeybomber', FighterPlane: 'fighterplane', DarkMech: 'darkmech', SnakeArm: 'snakearm', Armadillo: 'armadillo', Cragger: 'cragger', Nightmare: 'nightmare', Gunner: 'gunner', Billy: 'billy', Melody: 'melody', Mettaur4: 'bn4mettaur' };
 // BN4 families (data/bn4-viruses.mjs, six versions: base, EX, 2, 2EX, 3, 3EX); their palettes come from each AI's own code.
 const BN4_PALETTE = { Billy: v => v * 2, Melody: v => v < 3 ? 0 : v < 4 ? 3 : 6, Mettaur4: v => v };
-const stats = family => family === 'Mettaur4' ? BN4.families.Mettaur : BN6.families[family] || (BN5V.families[family]?.shared ? null : BN5V.families[family]) || BN4.families[family];
+const isOld = family => BN123_VIRUS_FAMILIES.includes(family);
+const stats = family => isOld(family) ? bn123Stats(family) : family === 'Mettaur4' ? BN4.families.Mettaur : BN6.families[family] || (BN5V.families[family]?.shared ? null : BN5V.families[family]) || BN4.families[family];
 const isBN4 = family => BN4_VIRUS_FAMILIES.includes(family);
 const isBN5 = family => !BN6.families[family] && !!BN5V.families[family] && !BN5V.families[family].shared;
 // BN4 warp effects (t4 0 effects 0x15 / 0x16 → sprite 0x14/0x0D animation 2 / 3, 4 frames)
@@ -28,6 +30,8 @@ export function virusName(family, variant) {
 
 export function createVirus(family, variant, x, y, id) {
   const st = stats(family).variants[variant];
+  if (isOld(family)) return { id, family, variant, name: st.name, sprite: BN123_VIRUS_SPRITE[family], palette: st.version, game: bn123Stats(family).game, // BN1–3: palette = version (0x8002BDC)
+    x, y, homeX: x, homeY: y, hp: st.hp, maxHp: st.hp, element: st.element, damage: 0, state: 'idle', stateT: 0, anim: 'idle', animT: 0, think: 30, flash: 0, mem: {} };
   return {
     id, family, variant, name: virusName(family, variant), sprite: SPRITE[family] || (isBN4(family) ? BN4_VIRUS_SPRITE[family] : BN5_VIRUS_SPRITE[family]), palette: BN4_PALETTE[family] ? BN4_PALETTE[family](variant) : isBN4(family) ? bn4Palette(family, variant) : isBN5(family) ? bn5Palette(family, variant) : st.palette, ...(BN4_PALETTE[family] || isBN4(family) ? { game: 'bn4' } : isBN5(family) ? { game: 'bn5' } : {}),
     x, y, homeX: x, homeY: y, hp: st.hp, maxHp: st.hp, element: st.element, damage: st.damage,
@@ -1237,5 +1241,5 @@ export function stepVirus(e, api) {
   if (e.flash) e.flash--;
   if (e.invuln > 0) e.invuln--;
   if (e.game === 'bn4' || e.game === 'bn5' || e.family === 'Billy') assignVirusChips(api.s, api); // battle start: BN4 0x80F576C, BN5 0x810F9E0
-  (BEHAVIOUR[e.family] || BN5_VIRUS_BEHAVIOUR[e.family] || BN4_VIRUS_BEHAVIOUR[e.family])(e, api);
+  (BEHAVIOUR[e.family] || BN5_VIRUS_BEHAVIOUR[e.family] || BN4_VIRUS_BEHAVIOUR[e.family] || BN123_VIRUS_BEHAVIOUR[e.family])(e, api);
 }

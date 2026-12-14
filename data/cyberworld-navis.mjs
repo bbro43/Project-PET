@@ -42,19 +42,19 @@ export default [
   { navi: 'BowlMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 88, bn3w: 88 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square — fought in the real world
   { navi: 'MistMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 89, bn3w: 89 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square — fought in the real world
   // BN2 — owner, 14 Dec 2026: on the main net. BN2's encounter picker (0x80050AC) uses a second list per map (map + 16)
-  // for Navi ghosts: CutMan in Den Area 1 and FreezeMan in Netopia Area 1 are BN2 Navis the app has (src 'rom'; Netopia plays
-  // on BN4's Netopia Area). AirMan's V2 / V3 are in Den Area 1 by published guides (src 'guide'). The rest have no net ghost,
-  // so the app chose areas (src 'app'): QuickMan, SnakeMan Koto; GateMan Koto Square; PlanetMan, PharaohMan, Gospel the
-  // WWW Areas. BN2 has no overworld sprite the app reads for them yet, so each model is its battle sprite's idle frame.
-  { navi: 'AirMan', game: 'bn2', group: 0x90, map: 0, src: 'guide' }, // Den Area 1
-  { navi: 'CutMan', game: 'bn2', group: 0x90, map: 0, src: 'rom' }, // Den Area 1 (its ghost list)
-  { navi: 'FreezeMan', game: 'bn2', group: 0x93, map: 0, src: 'rom' }, // Netopia Area 1 → BN4's Netopia Area
-  { navi: 'QuickMan', game: 'bn2', group: 0x91, map: 0, src: 'app' }, // Koto Area 1
+  // for Navi ghosts. Their enemy numbers index the enemy table at 0x8015154 (Mettaur = 1; the BN2 Navi tool's numbers + 20):
+  // AirMan V3 Den Area 1, QuickMan V3 Koto Area 1, CutMan V3 Yumland Area 2, FreezeMan V3 Undernet 7, PlanetMan V3 WWW Area 3
+  // (src 'rom'; Yumland and the Undernet play on BN4's maps). SnakeMan, GateMan, PharaohMan and Gospel have no net ghost, so
+  // the app chose areas (src 'app'). BN2 has no overworld sprite the app reads for them yet: battle idle frames.
+  { navi: 'AirMan', game: 'bn2', group: 0x90, map: 0, src: 'rom' }, // Den Area 1
+  { navi: 'QuickMan', game: 'bn2', group: 0x91, map: 0, src: 'rom' }, // Koto Area 1
+  { navi: 'CutMan', game: 'bn2', group: 0x92, map: 1, src: 'rom' }, // Yumland Area 2 → BN4's YumLand Area
+  { navi: 'FreezeMan', game: 'bn2', group: 0x94, map: 6, src: 'rom' }, // Undernet 7 → BN4's Undernet 6
+  { navi: 'PlanetMan', game: 'bn2', group: 0x94, map: 9, src: 'rom' }, // WWW Area 3
   { navi: 'SnakeMan', game: 'bn2', group: 0x91, map: 1, src: 'app' }, // Koto Area 2
   { navi: 'GateMan', game: 'bn2', group: 0x91, map: 2, src: 'app' }, // Koto Square
-  { navi: 'PlanetMan', game: 'bn2', group: 0x94, map: 7, src: 'app' }, // WWW Area 1
   { navi: 'PharaohMan', game: 'bn2', group: 0x94, map: 8, src: 'app' }, // WWW Area 2
-  { navi: 'Gospel', game: 'bn2', group: 0x94, map: 9, src: 'app' }, // WWW Area 3
+  { navi: 'Gospel', game: 'bn2', group: 0x94, map: 7, src: 'app' }, // WWW Area 1
   // BN1 — owner, 14 Dec 2026: on the Internet. BN1's encounter lists (0x8005520) hold no Navi on the net, so the spots are
   // from published guides where they name an Internet area for the Navi's later versions (src 'guide': StoneMan Internet 3,
   // ColorMan 9, BombMan 11, MagicMan 14), else app choices along the story's Internet order (src 'app'). Battle idle frames.

@@ -7,18 +7,22 @@ The step check is 0x8010D30 (BN2 US). Every 0x40 steps it reads the map's class 
 (7 = none) and the rate byte_800A1FC[min(steps >> 6, 16) * 8 + class] out of 32, then calls the picker 0x80050AC.
 - Picker tables (pointers at 0x8005148 / 0x800514C): real world 0x80050F0, net 0x80050F4, indexed by group - 0x80. Each group has 32 list pointers; the entry
   used is map + 16 when the group's state helper 0x8005154 says so, otherwise the map number.
-- The map + 16 lists hold the V3 Navi ghosts (CutMan Den Area 1, FreezeMan, HeatMan, MagnetMan, ToadMan, Bass …). The app
-  has its own ghost rule, so only the normal lists are kept.
+- The map + 16 lists hold the V3 Navi ghosts (AirMan Den Area 1, QuickMan Koto Area 1, …). The app has its own ghost rule,
+  so only the normal lists are kept.
 - A list is made of 8-byte entries [weight, ?, ?, ?, setup pointer], with no terminator. The picker takes a random byte
   and subtracts weights until it runs out, so the weights add up to 256.
-- A setup is made of 4-byte entries, ending with 0xFF: [enemy, column, row, type]. Type 1 is an enemy. Names come from
-  the enemy name text at 0x8733200 (0xE7-separated), indexed by enemy number.
+- A setup is made of 4-byte entries, ending with 0xFF: [enemy, column, row, type]. Type 1 is an enemy. The enemy number
+  indexes the enemy table at 0x8015154 (8 bytes; Mettaur = 1). Names come from the enemy name text at 0x8733200
+  (0xE7-separated): name i is enemy i up to the Megalians (122); the table has 5 unnamed entries after them, so a Navi's
+  name is enemy − 5. Only virus numbers (below 122) are named here.
 - A map whose pointer is its group's filler (the map 0 list) and isn't map 0 has no list of its own.
 
 Kept: entries whose every virus is in a family the app plays. Versions follow the newest game's family, as in
 tools/extract_bn3_encounters.py.
 """
-import json, struct, sys
+import json, os, struct, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bn123_virus_names as VN  # the added families and the swaps (owner rule, 14 Dec 2026)
 
 F = open(sys.argv[1], 'rb').read(); assert F[0xAC:0xB0] == b'AE2E', 'BN2 (US) ROM expected'
 u = lambda o: struct.unpack_from('<I', F, o)[0]
@@ -60,7 +64,7 @@ for g in range(21):
             total += w; s = u(o + 4) & 0x1FFFFFF; e = []; ok = True
             while F[s] != 0xFF:
                 if F[s + 3] == 1:
-                    a = APP.get(names[F[s]] if F[s] < len(names) else '')
+                    nm = names[F[s]] if F[s] < len(names) else ''; a = APP.get(nm) or VN.app(nm)
                     if not a: ok = False; break
                     e.append([a[0], a[1], F[s + 1], F[s + 2]])
                 s += 4

@@ -23,10 +23,11 @@ test('BN2 net: replaced maps, computers on the squares, Navi models on kept or r
   for (const e of bn2) assert.ok(e.group >= 0x90, 'main net, not a computer');
 });
 
-test('BN1 net: Internet 1–16 and computers in the net, Navi models on the Internet, Mettaur battles only so far', async () => {
+test('BN1 net: Internet 1–16 and computers in the net, Navi models on the Internet, battles named from sprites or swapped', async () => {
   const ENC1 = (await import('../data/bn1-encounters.mjs')).default;
   assert.equal(NET.maps.bn1[0x90], 16);
-  for (const E of ENC1.encounters) for (const [f] of E.enemies) assert.equal(f, 'Mettaur');
+  assert.ok(ENC1.encounters.length > 100);
+  for (const E of ENC1.encounters) for (const [f] of E.enemies) assert.ok(PLAYABLE_FAMILIES.includes(f), f);
   const bn1 = NAVIS.filter(e => e.game === 'bn1'); assert.equal(bn1.length, 8);
   for (const e of bn1) assert.equal(e.group, 0x90);
   assert.ok(NET.comps.filter(c => c.at.startsWith('bn1')).length === 6);
