@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createBattle, step, formation, confirmCustom, CHIP_DATA } from '../src/battle/engine.mjs';
+import { createBattle, step, formation, confirmCustom, CHIP_DATA, hitPlayer, naviBattle } from '../src/battle/engine.mjs';
 import { panelType } from '../src/battle/panels.mjs';
 
 function battle(folder, extra = {}) {
@@ -248,4 +248,35 @@ test('BN1 twisters, Gaia, Howitzer, BodyBurn and X-Panel', () => {
 
 test('BN1 Dynamyt goes off when an enemy is on its line and whirls the next panel', () => {
   const { s, e } = battle(['Dynamyt1']); e.x = s.player.x + 2; const hp = e.hp; use(s, 200); assert.equal(hp - e.hp, 100);
+});
+
+test('BN1 Steal takes the enemy\'s front column', () => {
+  const { s } = battle(['Steal']); use(s, 200);
+  assert.ok([0, 1, 2].every(y => s.panels[y][3].side === 'p'));
+});
+
+test('BN1 Escape leaves a virus battle; with a Navi enemy it does nothing', () => {
+  const { s } = battle(['Escape']); use(s, 200); assert.equal(s.phase, 'escape');
+  const t = createBattle({ mode: 'navi', enemies: naviBattle('StoneMan', 0), seed: 3 }); t.phase = 'custom'; t.player.hp = t.player.maxHp = 1e6;
+  t.hand = [{ id: 900, name: 'Escape', code: '*' }]; t.picked = [0]; confirmCustom(t); use(t, 200); assert.notEqual(t.phase, 'escape');
+});
+
+test('BN1 Interupt wipes enemy chips and stops ColorMan\'s grabs', () => {
+  const { s, e } = battle(['Interupt']); e.chip4 = 'AreaGrab'; use(s, 200); assert.equal(e.chip4, null); assert.ok(s.interupt);
+});
+
+test('BN1 IronBody: 30 s of ⌈damage / 8⌉ and no flinch', () => {
+  const { s } = battle(['IronBody']); use(s, 150); const p = s.player; assert.ok(p.ironT > 1500);
+  p.invuln = 0; const hp = p.hp; hitPlayer(s, 100); assert.equal(hp - p.hp, 13); assert.notEqual(p.state, 'flinch');
+});
+
+test('BN1 Drain hits the enemy in the row ahead and heals that much', () => {
+  const { s, e } = battle(['Drain1']); s.player.hp = 50; const hp = e.hp; use(s, 250);
+  assert.equal(hp - e.hp, 50); assert.equal(s.player.hp, 100); assert.equal(s.player.drawX, s.player.x);
+});
+
+test('BN1 Snakegg drops an egg on the enemy area; the snake hatches, hops and bites', () => {
+  const { s, e } = battle(['Snakegg1']); const hp = e.hp; let snake = false;
+  step(s, { b: true }); for (let i = 0; i < 1200 && e.hp === hp; i++) { step(s, {}); if (s.enemies.some(o => o.family === 'Snake' && o.sprite === 'bn1:0:be')) snake = true; }
+  assert.ok(snake); assert.ok(hp - e.hp >= 130);
 });

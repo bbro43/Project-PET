@@ -871,6 +871,7 @@ export function render(g, s, bank) {
     } });
   }
   if (moleHide) draw.splice(playerDrawAt);
+  if (p.ironT > 0) for (const d of draw.slice(playerDrawAt)) { const f0 = d.fn; d.fn = () => { g.save(); g.filter = 'grayscale(1) brightness(0.75) contrast(1.2)'; f0(); g.restore(); }; } // BN1 IronBody: palette 3 (app-drawn iron grey)
   if (p.stoneT > 0) for (const d of draw.slice(playerDrawAt)) { const f0 = d.fn; d.fn = () => { g.save(); g.filter = 'grayscale(1) brightness(0.9)'; f0(); g.restore(); }; } // BN2 StoneBod: the game swaps in palette 0x36 (app-drawn grey)
   if (p.shadowT > 0) for (const d of draw.slice(playerDrawAt)) { const f0 = d.fn; d.fn = () => { g.save(); g.globalAlpha = 0.5; f0(); g.restore(); }; } // BN3 Shadow: drawn see-through (app-drawn)
   for (const e of s.enemies) {

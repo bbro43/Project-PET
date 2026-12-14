@@ -818,6 +818,7 @@ export function hitPlayer(s, damage, opts = {}) {
   const ph = s.navi?.floatShoes ? { damage, freeze: 0 } : panelHit(s, p.x, p.y, damage, element); // FlotShoe: no panel effects
   damage = ph.damage;
   if (ph.freeze && !opts.paralyze && !(s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.noStatus)) opts = { ...opts, paralyze: ph.freeze, frozen: true }; // aqua on ice: frozen solid (0x3007460)
+  if (p.ironT > 0 && damage > 0) damage = Math.ceil(damage / 8); // BN1 IronBody (flag 0x40, 0x8056ECC): (damage + 7) >> 3
   if (p.stoneT > 0 && damage > 0) damage = 1; // BN2 StoneBod (status 0x4000, 0x8083420): every hit's total becomes 1 (a hit with flag 0x40 would end it; no enemy attack here carries it)
   if (s.navi?.patch?.allGuard) damage = Math.ceil(damage / 2); // AllGuard (Patch Card part): a guard body — app-made as half damage and no flinch (enemy breaking attacks aren't modelled)
   const before = p.hp;
@@ -858,6 +859,7 @@ export function hitPlayer(s, damage, opts = {}) {
   }
   p.paralyzed = 0; p.frozen = false;
   const hf = opts.hitFlags ?? 3; // the hit's flags (collision +0xC → +0xD): bit 0 asks for a flinch, bit 1 for the 120-frame invincibility (BN4 0x80135EE / 0x8013500; BN6 the same)
+  if (p.ironT > 0) { s.events.push({ type: 'playerHit', damage }); return; } // BN1 IronBody: the hit handler skips the flinch (0x8056F86)
   if (s.navi?.superArmor || s.navi?.patch?.allGuard) { if (hf & 2) p.invuln = val('invincibleTicks'); s.events.push({ type: 'playerHit', damage }); return; } // SuperArmor: no flinch
   if (hf & 1) p.flinches = (p.flinches || 0) + 1; // BN5 battle byte 3 of his side (0x203E540): +1 in each hit-reaction state (0x80141B4 / 0x8014272 / 0x8014376)
   if (hf & 1) { p.state = 'flinch'; p.stateT = 0; setAnim(p, 'flinch'); p.holdT = 0; p.charge = 0; p.dest = null; }
@@ -5066,6 +5068,7 @@ function stepPlayer(s, input) {
   if (p.animPlan) { if (p.state !== 'chip') p.animPlan = null; else for (const [k, a] of p.animPlan) if (k === p.stateT) setAnim(p, a); } // a Beast attack's animation changes
   if (p.invuln > 0) p.invuln--;
   if (p.invis > 0) p.invis--;
+  if (p.ironT > 0) p.ironT--; // BN1 IronBody's 0x708 frames (0x8057120)
   if (p.stoneT > 0 && --p.stoneT === 0) s.events.push({ type: 'sound', id: 0x92, game: 'bn2' }); // BN2 StoneBod wears off (0x8085FE0)
   if (p.shadowT > 0) p.shadowT--; // BN3 Shadow (special chip type 27): only sword hits land
   if (p.moleT > 0 && --p.moleT === 0) s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); // BN3 Mole (type 3): 0x80B53D8 counts it down
@@ -6681,7 +6684,7 @@ function autoHeal(s) {
 // ---------- main step ----------
 export function step(s, input = {}) {
   s.events = [];
-  if (s.phase === 'win' || s.phase === 'lose') {
+  if (s.phase === 'win' || s.phase === 'lose' || s.phase === 'escape') {
     s.phaseT++;
     // MegaMan's attack plays to its end after the last enemy is deleted (no new input; hazards are already cleared).
     if (s.phase === 'win' && s.player.hp > 0 && s.player.state !== 'idle') stepPlayer(s, {});
@@ -6732,6 +6735,7 @@ export function step(s, input = {}) {
   stepDying(s);
   s.effects = s.effects.filter(f => ++f.t < Math.max(24, f.life || 0));
   { const P = s.player; if (P.hp < p0.hp && (P.invuln || 0) > p0.inv) T.hits++; if (P.x !== p0.x || P.y !== p0.y) T.moves++; T.multi = Math.max(T.multi, s.deleted - del0); } // a hit that flinches or flashes; panels moved; enemies deleted together
+  if (s.escape) { s.escape = false; s.phase = 'escape'; s.phaseT = 0; s.hazards = []; s.events.push({ type: 'escape' }); return s; } // BN1 Escape: MegaMan leaves the battle (0x80982F2)
   if (s.player.hp <= 0) { s.phase = 'lose'; s.phaseT = 0; s.events.push({ type: 'lose' }); endBattleEffects(s); }
   else if (s.enemies.every(e => e.hp <= 0 || e.kind === 'coil')) {
     if (s.navi?.autoHeal) autoHeal(s);

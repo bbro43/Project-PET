@@ -655,6 +655,7 @@ function frame(now) {
   }
   // Owner: 3 seconds after YOU WIN! (it shows once the deletions and ENEMY DELETED! are done) or "MegaMan deleted...", back to the menu.
   const shown = state.phase === 'win' ? DELETE.hold + DELETE.fade + BANNER.deleted : state.phase === 'lose' ? 0 : null;
+  if (state.phase === 'escape' && state.phaseT >= 30) { settleKarma(state); if (state.world && world) return backToWorld(true); quit(); return; } // BN1 Escape: out of the battle, no reward
   if (state.world && world && state.phase === 'win' && shown !== null && state.phaseT >= shown + 60) { // the net's reward screen (owner, 8 Dec 2026)
     const R = state.result || (taps.clear(), state.result = netResult(state));
     if (resultTick(R)) { settleKarma(state); return backToWorld(true); }

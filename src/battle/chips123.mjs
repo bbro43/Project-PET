@@ -1014,6 +1014,96 @@ export function oldAttack(s, chip, def, damage, element, H) {
       });
       return;
     }
+    case 'escape': { // BN1 family 13 sub 1 → special type 8 (0x8098C00): name 0x1E frames, sound 0x7C; then the battle's escape flag
+      // (0x8010384 bit 8): set → 0x3C frames and MegaMan leaves the battle (0x80982F2); clear → time just runs again. The flag is clear in
+      // boss battles; here (app rule) a battle with a Navi enemy or a Survival run can't be escaped.
+      const ok = s.mode !== 'survival' && !s.enemies.some(e => e.hp > 0 && e.kind === 'navi');
+      return (t) => {
+        if (t === 1) s.events.push({ type: 'sound', id: 0x7C, game: 'bn1' });
+        if (!ok) return t < 2;
+        if (t === 1 + 0x3C) { s.escape = true; return false; }
+        return true;
+      };
+    }
+    case 'interupt': { // BN1 family 13 sub 29 → special type 28 (0x8099FC4): name 0x1E frames; then every enemy's chip list is wiped
+      // (0x809A0A6: 0x8000A76 fills it with 0xFF) with effect 0x69 (sprite 0xC3, 0x3C frames) over each one, sound 0xCF, 0x5A frames,
+      // and battle flag bit 29 is set (0x800164C), which ends ColorMan's AreaGrabs (0x80639A2).
+      return (t) => {
+        if (t === 1) {
+          s.events.push({ type: 'sound', id: 0xCF, game: 'bn1' }); s.interupt = true;
+          for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil') { e.chip4 = null; s.effects.push({ kind: 'bfx', key: 'bn1:0:c3', seq: 's0', x: e.x, y: e.y, z: 40, t: 0, life: 0x3C }); }
+        }
+        return t < 1 + 0x5A;
+      };
+    }
+    case 'ironbody': { // BN1 family 13 sub 20 → special type 24 (0x8099BE0): name 0x1E frames; then 0x80574A4: flag 0x40 for 0x708 frames
+      // (30 s) and palette 3 (iron), sound 0xD0, 0x3C frames. While it lasts every hit is ⌈damage / 8⌉ (0x8056ECC) and MegaMan doesn't
+      // flinch (0x8056F86); moving and attacking are untouched.
+      return (t) => {
+        if (t === 1) { s.events.push({ type: 'sound', id: 0xD0, game: 'bn1' }); p.ironT = 0x708; }
+        return t < 1 + 0x3C;
+      };
+    }
+    case 'drain': { // BN1 family 13 sub 33–35 → special type 34 (0x809A6D4), inside the time stop: a stand-in MegaMan (t1 0x38, 0x8069264;
+      // the real one is hidden) plays the charge (animation 0x15, its charge glow) and at its flag-2 frame (23) the dash (0x16, 10 frames);
+      // then it slides forward 10 px a frame (0xA0000). Before it moves and on each new panel, the panel ahead is checked: an enemy
+      // there is hit (0x80010DA) and MegaMan heals the chip's power (0x8002F50, sound 0x94). At the field's edge, animation 3; time
+      // runs again 0x90 frames after the name.
+      const full = s.chargeTime ?? 60;
+      let fx = x0, cell = -1, done = false;
+      const check = c => { const e = c + 1 <= 5 ? H.at(s, c + 1, y0) : null; if (e && e.owner !== 'player') { H.hitEnemy(s, e, damage, { element, chip: true }); p.hp = Math.min(p.maxHp, p.hp + damage); s.events.push({ type: 'sound', id: 0x94, game: 'bn1' }); } };
+      return (t) => {
+        if (t === 1) p.charge = full;
+        if (t === 1 + 23) p.charge = 0;
+        if (t >= 1 + 33 && !done) {
+          if (cell < 0) { cell = x0; check(cell); }
+          fx += 10 / 40; const c = Math.round(fx);
+          if (c !== cell) { cell = c; check(c); }
+          p.drawX = fx;
+          if (c + 1 > 5) { done = true; p.drawX = p.x; }
+        }
+        if (t >= 0x90) { p.drawX = p.x; p.charge = 0; return false; }
+        return true;
+      };
+    }
+    case 'snakegg': { // BN1 family 13 sub 36–38 → special type 40 (0x809AE18): name 0x1E frames, MegaMan's pose (0x8057294), 0x30 frames;
+      // then 0x80013A8 looks in each row, from MegaMan's back edge, for the first panel of the enemy area (flags 3) with nothing on it
+      // (not 0x20; if no row has one, any), and one of those rows is picked at random. There an egg (t3 0x4E, 0x807968C; sprite 0xBF,
+      // 30 HP) falls from 160 px at 8 a frame; landing (sound 0xAF) it hatches a snake (sprite 0xBE animation 1, palette by level).
+      // The snake hops 16 times, 0x19 frames a hop, to a random one of the four panels round it that is enemy-area floor (0x807993A);
+      // one touching an enemy hits it and bursts (effect 0x2B, 0x80798FC), as it does after its last hop. Time runs again 0x3C frames
+      // after the egg. (Snakegg3's extra object, 0x807BEB4 with byte 0x1A, is not traced.)
+      const D = [[0, 1], [0, -1], [1, 0], [-1, 0]];
+      const enemyFloor = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && H.sideAt(s, x, y) === 'e' && H.standable(s, x, y);
+      return (t) => {
+        if (t !== 0x30) return t < 0x30 + 0x3C;
+        const first = free => [0, 1, 2].map(y => { for (let x = 0; x <= 5; x++) if (enemyFloor(x, y) && (!free || !H.at(s, x, y))) return [x, y]; return null; }).filter(Boolean);
+        let rows = first(true); if (!rows.length) rows = first(false); if (!rows.length) return true;
+        const [x, y] = rows[Math.floor(H.rng(s) * rows.length)];
+        const N = { id: s.nextId++, kind: 'coil', family: 'Snake', name: 'Snake', owner: 'player', sprite: 'bn1:0:bf', palette: 0, flip: true, x, y, drawX: x, drawY: y, hp: 30, maxHp: 30, noHp: true, life: 1e9, anim: 's0', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 160, cycle: 0, airborne: true };
+        s.enemies.push(N);
+        let hops = 0, k = 0, from = null, to = null;
+        const burst = () => { N.hp = 0; s.events.push({ type: 'sound', id: 0x76, game: 'bn1' }); s.effects.push({ kind: 'blast', x: N.x, y: N.y, t: 0 }); };
+        const touch = () => { const e = s.enemies.find(o => o.hp > 0 && o.owner !== 'player' && o.kind !== 'coil' && o.x === N.x && o.y === N.y); if (!e) return false; H.hitEnemy(s, e, damage, { element, chip: true }); burst(); return true; };
+        fn(() => {
+          if (!s.enemies.includes(N) || N.hp <= 0) return false;
+          if (N.z > 0) { N.z = Math.max(0, N.z - 8); if (N.z === 0) { N.airborne = false; N.sprite = 'bn1:0:be'; N.anim = 's1'; N.animT = 0; N.palette = def.sub; s.events.push({ type: 'sound', id: 0xAF, game: 'bn1' }); } return true; }
+          if (!to) {
+            if (touch()) return false;
+            if (hops >= 16) { burst(); return false; }
+            const opts = D.map(([dx, dy]) => [N.x + dx, N.y + dy]).filter(([cx, cy]) => enemyFloor(cx, cy));
+            if (!opts.length) { burst(); return false; }
+            to = opts[Math.floor(H.rng(s) * opts.length)]; from = [N.x, N.y]; k = 0; hops++;
+            if (to[0] !== from[0]) N.flip = to[0] > from[0];
+          }
+          k++; N.drawX = from[0] + (to[0] - from[0]) * k / 0x19; N.drawY = from[1] + (to[1] - from[1]) * k / 0x19;
+          if (k === 0x19) { N.x = to[0]; N.y = to[1]; to = null; }
+          else { const cx = Math.round(N.drawX), cy = Math.round(N.drawY); if (cx !== N.x || cy !== N.y) { N.x = cx; N.y = cy; } if (touch()) return false; }
+          return true;
+        });
+        return true;
+      };
+    }
     case 'dynamyt': { // BN1 family 13 sub 39–41 → special type 41 (0x809AF70): in the time stop, dynamite (t3 0x4A, 0x8078D48; sprite 0xC1,
       // 30 HP, sound 0x93) on the panel ahead, gone if that isn't free floor. It watches its lines (0x8078EF0: Dynamyt1 straight ahead,
       // Dynamyt2 both forward diagonals, Dynamyt3 up and down) to the field's edge for an enemy (0x8078FCC); one seen, 8 frames
