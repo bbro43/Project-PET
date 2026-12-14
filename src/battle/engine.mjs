@@ -4750,6 +4750,64 @@ const NAVI_SCRIPTS = {
       return end !== null && (!A.visible || j >= end + 0x1E + 0x1F + 6);
     };
   },
+  MistMan(s, sp, A) { // type 61 (0x80FCFB8) → t1 0x4E (0x80CC8E8): comes in white (sound 0x92), 0x1F, then mist (effect 0x42) for 0x1E; for
+    // each enemy (0x80CCB0C) a genie (t3 0x85, 0x80E7BAC) on the panel in front of it, or behind it if that's taken (a free floor panel,
+    // checked in that order over all enemies). Each appears as mist (sprite 0x10/0x49, sound 0xB6), waits 10 and its turn (the one
+    // before has punched), turns to its enemy, comes out (sprite 0x10/0x44 animation 3, sound 0xB6) for 0x15, punches (animation 4,
+    // sound 0x7F; the hit 4 frames in, t3 7 region 0x12130901) for 0x15, animation 5 for 9, gone. When all have punched he fades out.
+    const p = s.player; A.sprite = 'bn3mistman'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
+    const G0 = 6 + 0x1F + 0x1E, gen = [], used = new Set();
+    const free = (x, y) => x >= 0 && x <= 5 && standable(s, x, y) && !at(s, x, y) && !used.has(`${x},${y}`);
+    let done = 0, out = null;
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j === 6 + 0x1F) sp.fx.push({ key: 'bn3:10:49', seq: 's0', x: A.x, y: A.y, z: 0, t: 0, life: 0x1E });
+      if (j === G0) {
+        const foes = foesOf(s).filter(e => sideAt(s, e.x, e.y) === 'e'), left = [];
+        for (const e of foes) { if (free(e.x - 1, e.y)) { used.add(`${e.x - 1},${e.y}`); gen.push({ e, x: e.x - 1, y: e.y }); } else left.push(e); }
+        for (const e of left) if (free(e.x + 1, e.y)) { used.add(`${e.x + 1},${e.y}`); gen.push({ e, x: e.x + 1, y: e.y }); }
+        gen.forEach((g, i) => { g.i = i; g.f = { key: 'bn3:10:49', seq: 's0', x: g.x, y: g.y, z: 0, t: 0, life: 1e6, flip: g.x < g.e.x }; sp.fx.push(g.f); });
+        if (gen.length) s.events.push({ type: 'sound', id: 0xB6, game: 'bn3' });
+      }
+      for (const g of gen) {
+        const f = g.f; if (g.k === undefined) { if (f.t >= 10 && done >= g.i) { g.k = 0; f.key = 'bn3:10:44'; f.seq = 's3'; f.t = 0; s.events.push({ type: 'sound', id: 0xB6, game: 'bn3' }); } continue; }
+        g.k++;
+        if (g.k === 0x15) { f.seq = 's4'; f.t = 0; s.events.push({ type: 'sound', id: 0x7F, game: 'bn3' }); }
+        if (g.k === 0x15 + 4) { const e = at(s, g.e.x, g.e.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); done++; }
+        if (g.k === 0x15 * 2) { f.seq = 's5'; f.t = 0; }
+        if (g.k === 0x15 * 2 + 9) { f.life = 0; s.effects.push({ kind: 'blast', x: g.x, y: g.y, t: 0 }); }
+      }
+      if (j >= G0 && out === null && gen.every(g => g.k >= 0x15 * 2 + 9)) out = j;
+      if (out !== null) A.alpha = Math.max(0, 1 - (j - out) / 0x1F);
+      return out !== null && j >= out + 0x1F + 6;
+    };
+  },
+  BowlMan(s, sp, A) { // type 64 (0x80FD310) → t1 0x52 (0x80CDEB8): comes in white (sound 0x92), 0x1F; then pins (t3 0x8A, damage 50) on every
+    // empty floor panel of his row ahead (0x80CE10C), 0x3C; animation 6 and the ball (t3 0x8B) on the panel ahead, 10; animation 7 for 0x63
+    // as it rolls (7 px a frame) — it hits the first enemy in the row (the chip's power) and knocks each pin it meets into an arc (sound
+    // 0x37) onto a random panel ahead with an enemy on it, any row (0x80E8960), or off the field if there's none. Then he fades out.
+    const p = s.player; A.sprite = 'bn3bowlman'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
+    const P0 = 6 + 0x1F, B0 = P0 + 0x3C, y = A.y; const pins = []; let ball = null;
+    const knock = x0 => { const t = foesOf(s).filter(e => e.x > x0); const [tx, ty] = t.length ? (e => [e.x, e.y])(t[Math.floor(rng(s) * t.length)]) : [7, 1];
+      s.events.push({ type: 'sound', id: 0x37, game: 'bn3' }); sp.fx.push({ key: 'bn3bowlman', seq: 'pinFly', x: x0, y, z: 0, t: 0, life: 1e6, flip: true, arc: { x0, y0: y, tx, ty, n: Math.max(8, Math.round(Math.abs(tx - x0) * 40 / 4)) } }); };
+    return j => {
+      if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j === P0) for (let x = A.x + 1; x <= 5; x++) if (standable(s, x, y) && !at(s, x, y)) { const f = { key: 'bn3bowlman', seq: 'pin', x, y, z: 0, t: 0, life: 1e6, flip: true, pin: true }; sp.fx.push(f); pins.push(f); }
+      if (j === B0) A.anim = 'roll';
+      if (j === B0 + 10) { A.anim = 'release'; ball = { key: 'bn3bowlman', seq: 'ballRoll', x: A.x + 1, fx: A.x + 1, y, z: 0, t: 0, life: 1e6, flip: true }; sp.fx.push(ball); }
+      if (ball && ball.life > 1) { ball.fx += 7 / 40; ball.x = ball.fx; const c = Math.round(ball.fx);
+        if (c > 5) ball.life = 0; else {
+          for (const f of pins) if (f.life > 1 && f.x === c) { f.life = 0; knock(c); }
+          const e = foesOf(s).find(o => o.x === c && o.y === y); if (e) { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); ball.life = 0; } } }
+      for (const f of sp.fx) if (f.arc && f.life > 1) { const a = f.arc, k = Math.min(1, f.t / a.n); f.x = a.x0 + (a.tx - a.x0) * k; f.y = a.y0 + (a.ty - a.y0) * k; f.z = 48 * 4 * k * (1 - k);
+        if (f.t >= a.n) { f.life = 0; if (a.tx <= 5) { const e = at(s, a.tx, a.ty); if (e && e.owner !== 'player') hitEnemy(s, e, 50, { element: sp.element, chip: true }); } } }
+      const busy = (ball && ball.life > 1) || sp.fx.some(f => f.arc && f.life > 1);
+      if (j === B0 + 10 + 0x63) A.anim = 'idle';
+      if (j > B0 + 10 + 0x63) A.alpha = Math.max(0, 1 - (j - B0 - 10 - 0x63) / 0x1F);
+      if (j === B0 + 10 + 0x63 + 0x1F) for (const f of pins) f.life = 0;
+      return j >= B0 + 10 + 0x63 + 0x1F + 6 && !busy;
+    };
+  },
   HeatMan(s, sp, A) { // t1 0x7 (sub_80B910C … sub_80B91E8)
     const p = s.player; A.sprite = 'heatman'; A.x = p.x; A.y = p.y;
     const ok = standable(s, p.x, p.y), F = 5 + 30 + 10, end = ok ? F + 60 + 5 : 5 + 5;

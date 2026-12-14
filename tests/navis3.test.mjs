@@ -268,3 +268,12 @@ test('BN3 Navi chips: FlameMan\'s flame column walks the row (↑ / ↓ steers i
   { const { t, e } = mk('FlamMan', 4, 0); for (let i = 0; i < 500; i++) step(t, { dirs: ['up'] }); assert.equal(5000 - e.hp, CHIP_DATA.FlamMan.damage); }
   { const { t, e } = mk('KingMan', 3, 2); for (let i = 0; i < 500; i++) step(t, {}); assert.equal(5000 - e.hp, CHIP_DATA.KingMan.damage); }
 });
+
+test('BN3 Navi chips: MistMan\'s genie punches each enemy; BowlMan\'s ball hits the row and knocked pins land on enemies', async () => {
+  const { formation, confirmCustom, CHIP_DATA } = await import('../src/battle/engine.mjs');
+  const mk = (name, ex, ey) => { const t = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { player: 'megaman', flags: new Set() } });
+    const e = t.enemies[0]; t.enemies = [e]; e.hp = e.maxHp = 5000; e.think = 1e9; e.ai = null; t.player.y = 1; e.x = t.player.x + ex; e.y = ey;
+    t.hand = [{ id: 900, name, code: '*' }]; t.picked = [0]; confirmCustom(t); step(t, { b: true }); return { t, e }; };
+  { const { t, e } = mk('MistManV2', 3, 0); for (let i = 0; i < 500; i++) step(t, {}); assert.equal(5000 - e.hp, CHIP_DATA.MistManV2.damage); }
+  { const { t, e } = mk('BowlMan', 4, 1); for (let i = 0; i < 600; i++) step(t, {}); assert.equal(5000 - e.hp, CHIP_DATA.BowlMan.damage + 3 * 50); }
+});
