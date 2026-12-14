@@ -738,7 +738,8 @@ function hitEnemy(s, e, damage, extra = {}) {
     if ((hm & 1) && !(e.paralyzed > 0) && !e.superArmor && (e.family !== 'ChargeMan' || damage >= NAVI_FLINCH.value.chargeManMin)) e.flinchT = NAVI_FLINCH.value.flinch;
     if (hm & 2) e.flashInv = NAVI_FLINCH.value.flash;
   }
-  if (extra.paralyze && e.hp > 0 && e.kind !== 'coil') { e.paralyzed = extra.paralyze; s.events.push({ type: 'paralyze', target: e.id }); }
+  if (extra.frozen && e.hp > 0 && e.kind !== 'coil' && !e.cells) { e.paralyzed = extra.frozen; e.frozen = true; s.events.push({ type: 'paralyze', target: e.id }); } // BN2 freeze (hit flag 0x10 → status 0x800, 0xF0 frames, 0x808306C): held like paralysis, drawn iced
+  if (extra.paralyze && e.hp > 0 && e.kind !== 'coil') { e.frozen = false; e.paralyzed = extra.paralyze; s.events.push({ type: 'paralyze', target: e.id }); }
   if (extra.bubble && e.hp > 0 && e.kind !== 'coil' && !e.cells) { e.bubble = e.paralyzed = BUBBLE.frames.value; s.events.push({ type: 'bubble', target: e.id }); } // status 0x60
   if (!extra.quiet || s.tick % 8 === 0) s.effects.push({ kind: 'hit', x: e.x, y: e.y, t: 0, damage, fx: extra.fx, jx: (s.tick * 7) % 15 - 7, jy: (s.tick * 11) % 15 - 7 }); // jitter from the frame count so the battle RNG is untouched // hit effect: t4 0x4 near the target (0x801A0D8, ±7 px)
   s.events.push({ type: 'hit', target: e.id, damage });
@@ -4709,7 +4710,7 @@ function objectsHitAt(s, cells, damage, opts = {}) {
   fieldObjectsHitAt(s, cells, damage);
   for (const o of s.enemies) if (o.hp > 0 && o.owner === 'player' && cells.some(([x, y]) => x === o.x && y === o.y)) {
     if (o.family === 'FireRatn' && (opts.element ?? s.attacker?.element) === 'fire') { o.lit = true; continue; }
-    if (o.family === 'TreeSeed' && (opts.element ?? s.attacker?.element) === 'aqua') { o.watered = true; continue; }
+    if (o.family === 'TreeSeed') { if ((opts.element ?? s.attacker?.element) === 'aqua') o.watered = true; else { o.hp = 0; s.effects.push({ kind: 'puff', x: o.x, y: o.y, t: 0 }); } continue; } // 0x80AA2DC: aqua damage (+0x1A) waters it; other hits it takes (flags 0x3E000040) break it
     if (o.family === 'ElemBall') { o.power = Math.min(999, (o.power || 0) + damage); continue; } // an enemy's hit feeds the BN2 ball too // an enemy's fire sets the BN3 FireRatn running too
     if (o.family === 'Apple') { o.hp = 0; s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 });
       const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil').slice(0, 4), e = foes[Math.floor(rng(s) * foes.length)];

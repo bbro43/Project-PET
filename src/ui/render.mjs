@@ -900,6 +900,7 @@ export function render(g, s, bank) {
       if (!(e.flashInv > 0 && (s.tick >> 1) & 1)) sprite(g, bank, e.sprite, e.anim, e.animT, ax, ay, fallback, e.palette, flip);
       SHADE.v = undefined; // ROM sprites face right; Navis and viruses face MegaMan; flashing after a flinching hit: every other 2 frames
       if (e.bubble > 0) sprite(g, bank, 'bubblefx', 'bubble', s.tick, ax, ay - 16, () => { g.strokeStyle = 'rgba(200,230,255,.8)'; g.beginPath(); g.arc(ax, ay - 16, 16, 0, 7); g.stroke(); }); // bubbled (BubbleStar)
+      if (e.frozen && e.paralyzed > 0) { g.fillStyle = 'rgba(180,230,255,.55)'; g.fillRect(ax - 14, ay - 38, 28, 38); } // BN2 freeze (app-drawn ice)
       else if (e.paralyzed > 0 && (s.tick >> 1) & 1) { g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = 0.6; sprite(g, bank, e.sprite, e.anim, e.animT, ax, ay, () => {}, e.palette, flip); g.restore(); } // paralysed: flicker bright (app-drawn)
       if (e.family === 'Cragger' && !e.fist) sprite(g, bank, 'craggerarm', e.anim, e.animT, ax, ay, () => {}, e.palette, flip);
       if (e.kind === 'coil' && e.discharge > 0 && !bank?.has('eleccoil')) { g.strokeStyle = '#80f0ff'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, FIELD_Y); g.lineTo(ax, FIELD_Y + 3 * PANEL_H); g.stroke(); }

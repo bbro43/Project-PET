@@ -204,13 +204,14 @@ test('BN2 Whirlpl adds 200 to its hit; Wrecker breaks the panel 3 ahead', () => 
 test('BN2 TreeBom grows a tree line after 0x5A (twice the power when watered); MagBomb holds its area', () => {
   let { s, e } = battle(['TreeBom1']); e.x = 5; let hp = e.hp; use(s, 0x30 + 0x5A + 40); assert.equal(hp - e.hp, 100);
   ({ s, e } = battle(['TreeBom1'])); e.x = 5; hp = e.hp; use(s, 60); s.enemies.find(o => o.family === 'TreeSeed').watered = true; use(s, 30); assert.equal(hp - e.hp, 200);
-  ({ s, e } = battle(['MagBomb1'])); e.x = s.player.x + 3; hp = e.hp; use(s, 70); assert.equal(hp - e.hp, 80); assert.ok(e.immobile > 0);
+  ({ s, e } = battle(['MagBomb1'])); e.x = s.player.x + 3; hp = e.hp; use(s, 70); assert.equal(hp - e.hp, 80); assert.ok(e.immobile > 200);
+  ({ s, e } = battle(['TreeBom1'])); e.x = s.player.x + 3; hp = e.hp; use(s, 60); assert.equal(hp - e.hp, 100); // the seed's own hit on its landing panel
 });
 
 test('BN2 style chips need the style element; BgRedWav waves every row, FreezBom bubbles, Sparker charges; Mindbndr confuses', () => {
   let { s, e } = battle(['BgRedWav']); let hp = e.hp; use(s, 120); assert.equal(hp - e.hp, 0);
   ({ s, e } = battle(['BgRedWav'], { cross: 'HeatGuts' })); hp = e.hp; use(s, 120); assert.equal(hp - e.hp, 220);
-  ({ s, e } = battle(['FreezBom'], { cross: 'AquaCust' })); e.x = s.player.x + 3; hp = e.hp; use(s, 90); assert.equal(hp - e.hp, 180); assert.ok(e.bubble > 0);
-  ({ s, e } = battle(['Sparker'], { cross: 'ElecGuts' })); e.x = s.player.x + 1; hp = e.hp; step(s, { b: true }); for (let i = 0; i < 40; i++) step(s, { b: true }); for (let i = 0; i < 30; i++) step(s, {}); assert.equal(hp - e.hp, 120);
-  ({ s, e } = battle(['Mindbndr'])); hp = e.hp; use(s, 30); assert.equal(hp - e.hp, 30); assert.ok(e.confused > 0);
+  ({ s, e } = battle(['FreezBom'], { cross: 'AquaCust' })); e.x = s.player.x + 3; hp = e.hp; use(s, 90); assert.equal(hp - e.hp, 180); assert.ok(e.frozen && e.paralyzed > 200);
+  ({ s, e } = battle(['Sparker'], { cross: 'ElecGuts' })); e.x = s.player.x + 1; hp = e.hp; step(s, { b: true }); const php = s.player.hp; for (let i = 0; i < 40; i++) step(s, { b: true }); for (let i = 0; i < 30; i++) step(s, {}); assert.equal(hp - e.hp, 100 + (php - s.player.hp)); assert.ok(php - s.player.hp >= 19);
+  ({ s, e } = battle(['Mindbndr'])); hp = e.hp; use(s, 30); assert.equal(hp - e.hp, 30); assert.ok(e.confused > 150 && e.confused <= 0xB4);
 });
