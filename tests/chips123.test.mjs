@@ -150,7 +150,23 @@ test('BN3 Pawn slashes on a chip-button press; Knight hops and cracks panels; Ro
 
 test('BN3 Team1 strikes the front enemy row by row; Team2 heals 500 when MegaMan drops to a quarter', async () => {
   const { hitPlayer } = await import('../src/battle/engine.mjs');
-  let { s, e } = battle(['Team1']); let hp = e.hp; use(s, 200); assert.ok(hp - e.hp >= 10);
+  let { s, e } = battle(['Team1']); let hp = e.hp; use(s, 300); assert.ok(hp - e.hp >= 10);
   ({ s } = battle(['Team2'])); use(s, 250); step(s, {}); s.player.maxHp = 1000; s.player.hp = 260; s.player.invuln = 0; step(s, {});
   hitPlayer(s, 100, {}); const after = s.player.hp; step(s, {}); assert.ok(after <= 250); assert.equal(s.player.hp, after + 500);
+});
+
+test('BN3 Prism lands 3 ahead and spreads what hits it to the panels round it', async () => {
+  const { s, e } = battle(['Prism', 'Cannon']); e.x = 5; e.y = s.player.y; const hp = e.hp; use(s, 120);
+  assert.ok(s.enemies.some(o => o.family === 'Prism'));
+  use(s, 60); assert.ok(hp - e.hp >= 40, String(hp - e.hp));
+});
+
+test('BN3 Plasma zaps pairs of panels round it, turning each time', () => {
+  const { s, e } = battle(['Plasma1']); e.x = s.player.x + 2; e.y = s.player.y; const hp = e.hp; use(s, 0x28 + 15 * 4);
+  assert.ok(hp - e.hp >= 30, String(hp - e.hp));
+});
+
+test('BN3 AirSwrd slashes wide and its air shots push enemies back', () => {
+  let { s, e } = battle(['AirSwrd']); e.x = s.player.x + 1; let hp = e.hp; use(s, 40); assert.equal(hp - e.hp, 100);
+  ({ s, e } = battle(['AirSwrd'])); e.x = 4; const x = e.x; use(s, 40); assert.equal(e.x, x + 1);
 });

@@ -559,6 +559,7 @@ function applePanel(s, row) {
 function hitPlacedBomb(s, o, damage, extra) {
   o.flash = 4;
   if (o.family === 'Guardian') return guardianStrikes(s, o, 'enemies');
+  if (o.family === 'Prism') { o.prismDmg = (o.prismDmg || 0) + damage; return; } // BN3 Prism (t3 0x4E): never breaks; the damage it takes is spread round it next frame (chips123.mjs)
   if (o.family === 'BlackBomb' && extra.element === 'fire') return placedBombBurst(s, o);
   if (o.family === 'VDoll') { if (!o.cursed && damage > 0 && !s.timestop) { o.cursed = true; o.hp = 0; startSpecial(s, 'VDoll', { kind: 'curse', hold: 0x3C + 10 + 0x1E }, damage); } return; } // sub_80D48AE → t4 0x4E
   if (o.family === 'Apple') { if (damage > 0 || o.hp > 0) eatApple(s, o); return; } // BN5 RedFrut: MegaMan's side hit it
@@ -2073,6 +2074,7 @@ function useChipBody(s, chip) {
   }
   else if (def.kind === 'hburst') { const target = rowTarget(s, p.x, p.y); if (target) s.hazards.push({ kind: 'hburst', owner: 'player', x: target.x, y: target.y, left: data.params?.[0] || 10, next: s.tick + 1, damage, element }); } // t3 0x9E
   else if (def.kind === 'slash') {
+    if (def.gusts) oldAttack(s, chip, { attack: 'airgust', release: def.gusts }, 0, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt }); // BN3 AirSwrd: the slash's three air shots
     const home = [p.x, p.y];
     if (def.step) { // StepSwrd: step forward first (as far as `step` free panels), slash, then back
       let k = 0; while (k < def.step && p.x + k + 1 <= 5 && !at(s, p.x + k + 1, p.y) && standable(s, p.x + k + 1, p.y)) k++;
