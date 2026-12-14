@@ -636,8 +636,15 @@ function stepPlacedBomb(o, api) {
     if (o.z > 0) { o.z = Math.max(0, o.z - 8); if (o.z === 0) s.effects.push({ kind: 'shake', t: 0 }); return; }
     if (o.stateT % (o.every || 6) === 0) for (const e of s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil')) if (sideAt(s, e.x, e.y) === 'e') hitEnemy(s, e, o.damage, { element: o.element, chip: true, quiet: true });
   }
+  if (o.darkObj) { // BN3 DarkMan's object (t3 0x6C, 0x80E38A0; sprite 0x10/0x42, 1 HP): animation 0 for 0x12C, then animation 1 and sound
+    // 0x8F, and for 0x64 frames it sets battle flag 0x16 + side (0x80012B4) — the flag that lets Bass / Serenade chips through
+    // (0x80B5A4C) — then animation 2 and it goes
+    if (o.stateT === 0x12C) { o.anim = 's1'; s.events.push({ type: 'sound', id: 0x8F, game: 'bn3' }); }
+    o.darkOn = o.stateT >= 0x12C && o.stateT < 0x12C + 0x64;
+    if (o.stateT === 0x12C + 0x64) o.anim = 's2';
+  }
   if (--o.life > 0) return;
-  if (o.family === 'BlackBomb' || o.family === 'Cube' || o.family === 'MusicBox' || o.family === 'WindBox' || o.family === 'AirRaid' || o.family === 'Sensor' || o.family === 'Guardian' || o.family === 'Anubis' || o.family === 'Otenko' || o.family === 'SignlRed') { o.hp = 0; s.effects.push({ kind: 'puff', x: o.x, y: o.y, t: 0 }); } // left alone: it just goes away
+  if (o.family === 'DarkObj' || o.family === 'BlackBomb' || o.family === 'Cube' || o.family === 'MusicBox' || o.family === 'WindBox' || o.family === 'AirRaid' || o.family === 'Sensor' || o.family === 'Guardian' || o.family === 'Anubis' || o.family === 'Otenko' || o.family === 'SignlRed') { o.hp = 0; s.effects.push({ kind: 'puff', x: o.x, y: o.y, t: 0 }); } // left alone: it just goes away
   else placedBombBurst(s, o);
 }
 // AirRaid's plane (t3 0x75): rises 0x1E frames, then a bomb every 0xA frames.
@@ -1991,6 +1998,11 @@ function comboClose(s) {
 }
 function useChip(s, chip) {
   const d5 = CHIP_DATA[chip.name];
+  s.player.chargedAtChip = s.player.charge >= s.chargeTime; // AIData +0x28 = the charge when the chip button went (0x80B47EE); 0xFFFF = full (BN3 Punk reads it)
+  if (chip.name === 'Serenade' && !s.enemies.some(o => o.hp > 0 && o.darkObj && o.darkOn)) { // BN3 0x80474CE / 0x80B5A4C: Serenade (and Bass / BassGS) need
+    // the DarkLcns program (NaviStats +0x20, 0x803CCD4; not in the app) or DarkMan's object's flag; else action 0x15: a puff, sound 0xB6, 10 frames
+    s.events.push({ type: 'chip', name: chip.name, ready: false }, { type: 'sound', id: 0xB6, game: 'bn3' }); s.effects.push({ kind: 'puff', x: s.player.x, y: s.player.y, t: 0 }); return;
+  }
   if (d5?.game === 'bn5' && d5.family === 0x41 && d5.damage >= 1001 && d5.damage <= 1044 && !!s.chaos !== d5.damage >= 1023) { // BN5 SP chips need light, DS chips dark (Chaos Unison stands in for the dark side)
     s.events.push({ type: 'chip', name: chip.name, ready: false, dark: s.chaos ? 'noLight' : 'noChaos' }); s.effects.push({ kind: 'note', x: s.player.x, y: s.player.y, t: 0 }); return;
   }
@@ -4808,108 +4820,164 @@ const NAVI_SCRIPTS = {
       return j >= B0 + 10 + 0x63 + 0x1F + 6 && !busy;
     };
   },
-  DrillMan(s, sp, A) { // type 41 (0x80FB5A8) → t1 0x37 (0x80C5040). Part 1 (helper t4 0x1B, 0x80EFC90): for each target row it lists
-    // (0x80EFD88, not traced: here the rows with enemies), one every 0x14 frames, a drill (t3 0x64, DrillMan's sprite) runs the row from
-    // the back column at 8 px a frame; DrillMan himself takes one of them at random (dash: animation 5, 1 px a frame for 0x11, then 8 px a
-    // frame with his drill until off the field). If no row is listed there is no dash. Then 0x1E. Part 2 (0x80C51F8): up to 3 enemy panels
-    // (0x80C5398, mask 0x20), shuffled; on each a drill (t3 0x65) flashes the panel for 0x1E, bursts up (animation 0xA, sound 0xF3 and 0x12C,
-    // the hit, a crack) for 0xE, then rises 10 px a frame out of view; DrillMan comes up with the first (animation 4 for 0xE, then rises).
-    // Wait 10; then (if 0x801493A, not traced, allows) the screen shakes and rocks (t3 0x5F, sprite 0x10/0x35) fall from Z 0xA0 on up to
-    // 3 enemy-area panels (0x80C53E8; which panels not traced: here random ones), 0x5A + 0x3C.
+  DrillMan(s, sp, A) { // type 41 (0x80FB5A8) → t1 0x37 (0x80C5040). Part 1 (helper t4 0x1B, 0x80EFC90): the rows whose back panel on
+    // MegaMan's side has no character or object on it (0x80EFD88: x 1, forbid 0x1E000000), shuffled; one every 0x14 frames, from that back
+    // panel a drill (t3 0x64, sprite 8/6) runs the row — animation 0xE at 1 px a frame for 0x11 (sound 0x12D), then animation 0xF at 8 px a
+    // frame — hitting once on each panel it enters; DrillMan himself takes a random one of them (animation 5, the same run with his
+    // drill). No row: no dash. Then 0x1E. Part 2 (0x80C51F8): up to 3 enemy-area panels (0x80C5398 → 0x800B814, need 0x20; any, not only
+    // ones with an enemy; not DrillMan's own), shuffled; each flashes 0x1E (every other 8 frames), then a drill (t3 0x65) bursts up
+    // (animation 0xA, sounds 0xF3 and 0x12C, the hit, a crack unless a hole) for 0xE and rises 10 px a frame; DrillMan comes up on the
+    // first (animation 4 for 0xE, then rises past Z 0xA0). Wait 10; unless the battle is over (0x801493A: a side deleted), a shake
+    // (0x8022B68(0, 10)) and rocks (t3 0x5F, sprite 0x10/0x35) from Z 0xA0 on up to 3 enemy-area floor panels (0x80C53E8, need 0x30),
+    // shuffled, falling 0x1000 faster each frame; each hits under Z 0x1E. Then 0x5A + 0x3C.
     const p = s.player; A.sprite = 'bn3drillman'; A.x = p.x; A.y = p.y; A.flip = true; A.z = 0; sp.fx ??= [];
-    const P1 = 6 + 0x1F, hitAt = (x, y, seen) => { const e = x >= 0 && x <= 5 && y >= 0 && y <= 2 ? at(s, x, y) : null; if (e && e.owner !== 'player' && !(seen && seen.has(e.id))) { seen?.add(e.id); hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } };
-    let rows = null, dashRow = -1, runs = [], p1End = null, P2 = null, bursts = [], rocks = [], R0 = null, me = null;
+    const P1 = 6 + 0x1F, shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(rng(s) * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; };
+    const hitAt = (x, y) => { const e = x >= 0 && x <= 5 && y >= 0 && y <= 2 ? at(s, x, y) : null; if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); };
+    const taken = (x, y) => (p.x === x && p.y === y) || s.enemies.some(o => o.hp > 0 && o.x === x && o.y === y);
+    let rows = null, dashI = -1, runs = [], p1End = null, P2 = null, bursts = [], R0 = null, rocks = [], me = null;
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
-      if (j === P1) { rows = [...new Set(foesOf(s).filter(e => sideAt(s, e.x, e.y) === 'e').map(e => e.y))].slice(0, 3); dashRow = rows.length ? Math.floor(rng(s) * rows.length) : -1; A.visible = false; }
-      if (rows && j >= P1 && (j - P1) % 0x14 === 0 && (j - P1) / 0x14 < rows.length) {
-        const i = (j - P1) / 0x14, y = rows[i], me0 = i === dashRow;
-        const f = { key: 'bn3drillman', seq: me0 ? 'dash' : 'drillSide', x: 0, fx: me0 ? -0.5 : 0, y, z: 0, t: 0, life: 1e6, flip: true, k: 0, me: me0, seen: new Set(), cell: null };
-        sp.fx.push(f); runs.push(f); if (!me0) s.events.push({ type: 'sound', id: 0xF3, game: 'bn3' });
+      if (j === P1) { rows = shuffle([0, 1, 2].filter(y => !taken(0, y))); dashI = rows.length ? Math.floor(rng(s) * rows.length) : -1; A.visible = false; if (!rows.length) p1End = j; }
+      if (rows && j > P1 && (j - P1) % 0x14 === 0 && (j - P1) / 0x14 <= rows.length) {
+        const i = (j - P1) / 0x14 - 1, y = rows[i], f = { key: 'bn3:8:6', seq: 's14', x: 0, fx: 0, y, z: 0, t: 0, life: 1e6, flip: true, k: 0, cell: null, me: i === dashI };
+        if (f.me) { f.hidden = true; A.visible = true; A.anim = 'dash'; A.x = 0; A.y = y; A.fx = 0; A.z = 0; }
+        sp.fx.push(f); runs.push(f); s.events.push({ type: 'sound', id: 0x12D, game: 'bn3' });
       }
       for (const f of runs) if (f.life > 1) {
-        f.k++; f.fx += (f.me && f.k <= 0x11 ? 1 : 8) / 40; f.x = f.fx; const c = Math.round(f.fx);
-        if (f.me && f.k === 0x11) { f.seq = 'dash'; s.events.push({ type: 'sound', id: 0xF3, game: 'bn3' }); }
-        if (c > 5) { f.life = 0; continue; }
-        if (c !== f.cell) { f.cell = c; hitAt(c, f.y, f.seen); }
+        f.k++; if (f.k === 0x11) f.seq = 's15';
+        f.fx += (f.k <= 0x11 ? 1 : 8) / 40; f.x = f.fx; if (f.me) A.fx = f.fx;
+        const c = Math.round(f.fx); if (c > 5) { f.life = 0; if (f.me) { A.visible = false; A.fx = undefined; } continue; }
+        if (c !== f.cell) { f.cell = c; hitAt(c, f.y); }
       }
-      if (rows && p1End === null && j >= P1 + 0x14 * Math.max(0, rows.length - 1) && runs.length === rows.length && runs.every(f => f.life <= 1)) p1End = j;
+      if (rows && rows.length && p1End === null && runs.length === rows.length && runs.every(f => f.life <= 1)) p1End = j;
       if (p1End !== null && P2 === null && j === p1End + 0x1E) {
-        P2 = j; const t = foesOf(s).filter(e => sideAt(s, e.x, e.y) === 'e').map(e => [e.x, e.y]);
-        for (let i = t.length - 1; i > 0; i--) { const k = Math.floor(rng(s) * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; }
+        P2 = j; const t = shuffle([0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === 'e'));
         bursts = t.slice(0, 3).map(([x, y], i) => ({ x, y, i, f: null }));
-        if (!bursts.length) R0 = j;
       }
-      if (P2 !== null && bursts.length) {
+      if (P2 !== null && R0 === null) {
         const a = j - P2; sp.flash = a < 0x1E && !((a >> 3) & 1) ? bursts.map(b => [b.x, b.y]) : null;
         if (a === 0x1E) { s.events.push({ type: 'sound', id: 0xF3, game: 'bn3' }, { type: 'sound', id: 0x12C, game: 'bn3' });
           for (const b of bursts) { hitAt(b.x, b.y); if (standable(s, b.x, b.y)) crackPanel(s, b.x, b.y);
-            if (b.i === 0) { me = b; A.x = b.x; A.y = b.y; A.z = 0; A.visible = true; A.anim = 'charge'; }
-            else { b.f = { key: 'bn3drillman', seq: 'tip', x: b.x, y: b.y, z: 0, t: 0, life: 1e6, flip: true }; sp.fx.push(b.f); } } }
-        if (a === 0x1E + 0xE) { for (const b of bursts) if (b.f) b.f.seq = 'drillUp'; }
-        if (a > 0x1E + 0xE) { for (const b of bursts) if (b.f && b.f.life > 1) { b.f.z += 10; if (b.f.z > 0xA0) b.f.life = 0; } if (A.visible) { A.z += 10; if (A.z > 0xA0) A.visible = false; } }
-        if (R0 === null && a > 0x1E + 0xE && !A.visible && bursts.every(b => !b.f || b.f.life <= 1)) R0 = j + 10;
+            b.f = { key: 'bn3:8:6', seq: 's10', x: b.x, y: b.y, z: 0, t: 0, life: 1e6, flip: true }; sp.fx.push(b.f);
+            if (b.i === 0) { me = b; A.x = b.x; A.y = b.y; A.z = 0; A.visible = true; A.anim = 'charge'; } } }
+        if (a === 0x1E + 0xE) for (const b of bursts) b.f.seq = 's12';
+        if (a > 0x1E + 0xE) { for (const b of bursts) if (b.f.life > 1) { b.f.z += 10; if (b.f.z > 0xA0) b.f.life = 0; } if (A.visible) { A.z += 10; if (A.z > 0xA0) A.visible = false; } }
+        if (a > 0x1E + 0xE && !A.visible && bursts.every(b => b.f.life <= 1)) R0 = j + 10;
+        if (!bursts.length && a === 0) R0 = j + 10;
       }
       if (R0 !== null && j === R0 && foesOf(s).length) {
         s.effects.push({ kind: 'shake', t: 0, life: 10 });
-        const all = [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === 'e' && standable(s, x, y));
-        for (let i = all.length - 1; i > 0; i--) { const k = Math.floor(rng(s) * (i + 1)); [all[i], all[k]] = [all[k], all[i]]; }
-        for (const [x, y] of all.slice(0, 3)) { const r = { key: 'bn3:10:35', seq: 's0', x, y, z: 0xA0, t: 0, life: 1e6, n: 0, hit: false }; rocks.push(r); sp.fx.push(r); }
+        const t = shuffle([0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === 'e' && standable(s, x, y)));
+        for (const [x, y] of t.slice(0, 3)) { const r = { key: 'bn3:10:35', seq: 's0', x, y, z: 0xA0, t: 0, life: 1e6, n: 0, hit: false }; rocks.push(r); sp.fx.push(r); }
       }
-      for (const r of rocks) if (r.life > 1) { r.n++; r.z = 0xA0 - r.n * (r.n + 1) / 32; // Z − (0x1000 more each frame); region 1 under 0x1E
+      for (const r of rocks) if (r.life > 1) { r.n++; r.z = 0xA0 - r.n * (r.n + 1) / 32;
         if (!r.hit && r.z < 0x1E) { r.hit = true; hitAt(r.x, r.y); }
         if (r.z <= 0) { r.life = 0; s.effects.push({ kind: 'blast', x: r.x, y: r.y, t: 0 }); } }
       return R0 !== null && j >= R0 + 0x5A + 0x3C && rocks.every(r => r.life <= 1);
     };
   },
-  Punk(s, sp, A) { // type 54 (0x80FC728) → t1 0x45 (0x80C9C70), power 180. The move (0x80CA618): MegaMan's HP above a quarter → the
-    // screw run (0x80C9DF4), else the wave run (0x80C9F90). (The button and flag moves, states 0xC / 0x10 / 0x14, are not done here.)
-    // Screw run: animation 6 for 9, sound 0x133, animation 7; up or down the column at 8 px a frame, hitting each panel he enters
-    // (0x80CA426, region 0x1C130901, the power); at the edge, across at 8 px a frame to the next column ahead with an enemy (0x80CA128;
-    // none: off the field), then the other way down the column; gone off the field. Wave run: animation 6 for 9, sound 0x133; along the
-    // row at 4 px a frame, Y = the middle row + sin × 0x18 (phase + 0xCCCC a frame), hitting each panel he enters for the power + 180.
-    // Which way the screw run starts and the wave's period in panels are not traced (here: up first; one swing per 3 panels).
-    const p = s.player; A.sprite = 'bn3punk'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
-    const wave = p.hp <= p.maxHp / 4, dmg = wave ? sp.damage + 180 : sp.damage, M0 = 6 + 0x1F + 9;
-    let fx = A.x, fy = A.y, vy = -1, mode = 'v', tx = null, cell = `${A.x},${A.y}`, k = 0, done = false; const seen = new Set();
-    const hit = (x, y) => { const e = x >= 0 && x <= 5 && y >= 0 && y <= 2 ? at(s, x, y) : null; if (e && e.owner !== 'player') hitEnemy(s, e, dmg, { element: sp.element, chip: true }); };
+  Punk(s, sp, A) { // type 54 (0x80FC728) → t1 0x45 (0x80C9C70). Spawn (0x80CA404): [0x2C] = power − 0xB4, so each attack adds the power's
+    // excess over 180. Comes in (fade 3 a frame, sound 0x92), 0x1F; during that the keys are watched (0x80CA590): the buster button
+    // (the game's B) held opens a 0x30-frame window in which Left counts; Down, Right, Down, Right pressed in turn counts. Then
+    // (0x80CA618): not on a floor panel → he leaves. WrstBand key item + MegaMan on the back middle panel + charged + Down Right Down
+    // Right → state 0x14 (WrstBand is a story item; the app has none, so never); else B + Left → the screw shot (0xC); else on the back
+    // middle panel with the buster fully charged when the chip went (AIData +0x28 = 0xFFFF) → warp punch (0x10); else WrstBand alone →
+    // the wave run; else MegaMan's HP above a quarter → the screw run (4), else the wave run (8).
+    const p = s.player; A.sprite = 'bn3punk'; A.x = p.x; A.y = p.y; A.flip = true; A.alpha = 0; sp.fx ??= [];
+    const bonus = sp.damage - 0xB4, sx = A.x, sy = A.y, backMid = A.x === 0 && A.y === 1, charged = !!p.chargedAtChip, I = 6 + 0x1F;
+    const hit = (x, y, dmg) => { const e = x >= 0 && x <= 5 && y >= 0 && y <= 2 ? at(s, x, y) : null; if (e && e.owner !== 'player') hitEnemy(s, e, dmg, { element: sp.element, chip: true }); };
+    let bWin = 0, bLeft = false, mode = null, k = 0, fx = A.x, fy = A.y, vx = 1, vy = 1, dir = 'v', tx = null, px = A.x, py = A.y, left = false, end = null, ph = 0, w = null, screw = null;
+    const leave = jj => { end = jj; A.anim = 'idle'; };
+    const pick = c => { if (vx < 0) return sx; if (c + 1 > 5) return 5; for (let x = c + 1; x <= 5; x++) if (foesOf(s).some(e => e.x === x)) return x; return 5; }; // 0x80CA128
+    const cross = (o, n, c) => o === c || (o < c && n >= c) || (o > c && n <= c); // 0x80145C4: passed the panel's centre
     return j => {
-      if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
-      if (j === 6 + 0x1F) { A.anim = 'move'; }
-      if (j === M0) { s.events.push({ type: 'sound', id: 0x133, game: 'bn3' }); A.anim = wave ? 'move' : 'screw'; }
-      if (j > M0 && !done) {
-        k++;
-        if (wave) { fx += 4 / 40; fy = 1 + Math.sin(k * 2 * Math.PI / 30) * 0x18 / 24; }
-        else if (mode === 'v') { fy += vy * 8 / 24; if (fy <= 0 || fy >= 2) { fy = Math.max(0, Math.min(2, fy)); const c = Math.round(fx); const ahead = foesOf(s).filter(e => e.x > c).map(e => e.x); tx = ahead.length ? Math.min(...ahead) : 7; mode = 'h'; } }
-        else { fx += 8 / 40; if (fx >= tx) { fx = tx; mode = 'v'; vy = fy <= 0 ? 1 : -1; } }
-        A.fx = fx; A.fy = fy; const cx = Math.round(fx), cy = Math.round(fy), key = `${cx},${cy}`;
-        if (key !== cell) { cell = key; seen.clear(); hit(cx, cy); }
-        if (fx > 5.5) { done = j; A.visible = false; }
+      if (j <= 5) { A.visible = true; A.alpha = Math.min(1, (j + 1) * 3 / 16); if (j === 0) s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
+      if (j < I) { const inp = sp.input ?? {}; if (!bWin && inp.a) bWin = 0x30; if (bWin) { if (inp.dirs?.includes('left')) bLeft = true; bWin--; } return false; }
+      if (j === I) {
+        A.alpha = 1;
+        if (!standable(s, A.x, A.y)) mode = 'leave'; else if (bLeft) mode = 'drill'; else if (backMid && charged) mode = 'punch'; else mode = p.hp > p.maxHp / 4 ? 'screw' : 'wave';
+        if (mode === 'leave') leave(j);
+        if (mode === 'screw' || mode === 'wave') A.anim = 'move';
+        if (mode === 'wave') ph = rng(s) < 0.5 ? 0 : 0x800000; // 0x800168C >> 31 << 23
+        if (mode === 'drill') { A.anim = 'ready'; s.events.push({ type: 'sound', id: 0xBD, game: 'bn3' }); }
+        if (mode === 'punch') { // 0x80CA478: the first column from MegaMan's front with an enemy, then back from the panel before it to
+          // the first middle-row floor panel with nobody on it (none → he just leaves)
+          let c = null; for (let x = 1; x <= 5 && c === null; x++) if (foesOf(s).some(e => e.x === x)) c = x;
+          w = null; if (c !== null) for (let x = c - 1; x >= 1 && !w; x--) if (standable(s, x, 1) && !taken(x, 1)) w = [x, 1];
+          if (!w) leave(j); else { s.effects.push({ kind: 'puff', x: A.x, y: A.y, t: 0 }); A.x = w[0]; A.y = w[1]; A.anim = 'armsUp'; }
+        }
       }
-      return done !== false && j >= done + 10;
+      if (end !== null) { const a = j - end; if (a >= 0x1F) A.alpha = Math.max(0, 1 - (a - 0x1F) * 3 / 16); return a >= 0x1F + 6; }
+      const a = j - I;
+      if (mode === 'screw' || mode === 'wave') {
+        if (a === 9) { s.events.push({ type: 'sound', id: 0x133, game: 'bn3' }); A.anim = 'screw'; }
+        if (a <= 9) return false;
+        if (mode === 'screw') { // 0x80C9E76 / 0x80C9F0C: 8 px a frame; at each panel's centre: back on the start panel (after leaving it) → done;
+          // at the column's edge → turn and run across to 0x80CA128's column; at that column → turn and run down / up the other way
+          if (dir === 'v') { const o = fy; fy += vy * 8 / 24; if (cross(o, fy, py)) { if (left && px === sx && py === sy) { leave(j); return false; } if (py + vy < 0 || py + vy > 2) { fy = py; tx = pick(px); vy = -vy; dir = 'h'; } } }
+          else { const o = fx; fx += vx * 8 / 40; if (cross(o, fx, px)) { if (left && px === sx && py === sy) { leave(j); return false; } if (px === tx) { fx = px; vx = -vx; dir = 'v'; } } }
+        } else { fx += 4 / 40; ph = (ph + 0xCCCCC) & 0xFFFFFF; fy = 1 + Math.sin(2 * Math.PI * (ph >>> 16) / 256); } // 0x80CA00C: middle row + sin × 0x18, 4 px a frame
+        A.fx = fx; A.fy = fy; const cx = Math.round(fx), cy = Math.round(fy);
+        if (cx !== px || cy !== py) { px = cx; py = cy; if (px !== sx || py !== sy) left = true; hit(px, py, mode === 'screw' ? 0xB4 + bonus : 0x168 + bonus); } // 0x80CA426, region 0x1C130901
+        if (mode === 'wave') sp.flash = [[px, py]];
+        if (px < 0 || px > 5 || py < 0 || py > 2 || !standable(s, px, py)) { A.visible = false; s.effects.push({ kind: 'blast', x: Math.min(5, Math.max(0, px)), y: Math.min(2, Math.max(0, py)), t: 0 }); end = j - 0x1F - 6; } // off the floor: an effect and gone
+        return false;
+      }
+      if (mode === 'drill') { // 0x80CA0A4: animation 3 and sound 0xBD for 0x18; the screw (t3 0x74, sprite 0x10/0x40; 400 + excess) in his row:
+        // its hit panel steps in from beyond the back edge — off the field, then x 6, 5, 4 (game) at its frames 1 / 7 / 13 (table
+        // 0x80E58D0 row 2) — for 30 frames, hitting the first thing once, then flies ahead 30 px a frame for 4; animation 0 for 10; leaves
+        if (a === 0x18) { screw = { key: 'bn3:10:40', seq: 's0', x: 4.2, y: A.y, z: 0, t: 0, life: 30 + 4, flip: true, n: 0, done: false }; sp.fx.push(screw); }
+        if (screw && screw.n < 34) { screw.n++; const n = screw.n - 1, hx = n < 1 ? 6 : n < 7 ? 5 : n < 13 ? 4 : 3;
+          if (n < 30) { sp.flash = hx <= 5 ? [[hx, A.y]] : null; if (!screw.done && hx <= 5) { const e = at(s, hx, A.y); if (e && e.owner !== 'player') { hitEnemy(s, e, 0x190 + bonus, { element: sp.element, chip: true }); screw.done = true; } } }
+          else { sp.flash = null; screw.x += 30 / 40; }
+          if (screw.n === 34) { A.anim = 'idle'; } }
+        if (screw && screw.n >= 34 && a >= 0x18 + 34 + 10) leave(j);
+        return false;
+      }
+      if (mode === 'punch') { // 0x80CA200: armsUp 0xA; 0x80CA25C: animation 5, sound 0x7F, a hit on the column ahead (region 0x1213FE04,
+        // 200 + excess), again 7 frames later, 0x17 in all; then he leaves
+        if (a === 0xA) { A.anim = 'smash'; s.events.push({ type: 'sound', id: 0x7F, game: 'bn3' }); for (const y of [0, 1, 2]) hit(A.x + 1, y, 0xC8 + bonus); }
+        if (a === 0xA + 7) for (const y of [0, 1, 2]) hit(A.x + 1, y, 0xC8 + bonus);
+        if (a === 0xA + 0x17) leave(j);
+        return false;
+      }
+      return false;
     };
+    function taken(x, y) { return (p.x === x && p.y === y) || s.enemies.some(o => o.hp > 0 && o.x === x && o.y === y); }
   },
-  DarkMan(s, sp, A) { // type 69 (0x80FD7A8) → t1 0x5B (0x80D1E3C): comes in white (sound 0x92), 0x1F, 0x3C; then t3 0x99 (0x80EA81E): one bat
-    // every 0xC frames (sound 0x93), 16 / 18 / 20 / 22 / 24 by version (table 0x80D1FA4), each from a row with an enemy (0x80EA7BA), flying
-    // ahead (as DarkMan's own bats) and hitting the first enemy it meets. Then he fades out. He also leaves a 1 HP object (t3 0x6C, sound
-    // 0x93) on the panel ahead of MegaMan, replacing the last one; what it does is not traced, so it is not placed here.
+  DarkMan(s, sp, A) { // type 69 (0x80FD7A8) → t1 0x5B (0x80D1E3C): comes in white (sound 0x92), 0x1F, 0x3C; then t3 0x99 (0x80EA6C8, sound
+    // 0x93): a cave (t4 0x29, sprite 8/0xF animation 3, then 4) above each enemy-area column x 4, 5, 6 (game) that has an enemy-area
+    // panel (0x80EA7BA); every 0xC frames (16 / 18 / 20 / 22 / 24 by version, table 0x80D1FA4) a bat (t3 0x9A, sprite 8/0xF animation 6,
+    // 1 HP) from a random cave, never the same twice running (0x80EA768), dropping 0x19999 a frame (a row in 15) down its column; the
+    // first enemy it touches takes the power and the bat bursts; off the field it goes. Then the caves close (animation 5) and he
+    // fades out, leaving a 1 HP object (t3 0x6C) on the panel ahead of MegaMan (the last one goes, 0x80B5802) — see darkObj.
     const p = s.player; A.sprite = 'bn3darkman'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
-    const N = [16, 18, 20, 22, 24][Math.min(4, sp.def.ver)], B0 = 6 + 0x1F + 0x3C, bats = [];
+    const N = [16, 18, 20, 22, 24][Math.min(4, sp.def.ver)], B0 = 6 + 0x1F + 0x3C, bats = [], caves = []; let last = -1, spawned = 0, E = null;
     return j => {
       if (j === 0) { A.visible = true; A.anim = 'idle'; s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); }
       if (j === 6 + 0x1F) A.anim = 'cast';
-      if (j >= B0 && (j - B0) % 0xC === 0 && (j - B0) / 0xC < N) {
-        const rows = [...new Set(foesOf(s).map(e => e.y))], y = rows.length ? rows[Math.floor(rng(s) * rows.length)] : Math.floor(rng(s) * 3);
-        const f = { key: 'bn3darkman', seq: 'bat', x: A.x + 0.5, fx: A.x + 0.5, y, z: 8, t: 0, life: 1e6, flip: true, cell: null }; sp.fx.push(f); bats.push(f);
-        s.events.push({ type: 'sound', id: 0x93, game: 'bn3' });
+      if (j === B0) { s.events.push({ type: 'sound', id: 0x93, game: 'bn3' });
+        for (const x of [3, 4, 5]) if ([0, 1, 2].some(y => sideAt(s, x, y) === 'e')) { const f = { key: 'bn3:8:f', seq: 's3', x, y: -1, z: 0, t: 0, life: 1e6, flip: true }; sp.fx.push(f); caves.push(f); }
+        if (!caves.length) E = j; }
+      for (const c of caves) if (c.seq === 's3' && c.t >= 12) c.seq = 's4';
+      if (caves.length && j > B0 && (j - B0) % 0xC === 0 && spawned < N) {
+        let i = Math.floor(rng(s) * caves.length); if (caves.length > 1 && i === last) i = (i + 1 + Math.floor(rng(s) * (caves.length - 1))) % caves.length; last = i; spawned++;
+        const f = { key: 'bn3:8:f', seq: 's6', x: caves[i].x, y: -1, fy: -1, z: 0, t: 0, life: 1e6, flip: true, cell: -1, k: 0 }; sp.fx.push(f); bats.push(f);
+        if (spawned === N) E = j;
       }
       for (const f of bats) if (f.life > 1) {
-        f.fx += 0.06; f.x = f.fx; const c = Math.round(f.fx); if (c > 5) { f.life = 0; continue; }
-        if (c !== f.cell) { f.cell = c; const e = at(s, c, f.y); if (e && e.owner !== 'player') { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); f.life = 0; } }
+        f.k++; if (f.k % 0x20 === 1) s.events.push({ type: 'sound', id: 0x137, game: 'bn3' });
+        f.fy += 0x19999 / 0x10000 / 24; f.y = f.fy; const c = Math.round(f.fy); if (c > 2) { f.life = 0; continue; }
+        if (c >= 0 && c !== f.cell) f.cell = c;
+        const e = c >= 0 ? at(s, f.x, c) : null; if (e && e.owner !== 'player' && e.kind !== 'coil') { hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); f.life = 0; s.effects.push({ kind: 'blast', x: f.x, y: c, t: 0 }); }
       }
-      const E = B0 + 0xC * (N - 1);
-      if (j >= E) A.alpha = Math.max(0, 1 - (j - E) / 0x1F);
-      return j >= E + 0x1F && bats.every(f => f.life <= 1);
+      if (E !== null && j === E + 0xC) { for (const c of caves) { c.seq = 's5'; c.t = 0; c.life = 16; }
+        const x = p.x + 1; if (x <= 5 && standable(s, x, p.y) && !at(s, x, p.y)) {
+          for (const o of s.enemies) if (o.darkObj) o.hp = 0;
+          s.enemies.push({ id: s.nextId++, kind: 'coil', family: 'DarkObj', name: 'DarkObj', owner: 'player', sprite: 'bn3:10:42', palette: 0, flip: true, x, y: p.y, drawX: x, drawY: p.y, hp: 1, maxHp: 1, noHp: true, anim: 's0', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: 0x12C + 0x64 + 16, damage: 0, element: 'none', z: 0, cycle: 0, darkObj: true });
+          s.events.push({ type: 'sound', id: 0x93, game: 'bn3' }); } }
+      if (E !== null && j >= E + 0xC) A.alpha = Math.max(0, 1 - (j - E - 0xC) / 0x1F);
+      return E !== null && j >= E + 0xC + 0x1F && bats.every(f => f.life <= 1);
     };
   },
   JapanMan(s, sp, A) { // type 74 (0x80FDAA0) → t1 0x61 (0x80D3A14): comes in white (sound 0x92), 0x1F, 0x1E; animation 6 (the spear spin)
@@ -4938,8 +5006,9 @@ const NAVI_SCRIPTS = {
   },
   Serenade(s, sp, A) { // type 84 (0x80FE2DC) → t1 0x67 (0x80D59F8): comes in (sound 0x92), 10, 0x1F, 0x1E; animation 3 for 10, then the light
     // (t3 0xB1, 0x80ED5D8, chip mode) with animation 4 until it ends: 0xF0 frames of sound 0xF3 and a light shake; every 0xF frames
-    // (0x80ED898) up to 2 enemy panels (mask 0x20), shuffled, each get a strike (t3 0xA7 records 3 / 4, sprite 0x10/0x50): the panel lit
-    // for 20, then the hit (region 0x18190801, the chip's power) and 8 more. Then she fades out.
+    // (0x80ED898) the enemy-area panels ahead of her (need 0x20, any — not only ones with an enemy) are shuffled and up to 2 get a strike
+    // (t3 0xA7 record 3, or 4 one time in 4; sprite 0x10/0x50): the panel lit for 20, then the hit (region 0x18190801, the chip's power)
+    // and 8 more. Then she fades out. (Using the chip needs DarkMan's object — see useChip.)
     const p = s.player; A.sprite = 'bn3serenade'; A.x = p.x; A.y = p.y; A.flip = true; sp.fx ??= [];
     const L0 = 10 + 0x1F + 0x1E + 10, LEN = 0xF0, strikes = [];
     return j => {
@@ -4947,9 +5016,9 @@ const NAVI_SCRIPTS = {
       if (j === L0 - 10) A.anim = 'ready';
       if (j === L0) { A.anim = 'point'; s.events.push({ type: 'sound', id: 0xF3, game: 'bn3' }); s.effects.push({ kind: 'shake', t: 0, life: LEN }); }
       if (j >= L0 && j < L0 + LEN && (j - L0) % 0xF === 0) {
-        const t = foesOf(s).filter(e => sideAt(s, e.x, e.y) === 'e').map(e => [e.x, e.y]);
+        const t = [1, 2, 3, 4, 5].filter(x => x > A.x).flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === 'e');
         for (let i = t.length - 1; i > 0; i--) { const k = Math.floor(rng(s) * (i + 1)); [t[i], t[k]] = [t[k], t[i]]; }
-        for (const [x, y] of t.slice(0, 2)) { const f = { key: 'bn3:10:50', seq: rng(s) < 0.75 ? 's0' : 's1', x, y, z: 0, t: 0, life: 20 + 8, k: 0 }; sp.fx.push(f); strikes.push(f); }
+        for (const [x, y] of t.slice(0, 2)) { const f = { key: 'bn3:10:50', seq: rng(s) < 0.25 ? 's1' : 's0', x, y, z: 0, t: 0, life: 20 + 8, k: 0 }; sp.fx.push(f); strikes.push(f); }
       }
       for (const f of strikes) if (f.k < 20 + 8) { f.k++; if (f.k === 20) { const e = at(s, f.x, f.y); if (e && e.owner !== 'player') hitEnemy(s, e, sp.damage, { element: sp.element, chip: true }); } }
       sp.flash = strikes.filter(f => f.k < 20).map(f => [f.x, f.y]);

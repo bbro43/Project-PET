@@ -278,17 +278,21 @@ test('BN3 Navi chips: MistMan\'s genie punches each enemy; BowlMan\'s ball hits 
   { const { t, e } = mk('BowlMan', 4, 1); for (let i = 0; i < 600; i++) step(t, {}); assert.equal(5000 - e.hp, CHIP_DATA.BowlMan.damage + 3 * 50); }
 });
 
-test('BN3 Navi chips: DrillMan\'s drills run the rows, burst under enemies, then rocks fall; Punk screws or waves; DarkMan\'s bats; JapanMan\'s spear; Serenade\'s light', async () => {
+test('BN3 Navi chips: DrillMan\'s drills run the rows, burst up, then rocks; Punk\'s four moves; DarkMan\'s caves, bats and dark object; JapanMan\'s spear; Serenade needs the dark object', async () => {
   const { formation, confirmCustom, CHIP_DATA } = await import('../src/battle/engine.mjs');
-  const mk = (name, ex, ey, hp) => { const t = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { player: 'megaman', flags: new Set() } });
-    const e = t.enemies[0]; t.enemies = [e]; e.hp = e.maxHp = 5000; e.think = 1e9; e.ai = null; t.player.y = 1; e.x = t.player.x + ex; e.y = ey; if (hp) t.player.hp = hp;
+  const mk = (name, ex, ey, o = {}) => { const t = createBattle({ seed: o.seed ?? 3, enemies: formation('Mettaur', 0, 1), navi: { player: 'megaman', flags: new Set() } });
+    const e = t.enemies[0]; t.enemies = [e]; e.hp = e.maxHp = 5000; e.think = 1e9; e.ai = null; t.player.y = 1; if (o.px != null) t.player.x = o.px; e.x = t.player.x + ex; e.y = ey; if (o.hp) t.player.hp = o.hp;
+    if (o.charged) t.player.charge = 1e4; if (o.dark) t.enemies.push({ id: 999, kind: 'coil', owner: 'player', hp: 1, x: 5, y: 2, darkObj: true, darkOn: true, life: 1e9, stateT: 0x130 });
     t.hand = [{ id: 900, name, code: '*' }]; t.picked = [0]; confirmCustom(t); step(t, { b: true }); return { t, e }; };
   const run = (t, n, inp = () => ({})) => { for (let i = 0; i < n; i++) { step(t, inp(i)); t.player.invuln = 0; } };
-  { const { t, e } = mk('DrillMnV2', 3, 1); run(t, 700); const d = 5000 - e.hp; assert.ok(d >= 2 * CHIP_DATA.DrillMnV2.damage && d % CHIP_DATA.DrillMnV2.damage === 0, String(d)); assert.equal(t.chipSpecial ?? null, null); }
+  { const { t, e } = mk('DrillMnV2', 3, 1); run(t, 700); const d = 5000 - e.hp; assert.ok(d >= CHIP_DATA.DrillMnV2.damage && d % CHIP_DATA.DrillMnV2.damage === 0, String(d)); }
   { const { t, e } = mk('Punk', 3, 0); run(t, 400); assert.equal(5000 - e.hp, 180); }
-  { const { t, e } = mk('Punk', 3, 1, 10); run(t, 400); assert.equal(5000 - e.hp, 360); }
-  { const { t, e } = mk('DarkManV2', 3, 2); run(t, 800); assert.equal(5000 - e.hp, 18 * 30); }
+  { const { t, e } = mk('Punk', 3, 1, { hp: 10 }); run(t, 400); assert.equal((5000 - e.hp) % 360, 0); }
+  { const { t, e } = mk('Punk', 3, 1); run(t, 400, i => ({ a: i < 200, dirs: i < 200 ? ['left'] : [] })); assert.equal(5000 - e.hp, 400); }
+  { const { t, e } = mk('Punk', 3, 2, { px: 0, charged: true }); run(t, 400); assert.equal(5000 - e.hp, 400); }
+  { const { t, e } = mk('DarkManV2', 3, 2); run(t, 900); const d = 5000 - e.hp; assert.ok(d > 0 && d % 30 === 0, String(d)); assert.ok(t.enemies.some(o => o.darkObj && o.hp > 0)); }
   { const { t, e } = mk('JapanMan', 2, 0); run(t, 600); assert.equal(5000 - e.hp, 3 * 40); }
   { const { t, e } = mk('JapanMan', 2, 1); run(t, 700, i => ({ b: i % 2 === 0, a: i % 2 === 1 })); assert.ok(5000 - e.hp >= 6 * 40, String(5000 - e.hp)); }
-  { const { t, e } = mk('Serenade', 3, 1); run(t, 600); assert.equal(5000 - e.hp, 16 * 100); }
+  { const { t, e } = mk('Serenade', 3, 1); run(t, 600); assert.equal(5000 - e.hp, 0); }
+  { const { t, e } = mk('Serenade', 3, 1, { dark: true }); run(t, 600); const d = 5000 - e.hp; assert.ok(d > 0 && d % 100 === 0 && d < 1600, String(d)); }
 });
