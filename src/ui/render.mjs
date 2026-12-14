@@ -816,7 +816,7 @@ export function render(g, s, bank) {
     const o = f.follow !== undefined ? s.enemies.find(e => e.id === f.follow) : null;
     if (f.follow !== undefined && (!o || o.hp <= 0 || o.hidden)) continue;
     const [ax, ay] = anchor(o ? o.drawX ?? o.x : f.x, o ? o.drawY ?? o.y : f.y);
-    draw.push({ y: (o ? o.drawY ?? o.y : f.y) + 0.06, fn: () => { if (f.blend) { g.save(); g.globalCompositeOperation = f.blend; } sprite(g, bank, f.key, f.seq, f.t, ax + (f.dx || 0) + (f.vx || 0) * f.t + (f.orbit ? f.orbit.r * Math.cos(f.orbit.a0 + f.orbit.da * f.t) : 0), ay - (o ? o.z || 0 : f.z || 0) + (f.orbit ? 0.5 * f.orbit.r * Math.sin(f.orbit.a0 + f.orbit.da * f.t) : 0), () => {}, f.pal || 0, !!f.flip || !!o); if (f.blend) g.restore(); } });
+    draw.push({ y: (o ? o.drawY ?? o.y : f.y) + 0.06, fn: () => { if (f.blend) { g.save(); g.globalCompositeOperation = f.blend; } sprite(g, bank, f.key, f.seq, f.t, ax + (f.dx || 0) + (f.vx || 0) * f.t + (f.orbit ? f.orbit.r * Math.cos(f.orbit.a0 + f.orbit.da * f.t) : 0), ay - (o ? o.z || 0 : (f.z || 0) + (f.vz || 0) * f.t) + (f.orbit ? 0.5 * f.orbit.r * Math.sin(f.orbit.a0 + f.orbit.da * f.t) : 0), () => {}, f.pal || 0, !!f.flip || !!o); if (f.blend) g.restore(); } });
   }
   const playerDrawAt = draw.length;
   if (p.hp > 0 && !p.away && !((p.invuln > 0 || p.invis > 0) && p.state !== 'flinch' && (s.tick >> 1) & 1)) { // invisible (colour bug) flashes like invincibility

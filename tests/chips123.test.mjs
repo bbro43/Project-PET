@@ -107,3 +107,10 @@ test('BN3 GutImpct typed command: four 100 punches and the chip\'s push; GutStrg
   for (const c of [0x03, 0x01, 0x03, 0x81, 0x21, 0x11, 0x03]) step(s, keys[c]);
   for (let i = 0; i < 120; i++) step(s, {}); assert.equal(hp - e.hp, 300);
 });
+
+test('BN3 meteor launchers: placed in the time stop, drop their count of meteors on enemy panels, then go', () => {
+  const { s, e } = battle(['RndmMetr']); const hp = e.hp; use(s, 200);
+  assert.ok(s.enemies.some(o => o.family === 'MetrLaunch' && o.hp === 40));
+  for (let i = 0; i < 12 * 30 + 0x3C + 0x2E; i++) step(s, {});
+  assert.ok(hp - e.hp >= 300, String(hp - e.hp)); assert.ok(!s.enemies.some(o => o.family === 'MetrLaunch' && o.hp > 0));
+});

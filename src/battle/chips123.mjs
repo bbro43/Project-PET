@@ -289,6 +289,45 @@ export function oldAttack(s, chip, def, damage, element, H) {
       });
       return;
     }
+    case 'metr': { // BN3 family 0xC sub 52–54 → special chip type 45 (0x80FB934), in the time stop: on a free floor panel ahead
+      // (0x10 / 0x3E000000) a launcher (t3 0x30, 0x80DBAEE; sprite 0x0C/0x0F, HP 0x80FBA28[sub] = 40 / 60 / 80), sound 0x92;
+      // else a puff. Once time runs, every record[1] frames it picks a panel (0x80DBC80 by sub) and drops a meteor (t3 0xA record
+      // 2: 0x1E frames of marker, sound 0xE1, 0x10 frames falling, then the hit, effect 0x4F, sound 0x76), record[0] times
+      // (0x80DBAE8: RndmMetr 12 / 30, HoleMetr 15 / 20, ShotMetr 9 / 20); a turn with no panel drops nothing and keeps its count.
+      // Then 0x3C frames and it goes. Pickers — RndmMetr (0x80DBD10): 10 in 16 a random enemy panel with someone on it (0x410020),
+      // else any enemy floor panel (0x10020); HoleMetr (0x80DBD88): the enemy area panel by panel, row 1–3 then the next column;
+      // ShotMetr (0x80DBE12): the column as far past the launcher as MegaMan is behind it, rows 1–3 in turn, enemy floor only.
+      const x = x0 + 1, y = y0;
+      s.events.push({ type: 'sound', id: 0x92, game: 'bn3' });
+      if (x > 5 || !H.standable(s, x, y) || H.at(s, x, y)) { s.effects.push({ kind: 'puff', x, y, t: 0 }); return; }
+      const L = { id: s.nextId++, kind: 'coil', family: 'MetrLaunch', name: 'Launcher', owner: 'player', sprite: 'bn3:c:f', palette: 0, flip: false, x, y, drawX: x, drawY: y, hp: [40, 60, 80][def.sub], maxHp: [40, 60, 80][def.sub], life: 1e9, anim: 's0', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0 };
+      s.enemies.push(L);
+      const [count0, every] = [[12, 30], [15, 20], [9, 20]][def.sub];
+      let count = count0, wait = every, done = -1, sx = x, sy = 0, row = 0;
+      const enemyFloor = (cx, cy) => cx >= 0 && cx <= 5 && cy >= 0 && cy <= 2 && H.sideAt(s, cx, cy) === 'e' && H.standable(s, cx, cy);
+      const pick = () => {
+        if (def.sub === 0) { const all = [0, 1, 2, 3, 4, 5].flatMap(cx => [0, 1, 2].map(cy => [cx, cy])); const body = all.filter(([cx, cy]) => enemyFloor(cx, cy) && H.at(s, cx, cy) && H.at(s, cx, cy).owner !== 'player');
+          const list = (Math.floor(H.rng(s) * 16) < 10 && body.length ? body : all.filter(([cx, cy]) => enemyFloor(cx, cy))); return list.length ? list[Math.floor(H.rng(s) * list.length)] : null; }
+        if (def.sub === 1) { for (let n = 0; n < 18; n++) { sy++; if (sy > 3) { sy = 1; sx++; } if (sx > 5) sx = 0; if (sx >= 0 && sx <= 5 && H.sideAt(s, sx, sy - 1) === 'e') return [sx, sy - 1]; } return null; }
+        row = row % 3 + 1; const cx = 2 * L.x - p.x; return enemyFloor(cx, row - 1) ? [cx, row - 1] : null;
+      };
+      fn((h, add) => {
+        if (L.hp <= 0 || !s.enemies.includes(L)) return false;
+        if (done >= 0) { if (h.t - done >= 0x3C) { L.hp = 0; s.effects.push({ kind: 'puff', x: L.x, y: L.y, t: 0 }); return false; } return true; }
+        if (--wait > 0) return true;
+        wait = every; const tg = pick(); if (!tg) return true;
+        const [tx, ty] = tg; let m = 0;
+        add({ step: () => {
+          m++;
+          if (m === 0x1E) { s.events.push({ type: 'sound', id: 0xE1, game: 'bn3' }); s.effects.push({ kind: 'bfx', key: 'bn3:8:a', seq: 's16', x: tx, y: ty, z: 256, vz: -16, dx: -256, vx: 16, t: 0, life: 0x10, flip: true }); }
+          if (m === 0x1E + 0x10) { s.events.push({ type: 'sound', id: 0x76, game: 'bn3' }); s.effects.push({ kind: 'blast', x: tx, y: ty, t: 0 }); const e = H.standable(s, tx, ty) && H.at(s, tx, ty); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); return false; }
+          return true;
+        } });
+        if (--count <= 0) done = h.t;
+        return true;
+      });
+      return;
+    }
     case 'burner': { // BN3 family 0x24 (0x80B3406): animation 0x23; on its release frame a flame (t3 0x3B, 0x80DD3BC; sprite 0x10/0x22)
       // for 0xF frames on the centre panel — MegaMan's own (Burner) or the one ahead (Burning) — sound 0x80, MegaMan untouchable;
       // 10 frames later four flames round it (0x80B3510: left, right, below, above), sound 0x80; 10 frames, then cooldown 0x30.
