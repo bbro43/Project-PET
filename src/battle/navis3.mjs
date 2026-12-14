@@ -971,7 +971,13 @@ function bowlman(e, api) {
       return;
     }
   }
-  function pinShot(x0, y) { let fx = x0; obj(api, e, { t: 0, step(h) { fx -= T.ps / 40; const c = Math.round(fx); h.draw = { key: 'bn3bowlman', seq: 'pinFly', t: h.t, x: fx, y, z: 0 }; if (c < 0) return false; if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.pin); return false; } return true; } }); }
+  // Pin shot t3 0x87 (0x80E8024): a shootable object, HP 6 + 0x2C × its byte 5 — 6 on V1, 50 on V2+ (byte 5 = [r5+7], 0 on V1, 0x80CD93C);
+  // destroyed (0x80E80D6) it bursts (effect 0, sound 0x76), and a V1 pin (byte 5 = 0) also arcs a pin onto MegaMan (0x80E8180 → t3 0x89).
+  function pinShot(x0, y) { body(api, e, { sprite: 'bn3bowlman', anim: 'pinFly', hp: v ? 50 : 6, noHp: true, x: x0, y, drawX: x0, drawY: y, fx: x0,
+    onDeath(st) { if (e.hp <= 0) return; st.effects.push({ kind: 'blast', x: this.x, y: this.y, t: 0 }); snd(api, 0x76); if (!v) knocked(this.x, this.y); },
+    stepFn(h) { h.fx -= T.ps / 40; const c = Math.round(h.fx); h.drawX = h.fx; h.x = Math.max(0, Math.min(5, c));
+      if (c < 0) { h.onDeath = null; return false; }
+      if (c === p.x && y === p.y) { api.hitPlayerCells([[c, y]], T.pin); h.onDeath = null; return false; } return true; } }); }
   // A pin the ball knocks over (0x80E877E, hit flag 0x1000000 → 0x80E893E) sends one pin (t3 0x89, 0x80E84AC; sound 0x37) in an arc
   // (4 px a frame, 0x8001082) onto a panel picked by 0x80DCBFC from offsets 0x80DCC68 round MegaMan — his own panel 5 times in 8,
   // the one behind him once, the one ahead twice — among his area's panels; it hits that panel as it lands.

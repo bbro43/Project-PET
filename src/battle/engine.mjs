@@ -6720,6 +6720,7 @@ export function step(s, input = {}) {
   const api = virusApi(s);
   for (const e of [...s.enemies]) if (e.hp > 0) { if (e.counterT > 0) e.counterT--; if (e.fruitInv > 0) e.fruitInv--; if (e.confused > 0) e.confused--; if (e.blind > 0) e.blind--; if (e.flashInv > 0) e.flashInv--; if (e.paralyzed > 0) { e.paralyzed--; if (e.bubble > 0) e.bubble--; continue; } if (e.flinchT > 0 && navyFlinch(s, e)) continue; s.attacker = e; const hold = e.immobile > 0 || (panelType(s, e.x, e.y) === 'sand' && !e.airborne && !e.floats) ? [e.x, e.y] : null; /* BN4 sand: no moving without FlotShoe (0x800AD2A) */ (e.kind === 'navi' ? stepNavi : e.owner === 'player' ? stepPlacedBomb : e.kind === 'coil' ? stepCoil : stepVirus)(e, api); if (hold) { if (e.immobile > 0) e.immobile--; if (!at(s, ...hold) || at(s, ...hold) === e) { [e.x, e.y] = hold; e.drawX = e.x; e.drawY = e.y; } } } // status 0x4N: immobilized (flag 0x4000) — it still attacks
   s.attacker = null;
+  for (const e of s.enemies) if (e.hp <= 0 && e.onDeath) { const f = e.onDeath; e.onDeath = null; f.call(e, s); } // a shootable attack object shot down (BN3 BowlMan's pins)
   s.enemies = s.enemies.filter(e => e.hp > 0 || e.kind !== 'coil');
   stepHazards(s);
   s.attacker = null;

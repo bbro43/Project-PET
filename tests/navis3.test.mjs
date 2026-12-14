@@ -179,11 +179,25 @@ test('BN3 BowlMan: moves, fires pins down three rows, sets standing pins and bow
   assert.equal(e.name, 'BowlMan V3'); assert.equal(e.hp, 1600);
   for (let i = 0; i < 12000; i++) {
     step(t, {}); seen.add(e.state); t.player.invuln = 0;
-    for (const h of t.hazards) { if (h.draw?.seq === 'pinFly') pinFly = true; if (h.draw?.seq === 'ballRoll') ball = true; }
+    for (const h of t.hazards) if (h.draw?.seq === 'ballRoll') ball = true;
+    if (t.enemies.some(o => o.anim === 'pinFly' && o.hp > 0)) pinFly = true;
     pins = Math.max(pins, t.enemies.filter(o => o.anim === 'pin' && o.hp > 0).length);
   }
   for (const st of ['shots', 'setPins', 'bowl']) assert.ok(seen.has(st), st);
   assert.ok(pinFly && ball && pins >= 2); assert.ok(t.player.hp < t.player.maxHp);
+});
+
+test('BN3 BowlMan: pin shots can be shot down (6 HP on V1, 50 on V2+); a V1 pin shot down arcs a pin at MegaMan', () => {
+  for (const v of [0, 1]) {
+    const t = createBattle({ mode: 'navi', enemies: naviBattle('BowlMan', v), seed: 5 }); t.phase = 'battle'; t.player.hp = t.player.maxHp = 1e8;
+    let pin = null, arc = false;
+    for (let i = 0; i < 3000 && !pin; i++) { step(t, {}); t.player.invuln = 0; pin = t.enemies.find(o => o.anim === 'pinFly' && o.hp > 0); }
+    assert.ok(pin); assert.equal(pin.hp, v ? 50 : 6);
+    pin.hp = 0; step(t, {});
+    assert.ok(!t.enemies.includes(pin) && t.effects.some(f => f.kind === 'blast'));
+    for (let i = 0; i < 3; i++) { step(t, {}); if (t.hazards.some(h => h.draw?.seq === 'pinFly')) arc = true; }
+    assert.equal(arc, !v);
+  }
 });
 
 test('BN3 DarkMan: warps, casts fire, ice and thunder in turn, summons bats and meteors every third warp', () => {
