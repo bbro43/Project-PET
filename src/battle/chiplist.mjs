@@ -5,6 +5,9 @@
 import BN6 from '../../data/bn6-chips.mjs';
 import BN5 from '../../data/bn5-chips.mjs';
 import BN4 from '../../data/bn4-chips.mjs';
+import BN3 from '../../data/bn3-chips.mjs';
+import BN2 from '../../data/bn2-chips.mjs';
+import BN1 from '../../data/bn1-chips.mjs';
 
 const key = s => s.toLowerCase();
 function merge(a, b) { // a, b: each in its own game's ABCDE order
@@ -24,8 +27,14 @@ const bn5 = BN5.chips.map(c => ({ ...c, game: 'bn5', bn5abc: c.abc, order: 1000 
 // BN4's (owner, 6 Dec 2026): only chips neither newer game has, under any name (tools/extract_bn4_chips.py), ids 2000 + BN4 id,
 // after BN5's in chip order.
 const bn4 = BN4.chips.map(c => ({ ...c, game: 'bn4', bn4abc: c.abc, order: 2000 + c.bn4, library: c.pa ? 0 : 1, ...(c.flags & 0x20 ? { darkOnly: true } : {}) })); // darkOnly: BN4's Dark Chips (ChipData +9 flag 0x20) come only from the custom screen's dark slots (src/battle/engine.mjs), never the Pack
+// BN3, BN2 and BN1's (owner, 13 Dec 2026): only chips no newer game gives the app (tools/extract_bn123_chips.py), ids 3000 / 4000 /
+// 5000 + the game's id, after BN4's in chip order. BN1 has no MB: its chips carry app-made MB by rarity (mbAppMade).
+const old = (D, g, base) => D.chips.map(c => ({ ...c, game: g, [g + 'abc']: c.abc, order: base + c[g], library: c.pa ? 0 : 1, icon: c.icon || (c.element !== 'none' ? c.element : 'none'), flags: c.flags ?? (c.damage > 0 && c.damage < 9999 ? 2 : 0), lockout: c.lockout ?? 30 }));
+const bn3 = old(BN3, 'bn3', 3000), bn2 = old(BN2, 'bn2', 4000), bn1 = old(BN1, 'bn1', 5000);
+const byOwn = g => (x, y) => x[g + 'abc'] - y[g + 'abc'];
 const named = merge(merge(bn6.filter(c => c.name && c.abc && !c.hidden).sort((x, y) => x.abc - y.abc), bn5.filter(c => !c.pa).sort((x, y) => x.bn5abc - y.bn5abc)), bn4.filter(c => !c.pa).sort((x, y) => x.bn4abc - y.bn4abc));
-named.forEach((c, k) => { c.abc = k + 1; });
+const namedAll = [bn3, bn2, bn1].reduce((acc, L, k) => merge(acc, L.filter(c => !c.pa).sort(byOwn(['bn3', 'bn2', 'bn1'][k]))), named);
+namedAll.forEach((c, k) => { c.abc = k + 1; });
 // One numbering for every chip the app has (owner, 1 Dec 2026): the Library's sections, Standard, Mega, Giga and P.A., each
 // numbered from 1 — BN6's chips in their BN6 Library order (ChipData +0x15), then BN5's in their BN5 order (its chip number).
 // `no` is the number in its section; `order` (the ID sort) runs through the sections in that order. An app addition: no game
@@ -37,10 +46,12 @@ let seq = 0;
 for (const sec of LIB_SECTIONS) {
   const inSec = c => sectionOf(c) === sec && c.name && !c.hidden && !LEFT_OUT.has(c.name) && (c.game !== 'bn6' ? true : c.library > 0 && (sec === 'pa' || c.codes.length));
   const a = bn6.filter(inSec).sort((x, y) => x.library - y.library || x.id - y.id), b = bn5.filter(inSec).sort((x, y) => x.number - y.number || x.id - y.id), b4 = bn4.filter(inSec).sort((x, y) => x.number - y.number || x.id - y.id);
-  [...a, ...b, ...b4].forEach((c, k) => { c.section = sec; c.no = k + 1; c.order = ++seq; });
+  const older = [bn3, bn2, bn1].flatMap(L => L.filter(inSec).sort((x, y) => x.number - y.number || x.id - y.id));
+  [...a, ...b, ...b4, ...older].forEach((c, k) => { c.section = sec; c.no = k + 1; c.order = ++seq; });
 }
-for (const c of [...bn6, ...bn5, ...bn4]) if (!c.section) c.order = 10000 + (c.order ?? 0); // the rest (Secret, hidden, form attacks) sort after
-export const ALL_CHIPS = [...bn6, ...bn5, ...bn4];
+for (const c of [...bn6, ...bn5, ...bn4, ...bn3, ...bn2, ...bn1]) if (!c.section) c.order = 10000 + (c.order ?? 0); // the rest (Secret, hidden, form attacks) sort after
+export const ALL_CHIPS = [...bn6, ...bn5, ...bn4, ...bn3, ...bn2, ...bn1];
+export const OLD_CHIPS = [...bn3, ...bn2, ...bn1];
 export const BN4_CHIPS = bn4;
 export const BN5_CHIPS = bn5;
 export const FOLDERS = BN6.folders;

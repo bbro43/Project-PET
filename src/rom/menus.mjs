@@ -155,6 +155,24 @@ export function describe4(rom, tables, id) {
   }
   return lines.filter((l, k) => l || k < lines.length - 1);
 }
+// BN1-3 descriptions (data/registry.json chipdesc3 / 2 / 1): archives of 16-bit offsets (ids 0-255, 256+); a script ends at
+// 0xE7 (BN3 / BN2 also 0xEB); 0xE8 is a new line; 0xEC, 0xF1 + 1 byte (BN3 / BN2) and 0xE5 + 1 byte (BN1 punctuation) are
+// text commands; letters at src.letters [A, a], digits 1-10 = 0-9. Punctuation from the wording (visual-candidate).
+export function describeOld(rom, src, id) {
+  const T = hex(src.descriptions[id > 255 ? 1 : 0]), i = id & 0xff, [A, a] = src.letters, P = src.punct || {};
+  let o = T + u16(rom, T + 2 * i);
+  const lines = [''];
+  for (let guard = 0; guard < 200; guard++) {
+    const b = rom[o++];
+    if (b === 0xE7 || b === 0xEB) break;
+    if (b === 0xE8) { lines.push(''); continue; }
+    if (b === 0xF1 || b === 0xF2) { o += 1; continue; }
+    if (b === 0xE5) { const c = rom[o++]; lines[lines.length - 1] += P['e5:' + c] ?? ''; continue; }
+    if (b >= 0xE4) continue;
+    lines[lines.length - 1] += b === 0 ? ' ' : b <= 10 ? String(b - 1) : b >= A && b < A + 26 ? String.fromCharCode(65 + b - A) : b >= a && b < a + 26 ? String.fromCharCode(97 + b - a) : P[b] ?? '';
+  }
+  return lines.map(l => l.trim()).filter((l, k, L) => l || k < L.length - 1);
+}
 const layer = (m, W, H, parts) => { const rgba = new Uint8ClampedArray(W * H * 4); for (const p of parts) drawMap(m, rgba, W, H, ...p); return { rgba, width: W, height: H }; };
 const sprite = (buf, seq = 0) => sequenceFrames(buf, 0, seq).map(rec => decodeFrame(buf, rec));
 

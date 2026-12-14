@@ -89,15 +89,15 @@ test('Tagged chips come adjacent, after the first slot', () => {
   }
 });
 
-test('one chip numbering: Standard, Mega, Giga and P.A. pages, BN6 first, then BN5, then BN4, each from 1', async () => {
+test('one chip numbering: Standard, Mega, Giga and P.A. pages, BN6 first, then BN5, BN4, BN3, BN2, BN1, each from 1', async () => {
   const { ALL_CHIPS } = await import('../src/battle/chiplist.mjs');
   const { LIBRARY_PAGES } = await import('../src/ui/library.mjs');
   assert.deepEqual(LIBRARY_PAGES.map(p => p.label), ['StdChip', 'MegaChip', 'GigaChip', 'P.A.Memo']);
-  assert.deepEqual(LIBRARY_PAGES.map(p => p.chips.length), [392, 159, 20, 65]);
+  assert.deepEqual(LIBRARY_PAGES.map(p => p.chips.length), [552, 272, 34, 94]); // with BN3–1's (owner, 13 Dec 2026)
   for (const p of LIBRARY_PAGES) {
     assert.deepEqual(p.chips.map(c => c.no), p.chips.map((_, i) => i + 1));
-    const first5 = p.chips.findIndex(c => c.game === 'bn5'), first4 = p.chips.findIndex(c => c.game === 'bn4');
-    assert.ok(first5 > 0 && first4 > first5 && p.chips.slice(first5, first4).every(c => c.game === 'bn5') && p.chips.slice(first4).every(c => c.game === 'bn4'), p.label);
+    const G = ['bn6', 'bn5', 'bn4', 'bn3', 'bn2', 'bn1'], g = p.chips.map(c => G.indexOf(c.game)); // games in order, never going back
+    assert.ok(g.every((v, i) => i === 0 || v >= g[i - 1]) && g[0] === 0, p.label);
   }
   const by = n => ALL_CHIPS.find(c => c.name === n);
   assert.equal(by('Cannon').no, 1); assert.equal(by('GigaCan1').no, 1);

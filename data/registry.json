@@ -34511,5 +34511,174 @@
     "confidence": "rom-verified"
    }
   }
+ },
+ "chipart3": {
+  "label": "BN3 chip icons (16x16) and pictures (64x48, shown as the middle 56): ChipData 0x8011510 (0x20 a chip) + 0x14 icon tiles, picture tiles, picture palette; icons share one palette",
+  "note": "Used for the BN3 chips the app adds (src/battle/chiplist.mjs ids 3000 + BN3 id). The icon palette is the one that matches BN4's icon palette (15 / 16 colours in Blue, 16 in White).",
+  "sources": {
+   "bn3b": {
+    "table": "11510",
+    "size": "20",
+    "at": "14",
+    "count": 400,
+    "iconPalette": "6A65D4",
+    "pictureTiles": 8,
+    "cropX": 4,
+    "confidence": "rom-verified"
+   },
+   "bn3w": {
+    "table": "11510",
+    "size": "20",
+    "at": "14",
+    "count": 400,
+    "iconPalette": "6A64C8",
+    "pictureTiles": 8,
+    "cropX": 4,
+    "confidence": "rom-verified"
+   }
+  }
+ },
+ "chipart2": {
+  "label": "BN2 chip icons and pictures (64x48): ChipData 0x800E450 (0x20 a chip) + 0x14 icon tiles, picture tiles, picture palette",
+  "note": "Icon palette 0x86C0D28: copied with the battle palettes (list 0x8005394); its being the chips' icon palette is visual-candidate.",
+  "sources": {
+   "bn2": {
+    "table": "E450",
+    "size": "20",
+    "at": "14",
+    "count": 300,
+    "iconPalette": "6C0D28",
+    "pictureTiles": 8,
+    "cropX": 4,
+    "confidence": "visual-candidate"
+   }
+  }
+ },
+ "chipart1": {
+  "label": "BN1 chip icons and pictures (64x48): ChipData 0x8007D70 (0x1C a chip) + 0x10 icon tiles, picture tiles, picture palette",
+  "note": "Icon palette 0x8638614: copied with the battle palettes (list 0x8015ED4); its being the chips' icon palette is visual-candidate.",
+  "sources": {
+   "bn1": {
+    "table": "7D70",
+    "size": "1C",
+    "at": "10",
+    "count": 240,
+    "iconPalette": "638614",
+    "pictureTiles": 8,
+    "cropX": 4,
+    "confidence": "visual-candidate"
+   }
+  }
+ },
+ "chipdesc3": {
+  "label": "BN3 chip descriptions: archives of 16-bit offsets, ids 0-255 and 256+ (Blue 0x87052F4 / 0x8707660, White 0x8705908 / 0x8707C74; referenced with the names at 0x802E3A4)",
+  "note": "Punctuation read from the wording (visual-candidate).",
+  "sources": {
+   "bn3b": {
+    "descriptions": [
+     "7052F4",
+     "707660"
+    ],
+    "letters": [
+     11,
+     37
+    ],
+    "punct": {
+     "63": "-",
+     "65": "=",
+     "66": ":",
+     "67": "+",
+     "71": ".",
+     "74": "&",
+     "75": "/",
+     "77": ".",
+     "80": "'",
+     "83": "/"
+    },
+    "confidence": "rom-verified"
+   },
+   "bn3w": {
+    "descriptions": [
+     "705908",
+     "707C74"
+    ],
+    "letters": [
+     11,
+     37
+    ],
+    "punct": {
+     "63": "-",
+     "65": "=",
+     "66": ":",
+     "67": "+",
+     "71": ".",
+     "74": "&",
+     "75": "/",
+     "77": ".",
+     "80": "'",
+     "83": "/"
+    },
+    "confidence": "rom-verified"
+   }
+  }
+ },
+ "chipdesc2": {
+  "label": "BN2 chip descriptions: archives 0x872942C (0-255) / 0x872B8F4 (256+)",
+  "note": "Punctuation read from the wording (visual-candidate).",
+  "sources": {
+   "bn2": {
+    "descriptions": [
+     "72942C",
+     "72B8F4"
+    ],
+    "letters": [
+     37,
+     11
+    ],
+    "punct": {
+     "65": "-",
+     "67": "=",
+     "70": "+",
+     "74": ".",
+     "77": "&",
+     "78": ",",
+     "80": ".",
+     "83": "'",
+     "86": "/"
+    },
+    "confidence": "rom-verified"
+   }
+  }
+ },
+ "chipdesc1": {
+  "label": "BN1 chip descriptions: archive 0x869E310 (0-255); 0xE5 + a byte is punctuation",
+  "note": "Punctuation read from the wording (visual-candidate).",
+  "sources": {
+   "bn1": {
+    "descriptions": [
+     "69E310",
+     "69E310"
+    ],
+    "letters": [
+     95,
+     121
+    ],
+    "punct": {
+     "94": "-",
+     "e5:20": ",",
+     "e5:0": ".",
+     "e5:61": ":",
+     "e5:24": "/",
+     "e5:9": "&",
+     "e5:10": "'",
+     "e5:22": ":",
+     "e5:29": "(",
+     "e5:30": ")",
+     "e5:2": "!",
+     "e5:18": " "
+    },
+    "confidence": "rom-verified"
+   }
+  }
  }
 }
