@@ -697,6 +697,67 @@ export function oldAttack(s, chip, def, damage, element, H) {
       });
       return;
     }
+    case 'bn2style': { // BN2 families 46 (BgRedWav, 0x8088754), 47 (FreezBom, 0x80887EE), 48 (Sparker, 0x80888B0): each needs MegaMan's
+      // style element (+0x68→+5: Heat 2, Aqua 3, Elec 1). Without it the chip state is set to 0x30 and ends; the app shows a puff.
+      if (!(s.form?.style && s.form.element === def.style)) { s.effects.push({ kind: 'puff', x: Math.min(5, x0 + 1), y: y0, t: 0 }); p.chip && (p.chip.lock = 0x10); return; }
+      if (def.style === 'fire') { // BgRedWav: animation 0x25; on its hit frame, sound 0xB0 and a lava wave (t3 0x89, 0x80B7C1C) in each
+        // row one panel ahead. Each wave piece (sprite 0x0C/0x35, sound 0xB3) only starts on a floor panel (flag 0x10), hits its
+        // panel and after 20 frames (record 0x80B7CE0) starts the next piece a panel on. MegaMan cools down 0x50.
+        fn((h, add) => {
+          if (h.t < def.release) return true;
+          s.events.push({ type: 'sound', id: 0xB0, game: 'bn2' });
+          for (const y of [0, 1, 2]) { let x = x0 + 1, k = 0;
+            add({ step: () => {
+              if (k === 0) { if (x > 5 || ['hole', 'broken'].includes(H.panelType(s, x, y))) return false;
+                s.events.push({ type: 'sound', id: 0xB3, game: 'bn2' }); s.effects.push({ kind: 'bfx', key: 'bn2:c:35', seq: 's0', x, y, z: 0, t: 0, life: 20, flip: true });
+                const e = H.at(s, x, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); }
+              if (++k >= 20) { k = 0; x++; } return true; } }); }
+          return false;
+        });
+        return;
+      }
+      if (def.style === 'aqua') { // FreezBom: animation 0x0B, 7 frames, sound 0x77, an ice bomb (t3 0x8A, 0x80B7DC0; sprite 0x0C/0x36)
+        // thrown 3 panels ahead (0x2C000 a frame). On a floor landing it marks its area (record 0x80B7DBC: region 8), sound 0x9C,
+        // and 11 frames later hits it with the freeze flags (0xF4045); otherwise a splash. MegaMan cools down 0x3C.
+        const X = x0 + 3, y = y0, area = H.REGIONS[9];
+        fn((h, add) => {
+          if (h.t === 7) { s.events.push({ type: 'sound', id: 0x77, game: 'bn2' }); s.effects.push({ kind: 'bfx', key: 'bn2:c:36', seq: 's0', x: x0, y, z: 48, vx: 0x2C000 / 65536, t: 0, life: 44 }); }
+          if (h.t < 7 + 44) return true;
+          if (X > 5 || ['hole', 'broken'].includes(H.panelType(s, X, y))) { s.effects.push({ kind: 'puff', x: Math.min(X, 5), y, t: 0 }); return false; }
+          s.events.push({ type: 'sound', id: 0x9C, game: 'bn2' });
+          for (const [dx, dy] of area) if (X + dx <= 5 && y + dy >= 0 && y + dy <= 2) s.effects.push({ kind: 'panelflash', x: X + dx, y: y + dy, life: 11, period: 4, on: 2 });
+          let k = 0;
+          add({ step: () => { if (++k < 11) return true;
+            for (const [dx, dy] of area) { const e = H.at(s, X + dx, y + dy); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true, bubble: true }); }
+            return false; } });
+          return false;
+        });
+        return;
+      }
+      // Sparker: while the chip button is held, every 2 frames the power goes up by 1 (+0x32); on release, animation 0x36 and on its
+      // hit frame a spark on MegaMan's panel (0x80A663E), sound 0xBB, hitting the 8 panels around him (region 0x0E). Cools down 0x1E.
+      let charge = 0, fired = false;
+      fn((h) => {
+        if (!fired) { if (s.chipHeld && charge < def.maxCharge) { if (h.t % 2 === 1) charge++; return true; } if (s.chipHeld) return true; fired = h.t; }
+        if (h.t - fired < def.release) return true;
+        s.events.push({ type: 'sound', id: 0xBB, game: 'bn2' }); s.effects.push({ kind: 'bfx', key: 'bn2:c:37', seq: 's0', x: x0, y: y0, z: 0, t: 0, life: 20 });
+        for (const [dx, dy] of H.REGIONS[15]) { const e = H.at(s, x0 + dx, y0 + dy); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage + charge, { element, chip: true }); }
+        if (p.state === 'chip' && p.chip) p.chip.lock = p.stateT + 0x1E;
+        return false;
+      });
+      return;
+    }
+    case 'mindbndr': { // BN2 family 44 (0x80885F8): the buster animation; on its hit frame sound 0x6E and a buster-type shot (0x80A5C8C,
+      // type 5) along the row; an enemy it hits is confused. Cooldown: the buster table (0x80893D4) then 10.
+      fn((h) => {
+        if (h.t < def.release) return true;
+        s.events.push({ type: 'sound', id: 0x6E, game: 'bn2' });
+        const e = H.rowTarget(s, x0, y0);
+        if (e) { H.hitEnemy(s, e, damage, { element, chip: true }); if (e.hp > 0 && e.kind !== 'coil') e.confused = Math.max(e.confused || 0, def.confuse); }
+        return false;
+      });
+      return;
+    }
     case 'treebom': { // BN2 family 16 (0x8087190): 7 frames, sound 0x77, a seed (t3 0x27, 0x80AA138; sprite 0x10/0x27) thrown 3 panels
       // ahead (0x2E666 a frame). On floor it sits 0x5A frames (0x80AA2DC) then grows a tree line (t3 0x25, 0x80A9DF0, records 0x80A9D90
       // by level: sprite 0x10/0x18, 0x0C/0x0B, 0x0C/0x0D; a tree a panel further every 16 frames, wood); an aqua hit on the seed

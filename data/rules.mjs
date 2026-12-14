@@ -3696,6 +3696,10 @@ export const BN123_CHIP_BEHAVIOUR = {
   // BN2 family 4 sub 4 (0x80867FC): 7 frames, sound 0x77, a bomb (t3 5, 0x80A6294; sprite 0x10/0x09) thrown 3 panels ahead (0x2C000 a
   // frame); where it lands: a hit (region 1), the panel breaks (0x80085D0), sound 0x7B
   Wrecker: { kind: 'throw', range: 3, flight: 44, release: 7, region: 1, landPanel: 'broken', anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
+  BgRedWav: { kind: 'old', attack: 'bn2style', style: 'fire', anim: 'throw', release: 11, lock: 11 + 0x50, confidence: 'rom-verified', note: 'the hit frame of animation 0x25 is the app\'s guess; the waves are taken to keep going after a hit' },
+  FreezBom: { kind: 'old', attack: 'bn2style', style: 'aqua', anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified', note: 'region 8 read as the plus shape (as MagBomb); BN2\'s freeze is drawn as the app\'s bubble' },
+  Sparker: { kind: 'old', attack: 'bn2style', style: 'elec', anim: 'idle', release: 6, maxCharge: 100, lock: 1e9, confidence: 'rom-verified', note: 'the charge cap and the hit frame of animation 0x36 are app choices' },
+  Mindbndr: { kind: 'old', attack: 'mindbndr', anim: 'buster', release: 5, confuse: 960, lock: 0x10, confidence: 'rom-verified', note: 'confusion length taken from BN3 (960 frames); BN2\'s own length not traced' },
   TreeBom1: { kind: 'old', attack: 'treebom', sub: 0, anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified', note: 'the seed landing on an occupied panel fizzles (not traced); tree stay time and sound are app choices' },
   TreeBom2: { kind: 'old', attack: 'treebom', sub: 1, anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
   TreeBom3: { kind: 'old', attack: 'treebom', sub: 2, anim: 'throw', lock: 22 + 0x3C, confidence: 'rom-verified' },
