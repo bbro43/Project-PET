@@ -20,22 +20,26 @@
 // still BN3 model is shrunk to 32 / 40 (owner, 13 Dec 2026: match the BN4–6 size; nearest-neighbour).
 const BN3_NET_SCALE = 32 / 40;
 export default [
-  // BN3 — previewed in the owner's Central Small HP (owner, 13 Dec 2026: to compare the BN3 net sprites' height with BN4–6's;
-  // they stand still). BN3's net isn't imported. Net sprite ids from the BN3 category-6 list (same in Blue and White); Punk
-  // and Alpha have none there.
-  { navi: 'FlashMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 150, y: 50 }, ow: { bn3b: 78, bn3w: 78 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'BeastMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -100, y: -60 }, ow: { bn3b: 81, bn3w: 81 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'BubbleMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -50, y: -60 }, ow: { bn3b: 82, bn3w: 82 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'PlantMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 0, y: -60 }, ow: { bn3b: 84, bn3w: 84 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'DesertMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 50, y: -60 }, ow: { bn3b: 86, bn3w: 86 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'KingMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 100, y: -60 }, ow: { bn3b: 87, bn3w: 87 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'BowlMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 150, y: -60 }, ow: { bn3b: 88, bn3w: 88 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'MistMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -150, y: 50 }, ow: { bn3b: 89, bn3w: 89 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'FlameMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -100, y: 50 }, ow: { bn3b: 90, bn3w: 90 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'DrillMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: -50, y: 50 }, ow: { bn3b: 91, bn3w: 91 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'DarkMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 0, y: 50 }, ow: { bn3b: 101, bn3w: 101 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'JapanMan', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 50, y: 50 }, ow: { bn3b: 102, bn3w: 102 }, facing: 'left', scale: BN3_NET_SCALE },
-  { navi: 'Serenade', game: 'bn6', group: 0x8C, map: 0, src: 'app', at: { x: 100, y: 50 }, ow: { bn3b: 103, bn3w: 103 }, facing: 'left', scale: BN3_NET_SCALE },
+  // BN3 — each model stands on the map of its V2 (the game's fixed net battle; V3 is that map's random ghost). The map comes from the
+  // game's own map scripts for FlashMan, BubbleMan and DesertMan (their V2 battles are called from ACDC / Yoka / Beach scripts,
+  // 0x8122894 / 0x81236fc / 0x8123ff0); the rest from published guides (src 'guide': the map is the guide's, the battle call
+  // isn't traced). The spot on the map is a free one picked by the app. KingMan, BowlMan and MistMan are fought in the real
+  // world (DNN), so the app puts them in Yoka Square (src 'app'). Undernet and ACDC maps the net replaced send their Navi to the
+  // replacing map. Net sprite ids from the BN3 category-6 list (same in Blue and White); Punk and Alpha have none there.
+  // Drawn at BN4–6 size (owner, 13 Dec 2026).
+  { navi: 'FlashMan', game: 'bn3', group: 0x90, map: 2, src: 'rom', ow: { bn3b: 78, bn3w: 78 }, facing: 'left', scale: BN3_NET_SCALE }, // ACDC 3
+  { navi: 'BeastMan', game: 'bn3', group: 0x91, map: 0, src: 'guide', ow: { bn3b: 81, bn3w: 81 }, facing: 'left', scale: BN3_NET_SCALE }, // SciLab 1
+  { navi: 'BubbleMan', game: 'bn3', group: 0x92, map: 0, src: 'rom', ow: { bn3b: 82, bn3w: 82 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka 1
+  { navi: 'DesertMan', game: 'bn3', group: 0x93, map: 0, src: 'rom', ow: { bn3b: 86, bn3w: 86 }, facing: 'left', scale: BN3_NET_SCALE }, // Beach 1
+  { navi: 'PlantMan', game: 'bn3', group: 0x94, map: 3, src: 'guide', ow: { bn3b: 84, bn3w: 84 }, facing: 'left', scale: BN3_NET_SCALE }, // Undernet 4
+  { navi: 'FlameMan', game: 'bn3', group: 0x94, map: 4, src: 'guide', ow: { bn3b: 90, bn3w: 90 }, facing: 'left', scale: BN3_NET_SCALE }, // Undernet 5
+  { navi: 'DrillMan', game: 'bn3', group: 0x94, map: 5, src: 'guide', ow: { bn3b: 91, bn3w: 91 }, facing: 'left', scale: BN3_NET_SCALE }, // Undernet 6
+  { navi: 'DarkMan', game: 'bn3', group: 0x95, map: 0, src: 'guide', ow: { bn3b: 101, bn3w: 101 }, facing: 'left', scale: BN3_NET_SCALE }, // Secret Area 1
+  { navi: 'JapanMan', game: 'bn3', group: 0x95, map: 1, src: 'guide', ow: { bn3b: 102, bn3w: 102 }, facing: 'left', scale: BN3_NET_SCALE }, // Secret Area 2
+  { navi: 'Serenade', game: 'bn3', group: 0x95, map: 2, src: 'guide', ow: { bn3b: 103, bn3w: 103 }, facing: 'left', scale: BN3_NET_SCALE }, // Secret Area 3
+  { navi: 'KingMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 87, bn3w: 87 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square
+  { navi: 'BowlMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 88, bn3w: 88 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square
+  { navi: 'MistMan', game: 'bn3', group: 0x92, map: 2, src: 'app', ow: { bn3b: 89, bn3w: 89 }, facing: 'left', scale: BN3_NET_SCALE }, // Yoka Square
   // BN6 — from the ROM
   { navi: 'BlastMan', game: 'bn6', group: 0x90, map: 1, src: 'rom', ow: { bn6f: 0x51, bn6g: 0x51 }, owAnim: 2 },
   { navi: 'CircusMan', game: 'bn6', group: 0x90, map: 2, src: 'rom', ow: { bn6f: 0x54, bn6g: 0x54 } },
