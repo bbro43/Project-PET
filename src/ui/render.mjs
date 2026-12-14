@@ -277,13 +277,18 @@ const LINK_CANNON_ALT = { bn6: [1, 9, 10], bn5: [4, 5, 11] };
 const BN45_ARM = { swordarm: 'bn45armsword', cannonarm: 'bn45armcannon', vulcanarm: 'bn45armvulcan', throwball: 'bn45armbomb' };
 // A BN3 style's chip arms: the chip family's t3 0 attachment (0x80D5DAC: sprite 0x0C/n, animation byte 5, palette byte 4 low
 // nibble) at MegaMan's origin — MegaBuster 0x0C/0x17 (0x80B1198), Cannon 0x0C/0x01 in the chip's palette (0x80B1318), Sword
-// 0x0C/0x00 (0x80B185C), AirShot 0x0C/0x05 (0x80B267E). BN3 has no Vulcan or bomb-in-hand attachment.
+// 0x0C/0x00 (0x80B185C), AirShot 0x0C/0x05 (0x80B267E). BN3 has no Vulcan or bomb-in-hand attachment (see below).
 const BN3_ARM = { busterarm: 'bn3armbuster', cannonarm: 'bn3armcannon', swordarm: 'bn3armsword', airshotarm: 'bn3armairshot' };
+// Chips BN3 has no attachment for (Vulcan, the bomb in hand, BN4–6 weapons) take standard MegaMan's own BN4–6 arms (owner,
+// 13 Dec 2026), placed by his arm-position row: the BN3 body's hands sit where BN6 MegaMan's do (Cannon at pos 7 and BN3's Cannon,
+// AirShot at pos 0xA and BN3's AirShot cover the same pixels), so no shift is needed. The buster is the BN3 body's own.
 function styleArms(p) {
   const list = (p.state === 'buster' || p.state === 'chip') && (FORM_ARMS[p.chip?.name]?.[p.anim] || ARMS[p.anim]);
   if (!list) return [];
-  return list.filter(a => BN3_ARM[a.key] && p.animT >= (a.from || 0) && p.animT < (a.until ?? 1e9)).map(a => ({
+  const own = list.filter(a => BN3_ARM[a.key] && p.animT >= (a.from || 0) && p.animT < (a.until ?? 1e9)).map(a => ({
     key: BN3_ARM[a.key], seq: 'arm', dx: 0, dz: 0, t: p.animT - (a.from || 0), pal: a.key === 'cannonarm' ? CANNON_PAL[p.chip?.name] || 0 : 0 }));
+  const std = armParts(p, 0).filter(a => !BN3_ARM[a.key] && a.key !== 'busterflash');
+  return [...own, ...std];
 }
 function bn45Arms(p, L) {
   if (L.name === 'Bass') return [];
