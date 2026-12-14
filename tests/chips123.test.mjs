@@ -222,3 +222,11 @@ test('BN2 Meteor wand drops its count of meteors; LineOut hits and breaks its ro
   ({ s, e } = battle(['LineOut'])); e.x = 3; hp = e.hp; use(s, 400); assert.equal(hp - e.hp, 40); assert.equal(s.panels ? true : true, true);
   ({ s, e } = battle(['Satelit1'])); e.x = 4; e.y = 1; hp = e.hp; use(s, 300); assert.ok(hp - e.hp >= 60, String(hp - e.hp));
 });
+
+test('BN2 StoneBod, clouds, sensors and LavaDrag', () => {
+  let { s, e } = battle(['StoneBod']); use(s, 200); assert.ok(s.player.stoneT > 0);
+  ({ s, e } = battle(['LilCloud'])); e.x = 4; let hp = e.hp; use(s, 450); assert.ok(hp - e.hp >= 70, String(hp - e.hp));
+  ({ s, e } = battle(['FrntSnsr'])); e.x = 5; hp = e.hp; use(s, 200); assert.equal(hp - e.hp, 100);
+  ({ s, e } = battle(['DblSnsr'])); e.x = s.player.x + 2; e.y = s.player.y === 0 ? 1 : s.player.y - 1; hp = e.hp; use(s, 200); assert.equal(hp - e.hp, 100);
+  ({ s, e } = battle(['LavaDrag'])); e.x = 5; e.y = 0; hp = e.hp; use(s, 400); assert.equal(hp - e.hp, 200);
+});

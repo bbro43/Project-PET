@@ -814,6 +814,7 @@ export function hitPlayer(s, damage, opts = {}) {
   const ph = s.navi?.floatShoes ? { damage, freeze: 0 } : panelHit(s, p.x, p.y, damage, element); // FlotShoe: no panel effects
   damage = ph.damage;
   if (ph.freeze && !opts.paralyze && !(s.form?.soul && SOUL_PASSIVE.value[s.form.name]?.noStatus)) opts = { ...opts, paralyze: ph.freeze, frozen: true }; // aqua on ice: frozen solid (0x3007460)
+  if (p.stoneT > 0 && damage > 0) damage = 1; // BN2 StoneBod (status 0x4000, 0x8083420): every hit's total becomes 1 (a hit with flag 0x40 would end it; no enemy attack here carries it)
   if (s.navi?.patch?.allGuard) damage = Math.ceil(damage / 2); // AllGuard (Patch Card part): a guard body — app-made as half damage and no flinch (enemy breaking attacks aren't modelled)
   const before = p.hp;
   p.hp = Math.max(0, p.hp - damage);
@@ -5061,6 +5062,7 @@ function stepPlayer(s, input) {
   if (p.animPlan) { if (p.state !== 'chip') p.animPlan = null; else for (const [k, a] of p.animPlan) if (k === p.stateT) setAnim(p, a); } // a Beast attack's animation changes
   if (p.invuln > 0) p.invuln--;
   if (p.invis > 0) p.invis--;
+  if (p.stoneT > 0 && --p.stoneT === 0) s.events.push({ type: 'sound', id: 0x92, game: 'bn2' }); // BN2 StoneBod wears off (0x8085FE0)
   if (p.shadowT > 0) p.shadowT--; // BN3 Shadow (special chip type 27): only sword hits land
   if (p.moleT > 0 && --p.moleT === 0) s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); // BN3 Mole (type 3): 0x80B53D8 counts it down
   if (p.chipLockout > 0) p.chipLockout--; // sub_80107D4 (not during a time freeze)

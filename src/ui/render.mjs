@@ -871,6 +871,7 @@ export function render(g, s, bank) {
     } });
   }
   if (moleHide) draw.splice(playerDrawAt);
+  if (p.stoneT > 0) for (const d of draw.slice(playerDrawAt)) { const f0 = d.fn; d.fn = () => { g.save(); g.filter = 'grayscale(1) brightness(0.9)'; f0(); g.restore(); }; } // BN2 StoneBod: the game swaps in palette 0x36 (app-drawn grey)
   if (p.shadowT > 0) for (const d of draw.slice(playerDrawAt)) { const f0 = d.fn; d.fn = () => { g.save(); g.globalAlpha = 0.5; f0(); g.restore(); }; } // BN3 Shadow: drawn see-through (app-drawn)
   for (const e of s.enemies) {
     if (e.hp <= 0 && e.deadT !== undefined && e.kind !== 'coil' && e.deadT < DELETE.hold + DELETE.fade && !e.hidden) { // deletion (0x801746E / 0x80174BE)
