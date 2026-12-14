@@ -130,9 +130,11 @@ export function formOf(list) {
 // RegUP parts (app-made, owner decision): the game's RegUP1/2/3 are key items found in the overworld; here they are
 // 1×1 white Plus Parts. Regular memory = 4 + RegUP1 + 2·RegUP2 + 3·RegUP3, at most 99 (sub_803CFB0, rom-verified).
 // WeapLV+1 (BN3 program 35, effect 0x803CB30, "+1 to PwrAtks"): a style's charge-shot level, 1 + one a part, up to 3 (ability 0xD).
-// The BN3 part's shape and colour are not decoded; the app gives it one panel, white.
+// Its part (BN3 program table 0x8039408, 16 bytes per program × 4 + colour slot): three panels in a row, the same compressed
+// (pointers +8 / +0xC), in colours 1 / 2 / 3 (byte 3; 0 = no such slot) — read with BN6's colour numbers: White, Yellow, Pink.
+const ROW3 = Array.from({ length: 7 }, (_, y) => Array.from({ length: 7 }, (_, x) => (y === 3 && x >= 2 && x <= 4 ? 1 : 0)));
 export const WEAPLV = [{ id: 'style:WeapLV+1', name: 'WeapLV+1', short: 'WeapLV+1', plus: false, group: 0, bug: 0,
-  variants: [{ variant: 0, color: 1 }], shape: ONE, compressed: ONE, info: ['Style', 'charge', 'level +1'] }];
+  variants: [{ variant: 0, color: 1 }, { variant: 1, color: 2 }, { variant: 2, color: 3 }], shape: ROW3, compressed: ROW3, info: ['Style', 'charge', 'level +1'] }];
 export const REGUPS = [1, 2, 3].map(n => ({ id: `regup:${n}`, name: `RegUP${n}`, short: `RegUP${n}`, regUp: n, plus: true, group: 0, bug: 0,
   variants: [{ variant: 0, color: 1 }], shape: ONE, compressed: ONE, info: ['Regular', 'memory', `+${n}MB`] }));
 export const REG_MAX = 99;

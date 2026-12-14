@@ -55,7 +55,7 @@ test('BN3 Bug style: one bad and two different good effects each battle', () => 
 
 test('Style level comes from WeapLV+1 parts (BN3 0x803CB30): Lv1 by default, up to 3', async () => {
   const { stats, WEAPLV } = await import('../src/battle/navicust.mjs');
-  const W = n => Array.from({ length: n }, (_, i) => ({ id: WEAPLV[0].id, variant: 0, x: i, y: 3, rot: 0 }));
+  const W = n => Array.from({ length: n }, (_, i) => ({ id: WEAPLV[0].id, variant: 0, x: 1 + i, y: 3, rot: 1 })); // three in a row, stood up
   assert.equal(stats([]).weapLv, 1);
   assert.equal(stats(W(2)).weapLv, 3); assert.equal(stats(W(4)).weapLv, 3);
   for (const [lv, dmg] of [[1, 50], [3, 100]]) {

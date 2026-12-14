@@ -30,7 +30,7 @@ const ALL = [
   ...CHAOS_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, plus: true })),
   ...COLOR_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, cross: true, colorPart: true })),
   ...REGUPS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true })),
-  ...WEAPLV.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short })),
+  ...WEAPLV.flatMap(c => c.variants.map(v => ({ id: c.id, variant: v.variant, color: v.color, name: c.short }))),
   ...SPECIAL_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: true, special: c.special })), // a Link Navi's special chip (owner, 5 Dec 2026)
   ...PATCH_PARTS.map(c => ({ id: c.id, variant: 0, color: c.variants[0].color, name: c.short, plus: c.plus, patch: true })), // Patch Card parts (owner plan, 7 Dec 2026)
 ];

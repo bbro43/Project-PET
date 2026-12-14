@@ -287,7 +287,7 @@ function colorman(e, api) {
   m.dir ??= 1; m.grabs ??= 3; m.d60 ??= 0; m.d61 ??= 0; m.hp0 ??= e.hp;
   if (e.hp < m.hp0) { const d = m.hp0 - e.hp; m.d60 = Math.min(255, m.d60 + d); m.d61 = Math.min(255, m.d61 + d); }
   m.hp0 = e.hp;
-  if ([0, 1, 2].every(y => s.panels[y][3].side === 'e')) m.d61 = 0; // 0x80639A2, every frame: while his front column (BN1 column 4) is all his, [r5+0x61] stays 0 — so AreaGrab answers a steal of it
+  if ([0, 1, 2].every(y => s.panels[y][3].side === 'e')) m.d61 = 0; // [r5+0x62] (grabs left) = 0 once battle flag bit 29 is set: battle event 0x1C (0x8099FC5, sound 0xCF) on MegaMan's side, = BN1's Interupt chip (family 0x34 sub 29, event table 0x80580C0) — not in the app yet // 0x80639A2, every frame: while his front column (BN1 column 4) is all his, [r5+0x61] stays 0 — so AreaGrab answers a steal of it
   const decide = () => {
     if (m.grabs > 0 && m.d61 >= 100) { m.d61 = 0; m.grabs--; return go(e, 'grab', 'idle'); }
     if (m.d60 >= e.maxHp / 4) return go(e, 'ball', 'throw');
