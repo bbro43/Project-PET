@@ -556,6 +556,94 @@ export function oldAttack(s, chip, def, damage, element, H) {
         return false;
       });
       return;
+    case 'holechip': { // BN3 families 0x3B (StandOut / Salamndr, 0x80B44C2), 0x3C (WatrLine / Fountain, 0x80B45CA), 0x3D (Ligtning /
+      // Bolt, 0x80B468C). Each needs its style's element in MegaMan (+0x17: Heat 2, Aqua 3, Elec 1); without it the chip runs
+      // family 0x15 (0x80B2378): a puff 16 px ahead, sound 0xB6, cooldown 0x10.
+      const need = { fire: 'fire', aqua: 'aqua', elec: 'elec' }[def.style];
+      if (!(s.form?.style && s.form.element === need)) { s.effects.push({ kind: 'puff', x: Math.min(5, x0 + 1), y: y0, t: 0 }); s.events.push({ type: 'sound', id: 0xB6, game: 'bn3' }); p.chip && (p.chip.lock = 0x10); return; }
+      const hole = (x, y) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && ['broken', 'hole'].includes(H.panelType(s, x, y));
+      if (def.style === 'fire') { // animation 0x3A, a fire on MegaMan's panel (0x80DD51C), sound 0x80; 0xF frames on, for up, down
+        // and ahead (0x80B459C): if a hole lies that way (0x80B4A54: panel 0x10000 without floor 0x10), a flame (t3 0xAA, 0x80ECC20;
+        // sprite 0x0C/0x38, sound 0x80) from the next panel that way, a panel further every 12 frames while there is floor; each hits
+        // its panel. 0x3C frames, then cooldown 0x1E.
+        s.events.push({ type: 'sound', id: 0x80, game: 'bn3' }); s.effects.push({ kind: 'bfx', key: 'bn3:c:38', seq: 's0', x: x0, y: y0, z: 0, t: 0, life: 20 });
+        fn((h, add) => {
+          if (h.t < 0xF) return true;
+          for (const [dx, dy] of [[0, -1], [0, 1], [1, 0]]) {
+            let x = x0 + dx, y = y0 + dy, found = false; while (x >= 0 && x <= 5 && y >= 0 && y <= 2) { if (hole(x, y)) { found = true; break; } x += dx; y += dy; }
+            if (!found) continue;
+            let cx = x0 + dx, cy = y0 + dy, k = 0;
+            add({ step: () => {
+              if (k === 0) { if (cx < 0 || cx > 5 || cy < 0 || cy > 2) return false; s.events.push({ type: 'sound', id: 0x80, game: 'bn3' }); s.effects.push({ kind: 'bfx', key: 'bn3:c:38', seq: 's0', x: cx, y: cy, z: 0, t: 0, life: 16 });
+                const e = H.at(s, cx, cy); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); }
+              if (++k < 12) return true;
+              if (!H.standable(s, cx, cy)) return false; cx += dx; cy += dy; k = 0; return true; } });
+          }
+          return false;
+        });
+        return;
+      }
+      if (def.style === 'aqua') { // animation 0x23; on its hit frame (11): a hole ahead (0x10000, nothing 0x3E000010) → a spout (t3 0xAB,
+        // 0x80ECDA4; sprite 0x10/0x23, sound 0xB2), then a water line (t3 0xAC, 0x80ECECC; sprite 0x0C/0x16) from the panel past it,
+        // a panel every 12 frames to the end of the row, each cracking its panel (sound 0xAE) and hitting it; no hole → a 10-damage
+        // hit on the panel ahead (region 1), sound 0x90. Cooldown 0x28.
+        fn((h, add) => {
+          if (h.t < 11) return true;
+          const hx = x0 + 1;
+          if (!hole(hx, y0) || H.at(s, hx, y0)) { s.events.push({ type: 'sound', id: 0x90, game: 'bn3' }); const e = hx <= 5 && H.at(s, hx, y0); if (e && e.owner !== 'player') H.hitEnemy(s, e, 10, { element, chip: true }); return false; }
+          s.events.push({ type: 'sound', id: 0xB2, game: 'bn3' }); s.effects.push({ kind: 'bfx', key: 'bn3:10:23', seq: 's0', x: hx, y: y0, z: 0, t: 0, life: 30 });
+          let cx = hx + 1, k = -10;
+          add({ step: () => {
+            if (k === 0) { if (cx > 5) return false; s.events.push({ type: 'sound', id: 0xAE, game: 'bn3' }); s.effects.push({ kind: 'bfx', key: 'bn3:c:16', seq: 's0', x: cx, y: y0, z: 0, t: 0, life: 16, flip: true });
+              H.crackPanel(s, cx, y0); const e = H.at(s, cx, y0); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); }
+            if (++k < 12) return true; cx++; k = 0; return true; } });
+          return false;
+        });
+        return;
+      }
+      // Elec: animation 0x3A, sound 0xC5, a flash; after 10 frames, every 4 frames the next column (from column 1 of MegaMan's side,
+      // 0x80B4700) gets a bolt (t3 0xAD, 0x80ED05C; sprite 0x14/0x0E, sound 0xBB) on each panel holding an object (0xE000000), hitting
+      // the panels round it (region 0x10); then cooldown 0x14.
+      s.events.push({ type: 'sound', id: 0xC5, game: 'bn3' }); s.effects.push({ kind: 'flash', t: 0, life: 0xF });
+      let col = -1;
+      fn(h => {
+        if (h.t < 10 || (h.t - 10) % 4) return true;
+        if (++col > 5) return false;
+        for (const y of [2, 1, 0]) {
+          const o = s.enemies.find(o => o.hp > 0 && o.kind === 'coil' && o.x === col && o.y === y); if (!o) continue;
+          s.events.push({ type: 'sound', id: 0xBB, game: 'bn3' }); s.effects.push({ kind: 'bfx', key: 'bn3:14:e', seq: 's0', x: col, y, z: 0, t: 0, life: 20 });
+          for (const [dx, dy] of H.REGIONS[16]) { const e = H.at(s, col + dx, y + dy); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); }
+        }
+        return true;
+      });
+      return;
+    }
+    case 'fireratn': { // BN3 family 0x1D sub 4 (0x80B2D44): on animation 0x23's hit frame a fire rat (t3 0x24, 0x80DA030; sprite 0x0C/0x20,
+      // HP 0xC8, record 0x80DA028: a column per 4 frames, a row per 2) sits on the panel ahead, sound 0xB0. It waits until a fire hit
+      // reaches it (collision +0x1E) or its panel carries flag 0x1000 (taken as lava), then runs like Ratton — down the row, turning
+      // once toward an enemy in a column (0x80DA27C) — and blows up on the first thing it hits (sound 0x76); off the floor it is gone.
+      fn((h, add) => {
+        if (h.t < def.release) return true;
+        const x = x0 + 1, y = y0;
+        s.events.push({ type: 'sound', id: 0xB0, game: 'bn3' });
+        if (x > 5 || !H.standable(s, x, y) || H.at(s, x, y)) return false;
+        const O = { id: s.nextId++, kind: 'coil', family: 'FireRatn', name: 'FireRatn', owner: 'player', sprite: 'bn3:c:20', palette: 0, flip: false, x, y, drawX: x, drawY: y, hp: 0xC8, maxHp: 0xC8, life: 1e9, anim: 's0', animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, z: 0, cycle: 0 };
+        s.enemies.push(O);
+        let run = false, dy = 0, k = 0, turned = false;
+        add({ step: () => {
+          if (O.hp <= 0 || !s.enemies.includes(O)) return false;
+          if (!run) { if (O.lit || H.panelType(s, O.x, O.y) === 'lava') { run = true; O.anim = 's1'; } return true; }
+          const e = s.enemies.find(o => o !== O && o.hp > 0 && o.owner !== 'player' && o.x === O.x && o.y === O.y);
+          if (e) { H.hitEnemy(s, e, damage, { element, chip: true }); s.events.push({ type: 'sound', id: 0x76, game: 'bn3' }); s.effects.push({ kind: 'blast', x: O.x, y: O.y, t: 0 }); O.hp = 0; return false; }
+          if (++k < (dy ? 2 : 4)) return true; k = 0;
+          if (!dy) { O.x++; if (!turned) { const foe = H.foesOf(s).find(o => o.x === O.x && o.y !== O.y); if (foe) { dy = Math.sign(foe.y - O.y); turned = true; } } }
+          else O.y += dy;
+          if (O.x > 5 || O.y < 0 || O.y > 2 || !H.standable(s, O.x, O.y)) { O.hp = 0; s.effects.push({ kind: 'puff', x: Math.min(O.x, 5), y: Math.max(0, Math.min(2, O.y)), t: 0 }); return false; }
+          O.drawX = O.x; O.drawY = O.y; return true; } });
+        return false;
+      });
+      return;
+    }
     case 'burner': { // BN3 family 0x24 (0x80B3406): animation 0x23; on its release frame a flame (t3 0x3B, 0x80DD3BC; sprite 0x10/0x22)
       // for 0xF frames on the centre panel — MegaMan's own (Burner) or the one ahead (Burning) — sound 0x80, MegaMan untouchable;
       // 10 frames later four flames round it (0x80B3510: left, right, below, above), sound 0x80; 10 frames, then cooldown 0x30.

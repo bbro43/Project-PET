@@ -559,6 +559,7 @@ function applePanel(s, row) {
 function hitPlacedBomb(s, o, damage, extra) {
   o.flash = 4;
   if (o.family === 'Guardian') return guardianStrikes(s, o, 'enemies');
+  if (o.family === 'FireRatn' && extra.element === 'fire') { o.lit = true; return; } // BN3 FireRatn (t3 0x24): a fire hit sets it running
   if (o.family === 'Prism') { o.prismDmg = (o.prismDmg || 0) + damage; return; } // BN3 Prism (t3 0x4E): never breaks; the damage it takes is spread round it next frame (chips123.mjs)
   if (o.family === 'BlackBomb' && extra.element === 'fire') return placedBombBurst(s, o);
   if (o.family === 'VDoll') { if (!o.cursed && damage > 0 && !s.timestop) { o.cursed = true; o.hp = 0; startSpecial(s, 'VDoll', { kind: 'curse', hold: 0x3C + 10 + 0x1E }, damage); } return; } // sub_80D48AE → t4 0x4E
@@ -2237,6 +2238,13 @@ function useChipBody(s, chip) {
     s.effects.push({ kind: 'slash', x: p.x, y: p.y, t: 0, area: 'wide', flip: true });
     s.hazards.push({ kind: 'pslash', owner: 'player', at: s.tick + 0x16, x: p.x, y: p.y, cells: [[1, 0], [2, 0]], fx: 'long', damage, element, hitFlags: 3, srcChip: s.srcChip });
   }
+  else if (def.kind === 'navrcycl') { // BN3 family 0x35 (0x80B4204): with no Navi chip used this battle (0x20380C0) it runs family 0x15 (a
+    // puff, sound 0xB6); else special type 0x37 (0x80FC7C0) flashes and plays the recycle effect, then starts the last Navi chip
+    // again with its power (0x80FC8BE)
+    const L = s.lastAnyNavi;
+    if (!L) { s.effects.push({ kind: 'puff', x: Math.min(5, p.x + 1), y: p.y, t: 0 }); s.events.push({ type: 'sound', id: 0xB6, game: 'bn3' }); }
+    else { s.effects.push({ kind: 'flash', t: 0, life: 0x14 }); p.state = 'idle'; p.chip = null; useChip(s, { id: -1, name: L.name, code: '*', damage: L.damage, bonus: 0 }); }
+  }
   else if (def.kind === 'vari') p.vari = { t: 0x30, prog: def.commands.map(() => 0), commands: def.commands, damage, bonus: chip.bonus || 0, code: chip.code }; // sub_80EF6FC
   else if (def.kind === 'moonblade') s.hazards.push({ kind: 'moonblade', owner: 'player', start: s.tick + 3, hit: [], damage, element });
   else if (def.kind === 'magcoil') s.hazards.push({ kind: 'magcoil', owner: 'player', x: p.x + 1, y: p.y, start: s.tick + 1, life: data.params?.[0] || 60, every: def.every });
@@ -2556,6 +2564,7 @@ function stepNaviChip(s, ts, sp, t, input = {}) {
   if (k === 0 && !sp.def.stay) p.away = true; // sub_80E1332(MegaMan, 1)
   const lead = sp.def.lead ?? 0x1E; if (k < lead) return;
   const j = k - lead, sc = sp.script ??= NAVI_SCRIPTS[sp.def.navi](s, sp, A);
+  if (j === 0) s.lastAnyNavi = { name: sp.name, damage: sp.damage }; // BN3 NavRcycl: 0x20380C0 keeps the last Navi chip used
   if (j === 0) { const c = CHIP_DATA[sp.name]; if (c?.game === 'bn5' && c.family === 0x41 && !c.pa) s.lastNaviChip = { name: sp.name, damage: sp.damage, element: sp.element }; } // 0x80E192C: 0x203C430 keeps the last Navi chip (ids 0xDD–0x118)
   if (j === 0 && CHIP_DATA[sp.name]?.game === 'bn5') A.pal = bn5NaviPal(sp.def.navi, CHIP_DATA[sp.name].params?.[0] ?? 0);
   const bn5 = CHIP_DATA[sp.name]?.game === 'bn5';
@@ -4694,9 +4703,10 @@ function springTrap(s, damage, element, opts) {
 // if any, still lands. Called for every enemy attack aimed at panels, whether MegaMan stands there or not.
 // An enemy attack on a panel holding MegaMan's placed objects that every hit affects: RedFrut's apple (the enemy side's
 // reward, 0x80D82BA: a random enemy) and BoyBomb (pushed toward MegaMan, 0x8017A78).
-function objectsHitAt(s, cells, damage) {
+function objectsHitAt(s, cells, damage, opts = {}) {
   fieldObjectsHitAt(s, cells, damage);
   for (const o of s.enemies) if (o.hp > 0 && o.owner === 'player' && cells.some(([x, y]) => x === o.x && y === o.y)) {
+    if (o.family === 'FireRatn' && (opts.element ?? s.attacker?.element) === 'fire') { o.lit = true; continue; } // an enemy's fire sets the BN3 FireRatn running too
     if (o.family === 'Apple') { o.hp = 0; s.effects.push({ kind: 'blast', x: o.x, y: o.y, t: 0 });
       const foes = s.enemies.filter(e => e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil').slice(0, 4), e = foes[Math.floor(rng(s) * foes.length)];
       if (e && o.fruit === 0) { e.hp = Math.min(e.maxHp, e.hp + 300); s.effects.push({ kind: 'heal', x: e.x, y: e.y, t: 0 }); }
@@ -5385,7 +5395,7 @@ function virusApi(s) {
     panelType: (x, y) => panelType(s, x, y),
     side: (x, y) => sideAt(s, x, y),
     hitPlayerAt(x, y, damage, opts) { elemTrapSees(s, opts); guardianHitAt(s, [[x, y]]); objectsHitAt(s, [[x, y]], damage); if (p.x === x && p.y === y && p.state !== 'vanish') hitPlayer(s, damage, opts); },
-    hitPlayerCells(cells, damage, opts) { elemTrapSees(s, opts); guardianHitAt(s, cells); objectsHitAt(s, cells, damage); if (p.state !== 'vanish' && cells.some(([x, y]) => p.x === x && p.y === y)) hitPlayer(s, damage, opts); },
+    hitPlayerCells(cells, damage, opts) { elemTrapSees(s, opts); guardianHitAt(s, cells); objectsHitAt(s, cells, damage, opts); if (p.state !== 'vanish' && cells.some(([x, y]) => p.x === x && p.y === y)) hitPlayer(s, damage, opts); },
     rng: () => rng(s),
     sound: (id, game = 'bn6') => { s.events.push({ type: 'sound', id, game }); }, // a sound effect by its number in that game's table
     coils: owner => s.enemies.filter(c => c.kind === 'coil' && c.owner === owner.id && c.hp > 0),

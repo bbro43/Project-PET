@@ -170,3 +170,22 @@ test('BN3 AirSwrd slashes wide and its air shots push enemies back', () => {
   let { s, e } = battle(['AirSwrd']); e.x = s.player.x + 1; let hp = e.hp; use(s, 40); assert.equal(hp - e.hp, 100);
   ({ s, e } = battle(['AirSwrd'])); e.x = 4; const x = e.x; use(s, 40); assert.equal(e.x, x + 1);
 });
+
+test('BN3 hole chips need their style: StandOut flames toward a hole, WatrLine spouts from one, Ligtning strikes round objects', () => {
+  let { s, e } = battle(['StandOut']); let hp = e.hp; use(s, 120); assert.equal(e.hp, hp, 'no Heat style: a dud');
+  ({ s, e } = battle(['StandOut'], { cross: 'HeatGuts' })); s.panels[s.player.y][5].type = 'broken'; e.x = 4; hp = e.hp; use(s, 120); assert.equal(hp - e.hp, 220);
+  ({ s, e } = battle(['WatrLine'], { cross: 'AquaCust' })); s.panels[s.player.y][s.player.x + 1].type = 'broken'; e.x = 4; hp = e.hp; use(s, 120); assert.equal(hp - e.hp, 180);
+  ({ s, e } = battle(['Ligtning'], { cross: 'ElecGuts' })); e.x = 4; e.y = 1; s.enemies.push({ id: 98, kind: 'coil', family: 'Cube', owner: 'player', x: 4, y: 0, hp: 200, maxHp: 200, life: 1e9, anim: 'rock', animT: 0, stateT: 0 }); hp = e.hp; use(s, 60); assert.equal(hp - e.hp, 160);
+});
+
+test('BN3 FireRatn waits until a fire hit, then runs', () => {
+  const { s, e } = battle(['FireRatn', 'HeatShot']); e.x = 5; const hp = e.hp; use(s, 120);
+  const O = s.enemies.find(o => o.family === 'FireRatn'); assert.ok(O && O.x === s.player.x + 1); assert.equal(hp, e.hp);
+  O.lit = true; use(s, 1); for (let i = 0; i < 40; i++) step(s, {}); assert.equal(hp - e.hp, 230);
+});
+
+test('BN3 NavRcycl fizzles with no Navi chip used, else runs the last one again', () => {
+  let { s, e } = battle(['NavRcycl']); let hp = e.hp; use(s, 60); assert.equal(e.hp, hp);
+  ({ s, e } = battle(['HeatMan', 'NavRcycl'])); hp = e.hp; use(s, 400); const once = hp - e.hp; assert.ok(once > 0);
+  use(s, 400); assert.ok(hp - e.hp >= 2 * once - 1, `${once} ${hp - e.hp}`);
+});
