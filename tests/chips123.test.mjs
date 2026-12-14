@@ -43,3 +43,9 @@ test('BN3 Ratton turns into the enemy\'s row at its column; BN2 Kunai hits the p
   const b = battle(['Kunai2']); b.e.x = b.s.player.x + 2; b.e.y = b.s.player.y === 0 ? 1 : b.s.player.y - 1; const h2 = b.e.hp; use(b.s, 60);
   assert.equal(h2 - b.e.hp, 40);
 });
+
+test('BN3 Burning hits the panel ahead and the cross round it; Spice hits enemies on grass; IceWave bursts on the first hit', () => {
+  const { s, e } = battle(['Burning']); e.x = s.player.x + 1; const hp = e.hp; use(s, 60); assert.equal(hp - e.hp, 150);
+  const b = battle(['GrassStg', 'Spice1']); use(b.s, 400); const h2 = b.e.hp; use(b.s, 60); assert.equal(h2 - b.e.hp, 80);
+  const c = battle(['IceWave1']); const h3 = c.e.hp; use(c.s, 200); assert.equal(h3 - c.e.hp, 80);
+});

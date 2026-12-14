@@ -56,6 +56,49 @@ export function oldAttack(s, chip, def, damage, element, H) {
       });
       return;
     }
+    case 'burner': { // BN3 family 0x24 (0x80B3406): animation 0x23; on its release frame a flame (t3 0x3B, 0x80DD3BC; sprite 0x10/0x22)
+      // for 0xF frames on the centre panel — MegaMan's own (Burner) or the one ahead (Burning) — sound 0x80, MegaMan untouchable;
+      // 10 frames later four flames round it (0x80B3510: left, right, below, above), sound 0x80; 10 frames, then cooldown 0x30.
+      const cx = x0 + def.ahead, cy = y0, flames = [];
+      const flame = (x, y, t) => { if (x < 0 || x > 5 || y < 0 || y > 2 || !H.standable(s, x, y)) return; s.effects.push({ kind: 'bfx', key: 'bn3:10:22', seq: 's0', x, y, z: 0, t: 0, life: 0xF }); flames.push({ x, y, until: t + 0xF, hit: new Set() }); };
+      p.invuln = Math.max(p.invuln || 0, def.release + 0x20);
+      fn(h => { // hazards started inside a step would be lost, so the flames live in this one
+        if (h.t === def.release) { s.events.push({ type: 'sound', id: 0x80, game: 'bn3' }); flame(cx, cy, h.t); }
+        if (h.t === def.release + 10) { s.events.push({ type: 'sound', id: 0x80, game: 'bn3' }); for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) flame(cx + dx, cy + dy, h.t); }
+        for (const F of flames) if (h.t < F.until) { const e = H.at(s, F.x, F.y); if (e && e.owner !== 'player' && !F.hit.has(e.id)) { F.hit.add(e.id); H.hitEnemy(s, e, damage, { element, chip: true }); } }
+        return h.t < def.release + 10 + 0xF;
+      });
+      return;
+    }
+    case 'icewave': { // BN3 family 0x26 (0x80B3600): animation 0x36; a wave (t3 0x40, 0x80DDD70; sprite 0x10/0x25) from the panel ahead,
+      // sound 0x10D; a column every 0x80B3674[sub] frames (20 / 15 / 10), swinging between its row and the next (up from the bottom
+      // row, down from the top, either from the middle), so it covers 2 rows; it bursts on the first thing it hits.
+      const other = y0 === 2 ? 1 : y0 === 0 ? 1 : (H.rng(s) < 0.5 ? 0 : 2), F = def.every;
+      let x = x0 + 1, k = 0, f = null;
+      s.events.push({ type: 'sound', id: 0x10D, game: 'bn3' });
+      fn(h => {
+        if (x > 5) { if (f) f.life = 0; return false; }
+        if (!f) { f = { kind: 'bfx', key: 'bn3:10:25', seq: 's0', x, y: y0, z: 0, t: 0, life: 1e6 }; s.effects.push(f); }
+        const ph = (h.t % (2 * F)) / (2 * F), y = ph < 0.5 ? y0 : other; f.x = x; f.y = y0 + (other - y0) * (0.5 - 0.5 * Math.cos(ph * 2 * Math.PI));
+        const e = H.at(s, x, y);
+        if (e && e.owner !== 'player') { H.hitEnemy(s, e, damage, { element, chip: true }); s.effects.push({ kind: 'blast', x, y, t: 0 }); f.life = 0; return false; }
+        if (++k >= F) { k = 0; x += 1; }
+        return true;
+      });
+      return;
+    }
+    case 'spice': { // BN3 family 0x2B (0x80B3A62): t3 0x46 (0x80DE7AC) sweeps the columns from MegaMan's back column toward the enemy,
+      // one every 8 frames, skipping columns with no grass (0x80DE834): every grass panel of a column is hit (region 1) with
+      // powder (effect 0x33), sound 0x10D; MegaMan waits 0x40.
+      const cols = [0, 1, 2, 3, 4, 5].filter(x => [0, 1, 2].some(y => H.panelType(s, x, y) === 'grass'));
+      cols.forEach((x, i) => fn(h => {
+        if (h.t < 8 * (i + 1)) return true;
+        s.events.push({ type: 'sound', id: 0x10D, game: 'bn3' });
+        for (const y of [0, 1, 2]) if (H.panelType(s, x, y) === 'grass') { s.effects.push({ kind: 'puff', x, y, t: 0 }); const e = H.at(s, x, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true }); }
+        return false;
+      }));
+      return;
+    }
     case 'airshoes': s.navi.airShoes = true; return; // "Can stand on empty squares": AirShoes for the rest of the battle
     case 'balance': { // "Both HP reduced by half"
       p.hp = Math.max(1, Math.floor(p.hp / 2));
