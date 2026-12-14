@@ -818,6 +818,7 @@ export function render(g, s, bank) {
     const [ax, ay] = anchor(o ? o.drawX ?? o.x : f.x, o ? o.drawY ?? o.y : f.y);
     draw.push({ y: (o ? o.drawY ?? o.y : f.y) + 0.06, fn: () => { if (f.blend) { g.save(); g.globalCompositeOperation = f.blend; } sprite(g, bank, f.key, f.seq, f.t, ax + (f.dx || 0) + (f.vx || 0) * f.t + (f.orbit ? f.orbit.r * Math.cos(f.orbit.a0 + f.orbit.da * f.t) : 0), ay - (o ? o.z || 0 : f.z || 0) + (f.orbit ? 0.5 * f.orbit.r * Math.sin(f.orbit.a0 + f.orbit.da * f.t) : 0), () => {}, f.pal || 0, !!f.flip || !!o); if (f.blend) g.restore(); } });
   }
+  const playerDrawAt = draw.length;
   if (p.hp > 0 && !p.away && !((p.invuln > 0 || p.invis > 0) && p.state !== 'flinch' && (s.tick >> 1) & 1)) { // invisible (colour bug) flashes like invincibility
     const [ax, ay0] = anchor(p.drawX ?? p.x, p.drawY ?? p.y), ay = ay0 - Math.round(p.drawZ || 0); // drawZ: a leap (HeatPres)
     draw.push({ y: p.y, fn: () => {
@@ -864,6 +865,7 @@ export function render(g, s, bank) {
       }
     } });
   }
+  if (p.shadowT > 0) for (const d of draw.slice(playerDrawAt)) { const f0 = d.fn; d.fn = () => { g.save(); g.globalAlpha = 0.5; f0(); g.restore(); }; } // BN3 Shadow: drawn see-through (app-drawn)
   for (const e of s.enemies) {
     if (e.hp <= 0 && e.deadT !== undefined && e.kind !== 'coil' && e.deadT < DELETE.hold + DELETE.fade && !e.hidden) { // deletion (0x801746E / 0x80174BE)
       const [ax, ay] = anchor(e.drawX ?? e.x, e.drawY ?? e.y), seqs = bank?.get(e.sprite, e.palette);

@@ -231,6 +231,26 @@ export function oldAttack(s, chip, def, damage, element, H) {
       });
       return;
     }
+    case 'foldrbak': { // BN3 family 0xC sub 61 → special chip type 52 (0x80FC50C): sound 0x120, the screen flashes (0x8022B68(3,
+      // 0x46)) for 0x46 frames, then the folder is reset (0x8010B20): every chip not in hand comes back, shuffled; 0x14 frames.
+      s.events.push({ type: 'sound', id: 0x120, game: 'bn3' }); s.effects.push({ kind: 'flash', t: 0, life: 0x46 });
+      const keep = new Set([...s.hand, ...s.queue].map(c => c.id));
+      const back = s.folder.filter(c => !keep.has(c.id) && c.name !== chip.name).map(c => ({ ...c }));
+      for (let i = back.length - 1; i > 0; i--) { const k = Math.floor(H.rng(s) * (i + 1)); [back[i], back[k]] = [back[k], back[i]]; }
+      s.draw = back; s.events.push({ type: 'folderReload' });
+      return;
+    }
+    case 'shadow': { // BN3 family 0xC sub 29 → special chip type 27 (0x80FA5E8): the screen dims (0x8005288), 0x41 frames, a puff on
+      // MegaMan (effect 0x25, sound 0x91), 10 frames, then Shadow for 0x168 frames (0x80FA6C0; 0x80B58E4 sets object flag 0x20):
+      // only sword hits land; 0x1E frames and the screen comes back.
+      s.effects.push({ kind: 'dim', t: 0, life: 0x41 + 10 + 0x1E });
+      fn(h => {
+        if (h.t === 0x41) { s.events.push({ type: 'sound', id: 0x91, game: 'bn3' }); s.effects.push({ kind: 'puff', x: p.x, y: p.y, t: 0 }); }
+        if (h.t === 0x41 + 10) { p.shadowT = 0x168; return false; }
+        return true;
+      });
+      return;
+    }
     case 'burner': { // BN3 family 0x24 (0x80B3406): animation 0x23; on its release frame a flame (t3 0x3B, 0x80DD3BC; sprite 0x10/0x22)
       // for 0xF frames on the centre panel — MegaMan's own (Burner) or the one ahead (Burning) — sound 0x80, MegaMan untouchable;
       // 10 frames later four flames round it (0x80B3510: left, right, below, above), sound 0x80; 10 frames, then cooldown 0x30.

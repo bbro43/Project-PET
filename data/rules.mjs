@@ -3650,6 +3650,8 @@ export const BN123_CHIP_BEHAVIOUR = {
   // StepCros (family 0x29 sub 1, 0x80B382C): 2 panels forward if free (0x10000 / 0x38000000), animation 0x1D with the sword, a
   // slash record 0x10 (region 18) and a hit at the panel ahead with region 19 (0x26270213) — an X over the panel ahead; back after.
   StepCros: { kind: 'slash', region: 11, area: [[1, 0], [2, -1], [0, 1], [2, 1], [0, -1]], slashFx: 'both', step: 2, anim: 'slash', lock: 24, confidence: 'rom-verified', note: 'steps as far as 2 free panels (the game: exactly 2 or none)' },
+  FoldrBak: { kind: 'old', attack: 'foldrbak', anim: 'idle', lock: 0x46 + 0x14, confidence: 'rom-verified', note: 'FoldrBak itself stays used' },
+  Shadow: { kind: 'old', attack: 'shadow', anim: 'idle', lock: 2, confidence: 'rom-verified', note: 'the game freezes time for its 0x41 + 10 + 0x1E frames; here the battle runs on' },
   Burner: { kind: 'old', attack: 'burner', ahead: 0, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified', note: 'animation 0x23\'s hit frame: 11' },
   Burning: { kind: 'old', attack: 'burner', ahead: 1, release: 11, anim: 'throw', lock: 11 + 10 + 0x30, confidence: 'rom-verified' },
   IceWave1: { kind: 'old', attack: 'icewave', every: 20, anim: 'buster', lock: 0x3C + 0x3C, confidence: 'rom-verified', note: 'the swing shape (sine, 12 px) drawn, its hit taken as the row it is nearer' },

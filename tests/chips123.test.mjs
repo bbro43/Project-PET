@@ -82,3 +82,10 @@ test('BN3 PoisMask hits the row ahead for 1 every 5 frames while the chip button
   assert.ok(hp - e.hp >= 15 && hp - e.hp <= 25, String(hp - e.hp)); assert.equal(s.player.state, 'idle');
   const b = battle(['StepCros']); b.e.x = 5; b.e.y = 0; const h2 = b.e.hp; use(b.s, 60); assert.equal(h2 - b.e.hp, 130);
 });
+
+test('BN3 Shadow lets only sword hits through; FoldrBak refills the draw pile', async () => {
+  const { hitPlayer } = await import('../src/battle/engine.mjs');
+  const { s } = battle(['Shadow']); s.player.invuln = 0; use(s, 0x41 + 12); assert.ok(s.player.shadowT > 0);
+  const hp = s.player.hp; s.player.invuln = 0; hitPlayer(s, 10, {}); assert.equal(s.player.hp, hp); hitPlayer(s, 10, { sword: true }); assert.equal(s.player.hp, hp - 10);
+  const b = battle(['FoldrBak']); b.s.draw = []; use(b.s, 10); assert.ok(b.s.draw.length > 20);
+});
