@@ -155,7 +155,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     playerNavi: navi.player || 'megaman', // MegaMan, Normal Navi (owner, 3 Dec 2026) or a BN6 Link Navi (owner, 5 Dec 2026)
     link: LINK_NAVIS.value.find(L => L.name === navi.player) || null, // a Link Navi: its own sprite and B power attack (data/link-navis.mjs); MegaMan's baseline otherwise (owner)
     navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, weapLv: navi.weapLv || 1, custom: navi.custom ?? 5, bLeft: navi.bLeft || null, body: navi.body || null, patch: navi.patch || {},
-      ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal'].map(f => [f, !!navi.flags?.has(f)])) },
+      ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal', 'darkLicense'].map(f => [f, !!navi.flags?.has(f)])) },
   };
   s.emotion = { mood: 0x80, anger: 0, tired: 0, held: 0, pending: false, bugT: 0 }; // base MegaMan starts Normal
   const SP = s.form?.soul ? SOUL_PASSIVE.value[s.form.name] : null; // BN5 per-Soul setup, 0x8011B92 (table 0x8011BAC by TF)
@@ -1999,7 +1999,7 @@ function comboClose(s) {
 function useChip(s, chip) {
   const d5 = CHIP_DATA[chip.name];
   s.player.chargedAtChip = s.player.charge >= s.chargeTime; // AIData +0x28 = the charge when the chip button went (0x80B47EE); 0xFFFF = full (BN3 Punk reads it)
-  if (chip.name === 'Serenade' && !s.enemies.some(o => o.hp > 0 && o.darkObj && o.darkOn)) { // BN3 0x80474CE / 0x80B5A4C: Serenade (and Bass / BassGS) need
+  if (chip.name === 'Serenade' && !s.navi.darkLicense && !s.enemies.some(o => o.hp > 0 && o.darkObj && o.darkOn)) { // BN3 0x80474CE / 0x80B5A4C: Serenade (and Bass / BassGS) need
     // the DarkLcns program (NaviStats +0x20, 0x803CCD4; not in the app) or DarkMan's object's flag; else action 0x15: a puff, sound 0xB6, 10 frames
     s.events.push({ type: 'chip', name: chip.name, ready: false }, { type: 'sound', id: 0xB6, game: 'bn3' }); s.effects.push({ kind: 'puff', x: s.player.x, y: s.player.y, t: 0 }); return;
   }

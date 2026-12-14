@@ -138,8 +138,15 @@ export const WEAPLV = [{ id: 'style:WeapLV+1', name: 'WeapLV+1', short: 'WeapLV+
 export const REGUPS = [1, 2, 3].map(n => ({ id: `regup:${n}`, name: `RegUP${n}`, short: `RegUP${n}`, regUp: n, plus: true, group: 0, bug: 0,
   variants: [{ variant: 0, color: 1 }], shape: ONE, compressed: ONE, info: ['Regular', 'memory', `+${n}MB`] }));
 export const REG_MAX = 99;
+// DarkLcns (BN3 program 50, effect 0x803CCD4: NaviStats +0x20 = 1) lets the Serenade / Bass / BassGS chips through (0x80B5A4C).
+// Its part (BN3 program table 0x8039408, program 50): a program (byte 1 = 0, so it must touch the command line), one colour slot,
+// colour 9 — a BN3 colour the BN6 board doesn't have, so it shows as White (app-made). Shape: the game's 5×5 compressed shape
+// (pointer +0xC), centred in the 7×7 grid.
+const DARK_SHAPE = (() => { const g = Array.from({ length: 7 }, () => Array(7).fill(0)); ['.....', '.##..', '..##.', '...#.', '.....'].forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') g[y + 1][x + 1] = 1; })); return g; })();
+export const DARKLCNS = [{ id: 'bn3:DarkLcns', name: 'DarkLcns', short: 'DarkLcns', plus: false, group: 0, bug: 0,
+  variants: [{ variant: 0, color: 1 }], shape: DARK_SHAPE, compressed: DARK_SHAPE, info: ['Serenade', 'Bass chips', 'usable'] }];
 
-const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...STYLE_PARTS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c]), ...WEAPLV.map(c => [c.id, c]), ...PATCH_PARTS.map(c => [c.id, c])]);
+const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...STYLE_PARTS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c]), ...WEAPLV.map(c => [c.id, c]), ...DARKLCNS.map(c => [c.id, c]), ...PATCH_PARTS.map(c => [c.id, c])]);
 export const programOf = id => byId.get(id);
 
 // The shape of an installed part: 7×7, always the game's compressed shape (owner, 30 Nov 2026: no codes to enter), turned 90° clockwise `rot` times
@@ -260,7 +267,7 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
     BustPack: () => { add('attack', 3, 4); add('speed', 3, 4); add('charge', 3, 4); },
     BodyPack: () => ['superArmor', 'floatShoes', 'airShoes', 'underShirt'].forEach(f => s.flags.add(f)),
     FldrPak1: () => { add('mega', 1, 10); add('custom', 1, 8); }, FldrPak2: () => { add('mega', 2, 10); add('custom', 2, 8); },
-    BugStop: () => { s.bugStop = true; }, Rush: () => s.flags.add('rush'), Beat: () => s.flags.add('beat'), Tango: () => s.flags.add('tango'),
+    BugStop: () => { s.bugStop = true; }, DarkLcns: () => s.flags.add('darkLicense'), Rush: () => s.flags.add('rush'), Beat: () => s.flags.add('beat'), Tango: () => s.flags.add('tango'),
     'Attack+1': () => add('attack', 1, 9), 'WeapLV+1': () => add('weapLv', 1, 3), 'Speed+1': () => add('speed', 1, 4), 'Charge+1': () => add('charge', 1, 4),
     AttckMAX: () => (s.attack = 4), SpeedMAX: () => (s.speed = 4), ChargMAX: () => (s.charge = 4),
     'HP+50': () => (s.hpPlus += 50), 'HP+100': () => (s.hpPlus += 100), 'HP+200': () => (s.hpPlus += 200),

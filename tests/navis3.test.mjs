@@ -296,3 +296,17 @@ test('BN3 Navi chips: DrillMan\'s drills run the rows, burst up, then rocks; Pun
   { const { t, e } = mk('Serenade', 3, 1); run(t, 600); assert.equal(5000 - e.hp, 0); }
   { const { t, e } = mk('Serenade', 3, 1, { dark: true }); run(t, 600); const d = 5000 - e.hp; assert.ok(d > 0 && d % 100 === 0 && d < 1600, String(d)); }
 });
+
+test('DarkLcns (BN3 program 50): on the command line it lets Serenade through', async () => {
+  const { stats, DARKLCNS, cellsOf } = await import('../src/battle/navicust.mjs');
+  const part = { id: DARKLCNS[0].id, variant: 0, x: 3, y: 3, rot: 0 };
+  assert.equal(cellsOf(part).length, 5);
+  assert.ok(stats([part]).flags.has('darkLicense'));
+  assert.ok(!stats([{ ...part, y: 0 }]).flags?.has('darkLicense'));
+  const { formation, confirmCustom } = await import('../src/battle/engine.mjs');
+  const t = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { player: 'megaman', flags: new Set(['darkLicense']) } });
+  const e = t.enemies[0]; t.enemies = [e]; e.hp = e.maxHp = 5000; e.think = 1e9; e.ai = null; e.x = 4; e.y = 1;
+  t.hand = [{ id: 900, name: 'Serenade', code: '*' }]; t.picked = [0]; confirmCustom(t); step(t, { b: true });
+  for (let i = 0; i < 600; i++) { step(t, {}); t.player.invuln = 0; }
+  assert.ok(5000 - e.hp > 0);
+});
