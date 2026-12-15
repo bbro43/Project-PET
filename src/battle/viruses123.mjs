@@ -8,6 +8,26 @@
 import BN123V from '../../data/bn123-viruses.mjs';
 import { standable } from './panels.mjs';
 
+// GBA BIOS ArcTan2 (swi 0xA), as hardware computes it (the polynomial and quadrant rules of the BIOS routine).
+function biosArcTan(i) {
+  const a = -((i * i) >> 14); let b = ((0xA9 * a) >> 14) + 0x390;
+  for (const k of [0x91C, 0xFB6, 0x16AA, 0x2081, 0x3651, 0xA2F9]) b = ((b * a) >> 14) + k;
+  return (i * b) >> 16;
+}
+function biosArcTan2(x, y) {
+  if (!y) return x >= 0 ? 0 : 0x8000; if (!x) return y >= 0 ? 0x4000 : 0xC000;
+  const q = (n, d) => Math.trunc((n << 14) / d);
+  if (y >= 0) { if (x >= 0) { if (x >= y) return biosArcTan(q(y, x)); } else if (-x >= y) return biosArcTan(q(y, x)) + 0x8000; return 0x4000 - biosArcTan(q(x, y)); }
+  if (x <= 0) { if (-x > -y) return biosArcTan(q(y, x)) + 0x8000; } else if (x >= -y) return biosArcTan(q(y, x)) + 0x10000;
+  return 0xC000 - biosArcTan(q(x, y));
+}
+// BN3 0x8000E86 + 0x8000EE0: the nearest of 4 directions toward (dx, dy) — ((angle >> 8) + 0x20) >> 6 — as a panel step.
+export function bn3Step4(dx, dy) {
+  if (!dx && !dy) return [0, 0];
+  const q = ((((biosArcTan2(dx, dy) & 0xFFFF) >> 8) + 0x20) & 0xFF) >> 6;
+  return [[1, 0], [0, 1], [-1, 0], [0, -1]][q];
+}
+
 export const BN123_VIRUS_FAMILIES = ['Canodumb', 'Ratty', 'Fishy', 'Totem', 'Beetle', 'Slimer', 'Scuttle', 'Spooky', 'Handy', 'Snapper'];
 export const bn123Stats = family => BN123V.families[family];
 export const BN123_VIRUS_SPRITE = Object.fromEntries(BN123_VIRUS_FAMILIES.map(f => [f, BN123V.families[f].sprite]));
@@ -182,9 +202,10 @@ export const BN123_VIRUS_BEHAVIOUR = {
   // So it comes out onto MegaMan's front column and goes up and down it.
   // Hop (0x80BDC6C): animation 1, then 2 for 16 frames — 1.5 px a frame for a row, 2.5 for a column, Z from 8.5 down by 1 a
   // frame — then 3 and the wait (byte 0). Leap (0x80BDDAA): animation 1 (counter window 20), then 2, sound 0xAB, 8 frames
-  // toward him (3 px a frame for a row, 5 for a column — 0x80BDE16 compares X with the X it just saved, so as written always
-  // 3; the app goes by the direction), Z from 4.25 down by 0.5; at the top a splash (t3 7 0x80D693C) on his panel for the
-  // damage; 8 frames back the same way; animation 3, then the wait after a leap (byte 2).
+  // toward him at 3 px a frame (0x80BDE16 picks 5 for a column move by comparing X with [r5+0x14], but [r5+0x14] was just
+  // set to the same X and 0x80AEEC6 only writes the field's panel table, so it is always 3: a whole row, 0.6 of a column),
+  // Z from 4.25 down by 0.5; at the top a splash (t3 7 0x80D693C) on his panel for the damage; 8 frames back the same way;
+  // animation 3, then the wait after a leap (byte 2).
   Slimer(e, api) {
     const s = api.s, p = s.player, v = Math.min(e.variant, 3), T = [[180, 30, 120], [140, 60, 100], [100, 90, 80], [60, 150, 60]][v];
     if (!e.init) { e.init = true; e.think = T[0]; }
@@ -203,8 +224,8 @@ export const BN123_VIRUS_BEHAVIOUR = {
         if (f < 1) return; e.z = 0; e.drawX = e.x; e.drawY = e.y; e.think = T[0]; return go(e, 'land', 'land'); }
       case 'crouchL': if (e.stateT < 12) return; snd(api, 0xAB); return go(e, 'leap', 'air');
       case 'leap': {
-        const k = e.stateT, [tx, ty] = e.target, f = k <= 8 ? k / 8 : (16 - k) / 8; // 8 frames cover the panel (40 px) or row (24 px)
-        e.drawX = e.x + (tx - e.x) * f; e.drawY = e.y + (ty - e.y) * f;
+        const k = e.stateT, [tx, ty] = e.target, f = k <= 8 ? k / 8 : (16 - k) / 8; // 3 px a frame × 8 = 24 px: a whole row, 0.6 of a column
+        e.drawX = e.x + (tx - e.x) * f * 0.6; e.drawY = e.y + (ty - e.y) * f;
         e.z = Math.max(0, 4.25 * k - 0.25 * k * (k + 1));
         if (k === 8) { s.effects.push({ kind: 'splash', x: tx, y: ty, t: 0 }); if (p.x === tx && p.y === ty) api.hitPlayerAt(tx, ty, T[1], { element: 'aqua' }); }
         if (k < 16) return; e.z = 0; e.drawX = e.x; e.drawY = e.y; e.think = T[2]; return go(e, 'land', 'land'); }
@@ -238,7 +259,7 @@ export const BN123_VIRUS_BEHAVIOUR = {
   //   Scuttler: three lightning bolts (t3 0x7F → t3 0x53 record 2: sprite 0x14/0x0E, sound 0xBB) on MegaMan's panel, at 1, 31
   //   and 61 frames; each strikes 15 frames after it's placed, plays 8 frames, then hits for 8.
   //   Scuttzer: a vine (t3 0x61 → t3 0x62, sprite 0x10/0x2E) rises on the panel ahead; every 43 frames another rises a panel
-  //   nearer MegaMan (one step on the longer axis, 0x8001436 / 0x8000EE0). It hits as it tops out (frame 26) until it
+  //   nearer MegaMan (0x8001436 / 0x8000EE0: the BIOS ArcTan2 toward him rounded to 4 directions). It hits as it tops out (frame 26) until it
   //   sinks; one that hits MegaMan or is broken ends the chain.
   //   Scuttlest / Ω: a laser (t3 0x7C 0x80E6B74, sprite 0x10/0x47, sound 0x97): 50 frames; it reaches 1–5 panels down the
   //   row at frames 6 / 9 / 12 / 14 / 17 (table 0x80E6CC4), each panel's hit lasting to frame 40.
@@ -285,10 +306,10 @@ export const BN123_VIRUS_BEHAVIOUR = {
         if (up) { if (!hit(x, y, h, m) && m.hit && p.invuln <= 0) m.hit = false; }
         return t < 96; } });
     }
-    function icecube(x, y) {
+    function icecube(x, y) { // t3 0x12 record 4: HP 200 (byte 2 × 2), slide damage 200 (byte 1), 6000 frames; pushed, it slides like the
+      // other field cubes (0x80AFCA0) and its body hits each enemy it crosses
       if (x < 0 || !standable(s, x, y) || api.at(x, y) || (p.x === x && p.y === y)) return;
-      const c = api.addEnemy({ kind: 'coil', family: 'NaviObject', name: 'IceCube', owner: e.id, sprite: 'bn3:10:8', anim: 's4', palette: 0, x, y, drawX: x, drawY: y, hp: 200, maxHp: 200, noHp: true, state: 'idle', stateT: 0, animT: 0, flash: 0, flip: false, z: 0, element: 'aqua' });
-      let t = 0; fn(api, e, { step() { if (c.hp <= 0) return false; if (++t >= 6000) { c.hp = 0; return false; } return true; } });
+      api.addEnemy({ kind: 'coil', family: 'Cube', name: 'IceCube', owner: 'player', encounterObj: false, sprite: 'bn3:10:8', anim: 's4', palette: 0, flip: false, state: 'idle', stateT: 0, animT: 0, x, y, drawX: x, drawY: y, hp: 200, maxHp: 200, noHp: true, life: 6000, damage: 200, element: 'aqua', z: 0 });
     }
     function bolt(x, y) { // t3 0x53 record 2: 15 frames unseen, 8 shown, 8 hitting
       let t = 0; const m = {};
@@ -301,7 +322,7 @@ export const BN123_VIRUS_BEHAVIOUR = {
       fn(api, e, { step() {
         if (!(e.hp > 0)) { e.busy = false; return false; }
         if (t % 43 === 0) { if (t > 0 && (!cur || cur.done)) { e.busy = false; return false; } cur = vine(x, y); if (!cur) { e.busy = false; return false; } }
-        if (t % 43 === 42) { const dx = p.x - x, dy = p.y - y; if (Math.abs(dx) >= Math.abs(dy)) x += Math.sign(dx); else y += Math.sign(dy); }
+        if (t % 43 === 42) { const [sx, sy] = bn3Step4(p.x - x, p.y - y); x += sx; y += sy; } // 0x80E23DE
         t++; return true; } });
     }
     function vine(x, y) {
@@ -331,8 +352,9 @@ export const BN123_VIRUS_BEHAVIOUR = {
   // its own panel (animation 4).
   // Heal (0x808F3E4 → state 0x2C, 0x808F2B4; record bytes 3–5): while it has heals left (1 / 2 / 1) and the enemy-side
   // object with the most HP missing (0x80013D4, itself included) lacks 40 / 60 / 100 or more, it stops for 30 frames,
-  // flashing, and heals that one by 50 / 80 / 150 (0x80837CA). The visual 0x800E134 calls (0x7C / 0x7D / 0x7F) isn't
-  // decoded; the app shows its heal sparkle.
+  // flashing, and heals that one by 50 / 80 / 150 (0x80837CA: the heal and its effect 0x1D). It is a Recov chip: record
+  // byte 6 (0x7C / 0x7D / 0x7F = Recov50 / Recov80 / Recov150 in BN2's chip names) goes to 0x800E134, the chip-name
+  // record at 0x200EF90, shown 90 frames.
   Spooky(e, api) {
     const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = [[120, 30], [60, 80], [30, 140]][v], H = [[1, 40, 50], [2, 60, 80], [1, 100, 150]][v];
     if (!e.init) { e.init = true; e.timer = 300; e.heals = H[0]; }
@@ -343,7 +365,8 @@ export const BN123_VIRUS_BEHAVIOUR = {
         e.flash = e.stateT & 2 ? 1 : 0;
         if (e.stateT < 30) return; e.flash = 0; e.heals--;
         { const o = hurt() || (s.enemies.filter(o => o.hp > 0 && o.kind !== 'coil').sort((a, b) => (b.maxHp - b.hp) - (a.maxHp - a.hp))[0]);
-          if (o) { o.hp = Math.min(o.maxHp, o.hp + H[2]); s.effects.push({ kind: 'heal', x: o.x, y: o.y, t: 0 }); } }
+          if (o) { o.hp = Math.min(o.maxHp, o.hp + H[2]); let t = 0; fn(api, e, { step(h) { h.draw = { key: 'bn2:c:5', seq: 's0', t, x: o.drawX ?? o.x, y: o.drawY ?? o.y, z: 0 }; return ++t < 16; } }); } // effect 0x1D: sprite 0x0C/0x05, animation 0 (16 frames)
+          s.enemyName = { name: ['Recov50', 'Recov80', 'Recov150'][v], at: s.tick, len: 90 }; }
         return go(e, 'idle', 'idle');
       case 'idle':
         if (e.heals > 0 && hurt()) return go(e, 'heal', 'idle');
@@ -409,13 +432,15 @@ export const BN123_VIRUS_BEHAVIOUR = {
   // State 8 (0x809E488): animation 0 and the wait; a count from 21 drops at each wait's end and on every frame MegaMan is
   // in an attack action (0x80012C6 reads the player side's flag 1, which 27 of MegaMan's action routines 0x80865D4–
   // 0x80889A4 set as they start: the buster and chips). At 0 (back to 21) it attacks, else it moves (state 9, 0x809E4FC:
-  // to a random free panel of its area, effect 0x16 3 frames, there, effect 0x17 3 frames).
+  // to a random free panel of its area: warp-out sparkle 0x16, 3 frames, there, warp-in sparkle 0x17, 3 frames).
   // State 10 (0x809E656): it picks the panel one column behind MegaMan, one row above or below (0x809E822, which first at
   // random), free; none, back to 8. It warps there, waits, bites (animation 1; on its flagged frame two thorns, t3 0x70
   // 0x80B47C8, sprite 0x10/0x43, sound 0xF1, on the panels diagonally ahead — one of them MegaMan's — each hitting for 20
   // frames), after 30 frames warps back.
-  // The thorn's collision region byte goes from 1 to 3 for its second 10 frames; what region 3 covers isn't decoded, so
-  // the app keeps its one panel.
+  // Each thorn's collision is set by 0x8082B1C, which stores its r3 in collision +0xA — the hit modifier (BN6's twin,
+  // object_setupCollisionData, stores r3 in HitModifierBase; both set the region byte +1 to 1). It is 1 (flinch, no
+  // flashing) for 10 frames, then 3 (flinch + flashing), re-armed (0x80840B4) — so a MegaMan bitten in the first half can
+  // be bitten again in the second.
   Snapper(e, api) {
     const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = [[30, 40], [24, 60], [20, 80]][v];
     if (!e.init) { e.init = true; e.count = 21; }
@@ -426,15 +451,18 @@ export const BN123_VIRUS_BEHAVIOUR = {
         if (e.stateT >= T[0]) e.count--;
         if (e.count <= 0) { e.count = 21; return attack(); }
         return move();
-      case 'out': if (e.stateT < 3) return; e.drawX = e.x; e.drawY = e.y; e.hidden = false; fx(); return go(e, 'in', null);
+      case 'out': if (e.stateT < 3) return; e.drawX = e.x; e.drawY = e.y; e.hidden = false; fx(0x17); return go(e, 'in', null);
       case 'in': if (e.stateT < 3) return; return go(e, e.next, e.next === 'idle' ? 'idle' : null);
       case 'ready': if (e.stateT >= T[0]) go(e, 'bite', 'bite'); return;
       case 'bite':
         if (e.stateT === 19) { snd2(api, 0xF1); thorn(e.x - 1, e.y - 1); thorn(e.x - 1, e.y + 1); }
         if (e.stateT === 19 + 30) { setAnim(e, 'idle'); warp(e.home, 'idle'); }
     }
-    function fx() {} // effects 0x16 / 0x17 (0x80BA3C4) aren't drawn yet
-    function warp(dest, next) { e.next = next; fx(); e.hidden = true; e.drawX = e.x; e.drawY = e.y; [e.x, e.y] = dest; go(e, 'out', null); } // dest reserved (0x8083DD6)
+    function fx(n) { // effect type 0 (0x80BA304) record 0x16 / 0x17 (0x80BA1CC): sprite 0x14/0x0E, animation 2 / 3, 4 frames, 16 px up
+      const x = e.drawX ?? e.x, y = e.drawY ?? e.y; let t = 0;
+      fn(api, e, { step(h) { h.draw = { key: 'bn2:14:e', seq: 's' + (n - 0x14), t, x, y, z: 16 }; return ++t < 4; } });
+    }
+    function warp(dest, next) { e.next = next; fx(0x16); e.hidden = true; e.drawX = e.x; e.drawY = e.y; [e.x, e.y] = dest; go(e, 'out', null); } // dest reserved (0x8083DD6)
     function move() {
       const opts = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y)) opts.push([x, y]);
       if (!opts.length) { e.stateT = 0; return; } warp(opts[Math.floor(api.rng() * opts.length)], 'idle');
@@ -445,9 +473,11 @@ export const BN123_VIRUS_BEHAVIOUR = {
       e.stateT = 0;
     }
     function thorn(x, y) {
-      if (x < 0 || y < 0 || y > 2) return; snd2(api, 0xF1); let t = 0; const m = {};
+      if (x < 0 || y < 0 || y > 2) return; snd2(api, 0xF1); let t = 0; const hit = [false, false];
       fn(api, e, { step(h) { t++; h.draw = { key: 'bn2:10:43', seq: 's0', t, x, y, z: 0 };
-        if (!m.hit && p.x === x && p.y === y && p.invuln <= 0) { m.hit = true; api.hitPlayerAt(x, y, T[1], { element: 'none' }); }
+        // two arms of its collision: hit modifier 1 (flinch, no flashing) for 10 frames, then re-armed (0x80840B4) with 3
+        const k = t <= 10 ? 0 : 1;
+        if (!hit[k] && p.x === x && p.y === y && p.invuln <= 0) { hit[k] = true; api.hitPlayerAt(x, y, T[1], { element: 'none', hitFlags: k ? 3 : 1 }); }
         return t < 20; } });
     }
   },

@@ -1186,7 +1186,7 @@ export function render(g, s, bank) {
   { const f = s.efreeze, k = f?.name ? f.t - (f.nameAt || 0) : -1; // an enemy's named time stop: BN4 window 0x2037CE0 (0x8014934): zooms in 9, holds 30, zooms out 9; OAM y 0x20, x centred (0x801650C / 0x80151FC)
     if (k >= 0 && k < 48 && !romText(g, bank, f.name, 120, 26, 'center')) text(g, f.name, 120, 38, '#fff', 'center'); }
   { const n = s.enemyName, k = n ? s.tick - n.at : -1; // a name with no time stop (a BN4 virus's Recov, a trap springing)
-    if (k >= 0 && k < 48 && !s.efreeze && !romText(g, bank, n.name, 120, 26, 'center')) text(g, n.name, 120, 38, '#fff', 'center'); }
+    if (k >= 0 && k < (n.len ?? 48) && !s.efreeze && !romText(g, bank, n.name, 120, 26, 'center')) text(g, n.name, 120, 38, '#fff', 'center'); } // n.len: BN2's name record 0x200EF90 holds 90 frames (0x800E134)
   // Time freeze (AreaGrab / PanlGrab): the field dims, the chip name shows, the beams drop (sprite 0x0C/0x13).
   const ts = s.timestop;
   if (ts) {
