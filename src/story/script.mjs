@@ -13,13 +13,15 @@
 //   if: condition, then: [ops], else: [ops]
 //   end: true             stop the event
 //   chapter: id           the current chapter (packages, engine 1.0.0)
+//   grant.display: 'now' (a receipt at once) | 'defer' (kept with the slot; the receipts command shows it at a safe moment)
+//   receipts: true        show the slot's deferred receipts, once; screen: 'black' | 'field' (a presentation shot over black)
 //   shop: id              open a merchant (src/story/economy.mjs); the event waits until the shop closes
 //   trade: { id, give: { chips, zenny }, get: grant, repeat }   a chip trade (src/story/economy.mjs applyTrade)
 // Implemented in B/C: all of the above. Architectural only (validated, not run): actorMove, camera, guest, restrict,
 // passcode, transform — they report "not implemented" when reached.
 import { grantItems, giveItem, applyTrade } from './economy.mjs';
 import { karmaBand } from '../battle/karma.mjs';
-export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade'];
+export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen'];
 export const FUTURE_OPS = ['actorMove', 'playerMove', 'camera', 'guest', 'restrict', 'passcode', 'transform', 'lock', 'choice'];
 // ask: pages, face, yes: [ops], no: [ops] — a Yes / No question; the answer picks the branch. Never skipped (the player
 // decides), like a battle.
@@ -63,8 +65,18 @@ export function applyFlag(S, f) {
 export function applyGrant(S, g) {
   if (!g.claim || S.claims.includes(g.claim)) return false; // a grant without a claim ID never applies (validator rejects it)
   S.claims.push(g.claim);
-  for (const it of grantItems(g)) giveItem(S, it); // chips into the pack and the Library (never the folder); programs unequipped
-  return true;
+  const shown = [];
+  for (const it of grantItems(g)) { // chips into the pack and the Library (never the folder); programs unequipped
+    const L = it.kind === 'chip' ? S.library?.chips?.[it.name] : null;
+    shown.push(it.kind === 'chip' ? { ...it, newChip: !L, newCode: !L || !L.includes(it.code) } : it); giveItem(S, it);
+  }
+  if (g.display === 'defer') (S.receipts ||= []).push({ claim: g.claim, items: shown }); // shown later by the receipts command
+  return shown;
+}
+// A receipt's pages: what a grant gave, NEW / NEW CODE marked.
+export function receiptPages(items, names = {}) {
+  return items.map(it => it.kind === 'chip' ? [`Got ${it.name} ${it.code}${it.n > 1 ? ' x' + it.n : ''}!`, it.newChip ? 'NEW chip!' : it.newCode ? 'NEW code!' : ''].filter(Boolean)
+    : it.kind === 'zenny' ? [`Got ${it.n} Zenny!`] : it.kind === 'program' ? [`Got program ${names[it.key] || it.key}!`, 'It is in the Navi Customizer.'] : it.kind === 'subchip' ? [`Got SubChip ${it.name}!`] : it.kind === 'hp' ? [`Recovered ${it.n} HP.`] : [`Got ${it.id}!`]);
 }
 
 // A running event. host: { save(), say(pages, face, done), encounter(id, done), jackIn(device), jackOut(), transfer(area, spawn),
@@ -96,8 +108,10 @@ function run(R, S, here, host) {
       case 'ask': { R.skipping = false; const W = R.waiting = { kind: 'ask', answer: null, op }; host.ask(op.ask, op.face, yes => { W.answer = !!yes; }); return true; }
       case 'flag': applyFlag(S, op.flag); break;
       case 'objective': S.objective = op.objective; host.objectiveChanged?.(op.objective); break;
-      case 'grant': if (applyGrant(S, op.grant)) host.granted?.(op.grant, R.skipping); break;
+      case 'grant': { const r = applyGrant(S, op.grant); if (r) { host.granted?.(op.grant, R.skipping); if (op.grant.display === 'now' && !R.skipping) { R.waiting = { kind: 'say' }; host.say(receiptPages(r, host.programNames?.()), null, () => { R.waiting = null; }); return true; } } break; }
+      case 'receipts': { const P = S.receipts || []; if (!P.length || R.skipping) break; const pages = P.flatMap(x => receiptPages(x.items, host.programNames?.())); R.waiting = { kind: 'say' }; host.say(pages, null, () => { S.receipts = []; R.waiting = null; }); return true; } // dismissed: cleared (kept on a reload before that); never gives again
       case 'checkpoint': host.checkpoint(); break;
+      case 'screen': host.screen?.(op.screen); break;
       case 'shop': { if (R.skipping) break; const W = R.waiting = { kind: 'shop' }; host.shop(op.shop, () => { if (R.waiting === W) R.waiting = null; }); return true; }
       case 'trade': { const r = applyTrade(S, op.trade); host.traded?.(op.trade, r); break; }
       case 'encounter': { const W = R.waiting = { kind: 'encounter', result: null }; host.encounter(op.encounter, r => { W.result = r; }); return true; }

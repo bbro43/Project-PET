@@ -11,7 +11,8 @@ import { assessSave } from './package.mjs';
 import { battleRewards, applyRewards, registerPA } from './economy.mjs';
 import { openStoryShop, stepStoryShop, storyShopInput, drawStoryShop } from './shopui.mjs';
 import { storyWorld, storyArrive, storyWarpDest, sharedLanding, sharedMap, keyOf, mapKey } from './net.mjs';
-import { merchantAt } from '../ui/cyberworld.mjs';
+import { merchantAt, drawChat } from '../ui/cyberworld.mjs';
+import { engineCatalog } from './catalog.mjs';
 import DROPS from '../../data/story/drops.mjs';
 
 const FADE = 12; // frames to black and back (as the net's warps)
@@ -81,12 +82,15 @@ export function createStory(host, content) {
   // ---------- session ----------
   function begin(n, S, fresh = false) {
     try { globalThis.localStorage?.setItem(LAST, String(n)); } catch {}
-    st.slot = n; st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.screen = 'field';
+    st.slot = n; st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.black = false; st.screen = 'field';
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
     const L = S.location;
     if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true, map: L.net.game ? { game: L.net.game, group: L.net.group, map: L.net.map } : null });
     else enterHuman(L.human.area, L.human, { fresh, after: fresh ? SC.startEvent : null });
     note(fresh ? 'new game' : 'continue');
+    // A saved chapter hold advances once a later release is installed (campaign.json "continue": the first rule whose
+    // condition holds queues its event; the event moves the slot to the new cursor and commits).
+    if (!fresh) { const C = (SC.continue || []).find(c => holds(c.when, S, here())); if (C) { queue(C.event); note(`continue → ${C.event}`); } }
   }
   function snapshotLocation() {
     const w = st.w; if (!w) return st.S.location;
@@ -109,7 +113,7 @@ export function createStory(host, content) {
   function enterHuman(areaId, at, { fresh = false, after = null } = {}) {
     let w = enterArea(ow(), AREAS, areaId, at, { visible, actor: { id: 'actor.lan', set: st.S.actorSet || 'school' } });
     if (!w) { const A = AREAS[SC.start.area]; w = enterArea(ow(), AREAS, SC.start.area, A.spawns[SC.start.spawn], { visible }); note(`missing area ${areaId}: back to the start`); if (!w) { st.info = 'Import a BN6 ROM to play Story Mode.'; return exitStory(); } }
-    w.bank = host.bank(); st.w = w; st.ctx = 'human'; host.clearInput(); host.music(AREAS[w.areaId].music ?? w.net?.song?.(w.group, w.mapNo) ?? null, w.game); // the map's own song (Lan's house 4, Central Town 3 …)
+    w.bank = host.bank(); w.zone = (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r)?.id || null; st.w = w; st.ctx = 'human'; // arriving inside a zone doesn't set it off host.clearInput(); host.music(AREAS[w.areaId].music ?? w.net?.song?.(w.group, w.mapNo) ?? null, w.game); // the map's own song (Lan's house 4, Central Town 3 …)
     note(`human ${w.areaId} (${Math.round(w.x)},${Math.round(w.y)})`);
     const e = SC.onEnter?.[w.areaId]; if (e) queue(e); if (after) queue(after);
   }
@@ -134,6 +138,7 @@ export function createStory(host, content) {
     if (prefer && on(prefer)) return prefer;
     return Object.keys(NETS).find(on) || null;
   }
+  const humanZone = w => (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r && holds(Z.when, st.S, here()))?.id || null;
   const locked = w => (SC.net?.[w.netId]?.locks || []).find(L => holds(L.when, st.S, here())) || null;
   const zones = () => SC.net?.[st.w?.netId]?.zones || [];
   const zoneAt = w => (SC.net?.[w.netId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r && (!Z.when || holds(Z.when, st.S, here())))?.id || null; // a zone with `when` is off while it doesn't hold
@@ -176,6 +181,8 @@ export function createStory(host, content) {
     granted: (g, skipped) => note(`grant ${g.claim}${skipped ? ' (skip)' : ''}`),
     shop: (id, done) => { const Sh = SC.shops?.[id]; if (!Sh) { st.warn.push(`missing shop ${id}`); done(); return; } st.shop = { ...openStoryShop(st.S, id, Sh, c => holds(c, st.S, here())), done }; host.clearInput(); note(`shop ${id}`); },
     traded: (T, r) => note(`trade ${T.id}: ${r.ok ? 'done' : r.why}`),
+    screen: v => { st.black = v === 'black'; },
+    programNames: () => Object.fromEntries(engineCatalog().programs),
     warn: t => st.warn.push(t),
   };
   function encounter(id, done) {
@@ -236,6 +243,8 @@ export function createStory(host, content) {
   }
   function humanFrame(w, held, pressed) {
     const act = stepHuman(w, held, pressed);
+    const hz = humanZone(w); // a step-on zone of the area (fires on entering it, again after leaving and coming back)
+    if (hz !== w.zone) { w.zone = hz; const Z = (AREAS[w.areaId].zones || []).find(q => q.id === hz); if (Z?.event) { queue(Z.event); return; } }
     if (!act) return;
     if (act.type === 'interact') {
       const T = act.target, A = AREAS[w.areaId];
@@ -281,7 +290,8 @@ export function createStory(host, content) {
     const bank = host.bank(), T = (s, x, y, c = '#fff') => worldText(g, bank, s, x, y, c);
     if (st.screen === 'slots') return drawSlots(g, T);
     const w = st.w; if (!w) return;
-    if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp);
+    if (st.black) { g.fillStyle = '#000'; g.fillRect(0, 0, 240, 160); if (w.msg) drawChat(g, bank, ow(), w.msg, typeof w.msg.face === 'object' ? w.msg.face : null); } // a presentation shot: black, the lines over it
+    else if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp);
     if (!w.msg && st.S.objective && !st.menu) { const o = SC.objectives?.[st.S.objective]?.text; if (o) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, st.ctx === 'net' ? 16 : 0, 240, 12); T(o, 4, (st.ctx === 'net' ? 16 : 0) + 2, '#ffe070'); } }
     if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T((i === st.menu.i ? '> ' : '  ') + s, 128, 26 + 14 * i, i === st.menu.i ? '#ffe070' : '#fff')); }
     if (st.fade) { const f = st.fade, a = f.t < FADE ? f.t / FADE : 2 - f.t / FADE; g.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; g.fillRect(0, 0, 240, 160); }

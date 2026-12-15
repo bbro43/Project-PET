@@ -233,6 +233,7 @@ export function validatePackage(P, catalog = {}) {
     else if (k === 'karma') { if (!['good', 'neutral', 'slight', 'evil'].includes(v) && !Number.isInteger(v?.min) && !Number.isInteger(v?.max)) err(where, 'karma is "good" | "neutral" | "slight" | "evil" or { min, max }'); }
     else err(where, `unknown condition "${k}"`);
   };
+  for (const R0 of C.continue || []) { condOk(R0.when, 'campaign.json continue'); if (!isRec('event', R0.event)) err('campaign.json', `continue: event ${R0.event} unknown`); }
   // events and dialogue
   const claims = new Map(); for (const id of Object.keys(K('reward'))) claims.set(K('reward')[id].claim || id, 'rewards/' + id);
   const pagesOk = (pages, where) => {
@@ -254,7 +255,10 @@ export function validatePackage(P, catalog = {}) {
       else if (k === 'ask') { if (typeof v === 'string') { if (!isRec('dialogue', v)) err(where, `dialogue ${v} unknown`); else if (K('dialogue')[v].pages.at(-1).length > 2) err(where, `ask ${v}: the question's last page has room for 2 lines`); } else { pagesOk(v, where); faceOk(op.face, where); if (v?.at?.(-1)?.length > 2) err(where, "ask: the question's last page has room for 2 lines"); } opsOk(op.yes || [], where + ' yes'); opsOk(op.no || [], where + ' no'); }
       else if (k === 'flag') { for (const f of [].concat(v?.set || [], v?.clear || [])) if (!flagOk(f)) err(where, `flag ${f} isn't declared in flags/`); }
       else if (k === 'objective') { if (v !== null && !isRec('objective', v)) err(where, `objective ${v} unknown`); }
-      else if (k === 'grant') { if (typeof v === 'string') { if (!isRec('reward', v)) err(where, `reward ${v} unknown`); } else if (!v?.claim) err(where, 'an inline grant needs a claim id'); else { if (claims.has(v.claim) && claims.get(v.claim) !== where) err(where, `claim ${v.claim} also used in ${claims.get(v.claim)}`); claims.set(v.claim, where); for (const c of Object.keys(v.chips || {})) chipOk(c, where); } }
+      else if (k === 'grant') { if (typeof v === 'string') { if (!isRec('reward', v)) err(where, `reward ${v} unknown`); } else if (!v?.claim) err(where, 'an inline grant needs a claim id'); else { if (claims.has(v.claim) && claims.get(v.claim) !== where) err(where, `claim ${v.claim} also used in ${claims.get(v.claim)}`); claims.set(v.claim, where); grantOk(v, where); } }
+      else if (k === 'screen') { if (!['black', 'field'].includes(v)) err(where, 'screen is "black" or "field"'); }
+      else if (k === 'receipts') { if (v !== true) err(where, 'receipts is true'); }
+      else if (k === 'jackOut') { if (v !== true && v !== 'force') err(where, 'jackOut is true or "force"'); }
       else if (k === 'encounter') { if (!isRec('encounter', v)) err(where, `encounter ${v} unknown`); }
       else if (k === 'jackIn') { if (!isRec('device', v)) err(where, `device ${v} unknown`); }
       else if (k === 'transfer') { const A = K('area')[v?.area]; if (!A) err(where, `transfer area ${v?.area} unknown`); else if (v.spawn && !spawnsOf(A)[v.spawn]) err(where, `spawn ${v.spawn} unknown in ${v.area}`); }
@@ -288,6 +292,7 @@ export function validatePackage(P, catalog = {}) {
     for (const [t, O] of Object.entries(A.inspect || {})) { const n = num(t); if (!(n >= 0xF0 && n <= 0xFF)) err(w, `inspect key ${t} must be 0xF0–0xFF`); if (O.event) evOk(O.event, `${w} inspect ${t}`); else if (O.text) textOk(O.text, `${w} inspect ${t}`); else err(w, `inspect ${t} needs event or text`); }
     if (A.inspectDefault) textOk(A.inspectDefault, `${w} inspectDefault`);
     for (const [t, d] of Object.entries(A.devices || {})) { const n = num(t); if (!(n >= 0x40 && n <= 0x57)) err(w, `device key ${t} must be 0x40–0x57`); if (!isRec('device', d)) err(w, `device ${d} unknown`); }
+    for (const Z of A.zones || []) { if (!ID.test(Z.id || '') || ![Z.x, Z.y, Z.r].every(Number.isFinite)) err(w, `zone ${JSON.stringify(Z)} needs id, x, y, r`); evOk(Z.event, `${w} zone ${Z.id}`); condOk(Z.when, `${w} zone ${Z.id}`); }
     evOk(A.onEnter, w); if (A.music != null && parseRef(A.music)?.kind !== 'romSong') err(w, 'music is rom:<game>/song/<n>');
   }
   function atOk(at) { return at && [at.x, at.y, at.z ?? 0].every(Number.isFinite) && Number.isInteger(at.dir ?? 0) && (at.dir ?? 0) >= 0 && (at.dir ?? 0) <= 7; }
@@ -328,7 +333,7 @@ export function validatePackage(P, catalog = {}) {
     if (X.drops != null && X.drops !== 'rom') { need('battle.drops', w); if (X.drops !== 'none') { const D = X.drops; if (typeof D !== 'object' || (D.table == null && D.withReward == null)) err(w, 'drops is "rom", "none" or { "table": id, "mode": "replace" | "add", "withReward": true }'); else { if (D.table != null && !isRec('dropTable', D.table)) err(w, `dropTable ${D.table} unknown`); if (D.mode != null && !['replace', 'add'].includes(D.mode)) err(w, 'drops.mode is "replace" or "add"'); } } }
   }
   for (const [id, Rw] of Object.entries(K('reward'))) grantOk(Rw, `reward ${id}`);
-  function grantOk(Rw, w) { for (const c of Object.keys(Rw.chips || {})) chipOk(c, w); for (const k of Object.keys(Rw.programs || {})) programOk(k, w); for (const k of Object.keys(Rw.subchips || {})) if (!SUBCHIP_NAMES.includes(k)) err(w, `SubChip ${k} unknown (${SUBCHIP_NAMES.join(', ')})`); if (Rw.zenny != null && !(Number.isInteger(Rw.zenny) && Rw.zenny > 0)) err(w, 'zenny is a positive whole number'); if (Rw.hp != null && !(Number.isInteger(Rw.hp) && Rw.hp > 0)) err(w, 'hp is a positive whole number'); }
+  function grantOk(Rw, w) { if (Rw.display != null && !['now', 'defer'].includes(Rw.display)) err(w, 'display is "now" or "defer" (leave it out for none)'); for (const c of Object.keys(Rw.chips || {})) chipOk(c, w); for (const k of Object.keys(Rw.programs || {})) programOk(k, w); for (const k of Object.keys(Rw.subchips || {})) if (!SUBCHIP_NAMES.includes(k)) err(w, `SubChip ${k} unknown (${SUBCHIP_NAMES.join(', ')})`); if (Rw.zenny != null && !(Number.isInteger(Rw.zenny) && Rw.zenny > 0)) err(w, 'zenny is a positive whole number'); if (Rw.hp != null && !(Number.isInteger(Rw.hp) && Rw.hp > 0)) err(w, 'hp is a positive whole number'); }
   function programOk(k, w) { if (catalog.programs && !catalog.programs.has(k)) err(w, `program ${k} isn't a NaviCust program key ('<id>.<variant>', see engine-catalog.json)`); }
   const rewardTextOk = (t, w) => { if (typeof t !== 'string') return err(w, 'a reward is "<Chip> <Code>", "z<Zenny>" or "hp<HP>"'); if (/^(z|hp)\d+$/.test(t)) return; chipOk(t, w); };
   for (const [id, T] of Object.entries(K('dropTable'))) { const w = `dropTable ${id}`; if (!Array.isArray(T.entries) || !T.entries.length) err(w, 'entries: a list of { reward, weight?, minLevel?, maxLevel?, hurt? }'); for (const e of T.entries || []) { rewardTextOk(e.reward, w); if (e.weight != null && !(e.weight > 0)) err(w, 'weight is a positive number'); for (const L of ['minLevel', 'maxLevel']) if (e[L] != null && !(Number.isInteger(e[L]) && e[L] >= 1 && e[L] <= 11)) err(w, `${L} is a busting level 1–11 (S = 11)`); } }
@@ -379,7 +384,7 @@ export function compilePackage(P) {
   const casesAsIf = (cases, depth) => { // a called conversation: the first case that holds
     let tail = []; for (let i = cases.length - 1; i >= 0; i--) tail = [{ if: cond(cases[i].when) || { all: [] }, then: ops(cases[i].do, depth + 1), else: tail }]; return tail; };
   const cond = c => c; // conditions are already in the engine's form
-  const rewardGrant = id => { const G = K('reward')[id]; return { claim: G.claim || id, chips: G.chips, zenny: G.zenny, items: G.items, programs: G.programs, subchips: G.subchips, hp: G.hp }; };
+  const rewardGrant = id => { const G = K('reward')[id]; return { claim: G.claim || id, chips: G.chips, zenny: G.zenny, items: G.items, programs: G.programs, subchips: G.subchips, hp: G.hp, display: G.display }; };
   const events = {};
   for (const kind of ['event', 'cutscene']) for (const [id, E] of Object.entries(K(kind))) events[id] = E.cases ? { id, cutscene: kind === 'cutscene', cases: E.cases.map(k => ({ when: k.when, do: ops(k.do) })) } : { id, cutscene: kind === 'cutscene', do: ops(E.do) };
   const areas = {}, inspect = {}, onEnter = {}, devEvents = {};
@@ -393,7 +398,7 @@ export function compilePackage(P) {
     for (const [t, X] of Object.entries(A.exits || {})) exits[num(t)] = X.to ? { to: X.to, spawn: X.spawn, when: X.when, blocked: X.blocked ? text(X.blocked) : undefined } : { blocked: text(X.blocked) };
     for (const [t, d] of Object.entries(A.devices || {})) devices[num(t)] = d;
     areas[id] = { name: A.name || Lc?.name || id, location: A.location, source: { game: r.game, group: r.group, map: r.map }, music: song(A.music), spawns: { ...(Lc?.spawns || {}), ...(A.spawns || {}) }, exits, objects, devices,
-      inspectDefault: A.inspectDefault ? text(A.inspectDefault) : [['Nothing special here.']], blocked: A.blocked ? text(A.blocked) : undefined, actors: [] };
+      inspectDefault: A.inspectDefault ? text(A.inspectDefault) : [['Nothing special here.']], blocked: A.blocked ? text(A.blocked) : undefined, actors: [], zones: A.zones || [] };
     if (A.onEnter) onEnter[id] = A.onEnter;
   }
   for (const [pid, P2] of Object.entries(K('placement'))) areas[P2.area].actors.push({ id: actorId(P2.actor), placement: pid, at: P2.at, talk: P2.talk, when: P2.when, priority: P2.priority, set: P2.set });
@@ -414,7 +419,7 @@ export function compilePackage(P) {
   const objectives = {}; for (const [id, O] of Object.entries(K('objective'))) objectives[id] = { text: O.text, hint: O.hint || '' };
   const flags = Object.fromEntries(Object.entries(K('flag')).map(([f, d]) => [f, { mission: !!d.mission }]));
   const scenario = { id: M.id, name: M.title, chapter: C.start.chapter ?? null, start: { area: C.start.area, spawn: C.start.spawn }, objective: C.start.objective ?? null, startEvent: C.start.event,
-    objectives, inspect, devices: devEvents, onEnter, net, encounters, events, flags, newGame: C.newGame || {}, player: C.player || {},
+    objectives, inspect, devices: devEvents, onEnter, net, encounters, events, flags, newGame: C.newGame || {}, player: C.player || {}, continue: C.continue || [],
     dropTables: Object.fromEntries(Object.entries(K('dropTable')).map(([id, { $file, ...T }]) => [id, T])),
     shops: Object.fromEntries(Object.entries(K('shop')).map(([id, { $file, ...Sh }]) => [id, { ...Sh, name: Sh.name || id, greeting: Sh.greeting ? text(Sh.greeting) : null, mugshot: Sh.mugshot ? parseRef(Sh.mugshot).n : null }])) };
   const migrations = Object.values(K('migration')).map(({ $file, ...m }) => m).sort((a, b) => a.from - b.from);

@@ -474,7 +474,6 @@ export function confirmCustom(s) {
   // Atk+ adds its power; WhiCapsl marks paralysis (chip flag 2), Uninstll marks Uninstall (chip flag 4, collision code 0xF8).
   s.queue = [];
   for (const c of programAdvance(s.picked.map(i => ({ ...s.hand[i], bonus: 0 })), s.karma)) {
-    if (c.pa && !(s.paFormed ||= []).includes(c.name)) s.paFormed.push(c.name); // Story Mode's Library registers a performed Program Advance
     const b = chipBehaviour(c.name), prev = s.queue[s.queue.length - 1];
     if (b?.join && prev) {
       const f = CHIP_DATA[prev.name]?.flags || 0;
@@ -2139,6 +2138,7 @@ function comboClose(s) {
 }
 function useChip(s, chip) {
   if (s.noChips || !chip) { if (s.queue) s.queue.length = 0; return; } // a story battle without chips (createBattle rules)
+  if (chip.pa && !(s.paFormed ||= []).includes(chip.name)) s.paFormed.push(chip.name); // Story Mode's Library: a Program Advance registers when it is used, not when it is formed and cancelled
   const d5 = CHIP_DATA[chip.name];
   s.player.chargedAtChip = s.player.charge >= s.chargeTime; // AIData +0x28 = the charge when the chip button went (0x80B47EE); 0xFFFF = full (BN3 Punk reads it)
   if (chip.name === 'Serenade' && !s.navi.darkLicense && !s.enemies.some(o => o.hp > 0 && o.darkObj && o.darkOn)) { // BN3 0x80474CE / 0x80B5A4C: Serenade (and Bass / BassGS) need

@@ -194,6 +194,6 @@ test('demo: the trainer asks first; No keeps the objective; escape, loss and rep
   // the runtime handles results; the encounter's own reward is granted once per claim
   const { applyGrant } = await import('../src/story/script.mjs'), grant = (await demoContent()).scenario.encounters['demo.enc.trainer'].reward;
   assert.equal(grant.claim, 'demo.rwd.trainer');
-  assert.equal(applyGrant(S, grant), true); assert.equal(applyGrant(S, grant), false, 'a second win: nothing'); assert.equal(S.inventory.chips['Recov10 A'], 1);
+  assert.ok(applyGrant(S, grant), 'the first win gives it'); assert.equal(applyGrant(S, grant), false, 'a second win: nothing'); assert.equal(S.inventory.chips['Recov10 A'], 1);
   run('demo.ev.trained'); run('demo.ev.trained'); assert.equal(S.inventory.chips['Recov10 A'], 1); assert.equal(S.objective, 'demo.obj.report');
 });

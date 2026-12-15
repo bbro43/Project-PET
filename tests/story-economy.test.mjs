@@ -86,3 +86,30 @@ test('trades: give and get once; refused while a folder needs the chip', () => {
   r = applyTrade(S, { id: 'tr2', give: { chips: { 'Cannon A': 1 } }, get: { zenny: 10 } }); assert.equal(r.why, 'inFolder', 'both owned Cannon A are in LanFldr');
   assert.equal(S.inventory.chips['Cannon A'], 2);
 });
+
+test('a Program Advance registers only when it is used: forming and backing out of the Custom Screen does not', async () => {
+  const { createBattle, step, formation, confirmCustom } = await import('../src/battle/engine.mjs');
+  const s = createBattle({ enemies: formation('Mettaur', 0, 1), seed: 3, navi: { flags: new Set() } });
+  s.hand = [['Cannon', 'A'], ['Cannon', 'B'], ['Cannon', 'C']].map(([name, code]) => ({ name, code, id: 1 }));
+  s.picked = [0, 1, 2]; s.picked = []; // picked, then put back (cancelled): nothing confirmed
+  assert.equal(s.paFormed, undefined);
+  s.picked = [0, 1, 2]; confirmCustom(s);
+  assert.equal(s.queue[0].name, 'GigaCan1', 'Cannon A B C forms GigaCan1'); assert.equal(s.paFormed, undefined, 'formed, not yet used');
+  for (let i = 0; i < 400 && s.queue.length; i++) step(s, i % 2 ? {} : { b: true });
+  assert.deepEqual(s.paFormed, ['GigaCan1'], 'registered once it was used');
+});
+
+test('deferred receipts: the grant pays at once; the receipt shows later, once, and never pays again', async () => {
+  const { applyGrant, startEvent } = await import('../src/story/script.mjs');
+  const S = fresh(); const g = { claim: 'main.rwd.v1_b11', chips: { 'NumbrMan N': 1 }, zenny: 250, display: 'defer' };
+  const ev = { id: 'e', do: [{ grant: g }, { flag: { set: 'ROOM_FREE' } }] };
+  const said = []; const host = { say: (p, f, done) => { said.push(p); host.next = done; }, granted() {}, checkpoint() {} };
+  const R = startEvent(ev, S, {}, host); R.step();
+  assert.equal(S.zenny, 250); assert.equal(S.inventory.chips['NumbrMan N'], 1); assert.equal(said.length, 0, 'no receipt yet'); assert.equal(S.receipts.length, 1);
+  const copy = JSON.parse(JSON.stringify(S)); // a reload before the receipt shows: the payment and the pending receipt are both saved
+  const R2 = startEvent({ id: 'r', do: [{ receipts: true }] }, copy, {}, host); R2.step();
+  assert.deepEqual(said[0][0], ['Got NumbrMan N!', 'NEW chip!']); assert.deepEqual(said[0][1], ['Got 250 Zenny!']);
+  host.next(); R2.step(); assert.deepEqual(copy.receipts, [], 'dismissed: cleared');
+  const R3 = startEvent({ id: 'r', do: [{ receipts: true }, { grant: g }] }, copy, {}, host); R3.step();
+  assert.equal(said.length, 1, 'nothing to show again'); assert.equal(copy.zenny, 250, 'the grant never repays'); assert.equal(copy.inventory.chips['NumbrMan N'], 1);
+});
