@@ -1,0 +1,4 @@
+{ "kind": "placement", "items": {
+  "demo.pl.mom": { "area": "demo.area.house", "actor": "app:actor/mom", "at": { "x": 44, "y": -84, "z": 0, "dir": 3 }, "talk": "demo.talk.mom" },
+  "demo.pl.dex": { "area": "demo.area.town", "actor": "demo.char.dex", "at": { "x": -40, "y": 230, "z": 0, "dir": 1 }, "talk": "demo.talk.dex", "when": { "flag": "DEMO_TALKED_MOM" } }
+} }

@@ -1,0 +1,9 @@
+{ "kind": "cutscene", "items": {
+  "demo.cut.opening": { "do": [
+    { "fade": 30 },
+    { "wait": 20 },
+    { "face": 4 },
+    { "say": "demo.dlg.opening" },
+    { "objective": "demo.obj.look" }
+  ] }
+} }

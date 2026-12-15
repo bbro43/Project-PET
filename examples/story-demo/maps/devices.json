@@ -1,0 +1,3 @@
+{ "kind": "device", "items": {
+  "demo.dev.pc": { "name": "Lan's PC", "area": "demo.area.room", "returnSpawn": "pc_front", "net": "demo.net.lan_hp", "event": "demo.ev.pc" }
+} }

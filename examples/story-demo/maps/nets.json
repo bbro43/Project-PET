@@ -1,0 +1,11 @@
+{ "kind": "net", "items": {
+  "demo.net.lan_hp": {
+    "name": "Lan's HP", "map": "rom:bn6/net/136/0", "spawn": "rom", "jackInRecord": 1, "dir": 3,
+    "onEnter": "demo.ev.net_enter", "afterReturn": "demo.ev.returned",
+    "zones": [
+      { "id": "demo.zone.viruses", "x": -130, "y": -14, "r": 16, "event": "demo.ev.zone" }
+    ],
+    "blocked": "demo.dlg.finish_first",
+    "jackOut": "allowed"
+  }
+} }

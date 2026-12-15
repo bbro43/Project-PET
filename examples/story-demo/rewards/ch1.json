@@ -1,0 +1,4 @@
+{ "kind": "reward", "items": {
+  "demo.rwd.hp_clear": { "chips": { "Cannon A": 1 }, "zenny": 200 },
+  "demo.rwd.trainer": { "chips": { "Recov10 A": 1 } }
+} }

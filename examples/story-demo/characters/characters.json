@@ -1,0 +1,3 @@
+{ "kind": "character", "items": {
+  "demo.char.dex": { "name": "Dex", "sets": { "school": "rom:bn6/npc/2" }, "face": "rom:bn6/mugshot/2" }
+} }

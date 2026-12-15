@@ -1,0 +1,20 @@
+{ "kind": "area", "items": {
+  "demo.area.room": {
+    "name": "Lan's Room", "map": "rom:bn6/human/1/2", "music": "rom:bn6/song/4",
+    "spawns": { "start": { "x": 4, "y": 28, "z": 0, "dir": 4 }, "pc_front": { "x": -44, "y": 4, "z": 0, "dir": 7 } },
+    "exits": { "1": { "to": "demo.area.house" } },
+    "inspect": { "0xF1": { "event": "demo.ev.bed" }, "0xF3": { "text": "demo.dlg.desk" } },
+    "devices": { "0x40": "demo.dev.pc" }
+  },
+  "demo.area.house": {
+    "name": "Lan's House", "map": "rom:bn6/human/1/1", "music": "rom:bn6/song/4",
+    "spawns": {},
+    "exits": { "3": { "to": "demo.area.room" }, "1": { "to": "demo.area.town" }, "2": { "blocked": "demo.dlg.bathroom" } }
+  },
+  "demo.area.town": {
+    "name": "Central Town", "map": "rom:bn6/human/1/0", "music": "rom:bn6/song/3",
+    "spawns": {},
+    "exits": { "1": { "to": "demo.area.house" } },
+    "blocked": "demo.dlg.no_wander"
+  }
+} }

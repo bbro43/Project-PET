@@ -1,0 +1,3 @@
+{ "kind": "chapter", "items": {
+  "demo.ch.1": { "title": "A Quiet Morning", "volume": "demo.vol.1", "order": 1, "complete": { "flag": "DEMO_DONE" } }
+} }

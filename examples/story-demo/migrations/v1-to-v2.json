@@ -1,0 +1,6 @@
+{ "kind": "migration", "items": {
+  "demo.mig.1-2": { "from": 1, "to": 2, "note": "1.1.0 renamed the bed flag and the first objective.", "steps": [
+    { "renameFlag": { "from": "DEMO_SAW_BED", "to": "DEMO_LOOKED" } },
+    { "renameObjective": { "from": "demo.obj.start", "to": "demo.obj.look" } }
+  ] }
+} }

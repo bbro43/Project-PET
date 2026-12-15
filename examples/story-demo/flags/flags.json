@@ -1,0 +1,8 @@
+{ "kind": "flag", "items": {
+  "DEMO_LOOKED": { "note": "Inspected the bed." },
+  "DEMO_TALKED_MOM": { "note": "First talk with Mom." },
+  "DEMO_MET_DEX": { "note": "Talked to Dex outside." },
+  "DEMO_CLEARED": { "note": "Cleared the viruses in Lan's HP." },
+  "DEMO_TRAINED": { "note": "Optional: beat the training Navi.", "mission": true },
+  "DEMO_DONE": { "note": "Chapter complete." }
+} }

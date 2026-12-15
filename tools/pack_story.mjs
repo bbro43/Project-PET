@@ -1,0 +1,73 @@
+// Builds an importable Story Mode package from a campaign source folder (documentation/story/PACKAGE_SPEC.md), checking
+// it with the same validator the app runs on import. The source folder is never inside this repository except for the
+// public demo (examples/story-demo); private campaigns live in their own workspace.
+//   node tools/pack_story.mjs <source folder> <out.zip> [--rom <BN6 .gba>] [--source-zip <backup.zip>]
+// --rom adds the ROM checks: every map reference is a real BN6 human map and every spawn / placement / zone stands on floor.
+// --source-zip also writes a backup ZIP of the whole source folder (every file, editable as-is).
+// The package ZIP is deterministic: files sorted, fixed timestamps, manifest.files filled with SHA-256 checksums.
+import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { deflateRawSync, crc32 } from 'node:zlib';
+import { createHash } from 'node:crypto';
+import { readPackageZip, parsePackage, validatePackage, compilePackage, fileType, checkPath, parseRef } from '../src/story/package.mjs';
+import { engineCatalog } from '../src/story/catalog.mjs';
+
+const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; };
+const romPath = opt('--rom'), srcZip = opt('--source-zip'), [src, out] = args;
+if (!src || !out) { console.error('usage: node tools/pack_story.mjs <source folder> <out.zip> [--rom <BN6 .gba>] [--source-zip <backup.zip>]'); process.exit(2); }
+
+const walk = d => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
+const all = walk(src).map(p => relative(src, p).split('\\').join('/')).sort();
+const packed = all.filter(p => !/(^|\/)\./.test(p) && (p === 'manifest.json' || fileType(p)) && !/^(notes|design|private)\//.test(p));
+for (const p of packed) { const e = checkPath(p); if (e) { console.error(`${p}: ${e}`); process.exit(1); } }
+
+// manifest.files: checksums of everything else in the package
+const manifest = JSON.parse(readFileSync(join(src, 'manifest.json'), 'utf8')), files = {};
+for (const p of packed) if (p !== 'manifest.json' && fileType(p) !== 'doc') files[p] = createHash('sha256').update(readFileSync(join(src, p))).digest('hex');
+manifest.files = files;
+const entries = packed.map(p => [p, p === 'manifest.json' ? Buffer.from(JSON.stringify(manifest, null, 2) + '\n') : readFileSync(join(src, p))]);
+
+writeFileSync(out, zip(entries));
+if (srcZip) writeFileSync(srcZip, zip(all.filter(p => !/(^|\/)\.DS_Store$/.test(p)).map(p => [p, readFileSync(join(src, p))])));
+
+// check the written ZIP exactly as the app would
+const bytes = new Uint8Array(readFileSync(out)), Z = await readPackageZip(bytes);
+if (Z.errors.length) { console.error(Z.errors.join('\n')); process.exit(1); }
+const P = await parsePackage(Z.files), catalog = { ...engineCatalog() };
+if (romPath) Object.assign(catalog, await romCatalog(romPath));
+const V = validatePackage(P, catalog);
+if (romPath && !V.errors.length) floorChecks(P, catalog, V);
+for (const w of V.warnings) console.log('warning: ' + w);
+for (const e of V.errors) console.log('ERROR: ' + e);
+if (V.errors.length) { console.log(`${V.errors.length} error(s): ${out} is NOT importable`); process.exit(1); }
+const C = compilePackage(P);
+console.log(`${manifest.id} ${manifest.version} (saveSchema ${manifest.saveSchema}): ${entries.length} files, ${bytes.length} bytes, ` +
+  `${Object.keys(C.scenario.events).length} events, ${Object.keys(C.areas).length} areas, ${Object.keys(C.scenario.encounters).length} encounters — OK${romPath ? ' (ROM-checked)' : ''}`);
+
+async function romCatalog(path) {
+  const { decodeMap } = await import('../src/rom/overworld.mjs');
+  const reg = JSON.parse(readFileSync(new URL('../data/registry.json', import.meta.url))), rom = new Uint8Array(readFileSync(path));
+  const S = reg.overworld.sources[/gregar/i.test(path) ? 'bn6g' : 'bn6f'], hs = { ...S.human, collision: S.collision, floorHeight: S.floorHeight, layerPriority: S.layerPriority };
+  const cache = new Map(), map = (g, m) => { const k = `${g}/${m}`; if (!cache.has(k)) { try { cache.set(k, decodeMap(rom, hs, g, m)); } catch { cache.set(k, null); } } return cache.get(k); };
+  const humanMaps = new Set(); for (let g = 0; g <= 6; g++) for (let m = 0; m < 32; m++) if (hs.areas[g.toString(16)] && map(g, m)?.width) humanMaps.add(`bn6/${g}/${m}`);
+  return { humanMaps, romGames: ['bn6'], humanMap: map, netMap: (g, m) => { try { return decodeMap(rom, S, g, m); } catch { return null; } } };
+}
+function floorChecks(P, catalog, V) {
+  const A = P.records.area || {}, on = (ref, at, where) => { const r = parseRef(ref), M = r && catalog.humanMap(r.group, r.map); if (M && M.floorAt(at.x, at.y, at.z ?? 0) === null) V.errors.push(`${where}: (${at.x}, ${at.y}, ${at.z ?? 0}) is not on the floor of ${ref}`); };
+  for (const [id, a] of Object.entries(A)) for (const [s, at] of Object.entries(a.spawns || {})) on(a.map, at, `area ${id} spawn ${s}`);
+  for (const [id, p] of Object.entries(P.records.placement || {})) if (A[p.area]) on(A[p.area].map, p.at, `placement ${id}`);
+  for (const [id, n] of Object.entries(P.records.net || {})) { const r = parseRef(n.map), M = r && catalog.netMap(r.group, r.map); if (!M) { V.errors.push(`net ${id}: ${n.map} doesn't decode`); continue; } for (const Z of n.zones || []) if (M.floorAt(Z.x, Z.y, 0) === null) V.errors.push(`net ${id} zone ${Z.id}: centre is not on the floor`); }
+}
+
+// A plain ZIP (deflate, fixed 2026-01-01 timestamps so the same source gives the same bytes).
+function zip(list) {
+  const parts = [], dir = []; let off = 0; const T = 0, D = ((2026 - 1980) << 9) | (1 << 5) | 1;
+  for (const [name, data] of list) {
+    const nb = Buffer.from(name), comp = deflateRawSync(data, { level: 9 }), crc = crc32(data);
+    const h = Buffer.alloc(30); h.writeUInt32LE(0x04034b50, 0); h.writeUInt16LE(20, 4); h.writeUInt16LE(0, 6); h.writeUInt16LE(8, 8); h.writeUInt16LE(T, 10); h.writeUInt16LE(D, 12); h.writeUInt32LE(crc, 14); h.writeUInt32LE(comp.length, 18); h.writeUInt32LE(data.length, 22); h.writeUInt16LE(nb.length, 26); h.writeUInt16LE(0, 28);
+    const c = Buffer.alloc(46); c.writeUInt32LE(0x02014b50, 0); c.writeUInt16LE(0x031E, 4); c.writeUInt16LE(20, 6); c.writeUInt16LE(0, 8); c.writeUInt16LE(8, 10); c.writeUInt16LE(T, 12); c.writeUInt16LE(D, 14); c.writeUInt32LE(crc, 16); c.writeUInt32LE(comp.length, 20); c.writeUInt32LE(data.length, 24); c.writeUInt16LE(nb.length, 28); c.writeUInt32LE((0o100644 << 16) >>> 0, 38); c.writeUInt32LE(off, 42);
+    parts.push(h, nb, comp); dir.push(c, nb); off += 30 + nb.length + comp.length;
+  }
+  const cd = Buffer.concat(dir), e = Buffer.alloc(22); e.writeUInt32LE(0x06054b50, 0); e.writeUInt16LE(list.length, 8); e.writeUInt16LE(list.length, 10); e.writeUInt32LE(cd.length, 12); e.writeUInt32LE(off, 16);
+  return Buffer.concat([...parts, cd, e]);
+}
