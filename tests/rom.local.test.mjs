@@ -452,3 +452,39 @@ test('Story Mode human field: Lan walks out of his room through the door, talks 
   w = enterArea(ow, AREAS, 'dev.lan_room', AREAS['dev.lan_room'].spawns.pc_front); assert.deepEqual([pickInteraction(w)?.kind, pickInteraction(w)?.value], ['device', 0x40]);
   assert.equal(resolveExit(ow, { ...AREAS }, enterArea(ow, AREAS, 'dev.lan_house', { x: 110, y: 28, z: 0, dir: 2 }), 2).blocked?.length, 1, 'the bathroom is blocked');
 });
+
+test('Story Mode BN1–3 towns: ACDC Town, Lan\'s house and room, the schools and Yai\'s mansion decode with their own doors (largest-version rule)', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap, mapWarps } = await import('../src/rom/overworld.mjs');
+  const byId = {}; for (const f of readdirSync(dir).filter(f => /\.gba$/i.test(f))) { const rom = new Uint8Array(readFileSync(join(dir, f))), g = identify(rom); if (g && !byId[g.id]) byId[g.id] = rom; }
+  const H = id => { const S = registry.overworld.sources[id]; return { rom: byId[id], hs: { ...S, ...S.human, mapObjects: null } }; };
+  const walkable = M => { let n = 0; for (let y = -700; y <= 700; y += 8) for (let x = -900; x <= 900; x += 8) { const z = M.floorAt(x, y, 0); if (z !== null && M.walkable(x, y, z)) n++; } return n; };
+  const door = (id, from, t, to) => { const { rom, hs } = H(id), W = mapWarps(rom, hs, ...from)[t - 1]; assert.ok(W, `${id} ${from} trigger ${t}`); assert.deepEqual([W.group, W.map], to, `${id} ${from} t${t}`);
+    const M = decodeMap(rom, hs, ...to); assert.notEqual(M.floorAt(W.x, W.y, W.z), null, `${id} ${to} arrival (${W.x}, ${W.y}) on the floor`); return W; };
+  for (const id of ['bn1', 'bn2', 'bn3b', 'bn3w']) { if (!byId[id]) continue; const { rom, hs } = H(id), town = decodeMap(rom, hs, id === 'bn1' ? 1 : 0, 0); assert.deepEqual([town.width, town.height], [1632, 896], `${id} ACDC Town size`); }
+  if (byId.bn3b) {
+    const { rom, hs } = H('bn3b');
+    door('bn3b', [0, 0], 2, [0, 2]); door('bn3b', [0, 2], 2, [0, 0]); door('bn3b', [0, 2], 1, [0, 3]); door('bn3b', [0, 3], 1, [0, 2]); // town ↔ Lan's house ↔ room
+    door('bn3b', [0, 0], 1, [1, 3]); door('bn3b', [1, 3], 1, [0, 0]); door('bn3b', [1, 3], 3, [1, 2]); door('bn3b', [1, 2], 4, [1, 0]); // town ↔ school entrance → hallway → classroom
+    const room = decodeMap(rom, hs, 0, 3); assert.equal(room.eventAt(-8, 24, room.floorAt(-8, 24, 0), 0x40, 0x57), 0x40, "Lan's PC: trigger 0x40");
+    assert.equal(walkable(decodeMap(rom, hs, 0, 0)), 7707); assert.equal(walkable(room), 578);
+  }
+  if (byId.bn1) { door('bn1', [1, 0], 1, [1, 1]); door('bn1', [1, 1], 1, [1, 0]); door('bn1', [0, 11], 2, [0, 9]); door('bn1', [0, 9], 5, [0, 3]); } // BN1: town ↔ schoolyard; school floors
+  if (byId.bn2) { door('bn2', [0, 0], 5, [0, 10]); door('bn2', [0, 10], 2, [0, 7]); } // BN2: town → Yai's grounds → mansion
+});
+
+test('Human World places: every chosen map decodes, every door\'s trigger is on its map, every arrival spot is on the floor (mixed games)', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap } = await import('../src/rom/overworld.mjs'), { LOCATIONS } = await import('../data/story/locations.mjs');
+  const byId = {}; for (const f of readdirSync(dir).filter(f => /\.gba$/i.test(f))) { const rom = new Uint8Array(readFileSync(join(dir, f))), g = identify(rom); if (g && !byId[g.id]) byId[g.id] = rom; }
+  const SRC = { bn1: 'bn1', bn2: 'bn2', bn3: 'bn3b', bn4: 'bn4rs', bn5: 'bn5tp', bn6: 'bn6f' }, cache = new Map();
+  const map = ref => { if (cache.has(ref)) return cache.get(ref); const [, g, gr, m] = /^rom:(bn\d)\/human\/(\d+)\/(\d+)$/.exec(ref), id = SRC[g], S = registry.overworld.sources[id]; if (!byId[id]) return null;
+    const hs = g === 'bn6' ? { ...S.human, collision: S.collision, floorHeight: S.floorHeight, layerPriority: S.layerPriority } : { ...S, ...S.human, mapObjects: null };
+    const M = decodeMap(byId[id], hs, +gr, +m); cache.set(ref, M); return M; };
+  const REG = JSON.parse(readFileSync(new URL('../documentation/story/locations.json', import.meta.url))).locations;
+  let doors = 0, spots = 0;
+  for (const [id, P] of Object.entries(LOCATIONS)) {
+    const M = map(P.map); if (!M) continue;
+    for (const [s, at] of Object.entries(P.spawns)) { assert.notEqual(M.floorAt(at.x, at.y, at.z), null, `${id} ${s} (${at.x}, ${at.y}) on ${P.map}`); spots++; }
+    for (const [t, X] of Object.entries(P.exits)) { const at = REG[id].exits[t].at; if (!at) continue; assert.equal(M.triggerAt(at.x, at.y, M.floorAt(at.x, at.y, at.z) ?? at.z), +t, `${id} trigger ${t} at (${at.x}, ${at.y})`); if (X.to) doors++; }
+  }
+  assert.ok(doors >= 60 && spots >= 50, `${doors} doors, ${spots} arrival spots checked`);
+});

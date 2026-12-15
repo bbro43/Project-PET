@@ -8,6 +8,7 @@
 //   compilePackage(P)          → the engine's content { scenario, areas, devices, nets, actors, meta }
 //   migrateSave(S, P)          → declarative save migration to the package's saveSchema
 import { OPS, FUTURE_OPS } from './script.mjs';
+import { LOCATIONS } from '../../data/story/locations.mjs';
 
 export const ENGINE_API = '1.0.0';
 export const PKG_FORMAT = 'pet.story.package', PKG_FORMAT_VERSION = 1;
@@ -198,8 +199,9 @@ export function validatePackage(P, catalog = {}) {
   // campaign
   if (C.id !== M.id) err('campaign.json', 'id must equal the manifest id');
   const isRec = (k, id) => !!K(k)[id], flagOk = f => !!K('flag')[f];
+  const spawnsOf = A => ({ ...(LOCATIONS[A?.location]?.spawns || {}), ...(A?.spawns || {}) }); // a place's door arrivals ("from:<place>") plus the package's own
   if (!isRec('area', C.start?.area)) err('campaign.json', `start.area ${C.start?.area} unknown`);
-  else if (C.start?.spawn && !K('area')[C.start.area].spawns?.[C.start.spawn]) err('campaign.json', `start.spawn ${C.start.spawn} unknown in ${C.start.area}`);
+  else if (C.start?.spawn && !spawnsOf(K('area')[C.start.area])[C.start.spawn]) err('campaign.json', `start.spawn ${C.start.spawn} unknown in ${C.start.area}`);
   if (C.start?.objective && !isRec('objective', C.start.objective)) err('campaign.json', `start.objective ${C.start.objective} unknown`);
   if (C.start?.chapter && !isRec('chapter', C.start.chapter)) err('campaign.json', `start.chapter ${C.start.chapter} unknown`);
   if (C.start?.event && !isRec('event', C.start.event) && !isRec('cutscene', C.start.event)) err('campaign.json', `start.event ${C.start.event} unknown`);
@@ -251,7 +253,7 @@ export function validatePackage(P, catalog = {}) {
       else if (k === 'grant') { if (typeof v === 'string') { if (!isRec('reward', v)) err(where, `reward ${v} unknown`); } else if (!v?.claim) err(where, 'an inline grant needs a claim id'); else { if (claims.has(v.claim) && claims.get(v.claim) !== where) err(where, `claim ${v.claim} also used in ${claims.get(v.claim)}`); claims.set(v.claim, where); for (const c of Object.keys(v.chips || {})) chipOk(c, where); } }
       else if (k === 'encounter') { if (!isRec('encounter', v)) err(where, `encounter ${v} unknown`); }
       else if (k === 'jackIn') { if (!isRec('device', v)) err(where, `device ${v} unknown`); }
-      else if (k === 'transfer') { const A = K('area')[v?.area]; if (!A) err(where, `transfer area ${v?.area} unknown`); else if (v.spawn && !A.spawns?.[v.spawn]) err(where, `spawn ${v.spawn} unknown in ${v.area}`); }
+      else if (k === 'transfer') { const A = K('area')[v?.area]; if (!A) err(where, `transfer area ${v?.area} unknown`); else if (v.spawn && !spawnsOf(A)[v.spawn]) err(where, `spawn ${v.spawn} unknown in ${v.area}`); }
       else if (k === 'face') { if (!(Number.isInteger(v) && v >= 0 && v <= 7)) err(where, 'face is a direction 0–7'); }
       else if (k === 'wait' || k === 'fade') { if (!(Number.isInteger(v) && v >= 1 && v <= 600)) err(where, `${k} is 1–600 frames`); }
       else if (k === 'music') { if (v !== null && parseRef(v)?.kind !== 'romSong') err(where, 'music is rom:<game>/song/<n> or null'); }
@@ -270,11 +272,13 @@ export function validatePackage(P, catalog = {}) {
   const calls = id => { const E = K('event')[id] || K('cutscene')[id], out = []; const walk = ops => (ops || []).forEach(o => { if (o.call) out.push(o.call); if (o.if) { walk(o.then); walk(o.else); } }); if (E?.cases) E.cases.forEach(c => walk(c.do)); else walk(E?.do); return out; };
   for (const id of evIds) { const seen = new Set(), go = (x, d) => { if (d > 32) return true; for (const n of calls(x)) { if (n === id || go(n, d + 1)) return true; } return false; }; if (go(id, 0)) err(`event ${id}`, 'call cycle'); }
   // maps
+  const locOwner = {};
   for (const [id, A] of Object.entries(K('area'))) {
-    const w = `area ${id}`, r = parseRef(A.map);
-    if (r?.kind !== 'romHuman') err(w, 'map must be rom:<game>/human/<group>/<map>'); else if (catalog.humanMaps && !catalog.humanMaps.has(`${r.game}/${r.group}/${r.map}`)) err(w, `${A.map} isn't a human map the engine has`);
+    const w = `area ${id}`, Lc = A.location != null ? LOCATIONS[A.location] : null, r = parseRef(Lc ? Lc.map : A.map);
+    if (A.location != null) { if (!Lc) err(w, `location ${A.location} isn't a Human World place (documentation/story/locations.json)`); else if (A.map) err(w, 'give a location or a map, not both'); else if (locOwner[A.location] && locOwner[A.location] !== id) err(w, `location ${A.location} is already area ${locOwner[A.location]}`); else locOwner[A.location] = id; }
+    if (A.location != null) { /* the registry's map */ } else if (r?.kind !== 'romHuman') err(w, 'give a location (a Human World place) or a map (rom:<game>/human/<group>/<map>)'); else if (catalog.humanMaps && catalog.romGames?.includes(r.game) && !catalog.humanMaps.has(`${r.game}/${r.group}/${r.map}`)) err(w, `${A.map} isn't a human map the engine has`); 
     for (const [s, at] of Object.entries(A.spawns || {})) if (!atOk(at)) err(w, `spawn ${s} needs x, y, z and dir 0–7`);
-    for (const [t, X] of Object.entries(A.exits || {})) { const n = num(t); if (!(n >= 1 && n <= 15)) err(w, `exit key ${t} must be a ROM trigger 1–15`); if (X.to) { const T = K('area')[X.to]; if (!T) err(w, `exit ${t} to ${X.to} unknown`); else if (X.spawn && !T.spawns?.[X.spawn]) err(w, `exit ${t}: spawn ${X.spawn} unknown in ${X.to}`); if (X.blocked) blockedOk(X.blocked, `${w} exit ${t}`); } else if (!X.blocked) err(w, `exit ${t} needs "to" or "blocked"`); else blockedOk(X.blocked, `${w} exit ${t}`); if (X.when) { if (!X.to) err(w, `exit ${t}: "when" needs "to"`); condOk(X.when, `${w} exit ${t}`); } }
+    for (const [t, X] of Object.entries(A.exits || {})) { const n = num(t); if (!(n >= 1 && n <= 15)) err(w, `exit key ${t} must be a ROM trigger 1–15`); if (X.to) { const T = K('area')[X.to]; if (!T) err(w, `exit ${t} to ${X.to} unknown`); else if (X.spawn && !spawnsOf(T)[X.spawn]) err(w, `exit ${t}: spawn ${X.spawn} unknown in ${X.to}`); if (X.blocked) blockedOk(X.blocked, `${w} exit ${t}`); } else if (!X.blocked) err(w, `exit ${t} needs "to" or "blocked"`); else blockedOk(X.blocked, `${w} exit ${t}`); if (X.when) { if (!X.to) err(w, `exit ${t}: "when" needs "to"`); condOk(X.when, `${w} exit ${t}`); } }
     for (const [t, O] of Object.entries(A.inspect || {})) { const n = num(t); if (!(n >= 0xF0 && n <= 0xFF)) err(w, `inspect key ${t} must be 0xF0–0xFF`); if (O.event) evOk(O.event, `${w} inspect ${t}`); else if (O.text) textOk(O.text, `${w} inspect ${t}`); else err(w, `inspect ${t} needs event or text`); }
     if (A.inspectDefault) textOk(A.inspectDefault, `${w} inspectDefault`);
     for (const [t, d] of Object.entries(A.devices || {})) { const n = num(t); if (!(n >= 0x40 && n <= 0x57)) err(w, `device key ${t} must be 0x40–0x57`); if (!isRec('device', d)) err(w, `device ${d} unknown`); }
@@ -283,10 +287,10 @@ export function validatePackage(P, catalog = {}) {
   function atOk(at) { return at && [at.x, at.y, at.z ?? 0].every(Number.isFinite) && Number.isInteger(at.dir ?? 0) && (at.dir ?? 0) >= 0 && (at.dir ?? 0) <= 7; }
   function textOk(t, w) { if (typeof t === 'string') { if (!isRec('dialogue', t)) err(w, `dialogue ${t} unknown`); } else pagesOk(t, w); }
   function blockedOk(t, w) { textOk(t, w); }
-  for (const [id, D] of Object.entries(K('device'))) { const w = `device ${id}`; if (!isRec('area', D.area)) err(w, `area ${D.area} unknown`); else if (!K('area')[D.area].spawns?.[D.returnSpawn]) err(w, `returnSpawn ${D.returnSpawn} isn't a spawn in ${D.area} (needed to come back after jacking out)`); if (D.net && !isRec('net', D.net)) err(w, `net ${D.net} unknown`); evOk(D.event, w); }
+  for (const [id, D] of Object.entries(K('device'))) { const w = `device ${id}`; if (!isRec('area', D.area)) err(w, `area ${D.area} unknown`); else if (!spawnsOf(K('area')[D.area])[D.returnSpawn]) err(w, `returnSpawn ${D.returnSpawn} isn't a spawn in ${D.area} (needed to come back after jacking out)`); if (D.net && !isRec('net', D.net)) err(w, `net ${D.net} unknown`); evOk(D.event, w); }
   for (const [id, N] of Object.entries(K('net'))) {
     const w = `net ${id}`, r = parseRef(N.map); if (r?.kind !== 'romNet') err(w, 'map must be rom:<game>/net/<group>/<map>');
-    if (N.spawn !== 'rom' && !atOk(N.spawn)) err(w, 'spawn is "rom" (the game\'s own jack-in record) or { x, y, z, dir }'); if (N.spawn === 'rom' && !Number.isInteger(N.jackInRecord)) err(w, 'spawn "rom" needs jackInRecord');
+    if (N.spawn !== 'rom' && !atOk(N.spawn)) err(w, 'spawn is "rom" (the game\'s own jack-in record) or { x, y, z, dir }'); if (N.spawn === 'rom' && !Number.isInteger(N.jackInRecord)) err(w, 'spawn "rom" needs jackInRecord'); if (N.spawn === 'rom' && r && r.game !== 'bn6') err(w, 'spawn "rom" uses BN6 jack-in records; give a { x, y, z, dir } spawn for other games\' Nets');
     evOk(N.onEnter, w); evOk(N.afterReturn, w); for (const Z of N.zones || []) { if (!ID.test(Z.id || '') || ![Z.x, Z.y, Z.r].every(Number.isFinite)) err(w, `zone ${JSON.stringify(Z)} needs id, x, y, r`); evOk(Z.event, `${w} zone ${Z.id}`); condOk(Z.when, `${w} zone ${Z.id}`); }
     if (N.blocked) textOk(N.blocked, `${w} blocked`);
     if (N.jackOut && N.jackOut !== 'allowed' && !N.jackOut.blocked) err(w, 'jackOut is "allowed" or { "blocked": text }');
@@ -360,12 +364,16 @@ export function compilePackage(P) {
   const events = {};
   for (const kind of ['event', 'cutscene']) for (const [id, E] of Object.entries(K(kind))) events[id] = E.cases ? { id, cutscene: kind === 'cutscene', cases: E.cases.map(k => ({ when: k.when, do: ops(k.do) })) } : { id, cutscene: kind === 'cutscene', do: ops(E.do) };
   const areas = {}, inspect = {}, onEnter = {}, devEvents = {};
+  // Human World places (data/story/locations.mjs): an area with a location takes the place's chosen map, its doors to the
+  // other places this package has areas for (arriving at the destination game's own door spot), and those arrival spots.
+  const locArea = Object.fromEntries(Object.entries(K('area')).filter(([, A]) => A.location).map(([id, A]) => [A.location, id]));
   for (const [id, A] of Object.entries(K('area'))) {
-    const r = parseRef(A.map), objects = {}, exits = {}, devices = {};
+    const Lc = A.location ? LOCATIONS[A.location] : null, r = parseRef(Lc ? Lc.map : A.map), objects = {}, exits = {}, devices = {};
+    if (Lc) for (const [t, X] of Object.entries(Lc.exits)) exits[t] = X.to && locArea[X.to] ? { to: locArea[X.to], spawn: X.spawn } : { blocked: A.blocked ? text(A.blocked) : undefined };
     for (const [t, O] of Object.entries(A.inspect || {})) { const oid = `${id}#${t}`; objects[num(t)] = { id: oid, text: O.text ? text(O.text) : undefined }; if (O.event) inspect[oid] = O.event; }
     for (const [t, X] of Object.entries(A.exits || {})) exits[num(t)] = X.to ? { to: X.to, spawn: X.spawn, when: X.when, blocked: X.blocked ? text(X.blocked) : undefined } : { blocked: text(X.blocked) };
     for (const [t, d] of Object.entries(A.devices || {})) devices[num(t)] = d;
-    areas[id] = { name: A.name || id, source: { game: r.game, group: r.group, map: r.map }, music: song(A.music), spawns: A.spawns || {}, exits, objects, devices,
+    areas[id] = { name: A.name || Lc?.name || id, location: A.location, source: { game: r.game, group: r.group, map: r.map }, music: song(A.music), spawns: { ...(Lc?.spawns || {}), ...(A.spawns || {}) }, exits, objects, devices,
       inspectDefault: A.inspectDefault ? text(A.inspectDefault) : [['Nothing special here.']], blocked: A.blocked ? text(A.blocked) : undefined, actors: [] };
     if (A.onEnter) onEnter[id] = A.onEnter;
   }

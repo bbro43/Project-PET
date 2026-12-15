@@ -1,0 +1,3573 @@
+{
+ "generatedBy": "tools/build_locations.mjs",
+ "source": "data/story/locations.src.json + documentation/story/<game>-human-maps.json",
+ "rule": "Human World locations (owner rule, 15 Dec 2026): one logical ID per place, independent of the games it appears in. 'versions' lists the same place in each game (rom group/map); tools/build_locations.mjs picks the largest compatible version (most walkable floor; a version needs its own doors to count; within 2% the newer game) and wires every door to the chosen versions of the places it leads to. 'between': a place some games put between two others (BN2's Yai grounds between the town and Yai's house) — where it exists, doors between those two go through it. 'cluster': a group of places taken whole from one game because their rooms don't match one for one across games (the school). Names are descriptive, not official.",
+ "locations": {
+  "acdc.town": {
+   "name": "ACDC Town",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/1/0",
+     "walkable": 7707,
+     "doors": true
+    },
+    "bn2": {
+     "map": "rom:bn2/human/0/0",
+     "walkable": 7707,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/0/0",
+     "walkable": 7707,
+     "doors": true
+    },
+    "bn4": {
+     "map": "rom:bn4/human/0/0",
+     "walkable": 3327,
+     "doors": true
+    },
+    "bn5": {
+     "map": "rom:bn5/human/0/0",
+     "walkable": 3327,
+     "doors": true
+    },
+    "bn6": {
+     "map": "rom:bn6/human/0/0",
+     "walkable": 3329,
+     "doors": false
+    }
+   },
+   "choice": "bn1 7707, bn2 7707, bn3 7707, bn4 3327, bn5 3327",
+   "map": "rom:bn3/human/0/0",
+   "size": [
+    1632,
+    896
+   ],
+   "walkable": 7707,
+   "song": "rom:bn3/song/2",
+   "exits": {
+    "1": {
+     "to": "acdc.school_yard",
+     "spawn": "from:acdc.town",
+     "at": {
+      "x": 356,
+      "y": -88,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.lan_house",
+     "spawn": "from:acdc.town",
+     "at": {
+      "x": -112,
+      "y": -140,
+      "z": 0
+     }
+    },
+    "3": {
+     "to": "acdc.mayl_house",
+     "spawn": "from:acdc.town",
+     "at": {
+      "x": -248,
+      "y": -148,
+      "z": 0
+     }
+    },
+    "4": {
+     "to": "acdc.dex_house",
+     "spawn": "from:acdc.town",
+     "at": {
+      "x": -112,
+      "y": 212,
+      "z": 0
+     }
+    },
+    "5": {
+     "to": "acdc.yai_grounds",
+     "spawn": "from:acdc.town",
+     "at": {
+      "x": 84,
+      "y": -272,
+      "z": 0
+     }
+    },
+    "6": {
+     "to": "acdc.station",
+     "spawn": "from:acdc.town",
+     "at": {
+      "x": -260,
+      "y": 212,
+      "z": 0
+     }
+    },
+    "7": {
+     "to": "acdc.higsby_shop",
+     "spawn": "from:acdc.town",
+     "at": {
+      "x": 208,
+      "y": -132,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.lan_house": {
+     "x": -110,
+     "y": -132,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.mayl_house": {
+     "x": -252,
+     "y": -146,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.dex_house": {
+     "x": -112,
+     "y": 218,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.yai_grounds": {
+     "x": 80,
+     "y": -272,
+     "z": 0,
+     "dir": 5,
+     "how": "door from acdc.yai_room (acdc.yai_grounds is between)"
+    },
+    "from:acdc.higsby_shop": {
+     "x": 204,
+     "y": -126,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.station": {
+     "x": -264,
+     "y": 220,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.school_yard": {
+     "x": 346,
+     "y": -90,
+     "z": 0,
+     "dir": 5,
+     "how": "door from acdc.school.entrance (acdc.school_yard is between)"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": 112,
+      "y": 116,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 108,
+      "y": 40,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 200,
+      "y": 48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": -140,
+      "y": 8,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": -148,
+      "y": -156,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": -152,
+      "y": 232,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": -148,
+      "y": -132,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0x41",
+     "at": {
+      "x": 320,
+      "y": 208,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.lan_house": {
+   "name": "Lan's house",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/1/2",
+     "walkable": 1153,
+     "doors": true
+    },
+    "bn2": {
+     "map": "rom:bn2/human/0/2",
+     "walkable": 1157,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/0/2",
+     "walkable": 1157,
+     "doors": true
+    },
+    "bn4": {
+     "map": "rom:bn4/human/0/1",
+     "walkable": 905,
+     "doors": true
+    },
+    "bn5": {
+     "map": "rom:bn5/human/0/1",
+     "walkable": 905,
+     "doors": true
+    }
+   },
+   "choice": "bn1 1153, bn2 1157, bn3 1157, bn4 905, bn5 905",
+   "map": "rom:bn3/human/0/2",
+   "size": [
+    496,
+    368
+   ],
+   "walkable": 1157,
+   "song": "rom:bn3/song/4",
+   "exits": {
+    "1": {
+     "to": "acdc.lan_room",
+     "spawn": "from:acdc.lan_house",
+     "at": {
+      "x": 84,
+      "y": 0,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.town",
+     "spawn": "from:acdc.lan_house",
+     "at": {
+      "x": -84,
+      "y": 156,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.town": {
+     "x": -84,
+     "y": 138,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    },
+    "from:acdc.lan_room": {
+     "x": 70,
+     "y": -4,
+     "z": 0,
+     "dir": 5,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -124,
+      "y": 104,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": -64,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": -116,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": -92,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": 64,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": 84,
+      "y": 72,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": 84,
+      "y": 32,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": 52,
+      "y": 68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF8",
+     "at": {
+      "x": -52,
+      "y": -4,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": 60,
+      "y": 28,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.lan_room": {
+   "name": "Lan's room",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/1/3",
+     "walkable": 577,
+     "doors": true
+    },
+    "bn2": {
+     "map": "rom:bn2/human/0/3",
+     "walkable": 577,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/0/3",
+     "walkable": 578,
+     "doors": true
+    },
+    "bn4": {
+     "map": "rom:bn4/human/0/2",
+     "walkable": 454,
+     "doors": true
+    },
+    "bn5": {
+     "map": "rom:bn5/human/0/2",
+     "walkable": 454,
+     "doors": true
+    }
+   },
+   "choice": "bn1 577, bn2 577, bn3 578, bn4 454, bn5 454",
+   "map": "rom:bn3/human/0/3",
+   "size": [
+    448,
+    320
+   ],
+   "walkable": 578,
+   "song": "rom:bn3/song/4",
+   "exits": {
+    "1": {
+     "to": "acdc.lan_house",
+     "spawn": "from:acdc.lan_room",
+     "at": {
+      "x": -100,
+      "y": 44,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.lan_house": {
+     "x": -82,
+     "y": 44,
+     "z": 0,
+     "dir": 1,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": 28,
+      "y": 72,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 24,
+      "y": -24,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 16,
+      "y": 44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": -52,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": -60,
+      "y": 76,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": -4,
+      "y": 48,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.mayl_house": {
+   "name": "Mayl's house",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/1/5",
+     "walkable": 1497,
+     "doors": true
+    },
+    "bn2": {
+     "map": "rom:bn2/human/0/4",
+     "walkable": 1431,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/0/4",
+     "walkable": 1383,
+     "doors": true
+    }
+   },
+   "choice": "bn1 1497, bn2 1431, bn3 1383",
+   "between": [
+    "acdc.town",
+    "acdc.mayl_room"
+   ],
+   "map": "rom:bn1/human/1/5",
+   "size": [
+    496,
+    416
+   ],
+   "walkable": 1497,
+   "song": "rom:bn1/song/2",
+   "exits": {
+    "1": {
+     "to": "acdc.town",
+     "spawn": "from:acdc.mayl_house",
+     "at": {
+      "x": -60,
+      "y": 196,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.mayl_room",
+     "spawn": "from:acdc.mayl_house",
+     "at": {
+      "x": -116,
+      "y": -8,
+      "z": 24
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.town": {
+     "x": -60,
+     "y": 178,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    },
+    "from:acdc.mayl_room": {
+     "x": -154,
+     "y": 12,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": 12,
+      "y": 160,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": -112,
+      "y": 140,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": -108,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": 24,
+      "y": -12,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": -124,
+      "y": 44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0x41",
+     "at": {
+      "x": 0,
+      "y": 4,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.mayl_room": {
+   "name": "Mayl's room",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/1/6",
+     "walkable": 678,
+     "doors": true
+    },
+    "bn2": {
+     "map": "rom:bn2/human/0/5",
+     "walkable": 678,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/0/5",
+     "walkable": 711,
+     "doors": true
+    },
+    "bn4": {
+     "map": "rom:bn4/human/0/3",
+     "walkable": 575,
+     "doors": true
+    },
+    "bn5": {
+     "map": "rom:bn5/human/0/3",
+     "walkable": 575,
+     "doors": true
+    }
+   },
+   "choice": "bn1 678, bn2 678, bn3 711, bn4 575, bn5 575",
+   "map": "rom:bn3/human/0/5",
+   "size": [
+    448,
+    320
+   ],
+   "walkable": 711,
+   "song": "rom:bn3/song/4",
+   "exits": {
+    "1": {
+     "to": "acdc.mayl_house",
+     "spawn": "from:acdc.mayl_room",
+     "at": {
+      "x": -124,
+      "y": 68,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.mayl_house": {
+     "x": -106,
+     "y": 68,
+     "z": 0,
+     "dir": 1,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -76,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": -48,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 0,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": -8,
+      "y": 68,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": -48,
+      "y": 20,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.dex_house": {
+   "name": "Dex's house",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/1/7",
+     "walkable": 672,
+     "doors": true
+    },
+    "bn2": {
+     "map": "rom:bn2/human/0/6",
+     "walkable": 676,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/0/6",
+     "walkable": 674,
+     "doors": true
+    },
+    "bn4": {
+     "map": "rom:bn4/human/0/4",
+     "walkable": 539,
+     "doors": true
+    },
+    "bn5": {
+     "map": "rom:bn5/human/0/4",
+     "walkable": 535,
+     "doors": true
+    }
+   },
+   "choice": "bn1 672, bn2 676, bn3 674, bn4 539, bn5 535",
+   "map": "rom:bn3/human/0/6",
+   "size": [
+    384,
+    384
+   ],
+   "walkable": 674,
+   "song": "rom:bn3/song/4",
+   "exits": {
+    "1": {
+     "to": "acdc.town",
+     "spawn": "from:acdc.dex_house",
+     "at": {
+      "x": -132,
+      "y": 92,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.town": {
+     "x": -112,
+     "y": 90,
+     "z": 0,
+     "dir": 1,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -8,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 0,
+      "y": 100,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": -8,
+      "y": 56,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": -32,
+      "y": -20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": -4,
+      "y": 32,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": -72,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": -48,
+      "y": 84,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": -20,
+      "y": 40,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": -64,
+      "y": 16,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.yai_grounds": {
+   "name": "Yai's grounds",
+   "versions": {
+    "bn2": {
+     "map": "rom:bn2/human/0/10",
+     "walkable": 1707,
+     "doors": true
+    }
+   },
+   "choice": "bn2 1707",
+   "between": [
+    "acdc.town",
+    "acdc.yai_room"
+   ],
+   "map": "rom:bn2/human/0/10",
+   "size": [
+    800,
+    896
+   ],
+   "walkable": 1707,
+   "song": "rom:bn2/song/4",
+   "exits": {
+    "1": {
+     "to": "acdc.town",
+     "spawn": "from:acdc.yai_grounds",
+     "at": {
+      "x": -228,
+      "y": 20,
+      "z": -16
+     }
+    },
+    "2": {
+     "to": "acdc.yai_room",
+     "spawn": "from:acdc.yai_grounds",
+     "at": {
+      "x": -172,
+      "y": -140,
+      "z": 24
+     }
+    },
+    "3": {
+     "to": "acdc.yai_room2",
+     "spawn": "from:acdc.yai_grounds",
+     "at": {
+      "x": 164,
+      "y": -4,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.town": {
+     "x": -184,
+     "y": 22,
+     "z": 0,
+     "dir": 1,
+     "how": "own door"
+    },
+    "from:acdc.yai_room": {
+     "x": -172,
+     "y": -88,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.yai_room2": {
+     "x": 138,
+     "y": 0,
+     "z": 0,
+     "dir": 5,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -136,
+      "y": -100,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 16,
+      "y": -28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": -156,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": 4,
+      "y": 8,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": 16,
+      "y": -20,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.yai_room": {
+   "name": "Yai's house",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/1/9",
+     "walkable": 836,
+     "doors": true
+    },
+    "bn2": {
+     "map": "rom:bn2/human/0/7",
+     "walkable": 836,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/0/7",
+     "walkable": 1053,
+     "doors": true
+    },
+    "bn4": {
+     "map": "rom:bn4/human/0/5",
+     "walkable": 802,
+     "doors": true
+    },
+    "bn5": {
+     "map": "rom:bn5/human/0/5",
+     "walkable": 790,
+     "doors": true
+    }
+   },
+   "choice": "bn1 836, bn2 836, bn3 1053, bn4 802, bn5 790",
+   "map": "rom:bn3/human/0/7",
+   "size": [
+    512,
+    384
+   ],
+   "walkable": 1053,
+   "song": "rom:bn3/song/4",
+   "exits": {
+    "1": {
+     "to": "acdc.yai_grounds",
+     "spawn": "from:acdc.yai_room",
+     "at": {
+      "x": -92,
+      "y": 156,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.yai_grounds": {
+     "x": -92,
+     "y": 144,
+     "z": 0,
+     "dir": 7,
+     "how": "door from acdc.town (acdc.yai_grounds is between)"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 60,
+      "y": 112,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": -44,
+      "y": 36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": -48,
+      "y": 100,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": -76,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": 32,
+      "y": -56,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": 60,
+      "y": -44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF8",
+     "at": {
+      "x": 0,
+      "y": -72,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": -36,
+      "y": 88,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0x41",
+     "at": {
+      "x": -92,
+      "y": -52,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.yai_room2": {
+   "name": "Yai's second room",
+   "versions": {
+    "bn2": {
+     "map": "rom:bn2/human/0/8",
+     "walkable": 563,
+     "doors": true
+    }
+   },
+   "choice": "bn2 563",
+   "map": "rom:bn2/human/0/8",
+   "size": [
+    384,
+    384
+   ],
+   "walkable": 563,
+   "song": "rom:bn2/song/4",
+   "exits": {
+    "1": {
+     "to": "acdc.yai_grounds",
+     "spawn": "from:acdc.yai_room2",
+     "at": {
+      "x": -100,
+      "y": 44,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.yai_grounds": {
+     "x": -76,
+     "y": 44,
+     "z": 0,
+     "dir": 1,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -44,
+      "y": 68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": -52,
+      "y": 44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": -20,
+      "y": -24,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": -40,
+      "y": -52,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.higsby_shop": {
+   "name": "Higsby's shop",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/1/11",
+     "walkable": 971,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/0/8",
+     "walkable": 982,
+     "doors": true
+    },
+    "bn4": {
+     "map": "rom:bn4/human/0/6",
+     "walkable": 853,
+     "doors": true
+    },
+    "bn5": {
+     "map": "rom:bn5/human/0/6",
+     "walkable": 1230,
+     "doors": true
+    }
+   },
+   "choice": "bn1 971, bn3 982, bn4 853, bn5 1230",
+   "map": "rom:bn5/human/0/6",
+   "size": [
+    528,
+    384
+   ],
+   "walkable": 1230,
+   "song": "rom:bn5/song/4",
+   "exits": {
+    "1": {
+     "to": "acdc.town",
+     "spawn": "from:acdc.higsby_shop",
+     "at": {
+      "x": -92,
+      "y": 140,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.higsby_back",
+     "spawn": "from:acdc.higsby_shop",
+     "at": {
+      "x": -4,
+      "y": -76,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.town": {
+     "x": -92,
+     "y": 122,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    },
+    "from:acdc.higsby_back": {
+     "x": -4,
+     "y": -70,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": 76,
+      "y": 108,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 44,
+      "y": 68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": 20,
+      "y": -84,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFA",
+     "at": {
+      "x": -68,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFE",
+     "at": {
+      "x": 16,
+      "y": -8,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFF",
+     "at": {
+      "x": 4,
+      "y": 28,
+      "z": 0
+     }
+    }
+   ],
+   "devices": []
+  },
+  "acdc.higsby_back": {
+   "name": "Higsby's back room",
+   "versions": {
+    "bn5": {
+     "map": "rom:bn5/human/0/7",
+     "walkable": 1480,
+     "doors": true
+    }
+   },
+   "choice": "bn5 1480",
+   "map": "rom:bn5/human/0/7",
+   "size": [
+    656,
+    400
+   ],
+   "walkable": 1480,
+   "song": "rom:bn5/song/5",
+   "exits": {
+    "1": {
+     "to": "acdc.higsby_shop",
+     "spawn": "from:acdc.higsby_back",
+     "at": {
+      "x": 44,
+      "y": 188,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.higsby_shop": {
+     "x": 44,
+     "y": 170,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -116,
+      "y": 76,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": -116,
+      "y": 36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": -116,
+      "y": -124,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": -92,
+      "y": -120,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF8",
+     "at": {
+      "x": -4,
+      "y": 100,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF9",
+     "at": {
+      "x": 12,
+      "y": 108,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFB",
+     "at": {
+      "x": -12,
+      "y": -132,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFC",
+     "at": {
+      "x": 20,
+      "y": -100,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFD",
+     "at": {
+      "x": 20,
+      "y": 4,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": 12,
+      "y": 88,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.station": {
+   "name": "ACDC Station",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/1/12",
+     "walkable": 2384,
+     "doors": true
+    },
+    "bn2": {
+     "map": "rom:bn2/human/0/1",
+     "walkable": 2680,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/0/1",
+     "walkable": 2978,
+     "doors": true
+    }
+   },
+   "choice": "bn1 2384, bn2 2680, bn3 2978",
+   "map": "rom:bn3/human/0/1",
+   "size": [
+    720,
+    480
+   ],
+   "walkable": 2978,
+   "song": "rom:bn3/song/2",
+   "exits": {
+    "1": {
+     "to": "acdc.town",
+     "spawn": "from:acdc.station",
+     "at": {
+      "x": -100,
+      "y": 100,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.town": {
+     "x": -100,
+     "y": 82,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -36,
+      "y": -16,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": -80,
+      "y": -140,
+      "z": 0
+     }
+    }
+   ],
+   "devices": []
+  },
+  "acdc.school_yard": {
+   "name": "ACDC Elementary schoolyard",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/1/1",
+     "walkable": 2651,
+     "doors": true
+    }
+   },
+   "choice": "bn1 2651",
+   "between": [
+    "acdc.town",
+    "acdc.school.entrance"
+   ],
+   "map": "rom:bn1/human/1/1",
+   "size": [
+    640,
+    544
+   ],
+   "walkable": 2651,
+   "song": "rom:bn1/song/1",
+   "exits": {
+    "1": {
+     "to": "acdc.town",
+     "spawn": "from:acdc.school_yard",
+     "at": {
+      "x": -260,
+      "y": 144,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.school.entrance",
+     "spawn": "from:acdc.school_yard",
+     "at": {
+      "x": 36,
+      "y": -92,
+      "z": 0
+     }
+    },
+    "3": {
+     "closed": "leads to rom:bn1/human/1/13, not in the registry yet",
+     "at": {
+      "x": -4,
+      "y": -52,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.town": {
+     "x": -240,
+     "y": 142,
+     "z": 0,
+     "dir": 1,
+     "how": "own door"
+    },
+    "from:acdc.school.entrance": {
+     "x": 12,
+     "y": -68,
+     "z": 0,
+     "dir": 4,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -44,
+      "y": -108,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": -16,
+      "y": -40,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 16,
+      "y": 136,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": -40,
+      "y": -84,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.school.entrance": {
+   "name": "ACDC Elementary entrance",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/11",
+     "walkable": 709,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/1/3",
+     "walkable": 989,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/11",
+   "size": [
+    480,
+    416
+   ],
+   "walkable": 709,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school_yard",
+     "spawn": "from:acdc.school.entrance",
+     "at": {
+      "x": -28,
+      "y": 92,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.school.hall_1f",
+     "spawn": "from:acdc.school.entrance",
+     "at": {
+      "x": -164,
+      "y": 28,
+      "z": 0
+     }
+    },
+    "3": {
+     "to": "acdc.school.corridor",
+     "spawn": "from:acdc.school.entrance",
+     "at": {
+      "x": 92,
+      "y": 28,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school_yard": {
+     "x": -28,
+     "y": 84,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    },
+    "from:acdc.school.hall_1f": {
+     "x": -154,
+     "y": 30,
+     "z": 0,
+     "dir": 1,
+     "how": "own door"
+    },
+    "from:acdc.school.corridor": {
+     "x": 72,
+     "y": 30,
+     "z": 0,
+     "dir": 5,
+     "how": "own door"
+    }
+   },
+   "inspect": [],
+   "devices": []
+  },
+  "acdc.school.hall_1f": {
+   "name": "ACDC Elementary hallway (entrance floor)",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/9",
+     "walkable": 2705,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/1/2",
+     "walkable": 2054,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/9",
+   "size": [
+    1280,
+    784
+   ],
+   "walkable": 2705,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.class_c",
+     "spawn": "from:acdc.school.hall_1f",
+     "at": {
+      "x": -536,
+      "y": 20,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.school.class_c",
+     "spawn": "from:acdc.school.hall_1f",
+     "at": {
+      "x": -344,
+      "y": 20,
+      "z": 0
+     }
+    },
+    "3": {
+     "to": "acdc.school.class_d",
+     "spawn": "from:acdc.school.hall_1f",
+     "at": {
+      "x": -248,
+      "y": 20,
+      "z": 0
+     }
+    },
+    "4": {
+     "to": "acdc.school.class_d",
+     "spawn": "from:acdc.school.hall_1f",
+     "at": {
+      "x": -56,
+      "y": 20,
+      "z": 0
+     }
+    },
+    "5": {
+     "to": "acdc.school.hall_2f",
+     "spawn": "from:acdc.school.hall_1f",
+     "at": {
+      "x": 28,
+      "y": -12,
+      "z": 0
+     }
+    },
+    "6": {
+     "to": "acdc.school.room_music",
+     "spawn": "from:acdc.school.hall_1f",
+     "at": {
+      "x": 136,
+      "y": 20,
+      "z": 0
+     }
+    },
+    "7": {
+     "to": "acdc.school.room_music",
+     "spawn": "from:acdc.school.hall_1f",
+     "at": {
+      "x": 328,
+      "y": 20,
+      "z": 0
+     }
+    },
+    "8": {
+     "to": "acdc.school.nurse",
+     "spawn": "from:acdc.school.hall_1f",
+     "at": {
+      "x": 424,
+      "y": 20,
+      "z": 0
+     }
+    },
+    "9": {
+     "to": "acdc.school.entrance",
+     "spawn": "from:acdc.school.hall_1f",
+     "at": {
+      "x": 492,
+      "y": 48,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.entrance": {
+     "x": 476,
+     "y": 50,
+     "z": 0,
+     "dir": 5,
+     "how": "own door"
+    },
+    "from:acdc.school.hall_2f": {
+     "x": 24,
+     "y": 6,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.school.class_c": {
+     "x": -343,
+     "y": 24,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.school.class_d": {
+     "x": -56,
+     "y": 24,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.school.room_music": {
+     "x": 328,
+     "y": 24,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.school.nurse": {
+     "x": 424,
+     "y": 24,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    }
+   },
+   "inspect": [],
+   "devices": []
+  },
+  "acdc.school.hall_2f": {
+   "name": "ACDC Elementary hallway (upper floor)",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/3",
+     "walkable": 2593,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/3",
+   "size": [
+    1280,
+    784
+   ],
+   "walkable": 2593,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.class_a",
+     "spawn": "from:acdc.school.hall_2f",
+     "at": {
+      "x": -536,
+      "y": 20,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.school.class_a",
+     "spawn": "from:acdc.school.hall_2f",
+     "at": {
+      "x": -344,
+      "y": 20,
+      "z": 0
+     }
+    },
+    "3": {
+     "to": "acdc.school.class_b",
+     "spawn": "from:acdc.school.hall_2f",
+     "at": {
+      "x": -248,
+      "y": 20,
+      "z": 0
+     }
+    },
+    "4": {
+     "to": "acdc.school.class_b",
+     "spawn": "from:acdc.school.hall_2f",
+     "at": {
+      "x": -56,
+      "y": 20,
+      "z": 0
+     }
+    },
+    "5": {
+     "to": "acdc.school.hall_1f",
+     "spawn": "from:acdc.school.hall_2f",
+     "at": {
+      "x": 28,
+      "y": -12,
+      "z": 0
+     }
+    },
+    "6": {
+     "to": "acdc.school.room_large",
+     "spawn": "from:acdc.school.hall_2f",
+     "at": {
+      "x": 136,
+      "y": 20,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.hall_1f": {
+     "x": 24,
+     "y": 6,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.school.class_a": {
+     "x": -343,
+     "y": 24,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.school.class_b": {
+     "x": -56,
+     "y": 24,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.school.room_large": {
+     "x": 136,
+     "y": 24,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": 404,
+      "y": 28,
+      "z": 0
+     }
+    }
+   ],
+   "devices": []
+  },
+  "acdc.school.class_a": {
+   "name": "Classroom A",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/0",
+     "walkable": 1216,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/1/0",
+     "walkable": 1218,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/0",
+   "size": [
+    496,
+    352
+   ],
+   "walkable": 1216,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.hall_2f",
+     "spawn": "from:acdc.school.class_a",
+     "at": {
+      "x": 68,
+      "y": 132,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.school.hall_2f",
+     "spawn": "from:acdc.school.class_a",
+     "at": {
+      "x": -124,
+      "y": 132,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.hall_2f": {
+     "x": -126,
+     "y": 115,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": 108,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": -24,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 108,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": 20,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": -52,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": -84,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": -116,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": -44,
+      "y": 48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF8",
+     "at": {
+      "x": 12,
+      "y": -20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF9",
+     "at": {
+      "x": 12,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFA",
+     "at": {
+      "x": -36,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFB",
+     "at": {
+      "x": -84,
+      "y": -20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFC",
+     "at": {
+      "x": 60,
+      "y": 20,
+      "z": 4
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": 80,
+      "y": 52,
+      "z": 3
+     }
+    }
+   ]
+  },
+  "acdc.school.class_b": {
+   "name": "Classroom B",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/1",
+     "walkable": 1216,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/1/1",
+     "walkable": 1218,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/1",
+   "size": [
+    496,
+    352
+   ],
+   "walkable": 1216,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.hall_2f",
+     "spawn": "from:acdc.school.class_b",
+     "at": {
+      "x": 68,
+      "y": 132,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.school.hall_2f",
+     "spawn": "from:acdc.school.class_b",
+     "at": {
+      "x": -124,
+      "y": 132,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.hall_2f": {
+     "x": -126,
+     "y": 115,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": 108,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": -24,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 108,
+      "y": 88,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": 108,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": 20,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": -36,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": -52,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": -116,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF8",
+     "at": {
+      "x": 60,
+      "y": 20,
+      "z": 4
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": 80,
+      "y": 52,
+      "z": 3
+     }
+    }
+   ]
+  },
+  "acdc.school.class_c": {
+   "name": "Classroom C",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/5",
+     "walkable": 1216,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/5",
+   "size": [
+    496,
+    352
+   ],
+   "walkable": 1216,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.hall_1f",
+     "spawn": "from:acdc.school.class_c",
+     "at": {
+      "x": 68,
+      "y": 132,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.school.hall_1f",
+     "spawn": "from:acdc.school.class_c",
+     "at": {
+      "x": -124,
+      "y": 132,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.hall_1f": {
+     "x": -126,
+     "y": 115,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": 108,
+      "y": 88,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 108,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 108,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": -24,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": -80,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": -116,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": 24,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": -36,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF8",
+     "at": {
+      "x": 60,
+      "y": 20,
+      "z": 4
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": 80,
+      "y": 52,
+      "z": 3
+     }
+    }
+   ]
+  },
+  "acdc.school.class_d": {
+   "name": "Classroom D",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/6",
+     "walkable": 1216,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/6",
+   "size": [
+    496,
+    352
+   ],
+   "walkable": 1216,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.hall_1f",
+     "spawn": "from:acdc.school.class_d",
+     "at": {
+      "x": 68,
+      "y": 132,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.school.hall_1f",
+     "spawn": "from:acdc.school.class_d",
+     "at": {
+      "x": -124,
+      "y": 132,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.hall_1f": {
+     "x": -126,
+     "y": 115,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": 108,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 108,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": -36,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": -52,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": -84,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": -116,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": 28,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": 60,
+      "y": 20,
+      "z": 4
+     }
+    },
+    {
+     "trigger": "0xF8",
+     "at": {
+      "x": -24,
+      "y": -60,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": 80,
+      "y": 52,
+      "z": 3
+     }
+    }
+   ]
+  },
+  "acdc.school.room_large": {
+   "name": "School room (large)",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/2",
+     "walkable": 2022,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/2",
+   "size": [
+    704,
+    544
+   ],
+   "walkable": 2022,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.hall_2f",
+     "spawn": "from:acdc.school.room_large",
+     "at": {
+      "x": -148,
+      "y": 124,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.hall_2f": {
+     "x": -150,
+     "y": 106,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -108,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": -92,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 100,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": 228,
+      "y": -44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": -192,
+      "y": 80,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": -108,
+      "y": 60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF8",
+     "at": {
+      "x": 220,
+      "y": -60,
+      "z": 0
+     }
+    }
+   ],
+   "devices": []
+  },
+  "acdc.school.room_music": {
+   "name": "School room",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/7",
+     "walkable": 1278,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/7",
+   "size": [
+    528,
+    384
+   ],
+   "walkable": 1278,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.hall_1f",
+     "spawn": "from:acdc.school.room_music",
+     "at": {
+      "x": 92,
+      "y": 124,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.school.hall_1f",
+     "spawn": "from:acdc.school.room_music",
+     "at": {
+      "x": -116,
+      "y": 124,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.hall_1f": {
+     "x": -118,
+     "y": 107,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": 4,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": -16,
+      "y": 12,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 84,
+      "y": 12,
+      "z": 4
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": 36,
+      "y": 68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": 132,
+      "y": 12,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": 104,
+      "y": 52,
+      "z": 3
+     }
+    }
+   ]
+  },
+  "acdc.school.nurse": {
+   "name": "Nurse's office",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/8",
+     "walkable": 563,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/8",
+   "size": [
+    432,
+    368
+   ],
+   "walkable": 563,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.hall_1f",
+     "spawn": "from:acdc.school.nurse",
+     "at": {
+      "x": -12,
+      "y": 84,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.hall_1f": {
+     "x": -14,
+     "y": 66,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -28,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 68,
+      "y": 36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 48,
+      "y": -36,
+      "z": 0
+     }
+    }
+   ],
+   "devices": []
+  },
+  "acdc.school.corridor": {
+   "name": "School corridor",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/14",
+     "walkable": 1109,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/1/6",
+     "walkable": 1103,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/14",
+   "size": [
+    656,
+    480
+   ],
+   "walkable": 1109,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.entrance",
+     "spawn": "from:acdc.school.corridor",
+     "at": {
+      "x": -300,
+      "y": 68,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "acdc.school.storeroom",
+     "spawn": "from:acdc.school.corridor",
+     "at": {
+      "x": -204,
+      "y": 36,
+      "z": 0
+     }
+    },
+    "3": {
+     "to": "acdc.school.computer_room",
+     "spawn": "from:acdc.school.corridor",
+     "at": {
+      "x": 84,
+      "y": 36,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.entrance": {
+     "x": -285,
+     "y": 70,
+     "z": 0,
+     "dir": 1,
+     "how": "own door"
+    },
+    "from:acdc.school.storeroom": {
+     "x": -212,
+     "y": 49,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:acdc.school.computer_room": {
+     "x": 76,
+     "y": 49,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": 128,
+      "y": 36,
+      "z": 0
+     }
+    }
+   ],
+   "devices": []
+  },
+  "acdc.school.storeroom": {
+   "name": "School storeroom",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/12",
+     "walkable": 874,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/12",
+   "size": [
+    480,
+    480
+   ],
+   "walkable": 874,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.corridor",
+     "spawn": "from:acdc.school.storeroom",
+     "at": {
+      "x": 4,
+      "y": 76,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.corridor": {
+     "x": 6,
+     "y": 50,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -28,
+      "y": -92,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 36,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 88,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": 4,
+      "y": -32,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": -60,
+      "y": 32,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": 68,
+      "y": 32,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": 76,
+      "y": -32,
+      "z": 0
+     }
+    }
+   ],
+   "devices": []
+  },
+  "acdc.school.computer_room": {
+   "name": "Computer room",
+   "versions": {
+    "bn1": {
+     "map": "rom:bn1/human/0/13",
+     "walkable": 1660,
+     "doors": true
+    },
+    "bn3": {
+     "map": "rom:bn3/human/1/4",
+     "walkable": 1688,
+     "doors": true
+    }
+   },
+   "choice": "cluster acdc.school: bn1 18377, bn3 9413",
+   "cluster": "acdc.school",
+   "map": "rom:bn1/human/0/13",
+   "size": [
+    592,
+    464
+   ],
+   "walkable": 1660,
+   "song": "rom:bn1/song/20",
+   "exits": {
+    "1": {
+     "to": "acdc.school.corridor",
+     "spawn": "from:acdc.school.computer_room",
+     "at": {
+      "x": 124,
+      "y": 140,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:acdc.school.corridor": {
+     "x": 123,
+     "y": 118,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -160,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 28,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": -140,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": 144,
+      "y": 88,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": 164,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": -124,
+      "y": 16,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": -84,
+      "y": 24,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": -124,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF8",
+     "at": {
+      "x": 164,
+      "y": -56,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF9",
+     "at": {
+      "x": 24,
+      "y": 20,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": 136,
+      "y": 60,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "acdc.school.office": {
+   "name": "School office",
+   "versions": {
+    "bn3": {
+     "map": "rom:bn3/human/1/5",
+     "walkable": 1143,
+     "doors": true
+    }
+   },
+   "choice": "not in BN1, which acdc.school uses whole",
+   "cluster": "acdc.school",
+   "excluded": true
+  },
+  "central.town": {
+   "name": "Central Town",
+   "versions": {
+    "bn6": {
+     "map": "rom:bn6/human/1/0",
+     "walkable": 3019,
+     "doors": true
+    }
+   },
+   "choice": "bn6 3019",
+   "map": "rom:bn6/human/1/0",
+   "size": [
+    1056,
+    576
+   ],
+   "walkable": 3019,
+   "song": "rom:bn6/song/3",
+   "exits": {
+    "1": {
+     "to": "central.lan_house",
+     "spawn": "from:central.town",
+     "at": {
+      "x": -28,
+      "y": 264,
+      "z": 0
+     }
+    },
+    "2": {
+     "closed": "leads to rom:bn6/human/2/6, not in the registry yet",
+     "at": {
+      "x": 96,
+      "y": -180,
+      "z": 0
+     }
+    },
+    "3": {
+     "closed": "leads to rom:bn6/human/6/0, not in the registry yet",
+     "at": {
+      "x": -140,
+      "y": -188,
+      "z": 0
+     }
+    },
+    "4": {
+     "closed": "leads to rom:bn6/human/1/4, not in the registry yet",
+     "at": {
+      "x": -152,
+      "y": -20,
+      "z": 0
+     }
+    },
+    "5": {
+     "closed": "leads to rom:bn6/human/0/0, which the game reaches by script (no door of its own)",
+     "at": {
+      "x": 132,
+      "y": 116,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:central.lan_house": {
+     "x": -40,
+     "y": 266,
+     "z": 0,
+     "dir": 5,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -20,
+      "y": 260,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": -124,
+      "y": 300,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": 12,
+      "y": 284,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF5",
+     "at": {
+      "x": 148,
+      "y": 116,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF7",
+     "at": {
+      "x": -116,
+      "y": -172,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF8",
+     "at": {
+      "x": 92,
+      "y": -180,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF9",
+     "at": {
+      "x": 128,
+      "y": -56,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFA",
+     "at": {
+      "x": -140,
+      "y": -180,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFB",
+     "at": {
+      "x": -164,
+      "y": -172,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFC",
+     "at": {
+      "x": -128,
+      "y": -20,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": 96,
+      "y": -16,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0x41",
+     "at": {
+      "x": -124,
+      "y": -12,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "central.lan_house": {
+   "name": "Lan's house (Central Town)",
+   "versions": {
+    "bn6": {
+     "map": "rom:bn6/human/1/1",
+     "walkable": 950,
+     "doors": true
+    }
+   },
+   "choice": "bn6 950",
+   "map": "rom:bn6/human/1/1",
+   "size": [
+    512,
+    416
+   ],
+   "walkable": 950,
+   "song": "rom:bn6/song/4",
+   "exits": {
+    "1": {
+     "to": "central.town",
+     "spawn": "from:central.lan_house",
+     "at": {
+      "x": -84,
+      "y": 44,
+      "z": 0
+     }
+    },
+    "2": {
+     "to": "central.bathroom",
+     "spawn": "from:central.lan_house",
+     "at": {
+      "x": 124,
+      "y": 36,
+      "z": 0
+     }
+    },
+    "3": {
+     "to": "central.lan_room",
+     "spawn": "from:central.lan_house",
+     "at": {
+      "x": 16,
+      "y": -124,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:central.town": {
+     "x": -50,
+     "y": 42,
+     "z": 0,
+     "dir": 1,
+     "how": "own door"
+    },
+    "from:central.lan_room": {
+     "x": 16,
+     "y": -120,
+     "z": 0,
+     "dir": 3,
+     "how": "own door"
+    },
+    "from:central.bathroom": {
+     "x": 120,
+     "y": 34,
+     "z": 0,
+     "dir": 5,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -44,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": -28,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": -76,
+      "y": -116,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": -20,
+      "y": -124,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": 48,
+      "y": -100,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": 92,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF9",
+     "at": {
+      "x": 4,
+      "y": -140,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xFA",
+     "at": {
+      "x": -52,
+      "y": -84,
+      "z": 0
+     }
+    }
+   ],
+   "devices": []
+  },
+  "central.lan_room": {
+   "name": "Lan's room (Central Town)",
+   "versions": {
+    "bn6": {
+     "map": "rom:bn6/human/1/2",
+     "walkable": 457,
+     "doors": true
+    }
+   },
+   "choice": "bn6 457",
+   "map": "rom:bn6/human/1/2",
+   "size": [
+    304,
+    256
+   ],
+   "walkable": 457,
+   "song": "rom:bn6/song/4",
+   "exits": {
+    "1": {
+     "to": "central.lan_house",
+     "spawn": "from:central.lan_room",
+     "at": {
+      "x": -64,
+      "y": 92,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:central.lan_house": {
+     "x": -62,
+     "y": 80,
+     "z": 0,
+     "dir": 7,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF0",
+     "at": {
+      "x": -12,
+      "y": 44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 36,
+      "y": 44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF3",
+     "at": {
+      "x": 36,
+      "y": -28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF4",
+     "at": {
+      "x": 24,
+      "y": -36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF6",
+     "at": {
+      "x": -4,
+      "y": -20,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": -40,
+      "y": -8,
+      "z": 0
+     }
+    }
+   ]
+  },
+  "central.bathroom": {
+   "name": "Bathroom (Central Town)",
+   "versions": {
+    "bn6": {
+     "map": "rom:bn6/human/1/3",
+     "walkable": 163,
+     "doors": true
+    }
+   },
+   "choice": "bn6 163",
+   "map": "rom:bn6/human/1/3",
+   "size": [
+    224,
+    224
+   ],
+   "walkable": 163,
+   "song": "rom:bn6/song/4",
+   "exits": {
+    "1": {
+     "to": "central.lan_house",
+     "spawn": "from:central.bathroom",
+     "at": {
+      "x": -52,
+      "y": 8,
+      "z": 0
+     }
+    }
+   },
+   "spawns": {
+    "from:central.lan_house": {
+     "x": -40,
+     "y": 8,
+     "z": 0,
+     "dir": 1,
+     "how": "own door"
+    }
+   },
+   "inspect": [
+    {
+     "trigger": "0xF1",
+     "at": {
+      "x": 12,
+      "y": 12,
+      "z": 0
+     }
+    },
+    {
+     "trigger": "0xF2",
+     "at": {
+      "x": 12,
+      "y": -12,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": "0x40",
+     "at": {
+      "x": -8,
+      "y": 12,
+      "z": 0
+     }
+    }
+   ]
+  }
+ }
+}
