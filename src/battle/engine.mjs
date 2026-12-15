@@ -265,7 +265,7 @@ export const CHARGE_TIMES = [100, 90, 80, 70, 60];
 const BUSTER_WAIT = [[4, 8, 12, 16, 20, 24], [3, 7, 10, 14, 17, 20], [3, 6, 9, 12, 15, 17], [2, 4, 6, 8, 10, 12], [2, 3, 4, 5, 6, 7]];
 const NO_NAVI = { hpPlus: 0, attack: 0, speed: 0, charge: 0, custom: 5, flags: new Set() };
 
-export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0, 1), seed = 1, folder = DEFAULT_FOLDER, regular = null, tag = null, field = 'normal', intro = false, navi = NO_NAVI } = {}) {
+export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0, 1), seed = 1, folder = DEFAULT_FOLDER, regular = null, tag = null, field = 'normal', intro = false, navi = NO_NAVI, rules = null } = {}) {
   const s = {
     intro, banner: null,
     tick: 0, seed: seed >>> 0, mode, wave: 1, round: 0, deleted: 0,
@@ -327,9 +327,14 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   if (navi.setPanel) for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) // BN3 Set* programs (0x8006C62 → 0x8006CC2 → 0x800B7AA): every normal panel
     if ((navi.setPanel !== 'holy' || sideAt(s, x, y) === 'p') && panelType(s, x, y) === 'normal') setPanel(s, x, y, navi.setPanel); // of the field; SetHoly (high nibble 1): MegaMan's area only
   if (SP?.grassPanels) for (const [x, y] of SP.grassPanels) setPanel(s, x, y, 'grass'); // BN4 FireSoul: t4 0x12 (0x80E3552) turns the middle row and 4 more panels to grass (type 6; at once here, 10 frames in the game)
-  s.draw = deal(s, s.folder, regular, tag); s.dealt = { regular, tag }; // kept for Survival's reload after each boss
+  // Story battle rules (src/story, owner 15 Dec 2026; app-made, a story encounter's own setting, off for every other battle):
+  // noChips — nothing is drawn from the folder, the hand stays empty and no chip can be used (chips, PAs, Patch Card B+Left
+  // chips, specials); noCustom — the battle starts without the Custom Screen and the gauge never fills or reopens it.
+  s.noChips = !!rules?.noChips; s.noCustom = !!rules?.noCustom;
+  s.draw = s.noChips ? [] : deal(s, s.folder, regular, tag); s.dealt = { regular, tag }; // kept for Survival's reload after each boss
   if (mode === 'survival') spawnSurvival(s); else spawn(s, enemies);
   refillHand(s);
+  if (s.noCustom) { s.phase = 'battle'; s.phaseT = 0; if (s.intro) { s.begun = true; s.banner = { kind: 'start', t: 0 }; } }
   return s;
 }
 
@@ -401,6 +406,7 @@ function customBugLoss(s) {
   return at && s.customTurn >= at ? s.customTurn - at + 1 : 0;
 }
 function refillHand(s) {
+  if (s.noChips) return; // a story battle without chips (createBattle rules)
   // Custom level (Navi stat 0xA, 5 at start); NumbrOpn: 10 chips (sub_802A40C → sub_802A5A0)
   s.customTurn = (s.customTurn || 0) + 1;
   const raw = s.navi?.custom ?? val('handSize'); // BN6 has no ADD: the draw is the Custom level alone
@@ -461,6 +467,7 @@ export function programAdvance(list, karma = KARMA_START) {
 }
 export function confirmCustom(s) {
   if (s.phase !== 'custom') return;
+  if (s.noChips) { s.picked = []; s.hand = []; }
   s.patchBLeftUsed = false; // a Patch Card B+Left chip: once a custom turn (app-made)
   // sub_8029224: a plus chip joins the chip before it when that chip's effect flags allow it (Atk+10 / Atk+30 / WhiCapsl:
   // flag 2; Navi+20: flag 4; Uninstll: flag 2 without flag 1), then leaves the list, so several stack on one chip.
@@ -609,6 +616,7 @@ function darkBug(s, name) {
 }
 function stepDarkDrain(D, p) { if (D && p.hp > 1 && ++D.t >= D.n) { D.t = 0; p.hp--; } }
 function openCustom(s) {
+  if (s.noCustom) return; // a story battle without the Custom Screen (createBattle rules)
   refillHand(s);
   darkSlots(s);
   s.phase = 'custom'; s.phaseT = 0;
@@ -621,6 +629,7 @@ const DARK_DRAW = [[['DrkSword', 12], ['DarkBomb', 12], ['DrkVulcn', 12], ['DrkL
   [['DrkCanon', 24], ['DrkSword', 3], ['DarkBomb', 3], ['DrkVulcn', 3], ['DrkLance', 3], ['DrkSpred', 2], ['DrkStage', 2], ['DrkRecov', 24]]];
 export const bn4EmotionCode = s => { const v = s.bn4emo?.value ?? 0x80; return v === 0 ? 'evil' : v >= 0xFF ? 'synchro' : v < 0x41 ? 'worried' : 'normal'; }; // 0x800F49C
 function darkSlots(s) {
+  if (s.noChips) return; // no Dark Chips either in a story battle without chips
   const code = bn4EmotionCode(s); if (code !== 'worried' && code !== 'evil') return;
   const T = DARK_DRAW[s.player.hp * 2 <= s.player.maxHp ? 1 : 0].flatMap(([n, w]) => Array(w).fill(n)).filter(n => CHIP_DATA[n]);
   if (!T.length) return;
@@ -2128,6 +2137,7 @@ function comboClose(s) {
   s.comboRec = { ids: [], hits: [], t: 0, pos: null };
 }
 function useChip(s, chip) {
+  if (s.noChips || !chip) { if (s.queue) s.queue.length = 0; return; } // a story battle without chips (createBattle rules)
   const d5 = CHIP_DATA[chip.name];
   s.player.chargedAtChip = s.player.charge >= s.chargeTime; // AIData +0x28 = the charge when the chip button went (0x80B47EE); 0xFFFF = full (BN3 Punk reads it)
   if (chip.name === 'Serenade' && !s.navi.darkLicense && !s.enemies.some(o => o.hp > 0 && o.darkObj && o.darkOn)) { // BN3 0x80474CE / 0x80B5A4C: Serenade (and Bass / BassGS) need
@@ -7306,7 +7316,7 @@ export function step(s, input = {}) {
   if (s.darkBug?.move) input = { ...input, dir: s.darkBug.move }; // DrkSword / DarkBomb: the move is forced every frame
   stepArea(s);
   const gm = s.gaugeMod; if (gm && --gm.t <= 0) s.gaugeMod = null; // SloGauge / FstGauge: 0x10 / 0x40 a frame instead of 0x20
-  s.gauge = Math.min(val('customGaugeTicks'), s.gauge + (gm ? gm.rate / 0x20 : s.navi.fastGauge ? 2 : 1)); // BN3 FstGauge program: 0x40 a frame (0x8006D06)
+  if (!s.noCustom) s.gauge = Math.min(val('customGaugeTicks'), s.gauge + (gm ? gm.rate / 0x20 : s.navi.fastGauge ? 2 : 1)); // BN3 FstGauge program: 0x40 a frame (0x8006D06); never fills without the Custom Screen
   if (input.l && s.gauge >= val('customGaugeTicks') && s.player.state === 'idle') { openCustom(s); return s; }
   if (s.copyDmg) { // CopyDmg: last frame's largest hit on another enemy, onto the marked one (sub_802CDFE / sub_802CE10)
     const c = s.copyDmg, t = s.enemies.find(e => e.id === c.target && e.hp > 0);
