@@ -114,7 +114,7 @@ test('custom gauge refills and L reopens custom with hand topped up', () => {
 test('survival: every game\'s encounters, a Navi boss after four waves, the reward screen\'s HP back, tougher each round', () => {
   const clear = s => { if (s.phase === 'custom') confirmCustom(s); s.enemies.forEach(e => (e.hp = 0)); s.banner = null; step(s, {}); assert.equal(s.phase, 'wave'); run(s, {}, 90); };
   const t = start({ mode: 'survival', seed: 4 });
-  assert.ok(t.area, 'wave 1 is a ROM encounter with its area'); assert.ok(t.enemies.every(e => e.x >= 3));
+  assert.ok(t.area, 'wave 1 is a ROM encounter with its area'); assert.ok(t.enemies.every(e => e.x >= 3 || e.kind === 'coil')); // encounter rocks can sit on MegaMan's side
   for (let w = 1; w < 5; w++) clear(t);
   assert.equal(t.wave, 5); assert.equal(t.enemies.length, 1); assert.equal(t.enemies[0].kind, 'navi');
   t.player.hp = 100; clear(t);
@@ -137,7 +137,7 @@ test('survival: panels taken by AreaGrab go back before the next wave spawns', (
   for (let y = 0; y < 3; y++) t.panels[y][3].side = 'p';
   t.player.x = 3; t.enemies.forEach(e => (e.hp = 0)); t.banner = null; step(t, {}); assert.equal(t.phase, 'wave'); run(t, {}, 90);
   for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) assert.equal(t.panels[y][x].side, x < 3 ? 'p' : 'e');
-  assert.equal(t.player.x, 2); assert.ok(t.enemies.every(e => e.x >= 3));
+  assert.equal(t.player.x, 2); assert.ok(t.enemies.every(e => e.x >= 3 || e.kind === 'coil')); // encounter rocks can sit on MegaMan's side
 });
 
 test('simulation is deterministic for identical seeds and inputs', () => {
@@ -1867,4 +1867,16 @@ test('Survival names each wave by its map: the merged net\'s area names, else th
   const names = new Set(m.SURVIVAL_POOLS.flat().map(E => m.survivalAreaName(E)));
   for (const n of names) assert.ok(n && !/Net [0-9A-F]{2}-\d$/.test(n) || /Net [89A-F][0-9A-F]-\d+$/.test(n), n);
   assert.ok(names.has('ACDC Area 1') && names.has('Den Area 1') && names.has('Internet 1'));
+});
+
+test('Survival bosses: story slot by slot, then the rest, HeelNavis, the finals in order, Bass and Serenade; next tier = next version', async () => {
+  const m = await import('../src/battle/engine.mjs');
+  let r = 5; const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  const P = m.survivalBossPlan(0, rnd).map(b => b.name);
+  assert.equal(P.length, m.PLAYABLE_NAVIS.length); assert.equal(new Set(P).size, P.length, 'each Navi once');
+  assert.ok(['GutsMan', 'FlashMan', 'GyroMan', 'HeatMan'].includes(P[0]), 'boss 1 is one of the games\' first bosses');
+  assert.deepEqual(P.slice(-11), ['HeelNavi', 'HeelNaviX', 'LifeVirus', 'Gospel', 'Alpha', 'Duo', 'NebulaGrey', 'Gregar', 'Falzar', 'Bass', 'Serenade']);
+  const P1 = m.survivalBossPlan(1, rnd); assert.ok(P1.every(b => b.index === 1) && !P1.some(b => b.name === 'Gospel'), 'tier 2: V2 / EX, Navis without one skipped');
+  const s = m.createBattle({ mode: 'survival', seed: 3 }); s.bossPlan = m.survivalBossPlan(1, rnd); s.bossTier = 1; s.bossAt = 0; s.wave = 1;
+  const W = m.survivalWave(s); assert.ok(W.list.every(([f, v]) => v >= 1 || m.virusName(f, 1) == null), 'tier 2 viruses are a version up');
 });

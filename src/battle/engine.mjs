@@ -87,15 +87,60 @@ for (const T of ENC_STAGE) { // rank: place in its own game (percentile) + total
   const hp = new Map(T.slice().sort((a, b) => a.hp - b.hp || a.order - b.order).map((E, i) => [E, i / n]));
   T.sort((a, b) => (place.get(a) + hp.get(a)) - (place.get(b) + hp.get(b)) || a.order - b.order);
 }
-// Past the last stage: the Graveyard stage and the post-game encounters together
 export const SURVIVAL_POOLS = ENC_STAGE; // for tests and the notes
-const ENC_LAST = [...ENC_STAGE.at(-2), ...ENC_STAGE.at(-1)].sort((a, b) => a.hp - b.hp || a.order - b.order);
-// Bosses by stage (owner, 2 Dec 2026): every Navi version the app has, weakest first by HP, split into as many bands as
-// stages; stage r's boss is a random one of band r (app-made).
-const BOSS_BANDS = (() => {
-  const all = PLAYABLE_NAVIS.flatMap(n => naviVariants(n).map(v => ({ name: n, index: v.index, hp: v.hp }))).sort((a, b) => a.hp - b.hp);
-  const k = ENCOUNTERS.stages.length; return Array.from({ length: k }, (_, b) => all.slice(Math.floor(b * all.length / k), Math.floor((b + 1) * all.length / k)));
-})();
+// Survival's bosses (owner, 14 Dec 2026). Each game's boss Navis in story order (chapter bosses with the ones met along the
+// way, then its side bosses), named as the app has them, so a Navi from several games sits in each of their lists and is
+// fought once. The order is the games' story as published (chapter lists: therockmanexezone.com, strategywiki.org), not
+// read from the ROMs; BN4's tournaments draw from pools, so its list is by tournament tier.
+// Pass 1: boss k is a random pick among the k-th Navis of the six lists not fought yet, slot by slot to the longest list.
+// Pass 2: the Navis still unfought, earliest slot first, random within a slot. Then BN4's HeelNavi and HeelNaviX, the
+// six games' final bosses in order, and the post-game Bass and Serenade. Each later tier runs the whole order again with
+// the next version (V2, V3, then SP / EX / Ω …), skipping a Navi without it; past the last tier it repeats with +10% HP.
+export const BOSS_STORY = {
+  bn1: ['GutsMan', 'FireMan', 'NumberMan', 'StoneMan', 'IceMan', 'ColorMan', 'ElecMan', 'BombMan', 'MagicMan', 'WoodMan', 'SkullMan', 'SharkMan', 'ProtoMan'],
+  bn2: ['GutsMan', 'AirMan', 'QuickMan', 'CutMan', 'ShadowMan', 'KnightMan', 'MagnetMan', 'FreezeMan', 'GateMan', 'SnakeMan', 'PharaohMan', 'NapalmMan', 'PlanetMan', 'ProtoMan'],
+  bn3: ['FlashMan', 'BeastMan', 'BubbleMan', 'DesertMan', 'PlantMan', 'FlameMan', 'DrillMan', 'KingMan', 'MistMan', 'BowlMan', 'Punk', 'DarkMan', 'JapanMan', 'ProtoMan'],
+  bn4: ['GutsMan', 'Roll', 'FireMan', 'AquaMan', 'WoodMan', 'WindMan', 'ThunderMan', 'TopMan', 'BurnerMan', 'ColdMan', 'SparkMan', 'MetalMan', 'JunkMan', 'KendoMan', 'VideoMan', 'LaserMan'],
+  bn5: ['GyroMan', 'ToadMan', 'BlizzardMan', 'SearchMan', 'ShadowMan', 'ShadeMan', 'NapalmMan', 'NumberMan', 'CloudMan', 'MagnetMan', 'KnightMan', 'Meddy', 'CosmoMan', 'TomahawkMan', 'LarkMan', 'GridMan', 'Colonel', 'ProtoMan'],
+  bn6: ['HeatMan', 'ElecMan', 'BlastMan', 'SpoutMan', 'SlashMan', 'DiveMan', 'TomahawkMan', 'EraseMan', 'CircusMan', 'ChargeMan', 'JudgeMan', 'TenguMan', 'GroundMan', 'DustMan', 'ElementMan', 'Colonel', 'ProtoMan'],
+};
+export const BOSS_BEFORE_FINALS = ['HeelNavi', 'HeelNaviX'];
+export const BOSS_FINALS = ['LifeVirus', 'Gospel', 'Alpha', 'Duo', 'NebulaGrey', 'Gregar', 'Falzar'];
+export const BOSS_POSTGAME = ['Bass', 'Serenade'];
+const tierCount = n => naviVariants(n).length;
+export const BOSS_TIERS = Math.max(...PLAYABLE_NAVIS.map(tierCount));
+export function survivalBossPlan(tier, rnd) {
+  const has = n => PLAYABLE_NAVIS.includes(n) && naviVariants(n).some(v => v.index === tier);
+  const lists = Object.values(BOSS_STORY), used = new Set(), plan = [], len = Math.max(...lists.map(L => L.length));
+  const pickOne = a => a[Math.floor(rnd() * a.length)];
+  for (let k = 0; k < len; k++) { // pass 1: one Navi from slot k
+    const c = [...new Set(lists.map(L => L[k]).filter(n => n && !used.has(n) && has(n)))];
+    if (c.length) { const n = pickOne(c); used.add(n); plan.push(n); }
+  }
+  for (let k = 0; k < len; k++) { // pass 2: the rest, slot by slot
+    const c = [...new Set(lists.map(L => L[k]).filter(n => n && !used.has(n) && has(n)))];
+    while (c.length) { const n = c.splice(Math.floor(rnd() * c.length), 1)[0]; used.add(n); plan.push(n); }
+  }
+  for (const n of [...BOSS_BEFORE_FINALS, ...BOSS_FINALS, ...BOSS_POSTGAME]) if (has(n) && !used.has(n)) { used.add(n); plan.push(n); }
+  return plan.map(name => ({ name, index: tier }));
+}
+// Viruses follow the bosses (owner): wave k of the run draws from the story stage matching how far the current tier's boss
+// order has got (early → mid → late), and each tier raises every virus that many versions (BN4 / BN5 families step by 2
+// past their EX entries), up to the family's last.
+function survivalPlan(s) {
+  while (!s.bossPlan || s.bossAt >= s.bossPlan.length) {
+    const t = s.bossPlan ? s.bossTier + 1 : 0, last = t >= BOSS_TIERS;
+    s.bossTier = last ? BOSS_TIERS - 1 : t; s.bossLoop = last ? (s.bossLoop || 0) + 1 : 0;
+    s.bossPlan = survivalBossPlan(s.bossTier, () => rng(s)); s.bossAt = 0;
+  }
+  return s.bossPlan;
+}
+const upgrade = (f, v, tier) => {
+  if (!tier) return v;
+  let n = 0; for (;;) { try { virusName(f, n); n++; } catch { break; } }
+  const step = n > 1 && /EX$/.test(virusName(f, 1)) ? 2 : 1; // BN4 / BN5: V1, V1 EX, V2, V2 EX …
+  return Math.min(n - 1, v + step * tier);
+};
 // The name Survival shows for a wave (top right): BN6 encounters carry theirs; the other games' lists name their maps by
 // [group, map], so the first one with a name on the merged net (data/cyberworld-net.mjs, each game's own area names) is
 // used, and a story computer or homepage the net doesn't place reads like the net's own unnamed ones ("BN3 Comp 84-1").
@@ -106,22 +151,23 @@ export function survivalAreaName(E) {
   const [gr, mp] = E.maps[0]; return `${g.toUpperCase()} ${gr >= 0x90 ? 'Net' : 'Comp'} ${gr.toString(16).toUpperCase()}-${mp + 1}`;
 }
 export const survivalBoss = wave => wave % (SURVIVAL.waves + 1) === 0;
-export const survivalStage = s => Math.min(SURVIVAL.topRound, s.round || 0);
+export const survivalStage = s => { const P = survivalPlan(s); return Math.min(SURVIVAL.topRound, Math.floor((SURVIVAL.topRound + 1) * s.bossAt / P.length)); }; // the story stage the viruses come from
 export function survivalWave(s) {
-  const r = s.round || 0, bonus = 1 + SURVIVAL.hpStep * Math.max(0, r - SURVIVAL.topRound);
-  if (survivalBoss(s.wave)) {
-    const band = BOSS_BANDS[Math.min(r, SURVIVAL.topRound)], pool = band.filter(b => b.name !== s.lastBoss), B = (pool.length ? pool : band)[Math.floor(rng(s) * (pool.length || band.length))];
-    s.lastBoss = B.name; return { list: [['navi:' + B.name, B.index]], bonus };
-  }
-  const all = r > SURVIVAL.topRound ? ENC_LAST : ENC_STAGE[r], k = (s.wave - 1) % (SURVIVAL.waves + 1);
-  let tier = all.slice(Math.floor(k * all.length / SURVIVAL.waves), Math.max(Math.floor(k * all.length / SURVIVAL.waves) + 1, Math.floor((k + 1) * all.length / SURVIVAL.waves))); // this wave's quarter
-  if (s.navi?.sneakRun) { const strong = tier.filter(E => E.enemies.some(e => e[1] > 0)); if (strong.length) tier = strong; } // SneakRun: no base-version-only encounters
+  const P = survivalPlan(s), tier = s.bossTier, bonus = 1 + SURVIVAL.hpStep * (s.bossLoop || 0);
+  if (survivalBoss(s.wave)) { const B = P[s.bossAt]; s.lastBoss = B.name; return { list: [['navi:' + B.name, B.index]], bonus }; }
+  // The stage's encounters (ranked easiest first) are shared out among the boss rounds that fall in it, so each round's
+  // four waves climb a little past the last round's; wave k takes the k-th quarter of its round's share.
+  const r = survivalStage(s), S = SURVIVAL.topRound + 1, first = Math.ceil(r * P.length / S), end = Math.max(first + 1, Math.ceil((r + 1) * P.length / S));
+  const all0 = ENC_STAGE[r], c = end - first, j = Math.min(c - 1, s.bossAt - first);
+  const all = all0.slice(Math.floor(j * all0.length / c), Math.max(Math.floor(j * all0.length / c) + SURVIVAL.waves, Math.floor((j + 1) * all0.length / c))), k = (s.wave - 1) % (SURVIVAL.waves + 1);
+  let tier4 = all.slice(Math.floor(k * all.length / SURVIVAL.waves), Math.max(Math.floor(k * all.length / SURVIVAL.waves) + 1, Math.floor((k + 1) * all.length / SURVIVAL.waves))); // this wave's quarter
+  if (s.navi?.sneakRun) { const strong = tier4.filter(E => E.enemies.some(e => e[1] > 0)); if (strong.length) tier4 = strong; } // SneakRun: no base-version-only encounters
   const want = BODY_ELEMENT[s.navi?.body];
-  const elem = want && rng(s) < 0.5 ? tier.filter(E => E.enemies.some(([f]) => FAMILY_ELEMENT[f] === want)) : [];
-  let from = elem.length ? elem : tier;
+  const elem = want && rng(s) < 0.5 ? tier4.filter(E => E.enemies.some(([f]) => FAMILY_ELEMENT[f] === want)) : [];
+  let from = elem.length ? elem : tier4;
   const games = [...new Set(from.map(E => E.game))], g = games[Math.floor(rng(s) * games.length)]; from = from.filter(E => E.game === g); // even odds per game
   const E = from[Math.floor(rng(s) * from.length)];
-  return { list: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), bonus, at: E.at, area: survivalAreaName(E), objects: E.objects };
+  return { list: E.enemies.map(([f, v, x, y]) => [f, f.startsWith('navi:') ? v : upgrade(f, v, tier), x - 1, y - 1]), bonus, at: E.at, area: survivalAreaName(E), objects: E.objects };
 }
 function spawnSurvival(s) {
   // Each game encounter is a new battle, so the area starts as the game's (MegaMan columns 0–2, enemies 3–5): stolen panels go
@@ -7290,7 +7336,7 @@ export function step(s, input = {}) {
     if (s.mode === 'survival') {
       s.phase = 'wave'; s.phaseT = 0; s.begun = false; s.cleared = s.wave;
       if (survivalBoss(s.wave)) { // after each Navi boss: the reward screen (HP back by the busting level, src/ui/app.mjs) and the whole folder reshuffled as at a battle's start (owner)
-        s.round++; s.reward = { lv: bustingLevel(s.tally, true), frames: s.tally?.t ?? 0 };
+        s.round++; s.bossAt = (s.bossAt || 0) + 1; s.reward = { lv: bustingLevel(s.tally, true), frames: s.tally?.t ?? 0 };
         s.draw = deal(s, s.folder, s.dealt?.regular ?? null, s.dealt?.tag ?? null); s.hand = []; s.picked = []; s.events.push({ type: 'folderReload' });
       }
       s.events.push({ type: 'waveClear', wave: s.wave, boss: survivalBoss(s.wave) });
