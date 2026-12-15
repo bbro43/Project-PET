@@ -142,7 +142,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   if (bd) { // the area's backdrop (BG3): fixed to the screen, scrolled by its callback, tiled
     const img = bd.canvas(w.t), [hx, vy] = bd.scroll(w.t), ox = ((hx % bd.width) + bd.width) % bd.width, oy = ((vy % bd.height) + bd.height) % bd.height;
     for (let y = -oy; y < 160; y += bd.height) for (let x = -ox; x < 240; x += bd.width) g.drawImage(img, x, y);
-  } else { g.fillStyle = '#04122a'; g.fillRect(0, 0, 240, 160); }
+  } else { g.fillStyle = w.bgColor || '#04122a'; g.fillRect(0, 0, 240, 160); } // w.bgColor: Story Mode's human maps stand on black
   // The map's two layers with the objects between them (OAM priority by the map's layer data, src/rom/overworld.mjs behindAt):
   // layer 0, the objects under layer 1, layer 1, the palette animations, then the rest.
   const layered = w.map.canvas0 && w.map.canvas1 && w.map.behindAt;
@@ -152,7 +152,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   const nnOW = w.playerNavi === 'normal' && ow.nets?.bn4?.npcSprite; // Normal Navi on the net: BN4's green NPC Navi in its colour program's colours (app)
   const evil = karmaBand(w.karma ?? KARMA_START) === 'evil', dark = evil ? { tint: 'dark' } : null; // Evil karma on the net: the game's dark sprite where it has one (BN5 ProtoMan 0x5A), else the app tint
   const linkOW = w.link && (evil && w.link.netDark && naviModel(ow, { ow: w.link.netDark, anim: w.anim }) || w.link.net && naviModel(ow, { ow: w.link.net, anim: w.anim, swap: dark }) || naviModel(ow, { ow: w.link.ow, anim: w.anim, swap: dark }))?.map(q => ({ ...q, ticks: q.ticks || 4 })); // a playable Navi: its own net sprite (owner, 5 Dec 2026); `net` when another game's sprite has more directions
-  const frames = linkOW || (w.playerNavi === 'normal' && w.nnSheet?.(w.anim)) || (nnOW && ow.nets.bn4.npcSprite(NN_OW_SPRITE, nnOWAnim(w.anim), w.nnSwap)?.map(q => ({ ...q, ticks: q.ticks || 4 }))) || ow.megaman(w.anim, dark), f = frames[w.frame % frames.length]; if (!f) return; // the owner's sheet first for the views BN4 lacks (src/ui/nnsheet.mjs)
+  const frames = w.actorFrames?.(w.anim) || linkOW || (w.playerNavi === 'normal' && w.nnSheet?.(w.anim)) || (nnOW && ow.nets.bn4.npcSprite(NN_OW_SPRITE, nnOWAnim(w.anim), w.nnSwap)?.map(q => ({ ...q, ticks: q.ticks || 4 }))) || ow.megaman(w.anim, dark), f = frames[w.frame % frames.length]; if (!f) return; // the owner's sheet first for the views BN4 lacks (src/ui/nnsheet.mjs)
   w.frameTicks = f.ticks || 4;
   const px = Math.round(sx - cx + 120), py = Math.round(sy - cy + 80);
   const things = (w.md || []).filter(m => !m.taken).map(m => { const [mx, my] = w.map.screen(m.x, m.y, m.z); return { y: my, at: m, draw: () => {

@@ -1,0 +1,94 @@
+// Story Mode's Human World field (Checkpoint B, 15 Dec 2026). Lan walks the human maps with the same movement, collision
+// and drawing as the net (src/ui/cyberworld.mjs createWorld / stepWorld / drawWorld; the game runs one player-object
+// code for both, ow_player.s): the map's own walls (checkCollision_8030b6a), floor heights, triggers and layer priority.
+// Human maps get none of the net's extras: no random battles, mystery data, merchants, warp pads, gateways or HP box.
+// Areas are logical (data/story/*): an area binds an ID to a source map (game, group, map) with its spawns, exits, inspect
+// points, devices and actor placements, so other games' towns can be added as sources beside BN6's.
+import { createWorld, stepWorld, drawWorld } from '../ui/cyberworld.mjs';
+import { actorSet, ACTORS } from '../../data/story/actors.mjs';
+
+// The point the player faces, per direction (world units; 0 up … 7 up-left), as the net's sign check uses it.
+export const AHEAD = [[0.7071, -0.7071], [1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1]];
+export const REACH = { npc: 24, point: 8, floor: 8 }; // app values: how close an NPC must be to talk, how far ahead A checks, height tolerance
+const FACING = Math.cos(Math.PI * 67.5 / 180); // an NPC must be within 67.5° of the way Lan faces
+
+export const humanNet = (ow, game) => ow?.humans?.[game] || null;
+
+// The world object for an area at a spawn. visible(actorPlacement) decides which authored actors stand here now (story
+// state); lines are resolved later by the event runner. Returns null when the area's source map isn't available (no ROM).
+export function enterArea(ow, areas, areaId, at, { visible = () => true, actor = { id: 'actor.lan', set: 'school' } } = {}) {
+  const A = areas[areaId]; if (!A) return null;
+  const H = humanNet(ow, A.source.game), map = H?.map(A.source.group, A.source.map); if (!map) return null;
+  const w = createWorld({ nets: { [A.source.game]: H } }, { game: A.source.game, group: A.source.group, map: A.source.map, x: at.x, y: at.y, z: at.z ?? 0, dir: at.dir ?? 4 });
+  Object.assign(w, { kind: 'human', areaId, area: A.name, bgColor: '#000', links: [], enc: null, md: [], merchants: [], navis: [], objs: [], pads: [], beltTable: null });
+  w.z = map.floorAt?.(at.x, at.y, at.z ?? 0) ?? at.z ?? 0;
+  w.trig = map.triggerAt?.(w.x, w.y, w.z) || 0; // arriving on a trigger does not set it off
+  setActor(w, ow, actor);
+  w.npcs = (A.actors || []).filter(visible).map(P => { const S = actorSet(P.id, P.set); return S && { id: P.id, game: S.game, sprite: S.npc, anim: P.at.dir ?? 4, x: P.at.x, y: P.at.y, z: map.floorAt?.(P.at.x, P.at.y, P.at.z ?? 0) ?? P.at.z ?? 0, move: null, talk: P.talk, priority: P.priority ?? 2, placement: P }; }).filter(Boolean);
+  return w;
+}
+
+// The player's sprite set (Lan school-age / young …). Frames: the actor's game's overworld NPC sprite, the same
+// animation numbers as the net (0–7 stand, 8–15 walk, 16–23 run).
+export function setActor(w, ow, actor) {
+  const S = actorSet(actor.id, actor.set); w.actor = { ...actor, standIn: S?.standIn || null };
+  const H = S && humanNet(ow, S.game), cache = new Map();
+  w.actorFrames = !H?.npcSprite ? null : anim => { if (!cache.has(anim)) cache.set(anim, (H.npcSprite(S.npc, anim) || []).map(q => ({ ...q, ticks: q.ticks || 4 }))); const f = cache.get(anim); return f.length ? f : null; };
+}
+
+// What A would act on, by the rules: same floor, within reach, in front of Lan, nothing in the way, then authored
+// priority, then distance, then stable ID — one target. NPCs; the point ahead's jack-in point (0x40 + n) and inspect
+// point (0xF0 + n) from the map's own triggers.
+export function pickInteraction(w) {
+  const [fx, fy] = AHEAD[w.dir & 7], out = [];
+  for (const n of w.npcs || []) {
+    const dx = n.x - w.x, dy = n.y - w.y, d = Math.hypot(dx, dy);
+    if (d > REACH.npc || Math.abs((n.z || 0) - (w.z || 0)) > REACH.floor) continue;
+    if (d > 0.5 && (dx * fx + dy * fy) / d < FACING) continue;
+    if (!clearLine(w, n.x, n.y)) continue;
+    out.push({ kind: 'actor', id: n.id, target: n, priority: n.priority ?? 2, d });
+  }
+  const ax = w.x + fx * REACH.point, ay = w.y + fy * REACH.point, z = w.z || 0;
+  const dev = w.map.eventAt?.(ax, ay, z, 0x40, 0x57) ?? -1; if (dev >= 0) out.push({ kind: 'device', id: 'trigger:' + dev.toString(16), value: dev, priority: 1, d: REACH.point });
+  const sg = w.map.signAt?.(ax, ay, z) ?? -1; if (sg >= 0) out.push({ kind: 'inspect', id: 'trigger:' + (0xF0 + sg).toString(16), value: 0xF0 + sg, priority: 0, d: REACH.point });
+  out.sort((a, b) => b.priority - a.priority || a.d - b.d || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  return out[0] || null;
+}
+function clearLine(w, x, y) { // every 4 units between Lan and the target stands on floor (no wall gap between them)
+  const n = Math.ceil(Math.hypot(x - w.x, y - w.y) / 4);
+  for (let i = 1; i < n; i++) { const t = i / n, px = w.x + (x - w.x) * t, py = w.y + (y - w.y) * t; if (w.map.floorAt?.(px, py, w.z || 0) == null) return false; }
+  return true;
+}
+
+// One field frame for the player: A (pressed) first — talk / inspect / device — else the move. Returns an action for
+// the runner: { type: 'interact', target } or { type: 'exit', trigger, back } (a door's trigger entered; `back` is where
+// Lan stood, for a blocked exit), or null.
+export function stepHuman(w, held, pressed) {
+  if (pressed.has('a')) { const t = pickInteraction(w); if (t) return { type: 'interact', target: t }; }
+  const back = { x: w.x, y: w.y, z: w.z };
+  stepWorld(w, held);
+  if (w.warp) { const trigger = w.warp; w.warp = 0; return { type: 'exit', trigger, back }; }
+  return null;
+}
+
+// A blocked exit: Lan goes back to where he stood, facing away from the door; the trigger stays set until he leaves it.
+export function refuseExit(w, back) { w.x = back.x; w.y = back.y; w.z = back.z; w.dir = (w.dir + 4) & 7; w.anim = w.dir; w.moving = false; }
+
+// Where an exit leads: the area's authored exit, else nothing (blocked). The spot is the authored spawn, else the ROM
+// warp's own spot (the game puts it beside the reverse door), checked against the destination's floor.
+export function resolveExit(ow, areas, w, trigger) {
+  const A = areas[w.areaId], E = A?.exits?.[trigger];
+  if (!E || E.blocked || !E.to) return { blocked: E?.blocked || A?.blocked || [['The way is closed.']] };
+  const B = areas[E.to]; if (!B) return { blocked: [['The way is closed.']], missing: E.to };
+  if (E.spawn && B.spawns?.[E.spawn]) return { area: E.to, at: B.spawns[E.spawn] };
+  const H = humanNet(ow, A.source.game), d = H?.warps?.(A.source.group, A.source.map)?.[trigger - 1];
+  const M = humanNet(ow, B.source.game)?.map(B.source.group, B.source.map);
+  if (d && d.group === B.source.group && d.map === B.source.map && M?.floorAt?.(d.x, d.y, d.z) != null) return { area: E.to, at: { x: d.x, y: d.y, z: d.z, dir: d.dir & 7 } };
+  const safe = B.spawns?.default || Object.values(B.spawns || {})[0];
+  return safe ? { area: E.to, at: safe } : { blocked: [['The way is closed.']], missing: `${E.to} spawn` };
+}
+
+// Drawing: the net's renderer with the human map (no HP box, black outside the map).
+export function drawHuman(g, w, ow, bank) { drawWorld(g, w, { ...ow, nets: ow.humans }, bank, 0); }
+
+export { ACTORS };

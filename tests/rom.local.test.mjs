@@ -435,3 +435,20 @@ test('Story Mode human maps: BN6 Lan\'s room, house and Central Town decode with
     const hp = decodeMap(rom, S, 0x88, 0); assert.notEqual(hp.floorAt(D.x, D.y, D.z), null, "Lan's HP spawn on floor");
   }
 });
+
+test('Story Mode human field: Lan walks out of his room through the door, talks to Mom, the PC is the device ahead', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap, mapWarps } = await import('../src/rom/overworld.mjs');
+  const { enterArea, stepHuman, resolveExit, pickInteraction } = await import('../src/story/human.mjs');
+  const AREAS = (await import('../data/story/dev/areas.mjs')).default.areas;
+  const f = readdirSync(dir).find(n => /Falzar/i.test(n) && n.endsWith('.gba')); if (!f) return;
+  const rom = new Uint8Array(readFileSync(join(dir, f))), S = registry.overworld.sources.bn6f, hs = { ...S.human, collision: S.collision, floorHeight: S.floorHeight, layerPriority: S.layerPriority }, c = new Map();
+  const ow = { humans: { bn6: { map: (g, m) => { const k = g * 64 + m; if (!c.has(k)) c.set(k, decodeMap(rom, hs, g, m)); return c.get(k); }, warps: (g, m) => mapWarps(rom, hs, g, m) } } };
+  let w = enterArea(ow, AREAS, 'dev.lan_room', AREAS['dev.lan_room'].spawns.start), act = null;
+  const held = new Set(['down']); for (let i = 0; i < 400 && !act; i++) { act = stepHuman(w, held, new Set()); if (!w.moving) { held.clear(); held.add('left'); } assert.notEqual(w.map.floorAt(w.x, w.y, w.z), null, 'always on the floor'); }
+  assert.equal(act?.type, 'exit'); assert.equal(act.trigger, 1);
+  const r = resolveExit(ow, AREAS, w, act.trigger); assert.equal(r.area, 'dev.lan_house');
+  w = enterArea(ow, AREAS, r.area, r.at); assert.equal(w.trig, 0, 'arrives beside the stairs, not on them');
+  Object.assign(w, { x: 30, y: -84, dir: 2 }); assert.equal(pickInteraction(w)?.id, 'actor.mom');
+  w = enterArea(ow, AREAS, 'dev.lan_room', AREAS['dev.lan_room'].spawns.pc_front); assert.deepEqual([pickInteraction(w)?.kind, pickInteraction(w)?.value], ['device', 0x40]);
+  assert.equal(resolveExit(ow, { ...AREAS }, enterArea(ow, AREAS, 'dev.lan_house', { x: 110, y: 28, z: 0, dir: 2 }), 2).blocked?.length, 1, 'the bathroom is blocked');
+});
