@@ -12,6 +12,7 @@
     1056,
     576
    ],
+   "song": "rom:bn6/song/36",
    "exits": [
     {
      "trigger": 1,
@@ -125,6 +126,7 @@
     544,
     416
    ],
+   "song": "rom:bn6/song/5",
    "exits": [],
    "inspect": [],
    "devices": [],
@@ -143,6 +145,7 @@
     1056,
     576
    ],
+   "song": "rom:bn6/song/3",
    "exits": [
     {
      "trigger": 1,
@@ -361,6 +364,7 @@
     512,
     416
    ],
+   "song": "rom:bn6/song/4",
    "exits": [
     {
      "trigger": 1,
@@ -498,6 +502,7 @@
     304,
     256
    ],
+   "song": "rom:bn6/song/4",
    "exits": [
     {
      "trigger": 1,
@@ -595,6 +600,7 @@
     224,
     224
    ],
+   "song": "rom:bn6/song/4",
    "exits": [
     {
      "trigger": 1,
@@ -665,6 +671,7 @@
     544,
     512
    ],
+   "song": "rom:bn6/song/4",
    "exits": [
     {
      "trigger": 1,
@@ -745,6 +752,7 @@
     544,
     416
    ],
+   "song": "rom:bn6/song/5",
    "exits": [
     {
      "trigger": 1,
@@ -915,6 +923,7 @@
     544,
     416
    ],
+   "song": "rom:bn6/song/5",
    "exits": [
     {
      "trigger": 1,
@@ -1080,6 +1089,7 @@
     544,
     416
    ],
+   "song": "rom:bn6/song/5",
    "exits": [
     {
      "trigger": 1,
@@ -1245,6 +1255,7 @@
     544,
     416
    ],
+   "song": "rom:bn6/song/5",
    "exits": [
     {
      "trigger": 1,
@@ -1410,6 +1421,7 @@
     768,
     592
    ],
+   "song": "rom:bn6/song/5",
    "exits": [
     {
      "trigger": 1,
@@ -1529,6 +1541,7 @@
     768,
     592
    ],
+   "song": "rom:bn6/song/5",
    "exits": [
     {
      "trigger": 1,
@@ -1648,6 +1661,7 @@
     672,
     576
    ],
+   "song": "rom:bn6/song/5",
    "exits": [
     {
      "trigger": 1,
@@ -1811,6 +1825,7 @@
     800,
     416
    ],
+   "song": "rom:bn6/song/5",
    "exits": [
     {
      "trigger": 1,
@@ -1978,6 +1993,7 @@
     528,
     400
    ],
+   "song": "rom:bn6/song/5",
    "exits": [
     {
      "trigger": 1,
@@ -2117,6 +2133,7 @@
     416,
     336
    ],
+   "song": "rom:bn6/song/5",
    "exits": [
     {
      "trigger": 1,
@@ -2188,6 +2205,7 @@
     416,
     336
    ],
+   "song": "rom:bn6/song/5",
    "exits": [
     {
      "trigger": 1,
@@ -2259,6 +2277,7 @@
     1024,
     768
    ],
+   "song": "rom:bn6/song/6",
    "exits": [
     {
      "trigger": 2,
@@ -2369,6 +2388,7 @@
     1024,
     640
    ],
+   "song": "rom:bn6/song/6",
    "exits": [
     {
      "trigger": 3,
@@ -2515,6 +2535,7 @@
     1024,
     768
    ],
+   "song": "rom:bn6/song/6",
    "exits": [
     {
      "trigger": 1,
@@ -2681,6 +2702,7 @@
     1024,
     896
    ],
+   "song": "rom:bn6/song/6",
    "exits": [],
    "inspect": [],
    "devices": [
@@ -2716,6 +2738,7 @@
     768,
     768
    ],
+   "song": "rom:bn6/song/6",
    "exits": [
     {
      "trigger": 1,
@@ -2777,6 +2800,7 @@
     1472,
     832
    ],
+   "song": "rom:bn6/song/8",
    "exits": [
     {
      "trigger": 1,
@@ -2970,6 +2994,7 @@
     736,
     512
    ],
+   "song": "rom:bn6/song/8",
    "exits": [
     {
      "trigger": 1,
@@ -3127,6 +3152,7 @@
     672,
     512
    ],
+   "song": "rom:bn6/song/8",
    "exits": [
     {
      "trigger": 1,
@@ -3236,6 +3262,7 @@
     768,
     544
    ],
+   "song": "rom:bn6/song/8",
    "exits": [
     {
      "trigger": 1,
@@ -3312,6 +3339,7 @@
     624,
     544
    ],
+   "song": "rom:bn6/song/8",
    "exits": [
     {
      "trigger": 1,
@@ -3380,6 +3408,7 @@
     1024,
     768
    ],
+   "song": "rom:bn6/song/12",
    "exits": [
     {
      "trigger": 3,
@@ -3431,6 +3460,7 @@
     1152,
     1024
    ],
+   "song": "rom:bn6/song/12",
    "exits": [
     {
      "trigger": 2,
@@ -3525,6 +3555,7 @@
     768,
     512
    ],
+   "song": "rom:bn6/song/12",
    "exits": [
     {
      "trigger": 1,
@@ -3643,6 +3674,7 @@
     1152,
     768
    ],
+   "song": "rom:bn6/song/7",
    "exits": [
     {
      "trigger": 1,
@@ -3698,6 +3730,7 @@
     1280,
     848
    ],
+   "song": "rom:bn6/song/24",
    "exits": [
     {
      "trigger": 1,
@@ -3831,6 +3864,7 @@
     768,
     672
    ],
+   "song": "rom:bn6/song/24",
    "exits": [
     {
      "trigger": 1,
@@ -3916,6 +3950,7 @@
     704,
     576
    ],
+   "song": "rom:bn6/song/24",
    "exits": [
     {
      "trigger": 1,
@@ -3960,6 +3995,7 @@
     768,
     640
    ],
+   "song": "rom:bn6/song/24",
    "exits": [
     {
      "trigger": 1,
@@ -3994,6 +4030,7 @@
     1024,
     768
    ],
+   "song": "rom:bn6/song/24",
    "exits": [
     {
      "trigger": 1,
@@ -4028,6 +4065,7 @@
     512,
     512
    ],
+   "song": "rom:bn6/song/24",
    "exits": [
     {
      "trigger": 1,

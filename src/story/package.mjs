@@ -298,7 +298,7 @@ export function validatePackage(P, catalog = {}) {
   // encounters
   for (const [id, X] of Object.entries(K('encounter'))) {
     const w = `encounter ${id}`;
-    if (X.kind === 'virus') { if (!Array.isArray(X.enemies) || !X.enemies.length || X.enemies.length > 6) err(w, 'enemies: 1–6 viruses'); for (const e of X.enemies || []) { const f = parseRef(e.virus); if (f?.kind !== 'appVirus') err(w, `virus ${e.virus} must be app:virus/<Family>`); else if (catalog.families && !catalog.families.includes(f.id)) err(w, `virus family ${f.id} isn't in the app`); if (!(Number.isInteger(e.version) && e.version >= 0 && e.version <= 5)) err(w, 'version is 0–5'); if (!(e.col >= 4 && e.col <= 6 && e.row >= 1 && e.row <= 3)) err(w, `${e.virus}: col 4–6, row 1–3`); }
+    if (X.kind === 'virus') { if (!Array.isArray(X.enemies) || !X.enemies.length || X.enemies.length > 6) err(w, 'enemies: 1–6 viruses'); for (const e of X.enemies || []) { const f = parseRef(e.virus); if (f?.kind !== 'appVirus') err(w, `virus ${e.virus} must be app:virus/<Family>`); else if (catalog.families && !catalog.families.includes(f.id)) err(w, `virus family ${f.id} isn't in the app`); const nv = f && catalog.virusVersions?.[f.id]; if (!(Number.isInteger(e.version) && e.version >= 0 && e.version < (nv || 6))) err(w, `${e.virus}: version is 0–${(nv || 6) - 1}`); if (!(e.col >= 4 && e.col <= 6 && e.row >= 1 && e.row <= 3)) err(w, `${e.virus}: col 4–6, row 1–3`); }
       const cells = (X.enemies || []).map(e => e.col + ',' + e.row); if (new Set(cells).size !== cells.length) err(w, 'two enemies on one panel'); }
     else if (X.kind === 'navi') { const n = parseRef(X.navi); if (n?.kind !== 'appNavi') err(w, 'navi must be app:navi/<Name>'); else if (catalog.navis && !(n.id in catalog.navis)) err(w, `${n.id} isn't a boss Navi in the app`); else if (catalog.navis && !(Number.isInteger(X.variant ?? 0) && (X.variant ?? 0) < catalog.navis[n.id])) err(w, `${n.id} has variants 0–${catalog.navis[n.id] - 1}`); }
     else err(w, 'kind is "virus" or "navi"');
@@ -314,7 +314,7 @@ export function validatePackage(P, catalog = {}) {
     if (X.objective && !isRec('objective', X.objective)) err(w, `objective ${X.objective} unknown`);
     if (X.reward && !isRec('reward', X.reward)) err(w, `reward ${X.reward} unknown`);
   }
-  for (const [id, Rw] of Object.entries(K('reward'))) { for (const c of Object.keys(Rw.chips || {})) chipOk(c, `reward ${id}`); if (Rw.zenny != null && !(Number.isInteger(Rw.zenny) && Rw.zenny > 0)) err(`reward ${id}`, 'zenny is a positive whole number'); }
+  for (const [id, Rw] of Object.entries(K('reward'))) { for (const c of Object.keys(Rw.chips || {})) chipOk(c, `reward ${id}`); for (const k of Object.keys(Rw.programs || {})) if (catalog.programs && !catalog.programs.has(k)) err(`reward ${id}`, `program ${k} isn't a NaviCust program key ('<id>.<variant>', see engine-catalog.json)`); if (Rw.zenny != null && !(Number.isInteger(Rw.zenny) && Rw.zenny > 0)) err(`reward ${id}`, 'zenny is a positive whole number'); }
   for (const [id, O] of Object.entries(K('objective'))) if (!O.text) err(`objective ${id}`, 'text missing');
   for (const [id, Ch] of Object.entries(K('chapter'))) { evOk(Ch.onStart, `chapter ${id}`); condOk(Ch.complete, `chapter ${id}`); }
   // migrations: a chain from 1 to saveSchema

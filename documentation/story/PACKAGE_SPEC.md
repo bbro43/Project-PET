@@ -1,6 +1,6 @@
 # Story Mode campaign packages: specification
 
-**Status:** Draft for review (Checkpoint D1, 15 Dec 2026).
+**Status:** Revision 2 (Checkpoint D1, 15 Dec 2026): ChatGPT's review fixes, plus the importer.
 **Format:** `pet.story.package`, format version 1.
 **Story engine API:** 1.0.0.
 
@@ -8,16 +8,21 @@ The app ships the engine. A campaign is a ZIP file the player imports, in the sa
 
 Implementation in this repo:
 - `src/story/package.mjs`: the unzip safety checks, parser, validator, compiler and save migration.
-- `src/story/catalog.mjs`: the engine names a package may use.
+- `src/story/catalog.mjs`: the engine names a package may use (`documentation/story/engine-catalog.json` lists them).
+- `src/story/store.mjs`, `src/story/packages.mjs`: installed packages (IndexedDB), import, update, remove, save backups.
 - `tools/pack_story.mjs`: the builder and checker.
 - `tools/story_catalogue.mjs`: the ROM map numbers.
 - `examples/story-demo/`: the demo source.
 - `tests/story-package.test.mjs`: the tests.
 
-Each feature below carries one of three marks:
+Each feature below carries one of two marks:
 - **[runs]**: implemented in engine 1.0.0 and tested.
-- **[checked]**: validated on import, but the engine doesn't act on it yet.
-- **[reserved]**: the schema is fixed here, and the engine and validator come in later checkpoints.
+- **[reserved]**: the schema is fixed here, but engine 1.0.0 doesn't run it. **A package that uses a reserved feature
+  is refused at import**, with a message naming the feature (for example: "encounter enc.ch0.tutorial: needs
+  survive-the-timer battles (battle.outcome.survive), which this app's story engine 1.0.0 doesn't have"). It never
+  plays with default rules in place of the missing feature.
+
+There is no "accepted but ignored" category: everything the validator accepts, the engine runs.
 
 ---
 
@@ -31,19 +36,19 @@ Each feature below carries one of three marks:
 
 **Private campaign workspace.**
 - The source lives outside the public repo, in a private folder in Claude's workspace (for example `campaigns/main/`).
-- It has the package folders from section 3, plus `design/` (ChatGPT's documents, as received), `notes/` and `CHANGELOG.md`.
+- It has the package folders from section 3, plus `design/` (ChatGPT's documents, as received), `notes/` and `changelog.md`.
 - `design/`, `notes/` and `private/` are never packed into the importable ZIP.
 
 **At every campaign release, Billy receives two files.** Neither is committed to the public repository, cached by the service worker, or included in a deployment.
 1. `<id>-<version>.zip`: the importable package. It is built by `tools/pack_story.mjs --rom <BN6 ROM>`, so the ROM checks run too.
-2. `<id>-<version>-source.zip`: the complete editable source folder, which works as a backup and can be restored as-is.
+2. `<id>-<version>-source.zip`: the complete editable source folder, which works as a backup and can be restored as-is. It carries a `pet-source.json` marker: if it is picked by mistake, the importer says it is the source backup and asks for the runtime ZIP.
 
 **Versioning.**
 - The campaign has its own version history, separate from the app's. `manifest.version` uses MAJOR.MINOR.PATCH:
   - PATCH: bug fixes only;
   - MINOR: new chapters or content;
   - MAJOR: a rework that needs a migration.
-- `CHANGELOG.md` sits in the source folder and is also packed as a document.
+- `changelog.md` (lowercase, like every package path) is required. It is packed with the package, and Settings shows its newest entry as What's new.
 - IDs are permanent once released. A fix changes a record's contents, never its ID. When an ID has to change, a migration covers it (section 8).
 
 ---
@@ -54,7 +59,7 @@ Each feature below carries one of three marks:
 - `manifest.json` and `campaign.json` at the root.
 - `*.json` inside the folders in section 3.
 - `assets/**/*.png`.
-- `*.md` / `*.txt` at the root. These are read-me and changelog files, which are kept but never read by the engine.
+- `*.md` / `*.txt` at the root, lowercase. `changelog.md` is shown in Settings; other documents are kept but not read.
 
 **Refused** (checked before anything is unpacked):
 
@@ -75,9 +80,11 @@ Each feature below carries one of three marks:
 **One wrapping folder is accepted.** Zipping the source folder itself puts `manifest.json` inside a top folder. That works.
 
 **Integrity.**
-- `manifest.files` maps every packed path (except `manifest.json` and the docs) to its SHA-256.
-- If that map is present, any file that is missing, extra or changed rejects the package.
+- `manifest.files` maps every packed path (except `manifest.json` and the docs) to its SHA-256. It is **required**.
+- Any file that is missing, extra or changed rejects the package.
 - The builder fills it in automatically.
+- This catches damaged or edited files. It does **not** prove who made a package: anyone can rebuild a package with
+  matching checksums. Only install packages from people you trust.
 
 ---
 
@@ -156,7 +163,8 @@ You can split files any way you like, for example by chapter (`events/ch1.json`,
 | `requires.roms` | no | ROMs it needs: `["bn6"]` (also `bn4`, `bn5` …). Missing ROMs are reported. |
 | `dependencies` | no | `[{ "id": "pet.main", "version": "^1.2.0" }]`. Expansions name their main campaign. A missing or wrong-version dependency is reported and blocks the import. |
 | `unlock` | no [reserved] | For an expansion: a condition (section 6) checked against the main campaign's save |
-| `files` | written by the builder | `{ path: sha256 }` |
+| `files` | yes (written by the builder) | `{ path: sha256 }` |
+| `features` | no | Capabilities the package needs (section 6). Anything the app lacks refuses the import. The validator also works them out from the content. |
 
 **Version ranges** are made of space-separated comparators: `>=1.2.0 <2.0.0`, `^1.2.0` (same major version, at least 1.2.0), or an exact version.
 
@@ -195,7 +203,7 @@ The `chapter` command sets the current chapter (saved), and the `chapter` condit
 "area.central.lan_room": {
   "name": "Lan's Room", "map": "rom:bn6/human/1/2", "music": "rom:bn6/song/4",
   "spawns": { "start": { "x": 4, "y": 28, "z": 0, "dir": 4 }, "pc_front": { "x": -44, "y": 4, "z": 0, "dir": 7 } },
-  "exits":   { "1": { "to": "area.central.lan_house", "spawn": "optional", "when": "condition [checked]" }, "2": { "blocked": "dlg.or.pages" } },
+  "exits":   { "1": { "to": "area.central.lan_house", "spawn": "optional", "when": "condition", "blocked": "text while closed" }, "2": { "blocked": "dlg.or.pages" } },
   "inspect": { "0xF1": { "event": "ev.bed" }, "0xF3": { "text": "dlg.desk" } },
   "devices": { "0x40": "dev.lan_pc" },
   "onEnter": "event", "blocked": "text for any exit not listed", "inspectDefault": "text"
@@ -203,7 +211,7 @@ The `chapter` command sets the current chapter (saved), and the `chapter` condit
 ```
 
 - **Keys are the game's own trigger numbers.** Exits use 1–15, inspect points 0xF0–0xFF and jack-in points 0x40–0x57. The catalogue in section 9 lists them for every map.
-- **Exits.** An exit without `spawn` lands where the game's own warp puts Lan. An exit that isn't listed is blocked.
+- **Exits.** An exit without `spawn` lands where the game's own warp puts Lan. An exit that isn't listed is blocked. An exit with `when` is closed while the condition doesn't hold, and shows its `blocked` text (or the area's).
 - **Music.** Leave `music` out to play the map's own song.
 - **Directions.** `dir` runs 0–7: 0 up, 1 up-right, 2 right, 3 down-right, 4 down, 5 down-left, 6 left, 7 up-left (screen directions).
 - **Coordinates** are world units, the same as the catalogue.
@@ -216,7 +224,7 @@ The `chapter` command sets the current chapter (saved), and the `chapter` condit
 ### net (a Net destination) `[runs]`
 `{ "name", "map": "rom:bn6/net/136/0", "spawn": "rom" | {x,y,z,dir}, "jackInRecord": 1, "dir", "onEnter", "afterReturn", "zones": [{ "id", "x", "y", "r", "event", "when"? }], "blocked", "jackOut": "allowed" | { "blocked": text } }`
 - `spawn: "rom"` uses the game's own jack-in record.
-- A zone runs its event when MegaMan walks into its circle, and again after he leaves and comes back.
+- A zone runs its event when MegaMan walks into its circle, and again after he leaves and comes back. A zone with `when` is off while the condition doesn't hold.
 - `afterReturn` runs on the human side after jacking out.
 - Story Nets are independent of the Cyberspace map swaps.
 
@@ -293,6 +301,7 @@ The schemas below are fixed now so the content can be written. The engine runs t
 | Command | Status | Value | Notes |
 |---|---|---|---|
 | `say` | runs | dialogue id, or pages with `face` | Waits for the player |
+| `ask` | runs | dialogue id or pages (the last page has at most 2 lines), with `yes` and `no` command lists | A Yes / No question; the answer picks the list. Never skipped. |
 | `flag` | runs | `{ "set": F \| [F], "clear": F \| [F] }` | |
 | `objective` | runs | objective id or `null` | |
 | `grant` | runs | reward id, or an inline reward with `claim` | Once per claim |
@@ -312,7 +321,7 @@ The schemas below are fixed now so the content can be written. The engine runs t
 | `end` | runs | `true` | Stops the event |
 | `actorMove`, `playerMove` | reserved | `{ "actor", "path": [[dir, steps]…], "wait": true }` | |
 | `camera` | reserved | `{ "to": {x,y} \| "player", "frames" }` | |
-| `choice` | reserved | `{ "ask": pages, "options": [{ "label", "do" }] }` | |
+| `choice` | reserved | `{ "ask": pages, "options": [{ "label", "do" }] }` | More than two options |
 | `guest` | reserved | guest id or `{ "end": true }` | |
 | `restrict` | reserved | `{ "area", "exits": "locked" \| "open" }` | |
 | `passcode` | reserved | gate id | |
@@ -358,14 +367,16 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
 | Field | Status | Values |
 |---|---|---|
 | `kind` | runs | `virus` or `navi` |
-| `enemies` | runs | 1–6 enemies. `virus`: any family in the app (`app:virus/<Family>`). `version` 0–5 (V1, V2, V3, then SP / Rare). `col` 4–6, `row` 1–3. One enemy per panel. |
+| `enemies` | runs | 1–6 enemies. `virus`: any family in the app (`app:virus/<Family>`). `version`: the family's own versions (engine-catalog.json lists each, e.g. Mettaur 0–5). `col` 4–6, `row` 1–3. One enemy per panel. |
 | `navi`, `variant` | runs | Any boss Navi in the app. The variant indexes the Navi's versions (HeatMan 0–4 = base, EX, SP, RV, BX); the validator knows each count. |
 | `field` | runs | `normal`, `cracked`, `grass`, `ice`, `holy`, `poison`, `volcano`, `sea`, `magnet`, `metal`, `sand`, `lava`, `mixed` |
 | `results` | runs | `win` and `lose` are required; `escape` is optional. The value is an event, or `"retry"` (`lose` only): back to the last checkpoint. |
-| `retry.hp` | runs | `full` (default) or `keep` [checked] |
-| `hp` | checked | `carry` (current HP, the default) or `full` |
-| `objective`, `reward` | checked | Shown during the battle / given on a win (use `grant` in the win event for now) |
-| `noCustom`, `noChips` | checked | Default `false`: every story battle has the Custom Screen, chips and folder. Only set them for a scripted battle such as the Chapter 0 tutorial. Recorded now; the battle engine acts on them in a later checkpoint. |
+| `retry.hp` | runs | `full` (default) or `keep` (the HP the battle started with) |
+| `hp` | runs | `carry` (current HP, the default) or `full` |
+| `objective` | runs | Becomes the current objective when the battle starts |
+| `reward` | runs | A reward id given on a win, once per claim, before the win event runs |
+| `noCustom` | runs | Default `false`. `true`: no Custom Screen at the start, the gauge never fills, L never opens it. For scripted battles such as the Chapter 0 tutorial. |
+| `noChips` | runs | Default `false`. `true`: nothing is drawn from the folder, the hand stays empty (no Dark Chips either), and no chip can be used, including PAs, Patch Card B+Left chips and specials. The folder itself is not changed. |
 | `outcome` | reserved | `{ "type": "deleteAll" }` is the default. Reserved types: `survive` {frames}, `surviveUntil` {event}, `damage` {amount}, `protect` {target}, `escape`, `scripted` (a story loss), `multiPhase` {phases: [encounter…]}, `witnessed`. |
 | `guest` | reserved | Who fights (section 5, guest) |
 | `music`, `panels`, `objects` | reserved | Song; an 18-panel layout; rocks and cubes |
@@ -375,21 +386,32 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
 ## 8. Saves, versions and compatibility
 
 **Saves and packages are stored apart.**
-- Saves stay in the five Story slots (`pet.story.v1.slot1–5`).
+- Every campaign (and every future expansion) has its own five slots: `pet.story.v1.<package id>.slot1–5`. Slot 1 of
+  one campaign and slot 1 of another are different saves.
+- **Legacy slots.** `pet.story.v1.slot1–5` (no package ID) belong to the development engine test only. Packages never
+  read, migrate or delete them.
 - Packages live in IndexedDB.
-- Removing or updating a package never deletes a save.
+- Removing or updating a package never deletes a save. A failed save write keeps the previous save (`.bak`).
 
 **Every save records** `package: { id, version, saveSchema }`, along with its chapter, current event and objective, flags, rewards and location. All of these are stored by ID.
 
 **Loading a save** compares the save with the installed package:
 
+Before a save is used, every reference in it is checked against the installed package: its location and checkpoint
+location (area, Net), every return record (device, area, spawn, after-return event), the current event, the objective
+and checkpoint objective, and the chapter. A save in the Net must have a way home, and a save on the human side must not.
+
 | Case | Result |
 |---|---|
-| Same package, same `saveSchema` | Plays |
-| The save's `saveSchema` is lower | The package's migrations run in order on a copy. The result is checked against the package (areas, spawns, objectives). It replaces the slot only when clean; otherwise the original is kept and the problem shown. |
-| The save's `saveSchema` is higher (made with a newer package) | Kept untouched. The slot says: "Saved with pet.main 1.5.0. Install 1.5.0 or newer to continue it." |
-| Package not installed, or a different ID | Kept untouched. The slot names the package it needs. |
-| Location no longer exists (a map was removed) | Starts at the last checkpoint, or else the chapter start. A save is never restored into an invalid place. |
+| Same package and `saveSchema`, every reference resolves | Plays |
+| Newer **content** (higher `version`), same `saveSchema`, every reference resolves | Plays; the slot is marked "(newer)" |
+| Newer content, same `saveSchema`, something it points at is missing (a downgrade) | Refused and kept untouched: "Saved with pet.main 1.3.0, which has content 1.2.0 lacks. Install 1.3.0 or newer to continue it." The first problem is shown. |
+| Older `saveSchema` | The migrations run in order on a copy, which is then checked. Clean: the slot shows "(update)"; on Continue the copy is written (the old save kept as `.bak`) and played. Not clean: refused, the original kept, the problem shown. |
+| Higher `saveSchema` (made with a newer package) | Refused and kept untouched: "Saved with pet.main 2.0.0. Install 2.0.0 or newer to continue it." |
+| Another package's save, or no package record | Refused and kept untouched |
+| Package not installed | Story Mode says to import it. The slots stay. |
+
+A refused slot can still be overwritten with a New Game, after a confirmation.
 
 **Migration steps** are declarative (`migrations/`, `{ "from": 1, "to": 2, "steps": [ … ] }`):
 
@@ -403,7 +425,12 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
 | `renameEncounter` | `{from, to}` |
 | `renameItem` | `{from, to}` |
 | `renameArea` | `{from, to}` |
+| `renameSpawn` | `{ area, from, to }` (return records) |
 | `moveSpawn` | `{ area, at }` |
+| `renameEvent` | `{from, to}` (current event, checkpoint, return records) |
+| `renameChapter` | `{from, to}` |
+| `renameDevice` | `{from, to}` (return records) |
+| `renameNet` | `{from, to}` (locations) |
 
 A step must exist for every schema step up to `saveSchema`, or the package is refused.
 
@@ -411,9 +438,9 @@ A step must exist for every schema step up to `saveSchema`, or the package is re
 - Never reuse or change a released ID.
 - New content gets new IDs.
 - Bug fixes edit contents only.
-- Raise `saveSchema` and add a migration only when a released ID must change.
+- Raise `saveSchema` and add a migration only when a released ID must change. There are no aliases: a rename is always a migration step, so old saves are rewritten once and the old ID can be dropped.
 
-**Backups.** Settings → Story Mode → Export saves writes one JSON file with all five slots. Import saves checks each slot and refuses newer formats. Both are independent of packages. [Comes with the importer.]
+**Backups.** Settings → Story Mode → Export saves writes one JSON file (`pet-story-saves-<date>.json`) with every Story slot of every campaign. Import saves checks the file and each slot (format, shape, slot and campaign agree), refuses newer formats, asks before replacing, and writes through the safe slot write. A file that isn't a backup changes nothing. Both are independent of packages.
 
 ---
 
@@ -430,11 +457,17 @@ A value is one of the following:
 
 **Chips** are written `"<Name> <Code>"` exactly as the Library shows them (`"Cannon A"`, `"Recov10 *"`). Only folder chips (standard, Mega, Giga) are accepted.
 
+**The engine catalogue** is `documentation/story/engine-catalog.json` (`tools/story_engine_catalog.mjs`): the engine
+version and capabilities, built-in characters, virus families with each version's name, boss Navis with their
+variants, every folder chip, every NaviCust program key (`"<id>.<variant>"`, used in rewards), battle fields, and the
+songs and sounds the app already plays.
+
 **The map catalogue** is `documentation/story/bn6-human-maps.json`, generated from the ROM by `tools/story_catalogue.mjs`. It contains no graphics or text, only numbers. For every BN6 human map (38 maps, ACDC Town, Central Town, Cyber Academy, Seaside, Green, Sky, Expo) it lists:
 - its `rom:` reference;
 - its exits, with each trigger's position and where the game sends it;
 - its inspect points and jack-in points, with their Net destinations and positions;
-- a floor spot.
+- a floor spot;
+- the map's own song.
 
 Falzar and Gregar give the same numbers.
 
@@ -446,11 +479,13 @@ Falzar and Gregar give the same numbers.
 
 ## 10. Import, update and storage
 
-### Settings → Story Mode, built after this spec is approved
+### Settings → Story Mode (built; shown with the development switch until Story Mode ships)
 
 Shows:
 - the installed packages, each with title, version, required engine, dependencies and size;
-- the slots that use each package;
+- the slots that use each package, and the version it was updated from;
+- What's new (the newest `changelog.md` entry);
+- a Play choice (which installed campaign JACK IN opens);
 - total storage.
 
 Offers: Import, Update, Replace, Remove, Export saves and Import saves.
@@ -476,10 +511,16 @@ Remove deletes the package only. Slots stay, marked "needs <package>".
 A missing dependency, or the wrong version, is listed by ID and version range, and the import is refused.
 
 ### Offline
-Packages live in IndexedDB, so Story Mode works offline. They are never part of the service-worker cache, never uploaded, and never sent anywhere.
+Packages live in IndexedDB, never in the service-worker cache, and are never uploaded or sent anywhere. **Not yet
+offline:** the Story Mode engine files themselves aren't in the app's offline file list (`sw.js`), so the app doesn't
+start offline with Story Mode code in it. Adding them is a one-line change to `sw.js`, which needs your approval.
 
 ### No package installed
 Choosing Story Mode shows: "No Story Mode campaign installed. Import one in Settings → Story Mode." Cyberspace, Survival, NetBattle and everything else work without one.
+
+### Picking the wrong file
+- The source backup: "This is the editable source backup of a campaign, not an installable package. Choose the runtime package instead…"
+- A damaged or non-ZIP file, or a package without its checksum list: refused, with the reason.
 
 ### Expansions (DLC) [specified, not authorized]
 - Same importer, with `type: "expansion"`, its own ID, its own campaign.json, and `dependencies` on the main campaign.
@@ -526,18 +567,20 @@ Choosing Story Mode shows: "No Story Mode campaign installed. Import one in Sett
 
 ## 12. Example package
 
-**Source:** `examples/story-demo/`. It is original test content and not part of any story. It covers:
-- 3 areas, 1 device, 1 Net with a zone, 2 placements (one only after a flag), a package character and a built-in character;
-- dialogue by ID, conversations with cases, `call`, `if`, an opening cutscene with fade and wait;
-- a 3-virus battle with retry, an optional HeatMan battle, two rewards;
-- a chapter, objectives, declared flags, and a migration from saveSchema 1 to 2.
+**Source:** `examples/story-demo/` (version 1.2.0, saveSchema 3). It is original test content and not part of any story. It covers:
+- 3 areas, 1 device, 1 Net with two zones, 2 placements (Dex only after Mom), a package character and built-in characters;
+- dialogue by ID, conversations with cases, `call`, `if`, `ask` (Yes / No), an opening cutscene with fade and wait;
+- an optional bed inspection that never changes the objective;
+- a 3-virus battle with retry; an optional HeatMan training battle in its own zone, opened after the viruses, which asks
+  first, keeps the objective on No, and gives its reward once (escape, loss and repeat wins give nothing more);
+- a chapter, objectives, declared flags, `changelog.md`, and migrations 1→2→3.
 
-**Build:** `node tools/pack_story.mjs examples/story-demo engine-tour.zip --rom <BN6 .gba>`.
+**Build:** `node tools/pack_story.mjs examples/story-demo demo.engine-tour-1.2.0.zip --rom <BN6 .gba> --source-zip demo.engine-tour-1.2.0-source.zip`.
 
-**Tests:** `tests/story-package.test.mjs` checks:
-- that the demo packs, validates, compiles and passes the engine's scenario check;
-- that its events run in the event runner (dialogue, calls, the jack-in, a battle that waits for its result, rewards given once);
-- the safety refusals;
-- the validator's error messages;
-- version ranges;
-- save migration and refusal.
+**Tests:**
+- `tests/story-package.test.mjs`: unzip safety refusals; the demo packs, validates, compiles and passes the engine's
+  scenario check; validator messages; version ranges; save assessment (migration chain, newer schema, newer content,
+  same-schema downgrade to a missing event, broken return records, other campaign); five slots per campaign; the
+  capability gate; source-backup and missing-checksum refusals; the demo's events (bed, Mom, Dex, trainer Yes / No,
+  rewards once).
+- `tests/story-battle.test.mjs`: noCustom and noChips in the battle engine, and ordinary Custom behaviour unchanged.
