@@ -126,7 +126,7 @@ export function createStory(host, content) {
     const N = NETS[netId], O = ow(), M = map || (N && { game: N.game, group: N.group, map: N.map });
     if (!M || !O?.nets?.[M.game]?.map(M.group, M.map)) { say([["Can't connect.", 'That place isn\'t available.']]); return false; }
     const w = storyWorld(O, { ...M, x: at.x, y: at.y, z: at.z ?? 0, dir: at.dir ?? 4 }, session());
-    Object.assign(w, { kind: 'net', netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank() });
+    Object.assign(w, { kind: 'net', netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank() }); guestLook(w);
     w.maxHp = host.maxHp(); w.hp = st.S.navi.hp ?? w.maxHp; w.zone = zoneAt(w);
     st.w = w; st.ctx = 'net'; host.clearInput(); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game);
     note(`net ${keyOf(w)}${w.netId ? ' ' + w.netId : ''} (${Math.round(w.x)},${Math.round(w.y)})`);
@@ -134,6 +134,10 @@ export function createStory(host, content) {
     return true;
   }
   // The overlay (a package Net record) on a shared map: the one named, if it is on this map, else the first on it.
+  function guestLook(w) { // on the net a guest walks as itself (Normal Navi: BN4's NPC Navi in its colour); the player's own look is untouched
+    const G = st.S?.guest ? SC.guests?.[st.S.guest] : null, L = G ? host.naviLook?.(G.navi, G.color) : null;
+    w.playerNavi = L?.playerNavi || 'megaman'; w.nnSwap = L?.nnSwap; w.link = null;
+  }
   function overlayFor(key, prefer = null) {
     const on = id => NETS[id] && mapKey(NETS[id].game, NETS[id].group, NETS[id].map) === key;
     if (prefer && on(prefer)) return prefer;
@@ -187,6 +191,7 @@ export function createStory(host, content) {
     shop: (id, done) => { const Sh = SC.shops?.[id]; if (!Sh) { st.warn.push(`missing shop ${id}`); done(); return; } st.shop = { ...openStoryShop(st.S, id, Sh, c => holds(c, st.S, here())), done }; host.clearInput(); note(`shop ${id}`); },
     traded: (T, r) => note(`trade ${T.id}: ${r.ok ? 'done' : r.why}`),
     screen: v => { st.black = v === 'black'; },
+    guestChanged: () => { if (st.w?.kind === 'net') guestLook(st.w); },
     openScreen: (k, done) => { note(`open ${k}`); host.openScreen(k, () => { host.clearInput(); done(); }); },
     programNames: () => Object.fromEntries(engineCatalog().programs),
     warn: t => st.warn.push(t),
@@ -195,25 +200,29 @@ export function createStory(host, content) {
     const X = SC.encounters[id], a = ++st.attempt, slot = st.slot, w = st.w, from = { x: w.x, y: w.y, z: w.z, dir: w.dir };
     st.ctx = 'battle'; note(`battle ${id} #${a}`);
     if (X.objective) st.S.objective = X.objective;
-    const hp0 = X.hp === 'full' ? null : st.S.navi.hp;
+    const gid = X.guest === false ? null : (X.guest || st.S.guest || null), G = gid ? { id: gid, ...SC.guests?.[gid] } : null; // a temporary Navi fights instead of the player's own
+    const hp0 = G ? null : X.hp === 'full' ? null : st.S.navi.hp;
     // The RESULT screen asks for this battle's rewards once it is won (src/story/economy.mjs battleRewards): campaign
     // guarantees and the enemies' own drop tables (data/story/drops.mjs). They are given only with the result below.
     const keys = X.navi ? [`navi:${X.navi}/${X.variant || 0}`] : X.enemies.map(([f, v]) => `${f}/${v}`);
     const rewards = b => battleRewards(st.S, X, { ...b, enemies: keys }, { drops: DROPS, tables: SC.dropTables || {} });
-    host.startBattle({ id, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: hp0, rewards, stopOn: X.outcome?.type === 'exchange' ? 'exchange' : undefined, display: X.display }, r => {
+    host.startBattle({ id, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: hp0, rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
+      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
       st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' ? { won: true } : {}) };
       note(`battle ${id}: ${r.result}`);
       const next = X.results?.[r.result];
-      for (const pa of r.pa || []) if (registerPA(st.S, pa)) note(`P.A. ${pa}`); // a Program Advance performed joins the slot's Library
+      if (!G) for (const pa of r.pa || []) if (registerPA(st.S, pa)) note(`P.A. ${pa}`); // a Program Advance performed joins the slot's Library (not a guest's)
+      if (G && r.result === 'win' && r.rewards) applyRewards(st.S, r.rewards, () => {}); // a guest's win still pays the slot (no HP to heal)
+      if (G) { w.hp = st.S.navi.hp ?? w.maxHp; if (r.result === 'lose' && next === 'retry') { const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } done(r.result); if (next && next !== 'retry') queue(next); host.music(w.net?.song?.(w.group, w.mapNo) ?? (w.kind === 'net' ? 0x13 : null), w.game); return; } // the player's own HP is untouched
       if (r.result === 'win') {
         let hp = r.hp; const heal = n => { hp = Math.min(w.maxHp ?? host.maxHp?.() ?? hp + n, hp + n); };
         if (r.rewards) { applyRewards(st.S, r.rewards, heal); note(`rewards ${r.rewards.items.length}${r.rewards.guaranteed ? ' ' + r.rewards.guaranteed : ''}`); }
         else if (X.reward && applyGrant(st.S, X.reward)) note(`grant ${X.reward.claim}`); // no RESULT screen: the guaranteed reward alone
         st.S.navi.hp = hp; w.hp = hp;
       }
-      else if (r.result === 'interrupt') { st.S.navi.hp = hp0; w.hp = hp0 ?? w.maxHp; } // stopped at the first exchange: no damage kept, no result
+      else if (r.result === 'interrupt') { st.S.navi.hp = hp0; w.hp = hp0 ?? w.maxHp; } // stopped (exchange, counter or a scripted interrupt): no damage kept, no result
       else if (r.result === 'lose' || next === 'retry') { st.S.navi.hp = X.retry?.hp === 'keep' ? hp0 : null; w.hp = st.S.navi.hp ?? w.maxHp; const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } // retry: back to the checkpoint at full HP, the zone armed again once left
       else { st.S.navi.hp = r.hp; w.hp = r.hp; }
       done(r.result);

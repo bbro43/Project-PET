@@ -149,3 +149,24 @@ test('session: jack in, fight, a repeated or late result is ignored, jack out to
   ({ R, keys, frames, st } = await session()); R.open(); keys('a'); keys('a'); frames(2);
   assert.equal(st.ctx, 'human', 'reload on the human side'); assert.deepEqual([st.w.x, st.w.y], [2, 2]); assert.ok(st.S.flags.story.includes('W'));
 });
+
+test('guest Navis: a temporary Navi fights with its own build; the player\'s own HP, folders, NaviCust and karma are untouched; { end } restores', async () => {
+  globalThis.localStorage = mem();
+  TEST.scenario.guests = { 'g.alpha': { name: 'Alpha-I', navi: 'normal', color: 'null', folder: 'default', hp: 120 } };
+  TEST.scenario.encounters.y = { enemies: [['Mettaur', 0, 4, 2]], results: { win: 'ev.after', lose: 'retry', interrupt: 'ev.after' }, outcome: { type: 'counter' }, control: 'player' };
+  TEST.scenario.events['ev.guest'] = { id: 'ev.guest', do: [{ guest: 'g.alpha' }, { checkpoint: true }, { encounter: 'y' }] };
+  TEST.scenario.events['ev.after'] = { id: 'ev.after', do: [{ guest: { end: true } }, { checkpoint: true }] };
+  TEST.scenario.net.n.zones.push({ id: 'g', x: 40, y: 40, r: 4, event: 'ev.guest' });
+  try {
+    const { R, battles, keys, frames, st } = await session();
+    R.open(); keys('a'); keys('up'); keys('a'); frames(40); assert.equal(st.ctx, 'net');
+    st.S.navi.hp = 55; const pet0 = JSON.stringify(st.S.pet);
+    Object.assign(st.w, { x: 40, y: 40 }); frames(3); assert.equal(st.ctx, 'battle');
+    const B = battles.at(-1).cfg; assert.equal(B.guest.id, 'g.alpha'); assert.equal(B.guest.navi, 'normal'); assert.equal(B.guest.hp, 120); assert.equal(B.hp, null, 'not the player\'s HP');
+    assert.equal(B.stopOn, 'counter'); assert.equal(st.S.guest, 'g.alpha', 'the assignment is saved with the slot');
+    assert.equal(st.S.checkpoint.guest ?? JSON.parse(JSON.stringify(st.S)).guest, 'g.alpha');
+    battles.at(-1).done({ result: 'interrupt', hp: 1, pa: ['LifeSrd'] }); frames(4);
+    assert.equal(st.S.navi.hp, 55, 'the player\'s own HP untouched'); assert.equal(JSON.stringify(st.S.pet), pet0, 'folders, NaviCust and karma untouched');
+    assert.equal(st.S.guest, null, 'restored'); assert.ok(!(st.S.library?.pa || []).includes?.('LifeSrd'), 'a guest\'s P.A. is not the player\'s');
+  } finally { delete TEST.scenario.guests; delete TEST.scenario.encounters.y; delete TEST.scenario.events['ev.guest']; delete TEST.scenario.events['ev.after']; TEST.scenario.net.n.zones.pop(); }
+});

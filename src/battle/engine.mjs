@@ -104,7 +104,7 @@ export const BOSS_STORY = {
   bn5: ['GyroMan', 'ToadMan', 'BlizzardMan', 'SearchMan', 'ShadowMan', 'ShadeMan', 'NapalmMan', 'NumberMan', 'CloudMan', 'MagnetMan', 'KnightMan', 'Meddy', 'CosmoMan', 'TomahawkMan', 'LarkMan', 'GridMan', 'Colonel', 'ProtoMan'],
   bn6: ['HeatMan', 'ElecMan', 'BlastMan', 'SpoutMan', 'SlashMan', 'DiveMan', 'TomahawkMan', 'EraseMan', 'CircusMan', 'ChargeMan', 'JudgeMan', 'TenguMan', 'GroundMan', 'DustMan', 'ElementMan', 'Colonel', 'ProtoMan'],
 };
-export const BOSS_BEFORE_FINALS = ['HeelNavi', 'HeelNaviX'];
+export const BOSS_BEFORE_FINALS = ['NormalNavi', 'HeelNavi', 'HeelNaviX']; // BN4's NormalNavi (0.448.0) with the other generic Navis, before the finals
 export const BOSS_FINALS = ['LifeVirus', 'Gospel', 'Alpha', 'Duo', 'NebulaGrey', 'Gregar', 'Falzar'];
 export const BOSS_POSTGAME = ['Bass', 'Serenade'];
 const tierCount = n => naviVariants(n).length;
@@ -333,9 +333,18 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   s.noChips = !!rules?.noChips; s.noCustom = !!rules?.noCustom;
   // stopOn 'exchange' (Story Mode, app-made): the battle stops at the first completed exchange — MegaMan's first damaging hit, or
   // an enemy's first attack finishing, hit or dodged — and neither side can be deleted (lethal hits leave 1 HP).
-  if (rules?.stopOn === 'exchange') { s.stopOn = 'exchange'; for (const e of s.enemies) e.sturdy = true; }
+  // stopOn 'counter': the first damaging hit by the player's side starts the enemies' counter; the battle stops when that
+  // counter attack finishes (hit or dodged). Neither side can be deleted until then.
+  if (rules?.stopOn === 'exchange' || rules?.stopOn === 'counter') s.stopOn = rules.stopOn;
+  // endAfter (Story Mode, app-made): a scripted result after so many battle frames — { frames, result: win | lose | interrupt }.
+  if (rules?.endAfter) s.endAfter = { frames: rules.endAfter.frames | 0, result: rules.endAfter.result || 'interrupt', t: 0 };
+  // control (Story Mode, app-made): 'auto' — the player's side is driven by the CPU (the Dark Soul driver, 0x800E5xx, on the
+  // battle folder's chips), 'none' — it takes no input at all. Either way there is no Custom Screen and the player watches.
+  if (rules?.control === 'auto' || rules?.control === 'none') { s.control = rules.control; s.noCustom = true; }
   s.draw = s.noChips ? [] : deal(s, s.folder, regular, tag); s.dealt = { regular, tag }; // kept for Survival's reload after each boss
   if (mode === 'survival') spawnSurvival(s); else spawn(s, enemies);
+  if (s.stopOn) for (const e of s.enemies) e.sturdy = true;
+  if (s.control === 'auto') { s.chipUse = {}; for (const c of s.folder || []) { const n = Array.isArray(c) ? c[0] : c?.name; if (n) s.chipUse[n] = (s.chipUse[n] || 0) + 1; } s.autoMode = { t: 0, next: 0x3C }; }
   refillHand(s);
   if (s.noCustom) { s.phase = 'battle'; s.phaseT = 0; if (s.intro) { s.begun = true; s.banner = { kind: 'start', t: 0 }; } }
   return s;
@@ -7300,9 +7309,14 @@ function exchangeEnd(s, X) {
   const p = s.player; if (p.hp < 1) p.hp = 1;
   for (const e of s.enemies) if (e.kind !== 'coil' && e.hp < 1) e.hp = 1; // never deleted
   const enemyDone = [...X.states].some(([e, st]) => st && !EXCHANGE_CALM.has(st) && EXCHANGE_CALM.has(e.state)) || [...X.hz].some(h => !s.hazards.includes(h));
-  if (!(p.hp < X.php || s.enemies.reduce((n, e) => n + Math.max(0, e.hp), 0) < X.ehp || enemyDone)) return false;
-  s.phase = 'interrupt'; s.phaseT = 0; s.hazards = []; s.events.push({ type: 'interrupt' }); return true;
+  const hitFoe = s.enemies.reduce((n, e) => n + Math.max(0, e.hp), 0) < X.ehp, hitMe = p.hp < X.php;
+  if (s.stopOn === 'counter') { // first the player's side lands a hit, then the counter must finish
+    if (!s.countering) { if (hitFoe) s.countering = true; return false; }
+    if (!(hitMe || enemyDone)) return false;
+  } else if (!(hitMe || hitFoe || enemyDone)) return false;
+  return interrupt(s, 'interrupt');
 }
+function interrupt(s, result) { s.phase = 'interrupt'; s.interruptResult = result; s.phaseT = 0; s.hazards = []; s.events.push({ type: 'interrupt', result }); return true; }
 export function step(s, input = {}) {
   s.events = [];
   if (s.phase === 'win' || s.phase === 'lose' || s.phase === 'escape' || s.phase === 'interrupt') {
@@ -7328,6 +7342,8 @@ export function step(s, input = {}) {
   s.tick++;
   const T = (s.tally ||= { t: 0, hits: 0, moves: 0, counters: 0, multi: 1 }), p0 = { hp: s.player.hp, inv: s.player.invuln || 0, x: s.player.x, y: s.player.y }, del0 = s.deleted; T.t++; // for the busting level (src/battle/busting.mjs)
   if (s.comboRec?.t > 0 && s.player.state === 'idle' && --s.comboRec.t === 0) comboClose(s); // 0x800EE2E, from MegaMan's normal control state (0x80EEB38): it stands still while a chip or shot plays
+  if (s.control === 'none') input = {};
+  else if (s.control === 'auto' && s.player.hp > 0 && s.phase === 'battle') { const D = s.darkSoulMode; s.darkSoulMode = s.autoMode; input = darkSoulInput(s, {}); s.darkSoulMode = D; }
   if (s.darkSoulMode && s.player.hp > 0) input = darkSoulInput(s, input);
   stepDarkDrain(s.darkBug?.drain, s.player);
   if (s.darkBug?.move) input = { ...input, dir: s.darkBug.move }; // DrkSword / DarkBomb: the move is forced every frame
@@ -7340,6 +7356,7 @@ export function step(s, input = {}) {
     if (!t || s.tick > c.until) s.copyDmg = null;
     else { const d = c.now; c.now = 0; if (d > 0) hitEnemy(s, t, d, { copied: true }); }
   }
+  if (s.endAfter && s.phase === 'battle' && ++s.endAfter.t >= s.endAfter.frames) { interrupt(s, s.endAfter.result); return s; }
   const X0 = s.stopOn && exchangeStart(s);
   stepPlayer(s, input);
   const api = virusApi(s);

@@ -1,11 +1,12 @@
 # Story Mode campaign packages: specification
 
-**Status:** Revision 4.1 (Phase 4E, 15 Dec 2026): one shared Cyberspace for Story and Cyberspace Mode (section 5, net),
+**Status:** Revision 4.2 (engine 1.1, 15 Dec 2026): temporary guest Navis, watched and input-free battles, counter and
+scripted battle outcomes, BN4 NormalNavi as an opponent. Revision 4.1 (Phase 4E): one shared Cyberspace for Story and Cyberspace Mode (section 5, net),
 chapter continuation, PET screens from events, duels that stop at the first exchange, story names for a Navi, deferred
 receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
 Story Mode chip economy (section 13). Revision 3: Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
-**Story engine API:** 1.0.0.
+**Story engine API:** 1.1.0 (1.1: guests, watched battles, counter and scripted outcomes; packages written for 1.0 run unchanged).
 
 The app ships the engine. A campaign is a ZIP file the player imports, in the same way as ROMs and Navi Marks. The ZIP holds declarative JSON and, optionally, PNG pictures. It never holds code.
 
@@ -298,6 +299,19 @@ Built-in characters need no record:
 
 ### encounter (section 7) `[runs]`
 
+### guest (a temporary Navi) `[runs]`
+`{ "name": "Alpha-I", "navi": "app:navi/normal" | "app:navi/megaman", "color": "null" | "heat" | "aqua" | "elec" | "wood", "folder": "default" | "own" | [30 "<Name> <Code>"], "navicust": "blank", "hp": 100 }`
+- The `guest` command makes it the active Navi (saved with the slot, so a reload keeps it); `{ "guest": { "end": true } }`
+  brings the player's own back. While a guest is active, battles use it (an encounter's `guest: false` uses the player's
+  own instead; `guest: "<id>"` names one for that battle alone), and on the net MegaMan's place is taken by the guest's
+  look (Normal Navi: BN4's NPC Navi in its colour).
+- A guest has its own blank Navi Customizer, the given colour program (Normal Navi), the given folder (`own` = a copy of
+  the slot's equipped folder) and `hp` as both current and max HP at the start of each battle. Nothing of the player's
+  own Navi is read or written: HP, folders, Navi Customizer boards, karma and Library P.A. records stay exactly as they
+  were, so there is nothing to restore when the guest ends. A guest's win still pays the slot its rewards.
+- Condition `{ "guest": id | null }`: that guest is (or no guest is) active.
+- Not yet: Link / Liberation Navis as guests, guest programs.
+
 ### objective `[runs]`
 `{ "text": "shown in the objective bar", "hint": "shown on request" }`
 
@@ -420,6 +434,8 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
 | `navi`, `variant` | runs | Any boss Navi in the app. The variant indexes the Navi's versions (HeatMan 0–4 = base, EX, SP, RV, BX); the validator knows each count. |
 | `field` | runs | `normal`, `cracked`, `grass`, `ice`, `holy`, `poison`, `volcano`, `sea`, `magnet`, `metal`, `sand`, `lava`, `mixed` |
 | `results` | runs | `win` and `lose` are required; `escape` is optional; `interrupt` with `outcome: exchange`. The value is an event, or `"retry"` (`lose` only): back to the last checkpoint. A `lose` event also restores full HP and the checkpoint position first. |
+| `guest` | runs | A guest id, or `false` (the player's own Navi even while a guest is active). Default: the active guest, if any |
+| `control` | runs | `"player"` (default), `"auto"` (the CPU plays the player's side — the BN4 Dark Soul driver on the battle folder's chips — and the player watches) or `"none"` (the player's side takes no input). Both turn the Custom Screen off |
 | `display` | runs | Navi battles only: a short name shown for the Navi (`"TorchMan"` for `app:navi/FireMan`). The model and attacks stay the Navi's own. |
 | `retry.hp` | runs | `full` (default) or `keep` (the HP the battle started with) |
 | `hp` | runs | `carry` (current HP, the default) or `full` |
@@ -428,7 +444,7 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
 | `drops` | runs | `"rom"` (default: the enemies' own drop tables), `"none"`, or `{ "table": dropTable id, "mode": "replace" \| "add", "withReward": true }` (section 13) |
 | `noCustom` | runs | Default `false`. `true`: no Custom Screen at the start, the gauge never fills, L never opens it. For scripted battles such as the Chapter 0 tutorial. |
 | `noChips` | runs | Default `false`. `true`: nothing is drawn from the folder, the hand stays empty (no Dark Chips either), and no chip can be used, including PAs, Patch Card B+Left chips and specials. The folder itself is not changed. |
-| `outcome` | runs / reserved | `{ "type": "deleteAll" }` is the default. `{ "type": "exchange" }` runs: the battle stops at the first completed exchange (MegaMan's first damaging hit, or an enemy attack finishing, hit or dodged); neither side can be deleted (a lethal hit leaves 1 HP); no result screen, no drops, and the HP the battle started with is kept; the result is `interrupt`. Reserved types: `survive` {frames}, `surviveUntil` {event}, `damage` {amount}, `protect` {target}, `escape`, `scripted` (a story loss), `multiPhase` {phases: [encounter…]}, `witnessed`. |
+| `outcome` | runs / reserved | `{ "type": "deleteAll" }` is the default. `{ "type": "counter" }` runs: the first damaging hit by the player's side starts the enemies' counter, and the battle stops (result `interrupt`) when that counter attack finishes, hit or dodged; neither side can be deleted until then (lethal hits leave 1 HP). `{ "type": "scripted", "frames": 1–36000, "result": "interrupt" | "win" | "lose" }` runs: the battle ends with that result after so many battle frames (no result screen). `{ "type": "exchange" }` runs: the battle stops at the first completed exchange (MegaMan's first damaging hit, or an enemy attack finishing, hit or dodged); neither side can be deleted (a lethal hit leaves 1 HP); no result screen, no drops, and the HP the battle started with is kept; the result is `interrupt`. Reserved types: `survive` {frames}, `surviveUntil` {event}, `damage` {amount}, `protect` {target}, `escape`, `scripted` (a story loss), `multiPhase` {phases: [encounter…]}, `witnessed`. |
 | `guest` | reserved | Who fights (section 5, guest) |
 | `music`, `panels`, `objects` | reserved | Song; an 18-panel layout; rocks and cubes |
 

@@ -38,7 +38,7 @@ export function newSave({ slot, campaign, start, folder, app = '', pkg = null })
       'pet.karma.v1': { value: 500, hpLost: 0, chips: {}, combos: [] },
     },
     navi: { primary: 'megaman', hp: null }, // hp null = full
-    guest: null, // a temporary Navi assignment: { navi, restore: { player, folders, navicust, hp } }
+    guest: null, // the active temporary Navi (a guest record id) or null; the player's own Navi, folders and NaviCust are never touched by it
     transformation: null, displaced: [], // a story transformation on Board 2 and the programs it moved (future)
     location: { mode: 'human', human: { ...start }, net: null },
     returnStack: [], // [{ device, area, spawn, at, event }]

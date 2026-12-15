@@ -716,7 +716,7 @@ function frame(now) {
   const shown = state.phase === 'win' ? DELETE.hold + DELETE.fade + BANNER.deleted : state.phase === 'lose' ? 0 : null;
   if (state.story) { // Story Mode decides the outcome first (src/story/runtime.mjs), before any net reward or jack-out
     if (state.phase === 'escape' && state.phaseT >= 30) return storyBattleEnd('escape');
-    if (state.phase === 'interrupt' && state.phaseT >= 30) return storyBattleEnd('interrupt'); // a stopped story duel: no result screen
+    if (state.phase === 'interrupt' && state.phaseT >= 30) return storyBattleEnd(state.interruptResult || 'interrupt'); // a stopped or scripted story battle: no result screen
     if (state.phase === 'win' && shown !== null && state.phaseT >= shown + 60 && state.story.rewards) { // Story Mode's RESULT screen (Checkpoint E2)
       const R = state.result || (taps.clear(), state.result = storyResult(state));
       if (!R.items.length && !R.screen) return storyBattleEnd('win', R.raw);
@@ -778,6 +778,7 @@ const storyHost = {
   exit: () => quit(),
   openScreen: (k, done) => { screenDone = done || null; if (k === 'library') libraryUI.open?.(); openScreen(k === 'folder' ? folderUI : k === 'library' ? libraryUI : naviUI); },
   startBattle: (cfg, done) => storyBattle(cfg, done),
+  naviLook: (n, color) => { if (n !== 'normal') return { playerNavi: 'megaman' }; const c = nnColorsOf(GUEST_COLOR[color ?? 'null'] || 'NullColor'); return { playerNavi: 'normal', nnSwap: nnSwapOW(c.main, c.accent) }; },
 };
 // Which campaign Story Mode plays: an installed package (Settings → Story Mode) or, with the development switch, the
 // engine test scenario. Without an installed campaign, Story Mode says where to import one.
@@ -862,24 +863,37 @@ function storyFrame(now) {
 }
 // A story encounter in the existing battle: Custom Screen, chips and folder as always unless the encounter itself turns
 // them off (noCustom / noChips: recorded on the battle for the engine; not acted on yet). Its result goes back once.
+// A guest (a temporary story Navi, PACKAGE_SPEC guest): its own blank Navi Customizer, colour program and folder; the
+// player's own Navi, NaviCust, folders and karma are neither used nor changed.
+const GUEST_COLOR = { null: 'NullColor', heat: 'HeatColor', aqua: 'AquaColor', elec: 'ElecColor', wood: 'WoodColor' };
+function guestBuild(G) {
+  const st = naviStats({ parts: [], parts2: [], compressed: [], player: G.navi === 'normal' ? 'normal' : 'megaman' });
+  if (G.navi === 'normal') st.cross = GUEST_COLOR[G.color ?? 'null'] || 'NullColor';
+  const folder = G.folder === 'own' ? equippedFolder(folders) : Array.isArray(G.folder) ? G.folder.map(c => { const i = c.lastIndexOf(' '); return [c.slice(0, i), c.slice(i + 1)]; }) : DEFAULT_FOLDER.map(c => [...c]);
+  return { st, folder, playerNavi: G.navi === 'normal' ? 'normal' : 'megaman' };
+}
 function storyBattle(cfg, done) {
-  state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn } });
+  const GB = cfg.guest ? guestBuild(cfg.guest) : null;
+  if (GB) {
+    state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: GB.folder, regular: null, tag: null, navi: GB.st, playerNavi: GB.playerNavi, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control } });
+    state.player.maxHp = state.player.hp = Math.max(1, Math.min(2500, cfg.guest.hp || 100)); state.guestName = cfg.guest.name;
+  } else state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control } });
   if (cfg.display) for (const e of state.enemies) if (e.kind === 'navi') e.name = cfg.display; // a story display name (the same Navi, shown as the story calls it)
-  setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
-  if (cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));
-  state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips }, rewards: cfg.rewards || null, navi: !!cfg.navi };
+  if (!GB) setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
+  if (!GB && cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));
+  state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips }, rewards: cfg.rewards || null, navi: !!cfg.navi, guest: !!GB };
   state.bgIndex = bgChoice(); held.clear(); pressed.clear();
   audio.playMusic(SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
   showCustom(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 function storyBattleEnd(result, rewards = null) {
   const s = state, S = s.story; if (S.sent) return; S.sent = true;
-  settleKarma(s); const hp = s.player.hp; state = null; audio.stopMusic();
+  if (!S.guest) settleKarma(s); const hp = s.player.hp; // a guest's battle never moves the player's karma state = null; audio.stopMusic();
   $('#custom').hidden = true; held.clear(); pressed.clear();
   S.done({ result, hp, rewards, pa: s.paFormed || [] }); // rewards are given by the story runtime, once, with the result
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame);
 }
-if (location.hash === '#debug') Object.assign(self.__pet, { story: () => story, storyStore: storyStoreTest, storyEnd: r => state?.story && storyBattleEnd(r) });
+if (location.hash === '#debug') Object.assign(self.__pet, { story: () => story, storyStore: storyStoreTest, storyEnd: r => state?.story && storyBattleEnd(r), storyBattle: (cfg, done = () => {}) => storyBattle(cfg, done) });
 
 // ---------- custom screen ----------
 // Chip icons and pictures are decoded from the ROM (bank.chips); without one, text only.
