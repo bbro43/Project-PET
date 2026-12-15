@@ -1,0 +1,10796 @@
+{
+ "complete": [
+  {
+   "enemy": "Mettaur/0",
+   "table": "bn6f:1"
+  },
+  {
+   "enemy": "Mettaur/1",
+   "table": "bn6f:2"
+  },
+  {
+   "enemy": "Mettaur/2",
+   "table": "bn6f:3"
+  },
+  {
+   "enemy": "Mettaur/3",
+   "table": "bn6f:4"
+  },
+  {
+   "enemy": "Mettaur/4",
+   "table": "bn6f:5"
+  },
+  {
+   "enemy": "Mettaur/5",
+   "table": "bn6f:6"
+  },
+  {
+   "enemy": "Piranha/0",
+   "table": "bn6f:7"
+  },
+  {
+   "enemy": "Piranha/1",
+   "table": "bn6f:8"
+  },
+  {
+   "enemy": "Piranha/2",
+   "table": "bn6f:9"
+  },
+  {
+   "enemy": "Piranha/3",
+   "table": "bn6f:10"
+  },
+  {
+   "enemy": "Piranha/4",
+   "table": "bn6f:11"
+  },
+  {
+   "enemy": "Piranha/5",
+   "table": "bn6f:12"
+  },
+  {
+   "enemy": "Heady/0",
+   "table": "bn6f:13"
+  },
+  {
+   "enemy": "Heady/1",
+   "table": "bn6f:14"
+  },
+  {
+   "enemy": "Heady/2",
+   "table": "bn6f:15"
+  },
+  {
+   "enemy": "Heady/3",
+   "table": "bn6f:16"
+  },
+  {
+   "enemy": "Heady/4",
+   "table": "bn6f:17"
+  },
+  {
+   "enemy": "Heady/5",
+   "table": "bn6f:18"
+  },
+  {
+   "enemy": "Swordy/0",
+   "table": "bn6f:19"
+  },
+  {
+   "enemy": "Swordy/1",
+   "table": "bn6f:20"
+  },
+  {
+   "enemy": "Swordy/2",
+   "table": "bn6f:21"
+  },
+  {
+   "enemy": "Swordy/3",
+   "table": "bn6f:22"
+  },
+  {
+   "enemy": "Swordy/4",
+   "table": "bn6f:23"
+  },
+  {
+   "enemy": "Swordy/5",
+   "table": "bn6f:24"
+  },
+  {
+   "enemy": "KillerEye/0",
+   "table": "bn6f:25"
+  },
+  {
+   "enemy": "KillerEye/1",
+   "table": "bn6f:26"
+  },
+  {
+   "enemy": "KillerEye/2",
+   "table": "bn6f:27"
+  },
+  {
+   "enemy": "KillerEye/3",
+   "table": "bn6f:28"
+  },
+  {
+   "enemy": "KillerEye/4",
+   "table": "bn6f:29"
+  },
+  {
+   "enemy": "KillerEye/5",
+   "table": "bn6f:30"
+  },
+  {
+   "enemy": "Quaker/0",
+   "table": "bn6f:31"
+  },
+  {
+   "enemy": "Quaker/1",
+   "table": "bn6f:32"
+  },
+  {
+   "enemy": "Quaker/2",
+   "table": "bn6f:33"
+  },
+  {
+   "enemy": "Quaker/3",
+   "table": "bn6f:34"
+  },
+  {
+   "enemy": "Quaker/4",
+   "table": "bn6f:35"
+  },
+  {
+   "enemy": "Quaker/5",
+   "table": "bn6f:36"
+  },
+  {
+   "enemy": "Catack/0",
+   "table": "bn6f:37"
+  },
+  {
+   "enemy": "Catack/1",
+   "table": "bn6f:38"
+  },
+  {
+   "enemy": "Catack/2",
+   "table": "bn6f:39"
+  },
+  {
+   "enemy": "Catack/3",
+   "table": "bn6f:40"
+  },
+  {
+   "enemy": "Catack/4",
+   "table": "bn6f:41"
+  },
+  {
+   "enemy": "Catack/5",
+   "table": "bn6f:42"
+  },
+  {
+   "enemy": "Champy/0",
+   "table": "bn6f:43"
+  },
+  {
+   "enemy": "Champy/1",
+   "table": "bn6f:44"
+  },
+  {
+   "enemy": "Champy/2",
+   "table": "bn6f:45"
+  },
+  {
+   "enemy": "Champy/3",
+   "table": "bn6f:46"
+  },
+  {
+   "enemy": "Champy/4",
+   "table": "bn6f:47"
+  },
+  {
+   "enemy": "Champy/5",
+   "table": "bn6f:48"
+  },
+  {
+   "enemy": "WindBox/0",
+   "table": "bn6f:49"
+  },
+  {
+   "enemy": "WindBox/1",
+   "table": "bn6f:50"
+  },
+  {
+   "enemy": "WindBox/2",
+   "table": "bn6f:51"
+  },
+  {
+   "enemy": "WindBox/3",
+   "table": "bn6f:52"
+  },
+  {
+   "enemy": "WindBox/4",
+   "table": "bn6f:53"
+  },
+  {
+   "enemy": "WindBox/5",
+   "table": "bn6f:54"
+  },
+  {
+   "enemy": "Trumpy/0",
+   "table": "bn6f:55"
+  },
+  {
+   "enemy": "Trumpy/1",
+   "table": "bn6f:56"
+  },
+  {
+   "enemy": "Trumpy/2",
+   "table": "bn6f:57"
+  },
+  {
+   "enemy": "Trumpy/3",
+   "table": "bn6f:58"
+  },
+  {
+   "enemy": "Trumpy/4",
+   "table": "bn6f:59"
+  },
+  {
+   "enemy": "Trumpy/5",
+   "table": "bn6f:60"
+  },
+  {
+   "enemy": "OldStove/0",
+   "table": "bn6f:61"
+  },
+  {
+   "enemy": "OldStove/1",
+   "table": "bn6f:62"
+  },
+  {
+   "enemy": "OldStove/2",
+   "table": "bn6f:63"
+  },
+  {
+   "enemy": "OldStove/3",
+   "table": "bn6f:64"
+  },
+  {
+   "enemy": "OldStove/4",
+   "table": "bn6f:65"
+  },
+  {
+   "enemy": "OldStove/5",
+   "table": "bn6f:66"
+  },
+  {
+   "enemy": "HauntedCandle/0",
+   "table": "bn6f:67"
+  },
+  {
+   "enemy": "HauntedCandle/1",
+   "table": "bn6f:68"
+  },
+  {
+   "enemy": "HauntedCandle/2",
+   "table": "bn6f:69"
+  },
+  {
+   "enemy": "HauntedCandle/3",
+   "table": "bn6f:70"
+  },
+  {
+   "enemy": "HauntedCandle/4",
+   "table": "bn6f:71"
+  },
+  {
+   "enemy": "HauntedCandle/5",
+   "table": "bn6f:72"
+  },
+  {
+   "enemy": "Kettle/0",
+   "table": "bn6f:73"
+  },
+  {
+   "enemy": "Kettle/1",
+   "table": "bn6f:74"
+  },
+  {
+   "enemy": "Kettle/2",
+   "table": "bn6f:75"
+  },
+  {
+   "enemy": "Kettle/3",
+   "table": "bn6f:76"
+  },
+  {
+   "enemy": "Kettle/4",
+   "table": "bn6f:77"
+  },
+  {
+   "enemy": "Kettle/5",
+   "table": "bn6f:78"
+  },
+  {
+   "enemy": "Puffy/0",
+   "table": "bn6f:79"
+  },
+  {
+   "enemy": "Puffy/1",
+   "table": "bn6f:80"
+  },
+  {
+   "enemy": "Puffy/2",
+   "table": "bn6f:81"
+  },
+  {
+   "enemy": "Puffy/3",
+   "table": "bn6f:82"
+  },
+  {
+   "enemy": "Puffy/4",
+   "table": "bn6f:83"
+  },
+  {
+   "enemy": "Puffy/5",
+   "table": "bn6f:84"
+  },
+  {
+   "enemy": "StarFish/0",
+   "table": "bn6f:85"
+  },
+  {
+   "enemy": "StarFish/1",
+   "table": "bn6f:86"
+  },
+  {
+   "enemy": "StarFish/2",
+   "table": "bn6f:87"
+  },
+  {
+   "enemy": "StarFish/3",
+   "table": "bn6f:88"
+  },
+  {
+   "enemy": "StarFish/4",
+   "table": "bn6f:89"
+  },
+  {
+   "enemy": "StarFish/5",
+   "table": "bn6f:90"
+  },
+  {
+   "enemy": "Dragon/0",
+   "table": "bn6f:91"
+  },
+  {
+   "enemy": "Dragon/1",
+   "table": "bn6f:92"
+  },
+  {
+   "enemy": "Dragon/2",
+   "table": "bn6f:93"
+  },
+  {
+   "enemy": "Dragon/3",
+   "table": "bn6f:94"
+  },
+  {
+   "enemy": "Dragon/4",
+   "table": "bn6f:95"
+  },
+  {
+   "enemy": "Dragon/5",
+   "table": "bn6f:96"
+  },
+  {
+   "enemy": "ScareCrow/0",
+   "table": "bn6f:97"
+  },
+  {
+   "enemy": "ScareCrow/1",
+   "table": "bn6f:98"
+  },
+  {
+   "enemy": "ScareCrow/2",
+   "table": "bn6f:99"
+  },
+  {
+   "enemy": "ScareCrow/3",
+   "table": "bn6f:100"
+  },
+  {
+   "enemy": "ScareCrow/4",
+   "table": "bn6f:101"
+  },
+  {
+   "enemy": "ScareCrow/5",
+   "table": "bn6f:102"
+  },
+  {
+   "enemy": "PulseBulb/0",
+   "table": "bn6f:103"
+  },
+  {
+   "enemy": "PulseBulb/1",
+   "table": "bn6f:104"
+  },
+  {
+   "enemy": "PulseBulb/2",
+   "table": "bn6f:105"
+  },
+  {
+   "enemy": "PulseBulb/3",
+   "table": "bn6f:106"
+  },
+  {
+   "enemy": "PulseBulb/4",
+   "table": "bn6f:107"
+  },
+  {
+   "enemy": "PulseBulb/5",
+   "table": "bn6f:108"
+  },
+  {
+   "enemy": "BigHat/0",
+   "table": "bn6f:109"
+  },
+  {
+   "enemy": "BigHat/1",
+   "table": "bn6f:110"
+  },
+  {
+   "enemy": "BigHat/2",
+   "table": "bn6f:111"
+  },
+  {
+   "enemy": "BigHat/3",
+   "table": "bn6f:112"
+  },
+  {
+   "enemy": "BigHat/4",
+   "table": "bn6f:113"
+  },
+  {
+   "enemy": "BigHat/5",
+   "table": "bn6f:114"
+  },
+  {
+   "enemy": "BombCorn/0",
+   "table": "bn6f:115"
+  },
+  {
+   "enemy": "BombCorn/1",
+   "table": "bn6f:116"
+  },
+  {
+   "enemy": "BombCorn/2",
+   "table": "bn6f:117"
+  },
+  {
+   "enemy": "BombCorn/3",
+   "table": "bn6f:118"
+  },
+  {
+   "enemy": "BombCorn/4",
+   "table": "bn6f:119"
+  },
+  {
+   "enemy": "BombCorn/5",
+   "table": "bn6f:120"
+  },
+  {
+   "enemy": "Shrubby/0",
+   "table": "bn6f:121"
+  },
+  {
+   "enemy": "Shrubby/1",
+   "table": "bn6f:122"
+  },
+  {
+   "enemy": "Shrubby/2",
+   "table": "bn6f:123"
+  },
+  {
+   "enemy": "Shrubby/3",
+   "table": "bn6f:124"
+  },
+  {
+   "enemy": "Shrubby/4",
+   "table": "bn6f:125"
+  },
+  {
+   "enemy": "Shrubby/5",
+   "table": "bn6f:126"
+  },
+  {
+   "enemy": "HoneyBomber/0",
+   "table": "bn6f:127"
+  },
+  {
+   "enemy": "HoneyBomber/1",
+   "table": "bn6f:128"
+  },
+  {
+   "enemy": "HoneyBomber/2",
+   "table": "bn6f:129"
+  },
+  {
+   "enemy": "HoneyBomber/3",
+   "table": "bn6f:130"
+  },
+  {
+   "enemy": "HoneyBomber/4",
+   "table": "bn6f:131"
+  },
+  {
+   "enemy": "HoneyBomber/5",
+   "table": "bn6f:132"
+  },
+  {
+   "enemy": "Gunner/0",
+   "table": "bn6f:133"
+  },
+  {
+   "enemy": "Gunner/1",
+   "table": "bn6f:134"
+  },
+  {
+   "enemy": "Gunner/2",
+   "table": "bn6f:135"
+  },
+  {
+   "enemy": "Gunner/3",
+   "table": "bn6f:136"
+  },
+  {
+   "enemy": "Gunner/4",
+   "table": "bn6f:137"
+  },
+  {
+   "enemy": "Gunner/5",
+   "table": "bn6f:138"
+  },
+  {
+   "enemy": "FighterPlane/0",
+   "table": "bn6f:139"
+  },
+  {
+   "enemy": "FighterPlane/1",
+   "table": "bn6f:140"
+  },
+  {
+   "enemy": "FighterPlane/2",
+   "table": "bn6f:141"
+  },
+  {
+   "enemy": "FighterPlane/3",
+   "table": "bn6f:142"
+  },
+  {
+   "enemy": "FighterPlane/4",
+   "table": "bn6f:143"
+  },
+  {
+   "enemy": "FighterPlane/5",
+   "table": "bn6f:144"
+  },
+  {
+   "enemy": "DarkMech/0",
+   "table": "bn6f:145"
+  },
+  {
+   "enemy": "DarkMech/1",
+   "table": "bn6f:146"
+  },
+  {
+   "enemy": "DarkMech/2",
+   "table": "bn6f:147"
+  },
+  {
+   "enemy": "DarkMech/3",
+   "table": "bn6f:148"
+  },
+  {
+   "enemy": "DarkMech/4",
+   "table": "bn6f:149"
+  },
+  {
+   "enemy": "DarkMech/5",
+   "table": "bn6f:150"
+  },
+  {
+   "enemy": "SnakeArm/0",
+   "table": "bn6f:151"
+  },
+  {
+   "enemy": "SnakeArm/1",
+   "table": "bn6f:152"
+  },
+  {
+   "enemy": "SnakeArm/2",
+   "table": "bn6f:153"
+  },
+  {
+   "enemy": "SnakeArm/3",
+   "table": "bn6f:154"
+  },
+  {
+   "enemy": "SnakeArm/4",
+   "table": "bn6f:155"
+  },
+  {
+   "enemy": "SnakeArm/5",
+   "table": "bn6f:156"
+  },
+  {
+   "enemy": "Armadillo/0",
+   "table": "bn6f:157"
+  },
+  {
+   "enemy": "Armadillo/1",
+   "table": "bn6f:158"
+  },
+  {
+   "enemy": "Armadillo/2",
+   "table": "bn6f:159"
+  },
+  {
+   "enemy": "Armadillo/3",
+   "table": "bn6f:160"
+  },
+  {
+   "enemy": "Armadillo/4",
+   "table": "bn6f:161"
+  },
+  {
+   "enemy": "Armadillo/5",
+   "table": "bn6f:162"
+  },
+  {
+   "enemy": "Cragger/0",
+   "table": "bn6f:163"
+  },
+  {
+   "enemy": "Cragger/1",
+   "table": "bn6f:164"
+  },
+  {
+   "enemy": "Cragger/2",
+   "table": "bn6f:165"
+  },
+  {
+   "enemy": "Cragger/3",
+   "table": "bn6f:166"
+  },
+  {
+   "enemy": "Cragger/4",
+   "table": "bn6f:167"
+  },
+  {
+   "enemy": "Cragger/5",
+   "table": "bn6f:168"
+  },
+  {
+   "enemy": "Nightmare/0",
+   "table": "bn6f:169"
+  },
+  {
+   "enemy": "Nightmare/1",
+   "table": "bn6f:170"
+  },
+  {
+   "enemy": "Nightmare/2",
+   "table": "bn6f:171"
+  },
+  {
+   "enemy": "Nightmare/3",
+   "table": "bn6f:172"
+  },
+  {
+   "enemy": "Nightmare/4",
+   "table": "bn6f:173"
+  },
+  {
+   "enemy": "Nightmare/5",
+   "table": "bn6f:174"
+  },
+  {
+   "enemy": "Billy/2",
+   "table": "bn4rs:15"
+  },
+  {
+   "enemy": "Billy/3",
+   "table": "bn4rs:16"
+  },
+  {
+   "enemy": "Billy/4",
+   "table": "bn4rs:17"
+  },
+  {
+   "enemy": "Billy/5",
+   "table": "bn4rs:18"
+  },
+  {
+   "enemy": "Melody/0",
+   "table": "bn4rs:55"
+  },
+  {
+   "enemy": "Melody/1",
+   "table": "bn4rs:56"
+  },
+  {
+   "enemy": "Melody/2",
+   "table": "bn4rs:57"
+  },
+  {
+   "enemy": "Melody/3",
+   "table": "bn4rs:58"
+  },
+  {
+   "enemy": "Melody/4",
+   "table": "bn4rs:59"
+  },
+  {
+   "enemy": "Melody/5",
+   "table": "bn4rs:60"
+  },
+  {
+   "enemy": "Powie/0",
+   "table": "bn5tp:7"
+  },
+  {
+   "enemy": "Powie/1",
+   "table": "bn5tp:8"
+  },
+  {
+   "enemy": "Powie/2",
+   "table": "bn5tp:9"
+  },
+  {
+   "enemy": "Powie/3",
+   "table": "bn5tp:10"
+  },
+  {
+   "enemy": "Powie/4",
+   "table": "bn5tp:11"
+  },
+  {
+   "enemy": "Powie/5",
+   "table": "bn5tp:12"
+  },
+  {
+   "enemy": "Bugtank/0",
+   "table": "bn5tp:13"
+  },
+  {
+   "enemy": "Bugtank/1",
+   "table": "bn5tp:14"
+  },
+  {
+   "enemy": "Bugtank/2",
+   "table": "bn5tp:15"
+  },
+  {
+   "enemy": "Bugtank/3",
+   "table": "bn5tp:16"
+  },
+  {
+   "enemy": "Bugtank/4",
+   "table": "bn5tp:17"
+  },
+  {
+   "enemy": "Bugtank/5",
+   "table": "bn5tp:18"
+  },
+  {
+   "enemy": "Handi/2",
+   "table": "bn5tp:21"
+  },
+  {
+   "enemy": "Dominerd/0",
+   "table": "bn5tp:25"
+  },
+  {
+   "enemy": "Dominerd/1",
+   "table": "bn5tp:26"
+  },
+  {
+   "enemy": "Dominerd/2",
+   "table": "bn5tp:27"
+  },
+  {
+   "enemy": "Dominerd/3",
+   "table": "bn5tp:28"
+  },
+  {
+   "enemy": "Dominerd/4",
+   "table": "bn5tp:29"
+  },
+  {
+   "enemy": "Dominerd/5",
+   "table": "bn5tp:30"
+  },
+  {
+   "enemy": "MetFire/0",
+   "table": "bn5tp:31"
+  },
+  {
+   "enemy": "MetFire/1",
+   "table": "bn5tp:32"
+  },
+  {
+   "enemy": "MetFire/2",
+   "table": "bn5tp:33"
+  },
+  {
+   "enemy": "MetFire/3",
+   "table": "bn5tp:34"
+  },
+  {
+   "enemy": "MetFire/4",
+   "table": "bn5tp:35"
+  },
+  {
+   "enemy": "MetFire/5",
+   "table": "bn5tp:36"
+  },
+  {
+   "enemy": "Shakey/0",
+   "table": "bn5tp:37"
+  },
+  {
+   "enemy": "Shakey/1",
+   "table": "bn5tp:38"
+  },
+  {
+   "enemy": "Shakey/2",
+   "table": "bn5tp:39"
+  },
+  {
+   "enemy": "Shakey/3",
+   "table": "bn5tp:40"
+  },
+  {
+   "enemy": "Shakey/4",
+   "table": "bn5tp:41"
+  },
+  {
+   "enemy": "Shakey/5",
+   "table": "bn5tp:42"
+  },
+  {
+   "enemy": "NinJoy/0",
+   "table": "bn5tp:49"
+  },
+  {
+   "enemy": "NinJoy/1",
+   "table": "bn5tp:50"
+  },
+  {
+   "enemy": "NinJoy/2",
+   "table": "bn5tp:51"
+  },
+  {
+   "enemy": "NinJoy/3",
+   "table": "bn5tp:52"
+  },
+  {
+   "enemy": "NinJoy/4",
+   "table": "bn5tp:53"
+  },
+  {
+   "enemy": "NinJoy/5",
+   "table": "bn5tp:54"
+  },
+  {
+   "enemy": "Lark/0",
+   "table": "bn5tp:61"
+  },
+  {
+   "enemy": "Lark/1",
+   "table": "bn5tp:62"
+  },
+  {
+   "enemy": "Lark/2",
+   "table": "bn5tp:63"
+  },
+  {
+   "enemy": "Lark/3",
+   "table": "bn5tp:64"
+  },
+  {
+   "enemy": "Lark/4",
+   "table": "bn5tp:65"
+  },
+  {
+   "enemy": "Lark/5",
+   "table": "bn5tp:66"
+  },
+  {
+   "enemy": "BomBoy/0",
+   "table": "bn5tp:67"
+  },
+  {
+   "enemy": "BomBoy/1",
+   "table": "bn5tp:68"
+  },
+  {
+   "enemy": "BomBoy/2",
+   "table": "bn5tp:69"
+  },
+  {
+   "enemy": "BomBoy/3",
+   "table": "bn5tp:70"
+  },
+  {
+   "enemy": "BomBoy/4",
+   "table": "bn5tp:71"
+  },
+  {
+   "enemy": "BomBoy/5",
+   "table": "bn5tp:72"
+  },
+  {
+   "enemy": "Zomon/0",
+   "table": "bn5tp:73"
+  },
+  {
+   "enemy": "Zomon/1",
+   "table": "bn5tp:74"
+  },
+  {
+   "enemy": "Zomon/2",
+   "table": "bn5tp:75"
+  },
+  {
+   "enemy": "Zomon/3",
+   "table": "bn5tp:76"
+  },
+  {
+   "enemy": "Zomon/4",
+   "table": "bn5tp:77"
+  },
+  {
+   "enemy": "Zomon/5",
+   "table": "bn5tp:78"
+  },
+  {
+   "enemy": "CanGard/0",
+   "table": "bn5tp:79"
+  },
+  {
+   "enemy": "CanGard/1",
+   "table": "bn5tp:80"
+  },
+  {
+   "enemy": "CanGard/2",
+   "table": "bn5tp:81"
+  },
+  {
+   "enemy": "CanGard/3",
+   "table": "bn5tp:82"
+  },
+  {
+   "enemy": "CanGard/4",
+   "table": "bn5tp:83"
+  },
+  {
+   "enemy": "CanGard/5",
+   "table": "bn5tp:84"
+  },
+  {
+   "enemy": "Drixol/0",
+   "table": "bn5tp:91"
+  },
+  {
+   "enemy": "Drixol/1",
+   "table": "bn5tp:92"
+  },
+  {
+   "enemy": "Drixol/2",
+   "table": "bn5tp:93"
+  },
+  {
+   "enemy": "Drixol/3",
+   "table": "bn5tp:94"
+  },
+  {
+   "enemy": "Drixol/4",
+   "table": "bn5tp:95"
+  },
+  {
+   "enemy": "Drixol/5",
+   "table": "bn5tp:96"
+  },
+  {
+   "enemy": "Batty/0",
+   "table": "bn5tp:97"
+  },
+  {
+   "enemy": "Batty/1",
+   "table": "bn5tp:98"
+  },
+  {
+   "enemy": "Batty/2",
+   "table": "bn5tp:99"
+  },
+  {
+   "enemy": "Batty/3",
+   "table": "bn5tp:100"
+  },
+  {
+   "enemy": "Batty/4",
+   "table": "bn5tp:101"
+  },
+  {
+   "enemy": "Batty/5",
+   "table": "bn5tp:102"
+  },
+  {
+   "enemy": "Skarab/0",
+   "table": "bn5tp:103"
+  },
+  {
+   "enemy": "Skarab/1",
+   "table": "bn5tp:104"
+  },
+  {
+   "enemy": "Skarab/2",
+   "table": "bn5tp:105"
+  },
+  {
+   "enemy": "Skarab/3",
+   "table": "bn5tp:106"
+  },
+  {
+   "enemy": "Skarab/4",
+   "table": "bn5tp:107"
+  },
+  {
+   "enemy": "Skarab/5",
+   "table": "bn5tp:108"
+  },
+  {
+   "enemy": "Draggin/0",
+   "table": "bn5tp:115"
+  },
+  {
+   "enemy": "Draggin/1",
+   "table": "bn5tp:116"
+  },
+  {
+   "enemy": "Draggin/2",
+   "table": "bn5tp:117"
+  },
+  {
+   "enemy": "Draggin/3",
+   "table": "bn5tp:118"
+  },
+  {
+   "enemy": "Draggin/4",
+   "table": "bn5tp:119"
+  },
+  {
+   "enemy": "Draggin/5",
+   "table": "bn5tp:120"
+  },
+  {
+   "enemy": "Whirly/0",
+   "table": "bn5tp:121"
+  },
+  {
+   "enemy": "Whirly/1",
+   "table": "bn5tp:122"
+  },
+  {
+   "enemy": "Whirly/2",
+   "table": "bn5tp:123"
+  },
+  {
+   "enemy": "Whirly/3",
+   "table": "bn5tp:124"
+  },
+  {
+   "enemy": "Whirly/4",
+   "table": "bn5tp:125"
+  },
+  {
+   "enemy": "Whirly/5",
+   "table": "bn5tp:126"
+  },
+  {
+   "enemy": "Marina/0",
+   "table": "bn5tp:127"
+  },
+  {
+   "enemy": "Marina/1",
+   "table": "bn5tp:128"
+  },
+  {
+   "enemy": "Marina/2",
+   "table": "bn5tp:129"
+  },
+  {
+   "enemy": "Marina/3",
+   "table": "bn5tp:130"
+  },
+  {
+   "enemy": "Marina/4",
+   "table": "bn5tp:131"
+  },
+  {
+   "enemy": "Marina/5",
+   "table": "bn5tp:132"
+  },
+  {
+   "enemy": "Flashy/0",
+   "table": "bn5tp:133"
+  },
+  {
+   "enemy": "Flashy/1",
+   "table": "bn5tp:134"
+  },
+  {
+   "enemy": "Flashy/2",
+   "table": "bn5tp:135"
+  },
+  {
+   "enemy": "Flashy/3",
+   "table": "bn5tp:136"
+  },
+  {
+   "enemy": "Flashy/4",
+   "table": "bn5tp:137"
+  },
+  {
+   "enemy": "Flashy/5",
+   "table": "bn5tp:138"
+  },
+  {
+   "enemy": "Eleogre/0",
+   "table": "bn5tp:139"
+  },
+  {
+   "enemy": "Eleogre/1",
+   "table": "bn5tp:140"
+  },
+  {
+   "enemy": "Eleogre/2",
+   "table": "bn5tp:141"
+  },
+  {
+   "enemy": "Eleogre/3",
+   "table": "bn5tp:142"
+  },
+  {
+   "enemy": "Eleogre/4",
+   "table": "bn5tp:143"
+  },
+  {
+   "enemy": "Eleogre/5",
+   "table": "bn5tp:144"
+  },
+  {
+   "enemy": "Cactikil/0",
+   "table": "bn5tp:145"
+  },
+  {
+   "enemy": "Cactikil/1",
+   "table": "bn5tp:146"
+  },
+  {
+   "enemy": "Cactikil/2",
+   "table": "bn5tp:147"
+  },
+  {
+   "enemy": "Cactikil/3",
+   "table": "bn5tp:148"
+  },
+  {
+   "enemy": "Cactikil/4",
+   "table": "bn5tp:149"
+  },
+  {
+   "enemy": "Cactikil/5",
+   "table": "bn5tp:150"
+  },
+  {
+   "enemy": "WuNote/0",
+   "table": "bn5tp:151"
+  },
+  {
+   "enemy": "WuNote/1",
+   "table": "bn5tp:152"
+  },
+  {
+   "enemy": "WuNote/2",
+   "table": "bn5tp:153"
+  },
+  {
+   "enemy": "WuNote/3",
+   "table": "bn5tp:154"
+  },
+  {
+   "enemy": "WuNote/4",
+   "table": "bn5tp:155"
+  },
+  {
+   "enemy": "WuNote/5",
+   "table": "bn5tp:156"
+  },
+  {
+   "enemy": "Appley/0",
+   "table": "bn5tp:157"
+  },
+  {
+   "enemy": "Appley/1",
+   "table": "bn5tp:158"
+  },
+  {
+   "enemy": "Appley/2",
+   "table": "bn5tp:159"
+  },
+  {
+   "enemy": "Appley/3",
+   "table": "bn5tp:160"
+  },
+  {
+   "enemy": "Appley/4",
+   "table": "bn5tp:161"
+  },
+  {
+   "enemy": "Appley/5",
+   "table": "bn5tp:162"
+  },
+  {
+   "enemy": "BigBrute/0",
+   "table": "bn5tp:163"
+  },
+  {
+   "enemy": "BigBrute/1",
+   "table": "bn5tp:164"
+  },
+  {
+   "enemy": "BigBrute/2",
+   "table": "bn5tp:165"
+  },
+  {
+   "enemy": "BigBrute/3",
+   "table": "bn5tp:166"
+  },
+  {
+   "enemy": "BigBrute/4",
+   "table": "bn5tp:167"
+  },
+  {
+   "enemy": "BigBrute/5",
+   "table": "bn5tp:168"
+  },
+  {
+   "enemy": "TinHawk/0",
+   "table": "bn5tp:169"
+  },
+  {
+   "enemy": "TinHawk/1",
+   "table": "bn5tp:170"
+  },
+  {
+   "enemy": "TinHawk/2",
+   "table": "bn5tp:171"
+  },
+  {
+   "enemy": "TinHawk/3",
+   "table": "bn5tp:172"
+  },
+  {
+   "enemy": "TinHawk/4",
+   "table": "bn5tp:173"
+  },
+  {
+   "enemy": "TinHawk/5",
+   "table": "bn5tp:174"
+  },
+  {
+   "enemy": "Bladia/0",
+   "table": "bn5tp:175"
+  },
+  {
+   "enemy": "Bladia/1",
+   "table": "bn5tp:176"
+  },
+  {
+   "enemy": "Bladia/2",
+   "table": "bn5tp:177"
+  },
+  {
+   "enemy": "Bladia/3",
+   "table": "bn5tp:178"
+  },
+  {
+   "enemy": "Bladia/4",
+   "table": "bn5tp:179"
+  },
+  {
+   "enemy": "Bladia/5",
+   "table": "bn5tp:180"
+  },
+  {
+   "enemy": "VolGear/0",
+   "table": "bn4rs:7"
+  },
+  {
+   "enemy": "VolGear/1",
+   "table": "bn4rs:8"
+  },
+  {
+   "enemy": "VolGear/2",
+   "table": "bn4rs:9"
+  },
+  {
+   "enemy": "VolGear/3",
+   "table": "bn4rs:10"
+  },
+  {
+   "enemy": "VolGear/4",
+   "table": "bn4rs:11"
+  },
+  {
+   "enemy": "VolGear/5",
+   "table": "bn4rs:12"
+  },
+  {
+   "enemy": "Gaia/0",
+   "table": "bn4rs:19"
+  },
+  {
+   "enemy": "Gaia/1",
+   "table": "bn4rs:20"
+  },
+  {
+   "enemy": "Gaia/2",
+   "table": "bn4rs:21"
+  },
+  {
+   "enemy": "Gaia/3",
+   "table": "bn4rs:22"
+  },
+  {
+   "enemy": "Gaia/4",
+   "table": "bn4rs:23"
+  },
+  {
+   "enemy": "Gaia/5",
+   "table": "bn4rs:24"
+  },
+  {
+   "enemy": "Spikey/0",
+   "table": "bn4rs:25"
+  },
+  {
+   "enemy": "Spikey/1",
+   "table": "bn4rs:26"
+  },
+  {
+   "enemy": "Spikey/2",
+   "table": "bn4rs:27"
+  },
+  {
+   "enemy": "Spikey/3",
+   "table": "bn4rs:28"
+  },
+  {
+   "enemy": "Spikey/4",
+   "table": "bn4rs:29"
+  },
+  {
+   "enemy": "Spikey/5",
+   "table": "bn4rs:30"
+  },
+  {
+   "enemy": "Shrimpy/0",
+   "table": "bn4rs:31"
+  },
+  {
+   "enemy": "Shrimpy/1",
+   "table": "bn4rs:32"
+  },
+  {
+   "enemy": "Shrimpy/2",
+   "table": "bn4rs:33"
+  },
+  {
+   "enemy": "Shrimpy/3",
+   "table": "bn4rs:34"
+  },
+  {
+   "enemy": "Shrimpy/4",
+   "table": "bn4rs:35"
+  },
+  {
+   "enemy": "Shrimpy/5",
+   "table": "bn4rs:36"
+  },
+  {
+   "enemy": "Boomer/2",
+   "table": "bn4rs:39"
+  },
+  {
+   "enemy": "Boomer/3",
+   "table": "bn4rs:40"
+  },
+  {
+   "enemy": "MagTect/0",
+   "table": "bn4rs:49"
+  },
+  {
+   "enemy": "MagTect/1",
+   "table": "bn4rs:50"
+  },
+  {
+   "enemy": "MagTect/2",
+   "table": "bn4rs:51"
+  },
+  {
+   "enemy": "MagTect/3",
+   "table": "bn4rs:52"
+  },
+  {
+   "enemy": "MagTect/4",
+   "table": "bn4rs:53"
+  },
+  {
+   "enemy": "MagTect/5",
+   "table": "bn4rs:54"
+  },
+  {
+   "enemy": "Dharma/0",
+   "table": "bn4rs:61"
+  },
+  {
+   "enemy": "Dharma/1",
+   "table": "bn4rs:62"
+  },
+  {
+   "enemy": "Dharma/4",
+   "table": "bn4rs:65"
+  },
+  {
+   "enemy": "Dharma/5",
+   "table": "bn4rs:66"
+  },
+  {
+   "enemy": "Kilby/0",
+   "table": "bn4rs:67"
+  },
+  {
+   "enemy": "Kilby/1",
+   "table": "bn4rs:68"
+  },
+  {
+   "enemy": "Kilby/2",
+   "table": "bn4rs:69"
+  },
+  {
+   "enemy": "Kilby/3",
+   "table": "bn4rs:70"
+  },
+  {
+   "enemy": "Kilby/4",
+   "table": "bn4rs:71"
+  },
+  {
+   "enemy": "Kilby/5",
+   "table": "bn4rs:72"
+  },
+  {
+   "enemy": "Weather/0",
+   "table": "bn4rs:73"
+  },
+  {
+   "enemy": "Weather/1",
+   "table": "bn4rs:74"
+  },
+  {
+   "enemy": "Weather/2",
+   "table": "bn4rs:75"
+  },
+  {
+   "enemy": "Weather/3",
+   "table": "bn4rs:76"
+  },
+  {
+   "enemy": "Weather/4",
+   "table": "bn4rs:77"
+  },
+  {
+   "enemy": "Weather/5",
+   "table": "bn4rs:78"
+  },
+  {
+   "enemy": "Spidy/0",
+   "table": "bn4rs:79"
+  },
+  {
+   "enemy": "Spidy/1",
+   "table": "bn4rs:80"
+  },
+  {
+   "enemy": "Spidy/2",
+   "table": "bn4rs:81"
+  },
+  {
+   "enemy": "Spidy/3",
+   "table": "bn4rs:82"
+  },
+  {
+   "enemy": "Spidy/4",
+   "table": "bn4rs:83"
+  },
+  {
+   "enemy": "Spidy/5",
+   "table": "bn4rs:84"
+  },
+  {
+   "enemy": "CirKill/0",
+   "table": "bn4rs:91"
+  },
+  {
+   "enemy": "CirKill/1",
+   "table": "bn4rs:92"
+  },
+  {
+   "enemy": "CirKill/4",
+   "table": "bn4rs:95"
+  },
+  {
+   "enemy": "CirKill/5",
+   "table": "bn4rs:96"
+  },
+  {
+   "enemy": "Moloko/0",
+   "table": "bn4rs:97"
+  },
+  {
+   "enemy": "Moloko/1",
+   "table": "bn4rs:98"
+  },
+  {
+   "enemy": "Moloko/2",
+   "table": "bn4rs:99"
+  },
+  {
+   "enemy": "Moloko/3",
+   "table": "bn4rs:100"
+  },
+  {
+   "enemy": "Moloko/4",
+   "table": "bn4rs:101"
+  },
+  {
+   "enemy": "Moloko/5",
+   "table": "bn4rs:102"
+  },
+  {
+   "enemy": "Walla/0",
+   "table": "bn4rs:103"
+  },
+  {
+   "enemy": "Walla/1",
+   "table": "bn4rs:104"
+  },
+  {
+   "enemy": "Walla/2",
+   "table": "bn4rs:105"
+  },
+  {
+   "enemy": "Walla/3",
+   "table": "bn4rs:106"
+  },
+  {
+   "enemy": "Walla/4",
+   "table": "bn4rs:107"
+  },
+  {
+   "enemy": "Walla/5",
+   "table": "bn4rs:108"
+  },
+  {
+   "enemy": "Elmperor/0",
+   "table": "bn4rs:109"
+  },
+  {
+   "enemy": "Elmperor/1",
+   "table": "bn4rs:110"
+  },
+  {
+   "enemy": "Elmperor/2",
+   "table": "bn4rs:111"
+  },
+  {
+   "enemy": "Elmperor/3",
+   "table": "bn4rs:112"
+  },
+  {
+   "enemy": "Elmperor/4",
+   "table": "bn4rs:113"
+  },
+  {
+   "enemy": "Elmperor/5",
+   "table": "bn4rs:114"
+  },
+  {
+   "enemy": "Ratty/0",
+   "table": "bn3b:17"
+  },
+  {
+   "enemy": "Ratty/1",
+   "table": "bn3b:18"
+  },
+  {
+   "enemy": "Ratty/2",
+   "table": "bn3b:19"
+  },
+  {
+   "enemy": "Ratty/3",
+   "table": "bn3b:20"
+  },
+  {
+   "enemy": "Fishy/1",
+   "table": "bn3b:10"
+  },
+  {
+   "enemy": "Fishy/3",
+   "table": "bn3b:12"
+  },
+  {
+   "enemy": "Totem/0",
+   "table": "bn3b:147"
+  },
+  {
+   "enemy": "Totem/1",
+   "table": "bn3b:148"
+  },
+  {
+   "enemy": "Totem/2",
+   "table": "bn3b:149"
+  },
+  {
+   "enemy": "Totem/3",
+   "table": "bn3b:150"
+  },
+  {
+   "enemy": "Beetle/2",
+   "table": "bn3b:77"
+  },
+  {
+   "enemy": "Beetle/3",
+   "table": "bn3b:78"
+  },
+  {
+   "enemy": "Slimer/3",
+   "table": "bn3b:114"
+  },
+  {
+   "enemy": "Scuttle/5",
+   "table": "bn3b:74"
+  },
+  {
+   "enemy": "Bunny/3",
+   "table": "bn3b:40"
+  },
+  {
+   "enemy": "HardHead/3",
+   "table": "bn3b:24"
+  },
+  {
+   "enemy": "Mushy/1",
+   "table": "bn3b:50"
+  },
+  {
+   "enemy": "Mushy/2",
+   "table": "bn3b:51"
+  },
+  {
+   "enemy": "Mushy/3",
+   "table": "bn3b:52"
+  },
+  {
+   "enemy": "Yort/3",
+   "table": "bn3b:60"
+  },
+  {
+   "enemy": "Needler/0",
+   "table": "bn3b:119"
+  },
+  {
+   "enemy": "Needler/1",
+   "table": "bn3b:120"
+  },
+  {
+   "enemy": "Needler/2",
+   "table": "bn3b:121"
+  },
+  {
+   "enemy": "Needler/3",
+   "table": "bn3b:122"
+  },
+  {
+   "enemy": "Eleball/0",
+   "table": "bn3b:139"
+  },
+  {
+   "enemy": "Eleball/1",
+   "table": "bn3b:140"
+  },
+  {
+   "enemy": "Eleball/2",
+   "table": "bn3b:141"
+  },
+  {
+   "enemy": "Eleball/3",
+   "table": "bn3b:142"
+  },
+  {
+   "enemy": "navi:HeatMan/0",
+   "table": "bn6f:257"
+  },
+  {
+   "enemy": "navi:HeatMan/1",
+   "table": "bn6f:258"
+  },
+  {
+   "enemy": "navi:HeatMan/2",
+   "table": "bn6f:259"
+  },
+  {
+   "enemy": "navi:HeatMan/3",
+   "table": "bn6f:260"
+  },
+  {
+   "enemy": "navi:HeatMan/4",
+   "table": "bn6f:261"
+  },
+  {
+   "enemy": "navi:ElecMan/0",
+   "table": "bn6f:263"
+  },
+  {
+   "enemy": "navi:ElecMan/1",
+   "table": "bn6f:264"
+  },
+  {
+   "enemy": "navi:ElecMan/2",
+   "table": "bn6f:265"
+  },
+  {
+   "enemy": "navi:ElecMan/3",
+   "table": "bn6f:266"
+  },
+  {
+   "enemy": "navi:ElecMan/4",
+   "table": "bn6f:267"
+  },
+  {
+   "enemy": "navi:SlashMan/0",
+   "table": "bn6f:269"
+  },
+  {
+   "enemy": "navi:SlashMan/1",
+   "table": "bn6f:270"
+  },
+  {
+   "enemy": "navi:SlashMan/2",
+   "table": "bn6f:271"
+  },
+  {
+   "enemy": "navi:SlashMan/3",
+   "table": "bn6f:272"
+  },
+  {
+   "enemy": "navi:SlashMan/4",
+   "table": "bn6f:273"
+  },
+  {
+   "enemy": "navi:EraseMan/0",
+   "table": "bn6f:275"
+  },
+  {
+   "enemy": "navi:EraseMan/1",
+   "table": "bn6f:276"
+  },
+  {
+   "enemy": "navi:EraseMan/2",
+   "table": "bn6f:277"
+  },
+  {
+   "enemy": "navi:EraseMan/3",
+   "table": "bn6f:278"
+  },
+  {
+   "enemy": "navi:EraseMan/4",
+   "table": "bn6f:279"
+  },
+  {
+   "enemy": "navi:ChargeMan/0",
+   "table": "bn6f:281"
+  },
+  {
+   "enemy": "navi:ChargeMan/1",
+   "table": "bn6f:282"
+  },
+  {
+   "enemy": "navi:ChargeMan/2",
+   "table": "bn6f:283"
+  },
+  {
+   "enemy": "navi:ChargeMan/3",
+   "table": "bn6f:284"
+  },
+  {
+   "enemy": "navi:ChargeMan/4",
+   "table": "bn6f:285"
+  },
+  {
+   "enemy": "navi:SpoutMan/0",
+   "table": "bn6f:287"
+  },
+  {
+   "enemy": "navi:SpoutMan/1",
+   "table": "bn6f:288"
+  },
+  {
+   "enemy": "navi:SpoutMan/2",
+   "table": "bn6f:289"
+  },
+  {
+   "enemy": "navi:SpoutMan/3",
+   "table": "bn6f:290"
+  },
+  {
+   "enemy": "navi:SpoutMan/4",
+   "table": "bn6f:291"
+  },
+  {
+   "enemy": "navi:TomahawkMan/0",
+   "table": "bn6f:293"
+  },
+  {
+   "enemy": "navi:TomahawkMan/1",
+   "table": "bn6f:294"
+  },
+  {
+   "enemy": "navi:TomahawkMan/2",
+   "table": "bn6f:295"
+  },
+  {
+   "enemy": "navi:TomahawkMan/3",
+   "table": "bn6f:296"
+  },
+  {
+   "enemy": "navi:TomahawkMan/4",
+   "table": "bn6f:297"
+  },
+  {
+   "enemy": "navi:TenguMan/0",
+   "table": "bn6f:299"
+  },
+  {
+   "enemy": "navi:TenguMan/1",
+   "table": "bn6f:300"
+  },
+  {
+   "enemy": "navi:TenguMan/2",
+   "table": "bn6f:301"
+  },
+  {
+   "enemy": "navi:TenguMan/3",
+   "table": "bn6f:302"
+  },
+  {
+   "enemy": "navi:TenguMan/4",
+   "table": "bn6f:303"
+  },
+  {
+   "enemy": "navi:GroundMan/0",
+   "table": "bn6f:305"
+  },
+  {
+   "enemy": "navi:GroundMan/1",
+   "table": "bn6f:306"
+  },
+  {
+   "enemy": "navi:GroundMan/2",
+   "table": "bn6f:307"
+  },
+  {
+   "enemy": "navi:GroundMan/3",
+   "table": "bn6f:308"
+  },
+  {
+   "enemy": "navi:GroundMan/4",
+   "table": "bn6f:309"
+  },
+  {
+   "enemy": "navi:DustMan/0",
+   "table": "bn6f:311"
+  },
+  {
+   "enemy": "navi:DustMan/1",
+   "table": "bn6f:312"
+  },
+  {
+   "enemy": "navi:DustMan/2",
+   "table": "bn6f:313"
+  },
+  {
+   "enemy": "navi:DustMan/3",
+   "table": "bn6f:314"
+  },
+  {
+   "enemy": "navi:DustMan/4",
+   "table": "bn6f:315"
+  },
+  {
+   "enemy": "navi:BlastMan/0",
+   "table": "bn6f:323"
+  },
+  {
+   "enemy": "navi:BlastMan/1",
+   "table": "bn6f:324"
+  },
+  {
+   "enemy": "navi:BlastMan/2",
+   "table": "bn6f:325"
+  },
+  {
+   "enemy": "navi:BlastMan/3",
+   "table": "bn6f:326"
+  },
+  {
+   "enemy": "navi:BlastMan/4",
+   "table": "bn6f:327"
+  },
+  {
+   "enemy": "navi:DiveMan/0",
+   "table": "bn6f:329"
+  },
+  {
+   "enemy": "navi:DiveMan/1",
+   "table": "bn6f:330"
+  },
+  {
+   "enemy": "navi:DiveMan/2",
+   "table": "bn6f:331"
+  },
+  {
+   "enemy": "navi:DiveMan/3",
+   "table": "bn6f:332"
+  },
+  {
+   "enemy": "navi:DiveMan/4",
+   "table": "bn6f:333"
+  },
+  {
+   "enemy": "navi:CircusMan/0",
+   "table": "bn6f:335"
+  },
+  {
+   "enemy": "navi:CircusMan/1",
+   "table": "bn6f:336"
+  },
+  {
+   "enemy": "navi:CircusMan/2",
+   "table": "bn6f:337"
+  },
+  {
+   "enemy": "navi:CircusMan/3",
+   "table": "bn6f:338"
+  },
+  {
+   "enemy": "navi:CircusMan/4",
+   "table": "bn6f:339"
+  },
+  {
+   "enemy": "navi:JudgeMan/0",
+   "table": "bn6f:341"
+  },
+  {
+   "enemy": "navi:JudgeMan/1",
+   "table": "bn6f:342"
+  },
+  {
+   "enemy": "navi:JudgeMan/2",
+   "table": "bn6f:343"
+  },
+  {
+   "enemy": "navi:JudgeMan/3",
+   "table": "bn6f:344"
+  },
+  {
+   "enemy": "navi:JudgeMan/4",
+   "table": "bn6f:345"
+  },
+  {
+   "enemy": "navi:ElementMan/0",
+   "table": "bn6f:347"
+  },
+  {
+   "enemy": "navi:ElementMan/1",
+   "table": "bn6f:348"
+  },
+  {
+   "enemy": "navi:ElementMan/2",
+   "table": "bn6f:349"
+  },
+  {
+   "enemy": "navi:ElementMan/3",
+   "table": "bn6f:350"
+  },
+  {
+   "enemy": "navi:ElementMan/4",
+   "table": "bn6f:351"
+  },
+  {
+   "enemy": "navi:Colonel/0",
+   "table": "bn6f:359"
+  },
+  {
+   "enemy": "navi:Colonel/1",
+   "table": "bn6f:360"
+  },
+  {
+   "enemy": "navi:Colonel/2",
+   "table": "bn6f:361"
+  },
+  {
+   "enemy": "navi:Colonel/3",
+   "table": "bn6f:362"
+  },
+  {
+   "enemy": "navi:Colonel/4",
+   "table": "bn6f:363"
+  },
+  {
+   "enemy": "navi:Bass/0",
+   "table": "bn6f:365"
+  },
+  {
+   "enemy": "navi:Bass/1",
+   "table": "bn6f:366"
+  },
+  {
+   "enemy": "navi:Bass/2",
+   "table": "bn6f:367"
+  },
+  {
+   "enemy": "navi:Bass/3",
+   "table": "bn6f:368"
+  },
+  {
+   "enemy": "navi:Bass/4",
+   "table": "bn6f:369"
+  },
+  {
+   "enemy": "navi:Bass/5",
+   "table": "bn6f:370"
+  },
+  {
+   "enemy": "navi:Gregar/0",
+   "table": "bn6f:371"
+  },
+  {
+   "enemy": "navi:Gregar/1",
+   "table": "bn6f:372"
+  },
+  {
+   "enemy": "navi:Gregar/2",
+   "table": "bn6f:373"
+  },
+  {
+   "enemy": "navi:Gregar/3",
+   "table": "bn6f:374"
+  },
+  {
+   "enemy": "navi:Gregar/4",
+   "table": "bn6f:375"
+  },
+  {
+   "enemy": "navi:Falzar/0",
+   "table": "bn6f:377"
+  },
+  {
+   "enemy": "navi:Falzar/1",
+   "table": "bn6f:378"
+  },
+  {
+   "enemy": "navi:Falzar/2",
+   "table": "bn6f:379"
+  },
+  {
+   "enemy": "navi:Falzar/3",
+   "table": "bn6f:380"
+  },
+  {
+   "enemy": "navi:Falzar/4",
+   "table": "bn6f:381"
+  },
+  {
+   "enemy": "navi:ProtoMan/0",
+   "table": "bn6f:317"
+  },
+  {
+   "enemy": "navi:ProtoMan/1",
+   "table": "bn6f:318"
+  },
+  {
+   "enemy": "navi:ProtoMan/2",
+   "table": "bn6f:319"
+  },
+  {
+   "enemy": "navi:ProtoMan/3",
+   "table": "bn6f:320"
+  },
+  {
+   "enemy": "navi:ProtoMan/4",
+   "table": "bn6f:321"
+  },
+  {
+   "enemy": "navi:GyroMan/0",
+   "table": "bn5tp:263"
+  },
+  {
+   "enemy": "navi:GyroMan/1",
+   "table": "bn5tp:264"
+  },
+  {
+   "enemy": "navi:GyroMan/2",
+   "table": "bn5tp:265"
+  },
+  {
+   "enemy": "navi:GyroMan/3",
+   "table": "bn5tp:266"
+  },
+  {
+   "enemy": "navi:SearchMan/0",
+   "table": "bn5tp:269"
+  },
+  {
+   "enemy": "navi:SearchMan/1",
+   "table": "bn5tp:270"
+  },
+  {
+   "enemy": "navi:SearchMan/2",
+   "table": "bn5tp:271"
+  },
+  {
+   "enemy": "navi:SearchMan/3",
+   "table": "bn5tp:272"
+  },
+  {
+   "enemy": "navi:NapalmMan/0",
+   "table": "bn5tp:275"
+  },
+  {
+   "enemy": "navi:NapalmMan/1",
+   "table": "bn5tp:276"
+  },
+  {
+   "enemy": "navi:NapalmMan/2",
+   "table": "bn5tp:277"
+  },
+  {
+   "enemy": "navi:NapalmMan/3",
+   "table": "bn5tp:278"
+  },
+  {
+   "enemy": "navi:MagnetMan/0",
+   "table": "bn5tp:281"
+  },
+  {
+   "enemy": "navi:MagnetMan/1",
+   "table": "bn5tp:282"
+  },
+  {
+   "enemy": "navi:MagnetMan/2",
+   "table": "bn5tp:283"
+  },
+  {
+   "enemy": "navi:MagnetMan/3",
+   "table": "bn5tp:284"
+  },
+  {
+   "enemy": "navi:Meddy/0",
+   "table": "bn5tp:287"
+  },
+  {
+   "enemy": "navi:Meddy/1",
+   "table": "bn5tp:288"
+  },
+  {
+   "enemy": "navi:Meddy/2",
+   "table": "bn5tp:289"
+  },
+  {
+   "enemy": "navi:Meddy/3",
+   "table": "bn5tp:290"
+  },
+  {
+   "enemy": "navi:ShadowMan/0",
+   "table": "bn5tp:299"
+  },
+  {
+   "enemy": "navi:ShadowMan/1",
+   "table": "bn5tp:300"
+  },
+  {
+   "enemy": "navi:ShadowMan/2",
+   "table": "bn5tp:301"
+  },
+  {
+   "enemy": "navi:ShadowMan/3",
+   "table": "bn5tp:302"
+  },
+  {
+   "enemy": "navi:NumberMan/0",
+   "table": "bn5tp:305"
+  },
+  {
+   "enemy": "navi:NumberMan/1",
+   "table": "bn5tp:306"
+  },
+  {
+   "enemy": "navi:NumberMan/2",
+   "table": "bn5tp:307"
+  },
+  {
+   "enemy": "navi:NumberMan/3",
+   "table": "bn5tp:308"
+  },
+  {
+   "enemy": "navi:KnightMan/0",
+   "table": "bn5tp:317"
+  },
+  {
+   "enemy": "navi:KnightMan/1",
+   "table": "bn5tp:318"
+  },
+  {
+   "enemy": "navi:KnightMan/2",
+   "table": "bn5tp:319"
+  },
+  {
+   "enemy": "navi:KnightMan/3",
+   "table": "bn5tp:320"
+  },
+  {
+   "enemy": "navi:ToadMan/0",
+   "table": "bn5tp:323"
+  },
+  {
+   "enemy": "navi:ToadMan/1",
+   "table": "bn5tp:324"
+  },
+  {
+   "enemy": "navi:ToadMan/2",
+   "table": "bn5tp:325"
+  },
+  {
+   "enemy": "navi:ToadMan/3",
+   "table": "bn5tp:326"
+  },
+  {
+   "enemy": "navi:ShadeMan/0",
+   "table": "bn5tp:329"
+  },
+  {
+   "enemy": "navi:ShadeMan/1",
+   "table": "bn5tp:330"
+  },
+  {
+   "enemy": "navi:ShadeMan/2",
+   "table": "bn5tp:331"
+  },
+  {
+   "enemy": "navi:ShadeMan/3",
+   "table": "bn5tp:332"
+  },
+  {
+   "enemy": "navi:BlizzardMan/0",
+   "table": "bn5tp:335"
+  },
+  {
+   "enemy": "navi:BlizzardMan/1",
+   "table": "bn5tp:336"
+  },
+  {
+   "enemy": "navi:BlizzardMan/2",
+   "table": "bn5tp:337"
+  },
+  {
+   "enemy": "navi:BlizzardMan/3",
+   "table": "bn5tp:338"
+  },
+  {
+   "enemy": "navi:CloudMan/0",
+   "table": "bn5tp:341"
+  },
+  {
+   "enemy": "navi:CloudMan/1",
+   "table": "bn5tp:342"
+  },
+  {
+   "enemy": "navi:CloudMan/2",
+   "table": "bn5tp:343"
+  },
+  {
+   "enemy": "navi:CloudMan/3",
+   "table": "bn5tp:344"
+  },
+  {
+   "enemy": "navi:CosmoMan/0",
+   "table": "bn5tp:347"
+  },
+  {
+   "enemy": "navi:CosmoMan/1",
+   "table": "bn5tp:348"
+  },
+  {
+   "enemy": "navi:CosmoMan/2",
+   "table": "bn5tp:349"
+  },
+  {
+   "enemy": "navi:CosmoMan/3",
+   "table": "bn5tp:350"
+  },
+  {
+   "enemy": "navi:LarkMan/0",
+   "table": "bn5tp:353"
+  },
+  {
+   "enemy": "navi:LarkMan/1",
+   "table": "bn5tp:354"
+  },
+  {
+   "enemy": "navi:LarkMan/2",
+   "table": "bn5tp:355"
+  },
+  {
+   "enemy": "navi:LarkMan/3",
+   "table": "bn5tp:356"
+  },
+  {
+   "enemy": "navi:GridMan/0",
+   "table": "bn5tp:359"
+  },
+  {
+   "enemy": "navi:GridMan/1",
+   "table": "bn5tp:360"
+  },
+  {
+   "enemy": "navi:GridMan/2",
+   "table": "bn5tp:361"
+  },
+  {
+   "enemy": "navi:GridMan/3",
+   "table": "bn5tp:362"
+  },
+  {
+   "enemy": "navi:NebulaGrey/0",
+   "table": "bn5tp:371"
+  },
+  {
+   "enemy": "navi:NebulaGrey/2",
+   "table": "bn5tp:373"
+  },
+  {
+   "enemy": "navi:NebulaGrey/3",
+   "table": "bn5tp:374"
+  },
+  {
+   "enemy": "navi:Roll/0",
+   "table": "bn4rs:128"
+  },
+  {
+   "enemy": "navi:Roll/1",
+   "table": "bn4rs:129"
+  },
+  {
+   "enemy": "navi:Roll/2",
+   "table": "bn4rs:130"
+  },
+  {
+   "enemy": "navi:Roll/3",
+   "table": "bn4rs:131"
+  },
+  {
+   "enemy": "navi:GutsMan/0",
+   "table": "bn4rs:132"
+  },
+  {
+   "enemy": "navi:GutsMan/1",
+   "table": "bn4rs:133"
+  },
+  {
+   "enemy": "navi:GutsMan/2",
+   "table": "bn4rs:134"
+  },
+  {
+   "enemy": "navi:GutsMan/3",
+   "table": "bn4rs:135"
+  },
+  {
+   "enemy": "navi:WindMan/0",
+   "table": "bn4rs:136"
+  },
+  {
+   "enemy": "navi:WindMan/1",
+   "table": "bn4rs:137"
+  },
+  {
+   "enemy": "navi:WindMan/2",
+   "table": "bn4rs:138"
+  },
+  {
+   "enemy": "navi:WindMan/3",
+   "table": "bn4rs:139"
+  },
+  {
+   "enemy": "navi:FireMan/0",
+   "table": "bn4rs:144"
+  },
+  {
+   "enemy": "navi:FireMan/1",
+   "table": "bn4rs:145"
+  },
+  {
+   "enemy": "navi:FireMan/2",
+   "table": "bn4rs:146"
+  },
+  {
+   "enemy": "navi:FireMan/3",
+   "table": "bn4rs:147"
+  },
+  {
+   "enemy": "navi:ThunderMan/0",
+   "table": "bn4rs:148"
+  },
+  {
+   "enemy": "navi:ThunderMan/1",
+   "table": "bn4rs:149"
+  },
+  {
+   "enemy": "navi:ThunderMan/2",
+   "table": "bn4rs:150"
+  },
+  {
+   "enemy": "navi:ThunderMan/3",
+   "table": "bn4rs:151"
+  },
+  {
+   "enemy": "navi:MetalMan/0",
+   "table": "bn4rs:160"
+  },
+  {
+   "enemy": "navi:MetalMan/1",
+   "table": "bn4rs:161"
+  },
+  {
+   "enemy": "navi:MetalMan/2",
+   "table": "bn4rs:162"
+  },
+  {
+   "enemy": "navi:MetalMan/3",
+   "table": "bn4rs:163"
+  },
+  {
+   "enemy": "navi:JunkMan/0",
+   "table": "bn4rs:164"
+  },
+  {
+   "enemy": "navi:JunkMan/1",
+   "table": "bn4rs:165"
+  },
+  {
+   "enemy": "navi:JunkMan/2",
+   "table": "bn4rs:166"
+  },
+  {
+   "enemy": "navi:JunkMan/3",
+   "table": "bn4rs:167"
+  },
+  {
+   "enemy": "navi:AquaMan/0",
+   "table": "bn4rs:168"
+  },
+  {
+   "enemy": "navi:AquaMan/1",
+   "table": "bn4rs:169"
+  },
+  {
+   "enemy": "navi:AquaMan/2",
+   "table": "bn4rs:170"
+  },
+  {
+   "enemy": "navi:AquaMan/3",
+   "table": "bn4rs:171"
+  },
+  {
+   "enemy": "navi:WoodMan/0",
+   "table": "bn4rs:172"
+  },
+  {
+   "enemy": "navi:WoodMan/1",
+   "table": "bn4rs:173"
+  },
+  {
+   "enemy": "navi:WoodMan/2",
+   "table": "bn4rs:174"
+  },
+  {
+   "enemy": "navi:WoodMan/3",
+   "table": "bn4rs:175"
+  },
+  {
+   "enemy": "navi:TopMan/0",
+   "table": "bn4rs:176"
+  },
+  {
+   "enemy": "navi:TopMan/1",
+   "table": "bn4rs:177"
+  },
+  {
+   "enemy": "navi:TopMan/2",
+   "table": "bn4rs:178"
+  },
+  {
+   "enemy": "navi:TopMan/3",
+   "table": "bn4rs:179"
+  },
+  {
+   "enemy": "navi:BurnerMan/0",
+   "table": "bn4rs:184"
+  },
+  {
+   "enemy": "navi:BurnerMan/1",
+   "table": "bn4rs:185"
+  },
+  {
+   "enemy": "navi:BurnerMan/2",
+   "table": "bn4rs:186"
+  },
+  {
+   "enemy": "navi:BurnerMan/3",
+   "table": "bn4rs:187"
+  },
+  {
+   "enemy": "navi:ColdMan/0",
+   "table": "bn4rs:188"
+  },
+  {
+   "enemy": "navi:ColdMan/1",
+   "table": "bn4rs:189"
+  },
+  {
+   "enemy": "navi:ColdMan/2",
+   "table": "bn4rs:190"
+  },
+  {
+   "enemy": "navi:ColdMan/3",
+   "table": "bn4rs:191"
+  },
+  {
+   "enemy": "navi:SparkMan/0",
+   "table": "bn4rs:192"
+  },
+  {
+   "enemy": "navi:SparkMan/1",
+   "table": "bn4rs:193"
+  },
+  {
+   "enemy": "navi:SparkMan/2",
+   "table": "bn4rs:194"
+  },
+  {
+   "enemy": "navi:SparkMan/3",
+   "table": "bn4rs:195"
+  },
+  {
+   "enemy": "navi:LaserMan/0",
+   "table": "bn4rs:208"
+  },
+  {
+   "enemy": "navi:LaserMan/1",
+   "table": "bn4rs:209"
+  },
+  {
+   "enemy": "navi:LaserMan/2",
+   "table": "bn4rs:210"
+  },
+  {
+   "enemy": "navi:LaserMan/3",
+   "table": "bn4rs:211"
+  },
+  {
+   "enemy": "navi:KendoMan/0",
+   "table": "bn4rs:212"
+  },
+  {
+   "enemy": "navi:KendoMan/1",
+   "table": "bn4rs:213"
+  },
+  {
+   "enemy": "navi:KendoMan/2",
+   "table": "bn4rs:214"
+  },
+  {
+   "enemy": "navi:KendoMan/3",
+   "table": "bn4rs:215"
+  },
+  {
+   "enemy": "navi:VideoMan/0",
+   "table": "bn4rs:216"
+  },
+  {
+   "enemy": "navi:VideoMan/1",
+   "table": "bn4rs:217"
+  },
+  {
+   "enemy": "navi:VideoMan/2",
+   "table": "bn4rs:218"
+  },
+  {
+   "enemy": "navi:VideoMan/3",
+   "table": "bn4rs:219"
+  },
+  {
+   "enemy": "navi:HeelNavi/0",
+   "table": "bn4rs:196"
+  },
+  {
+   "enemy": "navi:HeelNavi/1",
+   "table": "bn4rs:197"
+  },
+  {
+   "enemy": "navi:HeelNavi/2",
+   "table": "bn4rs:198"
+  },
+  {
+   "enemy": "navi:HeelNavi/3",
+   "table": "bn4rs:199"
+  },
+  {
+   "enemy": "navi:HeelNaviX/0",
+   "table": "bn4rs:204"
+  },
+  {
+   "enemy": "navi:HeelNaviX/1",
+   "table": "bn4rs:205"
+  },
+  {
+   "enemy": "navi:HeelNaviX/2",
+   "table": "bn4rs:206"
+  },
+  {
+   "enemy": "navi:HeelNaviX/3",
+   "table": "bn4rs:207"
+  },
+  {
+   "enemy": "navi:Duo/0",
+   "table": "bn4rs:224"
+  },
+  {
+   "enemy": "navi:Duo/1",
+   "table": "bn4rs:225"
+  },
+  {
+   "enemy": "navi:Duo/2",
+   "table": "bn4rs:226"
+  },
+  {
+   "enemy": "navi:Duo/3",
+   "table": "bn4rs:227"
+  },
+  {
+   "enemy": "navi:FlashMan/0",
+   "table": "bn3b:168"
+  },
+  {
+   "enemy": "navi:FlashMan/1",
+   "table": "bn3b:169"
+  },
+  {
+   "enemy": "navi:FlashMan/2",
+   "table": "bn3b:170"
+  },
+  {
+   "enemy": "navi:FlashMan/3",
+   "table": "bn3b:171"
+  },
+  {
+   "enemy": "navi:PlantMan/0",
+   "table": "bn3b:184"
+  },
+  {
+   "enemy": "navi:PlantMan/1",
+   "table": "bn3b:185"
+  },
+  {
+   "enemy": "navi:PlantMan/2",
+   "table": "bn3b:186"
+  },
+  {
+   "enemy": "navi:PlantMan/3",
+   "table": "bn3b:187"
+  },
+  {
+   "enemy": "navi:BeastMan/0",
+   "table": "bn3b:172"
+  },
+  {
+   "enemy": "navi:BeastMan/1",
+   "table": "bn3b:173"
+  },
+  {
+   "enemy": "navi:BeastMan/2",
+   "table": "bn3b:174"
+  },
+  {
+   "enemy": "navi:BeastMan/3",
+   "table": "bn3b:175"
+  },
+  {
+   "enemy": "navi:BubbleMan/0",
+   "table": "bn3b:176"
+  },
+  {
+   "enemy": "navi:BubbleMan/1",
+   "table": "bn3b:177"
+  },
+  {
+   "enemy": "navi:BubbleMan/2",
+   "table": "bn3b:178"
+  },
+  {
+   "enemy": "navi:BubbleMan/3",
+   "table": "bn3b:179"
+  },
+  {
+   "enemy": "navi:DesertMan/0",
+   "table": "bn3b:180"
+  },
+  {
+   "enemy": "navi:DesertMan/1",
+   "table": "bn3b:181"
+  },
+  {
+   "enemy": "navi:DesertMan/2",
+   "table": "bn3b:182"
+  },
+  {
+   "enemy": "navi:DesertMan/3",
+   "table": "bn3b:183"
+  },
+  {
+   "enemy": "navi:FlameMan/0",
+   "table": "bn3b:188"
+  },
+  {
+   "enemy": "navi:FlameMan/1",
+   "table": "bn3b:189"
+  },
+  {
+   "enemy": "navi:FlameMan/2",
+   "table": "bn3b:190"
+  },
+  {
+   "enemy": "navi:FlameMan/3",
+   "table": "bn3b:191"
+  },
+  {
+   "enemy": "navi:DrillMan/0",
+   "table": "bn3b:192"
+  },
+  {
+   "enemy": "navi:DrillMan/1",
+   "table": "bn3b:193"
+  },
+  {
+   "enemy": "navi:DrillMan/2",
+   "table": "bn3b:194"
+  },
+  {
+   "enemy": "navi:DrillMan/3",
+   "table": "bn3b:195"
+  },
+  {
+   "enemy": "navi:Alpha/0",
+   "table": "bn3b:196"
+  },
+  {
+   "enemy": "navi:Alpha/1",
+   "table": "bn3b:197"
+  },
+  {
+   "enemy": "navi:Punk/0",
+   "table": "bn3b:212"
+  },
+  {
+   "enemy": "navi:Punk/1",
+   "table": "bn3b:213"
+  },
+  {
+   "enemy": "navi:Punk/2",
+   "table": "bn3b:214"
+  },
+  {
+   "enemy": "navi:Punk/3",
+   "table": "bn3b:215"
+  },
+  {
+   "enemy": "navi:KingMan/0",
+   "table": "bn3b:216"
+  },
+  {
+   "enemy": "navi:KingMan/1",
+   "table": "bn3b:217"
+  },
+  {
+   "enemy": "navi:KingMan/2",
+   "table": "bn3b:218"
+  },
+  {
+   "enemy": "navi:KingMan/3",
+   "table": "bn3b:219"
+  },
+  {
+   "enemy": "navi:MistMan/0",
+   "table": "bn3b:220"
+  },
+  {
+   "enemy": "navi:MistMan/1",
+   "table": "bn3b:221"
+  },
+  {
+   "enemy": "navi:MistMan/2",
+   "table": "bn3b:222"
+  },
+  {
+   "enemy": "navi:MistMan/3",
+   "table": "bn3b:223"
+  },
+  {
+   "enemy": "navi:BowlMan/0",
+   "table": "bn3b:224"
+  },
+  {
+   "enemy": "navi:BowlMan/1",
+   "table": "bn3b:225"
+  },
+  {
+   "enemy": "navi:BowlMan/2",
+   "table": "bn3b:226"
+  },
+  {
+   "enemy": "navi:BowlMan/3",
+   "table": "bn3b:227"
+  },
+  {
+   "enemy": "navi:DarkMan/0",
+   "table": "bn3b:228"
+  },
+  {
+   "enemy": "navi:DarkMan/1",
+   "table": "bn3b:229"
+  },
+  {
+   "enemy": "navi:DarkMan/2",
+   "table": "bn3b:230"
+  },
+  {
+   "enemy": "navi:DarkMan/3",
+   "table": "bn3b:231"
+  },
+  {
+   "enemy": "navi:JapanMan/0",
+   "table": "bn3b:232"
+  },
+  {
+   "enemy": "navi:JapanMan/1",
+   "table": "bn3b:233"
+  },
+  {
+   "enemy": "navi:JapanMan/2",
+   "table": "bn3b:234"
+  },
+  {
+   "enemy": "navi:JapanMan/3",
+   "table": "bn3b:235"
+  },
+  {
+   "enemy": "navi:Serenade/0",
+   "table": "bn3b:236"
+  },
+  {
+   "enemy": "navi:Serenade/1",
+   "table": "bn3b:237"
+  },
+  {
+   "enemy": "navi:Serenade/2",
+   "table": "bn3b:238"
+  },
+  {
+   "enemy": "navi:Serenade/3",
+   "table": "bn3b:239"
+  }
+ ],
+ "partial": [
+  {
+   "enemy": "Billy/0",
+   "table": "bn4rs:13",
+   "unavailable": [
+    "!bn4 Thunder L"
+   ]
+  },
+  {
+   "enemy": "Billy/1",
+   "table": "bn4rs:14",
+   "unavailable": [
+    "!bn4 Thunder L"
+   ]
+  },
+  {
+   "enemy": "Handi/0",
+   "table": "bn5tp:19",
+   "unavailable": [
+    "!bn5 TimeBom1 N"
+   ]
+  },
+  {
+   "enemy": "Handi/1",
+   "table": "bn5tp:20",
+   "unavailable": [
+    "!bn5 TimeBom1 N"
+   ]
+  },
+  {
+   "enemy": "Handi/3",
+   "table": "bn5tp:22",
+   "unavailable": [
+    "!bn5 TimeBom2 H"
+   ]
+  },
+  {
+   "enemy": "Handi/4",
+   "table": "bn5tp:23",
+   "unavailable": [
+    "!bn5 TimeBom3 F"
+   ]
+  },
+  {
+   "enemy": "Handi/5",
+   "table": "bn5tp:24",
+   "unavailable": [
+    "!bn5 TimeBom3 H"
+   ]
+  },
+  {
+   "enemy": "Boomer/0",
+   "table": "bn4rs:37",
+   "unavailable": [
+    "!bn4 Boomer N",
+    "!bn4 Boomer L"
+   ]
+  },
+  {
+   "enemy": "Boomer/1",
+   "table": "bn4rs:38",
+   "unavailable": [
+    "!bn4 Boomer M",
+    "!bn4 Boomer *"
+   ]
+  },
+  {
+   "enemy": "Boomer/4",
+   "table": "bn4rs:41",
+   "unavailable": [
+    "!bn4 Boomer U"
+   ]
+  },
+  {
+   "enemy": "Boomer/5",
+   "table": "bn4rs:42",
+   "unavailable": [
+    "!bn4 Boomer S"
+   ]
+  },
+  {
+   "enemy": "Dharma/2",
+   "table": "bn4rs:63",
+   "unavailable": [
+    "!bn4 AirHocky J",
+    "!bn4 AirHocky K"
+   ]
+  },
+  {
+   "enemy": "Dharma/3",
+   "table": "bn4rs:64",
+   "unavailable": [
+    "!bn4 AirHocky I"
+   ]
+  },
+  {
+   "enemy": "CirKill/2",
+   "table": "bn4rs:93",
+   "unavailable": [
+    "!bn4 CircGun G"
+   ]
+  },
+  {
+   "enemy": "CirKill/3",
+   "table": "bn4rs:94",
+   "unavailable": [
+    "!bn4 CircGun G"
+   ]
+  },
+  {
+   "enemy": "Canodumb/0",
+   "table": "bn3b:5",
+   "unavailable": [
+    "!bn3 Cannon E",
+    "!bn3 Cannon D"
+   ]
+  },
+  {
+   "enemy": "Canodumb/1",
+   "table": "bn3b:6",
+   "unavailable": [
+    "!bn3 HiCannon I",
+    "!bn3 HiCannon K",
+    "!bn3 HiCannon J"
+   ]
+  },
+  {
+   "enemy": "Canodumb/2",
+   "table": "bn3b:7",
+   "unavailable": [
+    "!bn3 M-Cannon Q",
+    "!bn3 M-Cannon P"
+   ]
+  },
+  {
+   "enemy": "Fishy/0",
+   "table": "bn3b:9",
+   "unavailable": [
+    "!bn3 DashAtk Z",
+    "!bn3 DashAtk C",
+    "!bn3 DashAtk G",
+    "!bn3 DashAtk *"
+   ]
+  },
+  {
+   "enemy": "Fishy/2",
+   "table": "bn3b:11",
+   "unavailable": [
+    "!bn3 Condor I",
+    "!bn3 Condor S",
+    "!bn3 Condor B"
+   ]
+  },
+  {
+   "enemy": "Beetle/0",
+   "table": "bn3b:75",
+   "unavailable": [
+    "!bn3 SnglBomb *"
+   ]
+  },
+  {
+   "enemy": "Beetle/1",
+   "table": "bn3b:76",
+   "unavailable": [
+    "!bn3 DublBomb *"
+   ]
+  },
+  {
+   "enemy": "Slimer/0",
+   "table": "bn3b:111",
+   "unavailable": [
+    "!bn3 MetaGel1 C",
+    "!bn3 MetaGel1 B",
+    "!bn3 MetaGel1 D",
+    "!bn3 MetaGel1 K"
+   ]
+  },
+  {
+   "enemy": "Slimer/1",
+   "table": "bn3b:112",
+   "unavailable": [
+    "!bn3 MetaGel2 F",
+    "!bn3 MetaGel2 G",
+    "!bn3 MetaGel2 E",
+    "!bn3 MetaGel2 P",
+    "!bn3 MetaGel2 S"
+   ]
+  },
+  {
+   "enemy": "Slimer/2",
+   "table": "bn3b:113",
+   "unavailable": [
+    "!bn3 MetaGel3 T",
+    "!bn3 MetaGel3 S",
+    "!bn3 MetaGel3 U"
+   ]
+  },
+  {
+   "enemy": "Scuttle/0",
+   "table": "bn3b:69",
+   "unavailable": [
+    "!bn3 LifeAur D"
+   ]
+  },
+  {
+   "enemy": "Scuttle/1",
+   "table": "bn3b:70",
+   "unavailable": [
+    "!bn3 LifeAur D"
+   ]
+  },
+  {
+   "enemy": "Scuttle/2",
+   "table": "bn3b:71",
+   "unavailable": [
+    "!bn3 LifeAur D"
+   ]
+  },
+  {
+   "enemy": "Scuttle/3",
+   "table": "bn3b:72",
+   "unavailable": [
+    "!bn3 LifeAur D"
+   ]
+  },
+  {
+   "enemy": "Scuttle/4",
+   "table": "bn3b:73",
+   "unavailable": [
+    "!bn3 LifeAur D"
+   ]
+  },
+  {
+   "enemy": "Bunny/0",
+   "table": "bn3b:37",
+   "unavailable": [
+    "!bn3 ZapRing1 S",
+    "!bn3 ZapRing1 M",
+    "!bn3 ZapRing1 A",
+    "!bn3 ZapRing1 P"
+   ]
+  },
+  {
+   "enemy": "Bunny/1",
+   "table": "bn3b:38",
+   "unavailable": [
+    "!bn3 ZapRing2 W",
+    "!bn3 ZapRing2 B",
+    "!bn3 ZapRing2 R",
+    "!bn3 ZapRing2 G"
+   ]
+  },
+  {
+   "enemy": "Bunny/2",
+   "table": "bn3b:39",
+   "unavailable": [
+    "!bn3 ZapRing3 T",
+    "!bn3 ZapRing3 O",
+    "!bn3 ZapRing3 E",
+    "!bn3 ZapRing3 C"
+   ]
+  },
+  {
+   "enemy": "HardHead/0",
+   "table": "bn3b:21",
+   "unavailable": [
+    "!bn3 CannBall P",
+    "!bn3 CannBall A"
+   ]
+  },
+  {
+   "enemy": "HardHead/1",
+   "table": "bn3b:22",
+   "unavailable": [
+    "!bn3 IceBall *"
+   ]
+  },
+  {
+   "enemy": "HardHead/2",
+   "table": "bn3b:23",
+   "unavailable": [
+    "!bn3 LavaBall *"
+   ]
+  },
+  {
+   "enemy": "Mushy/0",
+   "table": "bn3b:49",
+   "unavailable": [
+    "!bn3 Spice1 *"
+   ]
+  },
+  {
+   "enemy": "Yort/0",
+   "table": "bn3b:57",
+   "unavailable": [
+    "!bn3 Yo-Yo1 E",
+    "!bn3 Yo-Yo1 F",
+    "!bn3 Yo-Yo1 G",
+    "!bn3 Yo-Yo1 D"
+   ]
+  },
+  {
+   "enemy": "Yort/1",
+   "table": "bn3b:58",
+   "unavailable": [
+    "!bn3 Yo-Yo2 I",
+    "!bn3 Yo-Yo2 J",
+    "!bn3 Yo-Yo2 K",
+    "!bn3 Yo-Yo2 H"
+   ]
+  },
+  {
+   "enemy": "Yort/2",
+   "table": "bn3b:59",
+   "unavailable": [
+    "!bn3 Yo-Yo3 O",
+    "!bn3 Yo-Yo3 N",
+    "!bn3 Yo-Yo3 M",
+    "!bn3 Yo-Yo3 Q"
+   ]
+  },
+  {
+   "enemy": "navi:NebulaGrey/1",
+   "table": "bn5tp:372",
+   "unavailable": [
+    "!bn5 MetrKnuk M"
+   ]
+  }
+ ],
+ "missing": [
+  {
+   "enemy": "Spooky",
+   "why": "BN2 virus: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "Handy",
+   "why": "BN2 virus: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "Snapper",
+   "why": "BN2 virus: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "MettFire",
+   "why": "BN2 virus: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "CanDevil",
+   "why": "BN2 virus: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "Flappy",
+   "why": "BN2 virus: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "Sparky",
+   "why": "BN2 virus: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:AirMan",
+   "why": "BN2 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:QuickMan",
+   "why": "BN2 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:CutMan",
+   "why": "BN2 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:FreezeMan",
+   "why": "BN2 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:Gospel",
+   "why": "BN2 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:SnakeMan",
+   "why": "BN2 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:GateMan",
+   "why": "BN2 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:PlanetMan",
+   "why": "BN2 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:PharaohMan",
+   "why": "BN2 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:StoneMan",
+   "why": "BN1 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:IceMan",
+   "why": "BN1 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:SkullMan",
+   "why": "BN1 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:ColorMan",
+   "why": "BN1 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:SharkMan",
+   "why": "BN1 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:BombMan",
+   "why": "BN1 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:MagicMan",
+   "why": "BN1 Navi: its game's reward table isn't decoded"
+  },
+  {
+   "enemy": "navi:LifeVirus",
+   "why": "BN1 Navi: its game's reward table isn't decoded"
+  }
+ ],
+ "versionDiffers": [
+  {
+   "enemy": "Mettaur/0",
+   "table": "bn6f:1",
+   "other": "bn6g",
+   "differs": [
+    [
+     6,
+     "Rflectr1 P",
+     "Rflectr1 C"
+    ],
+    [
+     7,
+     "Rflectr1 P",
+     "Rflectr1 C"
+    ],
+    [
+     16,
+     "Rflectr1 P",
+     "Rflectr1 C"
+    ],
+    [
+     17,
+     "Rflectr1 P",
+     "Rflectr1 C"
+    ]
+   ]
+  },
+  {
+   "enemy": "Mettaur/1",
+   "table": "bn6f:2",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "Rflectr2 G",
+     "Rflectr2 B"
+    ],
+    [
+     9,
+     "Rflectr2 G",
+     "Rflectr2 B"
+    ],
+    [
+     18,
+     "Rflectr2 G",
+     "Rflectr2 B"
+    ],
+    [
+     19,
+     "Rflectr2 G",
+     "Rflectr2 B"
+    ]
+   ]
+  },
+  {
+   "enemy": "Mettaur/2",
+   "table": "bn6f:3",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "z300",
+     "z250"
+    ],
+    [
+     8,
+     "Rflectr3 F",
+     "Rflectr3 E"
+    ],
+    [
+     9,
+     "Rflectr3 F",
+     "Rflectr3 E"
+    ],
+    [
+     18,
+     "Rflectr3 F",
+     "Rflectr3 E"
+    ],
+    [
+     19,
+     "Rflectr3 F",
+     "Rflectr3 E"
+    ]
+   ]
+  },
+  {
+   "enemy": "Mettaur/4",
+   "table": "bn6f:5",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "Rflectr1 *",
+     "Rflectr2 *"
+    ],
+    [
+     17,
+     "Rflectr1 *",
+     "Rflectr2 *"
+    ]
+   ]
+  },
+  {
+   "enemy": "Mettaur/5",
+   "table": "bn6f:6",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "Rflectr2 *",
+     "Rflectr3 *"
+    ],
+    [
+     17,
+     "Rflectr2 *",
+     "Rflectr3 *"
+    ]
+   ]
+  },
+  {
+   "enemy": "Piranha/0",
+   "table": "bn6f:7",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "TrnArrw1 F",
+     "TrnArrw1 K"
+    ],
+    [
+     7,
+     "TrnArrw1 F",
+     "TrnArrw1 K"
+    ],
+    [
+     15,
+     "TrnArrw1 F",
+     "TrnArrw1 K"
+    ],
+    [
+     17,
+     "TrnArrw1 F",
+     "TrnArrw1 K"
+    ]
+   ]
+  },
+  {
+   "enemy": "Piranha/1",
+   "table": "bn6f:8",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "TrnArrw2 Z",
+     "TrnArrw2 M"
+    ],
+    [
+     7,
+     "TrnArrw2 Z",
+     "TrnArrw2 M"
+    ],
+    [
+     15,
+     "TrnArrw2 Z",
+     "TrnArrw2 M"
+    ],
+    [
+     17,
+     "TrnArrw2 Z",
+     "TrnArrw2 M"
+    ]
+   ]
+  },
+  {
+   "enemy": "Piranha/2",
+   "table": "bn6f:9",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "TrnArrw3 S",
+     "TrnArrw3 M"
+    ],
+    [
+     19,
+     "TrnArrw3 S",
+     "TrnArrw3 M"
+    ]
+   ]
+  },
+  {
+   "enemy": "Piranha/5",
+   "table": "bn6f:12",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "TrnArrw3 S",
+     "TrnArrw3 M"
+    ],
+    [
+     19,
+     "TrnArrw3 S",
+     "TrnArrw3 M"
+    ]
+   ]
+  },
+  {
+   "enemy": "Swordy/1",
+   "table": "bn6f:20",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "FireSwrd O",
+     "FireSwrd Z"
+    ],
+    [
+     17,
+     "FireSwrd O",
+     "FireSwrd Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "Swordy/2",
+   "table": "bn6f:21",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "AquaSwrd Y",
+     "AquaSwrd I"
+    ],
+    [
+     17,
+     "AquaSwrd Y",
+     "AquaSwrd I"
+    ]
+   ]
+  },
+  {
+   "enemy": "KillerEye/0",
+   "table": "bn6f:25",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "Sensor1 O",
+     "Sensor1 J"
+    ],
+    [
+     9,
+     "Sensor1 O",
+     "Sensor1 J"
+    ],
+    [
+     18,
+     "Sensor1 O",
+     "Sensor1 J"
+    ],
+    [
+     19,
+     "Sensor1 O",
+     "Sensor1 J"
+    ]
+   ]
+  },
+  {
+   "enemy": "KillerEye/1",
+   "table": "bn6f:26",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "Sensor2 N",
+     "Sensor2 U"
+    ],
+    [
+     19,
+     "Sensor2 N",
+     "Sensor2 U"
+    ]
+   ]
+  },
+  {
+   "enemy": "KillerEye/2",
+   "table": "bn6f:27",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "Sensor3 Q",
+     "Sensor3 K"
+    ],
+    [
+     17,
+     "Sensor3 Q",
+     "Sensor3 K"
+    ]
+   ]
+  },
+  {
+   "enemy": "KillerEye/4",
+   "table": "bn6f:29",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "Sensor1 O",
+     "Sensor1 J"
+    ],
+    [
+     7,
+     "Sensor1 O",
+     "Sensor1 J"
+    ],
+    [
+     9,
+     "Sensor2 N",
+     "Sensor2 U"
+    ],
+    [
+     15,
+     "Sensor1 O",
+     "Sensor1 J"
+    ],
+    [
+     17,
+     "Sensor1 O",
+     "Sensor1 J"
+    ],
+    [
+     19,
+     "Sensor2 N",
+     "Sensor2 U"
+    ]
+   ]
+  },
+  {
+   "enemy": "KillerEye/5",
+   "table": "bn6f:30",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "Sensor2 N",
+     "Sensor2 U"
+    ],
+    [
+     7,
+     "Sensor2 N",
+     "Sensor2 U"
+    ],
+    [
+     15,
+     "Sensor2 N",
+     "Sensor2 U"
+    ],
+    [
+     17,
+     "Sensor2 N",
+     "Sensor2 U"
+    ]
+   ]
+  },
+  {
+   "enemy": "Catack/0",
+   "table": "bn6f:37",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "TankCan1 R",
+     "TankCan1 G"
+    ],
+    [
+     17,
+     "TankCan1 R",
+     "TankCan1 G"
+    ]
+   ]
+  },
+  {
+   "enemy": "Catack/1",
+   "table": "bn6f:38",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "TankCan2 V",
+     "TankCan2 S"
+    ],
+    [
+     17,
+     "TankCan2 V",
+     "TankCan2 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Catack/2",
+   "table": "bn6f:39",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "TankCan3 M",
+     "TankCan3 P"
+    ],
+    [
+     17,
+     "TankCan3 M",
+     "TankCan3 P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Champy/4",
+   "table": "bn6f:47",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "FireHit2 S",
+     "FireHit2 R"
+    ],
+    [
+     19,
+     "FireHit2 S",
+     "FireHit2 R"
+    ]
+   ]
+  },
+  {
+   "enemy": "Champy/5",
+   "table": "bn6f:48",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "FireHit2 S",
+     "FireHit2 R"
+    ],
+    [
+     7,
+     "FireHit2 S",
+     "FireHit2 R"
+    ],
+    [
+     15,
+     "FireHit2 S",
+     "FireHit2 R"
+    ],
+    [
+     17,
+     "FireHit2 S",
+     "FireHit2 R"
+    ]
+   ]
+  },
+  {
+   "enemy": "Trumpy/0",
+   "table": "bn6f:55",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "Fanfare S",
+     "Fanfare P"
+    ],
+    [
+     15,
+     "Fanfare S",
+     "Fanfare P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Trumpy/1",
+   "table": "bn6f:56",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "Discord A",
+     "Discord G"
+    ],
+    [
+     15,
+     "Discord A",
+     "Discord G"
+    ]
+   ]
+  },
+  {
+   "enemy": "Trumpy/2",
+   "table": "bn6f:57",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "Timpani O",
+     "Timpani I"
+    ],
+    [
+     15,
+     "Timpani O",
+     "Timpani I"
+    ]
+   ]
+  },
+  {
+   "enemy": "Trumpy/3",
+   "table": "bn6f:58",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "Silence B",
+     "Silence R"
+    ],
+    [
+     9,
+     "Silence B",
+     "Silence R"
+    ],
+    [
+     17,
+     "Silence B",
+     "Silence R"
+    ],
+    [
+     19,
+     "Silence B",
+     "Silence R"
+    ]
+   ]
+  },
+  {
+   "enemy": "OldStove/4",
+   "table": "bn6f:65",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "FireBrn2 S",
+     "FireBrn2 T"
+    ],
+    [
+     19,
+     "FireBrn2 S",
+     "FireBrn2 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "HauntedCandle/0",
+   "table": "bn6f:67",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "BurnSqr1 V",
+     "BurnSqr1 H"
+    ],
+    [
+     19,
+     "BurnSqr1 V",
+     "BurnSqr1 H"
+    ]
+   ]
+  },
+  {
+   "enemy": "HauntedCandle/1",
+   "table": "bn6f:68",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "BurnSqr2 M",
+     "BurnSqr2 T"
+    ],
+    [
+     7,
+     "BurnSqr2 M",
+     "BurnSqr2 T"
+    ],
+    [
+     15,
+     "BurnSqr2 M",
+     "BurnSqr2 T"
+    ],
+    [
+     17,
+     "BurnSqr2 M",
+     "BurnSqr2 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "HauntedCandle/2",
+   "table": "bn6f:69",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "BurnSqr3 E",
+     "BurnSqr3 O"
+    ],
+    [
+     9,
+     "BurnSqr3 E",
+     "BurnSqr3 O"
+    ],
+    [
+     18,
+     "BurnSqr3 E",
+     "BurnSqr3 O"
+    ],
+    [
+     19,
+     "BurnSqr3 E",
+     "BurnSqr3 O"
+    ]
+   ]
+  },
+  {
+   "enemy": "HauntedCandle/4",
+   "table": "bn6f:71",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "BurnSqr1 V",
+     "BurnSqr1 H"
+    ],
+    [
+     15,
+     "BurnSqr1 V",
+     "BurnSqr1 H"
+    ]
+   ]
+  },
+  {
+   "enemy": "HauntedCandle/5",
+   "table": "bn6f:72",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "BurnSqr3 E",
+     "BurnSqr3 O"
+    ],
+    [
+     9,
+     "BurnSqr3 E",
+     "BurnSqr3 O"
+    ],
+    [
+     17,
+     "BurnSqr3 E",
+     "BurnSqr3 O"
+    ],
+    [
+     19,
+     "BurnSqr3 E",
+     "BurnSqr3 O"
+    ]
+   ]
+  },
+  {
+   "enemy": "Kettle/1",
+   "table": "bn6f:74",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "LilBolr1 F",
+     "LilBolr1 K"
+    ],
+    [
+     17,
+     "LilBolr1 F",
+     "LilBolr1 K"
+    ]
+   ]
+  },
+  {
+   "enemy": "Kettle/2",
+   "table": "bn6f:75",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "LilBolr2 M",
+     "LilBolr2 E"
+    ],
+    [
+     19,
+     "LilBolr2 M",
+     "LilBolr2 E"
+    ]
+   ]
+  },
+  {
+   "enemy": "Kettle/3",
+   "table": "bn6f:76",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "LilBolr3 S",
+     "LilBolr3 G"
+    ],
+    [
+     19,
+     "LilBolr3 S",
+     "LilBolr3 G"
+    ]
+   ]
+  },
+  {
+   "enemy": "Puffy/0",
+   "table": "bn6f:79",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "AquaNdl1 J",
+     "AquaNdl1 P"
+    ],
+    [
+     17,
+     "AquaNdl1 J",
+     "AquaNdl1 P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Puffy/1",
+   "table": "bn6f:80",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "AquaNdl2 T",
+     "AquaNdl2 F"
+    ],
+    [
+     19,
+     "AquaNdl2 T",
+     "AquaNdl2 F"
+    ]
+   ]
+  },
+  {
+   "enemy": "Puffy/2",
+   "table": "bn6f:81",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "AquaNdl3 L",
+     "AquaNdl3 U"
+    ],
+    [
+     17,
+     "AquaNdl3 L",
+     "AquaNdl3 U"
+    ]
+   ]
+  },
+  {
+   "enemy": "Puffy/4",
+   "table": "bn6f:83",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "AquaNdl2 T",
+     "AquaNdl2 F"
+    ],
+    [
+     9,
+     "AquaNdl2 T",
+     "AquaNdl2 F"
+    ],
+    [
+     17,
+     "AquaNdl2 T",
+     "AquaNdl2 F"
+    ],
+    [
+     19,
+     "AquaNdl2 T",
+     "AquaNdl2 F"
+    ]
+   ]
+  },
+  {
+   "enemy": "Puffy/5",
+   "table": "bn6f:84",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "AquaNdl2 T",
+     "AquaNdl2 F"
+    ],
+    [
+     15,
+     "AquaNdl2 T",
+     "AquaNdl2 F"
+    ]
+   ]
+  },
+  {
+   "enemy": "StarFish/0",
+   "table": "bn6f:85",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "BblStar1 B",
+     "BblStar1 E"
+    ],
+    [
+     19,
+     "BblStar1 B",
+     "BblStar1 E"
+    ]
+   ]
+  },
+  {
+   "enemy": "StarFish/1",
+   "table": "bn6f:86",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "BblStar2 L",
+     "BblStar2 C"
+    ],
+    [
+     19,
+     "BblStar2 L",
+     "BblStar2 C"
+    ]
+   ]
+  },
+  {
+   "enemy": "StarFish/2",
+   "table": "bn6f:87",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "BblStar3 R",
+     "BblStar3 G"
+    ],
+    [
+     19,
+     "BblStar3 R",
+     "BblStar3 G"
+    ]
+   ]
+  },
+  {
+   "enemy": "StarFish/4",
+   "table": "bn6f:89",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "BblStar1 B",
+     "BblStar1 E"
+    ],
+    [
+     17,
+     "BblStar1 B",
+     "BblStar1 E"
+    ]
+   ]
+  },
+  {
+   "enemy": "StarFish/5",
+   "table": "bn6f:90",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "BblStar3 R",
+     "BblStar3 G"
+    ],
+    [
+     19,
+     "BblStar3 R",
+     "BblStar3 G"
+    ]
+   ]
+  },
+  {
+   "enemy": "Dragon/0",
+   "table": "bn6f:91",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "HeatDrgn R",
+     "HeatDrgn G"
+    ],
+    [
+     19,
+     "HeatDrgn R",
+     "HeatDrgn G"
+    ]
+   ]
+  },
+  {
+   "enemy": "Dragon/1",
+   "table": "bn6f:92",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "ElecDrgn A",
+     "ElecDrgn L"
+    ],
+    [
+     19,
+     "ElecDrgn A",
+     "ElecDrgn L"
+    ]
+   ]
+  },
+  {
+   "enemy": "Dragon/2",
+   "table": "bn6f:93",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "AquaDrgn H",
+     "AquaDrgn S"
+    ],
+    [
+     19,
+     "AquaDrgn H",
+     "AquaDrgn S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Dragon/3",
+   "table": "bn6f:94",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "WoodDrgn T",
+     "WoodDrgn G"
+    ],
+    [
+     19,
+     "WoodDrgn T",
+     "WoodDrgn G"
+    ]
+   ]
+  },
+  {
+   "enemy": "Dragon/4",
+   "table": "bn6f:95",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "AquaDrgn H",
+     "AquaDrgn S"
+    ],
+    [
+     9,
+     "HeatDrgn R",
+     "HeatDrgn G"
+    ],
+    [
+     18,
+     "AquaDrgn H",
+     "AquaDrgn S"
+    ],
+    [
+     19,
+     "HeatDrgn R",
+     "HeatDrgn G"
+    ]
+   ]
+  },
+  {
+   "enemy": "Dragon/5",
+   "table": "bn6f:96",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "ElecDrgn A",
+     "ElecDrgn L"
+    ],
+    [
+     9,
+     "WoodDrgn T",
+     "WoodDrgn G"
+    ],
+    [
+     18,
+     "ElecDrgn A",
+     "ElecDrgn L"
+    ],
+    [
+     19,
+     "WoodDrgn T",
+     "WoodDrgn G"
+    ]
+   ]
+  },
+  {
+   "enemy": "ScareCrow/1",
+   "table": "bn6f:98",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "DolThdr2 L",
+     "DolThdr2 C"
+    ],
+    [
+     9,
+     "DolThdr2 L",
+     "DolThdr2 C"
+    ],
+    [
+     18,
+     "DolThdr2 L",
+     "DolThdr2 C"
+    ],
+    [
+     19,
+     "DolThdr2 L",
+     "DolThdr2 C"
+    ]
+   ]
+  },
+  {
+   "enemy": "ScareCrow/2",
+   "table": "bn6f:99",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "DolThdr3 R",
+     "DolThdr3 B"
+    ],
+    [
+     19,
+     "DolThdr3 R",
+     "DolThdr3 B"
+    ]
+   ]
+  },
+  {
+   "enemy": "ScareCrow/4",
+   "table": "bn6f:101",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "DolThdr1 E",
+     "DolThdr1 A"
+    ],
+    [
+     7,
+     "DolThdr2 L",
+     "DolThdr2 C"
+    ],
+    [
+     9,
+     "DolThdr2 L",
+     "DolThdr2 C"
+    ],
+    [
+     15,
+     "DolThdr1 E",
+     "DolThdr1 A"
+    ],
+    [
+     17,
+     "DolThdr2 L",
+     "DolThdr2 C"
+    ],
+    [
+     19,
+     "DolThdr2 L",
+     "DolThdr2 C"
+    ]
+   ]
+  },
+  {
+   "enemy": "ScareCrow/5",
+   "table": "bn6f:102",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "DolThdr2 L",
+     "DolThdr2 C"
+    ],
+    [
+     7,
+     "DolThdr3 R",
+     "DolThdr3 B"
+    ],
+    [
+     9,
+     "DolThdr3 R",
+     "DolThdr3 B"
+    ],
+    [
+     15,
+     "DolThdr2 L",
+     "DolThdr2 C"
+    ],
+    [
+     17,
+     "DolThdr3 R",
+     "DolThdr3 B"
+    ],
+    [
+     19,
+     "DolThdr3 R",
+     "DolThdr3 B"
+    ]
+   ]
+  },
+  {
+   "enemy": "PulseBulb/0",
+   "table": "bn6f:103",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "ElcPuls1 S",
+     "ElcPuls1 L"
+    ],
+    [
+     19,
+     "ElcPuls1 S",
+     "ElcPuls1 L"
+    ]
+   ]
+  },
+  {
+   "enemy": "PulseBulb/1",
+   "table": "bn6f:104",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "ElcPuls2 A",
+     "ElcPuls2 E"
+    ],
+    [
+     19,
+     "ElcPuls2 A",
+     "ElcPuls2 E"
+    ]
+   ]
+  },
+  {
+   "enemy": "PulseBulb/4",
+   "table": "bn6f:107",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "ElcPuls1 S",
+     "ElcPuls1 J"
+    ],
+    [
+     9,
+     "ElcPuls2 A",
+     "ElcPuls2 E"
+    ],
+    [
+     17,
+     "ElcPuls1 S",
+     "ElcPuls1 J"
+    ],
+    [
+     19,
+     "ElcPuls2 A",
+     "ElcPuls2 E"
+    ]
+   ]
+  },
+  {
+   "enemy": "PulseBulb/5",
+   "table": "bn6f:108",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "ElcPuls2 A",
+     "ElcPuls2 E"
+    ],
+    [
+     9,
+     "ElcPuls3 A",
+     "ElcPuls3 S"
+    ],
+    [
+     17,
+     "ElcPuls2 A",
+     "ElcPuls2 E"
+    ],
+    [
+     19,
+     "ElcPuls3 A",
+     "ElcPuls3 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "BigHat/0",
+   "table": "bn6f:109",
+   "other": "bn6g",
+   "differs": [
+    [
+     15,
+     "FlshBom1 J",
+     "FlshBom1 Q"
+    ],
+    [
+     17,
+     "FlshBom1 J",
+     "FlshBom1 Q"
+    ]
+   ]
+  },
+  {
+   "enemy": "BigHat/1",
+   "table": "bn6f:110",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "FlshBom2 R",
+     "FlshBom2 G"
+    ],
+    [
+     19,
+     "FlshBom2 R",
+     "FlshBom2 G"
+    ]
+   ]
+  },
+  {
+   "enemy": "BigHat/2",
+   "table": "bn6f:111",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "FlshBom3 P",
+     "FlshBom3 H"
+    ],
+    [
+     17,
+     "FlshBom3 P",
+     "FlshBom3 H"
+    ]
+   ]
+  },
+  {
+   "enemy": "BigHat/4",
+   "table": "bn6f:113",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "FlshBom2 R",
+     "FlshBom2 G"
+    ],
+    [
+     9,
+     "FlshBom2 R",
+     "FlshBom2 G"
+    ],
+    [
+     17,
+     "FlshBom2 R",
+     "FlshBom2 G"
+    ],
+    [
+     19,
+     "FlshBom2 R",
+     "FlshBom2 G"
+    ]
+   ]
+  },
+  {
+   "enemy": "BombCorn/1",
+   "table": "bn6f:116",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "z500",
+     "z550"
+    ],
+    [
+     18,
+     "z500",
+     "z550"
+    ]
+   ]
+  },
+  {
+   "enemy": "BombCorn/4",
+   "table": "bn6f:119",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "CornSht1 J",
+     "CornSht1 L"
+    ],
+    [
+     7,
+     "CornSht1 J",
+     "CornSht1 L"
+    ],
+    [
+     9,
+     "CornSht2 C",
+     "CornSht2 D"
+    ],
+    [
+     15,
+     "CornSht1 J",
+     "CornSht1 L"
+    ],
+    [
+     17,
+     "CornSht1 J",
+     "CornSht1 L"
+    ],
+    [
+     19,
+     "CornSht2 C",
+     "CornSht2 D"
+    ]
+   ]
+  },
+  {
+   "enemy": "BombCorn/5",
+   "table": "bn6f:120",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "CornSht2 C",
+     "CornSht2 D"
+    ],
+    [
+     7,
+     "CornSht2 C",
+     "CornSht2 D"
+    ],
+    [
+     9,
+     "CornSht3 P",
+     "CornSht3 R"
+    ],
+    [
+     15,
+     "CornSht2 C",
+     "CornSht2 D"
+    ],
+    [
+     17,
+     "CornSht2 C",
+     "CornSht2 D"
+    ],
+    [
+     19,
+     "CornSht3 P",
+     "CornSht3 R"
+    ]
+   ]
+  },
+  {
+   "enemy": "Shrubby/0",
+   "table": "bn6f:121",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "RlngLog1 I",
+     "RlngLog1 K"
+    ],
+    [
+     9,
+     "RlngLog1 I",
+     "RlngLog1 K"
+    ],
+    [
+     18,
+     "RlngLog1 I",
+     "RlngLog1 K"
+    ],
+    [
+     19,
+     "RlngLog1 I",
+     "RlngLog1 K"
+    ]
+   ]
+  },
+  {
+   "enemy": "Shrubby/1",
+   "table": "bn6f:122",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "RlngLog2 E",
+     "RlngLog2 Q"
+    ],
+    [
+     9,
+     "RlngLog2 E",
+     "RlngLog2 Q"
+    ],
+    [
+     18,
+     "RlngLog2 E",
+     "RlngLog2 Q"
+    ],
+    [
+     19,
+     "RlngLog2 E",
+     "RlngLog2 Q"
+    ]
+   ]
+  },
+  {
+   "enemy": "Shrubby/2",
+   "table": "bn6f:123",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "RlngLog3 F",
+     "RlngLog3 N"
+    ],
+    [
+     19,
+     "RlngLog3 F",
+     "RlngLog3 N"
+    ]
+   ]
+  },
+  {
+   "enemy": "Shrubby/4",
+   "table": "bn6f:125",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "RlngLog1 I",
+     "RlngLog1 K"
+    ],
+    [
+     7,
+     "RlngLog1 I",
+     "RlngLog1 K"
+    ],
+    [
+     9,
+     "RlngLog2 E",
+     "RlngLog2 Q"
+    ],
+    [
+     15,
+     "RlngLog1 I",
+     "RlngLog1 K"
+    ],
+    [
+     17,
+     "RlngLog1 I",
+     "RlngLog1 K"
+    ],
+    [
+     19,
+     "RlngLog2 E",
+     "RlngLog2 Q"
+    ]
+   ]
+  },
+  {
+   "enemy": "Shrubby/5",
+   "table": "bn6f:126",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "RlngLog2 E",
+     "RlngLog2 Q"
+    ],
+    [
+     7,
+     "RlngLog2 E",
+     "RlngLog2 Q"
+    ],
+    [
+     9,
+     "RlngLog3 F",
+     "RlngLog3 N"
+    ],
+    [
+     15,
+     "RlngLog2 E",
+     "RlngLog2 Q"
+    ],
+    [
+     17,
+     "RlngLog2 E",
+     "RlngLog2 Q"
+    ],
+    [
+     19,
+     "RlngLog3 F",
+     "RlngLog3 N"
+    ]
+   ]
+  },
+  {
+   "enemy": "HoneyBomber/0",
+   "table": "bn6f:127",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "RskyHny1 B",
+     "RskyHny1 G"
+    ],
+    [
+     9,
+     "RskyHny1 B",
+     "RskyHny1 G"
+    ],
+    [
+     18,
+     "RskyHny1 B",
+     "RskyHny1 G"
+    ],
+    [
+     19,
+     "RskyHny1 B",
+     "RskyHny1 G"
+    ]
+   ]
+  },
+  {
+   "enemy": "HoneyBomber/1",
+   "table": "bn6f:128",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "RskyHny2 R",
+     "RskyHny2 C"
+    ],
+    [
+     19,
+     "RskyHny2 R",
+     "RskyHny2 C"
+    ]
+   ]
+  },
+  {
+   "enemy": "HoneyBomber/4",
+   "table": "bn6f:131",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "RskyHny1 B",
+     "RskyHny1 G"
+    ],
+    [
+     7,
+     "RskyHny2 R",
+     "RskyHny2 C"
+    ],
+    [
+     9,
+     "RskyHny2 R",
+     "RskyHny2 C"
+    ],
+    [
+     15,
+     "RskyHny1 B",
+     "RskyHny1 G"
+    ],
+    [
+     17,
+     "RskyHny2 R",
+     "RskyHny2 C"
+    ],
+    [
+     19,
+     "RskyHny2 R",
+     "RskyHny2 C"
+    ]
+   ]
+  },
+  {
+   "enemy": "HoneyBomber/5",
+   "table": "bn6f:132",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "RskyHny2 R",
+     "RskyHny2 C"
+    ],
+    [
+     7,
+     "RskyHny3 A",
+     "RskyHny3 D"
+    ],
+    [
+     9,
+     "RskyHny3 A",
+     "RskyHny3 D"
+    ],
+    [
+     15,
+     "RskyHny2 R",
+     "RskyHny2 C"
+    ],
+    [
+     17,
+     "RskyHny3 A",
+     "RskyHny3 D"
+    ],
+    [
+     19,
+     "RskyHny3 A",
+     "RskyHny3 D"
+    ]
+   ]
+  },
+  {
+   "enemy": "Gunner/0",
+   "table": "bn6f:133",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "MachGun1 R",
+     "MachGun1 T"
+    ],
+    [
+     17,
+     "MachGun1 R",
+     "MachGun1 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "Gunner/1",
+   "table": "bn6f:134",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "MachGun2 G",
+     "MachGun2 S"
+    ],
+    [
+     9,
+     "MachGun2 G",
+     "MachGun2 S"
+    ],
+    [
+     18,
+     "MachGun2 G",
+     "MachGun2 S"
+    ],
+    [
+     19,
+     "MachGun2 G",
+     "MachGun2 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Gunner/2",
+   "table": "bn6f:135",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "MachGun3 M",
+     "MachGun3 F"
+    ],
+    [
+     17,
+     "MachGun3 M",
+     "MachGun3 F"
+    ]
+   ]
+  },
+  {
+   "enemy": "Gunner/4",
+   "table": "bn6f:137",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "MachGun2 G",
+     "MachGun2 S"
+    ],
+    [
+     7,
+     "MachGun2 G",
+     "MachGun2 S"
+    ],
+    [
+     9,
+     "MachGun2 G",
+     "MachGun2 S"
+    ],
+    [
+     15,
+     "MachGun2 G",
+     "MachGun2 S"
+    ],
+    [
+     17,
+     "MachGun2 G",
+     "MachGun2 S"
+    ],
+    [
+     19,
+     "MachGun2 G",
+     "MachGun2 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "FighterPlane/0",
+   "table": "bn6f:139",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "AirRaid1 R",
+     "AirRaid1 G"
+    ],
+    [
+     19,
+     "AirRaid1 R",
+     "AirRaid1 G"
+    ]
+   ]
+  },
+  {
+   "enemy": "FighterPlane/1",
+   "table": "bn6f:140",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "AirRaid2 T",
+     "AirRaid2 O"
+    ],
+    [
+     19,
+     "AirRaid2 T",
+     "AirRaid2 O"
+    ]
+   ]
+  },
+  {
+   "enemy": "FighterPlane/2",
+   "table": "bn6f:141",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "AirRaid3 U",
+     "AirRaid3 N"
+    ],
+    [
+     19,
+     "AirRaid3 U",
+     "AirRaid3 N"
+    ]
+   ]
+  },
+  {
+   "enemy": "FighterPlane/4",
+   "table": "bn6f:143",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "AirRaid1 R",
+     "AirRaid1 G"
+    ],
+    [
+     7,
+     "AirRaid2 T",
+     "AirRaid2 O"
+    ],
+    [
+     9,
+     "AirRaid2 T",
+     "AirRaid2 O"
+    ],
+    [
+     15,
+     "AirRaid1 R",
+     "AirRaid1 G"
+    ],
+    [
+     17,
+     "AirRaid2 T",
+     "AirRaid2 O"
+    ],
+    [
+     19,
+     "AirRaid2 T",
+     "AirRaid2 O"
+    ]
+   ]
+  },
+  {
+   "enemy": "FighterPlane/5",
+   "table": "bn6f:144",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "AirRaid2 T",
+     "AirRaid2 O"
+    ],
+    [
+     7,
+     "AirRaid3 U",
+     "AirRaid3 N"
+    ],
+    [
+     9,
+     "AirRaid3 U",
+     "AirRaid3 N"
+    ],
+    [
+     15,
+     "AirRaid2 T",
+     "AirRaid2 O"
+    ],
+    [
+     17,
+     "AirRaid3 U",
+     "AirRaid3 N"
+    ],
+    [
+     19,
+     "AirRaid3 U",
+     "AirRaid3 N"
+    ]
+   ]
+  },
+  {
+   "enemy": "DarkMech/0",
+   "table": "bn6f:145",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "MchnSwrd H",
+     "MchnSwrd L"
+    ],
+    [
+     19,
+     "MchnSwrd H",
+     "MchnSwrd L"
+    ]
+   ]
+  },
+  {
+   "enemy": "DarkMech/1",
+   "table": "bn6f:146",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "ElemSwrd M",
+     "ElemSwrd J"
+    ],
+    [
+     19,
+     "ElemSwrd M",
+     "ElemSwrd J"
+    ]
+   ]
+  },
+  {
+   "enemy": "DarkMech/2",
+   "table": "bn6f:147",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "AssnSwrd N",
+     "AssnSwrd R"
+    ],
+    [
+     19,
+     "AssnSwrd N",
+     "AssnSwrd R"
+    ]
+   ]
+  },
+  {
+   "enemy": "DarkMech/4",
+   "table": "bn6f:149",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "ElemSwrd M",
+     "ElemSwrd J"
+    ],
+    [
+     9,
+     "ElemSwrd M",
+     "ElemSwrd J"
+    ],
+    [
+     17,
+     "ElemSwrd M",
+     "ElemSwrd J"
+    ],
+    [
+     19,
+     "ElemSwrd M",
+     "ElemSwrd J"
+    ]
+   ]
+  },
+  {
+   "enemy": "DarkMech/5",
+   "table": "bn6f:150",
+   "other": "bn6g",
+   "differs": [
+    [
+     5,
+     "AssnSwrd N",
+     "AssnSwrd R"
+    ],
+    [
+     7,
+     "AssnSwrd N",
+     "AssnSwrd R"
+    ],
+    [
+     9,
+     "AssnSwrd N",
+     "AssnSwrd R"
+    ],
+    [
+     15,
+     "AssnSwrd N",
+     "AssnSwrd R"
+    ],
+    [
+     17,
+     "AssnSwrd N",
+     "AssnSwrd R"
+    ],
+    [
+     19,
+     "AssnSwrd N",
+     "AssnSwrd R"
+    ]
+   ]
+  },
+  {
+   "enemy": "SnakeArm/0",
+   "table": "bn6f:151",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "SandWrm1 G",
+     "SandWrm1 A"
+    ],
+    [
+     19,
+     "SandWrm1 G",
+     "SandWrm1 A"
+    ]
+   ]
+  },
+  {
+   "enemy": "SnakeArm/1",
+   "table": "bn6f:152",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "SandWrm2 R",
+     "SandWrm2 B"
+    ],
+    [
+     19,
+     "SandWrm2 R",
+     "SandWrm2 B"
+    ]
+   ]
+  },
+  {
+   "enemy": "SnakeArm/2",
+   "table": "bn6f:153",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "SandWrm3 H",
+     "SandWrm3 S"
+    ],
+    [
+     19,
+     "SandWrm3 H",
+     "SandWrm3 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "SnakeArm/4",
+   "table": "bn6f:155",
+   "other": "bn6g",
+   "differs": [
+    [
+     6,
+     "SandWrm1 G",
+     "SandWrm1 A"
+    ],
+    [
+     7,
+     "SandWrm1 G",
+     "SandWrm1 A"
+    ],
+    [
+     8,
+     "SandWrm2 R",
+     "SandWrm2 B"
+    ],
+    [
+     9,
+     "SandWrm2 R",
+     "SandWrm2 B"
+    ],
+    [
+     16,
+     "SandWrm1 G",
+     "SandWrm1 A"
+    ],
+    [
+     17,
+     "SandWrm1 G",
+     "SandWrm1 A"
+    ],
+    [
+     18,
+     "SandWrm2 R",
+     "SandWrm2 B"
+    ],
+    [
+     19,
+     "SandWrm2 R",
+     "SandWrm2 B"
+    ]
+   ]
+  },
+  {
+   "enemy": "SnakeArm/5",
+   "table": "bn6f:156",
+   "other": "bn6g",
+   "differs": [
+    [
+     6,
+     "SandWrm2 R",
+     "SandWrm2 B"
+    ],
+    [
+     7,
+     "SandWrm2 R",
+     "SandWrm2 B"
+    ],
+    [
+     8,
+     "SandWrm3 H",
+     "SandWrm3 S"
+    ],
+    [
+     9,
+     "SandWrm3 H",
+     "SandWrm3 S"
+    ],
+    [
+     16,
+     "SandWrm2 R",
+     "SandWrm2 B"
+    ],
+    [
+     17,
+     "SandWrm2 R",
+     "SandWrm2 B"
+    ],
+    [
+     18,
+     "SandWrm3 H",
+     "SandWrm3 S"
+    ],
+    [
+     19,
+     "SandWrm3 H",
+     "SandWrm3 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Cragger/0",
+   "table": "bn6f:163",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "GolmHit1 I",
+     "GolmHit1 K"
+    ],
+    [
+     19,
+     "GolmHit1 I",
+     "GolmHit1 K"
+    ]
+   ]
+  },
+  {
+   "enemy": "Cragger/1",
+   "table": "bn6f:164",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "GolmHit2 D",
+     "GolmHit2 P"
+    ],
+    [
+     19,
+     "GolmHit2 D",
+     "GolmHit2 P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Cragger/2",
+   "table": "bn6f:165",
+   "other": "bn6g",
+   "differs": [
+    [
+     9,
+     "GolmHit3 V",
+     "GolmHit3 M"
+    ],
+    [
+     19,
+     "GolmHit3 V",
+     "GolmHit3 M"
+    ]
+   ]
+  },
+  {
+   "enemy": "Cragger/4",
+   "table": "bn6f:167",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "z600",
+     "GolmHit2 P"
+    ],
+    [
+     8,
+     "GolmHit2 D",
+     "z700"
+    ],
+    [
+     9,
+     "GolmHit2 D",
+     "GolmHit2 P"
+    ],
+    [
+     10,
+     "z500",
+     "hp500"
+    ],
+    [
+     11,
+     "z500",
+     "hp500"
+    ],
+    [
+     12,
+     "z500",
+     "hp500"
+    ],
+    [
+     13,
+     "z500",
+     "hp500"
+    ],
+    [
+     14,
+     "z550",
+     "hp500"
+    ],
+    [
+     15,
+     "z550",
+     "hp500"
+    ],
+    [
+     16,
+     "z600",
+     "hp500"
+    ],
+    [
+     17,
+     "z600",
+     "GolmHit2 P"
+    ],
+    [
+     18,
+     "GolmHit2 D",
+     "hp500"
+    ],
+    [
+     19,
+     "GolmHit2 D",
+     "GolmHit2 P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Cragger/5",
+   "table": "bn6f:168",
+   "other": "bn6g",
+   "differs": [
+    [
+     7,
+     "z900",
+     "GolmHit3 M"
+    ],
+    [
+     8,
+     "GolmHit3 V",
+     "z1000"
+    ],
+    [
+     9,
+     "GolmHit3 V",
+     "GolmHit3 M"
+    ],
+    [
+     10,
+     "z800",
+     "hp800"
+    ],
+    [
+     11,
+     "z800",
+     "hp800"
+    ],
+    [
+     12,
+     "z800",
+     "hp800"
+    ],
+    [
+     13,
+     "z800",
+     "hp800"
+    ],
+    [
+     14,
+     "z850",
+     "hp800"
+    ],
+    [
+     15,
+     "z850",
+     "hp800"
+    ],
+    [
+     16,
+     "z900",
+     "hp800"
+    ],
+    [
+     17,
+     "z900",
+     "GolmHit3 M"
+    ],
+    [
+     18,
+     "GolmHit3 V",
+     "hp800"
+    ],
+    [
+     19,
+     "GolmHit3 V",
+     "GolmHit3 M"
+    ]
+   ]
+  },
+  {
+   "enemy": "Nightmare/0",
+   "table": "bn6f:169",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "SumnBlk1 E",
+     "SumnBlk1 I"
+    ],
+    [
+     9,
+     "SumnBlk1 E",
+     "SumnBlk1 I"
+    ],
+    [
+     18,
+     "SumnBlk1 E",
+     "SumnBlk1 I"
+    ],
+    [
+     19,
+     "SumnBlk1 E",
+     "SumnBlk1 I"
+    ]
+   ]
+  },
+  {
+   "enemy": "Nightmare/1",
+   "table": "bn6f:170",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "SumnBlk2 H",
+     "SumnBlk2 V"
+    ],
+    [
+     9,
+     "SumnBlk2 H",
+     "SumnBlk2 V"
+    ],
+    [
+     18,
+     "SumnBlk2 H",
+     "SumnBlk2 V"
+    ],
+    [
+     19,
+     "SumnBlk2 H",
+     "SumnBlk2 V"
+    ]
+   ]
+  },
+  {
+   "enemy": "Nightmare/2",
+   "table": "bn6f:171",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "SumnBlk3 W",
+     "SumnBlk3 Y"
+    ],
+    [
+     9,
+     "SumnBlk3 W",
+     "SumnBlk3 Y"
+    ],
+    [
+     18,
+     "SumnBlk3 W",
+     "SumnBlk3 Y"
+    ],
+    [
+     19,
+     "SumnBlk3 W",
+     "SumnBlk3 Y"
+    ]
+   ]
+  },
+  {
+   "enemy": "Nightmare/4",
+   "table": "bn6f:173",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "SumnBlk2 H",
+     "SumnBlk2 V"
+    ],
+    [
+     9,
+     "SumnBlk2 H",
+     "SumnBlk2 V"
+    ],
+    [
+     18,
+     "SumnBlk2 H",
+     "SumnBlk2 V"
+    ],
+    [
+     19,
+     "SumnBlk2 H",
+     "SumnBlk2 V"
+    ]
+   ]
+  },
+  {
+   "enemy": "Nightmare/5",
+   "table": "bn6f:174",
+   "other": "bn6g",
+   "differs": [
+    [
+     8,
+     "SumnBlk3 W",
+     "SumnBlk3 Y"
+    ],
+    [
+     9,
+     "SumnBlk3 W",
+     "SumnBlk3 Y"
+    ],
+    [
+     18,
+     "SumnBlk3 W",
+     "SumnBlk3 Y"
+    ],
+    [
+     19,
+     "SumnBlk3 W",
+     "SumnBlk3 Y"
+    ]
+   ]
+  },
+  {
+   "enemy": "Billy/0",
+   "table": "bn4rs:13",
+   "other": "bn4bm",
+   "differs": [
+    [
+     5,
+     "!bn4 Thunder L",
+     "!bn4 Thunder P"
+    ],
+    [
+     6,
+     "!bn4 Thunder L",
+     "!bn4 Thunder P"
+    ],
+    [
+     7,
+     "!bn4 Thunder L",
+     "!bn4 Thunder P"
+    ],
+    [
+     15,
+     "!bn4 Thunder L",
+     "!bn4 Thunder P"
+    ],
+    [
+     16,
+     "!bn4 Thunder L",
+     "!bn4 Thunder P"
+    ],
+    [
+     17,
+     "!bn4 Thunder L",
+     "!bn4 Thunder P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Billy/1",
+   "table": "bn4rs:14",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "!bn4 Thunder L",
+     "!bn4 Thunder P"
+    ],
+    [
+     17,
+     "!bn4 Thunder L",
+     "!bn4 Thunder P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Billy/2",
+   "table": "bn4rs:15",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "Thunder2 H",
+     "Thunder2 S"
+    ],
+    [
+     17,
+     "Thunder2 H",
+     "Thunder2 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Billy/3",
+   "table": "bn4rs:16",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "Thunder2 H",
+     "Thunder2 S"
+    ],
+    [
+     17,
+     "Thunder2 H",
+     "Thunder2 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Billy/4",
+   "table": "bn4rs:17",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "Thunder3 I",
+     "Thunder3 T"
+    ],
+    [
+     17,
+     "Thunder3 I",
+     "Thunder3 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "Billy/5",
+   "table": "bn4rs:18",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "Thunder3 I",
+     "Thunder3 T"
+    ],
+    [
+     17,
+     "Thunder3 I",
+     "Thunder3 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "Melody/0",
+   "table": "bn4rs:55",
+   "other": "bn4bm",
+   "differs": [
+    [
+     5,
+     "Binder1 O",
+     "Binder1 C"
+    ],
+    [
+     7,
+     "Binder1 O",
+     "Binder1 C"
+    ],
+    [
+     15,
+     "Binder1 O",
+     "Binder1 C"
+    ],
+    [
+     17,
+     "Binder1 O",
+     "Binder1 C"
+    ]
+   ]
+  },
+  {
+   "enemy": "Melody/1",
+   "table": "bn4rs:56",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "Binder1 O",
+     "Binder1 C"
+    ],
+    [
+     17,
+     "Binder1 O",
+     "Binder1 C"
+    ]
+   ]
+  },
+  {
+   "enemy": "Melody/2",
+   "table": "bn4rs:57",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "Binder2 Y",
+     "Binder2 T"
+    ],
+    [
+     17,
+     "Binder2 Y",
+     "Binder2 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "Melody/3",
+   "table": "bn4rs:58",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "Binder2 Y",
+     "Binder2 T"
+    ],
+    [
+     17,
+     "Binder2 Y",
+     "Binder2 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "Melody/4",
+   "table": "bn4rs:59",
+   "other": "bn4bm",
+   "differs": [
+    [
+     8,
+     "Binder3 O",
+     "Binder3 I"
+    ],
+    [
+     9,
+     "Binder3 O",
+     "Binder3 I"
+    ],
+    [
+     18,
+     "Binder3 O",
+     "Binder3 I"
+    ],
+    [
+     19,
+     "Binder3 O",
+     "Binder3 I"
+    ]
+   ]
+  },
+  {
+   "enemy": "Powie/0",
+   "table": "bn5tp:7",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "Quake1 K",
+     "Quake1 P"
+    ],
+    [
+     7,
+     "Quake1 K",
+     "Quake1 P"
+    ],
+    [
+     8,
+     "Quake1 K",
+     "Quake1 P"
+    ],
+    [
+     15,
+     "Quake1 K",
+     "Quake1 P"
+    ],
+    [
+     17,
+     "Quake1 K",
+     "Quake1 P"
+    ],
+    [
+     18,
+     "Quake1 K",
+     "Quake1 P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Powie/2",
+   "table": "bn5tp:9",
+   "other": "bn5tc",
+   "differs": [
+    [
+     7,
+     "Quake2 L",
+     "Quake2 Y"
+    ],
+    [
+     17,
+     "Quake2 L",
+     "Quake2 Y"
+    ]
+   ]
+  },
+  {
+   "enemy": "Powie/3",
+   "table": "bn5tp:10",
+   "other": "bn5tc",
+   "differs": [
+    [
+     7,
+     "Quake2 L",
+     "Quake2 Y"
+    ],
+    [
+     17,
+     "Quake2 L",
+     "Quake2 Y"
+    ]
+   ]
+  },
+  {
+   "enemy": "Powie/4",
+   "table": "bn5tp:11",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "Quake3 H",
+     "Quake3 N"
+    ],
+    [
+     9,
+     "Quake3 H",
+     "Quake3 N"
+    ],
+    [
+     18,
+     "Quake3 H",
+     "Quake3 N"
+    ],
+    [
+     19,
+     "Quake3 H",
+     "Quake3 N"
+    ]
+   ]
+  },
+  {
+   "enemy": "Bugtank/0",
+   "table": "bn5tp:13",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "CrakBom R",
+     "CrakBom V"
+    ],
+    [
+     9,
+     "CrakBom R",
+     "CrakBom V"
+    ],
+    [
+     18,
+     "CrakBom R",
+     "CrakBom V"
+    ],
+    [
+     19,
+     "CrakBom R",
+     "CrakBom V"
+    ]
+   ]
+  },
+  {
+   "enemy": "Bugtank/2",
+   "table": "bn5tp:15",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "ParaBom N",
+     "ParaBom P"
+    ],
+    [
+     9,
+     "ParaBom N",
+     "ParaBom P"
+    ],
+    [
+     18,
+     "ParaBom N",
+     "ParaBom P"
+    ],
+    [
+     19,
+     "ParaBom N",
+     "ParaBom P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Bugtank/3",
+   "table": "bn5tp:16",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "ParaBom N",
+     "ParaBom P"
+    ],
+    [
+     16,
+     "ParaBom N",
+     "ParaBom P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Bugtank/4",
+   "table": "bn5tp:17",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "ResetBom I",
+     "ResetBom O"
+    ],
+    [
+     9,
+     "ResetBom I",
+     "ResetBom O"
+    ],
+    [
+     18,
+     "ResetBom I",
+     "ResetBom O"
+    ],
+    [
+     19,
+     "ResetBom I",
+     "ResetBom O"
+    ]
+   ]
+  },
+  {
+   "enemy": "Handi/0",
+   "table": "bn5tp:19",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "!bn5 TimeBom1 N",
+     "!bn5 TimeBom1 T"
+    ],
+    [
+     8,
+     "!bn5 TimeBom1 N",
+     "!bn5 TimeBom1 T"
+    ],
+    [
+     9,
+     "!bn5 TimeBom1 N",
+     "!bn5 TimeBom1 T"
+    ],
+    [
+     16,
+     "!bn5 TimeBom1 N",
+     "!bn5 TimeBom1 T"
+    ],
+    [
+     18,
+     "!bn5 TimeBom1 N",
+     "!bn5 TimeBom1 T"
+    ],
+    [
+     19,
+     "!bn5 TimeBom1 N",
+     "!bn5 TimeBom1 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "Handi/1",
+   "table": "bn5tp:20",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "!bn5 TimeBom1 N",
+     "!bn5 TimeBom1 T"
+    ],
+    [
+     16,
+     "!bn5 TimeBom1 N",
+     "!bn5 TimeBom1 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "Handi/2",
+   "table": "bn5tp:21",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "TimeBom2 D",
+     "!bn5 TimeBom2 Z"
+    ],
+    [
+     8,
+     "TimeBom2 D",
+     "!bn5 TimeBom2 Z"
+    ],
+    [
+     9,
+     "TimeBom2 D",
+     "!bn5 TimeBom2 Z"
+    ],
+    [
+     16,
+     "TimeBom2 D",
+     "!bn5 TimeBom2 Z"
+    ],
+    [
+     18,
+     "TimeBom2 D",
+     "!bn5 TimeBom2 Z"
+    ],
+    [
+     19,
+     "TimeBom2 D",
+     "!bn5 TimeBom2 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "Handi/3",
+   "table": "bn5tp:22",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "TimeBom2 D",
+     "!bn5 TimeBom2 Z"
+    ],
+    [
+     16,
+     "TimeBom2 D",
+     "!bn5 TimeBom2 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "Handi/4",
+   "table": "bn5tp:23",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "!bn5 TimeBom3 F",
+     "!bn5 TimeBom3 S"
+    ],
+    [
+     8,
+     "!bn5 TimeBom3 F",
+     "!bn5 TimeBom3 S"
+    ],
+    [
+     9,
+     "!bn5 TimeBom3 F",
+     "!bn5 TimeBom3 S"
+    ],
+    [
+     16,
+     "!bn5 TimeBom3 F",
+     "!bn5 TimeBom3 S"
+    ],
+    [
+     18,
+     "!bn5 TimeBom3 F",
+     "!bn5 TimeBom3 S"
+    ],
+    [
+     19,
+     "!bn5 TimeBom3 F",
+     "!bn5 TimeBom3 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Dominerd/0",
+   "table": "bn5tp:25",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "CrsShld1 F",
+     "CrsShld1 V"
+    ],
+    [
+     8,
+     "CrsShld1 F",
+     "CrsShld1 V"
+    ],
+    [
+     9,
+     "CrsShld1 F",
+     "CrsShld1 V"
+    ],
+    [
+     16,
+     "CrsShld1 F",
+     "CrsShld1 V"
+    ],
+    [
+     18,
+     "CrsShld1 F",
+     "CrsShld1 V"
+    ],
+    [
+     19,
+     "CrsShld1 F",
+     "CrsShld1 V"
+    ]
+   ]
+  },
+  {
+   "enemy": "Dominerd/2",
+   "table": "bn5tp:27",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "CrsShld2 M",
+     "CrsShld2 R"
+    ],
+    [
+     8,
+     "CrsShld2 M",
+     "CrsShld2 R"
+    ],
+    [
+     9,
+     "CrsShld2 M",
+     "CrsShld2 R"
+    ],
+    [
+     16,
+     "CrsShld2 M",
+     "CrsShld2 R"
+    ],
+    [
+     18,
+     "CrsShld2 M",
+     "CrsShld2 R"
+    ],
+    [
+     19,
+     "CrsShld2 M",
+     "CrsShld2 R"
+    ]
+   ]
+  },
+  {
+   "enemy": "Dominerd/4",
+   "table": "bn5tp:29",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "CrsShld3 O",
+     "CrsShld3 Z"
+    ],
+    [
+     8,
+     "CrsShld3 O",
+     "CrsShld3 Z"
+    ],
+    [
+     9,
+     "CrsShld3 O",
+     "CrsShld3 Z"
+    ],
+    [
+     16,
+     "CrsShld3 O",
+     "CrsShld3 Z"
+    ],
+    [
+     18,
+     "CrsShld3 O",
+     "CrsShld3 Z"
+    ],
+    [
+     19,
+     "CrsShld3 O",
+     "CrsShld3 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "MetFire/0",
+   "table": "bn5tp:31",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "Astroid1 Q",
+     "Astroid1 T"
+    ],
+    [
+     9,
+     "Astroid1 Q",
+     "Astroid1 T"
+    ],
+    [
+     18,
+     "Astroid1 Q",
+     "Astroid1 T"
+    ],
+    [
+     19,
+     "Astroid1 Q",
+     "Astroid1 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "MetFire/2",
+   "table": "bn5tp:33",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "Astroid2 M",
+     "Astroid2 U"
+    ],
+    [
+     9,
+     "Astroid2 M",
+     "Astroid2 U"
+    ],
+    [
+     18,
+     "Astroid2 M",
+     "Astroid2 U"
+    ],
+    [
+     19,
+     "Astroid2 M",
+     "Astroid2 U"
+    ]
+   ]
+  },
+  {
+   "enemy": "MetFire/4",
+   "table": "bn5tp:35",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "Astroid3 P",
+     "Astroid3 Y"
+    ],
+    [
+     9,
+     "Astroid3 P",
+     "Astroid3 Y"
+    ],
+    [
+     18,
+     "Astroid3 P",
+     "Astroid3 Y"
+    ],
+    [
+     19,
+     "Astroid3 P",
+     "Astroid3 Y"
+    ]
+   ]
+  },
+  {
+   "enemy": "NinJoy/0",
+   "table": "bn5tp:49",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "MoonBld1 N",
+     "MoonBld1 Z"
+    ],
+    [
+     7,
+     "MoonBld1 N",
+     "MoonBld1 Z"
+    ],
+    [
+     8,
+     "MoonBld1 N",
+     "MoonBld1 Z"
+    ],
+    [
+     9,
+     "MoonBld1 N",
+     "MoonBld1 Z"
+    ],
+    [
+     16,
+     "MoonBld1 N",
+     "MoonBld1 Z"
+    ],
+    [
+     17,
+     "MoonBld1 N",
+     "MoonBld1 Z"
+    ],
+    [
+     18,
+     "MoonBld1 N",
+     "MoonBld1 Z"
+    ],
+    [
+     19,
+     "MoonBld1 N",
+     "MoonBld1 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "NinJoy/2",
+   "table": "bn5tp:51",
+   "other": "bn5tc",
+   "differs": [
+    [
+     7,
+     "MoonBld2 O",
+     "MoonBld2 V"
+    ],
+    [
+     8,
+     "MoonBld2 O",
+     "MoonBld2 V"
+    ],
+    [
+     9,
+     "MoonBld2 O",
+     "MoonBld2 V"
+    ],
+    [
+     17,
+     "MoonBld2 O",
+     "MoonBld2 V"
+    ],
+    [
+     18,
+     "MoonBld2 O",
+     "MoonBld2 V"
+    ],
+    [
+     19,
+     "MoonBld2 O",
+     "MoonBld2 V"
+    ]
+   ]
+  },
+  {
+   "enemy": "NinJoy/4",
+   "table": "bn5tp:53",
+   "other": "bn5tc",
+   "differs": [
+    [
+     7,
+     "MoonBld3 L",
+     "MoonBld3 T"
+    ],
+    [
+     8,
+     "MoonBld3 L",
+     "MoonBld3 T"
+    ],
+    [
+     9,
+     "MoonBld3 L",
+     "MoonBld3 T"
+    ],
+    [
+     17,
+     "MoonBld3 L",
+     "MoonBld3 T"
+    ],
+    [
+     18,
+     "MoonBld3 L",
+     "MoonBld3 T"
+    ],
+    [
+     19,
+     "MoonBld3 L",
+     "MoonBld3 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "BomBoy/0",
+   "table": "bn5tp:67",
+   "other": "bn5tc",
+   "differs": [
+    [
+     7,
+     "BoyBomb1 F",
+     "BoyBomb1 S"
+    ],
+    [
+     9,
+     "BoyBomb1 F",
+     "BoyBomb1 S"
+    ],
+    [
+     17,
+     "BoyBomb1 F",
+     "BoyBomb1 S"
+    ],
+    [
+     19,
+     "BoyBomb1 F",
+     "BoyBomb1 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "BomBoy/2",
+   "table": "bn5tp:69",
+   "other": "bn5tc",
+   "differs": [
+    [
+     7,
+     "BoyBomb2 P",
+     "BoyBomb2 W"
+    ],
+    [
+     9,
+     "BoyBomb2 P",
+     "BoyBomb2 W"
+    ],
+    [
+     17,
+     "BoyBomb2 P",
+     "BoyBomb2 W"
+    ],
+    [
+     19,
+     "BoyBomb2 P",
+     "BoyBomb2 W"
+    ]
+   ]
+  },
+  {
+   "enemy": "BomBoy/4",
+   "table": "bn5tp:71",
+   "other": "bn5tc",
+   "differs": [
+    [
+     7,
+     "BoyBomb3 Q",
+     "BoyBomb3 Y"
+    ],
+    [
+     9,
+     "BoyBomb3 Q",
+     "BoyBomb3 Y"
+    ],
+    [
+     17,
+     "BoyBomb3 Q",
+     "BoyBomb3 Y"
+    ],
+    [
+     19,
+     "BoyBomb3 Q",
+     "BoyBomb3 Y"
+    ]
+   ]
+  },
+  {
+   "enemy": "Zomon/2",
+   "table": "bn5tp:75",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "Katana2 R",
+     "Katana2 W"
+    ],
+    [
+     9,
+     "Katana2 R",
+     "Katana2 W"
+    ],
+    [
+     18,
+     "Katana2 R",
+     "Katana2 W"
+    ],
+    [
+     19,
+     "Katana2 R",
+     "Katana2 W"
+    ]
+   ]
+  },
+  {
+   "enemy": "Zomon/4",
+   "table": "bn5tp:77",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "Katana3 J",
+     "Katana3 Z"
+    ],
+    [
+     9,
+     "Katana3 J",
+     "Katana3 Z"
+    ],
+    [
+     18,
+     "Katana3 J",
+     "Katana3 Z"
+    ],
+    [
+     19,
+     "Katana3 J",
+     "Katana3 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "CanGard/0",
+   "table": "bn5tp:79",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ],
+    [
+     6,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ],
+    [
+     7,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ],
+    [
+     8,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ],
+    [
+     9,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ],
+    [
+     15,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ],
+    [
+     16,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ],
+    [
+     17,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ],
+    [
+     18,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ],
+    [
+     19,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "CanGard/1",
+   "table": "bn5tp:80",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ],
+    [
+     16,
+     "MrkCan1 K",
+     "MrkCan1 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "CanGard/4",
+   "table": "bn5tp:83",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "MrkCan3 R",
+     "MrkCan3 Y"
+    ],
+    [
+     8,
+     "MrkCan3 R",
+     "MrkCan3 Y"
+    ],
+    [
+     9,
+     "MrkCan3 R",
+     "MrkCan3 Y"
+    ],
+    [
+     16,
+     "MrkCan3 R",
+     "MrkCan3 Y"
+    ],
+    [
+     18,
+     "MrkCan3 R",
+     "MrkCan3 Y"
+    ],
+    [
+     19,
+     "MrkCan3 R",
+     "MrkCan3 Y"
+    ]
+   ]
+  },
+  {
+   "enemy": "CanGard/5",
+   "table": "bn5tp:84",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "MrkCan3 R",
+     "MrkCan3 Y"
+    ],
+    [
+     16,
+     "MrkCan3 R",
+     "MrkCan3 Y"
+    ]
+   ]
+  },
+  {
+   "enemy": "Drixol/0",
+   "table": "bn5tp:91",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "DrilArm1 J",
+     "DrilArm1 W"
+    ],
+    [
+     7,
+     "DrilArm1 J",
+     "DrilArm1 W"
+    ],
+    [
+     8,
+     "DrilArm1 J",
+     "DrilArm1 W"
+    ],
+    [
+     9,
+     "DrilArm1 J",
+     "DrilArm1 W"
+    ],
+    [
+     16,
+     "DrilArm1 J",
+     "DrilArm1 W"
+    ],
+    [
+     17,
+     "DrilArm1 J",
+     "DrilArm1 W"
+    ],
+    [
+     18,
+     "DrilArm1 J",
+     "DrilArm1 W"
+    ],
+    [
+     19,
+     "DrilArm1 J",
+     "DrilArm1 W"
+    ]
+   ]
+  },
+  {
+   "enemy": "Drixol/2",
+   "table": "bn5tp:93",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "DrilArm2 L",
+     "DrilArm2 S"
+    ],
+    [
+     9,
+     "DrilArm2 L",
+     "DrilArm2 S"
+    ],
+    [
+     18,
+     "DrilArm2 L",
+     "DrilArm2 S"
+    ],
+    [
+     19,
+     "DrilArm2 L",
+     "DrilArm2 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Drixol/4",
+   "table": "bn5tp:95",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "DrilArm3 P",
+     "DrilArm3 Z"
+    ],
+    [
+     9,
+     "DrilArm3 P",
+     "DrilArm3 Z"
+    ],
+    [
+     18,
+     "DrilArm3 P",
+     "DrilArm3 Z"
+    ],
+    [
+     19,
+     "DrilArm3 P",
+     "DrilArm3 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "Batty/0",
+   "table": "bn5tp:97",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "Pulsar1 P",
+     "Pulsar1 T"
+    ],
+    [
+     7,
+     "Pulsar1 P",
+     "Pulsar1 T"
+    ],
+    [
+     9,
+     "Pulsar1 P",
+     "Pulsar1 T"
+    ],
+    [
+     15,
+     "Pulsar1 P",
+     "Pulsar1 T"
+    ],
+    [
+     17,
+     "Pulsar1 P",
+     "Pulsar1 T"
+    ],
+    [
+     19,
+     "Pulsar1 P",
+     "Pulsar1 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "Batty/1",
+   "table": "bn5tp:98",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "Pulsar1 P",
+     "Pulsar1 T"
+    ],
+    [
+     15,
+     "Pulsar1 P",
+     "Pulsar1 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "Batty/2",
+   "table": "bn5tp:99",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "Pulsar2 G",
+     "Pulsar2 M"
+    ],
+    [
+     7,
+     "Pulsar2 G",
+     "Pulsar2 M"
+    ],
+    [
+     9,
+     "Pulsar2 G",
+     "Pulsar2 M"
+    ],
+    [
+     15,
+     "Pulsar2 G",
+     "Pulsar2 M"
+    ],
+    [
+     17,
+     "Pulsar2 G",
+     "Pulsar2 M"
+    ],
+    [
+     19,
+     "Pulsar2 G",
+     "Pulsar2 M"
+    ]
+   ]
+  },
+  {
+   "enemy": "Skarab/0",
+   "table": "bn5tp:103",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "Skully1 K",
+     "Skully1 S"
+    ],
+    [
+     7,
+     "Skully1 K",
+     "Skully1 S"
+    ],
+    [
+     9,
+     "Skully1 K",
+     "Skully1 S"
+    ],
+    [
+     15,
+     "Skully1 K",
+     "Skully1 S"
+    ],
+    [
+     17,
+     "Skully1 K",
+     "Skully1 S"
+    ],
+    [
+     19,
+     "Skully1 K",
+     "Skully1 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Skarab/2",
+   "table": "bn5tp:105",
+   "other": "bn5tc",
+   "differs": [
+    [
+     7,
+     "Skully2 H",
+     "Skully2 V"
+    ],
+    [
+     9,
+     "Skully2 H",
+     "Skully2 V"
+    ],
+    [
+     17,
+     "Skully2 H",
+     "Skully2 V"
+    ],
+    [
+     19,
+     "Skully2 H",
+     "Skully2 V"
+    ]
+   ]
+  },
+  {
+   "enemy": "Skarab/4",
+   "table": "bn5tp:107",
+   "other": "bn5tc",
+   "differs": [
+    [
+     7,
+     "Skully3 N",
+     "Skully3 U"
+    ],
+    [
+     9,
+     "Skully3 N",
+     "Skully3 U"
+    ],
+    [
+     17,
+     "Skully3 N",
+     "Skully3 U"
+    ],
+    [
+     19,
+     "Skully3 N",
+     "Skully3 U"
+    ]
+   ]
+  },
+  {
+   "enemy": "Draggin/0",
+   "table": "bn5tp:115",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "HotBody1 F",
+     "HotBody1 P"
+    ],
+    [
+     8,
+     "HotBody1 F",
+     "HotBody1 P"
+    ],
+    [
+     16,
+     "HotBody1 F",
+     "HotBody1 P"
+    ],
+    [
+     18,
+     "HotBody1 F",
+     "HotBody1 P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Draggin/2",
+   "table": "bn5tp:117",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "HotBody2 R",
+     "HotBody2 W"
+    ],
+    [
+     8,
+     "HotBody2 R",
+     "HotBody2 W"
+    ],
+    [
+     16,
+     "HotBody2 R",
+     "HotBody2 W"
+    ],
+    [
+     18,
+     "HotBody2 R",
+     "HotBody2 W"
+    ]
+   ]
+  },
+  {
+   "enemy": "Draggin/4",
+   "table": "bn5tp:119",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "HotBody3 M",
+     "HotBody3 S"
+    ],
+    [
+     8,
+     "HotBody3 M",
+     "HotBody3 S"
+    ],
+    [
+     16,
+     "HotBody3 M",
+     "HotBody3 S"
+    ],
+    [
+     18,
+     "HotBody3 M",
+     "HotBody3 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Whirly/0",
+   "table": "bn5tp:121",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "AqWhirl1 F",
+     "AqWhirl1 N"
+    ],
+    [
+     7,
+     "AqWhirl1 F",
+     "AqWhirl1 N"
+    ],
+    [
+     8,
+     "AqWhirl1 F",
+     "AqWhirl1 N"
+    ],
+    [
+     9,
+     "AqWhirl1 F",
+     "AqWhirl1 N"
+    ],
+    [
+     16,
+     "AqWhirl1 F",
+     "AqWhirl1 N"
+    ],
+    [
+     17,
+     "AqWhirl1 F",
+     "AqWhirl1 N"
+    ],
+    [
+     18,
+     "AqWhirl1 F",
+     "AqWhirl1 N"
+    ],
+    [
+     19,
+     "AqWhirl1 F",
+     "AqWhirl1 N"
+    ]
+   ]
+  },
+  {
+   "enemy": "Whirly/1",
+   "table": "bn5tp:122",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "AqWhirl1 F",
+     "AqWhirl1 N"
+    ],
+    [
+     16,
+     "AqWhirl1 F",
+     "AqWhirl1 N"
+    ]
+   ]
+  },
+  {
+   "enemy": "Whirly/2",
+   "table": "bn5tp:123",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "AqWhirl2 H",
+     "AqWhirl2 O"
+    ],
+    [
+     8,
+     "AqWhirl2 H",
+     "AqWhirl2 O"
+    ],
+    [
+     9,
+     "AqWhirl2 H",
+     "AqWhirl2 O"
+    ],
+    [
+     16,
+     "AqWhirl2 H",
+     "AqWhirl2 O"
+    ],
+    [
+     18,
+     "AqWhirl2 H",
+     "AqWhirl2 O"
+    ],
+    [
+     19,
+     "AqWhirl2 H",
+     "AqWhirl2 O"
+    ]
+   ]
+  },
+  {
+   "enemy": "Whirly/3",
+   "table": "bn5tp:124",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "AqWhirl2 H",
+     "AqWhirl2 O"
+    ],
+    [
+     16,
+     "AqWhirl2 H",
+     "AqWhirl2 O"
+    ]
+   ]
+  },
+  {
+   "enemy": "Whirly/4",
+   "table": "bn5tp:125",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "AqWhirl3 I",
+     "AqWhirl3 R"
+    ],
+    [
+     8,
+     "AqWhirl3 I",
+     "AqWhirl3 R"
+    ],
+    [
+     9,
+     "AqWhirl3 I",
+     "AqWhirl3 R"
+    ],
+    [
+     16,
+     "AqWhirl3 I",
+     "AqWhirl3 R"
+    ],
+    [
+     18,
+     "AqWhirl3 I",
+     "AqWhirl3 R"
+    ],
+    [
+     19,
+     "AqWhirl3 I",
+     "AqWhirl3 R"
+    ]
+   ]
+  },
+  {
+   "enemy": "Whirly/5",
+   "table": "bn5tp:126",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "AqWhirl3 I",
+     "AqWhirl3 R"
+    ],
+    [
+     16,
+     "AqWhirl3 I",
+     "AqWhirl3 R"
+    ]
+   ]
+  },
+  {
+   "enemy": "Marina/0",
+   "table": "bn5tp:127",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "SideBub1 Q",
+     "SideBub1 S"
+    ],
+    [
+     8,
+     "SideBub1 Q",
+     "SideBub1 S"
+    ],
+    [
+     9,
+     "SideBub1 Q",
+     "SideBub1 S"
+    ],
+    [
+     16,
+     "SideBub1 Q",
+     "SideBub1 S"
+    ],
+    [
+     18,
+     "SideBub1 Q",
+     "SideBub1 S"
+    ],
+    [
+     19,
+     "SideBub1 Q",
+     "SideBub1 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Marina/2",
+   "table": "bn5tp:129",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "SideBub2 L",
+     "SideBub2 W"
+    ],
+    [
+     9,
+     "SideBub2 L",
+     "SideBub2 W"
+    ],
+    [
+     18,
+     "SideBub2 L",
+     "SideBub2 W"
+    ],
+    [
+     19,
+     "SideBub2 L",
+     "SideBub2 W"
+    ]
+   ]
+  },
+  {
+   "enemy": "Marina/4",
+   "table": "bn5tp:131",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "SideBub3 N",
+     "SideBub3 P"
+    ],
+    [
+     9,
+     "SideBub3 N",
+     "SideBub3 P"
+    ],
+    [
+     18,
+     "SideBub3 N",
+     "SideBub3 P"
+    ],
+    [
+     19,
+     "SideBub3 N",
+     "SideBub3 P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Eleogre/0",
+   "table": "bn5tp:139",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "ElcReel1 V",
+     "ElcReel1 Z"
+    ],
+    [
+     7,
+     "ElcReel1 V",
+     "ElcReel1 Z"
+    ],
+    [
+     9,
+     "ElcReel1 V",
+     "ElcReel1 Z"
+    ],
+    [
+     15,
+     "ElcReel1 V",
+     "ElcReel1 Z"
+    ],
+    [
+     17,
+     "ElcReel1 V",
+     "ElcReel1 Z"
+    ],
+    [
+     19,
+     "ElcReel1 V",
+     "ElcReel1 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "Eleogre/1",
+   "table": "bn5tp:140",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "ElcReel1 V",
+     "ElcReel1 Z"
+    ],
+    [
+     15,
+     "ElcReel1 V",
+     "ElcReel1 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "Eleogre/2",
+   "table": "bn5tp:141",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "ElcReel2 Q",
+     "ElcReel2 Y"
+    ],
+    [
+     7,
+     "ElcReel2 Q",
+     "ElcReel2 Y"
+    ],
+    [
+     9,
+     "ElcReel2 Q",
+     "ElcReel2 Y"
+    ],
+    [
+     15,
+     "ElcReel2 Q",
+     "ElcReel2 Y"
+    ],
+    [
+     17,
+     "ElcReel2 Q",
+     "ElcReel2 Y"
+    ],
+    [
+     19,
+     "ElcReel2 Q",
+     "ElcReel2 Y"
+    ]
+   ]
+  },
+  {
+   "enemy": "Eleogre/3",
+   "table": "bn5tp:142",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "ElcReel2 Q",
+     "ElcReel2 Y"
+    ],
+    [
+     15,
+     "ElcReel2 Q",
+     "ElcReel2 Y"
+    ]
+   ]
+  },
+  {
+   "enemy": "Eleogre/4",
+   "table": "bn5tp:143",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "ElcReel3 L",
+     "ElcReel3 R"
+    ],
+    [
+     7,
+     "ElcReel3 L",
+     "ElcReel3 R"
+    ],
+    [
+     9,
+     "ElcReel3 L",
+     "ElcReel3 R"
+    ],
+    [
+     15,
+     "ElcReel3 L",
+     "ElcReel3 R"
+    ],
+    [
+     17,
+     "ElcReel3 L",
+     "ElcReel3 R"
+    ],
+    [
+     19,
+     "ElcReel3 L",
+     "ElcReel3 R"
+    ]
+   ]
+  },
+  {
+   "enemy": "Eleogre/5",
+   "table": "bn5tp:144",
+   "other": "bn5tc",
+   "differs": [
+    [
+     5,
+     "ElcReel3 L",
+     "ElcReel3 R"
+    ],
+    [
+     15,
+     "ElcReel3 L",
+     "ElcReel3 R"
+    ]
+   ]
+  },
+  {
+   "enemy": "WuNote/0",
+   "table": "bn5tp:151",
+   "other": "bn5tc",
+   "differs": [
+    [
+     6,
+     "WoodNos1 R",
+     "WoodNos1 W"
+    ],
+    [
+     8,
+     "WoodNos1 R",
+     "WoodNos1 W"
+    ],
+    [
+     9,
+     "WoodNos1 R",
+     "WoodNos1 W"
+    ],
+    [
+     16,
+     "WoodNos1 R",
+     "WoodNos1 W"
+    ],
+    [
+     18,
+     "WoodNos1 R",
+     "WoodNos1 W"
+    ],
+    [
+     19,
+     "WoodNos1 R",
+     "WoodNos1 W"
+    ]
+   ]
+  },
+  {
+   "enemy": "WuNote/2",
+   "table": "bn5tp:153",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "WoodNos2 T",
+     "WoodNos2 Z"
+    ],
+    [
+     9,
+     "WoodNos2 T",
+     "WoodNos2 Z"
+    ],
+    [
+     18,
+     "WoodNos2 T",
+     "WoodNos2 Z"
+    ],
+    [
+     19,
+     "WoodNos2 T",
+     "WoodNos2 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "WuNote/4",
+   "table": "bn5tp:155",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "WoodNos3 S",
+     "WoodNos3 V"
+    ],
+    [
+     9,
+     "WoodNos3 S",
+     "WoodNos3 V"
+    ],
+    [
+     18,
+     "WoodNos3 S",
+     "WoodNos3 V"
+    ],
+    [
+     19,
+     "WoodNos3 S",
+     "WoodNos3 V"
+    ]
+   ]
+  },
+  {
+   "enemy": "Appley/0",
+   "table": "bn5tp:157",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "RedFrut1 K",
+     "RedFrut1 Z"
+    ],
+    [
+     9,
+     "RedFrut1 K",
+     "RedFrut1 Z"
+    ],
+    [
+     18,
+     "RedFrut1 K",
+     "RedFrut1 Z"
+    ],
+    [
+     19,
+     "RedFrut1 K",
+     "RedFrut1 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "Appley/2",
+   "table": "bn5tp:159",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "RedFrut2 T",
+     "RedFrut2 W"
+    ],
+    [
+     9,
+     "RedFrut2 T",
+     "RedFrut2 W"
+    ],
+    [
+     18,
+     "RedFrut2 T",
+     "RedFrut2 W"
+    ],
+    [
+     19,
+     "RedFrut2 T",
+     "RedFrut2 W"
+    ]
+   ]
+  },
+  {
+   "enemy": "Appley/4",
+   "table": "bn5tp:161",
+   "other": "bn5tc",
+   "differs": [
+    [
+     8,
+     "RedFrut3 O",
+     "RedFrut3 U"
+    ],
+    [
+     9,
+     "RedFrut3 O",
+     "RedFrut3 U"
+    ],
+    [
+     18,
+     "RedFrut3 O",
+     "RedFrut3 U"
+    ],
+    [
+     19,
+     "RedFrut3 O",
+     "RedFrut3 U"
+    ]
+   ]
+  },
+  {
+   "enemy": "VolGear/0",
+   "table": "bn4rs:7",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "FlmLine1 F",
+     "FlmLine1 H"
+    ],
+    [
+     9,
+     "FlmLine1 H",
+     "FlmLine1 F"
+    ],
+    [
+     17,
+     "FlmLine1 F",
+     "FlmLine1 H"
+    ],
+    [
+     19,
+     "FlmLine1 H",
+     "FlmLine1 F"
+    ]
+   ]
+  },
+  {
+   "enemy": "VolGear/1",
+   "table": "bn4rs:8",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "FlmLine1 F",
+     "FlmLine1 H"
+    ],
+    [
+     9,
+     "FlmLine1 H",
+     "FlmLine1 F"
+    ],
+    [
+     17,
+     "FlmLine1 F",
+     "FlmLine1 H"
+    ],
+    [
+     19,
+     "FlmLine1 H",
+     "FlmLine1 F"
+    ]
+   ]
+  },
+  {
+   "enemy": "VolGear/2",
+   "table": "bn4rs:9",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "FlmLine2 D",
+     "FlmLine2 F"
+    ],
+    [
+     9,
+     "FlmLine2 F",
+     "FlmLine2 D"
+    ],
+    [
+     17,
+     "FlmLine2 D",
+     "FlmLine2 F"
+    ],
+    [
+     19,
+     "FlmLine2 F",
+     "FlmLine2 D"
+    ]
+   ]
+  },
+  {
+   "enemy": "VolGear/3",
+   "table": "bn4rs:10",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "FlmLine2 E",
+     "FlmLine2 F"
+    ],
+    [
+     9,
+     "FlmLine2 F",
+     "FlmLine2 E"
+    ],
+    [
+     17,
+     "FlmLine2 E",
+     "FlmLine2 F"
+    ],
+    [
+     19,
+     "FlmLine2 F",
+     "FlmLine2 E"
+    ]
+   ]
+  },
+  {
+   "enemy": "Gaia/0",
+   "table": "bn4rs:19",
+   "other": "bn4bm",
+   "differs": [
+    [
+     8,
+     "BigHamr1 O",
+     "BigHamr1 B"
+    ],
+    [
+     9,
+     "BigHamr1 O",
+     "BigHamr1 B"
+    ],
+    [
+     18,
+     "BigHamr1 O",
+     "BigHamr1 B"
+    ],
+    [
+     19,
+     "BigHamr1 O",
+     "BigHamr1 B"
+    ]
+   ]
+  },
+  {
+   "enemy": "Gaia/2",
+   "table": "bn4rs:21",
+   "other": "bn4bm",
+   "differs": [
+    [
+     8,
+     "BigHamr2 J",
+     "BigHamr2 G"
+    ],
+    [
+     9,
+     "BigHamr2 J",
+     "BigHamr2 G"
+    ],
+    [
+     18,
+     "BigHamr2 J",
+     "BigHamr2 G"
+    ],
+    [
+     19,
+     "BigHamr2 J",
+     "BigHamr2 G"
+    ]
+   ]
+  },
+  {
+   "enemy": "Gaia/4",
+   "table": "bn4rs:23",
+   "other": "bn4bm",
+   "differs": [
+    [
+     8,
+     "BigHamr3 V",
+     "BigHamr3 Z"
+    ],
+    [
+     9,
+     "BigHamr3 V",
+     "BigHamr3 Z"
+    ],
+    [
+     18,
+     "BigHamr3 V",
+     "BigHamr3 Z"
+    ],
+    [
+     19,
+     "BigHamr3 V",
+     "BigHamr3 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "Kilby/0",
+   "table": "bn4rs:67",
+   "other": "bn4bm",
+   "differs": [
+    [
+     6,
+     "SidBmbo1 I",
+     "SidBmbo1 B"
+    ],
+    [
+     16,
+     "SidBmbo1 I",
+     "SidBmbo1 B"
+    ]
+   ]
+  },
+  {
+   "enemy": "Kilby/1",
+   "table": "bn4rs:68",
+   "other": "bn4bm",
+   "differs": [
+    [
+     6,
+     "SidBmbo1 I",
+     "SidBmbo1 B"
+    ],
+    [
+     16,
+     "SidBmbo1 I",
+     "SidBmbo1 B"
+    ]
+   ]
+  },
+  {
+   "enemy": "Kilby/2",
+   "table": "bn4rs:69",
+   "other": "bn4bm",
+   "differs": [
+    [
+     8,
+     "SidBmbo2 S",
+     "SidBmbo2 O"
+    ],
+    [
+     9,
+     "SidBmbo2 S",
+     "SidBmbo2 O"
+    ],
+    [
+     18,
+     "SidBmbo2 S",
+     "SidBmbo2 O"
+    ],
+    [
+     19,
+     "SidBmbo2 S",
+     "SidBmbo2 O"
+    ]
+   ]
+  },
+  {
+   "enemy": "Kilby/4",
+   "table": "bn4rs:71",
+   "other": "bn4bm",
+   "differs": [
+    [
+     8,
+     "SidBmbo3 F",
+     "SidBmbo3 U"
+    ],
+    [
+     9,
+     "SidBmbo3 F",
+     "SidBmbo3 U"
+    ],
+    [
+     18,
+     "SidBmbo3 F",
+     "SidBmbo3 U"
+    ],
+    [
+     19,
+     "SidBmbo3 F",
+     "SidBmbo3 U"
+    ]
+   ]
+  },
+  {
+   "enemy": "Weather/0",
+   "table": "bn4rs:73",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "Blizzard J",
+     "Blizzard H"
+    ],
+    [
+     17,
+     "Blizzard J",
+     "Blizzard H"
+    ]
+   ]
+  },
+  {
+   "enemy": "Weather/1",
+   "table": "bn4rs:74",
+   "other": "bn4bm",
+   "differs": [
+    [
+     5,
+     "HeatBrth O",
+     "HeatBrth D"
+    ],
+    [
+     15,
+     "HeatBrth O",
+     "HeatBrth D"
+    ]
+   ]
+  },
+  {
+   "enemy": "Weather/2",
+   "table": "bn4rs:75",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "ElecShok L",
+     "ElecShok S"
+    ],
+    [
+     17,
+     "ElecShok L",
+     "ElecShok S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Weather/3",
+   "table": "bn4rs:76",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "WoodPwdr W",
+     "WoodPwdr F"
+    ],
+    [
+     17,
+     "WoodPwdr W",
+     "WoodPwdr F"
+    ]
+   ]
+  },
+  {
+   "enemy": "Weather/4",
+   "table": "bn4rs:77",
+   "other": "bn4bm",
+   "differs": [
+    [
+     6,
+     "Blizzard J",
+     "Blizzard H"
+    ],
+    [
+     7,
+     "ElecShok L",
+     "ElecShok S"
+    ],
+    [
+     8,
+     "HeatBrth O",
+     "HeatBrth D"
+    ],
+    [
+     16,
+     "Blizzard J",
+     "Blizzard H"
+    ],
+    [
+     17,
+     "ElecShok L",
+     "ElecShok S"
+    ],
+    [
+     18,
+     "HeatBrth O",
+     "HeatBrth D"
+    ]
+   ]
+  },
+  {
+   "enemy": "Spidy/0",
+   "table": "bn4rs:79",
+   "other": "bn4bm",
+   "differs": [
+    [
+     6,
+     "WhitWeb1 L",
+     "WhitWeb1 D"
+    ],
+    [
+     7,
+     "WhitWeb1 L",
+     "WhitWeb1 D"
+    ],
+    [
+     16,
+     "WhitWeb1 L",
+     "WhitWeb1 D"
+    ],
+    [
+     17,
+     "WhitWeb1 L",
+     "WhitWeb1 D"
+    ]
+   ]
+  },
+  {
+   "enemy": "Spidy/2",
+   "table": "bn4rs:81",
+   "other": "bn4bm",
+   "differs": [
+    [
+     6,
+     "WhitWeb2 Y",
+     "WhitWeb2 E"
+    ],
+    [
+     7,
+     "WhitWeb2 Y",
+     "WhitWeb2 E"
+    ],
+    [
+     16,
+     "WhitWeb2 Y",
+     "WhitWeb2 E"
+    ],
+    [
+     17,
+     "WhitWeb2 Y",
+     "WhitWeb2 E"
+    ]
+   ]
+  },
+  {
+   "enemy": "Spidy/4",
+   "table": "bn4rs:83",
+   "other": "bn4bm",
+   "differs": [
+    [
+     6,
+     "WhitWeb3 O",
+     "WhitWeb3 V"
+    ],
+    [
+     7,
+     "WhitWeb3 O",
+     "WhitWeb3 V"
+    ],
+    [
+     16,
+     "WhitWeb3 O",
+     "WhitWeb3 V"
+    ],
+    [
+     17,
+     "WhitWeb3 O",
+     "WhitWeb3 V"
+    ]
+   ]
+  },
+  {
+   "enemy": "CirKill/0",
+   "table": "bn4rs:91",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "CircGun1 Z",
+     "CircGun1 H"
+    ],
+    [
+     17,
+     "CircGun1 Z",
+     "CircGun1 H"
+    ]
+   ]
+  },
+  {
+   "enemy": "CirKill/1",
+   "table": "bn4rs:92",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "CircGun1 Z",
+     "CircGun1 H"
+    ],
+    [
+     17,
+     "CircGun1 Z",
+     "CircGun1 H"
+    ]
+   ]
+  },
+  {
+   "enemy": "CirKill/2",
+   "table": "bn4rs:93",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "!bn4 CircGun G",
+     "!bn4 CircGun D"
+    ],
+    [
+     17,
+     "!bn4 CircGun G",
+     "!bn4 CircGun D"
+    ]
+   ]
+  },
+  {
+   "enemy": "CirKill/3",
+   "table": "bn4rs:94",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "!bn4 CircGun G",
+     "!bn4 CircGun D"
+    ],
+    [
+     17,
+     "!bn4 CircGun G",
+     "!bn4 CircGun D"
+    ]
+   ]
+  },
+  {
+   "enemy": "CirKill/4",
+   "table": "bn4rs:95",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "CircGun3 M",
+     "CircGun3 J"
+    ],
+    [
+     17,
+     "CircGun3 M",
+     "CircGun3 J"
+    ]
+   ]
+  },
+  {
+   "enemy": "CirKill/5",
+   "table": "bn4rs:96",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "CircGun3 M",
+     "CircGun3 J"
+    ],
+    [
+     17,
+     "CircGun3 M",
+     "CircGun3 J"
+    ]
+   ]
+  },
+  {
+   "enemy": "Moloko/0",
+   "table": "bn4rs:97",
+   "other": "bn4bm",
+   "differs": [
+    [
+     8,
+     "MokoRus1 M",
+     "MokoRus1 I"
+    ],
+    [
+     9,
+     "MokoRus1 M",
+     "MokoRus1 I"
+    ],
+    [
+     18,
+     "MokoRus1 M",
+     "MokoRus1 I"
+    ],
+    [
+     19,
+     "MokoRus1 M",
+     "MokoRus1 I"
+    ]
+   ]
+  },
+  {
+   "enemy": "Moloko/2",
+   "table": "bn4rs:99",
+   "other": "bn4bm",
+   "differs": [
+    [
+     8,
+     "MokoRus2 K",
+     "MokoRus2 U"
+    ],
+    [
+     9,
+     "MokoRus2 K",
+     "MokoRus2 U"
+    ],
+    [
+     18,
+     "MokoRus2 K",
+     "MokoRus2 U"
+    ],
+    [
+     19,
+     "MokoRus2 K",
+     "MokoRus2 U"
+    ]
+   ]
+  },
+  {
+   "enemy": "Moloko/4",
+   "table": "bn4rs:101",
+   "other": "bn4bm",
+   "differs": [
+    [
+     8,
+     "MokoRus3 Y",
+     "MokoRus3 T"
+    ],
+    [
+     9,
+     "MokoRus3 Y",
+     "MokoRus3 T"
+    ],
+    [
+     18,
+     "MokoRus3 Y",
+     "MokoRus3 T"
+    ],
+    [
+     19,
+     "MokoRus3 Y",
+     "MokoRus3 T"
+    ]
+   ]
+  },
+  {
+   "enemy": "Elmperor/0",
+   "table": "bn4rs:109",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "ElemFlar N",
+     "ElemFlar K"
+    ],
+    [
+     17,
+     "ElemFlar N",
+     "ElemFlar K"
+    ]
+   ]
+  },
+  {
+   "enemy": "Elmperor/1",
+   "table": "bn4rs:110",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "ElemIce V",
+     "ElemIce H"
+    ],
+    [
+     17,
+     "ElemIce V",
+     "ElemIce H"
+    ]
+   ]
+  },
+  {
+   "enemy": "Elmperor/2",
+   "table": "bn4rs:111",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "ElemLeaf I",
+     "ElemLeaf D"
+    ],
+    [
+     17,
+     "ElemLeaf I",
+     "ElemLeaf D"
+    ]
+   ]
+  },
+  {
+   "enemy": "Elmperor/3",
+   "table": "bn4rs:112",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "ElemSand L",
+     "ElemSand S"
+    ],
+    [
+     17,
+     "ElemSand L",
+     "ElemSand S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Elmperor/4",
+   "table": "bn4rs:113",
+   "other": "bn4bm",
+   "differs": [
+    [
+     6,
+     "ElemIce V",
+     "ElemIce H"
+    ],
+    [
+     7,
+     "ElemSand L",
+     "ElemSand S"
+    ],
+    [
+     16,
+     "ElemIce V",
+     "ElemIce H"
+    ],
+    [
+     17,
+     "ElemSand L",
+     "ElemSand S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Elmperor/5",
+   "table": "bn4rs:114",
+   "other": "bn4bm",
+   "differs": [
+    [
+     7,
+     "ElemLeaf I",
+     "ElemLeaf D"
+    ],
+    [
+     8,
+     "ElemFlar N",
+     "ElemFlar K"
+    ],
+    [
+     17,
+     "ElemLeaf I",
+     "ElemLeaf D"
+    ],
+    [
+     18,
+     "ElemFlar N",
+     "ElemFlar K"
+    ]
+   ]
+  },
+  {
+   "enemy": "Canodumb/0",
+   "table": "bn3b:5",
+   "other": "bn3w",
+   "differs": [
+    [
+     5,
+     "!bn3 Cannon E",
+     "Cannon B"
+    ],
+    [
+     7,
+     "!bn3 Cannon D",
+     "Cannon A"
+    ],
+    [
+     19,
+     "!bn3 Cannon E",
+     "Cannon B"
+    ],
+    [
+     21,
+     "!bn3 Cannon D",
+     "Cannon A"
+    ]
+   ]
+  },
+  {
+   "enemy": "Canodumb/1",
+   "table": "bn3b:6",
+   "other": "bn3w",
+   "differs": [
+    [
+     7,
+     "!bn3 HiCannon K",
+     "!bn3 HiCannon H"
+    ],
+    [
+     21,
+     "!bn3 HiCannon K",
+     "!bn3 HiCannon H"
+    ]
+   ]
+  },
+  {
+   "enemy": "Canodumb/2",
+   "table": "bn3b:7",
+   "other": "bn3w",
+   "differs": [
+    [
+     7,
+     "!bn3 M-Cannon P",
+     "!bn3 M-Cannon O"
+    ],
+    [
+     21,
+     "!bn3 M-Cannon P",
+     "!bn3 M-Cannon O"
+    ]
+   ]
+  },
+  {
+   "enemy": "Ratty/0",
+   "table": "bn3b:17",
+   "other": "bn3w",
+   "differs": [
+    [
+     5,
+     "Ratton1 F",
+     "Ratton1 J"
+    ],
+    [
+     19,
+     "Ratton1 F",
+     "Ratton1 J"
+    ]
+   ]
+  },
+  {
+   "enemy": "Ratty/1",
+   "table": "bn3b:18",
+   "other": "bn3w",
+   "differs": [
+    [
+     7,
+     "Ratton2 F",
+     "Ratton2 N"
+    ],
+    [
+     21,
+     "Ratton2 F",
+     "Ratton2 N"
+    ]
+   ]
+  },
+  {
+   "enemy": "Ratty/2",
+   "table": "bn3b:19",
+   "other": "bn3w",
+   "differs": [
+    [
+     9,
+     "Ratton3 F",
+     "Ratton3 C"
+    ],
+    [
+     23,
+     "Ratton3 F",
+     "Ratton3 C"
+    ]
+   ]
+  },
+  {
+   "enemy": "Fishy/0",
+   "table": "bn3b:9",
+   "other": "bn3w",
+   "differs": [
+    [
+     5,
+     "!bn3 DashAtk Z",
+     "!bn3 DashAtk D"
+    ],
+    [
+     7,
+     "!bn3 DashAtk C",
+     "!bn3 DashAtk J"
+    ],
+    [
+     19,
+     "!bn3 DashAtk Z",
+     "!bn3 DashAtk D"
+    ],
+    [
+     21,
+     "!bn3 DashAtk C",
+     "!bn3 DashAtk J"
+    ]
+   ]
+  },
+  {
+   "enemy": "Fishy/1",
+   "table": "bn3b:10",
+   "other": "bn3w",
+   "differs": [
+    [
+     4,
+     "Burner Q",
+     "Burner F"
+    ],
+    [
+     6,
+     "Burner S",
+     "Burner W"
+    ],
+    [
+     10,
+     "Burning R",
+     "Burning F"
+    ],
+    [
+     11,
+     "Burning R",
+     "Burning F"
+    ],
+    [
+     12,
+     "Burning A",
+     "Burning S"
+    ],
+    [
+     13,
+     "Burning A",
+     "Burning S"
+    ],
+    [
+     18,
+     "Burner Q",
+     "Burner F"
+    ],
+    [
+     20,
+     "Burner S",
+     "Burner W"
+    ],
+    [
+     24,
+     "Burning R",
+     "Burning F"
+    ],
+    [
+     25,
+     "Burning R",
+     "Burning F"
+    ],
+    [
+     26,
+     "Burning A",
+     "Burning S"
+    ],
+    [
+     27,
+     "Burning A",
+     "Burning S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Fishy/2",
+   "table": "bn3b:11",
+   "other": "bn3w",
+   "differs": [
+    [
+     8,
+     "!bn3 Condor I",
+     "!bn3 Condor Z"
+    ],
+    [
+     9,
+     "!bn3 Condor S",
+     "!bn3 Condor L"
+    ],
+    [
+     22,
+     "!bn3 Condor I",
+     "!bn3 Condor Z"
+    ],
+    [
+     23,
+     "!bn3 Condor S",
+     "!bn3 Condor L"
+    ]
+   ]
+  },
+  {
+   "enemy": "Beetle/0",
+   "table": "bn3b:75",
+   "other": "bn3w",
+   "differs": [
+    [
+     7,
+     "SnglBomb H",
+     "SnglBomb T"
+    ],
+    [
+     8,
+     "SnglBomb F",
+     "SnglBomb J"
+    ],
+    [
+     9,
+     "SnglBomb D",
+     "SnglBomb J"
+    ],
+    [
+     21,
+     "SnglBomb H",
+     "SnglBomb T"
+    ],
+    [
+     22,
+     "SnglBomb F",
+     "SnglBomb J"
+    ],
+    [
+     23,
+     "SnglBomb D",
+     "SnglBomb J"
+    ]
+   ]
+  },
+  {
+   "enemy": "Beetle/1",
+   "table": "bn3b:76",
+   "other": "bn3w",
+   "differs": [
+    [
+     7,
+     "DublBomb K",
+     "DublBomb Q"
+    ],
+    [
+     8,
+     "DublBomb C",
+     "DublBomb H"
+    ],
+    [
+     9,
+     "DublBomb C",
+     "DublBomb H"
+    ],
+    [
+     21,
+     "DublBomb K",
+     "DublBomb Q"
+    ],
+    [
+     22,
+     "DublBomb C",
+     "DublBomb H"
+    ],
+    [
+     23,
+     "DublBomb C",
+     "DublBomb H"
+    ]
+   ]
+  },
+  {
+   "enemy": "Beetle/2",
+   "table": "bn3b:77",
+   "other": "bn3w",
+   "differs": [
+    [
+     7,
+     "TrplBomb P",
+     "TrplBomb W"
+    ],
+    [
+     8,
+     "TrplBomb I",
+     "TrplBomb N"
+    ],
+    [
+     9,
+     "TrplBomb I",
+     "TrplBomb N"
+    ],
+    [
+     21,
+     "TrplBomb P",
+     "TrplBomb W"
+    ],
+    [
+     22,
+     "TrplBomb I",
+     "TrplBomb N"
+    ],
+    [
+     23,
+     "TrplBomb I",
+     "TrplBomb N"
+    ]
+   ]
+  },
+  {
+   "enemy": "Slimer/0",
+   "table": "bn3b:111",
+   "other": "bn3w",
+   "differs": [
+    [
+     10,
+     "!bn3 MetaGel1 K",
+     "!bn3 MetaGel1 Y"
+    ],
+    [
+     11,
+     "!bn3 MetaGel1 K",
+     "!bn3 MetaGel1 Y"
+    ],
+    [
+     12,
+     "!bn3 MetaGel1 K",
+     "!bn3 MetaGel1 Y"
+    ],
+    [
+     13,
+     "!bn3 MetaGel1 K",
+     "!bn3 MetaGel1 Y"
+    ],
+    [
+     24,
+     "!bn3 MetaGel1 K",
+     "!bn3 MetaGel1 Y"
+    ],
+    [
+     25,
+     "!bn3 MetaGel1 K",
+     "!bn3 MetaGel1 Y"
+    ],
+    [
+     26,
+     "!bn3 MetaGel1 K",
+     "!bn3 MetaGel1 Y"
+    ],
+    [
+     27,
+     "!bn3 MetaGel1 K",
+     "!bn3 MetaGel1 Y"
+    ]
+   ]
+  },
+  {
+   "enemy": "Bunny/0",
+   "table": "bn3b:37",
+   "other": "bn3w",
+   "differs": [
+    [
+     5,
+     "!bn3 ZapRing1 S",
+     "!bn3 ZapRing1 Q"
+    ],
+    [
+     19,
+     "!bn3 ZapRing1 S",
+     "!bn3 ZapRing1 Q"
+    ]
+   ]
+  },
+  {
+   "enemy": "Bunny/1",
+   "table": "bn3b:38",
+   "other": "bn3w",
+   "differs": [
+    [
+     7,
+     "!bn3 ZapRing2 B",
+     "!bn3 ZapRing2 N"
+    ],
+    [
+     21,
+     "!bn3 ZapRing2 B",
+     "!bn3 ZapRing2 N"
+    ]
+   ]
+  },
+  {
+   "enemy": "Bunny/2",
+   "table": "bn3b:39",
+   "other": "bn3w",
+   "differs": [
+    [
+     5,
+     "!bn3 ZapRing3 T",
+     "!bn3 ZapRing3 Z"
+    ],
+    [
+     19,
+     "!bn3 ZapRing3 T",
+     "!bn3 ZapRing3 Z"
+    ]
+   ]
+  },
+  {
+   "enemy": "HardHead/0",
+   "table": "bn3b:21",
+   "other": "bn3w",
+   "differs": [
+    [
+     8,
+     "!bn3 CannBall P",
+     "!bn3 CannBall D"
+    ],
+    [
+     9,
+     "!bn3 CannBall P",
+     "!bn3 CannBall D"
+    ],
+    [
+     10,
+     "!bn3 CannBall A",
+     "!bn3 CannBall L"
+    ],
+    [
+     11,
+     "!bn3 CannBall A",
+     "!bn3 CannBall L"
+    ],
+    [
+     12,
+     "!bn3 CannBall A",
+     "!bn3 CannBall L"
+    ],
+    [
+     13,
+     "!bn3 CannBall A",
+     "!bn3 CannBall L"
+    ],
+    [
+     22,
+     "!bn3 CannBall P",
+     "!bn3 CannBall D"
+    ],
+    [
+     23,
+     "!bn3 CannBall P",
+     "!bn3 CannBall D"
+    ],
+    [
+     24,
+     "!bn3 CannBall A",
+     "!bn3 CannBall L"
+    ],
+    [
+     25,
+     "!bn3 CannBall A",
+     "!bn3 CannBall L"
+    ],
+    [
+     26,
+     "!bn3 CannBall A",
+     "!bn3 CannBall L"
+    ],
+    [
+     27,
+     "!bn3 CannBall A",
+     "!bn3 CannBall L"
+    ]
+   ]
+  },
+  {
+   "enemy": "HardHead/2",
+   "table": "bn3b:23",
+   "other": "bn3w",
+   "differs": [
+    [
+     8,
+     "LavaBall N",
+     "LavaBall H"
+    ],
+    [
+     9,
+     "LavaBall N",
+     "LavaBall H"
+    ],
+    [
+     10,
+     "LavaBall C",
+     "LavaBall B"
+    ],
+    [
+     11,
+     "LavaBall C",
+     "LavaBall B"
+    ],
+    [
+     22,
+     "LavaBall N",
+     "LavaBall H"
+    ],
+    [
+     23,
+     "LavaBall N",
+     "LavaBall H"
+    ],
+    [
+     24,
+     "LavaBall C",
+     "LavaBall B"
+    ],
+    [
+     25,
+     "LavaBall C",
+     "LavaBall B"
+    ]
+   ]
+  },
+  {
+   "enemy": "Mushy/0",
+   "table": "bn3b:49",
+   "other": "bn3w",
+   "differs": [
+    [
+     4,
+     "Spice1 I",
+     "Spice1 Z"
+    ],
+    [
+     8,
+     "Spice1 B",
+     "Spice1 D"
+    ],
+    [
+     9,
+     "Spice1 B",
+     "Spice1 D"
+    ],
+    [
+     18,
+     "Spice1 I",
+     "Spice1 Z"
+    ],
+    [
+     22,
+     "Spice1 B",
+     "Spice1 D"
+    ],
+    [
+     23,
+     "Spice1 B",
+     "Spice1 D"
+    ]
+   ]
+  },
+  {
+   "enemy": "Mushy/1",
+   "table": "bn3b:50",
+   "other": "bn3w",
+   "differs": [
+    [
+     8,
+     "Spice2 C",
+     "Spice2 F"
+    ],
+    [
+     9,
+     "Spice2 C",
+     "Spice2 F"
+    ],
+    [
+     22,
+     "Spice2 C",
+     "Spice2 F"
+    ],
+    [
+     23,
+     "Spice2 C",
+     "Spice2 F"
+    ]
+   ]
+  },
+  {
+   "enemy": "Mushy/2",
+   "table": "bn3b:51",
+   "other": "bn3w",
+   "differs": [
+    [
+     4,
+     "Spice3 O",
+     "Spice3 Q"
+    ],
+    [
+     18,
+     "Spice3 O",
+     "Spice3 Q"
+    ]
+   ]
+  },
+  {
+   "enemy": "Yort/0",
+   "table": "bn3b:57",
+   "other": "bn3w",
+   "differs": [
+    [
+     10,
+     "!bn3 Yo-Yo1 D",
+     "!bn3 Yo-Yo1 C"
+    ],
+    [
+     11,
+     "!bn3 Yo-Yo1 D",
+     "!bn3 Yo-Yo1 C"
+    ],
+    [
+     12,
+     "!bn3 Yo-Yo1 D",
+     "!bn3 Yo-Yo1 C"
+    ],
+    [
+     13,
+     "!bn3 Yo-Yo1 D",
+     "!bn3 Yo-Yo1 C"
+    ],
+    [
+     24,
+     "!bn3 Yo-Yo1 D",
+     "!bn3 Yo-Yo1 C"
+    ],
+    [
+     25,
+     "!bn3 Yo-Yo1 D",
+     "!bn3 Yo-Yo1 C"
+    ],
+    [
+     26,
+     "!bn3 Yo-Yo1 D",
+     "!bn3 Yo-Yo1 C"
+    ],
+    [
+     27,
+     "!bn3 Yo-Yo1 D",
+     "!bn3 Yo-Yo1 C"
+    ]
+   ]
+  },
+  {
+   "enemy": "Yort/1",
+   "table": "bn3b:58",
+   "other": "bn3w",
+   "differs": [
+    [
+     7,
+     "!bn3 Yo-Yo2 I",
+     "!bn3 Yo-Yo2 H"
+    ],
+    [
+     8,
+     "!bn3 Yo-Yo2 J",
+     "!bn3 Yo-Yo2 I"
+    ],
+    [
+     9,
+     "!bn3 Yo-Yo2 K",
+     "!bn3 Yo-Yo2 J"
+    ],
+    [
+     10,
+     "!bn3 Yo-Yo2 H",
+     "!bn3 Yo-Yo2 L"
+    ],
+    [
+     11,
+     "!bn3 Yo-Yo2 H",
+     "!bn3 Yo-Yo2 L"
+    ],
+    [
+     12,
+     "!bn3 Yo-Yo2 H",
+     "!bn3 Yo-Yo2 L"
+    ],
+    [
+     13,
+     "!bn3 Yo-Yo2 H",
+     "!bn3 Yo-Yo2 L"
+    ],
+    [
+     21,
+     "!bn3 Yo-Yo2 I",
+     "!bn3 Yo-Yo2 H"
+    ],
+    [
+     22,
+     "!bn3 Yo-Yo2 J",
+     "!bn3 Yo-Yo2 I"
+    ],
+    [
+     23,
+     "!bn3 Yo-Yo2 K",
+     "!bn3 Yo-Yo2 J"
+    ],
+    [
+     24,
+     "!bn3 Yo-Yo2 H",
+     "!bn3 Yo-Yo2 L"
+    ],
+    [
+     25,
+     "!bn3 Yo-Yo2 H",
+     "!bn3 Yo-Yo2 L"
+    ],
+    [
+     26,
+     "!bn3 Yo-Yo2 H",
+     "!bn3 Yo-Yo2 L"
+    ],
+    [
+     27,
+     "!bn3 Yo-Yo2 H",
+     "!bn3 Yo-Yo2 L"
+    ]
+   ]
+  },
+  {
+   "enemy": "Yort/2",
+   "table": "bn3b:59",
+   "other": "bn3w",
+   "differs": [
+    [
+     10,
+     "!bn3 Yo-Yo3 Q",
+     "!bn3 Yo-Yo3 P"
+    ],
+    [
+     11,
+     "!bn3 Yo-Yo3 Q",
+     "!bn3 Yo-Yo3 P"
+    ],
+    [
+     12,
+     "!bn3 Yo-Yo3 Q",
+     "!bn3 Yo-Yo3 P"
+    ],
+    [
+     13,
+     "!bn3 Yo-Yo3 Q",
+     "!bn3 Yo-Yo3 P"
+    ],
+    [
+     24,
+     "!bn3 Yo-Yo3 Q",
+     "!bn3 Yo-Yo3 P"
+    ],
+    [
+     25,
+     "!bn3 Yo-Yo3 Q",
+     "!bn3 Yo-Yo3 P"
+    ],
+    [
+     26,
+     "!bn3 Yo-Yo3 Q",
+     "!bn3 Yo-Yo3 P"
+    ],
+    [
+     27,
+     "!bn3 Yo-Yo3 Q",
+     "!bn3 Yo-Yo3 P"
+    ]
+   ]
+  },
+  {
+   "enemy": "Needler/0",
+   "table": "bn3b:119",
+   "other": "bn3w",
+   "differs": [
+    [
+     8,
+     "Needler1 I",
+     "Needler1 M"
+    ],
+    [
+     9,
+     "Needler1 I",
+     "Needler1 M"
+    ],
+    [
+     10,
+     "Needler1 R",
+     "Needler1 S"
+    ],
+    [
+     11,
+     "Needler1 R",
+     "Needler1 S"
+    ],
+    [
+     12,
+     "Needler1 R",
+     "Needler1 S"
+    ],
+    [
+     13,
+     "Needler1 R",
+     "Needler1 S"
+    ],
+    [
+     22,
+     "Needler1 I",
+     "Needler1 M"
+    ],
+    [
+     23,
+     "Needler1 I",
+     "Needler1 M"
+    ],
+    [
+     24,
+     "Needler1 R",
+     "Needler1 S"
+    ],
+    [
+     25,
+     "Needler1 R",
+     "Needler1 S"
+    ],
+    [
+     26,
+     "Needler1 R",
+     "Needler1 S"
+    ],
+    [
+     27,
+     "Needler1 R",
+     "Needler1 S"
+    ]
+   ]
+  },
+  {
+   "enemy": "Needler/1",
+   "table": "bn3b:120",
+   "other": "bn3w",
+   "differs": [
+    [
+     8,
+     "Needler2 T",
+     "Needler2 V"
+    ],
+    [
+     9,
+     "Needler2 T",
+     "Needler2 V"
+    ],
+    [
+     10,
+     "Needler2 H",
+     "Needler2 F"
+    ],
+    [
+     11,
+     "Needler2 H",
+     "Needler2 F"
+    ],
+    [
+     12,
+     "Needler2 H",
+     "Needler2 F"
+    ],
+    [
+     13,
+     "Needler2 H",
+     "Needler2 F"
+    ],
+    [
+     22,
+     "Needler2 T",
+     "Needler2 V"
+    ],
+    [
+     23,
+     "Needler2 T",
+     "Needler2 V"
+    ],
+    [
+     24,
+     "Needler2 H",
+     "Needler2 F"
+    ],
+    [
+     25,
+     "Needler2 H",
+     "Needler2 F"
+    ],
+    [
+     26,
+     "Needler2 H",
+     "Needler2 F"
+    ],
+    [
+     27,
+     "Needler2 H",
+     "Needler2 F"
+    ]
+   ]
+  },
+  {
+   "enemy": "Needler/2",
+   "table": "bn3b:121",
+   "other": "bn3w",
+   "differs": [
+    [
+     9,
+     "Needler3 Z",
+     "Needler3 U"
+    ],
+    [
+     10,
+     "Needler3 D",
+     "Needler3 O"
+    ],
+    [
+     11,
+     "Needler3 D",
+     "Needler3 O"
+    ],
+    [
+     23,
+     "Needler3 Z",
+     "Needler3 U"
+    ],
+    [
+     24,
+     "Needler3 D",
+     "Needler3 O"
+    ],
+    [
+     25,
+     "Needler3 D",
+     "Needler3 O"
+    ]
+   ]
+  },
+  {
+   "enemy": "Eleball/0",
+   "table": "bn3b:139",
+   "other": "bn3w",
+   "differs": [
+    [
+     9,
+     "Plasma1 D",
+     "Plasma1 T"
+    ],
+    [
+     10,
+     "Plasma1 R",
+     "Plasma1 B"
+    ],
+    [
+     11,
+     "Plasma1 R",
+     "Plasma1 B"
+    ],
+    [
+     12,
+     "Plasma1 R",
+     "Plasma1 B"
+    ],
+    [
+     13,
+     "Plasma1 R",
+     "Plasma1 B"
+    ],
+    [
+     23,
+     "Plasma1 D",
+     "Plasma1 T"
+    ],
+    [
+     24,
+     "Plasma1 R",
+     "Plasma1 B"
+    ],
+    [
+     25,
+     "Plasma1 R",
+     "Plasma1 B"
+    ],
+    [
+     26,
+     "Plasma1 R",
+     "Plasma1 B"
+    ],
+    [
+     27,
+     "Plasma1 R",
+     "Plasma1 B"
+    ]
+   ]
+  },
+  {
+   "enemy": "Eleball/1",
+   "table": "bn3b:140",
+   "other": "bn3w",
+   "differs": [
+    [
+     9,
+     "Plasma2 Q",
+     "Plasma2 M"
+    ],
+    [
+     10,
+     "Plasma2 A",
+     "Plasma2 G"
+    ],
+    [
+     11,
+     "Plasma2 A",
+     "Plasma2 G"
+    ],
+    [
+     12,
+     "Plasma2 A",
+     "Plasma2 G"
+    ],
+    [
+     13,
+     "Plasma2 A",
+     "Plasma2 G"
+    ],
+    [
+     23,
+     "Plasma2 Q",
+     "Plasma2 M"
+    ],
+    [
+     24,
+     "Plasma2 A",
+     "Plasma2 G"
+    ],
+    [
+     25,
+     "Plasma2 A",
+     "Plasma2 G"
+    ],
+    [
+     26,
+     "Plasma2 A",
+     "Plasma2 G"
+    ],
+    [
+     27,
+     "Plasma2 A",
+     "Plasma2 G"
+    ]
+   ]
+  },
+  {
+   "enemy": "Eleball/2",
+   "table": "bn3b:141",
+   "other": "bn3w",
+   "differs": [
+    [
+     9,
+     "Plasma3 I",
+     "Plasma3 F"
+    ],
+    [
+     10,
+     "Plasma3 S",
+     "Plasma3 P"
+    ],
+    [
+     11,
+     "Plasma3 S",
+     "Plasma3 P"
+    ],
+    [
+     12,
+     "Plasma3 S",
+     "Plasma3 P"
+    ],
+    [
+     13,
+     "Plasma3 S",
+     "Plasma3 P"
+    ],
+    [
+     23,
+     "Plasma3 I",
+     "Plasma3 F"
+    ],
+    [
+     24,
+     "Plasma3 S",
+     "Plasma3 P"
+    ],
+    [
+     25,
+     "Plasma3 S",
+     "Plasma3 P"
+    ],
+    [
+     26,
+     "Plasma3 S",
+     "Plasma3 P"
+    ],
+    [
+     27,
+     "Plasma3 S",
+     "Plasma3 P"
+    ]
+   ]
+  },
+  {
+   "enemy": "navi:NebulaGrey/1",
+   "table": "bn5tp:372",
+   "other": "bn5tc",
+   "differs": [
+    [
+     0,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     1,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     2,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     3,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     4,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     5,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     6,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     7,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     8,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     9,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     10,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     11,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     12,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     13,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     14,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     15,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     16,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     17,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     18,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ],
+    [
+     19,
+     "!bn5 MetrKnuk M",
+     "!bn5 BigHook G"
+    ]
+   ]
+  }
+ ],
+ "unavailableRewards": [
+  {
+   "reward": "!bn4 Thunder L",
+   "why": "Thunder has no code L in the app (its codes: B R S *)"
+  },
+  {
+   "reward": "!bn4 Thunder P",
+   "why": "Thunder has no code P in the app (its codes: B R S *)"
+  },
+  {
+   "reward": "!bn5 TimeBom1 N",
+   "why": "TimeBom1 has no code N in the app (its codes: F G H)"
+  },
+  {
+   "reward": "!bn5 TimeBom1 T",
+   "why": "TimeBom1 has no code T in the app (its codes: F G H)"
+  },
+  {
+   "reward": "!bn5 TimeBom2 Z",
+   "why": "TimeBom2 has no code Z in the app (its codes: C D E)"
+  },
+  {
+   "reward": "!bn5 TimeBom2 H",
+   "why": "TimeBom2 has no code H in the app (its codes: C D E)"
+  },
+  {
+   "reward": "!bn5 TimeBom3 F",
+   "why": "TimeBom3 has no code F in the app (its codes: L M N)"
+  },
+  {
+   "reward": "!bn5 TimeBom3 S",
+   "why": "TimeBom3 has no code S in the app (its codes: L M N)"
+  },
+  {
+   "reward": "!bn5 TimeBom3 H",
+   "why": "TimeBom3 has no code H in the app (its codes: L M N)"
+  },
+  {
+   "reward": "!bn4 Boomer N",
+   "why": "Boomer has no code N in the app (its codes: J K T)"
+  },
+  {
+   "reward": "!bn4 Boomer L",
+   "why": "Boomer has no code L in the app (its codes: J K T)"
+  },
+  {
+   "reward": "!bn4 Boomer M",
+   "why": "Boomer has no code M in the app (its codes: J K T)"
+  },
+  {
+   "reward": "!bn4 Boomer *",
+   "why": "Boomer has no code * in the app (its codes: J K T)"
+  },
+  {
+   "reward": "!bn4 Boomer U",
+   "why": "Boomer has no code U in the app (its codes: J K T)"
+  },
+  {
+   "reward": "!bn4 Boomer S",
+   "why": "Boomer has no code S in the app (its codes: J K T)"
+  },
+  {
+   "reward": "!bn4 AirHocky J",
+   "why": "AirHocky has no code J in the app (its codes: L M N)"
+  },
+  {
+   "reward": "!bn4 AirHocky K",
+   "why": "AirHocky has no code K in the app (its codes: L M N)"
+  },
+  {
+   "reward": "!bn4 AirHocky I",
+   "why": "AirHocky has no code I in the app (its codes: L M N)"
+  },
+  {
+   "reward": "!bn4 CircGun G",
+   "why": "CircGun has no code G in the app (its codes: P T V)"
+  },
+  {
+   "reward": "!bn4 CircGun D",
+   "why": "CircGun has no code D in the app (its codes: P T V)"
+  },
+  {
+   "reward": "!bn3 Cannon E",
+   "why": "Cannon has no code E in the app (its codes: A B C *)"
+  },
+  {
+   "reward": "!bn3 Cannon D",
+   "why": "Cannon has no code D in the app (its codes: A B C *)"
+  },
+  {
+   "reward": "!bn3 HiCannon I",
+   "why": "HiCannon has no code I in the app (its codes: L M N *)"
+  },
+  {
+   "reward": "!bn3 HiCannon K",
+   "why": "HiCannon has no code K in the app (its codes: L M N *)"
+  },
+  {
+   "reward": "!bn3 HiCannon J",
+   "why": "HiCannon has no code J in the app (its codes: L M N *)"
+  },
+  {
+   "reward": "!bn3 HiCannon H",
+   "why": "HiCannon has no code H in the app (its codes: L M N *)"
+  },
+  {
+   "reward": "!bn3 M-Cannon Q",
+   "why": "M-Cannon has no code Q in the app (its codes: R S T *)"
+  },
+  {
+   "reward": "!bn3 M-Cannon P",
+   "why": "M-Cannon has no code P in the app (its codes: R S T *)"
+  },
+  {
+   "reward": "!bn3 M-Cannon O",
+   "why": "M-Cannon has no code O in the app (its codes: R S T *)"
+  },
+  {
+   "reward": "!bn3 DashAtk Z",
+   "why": "BN3 chip DashAtk (ID 53) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 DashAtk C",
+   "why": "BN3 chip DashAtk (ID 53) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 DashAtk G",
+   "why": "BN3 chip DashAtk (ID 53) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 DashAtk *",
+   "why": "BN3 chip DashAtk (ID 53) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 DashAtk D",
+   "why": "BN3 chip DashAtk (ID 53) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 DashAtk J",
+   "why": "BN3 chip DashAtk (ID 53) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Condor I",
+   "why": "BN3 chip Condor (ID 115) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Condor S",
+   "why": "BN3 chip Condor (ID 115) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Condor B",
+   "why": "BN3 chip Condor (ID 115) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Condor Z",
+   "why": "BN3 chip Condor (ID 115) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Condor L",
+   "why": "BN3 chip Condor (ID 115) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 SnglBomb *",
+   "why": "SnglBomb has no code * in the app (its codes: D F H J T)"
+  },
+  {
+   "reward": "!bn3 DublBomb *",
+   "why": "DublBomb has no code * in the app (its codes: A C H K Q)"
+  },
+  {
+   "reward": "!bn3 MetaGel1 C",
+   "why": "BN3 chip MetaGel1 (ID 133) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel1 B",
+   "why": "BN3 chip MetaGel1 (ID 133) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel1 D",
+   "why": "BN3 chip MetaGel1 (ID 133) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel1 K",
+   "why": "BN3 chip MetaGel1 (ID 133) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel1 Y",
+   "why": "BN3 chip MetaGel1 (ID 133) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel2 F",
+   "why": "BN3 chip MetaGel2 (ID 134) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel2 G",
+   "why": "BN3 chip MetaGel2 (ID 134) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel2 E",
+   "why": "BN3 chip MetaGel2 (ID 134) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel2 P",
+   "why": "BN3 chip MetaGel2 (ID 134) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel2 S",
+   "why": "BN3 chip MetaGel2 (ID 134) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel3 T",
+   "why": "BN3 chip MetaGel3 (ID 135) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel3 S",
+   "why": "BN3 chip MetaGel3 (ID 135) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 MetaGel3 U",
+   "why": "BN3 chip MetaGel3 (ID 135) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 LifeAur D",
+   "why": "LifeAur has no code D in the app (its codes: U)"
+  },
+  {
+   "reward": "!bn3 ZapRing1 S",
+   "why": "BN3 chip ZapRing1 (ID 66) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing1 M",
+   "why": "BN3 chip ZapRing1 (ID 66) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing1 A",
+   "why": "BN3 chip ZapRing1 (ID 66) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing1 P",
+   "why": "BN3 chip ZapRing1 (ID 66) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing1 Q",
+   "why": "BN3 chip ZapRing1 (ID 66) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing2 W",
+   "why": "BN3 chip ZapRing2 (ID 67) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing2 B",
+   "why": "BN3 chip ZapRing2 (ID 67) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing2 R",
+   "why": "BN3 chip ZapRing2 (ID 67) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing2 G",
+   "why": "BN3 chip ZapRing2 (ID 67) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing2 N",
+   "why": "BN3 chip ZapRing2 (ID 67) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing3 T",
+   "why": "BN3 chip ZapRing3 (ID 68) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing3 O",
+   "why": "BN3 chip ZapRing3 (ID 68) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing3 E",
+   "why": "BN3 chip ZapRing3 (ID 68) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing3 C",
+   "why": "BN3 chip ZapRing3 (ID 68) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 ZapRing3 Z",
+   "why": "BN3 chip ZapRing3 (ID 68) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 CannBall P",
+   "why": "CannBall has no code P in the app (its codes: C T Z *)"
+  },
+  {
+   "reward": "!bn3 CannBall A",
+   "why": "CannBall has no code A in the app (its codes: C T Z *)"
+  },
+  {
+   "reward": "!bn3 CannBall D",
+   "why": "CannBall has no code D in the app (its codes: C T Z *)"
+  },
+  {
+   "reward": "!bn3 CannBall L",
+   "why": "CannBall has no code L in the app (its codes: C T Z *)"
+  },
+  {
+   "reward": "!bn3 IceBall *",
+   "why": "IceBall has no code * in the app (its codes: F I M Q S)"
+  },
+  {
+   "reward": "!bn3 LavaBall *",
+   "why": "LavaBall has no code * in the app (its codes: B C H N W)"
+  },
+  {
+   "reward": "!bn3 Spice1 *",
+   "why": "Spice1 has no code * in the app (its codes: B D I S Z)"
+  },
+  {
+   "reward": "!bn3 Yo-Yo1 E",
+   "why": "BN3 chip Yo-Yo1 (ID 69) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo1 F",
+   "why": "BN3 chip Yo-Yo1 (ID 69) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo1 G",
+   "why": "BN3 chip Yo-Yo1 (ID 69) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo1 D",
+   "why": "BN3 chip Yo-Yo1 (ID 69) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo1 C",
+   "why": "BN3 chip Yo-Yo1 (ID 69) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo2 I",
+   "why": "BN3 chip Yo-Yo2 (ID 70) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo2 J",
+   "why": "BN3 chip Yo-Yo2 (ID 70) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo2 K",
+   "why": "BN3 chip Yo-Yo2 (ID 70) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo2 H",
+   "why": "BN3 chip Yo-Yo2 (ID 70) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo2 L",
+   "why": "BN3 chip Yo-Yo2 (ID 70) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo3 O",
+   "why": "BN3 chip Yo-Yo3 (ID 71) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo3 N",
+   "why": "BN3 chip Yo-Yo3 (ID 71) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo3 M",
+   "why": "BN3 chip Yo-Yo3 (ID 71) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo3 Q",
+   "why": "BN3 chip Yo-Yo3 (ID 71) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn3 Yo-Yo3 P",
+   "why": "BN3 chip Yo-Yo3 (ID 71) isn't a chip the app has"
+  },
+  {
+   "reward": "!bn5 MetrKnuk M",
+   "why": "MetrKnuk has no code M in the app (its codes: N)"
+  },
+  {
+   "reward": "!bn5 BigHook G",
+   "why": "BigHook has no code G in the app (its codes: H)"
+  }
+ ],
+ "undroppableChips": [
+  "AirShot (bn6, standard)",
+  "Vulcan1 (bn6, standard)",
+  "Vulcan2 (bn6, standard)",
+  "Vulcan3 (bn6, standard)",
+  "SuprVulc (bn6, standard)",
+  "Spreadr1 (bn6, standard)",
+  "Spreadr2 (bn6, standard)",
+  "Spreadr3 (bn6, standard)",
+  "GunDelS1 (bn6, standard)",
+  "GunDelS2 (bn6, standard)",
+  "GunDelS3 (bn6, standard)",
+  "YoYo (bn6, standard)",
+  "WideSht (bn6, standard)",
+  "AirHocky (bn6, standard)",
+  "DrilArm (bn6, standard)",
+  "Tornado (bn6, standard)",
+  "Static (bn6, standard)",
+  "MiniBomb (bn6, standard)",
+  "EnergBom (bn6, standard)",
+  "MegEnBom (bn6, standard)",
+  "BlkBomb (bn6, standard)",
+  "BugBomb (bn6, standard)",
+  "GrasSeed (bn6, standard)",
+  "IceSeed (bn6, standard)",
+  "PoisSeed (bn6, standard)",
+  "Sword (bn6, standard)",
+  "WideSwrd (bn6, standard)",
+  "WideBlde (bn6, standard)",
+  "LongBlde (bn6, standard)",
+  "ElecSwrd (bn6, standard)",
+  "BambSwrd (bn6, standard)",
+  "WindRack (bn6, standard)",
+  "StepSwrd (bn6, standard)",
+  "VarSwrd (bn6, standard)",
+  "NeoVari (bn6, standard)",
+  "MoonBld (bn6, standard)",
+  "Muramasa (bn6, standard)",
+  "CrakShot (bn6, standard)",
+  "DublShot (bn6, standard)",
+  "TrplShot (bn6, standard)",
+  "HiBoomer (bn6, standard)",
+  "M-Boomer (bn6, standard)",
+  "Lance (bn6, standard)",
+  "AirSpin1 (bn6, standard)",
+  "AirSpin2 (bn6, standard)",
+  "AirSpin3 (bn6, standard)",
+  "Snake (bn6, standard)",
+  "NumbrBl (bn6, standard)",
+  "Meteors (bn6, standard)",
+  "JustcOne (bn6, standard)",
+  "Magnum (bn6, standard)",
+  "RockCube (bn6, standard)",
+  "Mine (bn6, standard)",
+  "VDoll (bn6, standard)",
+  "Guardian (bn6, standard)",
+  "Anubis (bn6, standard)",
+  "Recov10 (bn6, standard)",
+  "Recov30 (bn6, standard)",
+  "Recov50 (bn6, standard)",
+  "Recov80 (bn6, standard)",
+  "Recov120 (bn6, standard)",
+  "Recov150 (bn6, standard)",
+  "Recov200 (bn6, standard)",
+  "Recov300 (bn6, standard)",
+  "PanlGrab (bn6, standard)",
+  "AreaGrab (bn6, standard)",
+  "GrabBnsh (bn6, standard)",
+  "GrabRvng (bn6, standard)",
+  "PnlRetrn (bn6, standard)",
+  "Geddon (bn6, standard)",
+  "HolyPanl (bn6, standard)",
+  "Snctuary (bn6, standard)",
+  "ComingRd (bn6, standard)",
+  "GoingRd (bn6, standard)",
+  "SloGauge (bn6, standard)",
+  "FstGauge (bn6, standard)",
+  "FullCust (bn6, standard)",
+  "BusterUp (bn6, standard)",
+  "BugFix (bn6, standard)",
+  "Invisibl (bn6, standard)",
+  "Barrier (bn6, standard)",
+  "Barr100 (bn6, standard)",
+  "Barr200 (bn6, standard)",
+  "BblWrap (bn6, standard)",
+  "LifeAur (bn6, standard)",
+  "MagCoil (bn6, standard)",
+  "WhiCapsl (bn6, standard)",
+  "Uninstll (bn6, standard)",
+  "AntiNavi (bn6, standard)",
+  "AntiDmg (bn6, standard)",
+  "AntiSwrd (bn6, standard)",
+  "AntiRecv (bn6, standard)",
+  "CopyDmg (bn6, standard)",
+  "LifeSync (bn6, standard)",
+  "Atk+10 (bn6, standard)",
+  "Navi+20 (bn6, standard)",
+  "ColorPt (bn6, standard)",
+  "Atk+30 (bn6, standard)",
+  "DblPoint (bn6, standard)",
+  "ElemTrap (bn6, standard)",
+  "ColArmy (bn6, standard)",
+  "BlzrdBal (bn6, standard)",
+  "TimeBom3 (bn6, standard)",
+  "BigBomb (bn6, standard)",
+  "Roll2 (bn6, mega)",
+  "Roll3 (bn6, mega)",
+  "Bass (bn6, giga)",
+  "BigHook (bn6, giga)",
+  "DeltaRay (bn6, giga)",
+  "ColForce (bn6, giga)",
+  "BugRSwrd (bn6, giga)",
+  "BassAnly (bn6, giga)",
+  "MetrKnuk (bn6, giga)",
+  "CrossDiv (bn6, giga)",
+  "HubBatc (bn6, giga)",
+  "BgDthThd (bn6, giga)",
+  "AirHoc (bn5, standard)",
+  "Spreader (bn5, standard)",
+  "LavaSeed (bn5, standard)",
+  "CannBall (bn5, standard)",
+  "Geyser (bn5, standard)",
+  "SeaSeed (bn5, standard)",
+  "CustSwrd (bn5, standard)",
+  "Slasher (bn5, standard)",
+  "Guard1 (bn5, standard)",
+  "Guard2 (bn5, standard)",
+  "Guard3 (bn5, standard)",
+  "CrakOut (bn5, standard)",
+  "DublCrak (bn5, standard)",
+  "TripCrak (bn5, standard)",
+  "MetaGel (bn5, standard)",
+  "Geddon1 (bn5, standard)",
+  "Geddon2 (bn5, standard)",
+  "Geddon3 (bn5, standard)",
+  "RainyDay (bn5, standard)",
+  "ElemRage (bn5, standard)",
+  "Blinder (bn5, standard)",
+  "NrthWind (bn5, standard)",
+  "AntiFire (bn5, standard)",
+  "AntiWatr (bn5, standard)",
+  "AntiElec (bn5, standard)",
+  "AntiWood (bn5, standard)",
+  "CusVolt1 (bn5, standard)",
+  "CusVolt2 (bn5, standard)",
+  "CusVolt3 (bn5, standard)",
+  "WavePit (bn5, standard)",
+  "RedWave (bn5, standard)",
+  "MudWave (bn5, standard)",
+  "DarkCirc (bn5, standard)",
+  "DrkLance (bn5, standard)",
+  "DarkWide (bn5, standard)",
+  "DarkMetr (bn5, standard)",
+  "DarkDril (bn5, standard)",
+  "DarkTorn (bn5, standard)",
+  "DrkSonic (bn5, standard)",
+  "Jealousy (bn5, mega)",
+  "Poltrgst (bn5, mega)",
+  "BlakWing (bn5, mega)",
+  "RollDS (bn5, mega)",
+  "ProtoMnDS (bn5, mega)",
+  "ColonelDS (bn5, mega)",
+  "TmhwkMan (bn5, mega)",
+  "TmhwkMnSP (bn5, mega)",
+  "TmhwkMnDS (bn5, mega)",
+  "BugCurse (bn5, giga)",
+  "OmegaRkt (bn5, giga)",
+  "HolyDrem (bn5, giga)",
+  "BugCharg (bn5, giga)",
+  "Phoenix (bn5, giga)",
+  "DethPhnx (bn5, giga)",
+  "SandRing (bn4, standard)",
+  "Counter1 (bn4, standard)",
+  "Counter2 (bn4, standard)",
+  "Counter3 (bn4, standard)",
+  "Hole (bn4, standard)",
+  "Repair (bn4, standard)",
+  "PopUp (bn4, standard)",
+  "RollAro1 (bn4, standard)",
+  "RollAro2 (bn4, standard)",
+  "RollAro3 (bn4, standard)",
+  "GutPnch1 (bn4, standard)",
+  "GutPnch2 (bn4, standard)",
+  "GutPnch3 (bn4, standard)",
+  "PropBom1 (bn4, standard)",
+  "PropBom2 (bn4, standard)",
+  "PropBom3 (bn4, standard)",
+  "SeekBom1 (bn4, standard)",
+  "SeekBom2 (bn4, standard)",
+  "SeekBom3 (bn4, standard)",
+  "Meteors1 (bn4, standard)",
+  "Meteors2 (bn4, standard)",
+  "Meteors3 (bn4, standard)",
+  "Ligtnin1 (bn4, standard)",
+  "Ligtnin2 (bn4, standard)",
+  "Ligtnin3 (bn4, standard)",
+  "HawkCut2 (bn4, standard)",
+  "NumbrBl1 (bn4, standard)",
+  "NumbrBl2 (bn4, standard)",
+  "NumbrBl3 (bn4, standard)",
+  "MetlGer1 (bn4, standard)",
+  "MetlGer2 (bn4, standard)",
+  "MetlGer3 (bn4, standard)",
+  "PanlSht1 (bn4, standard)",
+  "PanlSht2 (bn4, standard)",
+  "PanlSht3 (bn4, standard)",
+  "AquaUp1 (bn4, standard)",
+  "AquaUp2 (bn4, standard)",
+  "AquaUp3 (bn4, standard)",
+  "GreenWd1 (bn4, standard)",
+  "GreenWd2 (bn4, standard)",
+  "GreenWd3 (bn4, standard)",
+  "DrkCanon (bn4, standard)",
+  "DarkBomb (bn4, standard)",
+  "DrkVulcn (bn4, mega)",
+  "DrkSpred (bn4, standard)",
+  "DrkStage (bn4, standard)",
+  "BugChain (bn4, mega)",
+  "GodHammr (bn4, mega)",
+  "DrkLine (bn4, mega)",
+  "GutsMnDS (bn4, mega)",
+  "WindMnDS (bn4, mega)",
+  "FireMnDS (bn4, mega)",
+  "ThunMnDS (bn4, mega)",
+  "MetlMnDS (bn4, mega)",
+  "JunkMnDS (bn4, mega)",
+  "AquaMnDS (bn4, mega)",
+  "WoodMnDS (bn4, mega)",
+  "TopMnDS (bn4, mega)",
+  "BurnMnDS (bn4, mega)",
+  "ColdMnDS (bn4, mega)",
+  "SprkMnDS (bn4, mega)",
+  "LasrMnDS (bn4, mega)",
+  "KendMnDS (bn4, mega)",
+  "VideMnDS (bn4, mega)",
+  "RedSun (bn4, giga)",
+  "SignlRed (bn4, giga)",
+  "BlakBarr (bn4, giga)",
+  "BlueMoon (bn4, giga)",
+  "ShotGun (bn3, standard)",
+  "V-Gun (bn3, standard)",
+  "SideGun (bn3, standard)",
+  "StepCros (bn3, standard)",
+  "Panic (bn3, standard)",
+  "AirSwrd (bn3, standard)",
+  "GutStrgt (bn3, standard)",
+  "GutImpct (bn3, standard)",
+  "Wave (bn3, standard)",
+  "Hammer (bn3, standard)",
+  "Rope1 (bn3, standard)",
+  "Rope2 (bn3, standard)",
+  "Rope3 (bn3, standard)",
+  "RndmMetr (bn3, standard)",
+  "HoleMetr (bn3, standard)",
+  "ShotMetr (bn3, standard)",
+  "IceWave1 (bn3, standard)",
+  "IceWave2 (bn3, standard)",
+  "IceWave3 (bn3, standard)",
+  "Arrow1 (bn3, standard)",
+  "Arrow2 (bn3, standard)",
+  "Arrow3 (bn3, standard)",
+  "PoisMask (bn3, standard)",
+  "PoisFace (bn3, standard)",
+  "Shake1 (bn3, standard)",
+  "Shake2 (bn3, standard)",
+  "Shake3 (bn3, standard)",
+  "FireRatn (bn3, standard)",
+  "Team1 (bn3, standard)",
+  "Prism (bn3, standard)",
+  "NoBeam1 (bn3, standard)",
+  "NoBeam2 (bn3, standard)",
+  "NoBeam3 (bn3, standard)",
+  "Pawn (bn3, standard)",
+  "Knight (bn3, standard)",
+  "Rook (bn3, standard)",
+  "Mole1 (bn3, standard)",
+  "Mole2 (bn3, standard)",
+  "Mole3 (bn3, standard)",
+  "Shadow (bn3, standard)",
+  "AirShoes (bn3, standard)",
+  "Team2 (bn3, standard)",
+  "Aura (bn3, standard)",
+  "LavaStge (bn3, standard)",
+  "IceStage (bn3, standard)",
+  "GrassStg (bn3, standard)",
+  "SandStge (bn3, standard)",
+  "MetlStge (bn3, standard)",
+  "Fire+30 (bn3, standard)",
+  "Aqua+30 (bn3, standard)",
+  "Elec+30 (bn3, standard)",
+  "Wood+30 (bn3, standard)",
+  "Navi+40 (bn3, mega)",
+  "HeroSwrd (bn3, mega)",
+  "GodStone (bn3, mega)",
+  "OldWood (bn3, mega)",
+  "StandOut (bn3, mega)",
+  "WatrLine (bn3, mega)",
+  "Ligtning (bn3, mega)",
+  "GaiaSwrd (bn3, mega)",
+  "Punk (bn3, mega)",
+  "Salamndr (bn3, mega)",
+  "Fountain (bn3, mega)",
+  "Bolt (bn3, mega)",
+  "GaiaBlad (bn3, mega)",
+  "FoldrBak (bn3, giga)",
+  "NavRcycl (bn3, giga)",
+  "Serenade (bn3, giga)",
+  "Balance (bn3, giga)",
+  "DarkAura (bn3, giga)",
+  "CrossGun (bn2, standard)",
+  "BubCross (bn2, standard)",
+  "HeatCros (bn2, standard)",
+  "TreeBom1 (bn2, standard)",
+  "TreeBom2 (bn2, standard)",
+  "TreeBom3 (bn2, standard)",
+  "FireBlde (bn2, standard)",
+  "AquaBlde (bn2, standard)",
+  "ElecBlde (bn2, standard)",
+  "Kunai1 (bn2, standard)",
+  "Kunai2 (bn2, standard)",
+  "Kunai3 (bn2, standard)",
+  "Wrecker (bn2, standard)",
+  "DoubNdl (bn2, standard)",
+  "TripNdl (bn2, standard)",
+  "QuadNdl (bn2, standard)",
+  "Trident (bn2, standard)",
+  "Twister (bn2, standard)",
+  "Blower (bn2, standard)",
+  "Satelit1 (bn2, standard)",
+  "Satelit2 (bn2, standard)",
+  "Satelit3 (bn2, standard)",
+  "MagBomb1 (bn2, standard)",
+  "MagBomb2 (bn2, standard)",
+  "MagBomb3 (bn2, standard)",
+  "Meteor9 (bn2, standard)",
+  "Meteor12 (bn2, standard)",
+  "Meteor15 (bn2, standard)",
+  "Meteor18 (bn2, standard)",
+  "LilCloud (bn2, standard)",
+  "MedCloud (bn2, standard)",
+  "BigCloud (bn2, standard)",
+  "FrntSnsr (bn2, standard)",
+  "DblSnsr (bn2, standard)",
+  "AquaBall (bn2, standard)",
+  "ElecBall (bn2, standard)",
+  "HeatBall (bn2, standard)",
+  "LavaDrag (bn2, mega)",
+  "Whirlpl (bn2, standard)",
+  "Blckhole (bn2, standard)",
+  "LineOut (bn2, standard)",
+  "Catcher (bn2, standard)",
+  "Mindbndr (bn2, standard)",
+  "StoneBod (bn2, standard)",
+  "ElecAura (bn2, standard)",
+  "MagLine (bn2, standard)",
+  "LavaLine (bn2, standard)",
+  "IceLine (bn2, standard)",
+  "GrassLne (bn2, standard)",
+  "AirMan (bn2, mega)",
+  "AirManV2 (bn2, mega)",
+  "AirManV3 (bn2, mega)",
+  "QuickMan (bn2, mega)",
+  "QuickMnV2 (bn2, mega)",
+  "QuickMnV3 (bn2, mega)",
+  "CutMan (bn2, mega)",
+  "CutManV2 (bn2, mega)",
+  "CutManV3 (bn2, mega)",
+  "FreezeMn (bn2, mega)",
+  "FrzManV2 (bn2, mega)",
+  "FrzManV3 (bn2, mega)",
+  "SnakeMan (bn2, mega)",
+  "SnakeMnV2 (bn2, mega)",
+  "SnakeMnV3 (bn2, mega)",
+  "GateMan (bn2, mega)",
+  "GateManV2 (bn2, mega)",
+  "GateManV3 (bn2, mega)",
+  "PlanetMn (bn2, mega)",
+  "PlnetMnV2 (bn2, mega)",
+  "PlnetMnV3 (bn2, mega)",
+  "PharoMan (bn2, mega)",
+  "PharoMnV2 (bn2, mega)",
+  "PharoMnV3 (bn2, mega)",
+  "BgRedWav (bn2, mega)",
+  "FreezBom (bn2, mega)",
+  "Sparker (bn2, mega)",
+  "Heater (bn1, standard)",
+  "FireTowr (bn1, standard)",
+  "AquaTowr (bn1, standard)",
+  "WoodTowr (bn1, standard)",
+  "TriArrow (bn1, standard)",
+  "TriSpear (bn1, standard)",
+  "TriLance (bn1, standard)",
+  "Typhoon (bn1, standard)",
+  "Huricane (bn1, standard)",
+  "Cyclone (bn1, standard)",
+  "Howitzer (bn1, standard)",
+  "Snakegg1 (bn1, standard)",
+  "Snakegg2 (bn1, standard)",
+  "Snakegg3 (bn1, standard)",
+  "BodyBurn (bn1, standard)",
+  "Lockon1 (bn1, standard)",
+  "Lockon2 (bn1, standard)",
+  "Lockon3 (bn1, standard)",
+  "X-Panel1 (bn1, standard)",
+  "X-Panel3 (bn1, standard)",
+  "Steal (bn1, standard)",
+  "Escape (bn1, standard)",
+  "Interupt (bn1, standard)",
+  "IronBody (bn1, standard)",
+  "BstrGard (bn1, standard)",
+  "BstrBomb (bn1, standard)",
+  "BstrSwrd (bn1, standard)",
+  "BstrPnch (bn1, standard)",
+  "Drain1 (bn1, standard)",
+  "Drain2 (bn1, standard)",
+  "Drain3 (bn1, standard)",
+  "Gaia1 (bn1, standard)",
+  "Gaia2 (bn1, standard)",
+  "Gaia3 (bn1, standard)",
+  "Dynamyt1 (bn1, standard)",
+  "Dynamyt2 (bn1, standard)",
+  "Dynamyt3 (bn1, standard)",
+  "MagicMan (bn1, mega)",
+  "MagicMn2 (bn1, mega)",
+  "MagicMn3 (bn1, mega)",
+  "StoneMan (bn1, mega)",
+  "StoneMn2 (bn1, mega)",
+  "StoneMn3 (bn1, mega)",
+  "IceMan (bn1, mega)",
+  "IceMan2 (bn1, mega)",
+  "IceMan3 (bn1, mega)",
+  "SkullMan (bn1, mega)",
+  "SkullMn2 (bn1, mega)",
+  "SkullMn3 (bn1, mega)",
+  "ColorMan (bn1, mega)",
+  "ColorMn2 (bn1, mega)",
+  "ColorMn3 (bn1, mega)",
+  "BombMan (bn1, mega)",
+  "BombMan2 (bn1, mega)",
+  "BombMan3 (bn1, mega)",
+  "SharkMan (bn1, mega)",
+  "SharkMn2 (bn1, mega)",
+  "SharkMn3 (bn1, mega)"
+ ],
+ "counts": {
+  "complete": 731,
+  "partial": 41,
+  "missing": 24,
+  "tables": 772,
+  "rewards": 852
+ }
+}
