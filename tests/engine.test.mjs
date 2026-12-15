@@ -111,17 +111,25 @@ test('custom gauge refills and L reopens custom with hand topped up', () => {
   assert.equal(s.hand.length, 5);
 });
 
-test('survival: the game\'s encounters, a Navi boss after five waves, half HP back, tougher each round', () => {
+test('survival: every game\'s encounters, a Navi boss after four waves, the reward screen\'s HP back, tougher each round', () => {
   const clear = s => { if (s.phase === 'custom') confirmCustom(s); s.enemies.forEach(e => (e.hp = 0)); s.banner = null; step(s, {}); assert.equal(s.phase, 'wave'); run(s, {}, 90); };
   const t = start({ mode: 'survival', seed: 4 });
   assert.ok(t.area, 'wave 1 is a ROM encounter with its area'); assert.ok(t.enemies.every(e => e.x >= 3));
-  for (let w = 1; w < 6; w++) clear(t);
-  assert.equal(t.wave, 6); assert.equal(t.enemies.length, 1); assert.equal(t.enemies[0].kind, 'navi');
-  t.player.hp = 100; const max = t.player.maxHp; clear(t);
-  assert.equal(t.round, 1); assert.equal(t.player.hp, Math.min(max, 100 + Math.floor(max / 2)));
+  for (let w = 1; w < 5; w++) clear(t);
+  assert.equal(t.wave, 5); assert.equal(t.enemies.length, 1); assert.equal(t.enemies[0].kind, 'navi');
+  t.player.hp = 100; clear(t);
+  assert.equal(t.round, 1); assert.ok(t.reward && t.reward.lv >= 1, 'the boss leaves a reward (busting level) for the RESULT window');
+  assert.equal(t.phase, 'wave', 'the next wave waits for the reward screen'); assert.equal(t.player.hp, 100, 'no flat heal');
+  t.reward = null; run(t, {}, 1); // the app takes the reward (src/ui/app.mjs survivalResult)
   assert.equal(t.hand.length + t.draw.length, t.folder.length, 'the whole folder is back after the boss');
   assert.ok(t.area && t.enemies.length > 0, 'round 2 draws an encounter');
   assert.equal(t.phase, 'custom');
+});
+
+test('survival pools hold BN1–3 encounters too', async () => {
+  const { SURVIVAL_POOLS } = await import('../src/battle/engine.mjs');
+  const games = new Set(SURVIVAL_POOLS.flat().map(E => E.game));
+  for (const g of ['bn6', 'bn5', 'bn4', 'bn3', 'bn2', 'bn1']) assert.ok(games.has(g), g);
 });
 
 test('survival: panels taken by AreaGrab go back before the next wave spawns', () => {

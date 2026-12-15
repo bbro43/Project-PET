@@ -4,7 +4,11 @@
 import { BN4_DARK_CHIPS, KARMA_START, karmaBand, loadPet } from './karma.mjs';
 import { CHIP_IMPACT, CHIP_IMPACT5, CHIP_SOUND5 } from '../../data/sounds.mjs';
 import ENCOUNTERS from '../../data/bn6-encounters.mjs';
+import { bustingLevel } from './busting.mjs';
 import BN54 from '../../data/bn5-bn4-encounters.mjs';
+import BN3E from '../../data/bn3-encounters.mjs';
+import BN2E from '../../data/bn2-encounters.mjs';
+import BN1E from '../../data/bn1-encounters.mjs';
 import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, colorForm, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, LINK_CHIP_BONUS, LINK5_CHIP, BN4_CHIP_BEHAVIOUR, BN123_CHIP_BEHAVIOUR, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
@@ -53,7 +57,7 @@ function rng(state) {
 // within a round the five waves rise through that stage's encounters, ranked by the average of their place in the game
 // (area and map order) and their total virus HP, easiest fifth first (app-made). The boss is a random Navi whose version
 // rises with the rounds. Past the last stage the app adds 10% HP a round (app-made; the game has nothing tougher).
-export const SURVIVAL = { waves: 5, heal: 0.5, topRound: ENCOUNTERS.stages.length - 1, hpStep: 0.1 };
+export const SURVIVAL = { waves: 4, topRound: ENCOUNTERS.stages.length - 1, hpStep: 0.1 }; // owner, 14 Dec 2026: 4 virus waves, a boss Navi every 5th; HP back from the reward screen after each boss
 export const SURVIVAL_STAGES = ENCOUNTERS.stages;
 // Owner, 2 Dec 2026 (Survival follow-ups): BN5's and BN4's encounters (data/bn5-bn4-encounters.mjs) and BN6's small computers
 // and homepages join the stages. Their areas aren't named here, so each map goes to the story stage (1–7) whose BN6
@@ -68,6 +72,7 @@ ENCOUNTERS.encounters.forEach((E, i) => { if (ok(E) && E.stage != null) ENC_STAG
   const story = ENC_STAGE.slice(0, -1).map(T => median(T.map(E => E.hp))), byArea = new Map();
   ENCOUNTERS.encounters.forEach((E, i) => { if (ok(E) && E.stage == null) (byArea.get(E.area) || byArea.set(E.area, []).get(E.area)).push({ ...E, game: 'bn6', order: i }); });
   BN54.encounters.forEach((E, i) => { if (ok(E)) (byArea.get(E.area) || byArea.set(E.area, []).get(E.area)).push({ ...E, game: E.area.slice(0, 3).toLowerCase(), order: i }); });
+  for (const L of [BN3E, BN2E, BN1E]) L.encounters.forEach((E, i) => { if (ok(E)) (byArea.get(E.area) || byArea.set(E.area, []).get(E.area)).push({ ...E, game: E.area.slice(0, 3).toLowerCase(), order: i }); }); // owner, 14 Dec 2026: every game's viruses
   for (const list of byArea.values()) {
     for (const E of list) E.hp = encHp(E);
     const m = median(list.map(E => E.hp)); let best = 0;
@@ -99,7 +104,7 @@ export function survivalWave(s) {
     s.lastBoss = B.name; return { list: [['navi:' + B.name, B.index]], bonus };
   }
   const all = r > SURVIVAL.topRound ? ENC_LAST : ENC_STAGE[r], k = (s.wave - 1) % (SURVIVAL.waves + 1);
-  let tier = all.slice(Math.floor(k * all.length / SURVIVAL.waves), Math.max(Math.floor(k * all.length / SURVIVAL.waves) + 1, Math.floor((k + 1) * all.length / SURVIVAL.waves))); // this wave's fifth
+  let tier = all.slice(Math.floor(k * all.length / SURVIVAL.waves), Math.max(Math.floor(k * all.length / SURVIVAL.waves) + 1, Math.floor((k + 1) * all.length / SURVIVAL.waves))); // this wave's quarter
   if (s.navi?.sneakRun) { const strong = tier.filter(E => E.enemies.some(e => e[1] > 0)); if (strong.length) tier = strong; } // SneakRun: no base-version-only encounters
   const want = BODY_ELEMENT[s.navi?.body];
   const elem = want && rng(s) < 0.5 ? tier.filter(E => E.enemies.some(([f]) => FAMILY_ELEMENT[f] === want)) : [];
@@ -115,6 +120,7 @@ function spawnSurvival(s) {
     for (let y = 0; y < 3; y++) for (let x = 0; x < 6; x++) { const c = s.panels[y][x]; c.side = x < 3 ? 'p' : 'e'; c.stolenT = 0; }
     const p = s.player; if (p && p.x > 2) { p.x = 2; if (p.drawX !== undefined) p.drawX = p.x; }
   }
+  s.tally = null; // each wave is its own battle for the busting level
   const W = survivalWave(s); s.encounter = W.at ?? null; s.area = W.area ?? null; spawn(s, W.list); placeEncounterObjects(s, W.objects);
   if (W.bonus > 1) for (const e of s.enemies) { e.maxHp = Math.round(e.maxHp * W.bonus); e.hp = e.maxHp; }
 }
@@ -7225,7 +7231,7 @@ export function step(s, input = {}) {
   s.phaseT++;
   if (s.phase === 'custom') { stepDarkDrain(s.darkBug?.customDrain, s.player); return s; }
   if (s.phase === 'wave') {
-    if (s.phaseT >= 90) { s.wave++; spawnSurvival(s); openCustom(s); }
+    if (s.phaseT >= 90 && !s.reward) { s.wave++; spawnSurvival(s); openCustom(s); } // waits while the reward screen is up
     return s;
   }
   if (s.banner) { if (++s.banner.t >= BANNER.start) s.banner = null; return s; } // battle frozen under the banner
@@ -7273,8 +7279,8 @@ export function step(s, input = {}) {
     if (s.navi?.autoHeal) autoHeal(s);
     if (s.mode === 'survival') {
       s.phase = 'wave'; s.phaseT = 0; s.begun = false; s.cleared = s.wave;
-      if (survivalBoss(s.wave)) { // after each Navi boss: half HP back, and the whole folder reshuffled as at a battle's start (owner)
-        s.round++; const p = s.player, h = Math.min(p.maxHp - p.hp, Math.floor(p.maxHp * SURVIVAL.heal)); p.hp += h; s.events.push({ type: 'survivalHeal', hp: h });
+      if (survivalBoss(s.wave)) { // after each Navi boss: the reward screen (HP back by the busting level, src/ui/app.mjs) and the whole folder reshuffled as at a battle's start (owner)
+        s.round++; s.reward = { lv: bustingLevel(s.tally, true), frames: s.tally?.t ?? 0 };
         s.draw = deal(s, s.folder, s.dealt?.regular ?? null, s.dealt?.tag ?? null); s.hand = []; s.picked = []; s.events.push({ type: 'folderReload' });
       }
       s.events.push({ type: 'waveClear', wave: s.wave, boss: survivalBoss(s.wave) });

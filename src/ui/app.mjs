@@ -36,7 +36,7 @@ const release = self.PROJECT_PET_RELEASE;
 const PREFS = 'project-pet:prefs';
 const prefs = JSON.parse(localStorage.getItem(PREFS) || '{}');
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch {} };
-const showBest = () => { const el = document.querySelector('.pet-mode[data-mode="survival"] small'); if (el) el.textContent = prefs.survivalBest ? `Best: wave ${prefs.survivalBest} cleared` : 'Boss Navi every 6th wave'; };
+const showBest = () => { const el = document.querySelector('.pet-mode[data-mode="survival"] small'); if (el) el.textContent = prefs.survivalBest ? `Best: wave ${prefs.survivalBest} cleared` : 'Boss Navi every 5th wave'; };
 showBest();
 
 $('#version').textContent = `App ${release.app} · Asset pack ${release.assets}`;
@@ -462,6 +462,14 @@ function netResult(s) {
   for (let i = 41; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   return { lv, frames: s.tally?.t ?? 0, time: deleteTime(s.tally?.t ?? 0), items, i: 0, shown: 0, t: 0, order };
 }
+// Survival (owner, 14 Dec 2026): after each boss Navi the same RESULT window, with only the HP item: the busting level's HP
+// back (netReward: 3% of max HP a level) instead of a flat heal. No Zenny — Survival has none.
+function survivalResult(s) {
+  const lv = s.reward.lv, miss = s.player.maxHp - s.player.hp, heal = Math.min(netReward(lv, 0, s.player.maxHp).heal, miss);
+  const order = Array.from({ length: 42 }, (_, i) => i);
+  for (let i = 41; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return { lv, frames: s.reward.frames, time: deleteTime(s.reward.frames), items: [{ kind: heal >= miss ? 'hpMax' : 'hp', n: heal }], i: 0, shown: 0, t: 0, order };
+}
 function resultTick(R) { // true when the last reward has been taken
   R.t++;
   if (R.t < 20) return false;
@@ -661,6 +669,11 @@ function frame(now) {
     const R = state.result || (taps.clear(), state.result = netResult(state));
     if (resultTick(R)) { settleKarma(state); return backToWorld(true); }
     pressed.clear(); render(screen, state, bank); drawResult(screen, R); raf = requestAnimationFrame(frame); return;
+  }
+  if (state.mode === 'survival' && state.phase === 'wave' && state.reward && state.phaseT >= 60) { // the reward screen after a boss Navi
+    const R = state.result || (taps.clear(), state.result = survivalResult(state));
+    if (resultTick(R)) { state.reward = null; state.result = null; state.phaseT = Math.max(state.phaseT, 60); }
+    pressed.clear(); render(screen, state, bank); if (state.result) drawResult(screen, R); raf = requestAnimationFrame(frame); return;
   }
   if (shown !== null && state.phaseT >= shown + 180) { settleKarma(state); if (state.world && world) return backToWorld(state.phase === 'win'); quit(); return; }
   render(screen, state, bank);
