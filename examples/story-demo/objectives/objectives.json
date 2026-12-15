@@ -1,9 +1,29 @@
-{ "kind": "objective", "items": {
-  "demo.obj.look": { "text": "Look around your room.", "hint": "Press A at the bed." },
-  "demo.obj.mom": { "text": "Talk to Mom downstairs.", "hint": "The door is in the lower corner." },
-  "demo.obj.dex": { "text": "Find Dex outside.", "hint": "Out the front door." },
-  "demo.obj.jack_in": { "text": "Jack in at your PC.", "hint": "Face the PC upstairs and press A." },
-  "demo.obj.clear": { "text": "Delete the viruses.", "hint": "Walk ahead from the entrance." },
-  "demo.obj.report": { "text": "Tell Mom.", "hint": "Jack out with R, then go downstairs." },
-  "demo.obj.done": { "text": "Demo complete. Save your game.", "hint": "START, then SAVE." }
-} }
+{
+ "kind": "objective",
+ "items": {
+  "demo.obj.mom": {
+   "text": "Talk to Mom downstairs.",
+   "hint": "The door is in the lower corner."
+  },
+  "demo.obj.dex": {
+   "text": "Find Dex outside.",
+   "hint": "Out the front door."
+  },
+  "demo.obj.jack_in": {
+   "text": "Jack in at your PC.",
+   "hint": "Face the PC upstairs and press A."
+  },
+  "demo.obj.clear": {
+   "text": "Delete the viruses.",
+   "hint": "Walk ahead from the entrance."
+  },
+  "demo.obj.report": {
+   "text": "Tell Mom.",
+   "hint": "Jack out with R, then go downstairs."
+  },
+  "demo.obj.done": {
+   "text": "Demo complete. Save your game.",
+   "hint": "START, then SAVE."
+  }
+ }
+}

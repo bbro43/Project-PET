@@ -1,8 +1,30 @@
 {
-  "id": "demo.engine-tour",
-  "title": "Engine Tour (demo)",
-  "start": { "chapter": "demo.ch.1", "area": "demo.area.room", "spawn": "start", "objective": "demo.obj.look", "event": "demo.cut.opening" },
-  "player": { "human": "app:actor/lan", "age": "school", "navi": "megaman" },
-  "newGame": { "zenny": 100, "karma": 500, "folder": "default" },
-  "volumes": [ { "id": "demo.vol.1", "title": "Demo", "chapters": ["demo.ch.1"] } ]
+ "id": "demo.engine-tour",
+ "title": "Engine Tour (demo)",
+ "start": {
+  "chapter": "demo.ch.1",
+  "area": "demo.area.room",
+  "spawn": "start",
+  "objective": "demo.obj.mom",
+  "event": "demo.cut.opening"
+ },
+ "player": {
+  "human": "app:actor/lan",
+  "age": "school",
+  "navi": "megaman"
+ },
+ "newGame": {
+  "zenny": 100,
+  "karma": 500,
+  "folder": "default"
+ },
+ "volumes": [
+  {
+   "id": "demo.vol.1",
+   "title": "Demo",
+   "chapters": [
+    "demo.ch.1"
+   ]
+  }
+ ]
 }

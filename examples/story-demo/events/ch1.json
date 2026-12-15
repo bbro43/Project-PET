@@ -1,33 +1,356 @@
-{ "kind": "event", "items": {
-  "demo.ev.bed": { "cases": [
-    { "when": { "notFlag": "DEMO_LOOKED" }, "do": [ { "say": "demo.dlg.bed_first" }, { "flag": { "set": "DEMO_LOOKED" } }, { "objective": "demo.obj.mom" } ] },
-    { "do": [ { "say": "demo.dlg.bed_again" } ] }
-  ] },
-  "demo.talk.mom": { "cases": [
-    { "when": { "flag": "DEMO_CLEARED" }, "do": [ { "say": "demo.dlg.mom_done" }, { "flag": { "set": "DEMO_DONE" } }, { "objective": "demo.obj.done" }, { "checkpoint": true } ] },
-    { "when": { "flag": "DEMO_MET_DEX" }, "do": [ { "say": "demo.dlg.mom_pc" } ] },
-    { "when": { "flag": "DEMO_TALKED_MOM" }, "do": [ { "say": "demo.dlg.mom_wait" } ] },
-    { "do": [ { "say": "demo.dlg.mom_first" }, { "flag": { "set": "DEMO_TALKED_MOM" } }, { "objective": "demo.obj.dex" }, { "checkpoint": true } ] }
-  ] },
-  "demo.talk.dex": { "cases": [
-    { "when": { "flag": "DEMO_CLEARED" }, "do": [ { "say": "demo.dlg.dex_done" } ] },
-    { "when": { "flag": "DEMO_MET_DEX" }, "do": [ { "say": "demo.dlg.dex_wait" } ] },
-    { "do": [ { "say": "demo.dlg.dex_first" }, { "flag": { "set": "DEMO_MET_DEX" } }, { "objective": "demo.obj.jack_in" }, { "checkpoint": true } ] }
-  ] },
-  "demo.ev.pc": { "cases": [
-    { "when": { "notFlag": "DEMO_MET_DEX" }, "do": [ { "say": "demo.dlg.pc_early" } ] },
-    { "when": { "flag": "DEMO_CLEARED" }, "do": [ { "say": "demo.dlg.pc_done" }, { "jackIn": "demo.dev.pc" } ] },
-    { "do": [ { "objective": "demo.obj.clear" }, { "call": "demo.ev.jack_in" } ] }
-  ] },
-  "demo.ev.jack_in": { "do": [ { "say": "demo.dlg.jack_in" }, { "jackIn": "demo.dev.pc" } ] },
-  "demo.ev.net_enter": { "cases": [ { "when": { "notFlag": "DEMO_CLEARED" }, "do": [ { "say": "demo.dlg.net_enter" } ] } ] },
-  "demo.ev.zone": { "cases": [
-    { "when": { "notFlag": "DEMO_CLEARED" }, "do": [ { "checkpoint": true }, { "encounter": "demo.enc.hp_viruses" } ] },
-    { "when": { "notFlag": "DEMO_TRAINED" }, "do": [ { "say": "demo.dlg.trainer" }, { "encounter": "demo.enc.trainer" } ] },
-    { "do": [ { "say": "demo.dlg.trainer_done" } ] }
-  ] },
-  "demo.ev.won": { "do": [ { "flag": { "set": "DEMO_CLEARED" } }, { "grant": "demo.rwd.hp_clear" }, { "objective": "demo.obj.report" }, { "checkpoint": true }, { "say": "demo.dlg.won" } ] },
-  "demo.ev.trained": { "do": [ { "flag": { "set": "DEMO_TRAINED" } }, { "grant": "demo.rwd.trainer" }, { "checkpoint": true }, { "say": "demo.dlg.trained" } ] },
-  "demo.ev.escaped": { "do": [ { "say": "demo.dlg.escaped" } ] },
-  "demo.ev.returned": { "do": [ { "if": { "all": [ { "flag": "DEMO_CLEARED" }, { "notFlag": "DEMO_DONE" } ] }, "then": [ { "objective": "demo.obj.report" }, { "checkpoint": true } ] } ] }
-} }
+{
+ "kind": "event",
+ "items": {
+  "demo.ev.bed": {
+   "cases": [
+    {
+     "when": {
+      "notFlag": "DEMO_LOOKED"
+     },
+     "do": [
+      {
+       "say": "demo.dlg.bed_first"
+      },
+      {
+       "flag": {
+        "set": "DEMO_LOOKED"
+       }
+      }
+     ]
+    },
+    {
+     "do": [
+      {
+       "say": "demo.dlg.bed_again"
+      }
+     ]
+    }
+   ]
+  },
+  "demo.talk.mom": {
+   "cases": [
+    {
+     "when": {
+      "flag": "DEMO_CLEARED"
+     },
+     "do": [
+      {
+       "say": "demo.dlg.mom_done"
+      },
+      {
+       "flag": {
+        "set": "DEMO_DONE"
+       }
+      },
+      {
+       "objective": "demo.obj.done"
+      },
+      {
+       "checkpoint": true
+      }
+     ]
+    },
+    {
+     "when": {
+      "flag": "DEMO_MET_DEX"
+     },
+     "do": [
+      {
+       "say": "demo.dlg.mom_pc"
+      }
+     ]
+    },
+    {
+     "when": {
+      "flag": "DEMO_TALKED_MOM"
+     },
+     "do": [
+      {
+       "say": "demo.dlg.mom_wait"
+      }
+     ]
+    },
+    {
+     "do": [
+      {
+       "say": "demo.dlg.mom_first"
+      },
+      {
+       "flag": {
+        "set": "DEMO_TALKED_MOM"
+       }
+      },
+      {
+       "objective": "demo.obj.dex"
+      },
+      {
+       "checkpoint": true
+      }
+     ]
+    }
+   ]
+  },
+  "demo.talk.dex": {
+   "cases": [
+    {
+     "when": {
+      "flag": "DEMO_CLEARED"
+     },
+     "do": [
+      {
+       "say": "demo.dlg.dex_done"
+      }
+     ]
+    },
+    {
+     "when": {
+      "flag": "DEMO_MET_DEX"
+     },
+     "do": [
+      {
+       "say": "demo.dlg.dex_wait"
+      }
+     ]
+    },
+    {
+     "do": [
+      {
+       "say": "demo.dlg.dex_first"
+      },
+      {
+       "flag": {
+        "set": "DEMO_MET_DEX"
+       }
+      },
+      {
+       "objective": "demo.obj.jack_in"
+      },
+      {
+       "checkpoint": true
+      }
+     ]
+    }
+   ]
+  },
+  "demo.ev.pc": {
+   "cases": [
+    {
+     "when": {
+      "notFlag": "DEMO_MET_DEX"
+     },
+     "do": [
+      {
+       "say": "demo.dlg.pc_early"
+      }
+     ]
+    },
+    {
+     "when": {
+      "flag": "DEMO_CLEARED"
+     },
+     "do": [
+      {
+       "say": "demo.dlg.pc_done"
+      },
+      {
+       "jackIn": "demo.dev.pc"
+      }
+     ]
+    },
+    {
+     "do": [
+      {
+       "objective": "demo.obj.clear"
+      },
+      {
+       "call": "demo.ev.jack_in"
+      }
+     ]
+    }
+   ]
+  },
+  "demo.ev.jack_in": {
+   "do": [
+    {
+     "say": "demo.dlg.jack_in"
+    },
+    {
+     "jackIn": "demo.dev.pc"
+    }
+   ]
+  },
+  "demo.ev.net_enter": {
+   "cases": [
+    {
+     "when": {
+      "notFlag": "DEMO_CLEARED"
+     },
+     "do": [
+      {
+       "say": "demo.dlg.net_enter"
+      }
+     ]
+    }
+   ]
+  },
+  "demo.ev.zone": {
+   "cases": [
+    {
+     "when": {
+      "notFlag": "DEMO_CLEARED"
+     },
+     "do": [
+      {
+       "checkpoint": true
+      },
+      {
+       "encounter": "demo.enc.hp_viruses"
+      }
+     ]
+    }
+   ]
+  },
+  "demo.ev.won": {
+   "do": [
+    {
+     "flag": {
+      "set": "DEMO_CLEARED"
+     }
+    },
+    {
+     "grant": "demo.rwd.hp_clear"
+    },
+    {
+     "objective": "demo.obj.report"
+    },
+    {
+     "checkpoint": true
+    },
+    {
+     "say": "demo.dlg.won"
+    }
+   ]
+  },
+  "demo.ev.trained": {
+   "cases": [
+    {
+     "when": {
+      "flag": "DEMO_TRAINED"
+     },
+     "do": [
+      {
+       "say": "demo.dlg.trainer_again"
+      }
+     ]
+    },
+    {
+     "do": [
+      {
+       "flag": {
+        "set": "DEMO_TRAINED"
+       }
+      },
+      {
+       "checkpoint": true
+      },
+      {
+       "say": "demo.dlg.trained"
+      }
+     ]
+    }
+   ]
+  },
+  "demo.ev.escaped": {
+   "do": [
+    {
+     "say": "demo.dlg.escaped"
+    }
+   ]
+  },
+  "demo.ev.returned": {
+   "do": [
+    {
+     "if": {
+      "all": [
+       {
+        "flag": "DEMO_CLEARED"
+       },
+       {
+        "notFlag": "DEMO_DONE"
+       }
+      ]
+     },
+     "then": [
+      {
+       "objective": "demo.obj.report"
+      },
+      {
+       "checkpoint": true
+      }
+     ]
+    }
+   ]
+  },
+  "demo.ev.trainer": {
+   "cases": [
+    {
+     "when": {
+      "notFlag": "DEMO_CLEARED"
+     },
+     "do": [
+      {
+       "say": "demo.dlg.trainer_locked"
+      }
+     ]
+    },
+    {
+     "when": {
+      "flag": "DEMO_TRAINED"
+     },
+     "do": [
+      {
+       "ask": "demo.dlg.trainer_done",
+       "yes": [
+        {
+         "encounter": "demo.enc.trainer"
+        }
+       ],
+       "no": [
+        {
+         "say": "demo.dlg.trainer_later"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "do": [
+      {
+       "ask": "demo.dlg.trainer",
+       "yes": [
+        {
+         "checkpoint": true
+        },
+        {
+         "encounter": "demo.enc.trainer"
+        }
+       ],
+       "no": [
+        {
+         "say": "demo.dlg.trainer_later"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  "demo.ev.trainer_escaped": {
+   "do": [
+    {
+     "say": "demo.dlg.trainer_stopped"
+    }
+   ]
+  }
+ }
+}

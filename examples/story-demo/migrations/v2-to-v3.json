@@ -1,0 +1,18 @@
+{
+ "kind": "migration",
+ "items": {
+  "demo.mig.2-3": {
+   "from": 2,
+   "to": 3,
+   "note": "1.2.0: the bed is optional; the first objective is talking to Mom.",
+   "steps": [
+    {
+     "renameObjective": {
+      "from": "demo.obj.look",
+      "to": "demo.obj.mom"
+     }
+    }
+   ]
+  }
+ }
+}
