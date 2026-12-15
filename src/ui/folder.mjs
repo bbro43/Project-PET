@@ -151,12 +151,15 @@ export function cardKit(getBank) {
   return { text, row, plain, mb, card };
 }
 
-export function createFolderUI({ getBank, folders, onExit, limits = () => null, library = false, rename = null }) {
+// owned (Story Mode, 15 Dec 2026): () => { 'Name Code': count } — the Pack lists only owned chips and a folder may hold
+// at most that many copies of each; null (the sandbox PET) keeps the whole Pack, never running out.
+export function createFolderUI({ getBank, folders, onExit, limits = () => null, library = false, rename = null, owned = null }) {
   const regMem = () => limits()?.reg ?? REG_MEMORY; // RegUP parts raise it
   let view = library ? 'edit' : 'folders', slot = folders.equipped, page = library ? 1 : 0, msg = null, msgT = 0;
   const pos = [{ top: 0, cur: 0 }, { top: 0, cur: 0 }]; // folder page, pack page
   let held = null; // { side, index }
   let sortOpen = false, sortCur = 0, pack = (library ? LIBRARY : PACK).slice();
+  const ownedPack = () => { const O = owned?.(); return O ? PACK.filter(([n, code]) => (O[`${n} ${code}`] || 0) > 0) : PACK.slice(); };
   function open() { if (!library) return; view = 'edit'; page = 1; pack = LIBRARY.slice(); sorted[1].mode = -1; pos[1].top = pos[1].cur = 0; sortOpen = false; }
   let choice = null, tagPending = null; // Select: the Regular / Tag choice (the game's script 0xA)
   const sorted = [{ mode: -1, desc: false }, { mode: -1, desc: false }]; // last sort per side (S2001c04 in the game)
@@ -185,7 +188,7 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
       else if (k === 'a') {
         if (!folders.folders[slot]) { folders.folders[slot] = { name: `Folder${slot + 1}`, chips: folders.folders[0].chips.map(c => [...c]) }; saveFolders(folders); }
         view = 'edit'; page = 0; held = null; sortOpen = false; pos[0].top = pos[0].cur = 0;
-        pack = PACK.slice(); sorted[1].mode = -1; // the Pack opens in chip order (key 7), as in the game
+        pack = ownedPack(); sorted[1].mode = -1; // the Pack opens in chip order (key 7), as in the game
       } else if (k === 'b') onExit();
       return;
     }
@@ -232,6 +235,7 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
     const fi = side === 0 ? i : held.index, pi = side === 1 ? i : held.index, chip = pack[pi];
     const L = limits(), why = folderRule(c, chip, fi, L ? { mega: L.mega, giga: L.giga } : undefined);
     if (why) { say(why); held = null; return; }
+    const O = owned?.(); if (O && c.filter((x, j) => j !== fi && x[0] === chip[0] && x[1] === chip[1]).length + 1 > (O[`${chip[0]} ${chip[1]}`] || 0)) { say('You don\'t have another one.'); held = null; return; } // Story: owned copies only
     if (fi < c.length) c[fi] = [...chip]; else c.push([...chip]);
     const F = folders.folders[slot]; if (F.reg === fi && (byName.get(chip[0])?.mb ?? 99) > regMem()) F.reg = null;
     if (F.tag?.includes(fi) && F.tag.reduce((t, j) => t + (byName.get(c[j]?.[0])?.mb ?? 99), 0) > TAG_MEMORY) F.tag = null;

@@ -29,6 +29,13 @@ import { LINK_NAVIS } from '../../data/link-navis.mjs';
 import { SHEET, loadNNSheet, saveNNSheet, readSheet, sheetFrames, makeDraft } from './nnsheet.mjs';
 import { applyGameFont, renderGameText, retintGameText } from './gamefont.mjs';
 import { RULES } from '../../data/rules.mjs';
+import { setProfile } from './kv.mjs';
+import { createStory } from '../story/runtime.mjs';
+import { validateScenario } from '../story/validate.mjs';
+import { ACTORS as STORY_ACTORS } from '../../data/story/actors.mjs';
+import STORY_NETS from '../../data/story/net.mjs';
+import DEV_AREAS from '../../data/story/dev/areas.mjs';
+import DEV_SCENARIO from '../../data/story/dev/scenario.mjs';
 const FRAME_MS = 1000 / RULES.tickRate.value; // one battle step per GBA frame (59.7275 a second)
 
 const $ = s => document.querySelector(s);
@@ -36,6 +43,7 @@ const release = self.PROJECT_PET_RELEASE;
 const PREFS = 'project-pet:prefs';
 const prefs = JSON.parse(localStorage.getItem(PREFS) || '{}');
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch {} };
+let story = null, storyOn = false; // Story Mode (see the Story Mode section below)
 const showBest = () => { const el = document.querySelector('.pet-mode[data-mode="survival"] small'); if (el) el.textContent = prefs.survivalBest ? `Best: wave ${prefs.survivalBest} cleared (${Math.floor(prefs.survivalBest / 5)} bosses)` : 'Boss Navi every 5th wave'; };
 showBest();
 
@@ -357,7 +365,7 @@ function nnEditor() {
 let folderOpen = false, screenUI = null;
 // The Regular only counts if it still fits the Regular memory (RegUP parts can be removed).
 const regularThatFits = f => { const i = equippedRegular(f), c = equippedFolder(f)[i]; return i != null && c && (CHIP_DATA[c[0]]?.mb ?? 99) <= naviStats(navi).reg ? i : null; };
-const folderUI = createFolderUI({ getBank: () => bank, folders, onExit: () => leaveScreen(), limits: () => naviStats(navi), rename: askName });
+const folderUI = createFolderUI({ getBank: () => bank, folders, onExit: () => leaveScreen(), limits: () => naviStats(navi), rename: askName, owned: () => storyOn ? story?.state.S?.inventory.chips || null : null }); // Story Mode: owned chips only
 // Renaming a folder (app addition): up to 8 letters, digits, spaces, dots and dashes — the battle text font has these.
 let renameDone = null;
 let renameMax = 8;
@@ -374,12 +382,12 @@ $('#rename form').addEventListener('submit', e => {
   closeRename();
 });
 $('#rename-cancel').addEventListener('click', closeRename);
-const naviUI = createNaviCustUI({ getBank: () => bank, navi, onExit: () => leaveScreen() });
+const naviUI = createNaviCustUI({ getBank: () => bank, navi, onExit: () => leaveScreen(), owned: () => storyOn ? story?.state.S?.inventory.programs || null : null }); // Story Mode: owned programs only
 const libraryUI = createLibraryUI({ getBank: () => bank, onExit: () => leaveScreen() });
 const statusUI = createStatusUI({ getBank: () => bank, navi, stats: () => naviStats(navi), onExit: () => leaveScreen() });
 const menuButtons = on => document.querySelectorAll('.menu-only').forEach(b => { b.hidden = !on; });
 function openScreen(ui) {
-  folderOpen = true; screenUI = ui; state = null; menuButtons(true);
+  folderOpen = true; screenUI = ui; state = null; menuButtons(true); ui.refresh?.();
   $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
   cancelAnimationFrame(raf); raf = requestAnimationFrame(folderFrame);
 }
@@ -413,6 +421,7 @@ $('#screen').addEventListener('click', ev => {
 });
 // A screen opened from the cyberworld's PET menu goes back to the PET menu; from the home menu, back home.
 function leaveScreen() {
+  if (storyOn) { folderOpen = false; menuButtons(false); showForm(); held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame); return; } // back to Story Mode's field
   if (!world) return quit();
   folderOpen = false; menuButtons(false); $('[data-k="start"]').hidden = false;
   showForm(); syncNaviLook(); world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(world.hp ?? world.maxHp, world.maxHp); // the Navi Customizer may change max HP
@@ -421,6 +430,7 @@ function leaveScreen() {
 // Karma (src/battle/karma.mjs): one value for the PET, saved on the phone; set on each battle, updated when it ends.
 function settleKarma(s) { if (!s || s.karmaDone) return; s.karmaDone = true; const o = settleDark(loadPet(), { darkChip: !!s.darkChip, darkSoul: !!s.darkSoul }); for (const [n, c] of Object.entries(s.usedChips || {})) o.chips[n] = (o.chips[n] || 0) + c; closeCombo(s); o.combos = mergeCombos(o.combos, s.combos || []); savePet(o); }
 function quit() {
+  if (storyOn) { storyOn = false; useProfile(null); } // leaving Story Mode (unsaved progress since the last save is dropped)
   padTilt(false);
   folderOpen = false; menuButtons(false); world = null;
   cancelAnimationFrame(raf); state = null; audio.stopMusic();
@@ -586,7 +596,7 @@ function worldFrame(now) {
   if (world.fade) { screen.fillStyle = `rgba(0,0,0,${Math.min(1, (world.fade.t <= WARP_FADE ? world.fade.t : 2 * WARP_FADE - world.fade.t) / WARP_FADE)})`; screen.fillRect(0, 0, 240, 160); }
   raf = requestAnimationFrame(worldFrame);
 }
-$('#jackin').addEventListener('click', jackIn);
+$('#jackin').addEventListener('click', () => storyMode() ? storyOpen() : jackIn()); // Mode → JACK IN picks where it goes (owner, 15 Dec 2026)
 function petOpen(act) {
   const ui = { folder: folderUI, library: libraryUI, status: statusUI, navicust: naviUI }[act];
   if (act === 'library') libraryUI.open?.();
@@ -679,6 +689,10 @@ function frame(now) {
   }
   // Owner: 3 seconds after YOU WIN! (it shows once the deletions and ENEMY DELETED! are done) or "MegaMan deleted...", back to the menu.
   const shown = state.phase === 'win' ? DELETE.hold + DELETE.fade + BANNER.deleted : state.phase === 'lose' ? 0 : null;
+  if (state.story) { // Story Mode decides the outcome first (src/story/runtime.mjs), before any net reward or jack-out
+    if (state.phase === 'escape' && state.phaseT >= 30) return storyBattleEnd('escape');
+    if (shown !== null && state.phaseT >= shown + (state.phase === 'win' ? 60 : 180)) return storyBattleEnd(state.phase === 'win' ? 'win' : 'lose');
+  }
   if (state.phase === 'escape' && state.phaseT >= 30) { settleKarma(state); if (state.world && world) return backToWorld(true); quit(); return; } // BN1 Escape: out of the battle, no reward
   if (state.world && world && state.phase === 'win' && shown !== null && state.phaseT >= shown + 60) { // the net's reward screen (owner, 8 Dec 2026)
     const R = state.result || (taps.clear(), state.result = netResult(state));
@@ -695,6 +709,74 @@ function frame(now) {
   if (state.phase === 'custom' && romCustom()) drawCustom(screen);
   raf = requestAnimationFrame(frame);
 }
+
+// ---------- Story Mode (development preview, owner 15 Dec 2026) ----------
+// Mode → JACK IN: Cyberspace Mode (the net, as before) or Story Mode (save slots, the Human World, story events). Story
+// Mode shows only with the development switch (Settings → DEVELOPMENT, turned on by opening the app with ?dev=story).
+// A Story slot is a storage profile (src/ui/kv.mjs): while it is active the folders, Navi Customizer boards and karma
+// are that slot's own; leaving Story Mode puts the sandbox's back.
+if (/[?&]dev=story\b/.test(location.search) || location.hash === '#dev-story') { prefs.devStory = true; savePrefs(); }
+const STORY_CONTENT = { scenario: DEV_SCENARIO, areas: DEV_AREAS.areas, devices: DEV_AREAS.devices, nets: STORY_NETS };
+const storyMode = () => !!prefs.devStory && prefs.worldMode === 'story';
+function syncWorldMode() {
+  const opt = $('#world-story'), sel = $('#world-mode'); if (!sel) return;
+  opt.hidden = opt.disabled = !prefs.devStory; $('#dev-wrap').hidden = !prefs.devStory; $('#dev-story').checked = !!prefs.devStory;
+  sel.value = storyMode() ? 'story' : 'cyber'; // existing installs: Cyberspace Mode
+}
+$('#world-mode')?.addEventListener('change', e => { prefs.worldMode = e.target.value; savePrefs(); syncWorldMode(); });
+$('#dev-story')?.addEventListener('change', e => { prefs.devStory = e.target.checked; savePrefs(); syncWorldMode(); });
+syncWorldMode();
+function useProfile(p) { // switch the PET's save keys to a Story slot (or back to the sandbox) and reload what the menus hold
+  setProfile(p);
+  const F = loadFolders(DEFAULT_FOLDER); folders.equipped = F.equipped; folders.folders = F.folders;
+  const N = loadNaviCust(); for (const k of Object.keys(navi)) delete navi[k]; Object.assign(navi, N); installRequired(navi);
+  naviUI.refresh?.(); showForm();
+}
+const storyHost = {
+  bank: () => bank, app: release.app, get dev() { return !!prefs.devStory; },
+  clearInput: () => { held.clear(); pressed.clear(); taps.clear(); },
+  setProfile: p => useProfile(p),
+  starterFolder: () => DEFAULT_FOLDER.map(c => [...c]), // the BN6 starting folder (owner review, 15 Dec 2026)
+  maxHp: () => createBattle({ navi: naviStats(navi) }).player.maxHp,
+  face: id => STORY_ACTORS[id]?.face || null,
+  music: (s, game) => { if (s == null) audio.stopMusic(); else audio.playMusic(s, game || 'bn6'); },
+  sound: id => audio.play(id),
+  exit: () => quit(),
+  openScreen: k => openScreen(k === 'folder' ? folderUI : naviUI),
+  startBattle: (cfg, done) => storyBattle(cfg, done),
+};
+function storyOpen() {
+  if (!bank?.overworld?.humans?.bn6) { alert('Import a BN6 ROM (Gregar or Falzar) to play Story Mode.'); return; }
+  if (!story) { const V = validateScenario(DEV_SCENARIO, { areas: DEV_AREAS.areas, devices: DEV_AREAS.devices, nets: STORY_NETS, actors: STORY_ACTORS, playable: PLAYABLE_NAVIS }); if (V.errors.length) { alert('Story content errors:\n' + V.errors.join('\n')); return; } story = createStory(storyHost, STORY_CONTENT); }
+  storyOn = true; story.open(); audio.unlock();
+  $('[data-k="start"]').hidden = false; $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
+  held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame);
+}
+function storyFrame(now) {
+  if (!storyOn || folderOpen) return;
+  acc = Math.min(acc + now - last, 250); last = now;
+  while (acc >= FRAME_MS) { acc -= FRAME_MS; story.tick(held, pressed); if (!storyOn || story.inBattle || folderOpen) return; }
+  story.draw(screen); raf = requestAnimationFrame(storyFrame);
+}
+// A story encounter in the existing battle: Custom Screen, chips and folder as always unless the encounter itself turns
+// them off (noCustom / noChips: recorded on the battle for the engine; not acted on yet). Its result goes back once.
+function storyBattle(cfg, done) {
+  state = createBattle({ mode: 'virus', enemies: cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
+  setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
+  if (cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));
+  state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips } };
+  state.bgIndex = bgChoice(); held.clear(); pressed.clear();
+  audio.playMusic(SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
+  showCustom(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
+}
+function storyBattleEnd(result) {
+  const s = state, S = s.story; if (S.sent) return; S.sent = true;
+  settleKarma(s); const hp = s.player.hp; state = null; audio.stopMusic();
+  $('#custom').hidden = true; held.clear(); pressed.clear();
+  S.done({ result, hp });
+  last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame);
+}
+if (location.hash === '#debug') Object.assign(self.__pet, { story: () => story });
 
 // ---------- custom screen ----------
 // Chip icons and pictures are decoded from the ROM (bank.chips); without one, text only.
@@ -835,7 +917,7 @@ const typing = e => e.target?.closest?.('input, textarea, select, .pet-dialog') 
 addEventListener('keydown', e => {
   if (typing(e)) return;
   if (folderOpen && KEYS[e.key]) { e.preventDefault(); if (!e.repeat) press(KEYS[e.key]); return; } // held keys repeat in folderFrame
-  if ((!state && !world) || !KEYS[e.key]) return;
+  if ((!state && !world && !storyOn) || !KEYS[e.key]) return;
   e.preventDefault();
   if (state?.phase === 'custom' && !romCustom() && (e.key === 'Enter' || KEYS[e.key] === 'a')) return;
   if (!e.repeat) press(KEYS[e.key]);

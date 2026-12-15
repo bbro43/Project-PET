@@ -235,6 +235,10 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
       <button class="pet-mode" type="button" data-mode="navi"><b data-gf="chat">Navi Battle</b><small data-gf="chat">A CPU Navi opponent</small></button>
       <button class="pet-mode" type="button" data-mode="survival"><b data-gf="chat">Survival</b><small data-gf="chat">Boss Navi every 5th wave</small></button>
       <select id="mode" hidden><option value="virus">Virus Battle</option><option value="navi">Navi Battle (CPU)</option><option value="survival">Survival</option></select>
+      <div class="pet-opt" id="world-wrap">
+        <div class="pet-boxhead" data-gf="bold">JACK IN</div>
+        <label>Mode <select id="world-mode"><option value="cyber">Cyberspace Mode</option><option value="story" id="world-story" hidden disabled>Story Mode (development)</option></select></label>
+      </div>
       <div class="pet-opt" id="formation-wrap">
         <div class="pet-boxhead" data-gf="bold">VIRUSES</div>
         <label>Virus <select id="family"></select></label>
@@ -274,6 +278,11 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 <section class="pet-window" id="win-settings" hidden aria-label="Settings">
   <div class="pet-win-head"><span data-gf="bold" data-tint>SETTINGS</span></div>
   <div class="pet-win-body"><div class="pet-tab">
+      <div class="pet-opt" id="dev-wrap" hidden>
+        <div class="pet-boxhead" data-gf="bold">DEVELOPMENT</div>
+        <label><input type="checkbox" id="dev-story"> Story Mode preview</label>
+        <p>Development only: adds Story Mode to Mode → JACK IN, with five save slots of its own. Your Cyberspace progress, folders and Navi Customizer are separate and untouched.</p>
+      </div>
       <div class="pet-opt">
         <div class="pet-boxhead" data-gf="bold">GAME DATA</div>
         <p>Original sprites are decoded on this phone from your own Battle Network ROMs (.gba or .zip). Files stay on this device and are never uploaded.</p>

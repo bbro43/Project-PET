@@ -43,14 +43,17 @@ const BUG_NAMES = ['', 'Processing', 'Emotion', '', 'Custom'];
 const CELL = (x, y) => [3 + 20 * x, 19 + 20 * y]; // board cell (x, y) top-left on screen
 const ROWS = 4;
 
-export function createNaviCustUI({ getBank, navi, onExit }) {
+// owned (Story Mode, 15 Dec 2026): () => { 'id.variant': count } — the list holds only owned programs; null (the sandbox
+// PET) lists every program. Rewards go to that inventory unequipped.
+export function createNaviCustUI({ getBank, navi, onExit, owned = null }) {
   let mode = 'list', cur = 0, top = 0, held = null, heldFrom = null, heldPage = null, bx = 3, by = 3, menu = 0, msg = null, running = null, pg = 0, auto = null, undo = null;
   navi.compressed ||= []; navi.parts2 ||= [];
   const page = () => pg ? navi.parts2 : navi.parts, both = () => [...navi.parts, ...navi.parts2];
   // The list holds the programs not on the board (nor in hand): a placed program leaves it, a removed one comes back.
   let ENTRIES = ALL;
   const refresh = () => {
-    ENTRIES = ALL.filter(e => e.special ? e.special === navi.player : (e.colorPart ? navi.player === 'normal' : !(e.cross && (navi.player || 'megaman') !== 'megaman'))).filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant)); // a Link Navi (owner, 5 Dec 2026): only its own special chip part; no Soul / Cross / Beast / Chaos / colour parts
+    const O = owned?.();
+    ENTRIES = ALL.filter(e => !O || (O[`${e.id}.${e.variant}`] || 0) > 0).filter(e => e.special ? e.special === navi.player : (e.colorPart ? navi.player === 'normal' : !(e.cross && (navi.player || 'megaman') !== 'megaman'))).filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant)); // a Link Navi (owner, 5 Dec 2026): only its own special chip part; no Soul / Cross / Beast / Chaos / colour parts
     cur = Math.max(0, Math.min(cur, ENTRIES.length - 1)); top = Math.max(0, Math.min(top, cur, Math.max(0, ENTRIES.length - ROWS)));
     if (cur >= top + ROWS) top = cur - ROWS + 1;
   };
@@ -266,5 +269,5 @@ export function createNaviCustUI({ getBank, navi, onExit }) {
     }
     g.restore();
   }
-  return { input, tap, draw };
+  return { input, tap, draw, refresh }; // refresh: after the boards change from outside (a Story slot loaded)
 }
