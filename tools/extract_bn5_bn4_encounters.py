@@ -12,6 +12,10 @@ offset per group by 0x80F54B8), 12-byte entries ending 0xFF (byte 0 the weight, 
 Setup entries: 4 bytes (index, x, y, type), 0xFF ends; type 0 MegaMan, 1 an enemy, others objects. Enemy indices → family / version from
 data/bn4-viruses.mjs (each family's six versions follow its first index).
 
+Objects (owner, 14 Dec 2026): BN5 setup type 3 (0x80068A0) and BN4 type 3 (0x8006880) a rock, t3 0x6E with 100 HP; BN4
+type 5 (0x80068C0) a MetalGear, t3 0x76 variant 0; BN4 type 6 (0x80068DE) a wind, t4 0x41 (mode = byte 0, side = byte 1).
+Type 2 (mystery data, by chance) is left out as in BN6.
+
 Kept: condition-0 (BN5) encounters made only of viruses the app has. Families BN6 also has (Mettaur, Trumpy, WindBox,
 Catack, Champy) become BN6's, version 1 / EX → 1, 2 / 2EX → 2, 3 / 3EX → 3; BN4's Lark and BomBoy become BN5's (same
 versions). The areas' names aren't decoded, so each is labelled by game, map group and map; Survival places each map in
@@ -49,8 +53,9 @@ def bn5(path):
             seen.append(l); o = l
             while b[o] != 0xFF and u32(o + 12) >> 24 == 8:
                 if b[o + 7] == 0:
-                    q, e, ok = u32(o + 12) & 0xFFFFFF, [], True
+                    q, e, ok, ob = u32(o + 12) & 0xFFFFFF, [], True, []
                     while b[q] & 0xF0 != 0xF0:
+                        if b[q] >> 4 == 3: ob.append(['rock', b[q + 1] & 7, b[q + 1] >> 4, 100])  # 0x80068A0 → t3 0x6E, HP 0x64
                         if b[q] >> 4 == 1:
                             i = b[q + 2] | (b[q + 3] & 0xF) << 8
                             v, a, ai = b[enemies + 3 * i:enemies + 3 * i + 3]
@@ -58,7 +63,7 @@ def bn5(path):
                             if not f: ok = False; break
                             e.append([f, v // 2] if f in BN6_SHARED else [f, v]); e[-1] += [b[q + 1] & 7, b[q + 1] >> 4]
                         q += 4
-                    if ok and e: out.append({'area': f'BN5 Net {g + 1}-{len(seen)}', 'maps': users[l], 'level': b[o + 1], 'enemies': e})
+                    if ok and e: out.append({'area': f'BN5 Net {g + 1}-{len(seen)}', 'maps': users[l], 'level': b[o + 1], 'enemies': e, **({'objects': ob} if ob else {})})
                 o += 16
     return out
 
@@ -86,15 +91,19 @@ def bn4(path):
             if l in seen: continue
             seen.append(l); o = l
             while b[o] != 0xFF and u32(o + 8) >> 24 == 8:
-                q, e, ok = u32(o + 8) & 0xFFFFFF, [], True
+                q, e, ok, ob = u32(o + 8) & 0xFFFFFF, [], True, []
                 while b[q] != 0xFF:
+                    ty = b[q + 3]  # setup dispatch 0x800675E, table 0x8006778
+                    if ty == 3: ob.append(['rock', b[q + 1], b[q + 2], 100])  # 0x8006880 → t3 0x6E, HP 0x64
+                    elif ty == 5: ob.append(['metalgear', b[q + 1], b[q + 2]])  # 0x80068C0 → t3 0x76 variant 0, damage 0x14
+                    elif ty == 6: ob.append(['wind', b[q], b[q + 1]])  # 0x80068DE → t4 0x41: mode byte 0, side byte 1
                     if b[q + 3] == 1:  # (enemy index, x, y, type): type 1 an enemy
                         f, v = idx.get(b[q], (None, 0))
                         if f in BN6_SHARED: e.append([f, v // 2, b[q + 1], b[q + 2]])
                         elif f in BN5_SHARED or f in APP4: e.append([f, v, b[q + 1], b[q + 2]])
                         else: ok = False; break
                     q += 4
-                if ok and e: out.append({'area': f'BN4 Net {g + 1}-{len(seen)}', 'maps': users[l], 'level': b[o + 2], 'enemies': e})
+                if ok and e: out.append({'area': f'BN4 Net {g + 1}-{len(seen)}', 'maps': users[l], 'level': b[o + 2], 'enemies': e, **({'objects': ob} if ob else {})})
                 o += 12
     return out
 

@@ -122,13 +122,79 @@ function spawnSurvival(s) {
 // The field objects a BN6 random encounter sets up (data/bn6-encounters.mjs `objects`, off_80073A0): a rock (t3 0x6E, sprite
 // 0x10/0x08, 200 HP), a RockCube (t3 0x59, 200 HP) or a MetalCube (t3 0x98: the cube sheet's animation 3, 100 HP — it takes any
 // hit here, where the game wants a breaking one). They stay until broken; the last wave's go when the next spawns.
+// BN5 / BN4 (data/bn5-bn4-encounters.mjs, owner 14 Dec 2026): BN5 setup type 3 (0x80068A0) and BN4 type 3 (0x8006880) are
+// the same rock with 100 HP (r6 = 0x64); BN4 type 5 a MetalGear (0x80068C0 → t3 0x76 variant 0, damage 0x14), BN4 type 6 a
+// wind (0x80068DE → t4 0x41) — [kind, column, row, HP] / ['metalgear', column, row] / ['wind', mode, side].
 export function placeEncounterObjects(s, objects = []) {
-  s.enemies = s.enemies.filter(o => !o.encounterObj);
-  for (const [kind, gx, gy] of objects || []) {
+  s.enemies = s.enemies.filter(o => !o.encounterObj); s.hazards = (s.hazards || []).filter(h => !h.encounterObj);
+  for (const [kind, gx, gy, hp] of objects || []) {
+    if (kind === 'wind') { encounterWind(s, gx, gy); continue; }
     const x = gx - 1, y = gy - 1; if (x < 0 || x > 5 || y < 0 || y > 2 || at(s, x, y) || (s.player.x === x && s.player.y === y)) continue;
+    if (kind === 'metalgear') { encounterGear(s, x, y); continue; }
     const look = { rock: ['fieldrock', 'rock', 200], rockcube: ['cubefx', 'rock', 200], metalcube: ['cubefx', 'metal', 100] }[kind]; if (!look) continue;
-    s.enemies.push({ id: s.nextId++, kind: 'coil', family: 'Cube', name: kind, owner: 'player', encounterObj: true, sprite: look[0], palette: 0, flip: false, x, y, drawX: x, drawY: y, hp: look[2], maxHp: look[2], noHp: true, anim: look[1], animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: Infinity, damage: 0, element: 'none', z: 0, cycle: 0 });
+    const H = hp ?? look[2];
+    s.enemies.push({ id: s.nextId++, kind: 'coil', family: 'Cube', name: kind, owner: 'player', encounterObj: true, sprite: look[0], palette: 0, flip: false, x, y, drawX: x, drawY: y, hp: H, maxHp: H, noHp: true, anim: look[1], animT: 0, state: 'idle', stateT: 0, flash: 0, discharge: 0, life: Infinity, damage: 0, element: 'none', z: 0, cycle: 0 });
   }
+}
+// BN4 t3 0x76 variant 0 (0x80DBD94): its side comes from its panel (flag 0x20) and its alliance is the other one, so it hurts
+// whoever's area it rolls in; 50 HP, 0x708 frames; it rolls 0.5 px a frame toward the back of that area ([0x40] = ±0x8000),
+// turning at the area's edge like MetlGer's, and hits for 0x14 each time it rolls onto someone.
+function encounterGear(s, x, y) {
+  const area = sideAt(s, x, y), D = 0x14; let fx = x, vx = (area === 'e' ? 1 : -1) * 0.5 / 40; const touching = new Set();
+  if (area === 'p') { // an enemy-side object on MegaMan's area: his attacks can break it
+    const g = { id: s.nextId++, kind: 'coil', family: 'MetalGear', name: 'MetalGear', owner: 'player', encounterObj: true, sprite: 'bn4metalgear', palette: 0, flip: false, x, y, drawX: x, drawY: y, hp: 50, maxHp: 50, noHp: true, anim: 'roll', animT: 0, state: 'idle', stateT: 0, flash: 0, life: 0x708, damage: 0, element: 'none', z: 0 };
+    s.enemies.push(g);
+    s.hazards.push({ kind: 'fn', owner: 'enemy', t: 0, encounterObj: true, step: h => {
+      if (g.hp <= 0 || h.t >= 0x708) { g.hp = 0; return false; }
+      const nx = fx + vx, c = Math.round(nx + Math.sign(vx) * 0.5), gc = Math.round(fx);
+      if (c !== gc && (c < 0 || c > 5 || sideAt(s, c, y) !== area || !standable(s, c, y))) vx = -vx; else fx = nx;
+      g.drawX = fx; g.x = Math.round(fx); const p = s.player, on = p.x === g.x && p.y === y;
+      if (on && !touching.has(p)) hitPlayer(s, D, { element: 'none' });
+      if (on) touching.add(p); else touching.delete(p);
+      return true;
+    } });
+    return;
+  }
+  const f = { kind: 'bfx', key: 'bn4metalgear', seq: 'roll', x, y, z: 0, t: 0, life: 0x708 }; s.effects.push(f);
+  s.hazards.push({ kind: 'fn', owner: 'player', t: 0, encounterObj: true, fieldObj: { hp: 50, x, y }, step: h => { // as MetlGer's gear
+    if (h.t >= 0x708 || h.fieldObj.hp <= 0) { f.life = f.t; return false; }
+    const nx = fx + vx, c = Math.round(nx + Math.sign(vx) * 0.5), gc = Math.round(fx);
+    if (c !== gc && (c < 0 || c > 5 || sideAt(s, c, y) !== area || !standable(s, c, y))) vx = -vx; else fx = nx;
+    f.x = fx; const cx = Math.round(fx); h.fieldObj.x = cx;
+    for (const e of s.enemies) if (e.owner !== 'player' && e.hp > 0) {
+      const on = e.x === cx && e.y === y;
+      if (on && !touching.has(e)) hitEnemy(s, e, D, { element: 'none' });
+      if (on) touching.add(e); else touching.delete(e);
+    }
+    return true;
+  } });
+}
+// BN4 t4 0x41 from an encounter (0x80E6932: mode = record byte 0, alliance = byte 1): every 13 frames (12-frame wait
+// 0x80E68D0) a gust t3 0x49 on the other side's front panel of the next row (middle → top → bottom), 10 px a frame toward
+// that area's back (mode 0, Wind) or from one panel further back toward its front (mode 1, Fan); whoever it meets slides as
+// far as they can. Byte 6 = 1 makes it wait while that side has a registered wind (WindMan's, 0x80E69C6) — never in an
+// encounter.
+function encounterWind(s, mode, side) {
+  const target = side ? 'p' : 'e', row = { r: 3 }, inward = target === 'p' ? -1 : 1, dir = mode ? -inward : inward;
+  s.hazards.push({ kind: 'fn', owner: side ? 'enemy' : 'player', t: 0, encounterObj: true, step: (h, spawn) => {
+    if (h.t % 13) return true;
+    row.r = row.r <= 1 ? 3 : row.r - 1; const y = row.r - 1;
+    let x = target === 'p' ? 5 : 0; while (x >= 0 && x <= 5 && sideAt(s, x, y) !== target) x += inward; // the front panel of that area (scanning from the far edge)
+    if (x < 0 || x > 5) return true;
+    if (mode && sideAt(s, x + inward, y) === target) x += inward; // Fan: one panel further back
+    let fx = x, hit = new Set();
+    spawn({ step: g => {
+      const c = Math.round(fx); if (c < 0 || c > 5 || sideAt(s, c, y) !== target) return false;
+      const p = s.player;
+      if (target === 'p' && p.x === c && p.y === y && !hit.has(p) && p.state !== 'vanish' && !s.navi?.superArmor) { hit.add(p); while (p.x + dir >= 0 && p.x + dir <= 5 && sideAt(s, p.x + dir, p.y) === 'p' && standable(s, p.x + dir, p.y) && !at(s, p.x + dir, p.y)) p.x += dir; }
+      if (target === 'e') for (const e of s.enemies) if (e.hp > 0 && e.owner !== 'player' && e.kind !== 'coil' && e.x === c && e.y === y && !hit.has(e)) {
+        hit.add(e); while (e.x + dir >= 0 && e.x + dir <= 5 && sideAt(s, e.x + dir, y) === 'e' && standable(s, e.x + dir, y) && !at(s, e.x + dir, y)) { e.x += dir; e.drawX = e.x; }
+      }
+      g.draw = { key: 'bn4gust', seq: 'gust', x: fx, y, z: 0, flip: dir < 0, pal: mode * 2 };
+      fx += dir * 10 / 40; return true;
+    } });
+    return true;
+  } });
 }
 
 // Navi Customizer results (src/battle/navicust.mjs stats): HP+, Attack / Speed / Charge levels, Custom, SuperArmor,
