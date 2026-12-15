@@ -474,6 +474,7 @@ export function confirmCustom(s) {
   // Atk+ adds its power; WhiCapsl marks paralysis (chip flag 2), Uninstll marks Uninstall (chip flag 4, collision code 0xF8).
   s.queue = [];
   for (const c of programAdvance(s.picked.map(i => ({ ...s.hand[i], bonus: 0 })), s.karma)) {
+    if (c.pa && !(s.paFormed ||= []).includes(c.name)) s.paFormed.push(c.name); // Story Mode's Library registers a performed Program Advance
     const b = chipBehaviour(c.name), prev = s.queue[s.queue.length - 1];
     if (b?.join && prev) {
       const f = CHIP_DATA[prev.name]?.flags || 0;

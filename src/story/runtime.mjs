@@ -8,6 +8,9 @@ import { enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet } fr
 import { startEvent, holds, applyGrant } from './script.mjs';
 import { newSave, readSlot, writeSlot, copySlot, slotProfile, SLOTS, lastKey } from './save.mjs';
 import { assessSave } from './package.mjs';
+import { battleRewards, applyRewards, registerPA } from './economy.mjs';
+import { openStoryShop, stepStoryShop, storyShopInput, drawStoryShop } from './shopui.mjs';
+import DROPS from '../../data/story/drops.mjs';
 
 const FADE = 12; // frames to black and back (as the net's warps)
 
@@ -75,7 +78,7 @@ export function createStory(host, content) {
   // ---------- session ----------
   function begin(n, S, fresh = false) {
     try { globalThis.localStorage?.setItem(LAST, String(n)); } catch {}
-    st.slot = n; st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.screen = 'field';
+    st.slot = n; st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.screen = 'field';
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
     const L = S.location;
     if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true });
@@ -159,6 +162,8 @@ export function createStory(host, content) {
     objectiveChanged: id => note(`objective ${id}`),
     music: s => host.music(s), sound: s => host.sound(s), fade: () => {},
     granted: (g, skipped) => note(`grant ${g.claim}${skipped ? ' (skip)' : ''}`),
+    shop: (id, done) => { const Sh = SC.shops?.[id]; if (!Sh) { st.warn.push(`missing shop ${id}`); done(); return; } st.shop = { ...openStoryShop(st.S, id, Sh, c => holds(c, st.S, here())), done }; host.clearInput(); note(`shop ${id}`); },
+    traded: (T, r) => note(`trade ${T.id}: ${r.ok ? 'done' : r.why}`),
     warn: t => st.warn.push(t),
   };
   function encounter(id, done) {
@@ -166,13 +171,23 @@ export function createStory(host, content) {
     st.ctx = 'battle'; note(`battle ${id} #${a}`);
     if (X.objective) st.S.objective = X.objective;
     const hp0 = X.hp === 'full' ? null : st.S.navi.hp;
-    host.startBattle({ id, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: hp0 }, r => {
+    // The RESULT screen asks for this battle's rewards once it is won (src/story/economy.mjs battleRewards): campaign
+    // guarantees and the enemies' own drop tables (data/story/drops.mjs). They are given only with the result below.
+    const keys = X.navi ? [`navi:${X.navi}/${X.variant || 0}`] : X.enemies.map(([f, v]) => `${f}/${v}`);
+    const rewards = b => battleRewards(st.S, X, { ...b, enemies: keys }, { drops: DROPS, tables: SC.dropTables || {} });
+    host.startBattle({ id, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: hp0, rewards }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
       st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' ? { won: true } : {}) };
       note(`battle ${id}: ${r.result}`);
       const next = X.results?.[r.result];
-      if (r.result === 'win') { st.S.navi.hp = r.hp; w.hp = r.hp; if (X.reward && applyGrant(st.S, X.reward)) note(`grant ${X.reward.claim}`); }
+      for (const pa of r.pa || []) if (registerPA(st.S, pa)) note(`P.A. ${pa}`); // a Program Advance performed joins the slot's Library
+      if (r.result === 'win') {
+        let hp = r.hp; const heal = n => { hp = Math.min(w.maxHp ?? host.maxHp?.() ?? hp + n, hp + n); };
+        if (r.rewards) { applyRewards(st.S, r.rewards, heal); note(`rewards ${r.rewards.items.length}${r.rewards.guaranteed ? ' ' + r.rewards.guaranteed : ''}`); }
+        else if (X.reward && applyGrant(st.S, X.reward)) note(`grant ${X.reward.claim}`); // no RESULT screen: the guaranteed reward alone
+        st.S.navi.hp = hp; w.hp = hp;
+      }
       else if (r.result === 'lose' || next === 'retry') { st.S.navi.hp = X.retry?.hp === 'keep' ? hp0 : null; w.hp = st.S.navi.hp ?? w.maxHp; const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } // retry: back to the checkpoint at full HP, the zone armed again once left
       else { st.S.navi.hp = r.hp; w.hp = r.hp; }
       done(r.result);
@@ -189,6 +204,11 @@ export function createStory(host, content) {
     if (st.S) st.S.playtime = (st.S.playtime || 0) + 1;
     const w = st.w;
     if (st.fade) { const f = st.fade; f.t++; if (f.t === FADE) f.go(); if (f.t >= 2 * FADE) st.fade = null; pressed.clear(); return; }
+    if (st.shop) { // a merchant: the field waits
+      if (stepStoryShop(st.shop)) { const d = st.shop.done; st.shop = null; host.clearInput(); d?.(); pressed.clear(); return; }
+      for (const k of ['up', 'down', 'left', 'right', 'a', 'b']) if (pressed.has(k)) storyShopInput(st.S, st.shop, k, { playtime: st.S.playtime, sound: s => host.sound(s) });
+      pressed.clear(); return;
+    }
     if (w.msg) { // dialogue: A / B page on, left / right pick; SELECT skips the running event
       if (st.R && pressed.has('select')) { w.msg = null; st.R.skip(); note(`skip ${st.R.id}`); }
       else for (const k of ['a', 'b', 'left', 'right']) if (pressed.has(k)) msgInput(w, k);
@@ -226,7 +246,7 @@ export function createStory(host, content) {
     w.zone = z;
   }
   const facingTo = (w, n) => { const a = Math.atan2(n.y - w.y, n.x - w.x), dirs = [[0.7071, -0.7071], [1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1]]; let best = w.dir, bd = -2; dirs.forEach(([x, y], i) => { const d = Math.cos(a) * x + Math.sin(a) * y; if (d > bd) { bd = d; best = i; } }); return best; };
-  const MENU = [['SAVE', () => { st.menu = null; if (commit('menu')) say([['Saved.']]); }], ['CHIP FOLDER', () => { st.menu = null; host.openScreen('folder'); }], ['NAVICUST', () => { st.menu = null; host.openScreen('navicust'); }], ['EXIT STORY', () => { st.menu = null; say([['Leave Story Mode?', 'Unsaved progress is lost.']]); st.w.msg.ask = { labels: ['Yes', 'No'], yes: exitStory, no: () => {} }; }]];
+  const MENU = [['SAVE', () => { st.menu = null; if (commit('menu')) say([['Saved.']]); }], ['CHIP FOLDER', () => { st.menu = null; host.openScreen('folder'); }], ['NAVICUST', () => { st.menu = null; host.openScreen('navicust'); }], ['LIBRARY', () => { st.menu = null; host.openScreen('library'); }], ['EXIT STORY', () => { st.menu = null; say([['Leave Story Mode?', 'Unsaved progress is lost.']]); st.w.msg.ask = { labels: ['Yes', 'No'], yes: exitStory, no: () => {} }; }]];
   function menuInput(pressed) {
     if (pressed.has('up')) st.menu.i = (st.menu.i + MENU.length - 1) % MENU.length;
     if (pressed.has('down')) st.menu.i = (st.menu.i + 1) % MENU.length;
@@ -243,7 +263,8 @@ export function createStory(host, content) {
     if (!w.msg && st.S.objective && !st.menu) { const o = SC.objectives?.[st.S.objective]?.text; if (o) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, st.ctx === 'net' ? 16 : 0, 240, 12); T(o, 4, (st.ctx === 'net' ? 16 : 0) + 2, '#ffe070'); } }
     if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T((i === st.menu.i ? '> ' : '  ') + s, 128, 26 + 14 * i, i === st.menu.i ? '#ffe070' : '#fff')); }
     if (st.fade) { const f = st.fade, a = f.t < FADE ? f.t / FADE : 2 - f.t / FADE; g.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; g.fillRect(0, 0, 240, 160); }
-    if (host.dev && !w.msg && !st.menu) drawDev(g, T); // the development display (dev switch only), out of the way of messages
+    if (st.shop) drawStoryShop(g, bank, ow(), st.S, st.shop);
+    if (host.dev && !w.msg && !st.menu && !st.shop) drawDev(g, T); // the development display (dev switch only), out of the way of messages
   }
   function drawSlots(g, T) {
     g.fillStyle = '#081838'; g.fillRect(0, 0, 240, 160); T('STORY MODE', 8, 1, '#ffe070'); T(content.meta ? `${content.meta.title} ${content.meta.version}`.slice(0, 36) : 'Engine test (development)', 8, 12, '#9cf');

@@ -40,7 +40,7 @@ test('save: a New Game has the owner\'s defaults and its own PET copies', async 
   const S = newSave({ slot: 1, campaign: CAMPAIGN, start: { area: 'a', x: 0, y: 0, z: 0, dir: 4 }, folder: FOLDER });
   assert.equal(S.zenny, 0); assert.equal(S.pet['pet.karma.v1'].value, 500); assert.equal(S.navi.primary, 'megaman');
   assert.deepEqual([S.pet['pet.navicust.v1'].parts, S.pet['pet.navicust.v1'].parts2], [[], []], 'both boards blank');
-  assert.deepEqual(S.inventory.programs, {}); assert.deepEqual(S.inventory.subchips.have, []); assert.equal(S.transformation, null); assert.equal(S.guest, null);
+  assert.deepEqual(S.inventory.programs, {}); assert.deepEqual(S.inventory.subchips.have, {}); assert.deepEqual(S.library, { chips: { Cannon: ['A'], AirShot: ['*'] }, pa: [] }, 'the starter chips are registered in the slot\'s Library'); assert.equal(S.transformation, null); assert.equal(S.guest, null);
   assert.deepEqual(S.inventory.chips, { 'Cannon A': 2, 'AirShot *': 1 }, 'the starter folder is owned');
   assert.deepEqual(S.pet['pet.folders.v1'].folders[0].chips, FOLDER);
   for (const k of ['version', 'slot', 'campaign', 'chapter', 'event', 'objective', 'flags', 'claims', 'inventory', 'zenny', 'pet', 'navi', 'guest', 'transformation', 'displaced', 'location', 'returnStack', 'checkpoint', 'playtime', 'savedAt']) assert.ok(k in S, k);

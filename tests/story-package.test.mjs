@@ -108,16 +108,16 @@ test('saves: older saves migrate through every step on a copy; newer schema, oth
   const A = assessSave(old, C);
   assert.equal(A.state, 'migrate'); assert.deepEqual(A.log, ['renameFlag', 'renameObjective', 'renameObjective']);
   assert.deepEqual(A.save.flags.story, ['DEMO_LOOKED']); assert.equal(A.save.objective, 'demo.obj.mom', '1.0.0 start → 1.1.0 look → 1.2.0 mom');
-  assert.deepEqual(A.save.package, { id: C.meta.id, version: '1.2.0', saveSchema: 3 });
+  assert.deepEqual(A.save.package, { id: C.meta.id, version: '1.3.0', saveSchema: 3 });
   assert.deepEqual(old.flags.story, ['DEMO_SAW_BED'], 'the original is untouched');
   // a newer saveSchema: refused, whatever its references
   assert.equal(assessSave({ ...mkSave(C), package: { id: C.meta.id, version: '2.0.0', saveSchema: 4 } }, C).state, 'newerSchema');
   // newer content, same schema, everything it points at exists here: plays, marked
-  assert.equal(assessSave({ ...mkSave(C), package: { id: C.meta.id, version: '1.3.0', saveSchema: 3 } }, C).state, 'newerContent');
+  assert.equal(assessSave({ ...mkSave(C), package: { id: C.meta.id, version: '1.4.0', saveSchema: 3 } }, C).state, 'newerContent');
   // a same-schema downgrade where the newer save points at an event this version lacks: refused, the version named
-  const down = mkSave(C, { package: { id: C.meta.id, version: '1.3.0', saveSchema: 3 }, location: { mode: 'net', human: { area: 'demo.area.room', x: 4, y: 28, z: 0, dir: 4 }, net: { id: 'demo.net.lan_hp', x: 0, y: 0, z: 0, dir: 3 } } });
+  const down = mkSave(C, { package: { id: C.meta.id, version: '1.4.0', saveSchema: 3 }, location: { mode: 'net', human: { area: 'demo.area.room', x: 4, y: 28, z: 0, dir: 4 }, net: { id: 'demo.net.lan_hp', x: 0, y: 0, z: 0, dir: 3 } } });
   down.returnStack = [{ device: 'demo.dev.pc', area: 'demo.area.room', spawn: 'pc_front', at: { x: -44, y: 4, z: 0, dir: 7 }, event: 'demo.ev.only_in_1_3' }];
-  const R = assessSave(down, C); assert.equal(R.state, 'broken'); assert.match(R.why, /Install 1.3.0 or newer/); assert.match(R.problems[0], /event demo.ev.only_in_1_3 doesn't exist/);
+  const R = assessSave(down, C); assert.equal(R.state, 'broken'); assert.match(R.why, /Install 1.4.0 or newer/); assert.match(R.problems[0], /event demo.ev.only_in_1_3 doesn't exist/);
   // broken return records and locations are caught too
   const bad = mkSave(C); bad.location = { mode: 'net', human: bad.location.human, net: { id: 'demo.net.lan_hp', x: 0, y: 0, z: 0 } }; // in the Net with no way home
   assert.match(assessSave(bad, C).problems.join(), /way home/);
@@ -150,8 +150,11 @@ test('a package needing something the engine does not run is refused with a usef
   edit('encounters/ch1.json', x => { delete x.items['demo.enc.tutorial'].outcome; return x; });
   V = validatePackage(await parsePackage(F), engineCatalog());
   assert.ok(!V.errors.some(e => /needs/.test(e)), 'noCustom + noChips run now: ' + V.errors.join('\n'));
-  F.set('shops/shop.json', Buffer.from(JSON.stringify({ kind: 'shop', items: { 'demo.shop.x': { area: 'demo.area.town' } } })));
-  V = validatePackage(await parsePackage(F), engineCatalog()); assert.ok(V.errors.some(e => /needs shops \(kind.shop\)/.test(e)));
+  F.set('quests/quest.json', Buffer.from(JSON.stringify({ kind: 'quest', items: { 'demo.quest.x': { title: 'x' } } })));
+  V = validatePackage(await parsePackage(F), engineCatalog()); assert.ok(V.errors.some(e => /needs side quests \(kind.quest\)/.test(e)), 'a reserved kind is still refused');
+  F.delete('quests/quest.json');
+  F.set('shops/shop.json', Buffer.from(JSON.stringify({ kind: 'shop', items: { 'demo.shop.x': { stock: [{ chip: 'Cannon A', price: 300 }, { chip: 'Cannon Q', price: 1 }, { subchip: 'MiniEnrg', price: 50, stock: 2 }] } } })));
+  V = validatePackage(await parsePackage(F), engineCatalog()); assert.ok(!V.errors.some(e => /needs shops/.test(e)), 'shops run now (E4)'); assert.ok(V.errors.some(e => /Cannon Q/.test(e)), 'a chip and code the app lacks is refused');
   const G = new Map(Z.files); const m = JSON.parse(Buffer.from(G.get('manifest.json')).toString()); m.features = ['cmd.choice']; delete m.files; G.set('manifest.json', Buffer.from(JSON.stringify(m)));
   V = validatePackage(await parsePackage(G), engineCatalog()); assert.ok(V.errors.some(e => /needs multiple-choice questions/.test(e)));
 });

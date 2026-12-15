@@ -13,17 +13,20 @@
 //   if: condition, then: [ops], else: [ops]
 //   end: true             stop the event
 //   chapter: id           the current chapter (packages, engine 1.0.0)
+//   shop: id              open a merchant (src/story/economy.mjs); the event waits until the shop closes
+//   trade: { id, give: { chips, zenny }, get: grant, repeat }   a chip trade (src/story/economy.mjs applyTrade)
 // Implemented in B/C: all of the above. Architectural only (validated, not run): actorMove, camera, guest, restrict,
 // passcode, transform — they report "not implemented" when reached.
+import { grantItems, giveItem, applyTrade } from './economy.mjs';
 import { karmaBand } from '../battle/karma.mjs';
-export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end'];
+export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade'];
 export const FUTURE_OPS = ['actorMove', 'playerMove', 'camera', 'guest', 'restrict', 'passcode', 'transform', 'lock', 'choice'];
 // ask: pages, face, yes: [ops], no: [ops] — a Yes / No question; the answer picks the branch. Never skipped (the player
 // decides), like a battle.
 export const opName = op => Object.keys(op).find(k => OPS.includes(k) || FUTURE_OPS.includes(k));
 
 // Conditions: { flag }, { notFlag }, { objective }, { area }, { encounter: id } (won), { claim }, { chip: 'Name Code' },
-// { chapter }, { item }, { keyItem }, { zenny: { min } }, { karma: band (src/battle/karma.mjs: good, neutral, slight, evil) | { min, max } },
+// { chapter }, { trade: id } (done), { item }, { keyItem }, { zenny: { min } }, { karma: band (src/battle/karma.mjs: good, neutral, slight, evil) | { min, max } },
 // { all: [...] }, { any: [...] }, { not: cond }. Missing = true.
 export function holds(c, S, here = {}) {
   if (!c) return true;
@@ -37,6 +40,7 @@ export function holds(c, S, here = {}) {
   if (c.encounter) return S.encounters[c.encounter]?.won === true;
   if (c.claim) return S.claims.includes(c.claim);
   if (c.chip) return (S.inventory.chips[c.chip] || 0) > 0;
+  if (c.trade) return (S.trades || []).includes(c.trade);
   if (c.chapter) return S.chapter === c.chapter;
   if (c.item) return (S.inventory.items[c.item] || 0) > 0;
   if (c.keyItem) return S.inventory.keyItems.includes(c.keyItem);
@@ -59,10 +63,7 @@ export function applyFlag(S, f) {
 export function applyGrant(S, g) {
   if (!g.claim || S.claims.includes(g.claim)) return false; // a grant without a claim ID never applies (validator rejects it)
   S.claims.push(g.claim);
-  for (const [k, n] of Object.entries(g.chips || {})) S.inventory.chips[k] = (S.inventory.chips[k] || 0) + n; // into the pack, never the folder
-  for (const [k, n] of Object.entries(g.programs || {})) S.inventory.programs[k] = (S.inventory.programs[k] || 0) + n; // unequipped
-  for (const [k, n] of Object.entries(g.items || {})) S.inventory.items[k] = (S.inventory.items[k] || 0) + n;
-  if (g.zenny) S.zenny = Math.min(999999, (S.zenny || 0) + g.zenny);
+  for (const it of grantItems(g)) giveItem(S, it); // chips into the pack and the Library (never the folder); programs unequipped
   return true;
 }
 
@@ -97,6 +98,8 @@ function run(R, S, here, host) {
       case 'objective': S.objective = op.objective; host.objectiveChanged?.(op.objective); break;
       case 'grant': if (applyGrant(S, op.grant)) host.granted?.(op.grant, R.skipping); break;
       case 'checkpoint': host.checkpoint(); break;
+      case 'shop': { if (R.skipping) break; const W = R.waiting = { kind: 'shop' }; host.shop(op.shop, () => { if (R.waiting === W) R.waiting = null; }); return true; }
+      case 'trade': { const r = applyTrade(S, op.trade); host.traded?.(op.trade, r); break; }
       case 'encounter': { const W = R.waiting = { kind: 'encounter', result: null }; host.encounter(op.encounter, r => { W.result = r; }); return true; }
       case 'jackIn': host.jackIn(op.jackIn); break;
       case 'jackOut': host.jackOut(); break;

@@ -11,7 +11,7 @@ const shell = [
   'data/rules.mjs', 'data/registry.json', 'data/cyberworld-navis.mjs', 'data/link-navis.mjs', 'data/cyberworld-npcs.mjs', 'src/rom/npctext.mjs', 'src/rom/thumb.mjs', 'src/rom/collision.mjs', 'src/ui/nncolors.mjs', 'src/ui/nnsheet.mjs', 'data/bn6-viruses.mjs', 'data/bn6-encounters.mjs', 'data/bn5-bn4-encounters.mjs', 'data/bn3-encounters.mjs', 'data/bn2-encounters.mjs', 'data/bn1-encounters.mjs', 'data/bn6-chips.mjs', 'data/bn5-chips.mjs', 'data/bn4-chips.mjs', 'data/bn3-chips.mjs', 'data/bn2-chips.mjs', 'data/bn1-chips.mjs', 'src/battle/chiplist.mjs', 'src/battle/chips4.mjs', 'src/battle/chips123.mjs',
   // Story Mode (story-preview, owner 15 Dec 2026): the engine is part of the offline app; campaigns, ROMs and saves stay in
   // IndexedDB / localStorage, never in this cache
-  'src/ui/kv.mjs', 'src/story/human.mjs', 'src/story/runtime.mjs', 'src/story/save.mjs', 'src/story/script.mjs', 'src/story/validate.mjs', 'src/story/package.mjs', 'src/story/catalog.mjs', 'src/story/store.mjs', 'src/story/packages.mjs', 'data/story/actors.mjs', 'data/story/net.mjs', 'data/story/dev/areas.mjs', 'data/story/dev/scenario.mjs', 'data/story/locations.mjs',
+  'src/ui/kv.mjs', 'src/story/human.mjs', 'src/story/runtime.mjs', 'src/story/save.mjs', 'src/story/script.mjs', 'src/story/validate.mjs', 'src/story/package.mjs', 'src/story/catalog.mjs', 'src/story/store.mjs', 'src/story/packages.mjs', 'data/story/actors.mjs', 'data/story/net.mjs', 'data/story/dev/areas.mjs', 'data/story/dev/scenario.mjs', 'data/story/locations.mjs', 'src/story/economy.mjs', 'src/story/shopui.mjs', 'data/story/drops.mjs',
   'prototype/', 'prototype/index.html', 'prototype/client.mjs', 'prototype/shared/combat.mjs',
 ];
 

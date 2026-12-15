@@ -1,6 +1,7 @@
 import BN123V from '../../data/bn123-viruses.mjs';
 import { KARMA_LABEL, karmaBand, loadKarma, loadPet, savePet, settleDark, resetPet, mergeCombos } from '../battle/karma.mjs';
 import { createLibraryUI } from './library.mjs';
+import { libraryKnown } from '../story/economy.mjs';
 import { survivalBoss, BOSS_STORY, BOSS_BEFORE_FINALS, BOSS_FINALS, BOSS_POSTGAME } from '../battle/engine.mjs';
 import { bustingLevel, netReward, deleteTime, S_RANK } from '../battle/busting.mjs';
 import { blockAt, offerHome, signNear, signMenu, choiceInput, HOMES } from './homes.mjs';
@@ -385,7 +386,7 @@ $('#rename form').addEventListener('submit', e => {
 });
 $('#rename-cancel').addEventListener('click', closeRename);
 const naviUI = createNaviCustUI({ getBank: () => bank, navi, onExit: () => leaveScreen(), owned: () => storyOn ? story?.state.S?.inventory.programs || null : null }); // Story Mode: owned programs only
-const libraryUI = createLibraryUI({ getBank: () => bank, onExit: () => leaveScreen() });
+const libraryUI = createLibraryUI({ getBank: () => bank, onExit: () => leaveScreen(), known: () => storyOn && story?.state.S ? libraryKnown(story.state.S) : null }); // Story Mode: the slot's own Library
 const statusUI = createStatusUI({ getBank: () => bank, navi, stats: () => naviStats(navi), onExit: () => leaveScreen() });
 const menuButtons = on => document.querySelectorAll('.menu-only').forEach(b => { b.hidden = !on; });
 function openScreen(ui) {
@@ -497,15 +498,34 @@ function survivalResult(s) {
   for (let i = 41; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   return { lv, frames: s.reward.frames, time: deleteTime(s.reward.frames), items: [{ kind: heal >= miss ? 'hpMax' : 'hp', n: heal }], i: 0, shown: 0, t: 0, order };
 }
+// Story Mode (Checkpoint E2): the same RESULT window. The busting level, MegaMan's HP and the enemies go to the story
+// runtime, which picks the rewards (campaign guarantees, then the enemies' own drop tables: src/story/economy.mjs); every
+// item is shown one after another — a chip with its picture, name, code and NEW / NEW CODE, Zenny, HP, SubChips, programs
+// and items as text — and given only when the screen closes (storyBattleEnd → the runtime), so nothing is given twice.
+function storyResult(s) {
+  const lv = bustingLevel(s.tally, s.story.navi), raw = s.story.rewards({ level: lv, hp: s.player.hp, maxHp: s.player.maxHp });
+  let miss = s.player.maxHp - s.player.hp;
+  const items = raw.items.map(it => {
+    if (it.kind === 'chip') return { kind: 'chip', id: CHIP_DATA[it.name]?.id, txt: `${it.name} ${it.code}`, tag: it.newChip ? 'NEW' : it.newCode ? 'NEW CODE' : null, n: it.n || 1 };
+    if (it.kind === 'zenny') return { kind: 'zenny', n: it.n };
+    if (it.kind === 'hp') { const h = Math.min(it.n, miss); miss -= h; return { kind: miss <= 0 ? 'hpMax' : 'hp', n: h }; }
+    return { kind: 'text', txt: it.kind === 'subchip' ? `SubChip ${it.name}` : it.kind === 'program' ? `Program ${it.key}` : `${it.id}`, n: it.n || 1 };
+  });
+  const order = Array.from({ length: 42 }, (_, i) => i);
+  for (let i = 41; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return { lv, frames: s.tally?.t ?? 0, time: deleteTime(s.tally?.t ?? 0), items, i: 0, shown: 0, t: 0, order, story: true, raw, screen: raw.screen !== false };
+}
 function resultTick(R) { // true when the last reward has been taken
   R.t++;
   if (R.t < 20) return false;
+  if (!R.items.length) { if (R.t > 40 && (taps.has('a') || taps.has('b'))) { taps.clear(); return true; } return false; } // nothing to give: the window alone
   if (R.shown < 42) { R.shown++; if (R.shown % 4 === 0) audio.play(0x7E); if (R.shown === 42) give(R); return false; }
   if (R.t > R.ready + 20 && (taps.has('a') || taps.has('b'))) { taps.clear(); if (++R.i >= R.items.length) return true; R.shown = 0; for (let i = 41; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [R.order[i], R.order[j]] = [R.order[j], R.order[i]]; } }
   return false;
 }
 function give(R) { // the reward lands as its picture finishes
   const it = R.items[R.i]; R.ready = R.t; taps.clear();
+  if (R.story) { audio.play(it.kind === 'hp' || it.kind === 'hpMax' ? 0x8A : 0x95); return; } // Story: the runtime gives it with the result
   if (it.kind === 'zenny') { world.zenny = Math.min(999999, (world.zenny | 0) + it.n); audio.play(0x95); }
   else { state.player.hp = Math.min(state.player.maxHp, state.player.hp + it.n); audio.play(0x8A); }
 }
@@ -514,7 +534,7 @@ function drawResult(g, R) {
   if (!B) { // no BN6 imported: plain window
     g.fillStyle = 'rgba(8,16,48,0.92)'; g.fillRect(32, 28, 176, 104);
     worldText(g, bank, 'RESULT', 40, 32); worldText(g, bank, 'Delete time ' + R.time, 40, 52); worldText(g, bank, 'Busting Lv. ' + (R.lv >= S_RANK ? 'S' : R.lv), 40, 68);
-    if (it && R.shown >= 42) worldText(g, bank, it.kind === 'zenny' ? it.n + 'z' : it.kind === 'hpMax' ? 'HP MAX' : 'HP+ ' + it.n, 40, 96);
+    if (it && R.shown >= 42) worldText(g, bank, (it.tag ? it.tag + ' ' : '') + (it.kind === 'zenny' ? it.n + 'z' : it.kind === 'hpMax' ? 'HP MAX' : it.kind === 'hp' ? 'HP+ ' + it.n : it.txt), 40, 96);
     return;
   }
   const L = B.layout, ox = 24, oy = 8;
@@ -525,11 +545,13 @@ function drawResult(g, R) {
   if (R.lv >= S_RANK) g.drawImage(B.S, ox + lx * 8, oy + ly * 8);
   else String(R.lv).split('').reverse().forEach((d, k) => g.drawImage(B.digits[+d], ox + (lx - k) * 8, oy + ly * 8));
   if (!it) return;
-  const pic = B.pictures[it.kind], [px, py] = L.picture;
-  for (let k = 0; k < R.shown; k++) { const n = R.order[k], sx = (n % 7) * 8, sy = (n / 7 | 0) * 8; g.drawImage(pic, sx, sy, 8, 8, ox + px * 8 + sx, oy + py * 8 + sy, 8, 8); }
+  const pic = it.kind === 'chip' ? bank.chips?.picture?.(it.id) : B.pictures[it.kind], [px, py] = L.picture; // a chip: its own picture (56 × 48, the same 7 × 6 tiles)
+  if (pic) for (let k = 0; k < R.shown; k++) { const n = R.order[k], sx = (n % 7) * 8, sy = (n / 7 | 0) * 8; g.drawImage(pic, sx, sy, 8, 8, ox + px * 8 + sx, oy + py * 8 + sy, 8, 8); }
   if (R.shown >= 42) {
+    if (it.tag) { const tx = ox + px * 8, ty = oy + py * 8 - 10; g.fillStyle = it.tag === 'NEW' ? '#e83828' : '#2878e8'; const tw = it.tag.length * 6 + 6; g.fillRect(tx, ty, tw, 10); worldText(g, bank, it.tag, tx + 3, ty, '#fff'); } // app-made NEW / NEW CODE
+    if (R.items.length > 1) worldText(g, bank, `${R.i + 1}/${R.items.length}`, ox + 150, oy + 98, '#fff');
     // right-aligned, centred top to bottom in the GET DATA box (its dark inside: window x 14–97, y 96–111, measured)
-    const txt = it.kind === 'zenny' ? it.n + 'z' : it.kind === 'hpMax' ? 'HP MAX' : 'HP+ ' + it.n, T = bank.menus?.status?.text?.('bold', txt);
+    const txt = it.kind === 'zenny' ? it.n + 'z' : it.kind === 'hpMax' ? 'HP MAX' : it.kind === 'hp' ? 'HP+ ' + it.n : it.txt + (it.n > 1 ? ` ×${it.n}` : ''), T = bank.menus?.status?.text?.('bold', txt);
     const tw = T ? T.width : txt.length * 6, th = T ? T.height : 8;
     if (T) g.drawImage(T, ox + 97 - 3 - tw, oy + 96 + Math.round((16 - th) / 2)); else worldText(g, bank, txt, ox + 94 - tw, oy + 100);
   }
@@ -693,6 +715,12 @@ function frame(now) {
   const shown = state.phase === 'win' ? DELETE.hold + DELETE.fade + BANNER.deleted : state.phase === 'lose' ? 0 : null;
   if (state.story) { // Story Mode decides the outcome first (src/story/runtime.mjs), before any net reward or jack-out
     if (state.phase === 'escape' && state.phaseT >= 30) return storyBattleEnd('escape');
+    if (state.phase === 'win' && shown !== null && state.phaseT >= shown + 60 && state.story.rewards) { // Story Mode's RESULT screen (Checkpoint E2)
+      const R = state.result || (taps.clear(), state.result = storyResult(state));
+      if (!R.items.length && !R.screen) return storyBattleEnd('win', R.raw);
+      if (resultTick(R)) return storyBattleEnd('win', R.raw);
+      pressed.clear(); render(screen, state, bank); drawResult(screen, R); raf = requestAnimationFrame(frame); return;
+    }
     if (shown !== null && state.phaseT >= shown + (state.phase === 'win' ? 60 : 180)) return storyBattleEnd(state.phase === 'win' ? 'win' : 'lose');
   }
   if (state.phase === 'escape' && state.phaseT >= 30) { settleKarma(state); if (state.world && world) return backToWorld(true); quit(); return; } // BN1 Escape: out of the battle, no reward
@@ -745,7 +773,7 @@ const storyHost = {
   music: (s, game) => { if (s == null) audio.stopMusic(); else audio.playMusic(s, game || 'bn6'); },
   sound: id => audio.play(id),
   exit: () => quit(),
-  openScreen: k => openScreen(k === 'folder' ? folderUI : naviUI),
+  openScreen: k => { if (k === 'library') libraryUI.open?.(); openScreen(k === 'folder' ? folderUI : k === 'library' ? libraryUI : naviUI); },
   startBattle: (cfg, done) => storyBattle(cfg, done),
 };
 // Which campaign Story Mode plays: an installed package (Settings → Story Mode) or, with the development switch, the
@@ -835,16 +863,16 @@ function storyBattle(cfg, done) {
   state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips } });
   setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
   if (cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));
-  state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips } };
+  state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips }, rewards: cfg.rewards || null, navi: !!cfg.navi };
   state.bgIndex = bgChoice(); held.clear(); pressed.clear();
   audio.playMusic(SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
   showCustom(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
-function storyBattleEnd(result) {
+function storyBattleEnd(result, rewards = null) {
   const s = state, S = s.story; if (S.sent) return; S.sent = true;
   settleKarma(s); const hp = s.player.hp; state = null; audio.stopMusic();
   $('#custom').hidden = true; held.clear(); pressed.clear();
-  S.done({ result, hp });
+  S.done({ result, hp, rewards, pa: s.paFormed || [] }); // rewards are given by the story runtime, once, with the result
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame);
 }
 if (location.hash === '#debug') Object.assign(self.__pet, { story: () => story, storyStore: storyStoreTest, storyEnd: r => state?.story && storyBattleEnd(r) });

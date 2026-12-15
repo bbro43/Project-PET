@@ -5,6 +5,7 @@
 // Writes are safe: the new text is written to `<key>.tmp`, read back and parsed, the old save is kept as `<key>.bak`, and
 // only then is `<key>` replaced. If any step fails the previous save is untouched and the write reports false. Loading
 // falls back to `.bak` when the main copy is damaged. A save from a newer format is refused and never overwritten.
+import { normalizeEconomy } from './economy.mjs';
 export const SAVE_FORMAT = 'pet.story';
 export const SAVE_VERSION = 1;
 export const SLOTS = 5;
@@ -22,13 +23,14 @@ const clone = o => JSON.parse(JSON.stringify(o));
 // transformation, no SubChips, the starter folder (the game's own first folder, data passed in) owned and equipped.
 export function newSave({ slot, campaign, start, folder, app = '', pkg = null }) {
   const chips = {}; for (const [n, c] of folder) chips[`${n} ${c}`] = (chips[`${n} ${c}`] || 0) + 1;
-  return {
+  return normalizeEconomy({ // the starter folder's chips are registered in the slot's Library
     format: SAVE_FORMAT, version: SAVE_VERSION, slot, campaign: campaign.id, chapter: campaign.chapter ?? null,
     package: pkg ? { id: pkg.id, version: pkg.version, saveSchema: pkg.saveSchema } : null, // the campaign package and content version (src/story/package.mjs saveCompat)
     event: null, // { id, step } of an unfinished event (resumes at its checkpoint; see checkpoint)
     objective: campaign.objective ?? null,
     flags: { story: [], mission: [] }, claims: [], encounters: {}, // completed / attempted encounters by ID
-    inventory: { items: {}, keyItems: [], passcodes: [], purchases: [], mystery: [], chips, programs: {}, subchips: { have: [], max: 4 } },
+    inventory: { items: {}, keyItems: [], passcodes: [], purchases: [], mystery: [], chips, programs: {}, subchips: { have: {}, max: 4 } },
+    library: null, shops: {}, trades: [], // the slot's own Chip Library (src/story/economy.mjs), merchant stock bought, trades done
     zenny: 0,
     pet: { // the slot's copies of the PET save keys (src/ui/kv.mjs PROFILE_KEYS)
       'pet.folders.v1': { equipped: 0, folders: [{ name: 'LanFldr', chips: folder.map(c => [...c]) }, null, null] },
@@ -42,7 +44,7 @@ export function newSave({ slot, campaign, start, folder, app = '', pkg = null })
     returnStack: [], // [{ device, area, spawn, at, event }]
     checkpoint: { location: { mode: 'human', human: { ...start }, net: null }, objective: campaign.objective ?? null, event: null },
     playtime: 0, savedAt: null, app,
-  };
+  });
 }
 
 // Checks a save's shape and references (areas, net destinations). Returns a list of problems (empty = valid).
@@ -61,8 +63,9 @@ export function checkSave(S, { areas = null, nets = null } = {}) { // refs may b
   return bad;
 }
 
-// Future formats migrate here, one version at a time (none yet).
-export function migrate(S) { return S; }
+// Future formats migrate here, one version at a time (none yet). Saves from before the chip economy (Checkpoint E1) get its
+// fields: the Library registers the chips they own.
+export function migrate(S) { return S?.inventory ? normalizeEconomy(S) : S; }
 
 // Reads a slot: { state: 'empty' | 'ok' | 'damaged' | 'newer', save, from: 'main' | 'bak' }.
 export function readSlot(n, refs, ns = null) {

@@ -13,6 +13,10 @@
 //   the scroll thumb (tile 0xC24C) at x 0xE2, y 0x1A + top · 0x6A / (count − 7), only with 7 or more rows (sub_81267A8 → sub_811FA98);
 //   the chip card at (8, 18) without a code letter (sub_8126630 → sub_811980C(chip, 0xFF)); on the P.A. page the PA's card.
 //   Changing page slides the panel 2 tiles a frame (sub_8124CE8 / sub_8124D30: +0x74 ± 2 until 18 tiles have passed).
+// Story Mode (Checkpoint E1, 15 Dec 2026): `known()` gives the save slot's own Library ({ chips: Set(name), pa: Set(name) },
+// src/story/economy.mjs). An entry the slot hasn't obtained shows its number and "--------" with no icon, stars or card,
+// and each page shows how much of it the slot has found (app-made line under the page label). Without `known` every
+// entry shows (the sandbox's unrestricted Library, unchanged).
 // Keys: up / down move a row, L / R a page of 7 rows (sub_8125594: 0x300 with 7, as the game), left / right change page, B leaves.
 import { ALL_CHIPS, LIB_SECTIONS } from '../battle/chiplist.mjs';
 import { cardKit } from './folder.mjs';
@@ -23,7 +27,7 @@ const ROWS = 7, PAGE_PX = 18 * 8;
 export const LIBRARY_PAGES = LIB_SECTIONS.map(sec => ({ sec, label: LABELS[sec],
   chips: ALL_CHIPS.filter(c => c.section === sec).sort((a, b) => a.no - b.no) }));
 
-export function createLibraryUI({ getBank, onExit }) {
+export function createLibraryUI({ getBank, onExit, known = null }) {
   const { text, card } = cardKit(getBank);
   let page = 0, slide = 0, variant = 0; // variant: which of a PA's recipes the card shows (A steps through them; app control, the game's not traced) // slide: pixels still to scroll (+ the panel moves left to a later page, − right)
   const pos = LIBRARY_PAGES.map(() => ({ top: 0, cur: 0 }));
@@ -48,13 +52,16 @@ export function createLibraryUI({ getBank, onExit }) {
     if (x >= 88 && y >= 32 && y < 32 + ROWS * 16) { const P = pos[page], i = P.top + ((y - 32) >> 4); if (i < LIBRARY_PAGES[page].chips.length) P.cur = i; }
   }
 
-  function list(g, L, b, p, ox) { // one page's label and rows, its panel origin at screen x `ox`
+  const isKnown = (K, p, c) => !K || (LIBRARY_PAGES[p].sec === 'pa' ? K.pa.has(c.name) : K.chips.has(c.name));
+  function list(g, L, b, p, ox, K) { // one page's label and rows, its panel origin at screen x `ox`
     L.bold(g, LIBRARY_PAGES[p].label, ox + 8, 16);
     const P = pos[p], chips = LIBRARY_PAGES[p].chips;
+    if (K) { const n = chips.filter(c => isKnown(K, p, c)).length; L.bold(g, `${n}/${chips.length}`, ox + 90, 16, null, 'thin'); }
     for (let r = 0; r < ROWS; r++) {
       const c = chips[P.top + r]; if (!c) break;
       const y = 32 + 16 * r;
       L.text(g, String(c.no).padStart(3, ' '), ox + 8, y);
+      if (!isKnown(K, p, c)) { L.text(g, '--------', ox + 48, y); continue; } // not obtained in this save
       const icon = b.chips?.icon(c.id); if (icon) g.drawImage(icon, ox + 32, y);
       L.text(g, c.name.slice(0, 8), ox + 48, y);
       const st = L.stars[Math.max(0, Math.min(4, c.rarity ?? 0))]; if (st) g.drawImage(st, ox + 112, y + 8);
@@ -87,7 +94,8 @@ export function createLibraryUI({ getBank, onExit }) {
     const base = 88 - PAGE_PX * page + slide; // panel origin: page `page` sits at tile 11 once the slide is over
     g.save(); g.beginPath(); g.rect(88, 16, 152, 136); g.clip();
     g.drawImage(L.panel, base, 16);
-    for (let p = 0; p < LIBRARY_PAGES.length; p++) { const ox = base + PAGE_PX * p; if (ox > -PAGE_PX && ox < 240) list(g, L, b, p, ox); }
+    const K = known?.();
+    for (let p = 0; p < LIBRARY_PAGES.length; p++) { const ox = base + PAGE_PX * p; if (ox > -PAGE_PX && ox < 240) list(g, L, b, p, ox, K); }
     g.restore();
     const P = pos[page], chips = LIBRARY_PAGES[page].chips;
     if (!slide) {
@@ -102,7 +110,8 @@ export function createLibraryUI({ getBank, onExit }) {
         g.drawImage(M.scrollThumb, 0xE2, 0x1A + ((step * P.top) >> 12));
       }
     }
-    const c = chips[P.cur];
+    const c = chips[P.cur] && isKnown(K, page, chips[P.cur]) ? chips[P.cur] : null;
+    if (K) { const all = LIBRARY_PAGES.reduce((a, Pg, i) => a + Pg.chips.filter(x => isKnown(K, i, x)).length, 0), tot = LIBRARY_PAGES.reduce((a, Pg) => a + Pg.chips.length, 0); L.bold(g, `All ${all}/${tot} ${Math.floor(100 * all / tot)}%`, 8, 146, null, 'thin'); }
     if (c && LIBRARY_PAGES[page].sec === 'pa') paCard(g, b, L, c);
     else if (c && M.card) card(g, [c.name, ''], 0x2F - M.card.originX, 0x58 - M.card.originY, { code: false }); // sub_811980C(chip, 0xFF) at (0x2F, 0x58)
     g.restore();
