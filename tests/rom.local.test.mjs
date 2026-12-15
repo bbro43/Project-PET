@@ -13,6 +13,21 @@ import { sequenceCount, sequenceFrames, decodeFrame, openBlock } from '../src/ro
 const dir = process.env.ROM_DIR;
 const registry = JSON.parse(readFileSync(new URL('../data/registry.json', import.meta.url)));
 
+
+// The merged net's games, found by ROM header (not file name): BN6 Falzar, BN5 Team ProtoMan, BN4 Red Sun, BN3 Blue, BN2, BN1.
+const NET_ROMS = { bn6: 'bn6f', bn5: 'bn5tp', bn4: 'bn4rs', bn3: 'bn3b', bn2: 'bn2', bn1: 'bn1' };
+function netsFromDir(decodeMap, mapWarps) {
+  const byId = {};
+  for (const f of readdirSync(dir).filter(f => /\.gba$/i.test(f))) { const rom = new Uint8Array(readFileSync(join(dir, f))), g = identify(rom); if (g && !byId[g.id]) byId[g.id] = rom; }
+  const nets = {};
+  for (const [game, id] of Object.entries(NET_ROMS)) {
+    const rom = byId[id]; if (!rom) return null; // every game of the merged net is needed
+    const src = registry.overworld.sources[id], cache = new Map();
+    nets[game] = { map: (g, m) => { const k = g * 64 + m; if (!cache.has(k)) { let v = null; try { v = decodeMap(rom, src, g, m); } catch { v = null; } cache.set(k, v); } return cache.get(k); }, warps: (g, m) => mapWarps(rom, src, g, m) };
+  }
+  return nets;
+}
+
 test('registry sprite blocks match ROM bytes and decode cleanly', { skip: !dir && 'ROM_DIR not set' }, () => {
   const roms = {};
   for (const f of readdirSync(dir).filter(f => /\.gba$/i.test(f))) {
@@ -155,17 +170,12 @@ test('cyberworld: the whole BN6 net is reachable from Central Area 1 through the
     assert.ok(reachedMaps.has(k), `map ${k} not reachable`);
 });
 
-test('cyberworld: every named map of the merged BN4+BN5+BN6 net is reachable from Central Area 1, and every arrival lands on floor', { skip: !dir && 'ROM_DIR not set' }, async () => {
+test('cyberworld: every named map of the merged BN1–BN6 net is reachable from Central Area 1, and every arrival lands on floor', { skip: !dir && 'ROM_DIR not set' }, async () => {
   const { decodeMap, mapWarps } = await import('../src/rom/overworld.mjs');
   const { resolveDest, gateways, mapKey, replacedBy } = await import('../src/ui/net.mjs');
   const { compLinks } = await import('../src/ui/homes.mjs'); const LINKS = {};
   const NET = (await import('../data/cyberworld-net.mjs')).default;
-  const want = { bn6: [/Falzar/i, 'bn6f'], bn5: [/Protoman/i, 'bn5tp'], bn4: [/Red Sun/i, 'bn4rs'] }, nets = {};
-  for (const [game, [re, id]] of Object.entries(want)) {
-    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) return;
-    const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id], cache = new Map();
-    nets[game] = { map: (g, m) => { const k = g * 64 + m; if (!cache.has(k)) { let v = null; try { v = decodeMap(rom, src, g, m); } catch { v = null; } cache.set(k, v); } return cache.get(k); }, warps: (g, m) => mapWarps(rom, src, g, m) };
-  }
+  const nets = netsFromDir(decodeMap, mapWarps); if (!nets) return; // BN1–3 maps are in the merged net too (0.432.0+)
   const ow = { nets }, seen = new Set(), q = [], reached = new Set(), bad = [];
   const push = (game, g, m, x, y, z) => { const M = nets[game].map(g, m); if (!M) return; const fz = M.floorAt(x, y, z); if (fz === null) { bad.push(`${game}:${g.toString(16)}-${m} ${x},${y},${z}`); return; } const k = `${game}:${g}-${m}:${Math.floor(x / 8)},${Math.floor(y / 8)},${fz}`; if (!seen.has(k)) { seen.add(k); q.push([game, g, m, Math.floor(x / 8), Math.floor(y / 8), fz]); } };
   push('bn6', 0x90, 0, 0, 0, 0);
@@ -371,12 +381,7 @@ test('cyberworld story computers: each entrance links in and back', { skip: !dir
   const { decodeMap, mapWarps } = await import('../src/rom/overworld.mjs');
   const { COMPS } = await import('../src/ui/homes.mjs');
   const { warpDest, arrive } = await import('../src/ui/cyberworld.mjs');
-  const want = { bn6: [/Falzar/i, 'bn6f'], bn5: [/Protoman/i, 'bn5tp'], bn4: [/Red Sun/i, 'bn4rs'] }, nets = {};
-  for (const [game, [re, id]] of Object.entries(want)) {
-    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) return;
-    const rom = new Uint8Array(readFileSync(join(dir, f))), src = registry.overworld.sources[id], cache = new Map();
-    nets[game] = { map: (g, m) => { const k = g * 64 + m; if (!cache.has(k)) { let v = null; try { v = decodeMap(rom, src, g, m); } catch { v = null; } cache.set(k, v); } return cache.get(k); }, warps: (g, m) => mapWarps(rom, src, g, m) };
-  }
+  const nets = netsFromDir(decodeMap, mapWarps); if (!nets) return; // story computers of BN1–3 too (0.432.0+)
   const ow = { nets };
   for (const c of COMPS) {
     const [game, rest] = c.at.split(':'), [g, m] = rest.split('-'), G = parseInt(g, 16);
