@@ -21,7 +21,7 @@
 // passcode, transform — they report "not implemented" when reached.
 import { grantItems, giveItem, applyTrade } from './economy.mjs';
 import { karmaBand } from '../battle/karma.mjs';
-export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen'];
+export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen', 'open'];
 export const FUTURE_OPS = ['actorMove', 'playerMove', 'camera', 'guest', 'restrict', 'passcode', 'transform', 'lock', 'choice'];
 // ask: pages, face, yes: [ops], no: [ops] — a Yes / No question; the answer picks the branch. Never skipped (the player
 // decides), like a battle.
@@ -44,6 +44,7 @@ export function holds(c, S, here = {}) {
   if (c.chip) return (S.inventory.chips[c.chip] || 0) > 0;
   if (c.trade) return (S.trades || []).includes(c.trade);
   if (c.chapter) return S.chapter === c.chapter;
+  if ('folderReady' in c) { const F = S.pet?.['pet.folders.v1'], f = F?.folders?.[F.equipped ?? 0]; return (f?.chips?.length === 30) === !!c.folderReady; } // the equipped folder is a full, legal 30 (the editor only saves owned chips)
   if (c.item) return (S.inventory.items[c.item] || 0) > 0;
   if (c.keyItem) return S.inventory.keyItems.includes(c.keyItem);
   if (c.zenny) return (S.zenny || 0) >= c.zenny.min;
@@ -113,6 +114,7 @@ function run(R, S, here, host) {
       case 'receipts': { const P = S.receipts || []; if (!P.length || R.skipping) break; const pages = P.flatMap(x => receiptPages(x.items, host.programNames?.())); R.waiting = { kind: 'say' }; host.say(pages, null, () => { S.receipts = []; R.waiting = null; }); return true; } // dismissed: cleared (kept on a reload before that); never gives again
       case 'checkpoint': host.checkpoint(); break;
       case 'screen': host.screen?.(op.screen); break;
+      case 'open': { if (R.skipping) break; const W = R.waiting = { kind: 'screen' }; host.openScreen(op.open, () => { if (R.waiting === W) R.waiting = null; }); return true; } // a PET screen (folder, NaviCust); the event goes on when it is closed
       case 'shop': { if (R.skipping) break; const W = R.waiting = { kind: 'shop' }; host.shop(op.shop, () => { if (R.waiting === W) R.waiting = null; }); return true; }
       case 'trade': { const r = applyTrade(S, op.trade); host.traded?.(op.trade, r); break; }
       case 'encounter': { const W = R.waiting = { kind: 'encounter', result: null }; host.encounter(op.encounter, r => { W.result = r; }); return true; }

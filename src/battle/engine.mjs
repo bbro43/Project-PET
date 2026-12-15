@@ -331,6 +331,9 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   // noChips — nothing is drawn from the folder, the hand stays empty and no chip can be used (chips, PAs, Patch Card B+Left
   // chips, specials); noCustom — the battle starts without the Custom Screen and the gauge never fills or reopens it.
   s.noChips = !!rules?.noChips; s.noCustom = !!rules?.noCustom;
+  // stopOn 'exchange' (Story Mode, app-made): the battle stops at the first completed exchange — MegaMan's first damaging hit, or
+  // an enemy's first attack finishing, hit or dodged — and neither side can be deleted (lethal hits leave 1 HP).
+  if (rules?.stopOn === 'exchange') { s.stopOn = 'exchange'; for (const e of s.enemies) e.sturdy = true; }
   s.draw = s.noChips ? [] : deal(s, s.folder, regular, tag); s.dealt = { regular, tag }; // kept for Survival's reload after each boss
   if (mode === 'survival') spawnSurvival(s); else spawn(s, enemies);
   refillHand(s);
@@ -7287,9 +7290,22 @@ function autoHeal(s) {
 }
 
 // ---------- main step ----------
+// The Story 'exchange' stop (createBattle rules.stopOn): what counts as an enemy attack finishing is its own state machine going
+// back to a moving or waiting state, or one of its attack objects leaving the field.
+const EXCHANGE_CALM = new Set(['idle', 'vanish', 'appear', 'settle', 'moved', 'move', 'warp', 'walk', 'hop', 'teleport']);
+function exchangeStart(s) {
+  return { php: s.player.hp, ehp: s.enemies.reduce((n, e) => n + Math.max(0, e.hp), 0), states: new Map(s.enemies.map(e => [e, e.state])), hz: new Set(s.hazards.filter(h => h.owner === 'enemy')) };
+}
+function exchangeEnd(s, X) {
+  const p = s.player; if (p.hp < 1) p.hp = 1;
+  for (const e of s.enemies) if (e.kind !== 'coil' && e.hp < 1) e.hp = 1; // never deleted
+  const enemyDone = [...X.states].some(([e, st]) => st && !EXCHANGE_CALM.has(st) && EXCHANGE_CALM.has(e.state)) || [...X.hz].some(h => !s.hazards.includes(h));
+  if (!(p.hp < X.php || s.enemies.reduce((n, e) => n + Math.max(0, e.hp), 0) < X.ehp || enemyDone)) return false;
+  s.phase = 'interrupt'; s.phaseT = 0; s.hazards = []; s.events.push({ type: 'interrupt' }); return true;
+}
 export function step(s, input = {}) {
   s.events = [];
-  if (s.phase === 'win' || s.phase === 'lose' || s.phase === 'escape') {
+  if (s.phase === 'win' || s.phase === 'lose' || s.phase === 'escape' || s.phase === 'interrupt') {
     s.phaseT++;
     // MegaMan's attack plays to its end after the last enemy is deleted (no new input; hazards are already cleared).
     if (s.phase === 'win' && s.player.hp > 0 && s.player.state !== 'idle') stepPlayer(s, {});
@@ -7324,6 +7340,7 @@ export function step(s, input = {}) {
     if (!t || s.tick > c.until) s.copyDmg = null;
     else { const d = c.now; c.now = 0; if (d > 0) hitEnemy(s, t, d, { copied: true }); }
   }
+  const X0 = s.stopOn && exchangeStart(s);
   stepPlayer(s, input);
   const api = virusApi(s);
   for (const e of [...s.enemies]) if (e.hp > 0) { if (e.counterT > 0) e.counterT--; if (e.fruitInv > 0) e.fruitInv--; if (e.confused > 0) e.confused--; if (e.blind > 0) e.blind--; if (e.flashInv > 0) e.flashInv--; if (e.paralyzed > 0) { e.paralyzed--; if (e.bubble > 0) e.bubble--; continue; } if (e.flinchT > 0 && navyFlinch(s, e)) continue; s.attacker = e; const hold = e.immobile > 0 || (panelType(s, e.x, e.y) === 'sand' && !e.airborne && !e.floats) ? [e.x, e.y] : null; /* BN4 sand: no moving without FlotShoe (0x800AD2A) */ (e.kind === 'navi' ? stepNavi : e.owner === 'player' ? stepPlacedBomb : e.kind === 'coil' ? stepCoil : stepVirus)(e, api); if (hold) { if (e.immobile > 0) e.immobile--; if (!at(s, ...hold) || at(s, ...hold) === e) { [e.x, e.y] = hold; e.drawX = e.x; e.drawY = e.y; } } } // status 0x4N: immobilized (flag 0x4000) — it still attacks
@@ -7337,6 +7354,7 @@ export function step(s, input = {}) {
     hurtPlayer: d => { const p = s.player; if (p.hp > 0) p.hp = Math.max(0, p.hp - d); },
     hurtEnemy: (e, d) => { e.hp = Math.max(0, e.hp - d); if (e.hp === 0) { if (e.kind !== 'coil') s.deleted++; s.events.push({ type: 'delete', target: e.id }); s.effects.push({ kind: 'delete', x: e.x, y: e.y, t: 0 }); if (s.turns[e.family] === e.id) delete s.turns[e.family]; } },
   });
+  if (X0 && exchangeEnd(s, X0)) return s;
   stepDying(s);
   s.effects = s.effects.filter(f => ++f.t < Math.max(24, f.life || 0));
   { const P = s.player; if (P.hp < p0.hp && (P.invuln || 0) > p0.inv) T.hits++; if (P.x !== p0.x || P.y !== p0.y) T.moves++; T.multi = Math.max(T.multi, s.deleted - del0); } // a hit that flinches or flashes; panels moved; enemies deleted together

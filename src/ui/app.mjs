@@ -423,8 +423,9 @@ $('#screen').addEventListener('click', ev => {
   screenUI.tap((ev.clientX - r.left) * 240 / r.width, (ev.clientY - r.top) * 160 / r.height);
 });
 // A screen opened from the cyberworld's PET menu goes back to the PET menu; from the home menu, back home.
+let screenDone = null; // a story event waiting for a PET screen to close
 function leaveScreen() {
-  if (storyOn) { folderOpen = false; menuButtons(false); showForm(); held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame); return; } // back to Story Mode's field
+  if (storyOn) { const f = screenDone; screenDone = null; f?.(); folderOpen = false; menuButtons(false); showForm(); held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame); return; } // back to Story Mode's field
   if (!world) return quit();
   folderOpen = false; menuButtons(false); $('[data-k="start"]').hidden = false;
   showForm(); syncNaviLook(); world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(world.hp ?? world.maxHp, world.maxHp); // the Navi Customizer may change max HP
@@ -715,6 +716,7 @@ function frame(now) {
   const shown = state.phase === 'win' ? DELETE.hold + DELETE.fade + BANNER.deleted : state.phase === 'lose' ? 0 : null;
   if (state.story) { // Story Mode decides the outcome first (src/story/runtime.mjs), before any net reward or jack-out
     if (state.phase === 'escape' && state.phaseT >= 30) return storyBattleEnd('escape');
+    if (state.phase === 'interrupt' && state.phaseT >= 30) return storyBattleEnd('interrupt'); // a stopped story duel: no result screen
     if (state.phase === 'win' && shown !== null && state.phaseT >= shown + 60 && state.story.rewards) { // Story Mode's RESULT screen (Checkpoint E2)
       const R = state.result || (taps.clear(), state.result = storyResult(state));
       if (!R.items.length && !R.screen) return storyBattleEnd('win', R.raw);
@@ -773,7 +775,7 @@ const storyHost = {
   music: (s, game) => { if (s == null) audio.stopMusic(); else audio.playMusic(s, game || 'bn6'); },
   sound: id => audio.play(id),
   exit: () => quit(),
-  openScreen: k => { if (k === 'library') libraryUI.open?.(); openScreen(k === 'folder' ? folderUI : k === 'library' ? libraryUI : naviUI); },
+  openScreen: (k, done) => { screenDone = done || null; if (k === 'library') libraryUI.open?.(); openScreen(k === 'folder' ? folderUI : k === 'library' ? libraryUI : naviUI); },
   startBattle: (cfg, done) => storyBattle(cfg, done),
 };
 // Which campaign Story Mode plays: an installed package (Settings → Story Mode) or, with the development switch, the
@@ -860,7 +862,8 @@ function storyFrame(now) {
 // A story encounter in the existing battle: Custom Screen, chips and folder as always unless the encounter itself turns
 // them off (noCustom / noChips: recorded on the battle for the engine; not acted on yet). Its result goes back once.
 function storyBattle(cfg, done) {
-  state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips } });
+  state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn } });
+  if (cfg.display) for (const e of state.enemies) if (e.kind === 'navi') e.name = cfg.display; // a story display name (the same Navi, shown as the story calls it)
   setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
   if (cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));
   state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips }, rewards: cfg.rewards || null, navi: !!cfg.navi };

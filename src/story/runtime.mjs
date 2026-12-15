@@ -114,6 +114,7 @@ export function createStory(host, content) {
     let w = enterArea(ow(), AREAS, areaId, at, { visible, actor: { id: 'actor.lan', set: st.S.actorSet || 'school' } });
     if (!w) { const A = AREAS[SC.start.area]; w = enterArea(ow(), AREAS, SC.start.area, A.spawns[SC.start.spawn], { visible }); note(`missing area ${areaId}: back to the start`); if (!w) { st.info = 'Import a BN6 ROM to play Story Mode.'; return exitStory(); } }
     w.bank = host.bank(); w.zone = (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r)?.id || null; st.w = w; st.ctx = 'human'; // arriving inside a zone doesn't set it off host.clearInput(); host.music(AREAS[w.areaId].music ?? w.net?.song?.(w.group, w.mapNo) ?? null, w.game); // the map's own song (Lan's house 4, Central Town 3 …)
+    w.still = { x: w.x, y: w.y }; // for the area's onMove (Lan's first step after arriving)
     note(`human ${w.areaId} (${Math.round(w.x)},${Math.round(w.y)})`);
     const e = SC.onEnter?.[w.areaId]; if (e) queue(e); if (after) queue(after);
   }
@@ -186,6 +187,7 @@ export function createStory(host, content) {
     shop: (id, done) => { const Sh = SC.shops?.[id]; if (!Sh) { st.warn.push(`missing shop ${id}`); done(); return; } st.shop = { ...openStoryShop(st.S, id, Sh, c => holds(c, st.S, here())), done }; host.clearInput(); note(`shop ${id}`); },
     traded: (T, r) => note(`trade ${T.id}: ${r.ok ? 'done' : r.why}`),
     screen: v => { st.black = v === 'black'; },
+    openScreen: (k, done) => { note(`open ${k}`); host.openScreen(k, () => { host.clearInput(); done(); }); },
     programNames: () => Object.fromEntries(engineCatalog().programs),
     warn: t => st.warn.push(t),
   };
@@ -198,7 +200,7 @@ export function createStory(host, content) {
     // guarantees and the enemies' own drop tables (data/story/drops.mjs). They are given only with the result below.
     const keys = X.navi ? [`navi:${X.navi}/${X.variant || 0}`] : X.enemies.map(([f, v]) => `${f}/${v}`);
     const rewards = b => battleRewards(st.S, X, { ...b, enemies: keys }, { drops: DROPS, tables: SC.dropTables || {} });
-    host.startBattle({ id, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: hp0, rewards }, r => {
+    host.startBattle({ id, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: hp0, rewards, stopOn: X.outcome?.type === 'exchange' ? 'exchange' : undefined, display: X.display }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
       st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' ? { won: true } : {}) };
@@ -211,6 +213,7 @@ export function createStory(host, content) {
         else if (X.reward && applyGrant(st.S, X.reward)) note(`grant ${X.reward.claim}`); // no RESULT screen: the guaranteed reward alone
         st.S.navi.hp = hp; w.hp = hp;
       }
+      else if (r.result === 'interrupt') { st.S.navi.hp = hp0; w.hp = hp0 ?? w.maxHp; } // stopped at the first exchange: no damage kept, no result
       else if (r.result === 'lose' || next === 'retry') { st.S.navi.hp = X.retry?.hp === 'keep' ? hp0 : null; w.hp = st.S.navi.hp ?? w.maxHp; const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } // retry: back to the checkpoint at full HP, the zone armed again once left
       else { st.S.navi.hp = r.hp; w.hp = r.hp; }
       done(r.result);
@@ -247,6 +250,8 @@ export function createStory(host, content) {
   }
   function humanFrame(w, held, pressed) {
     const act = stepHuman(w, held, pressed);
+    const M = AREAS[w.areaId]?.onMove;
+    if (M && w.still && (w.x !== w.still.x || w.y !== w.still.y)) { w.still = null; if (holds(M.when, st.S, here())) { host.clearInput(); queue(M.event); return; } }
     const hz = humanZone(w); // a step-on zone of the area (fires on entering it, again after leaving and coming back)
     if (hz !== w.zone) { w.zone = hz; const Z = (AREAS[w.areaId].zones || []).find(q => q.id === hz); if (Z?.event) { queue(Z.event); return; } }
     if (!act) return;

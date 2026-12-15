@@ -28,11 +28,11 @@ export const RESERVED_KINDS = ['quest', 'transformation', 'gate', 'guest', 'myst
 // Capabilities (owner, 15 Dec 2026): a package that needs anything the engine doesn't run is refused at import with a
 // message naming it — it never plays with default rules in its place. The validator works out what a package needs from
 // its content; a package may also list features in manifest.features. CAPABILITIES is what engine ENGINE_API runs.
-export const CAPABILITIES = new Set(['story.core', 'cmd.ask', 'cmd.call', 'cmd.chapter', 'exit.when', 'battle.virus', 'battle.navi', 'battle.noCustom', 'battle.noChips', 'battle.retryKeep', 'battle.fullHp', 'battle.reward', 'kind.shop', 'cmd.shop', 'cmd.trade', 'battle.drops']);
+export const CAPABILITIES = new Set(['story.core', 'cmd.ask', 'cmd.call', 'cmd.chapter', 'exit.when', 'battle.virus', 'battle.navi', 'battle.noCustom', 'battle.noChips', 'battle.retryKeep', 'battle.fullHp', 'battle.reward', 'kind.shop', 'cmd.shop', 'cmd.trade', 'battle.drops', 'battle.outcome.exchange', 'battle.display']);
 export const FEATURE_LABELS = {
   'kind.shop': 'shops', 'kind.quest': 'side quests', 'kind.transformation': 'story transformations', 'kind.gate': 'passcode gates', 'kind.guest': 'temporary Navis', 'kind.mystery': 'story Mystery Data', 'kind.asset': 'package pictures',
   'cmd.actorMove': 'moving characters', 'cmd.playerMove': 'moving Lan in a cutscene', 'cmd.camera': 'camera moves', 'cmd.guest': 'temporary Navis', 'cmd.restrict': 'area restrictions', 'cmd.passcode': 'passcodes', 'cmd.transform': 'story transformations', 'cmd.lock': 'input locks', 'cmd.choice': 'multiple-choice questions',
-  'battle.outcome.survive': 'survive-the-timer battles', 'battle.outcome.surviveUntil': 'survive-until battles', 'battle.outcome.damage': 'damage-target battles', 'battle.outcome.protect': 'protect battles', 'battle.outcome.escape': 'escape battles', 'battle.outcome.scripted': 'scripted-loss battles', 'battle.outcome.multiPhase': 'multi-phase battles', 'battle.outcome.witnessed': 'watched battles',
+  'battle.outcome.exchange': 'battles that stop at the first exchange', 'battle.display': 'story names for a Navi', 'battle.outcome.survive': 'survive-the-timer battles', 'battle.outcome.surviveUntil': 'survive-until battles', 'battle.outcome.damage': 'damage-target battles', 'battle.outcome.protect': 'protect battles', 'battle.outcome.escape': 'escape battles', 'battle.outcome.scripted': 'scripted-loss battles', 'battle.outcome.multiPhase': 'multi-phase battles', 'battle.outcome.witnessed': 'watched battles',
   'battle.guest': 'battles with a temporary Navi', 'battle.music': 'battle music choice', 'battle.panels': 'custom battle panels', 'battle.objects': 'battle objects', 'npc.move': 'walking NPCs', 'asset.png': 'package pictures', 'expansion.unlock': 'expansion unlock conditions',
   'battle.noCustom': 'battles without the Custom Screen', 'battle.noChips': 'battles without chips',
   'cmd.shop': 'shops', 'cmd.trade': 'chip trades', 'battle.drops': 'battle drop settings',
@@ -228,6 +228,7 @@ export function validatePackage(P, catalog = {}) {
     else if (k === 'chip') chipOk(v, where);
     else if (k === 'trade') { if (!ID.test(v || '')) err(where, `trade ${v} must be a trade id`); }
     else if (k === 'chapter') { if (!isRec('chapter', v)) err(where, `chapter ${v} unknown`); }
+    else if (k === 'folderReady') { if (typeof v !== 'boolean') err(where, 'folderReady is true or false'); }
     else if (k === 'item' || k === 'keyItem') { if (typeof v !== 'string') err(where, `${k} needs an item id`); }
     else if (k === 'zenny') { if (!Number.isInteger(v?.min)) err(where, 'zenny needs { "min": n }'); }
     else if (k === 'karma') { if (!['good', 'neutral', 'slight', 'evil'].includes(v) && !Number.isInteger(v?.min) && !Number.isInteger(v?.max)) err(where, 'karma is "good" | "neutral" | "slight" | "evil" or { min, max }'); }
@@ -258,6 +259,7 @@ export function validatePackage(P, catalog = {}) {
       else if (k === 'grant') { if (typeof v === 'string') { if (!isRec('reward', v)) err(where, `reward ${v} unknown`); } else if (!v?.claim) err(where, 'an inline grant needs a claim id'); else { if (claims.has(v.claim) && claims.get(v.claim) !== where) err(where, `claim ${v.claim} also used in ${claims.get(v.claim)}`); claims.set(v.claim, where); grantOk(v, where); } }
       else if (k === 'screen') { if (!['black', 'field'].includes(v)) err(where, 'screen is "black" or "field"'); }
       else if (k === 'receipts') { if (v !== true) err(where, 'receipts is true'); }
+      else if (k === 'open') { if (!['folder', 'navicust', 'library'].includes(v)) err(where, 'open is "folder", "navicust" or "library"'); }
       else if (k === 'jackOut') { if (v !== true && v !== 'force') err(where, 'jackOut is true or "force"'); }
       else if (k === 'encounter') { if (!isRec('encounter', v)) err(where, `encounter ${v} unknown`); }
       else if (k === 'jackIn') { if (!isRec('device', v)) err(where, `device ${v} unknown`); }
@@ -293,6 +295,7 @@ export function validatePackage(P, catalog = {}) {
     if (A.inspectDefault) textOk(A.inspectDefault, `${w} inspectDefault`);
     for (const [t, d] of Object.entries(A.devices || {})) { const n = num(t); if (!(n >= 0x40 && n <= 0x57)) err(w, `device key ${t} must be 0x40–0x57`); if (!isRec('device', d)) err(w, `device ${d} unknown`); }
     for (const Z of A.zones || []) { if (!ID.test(Z.id || '') || ![Z.x, Z.y, Z.r].every(Number.isFinite)) err(w, `zone ${JSON.stringify(Z)} needs id, x, y, r`); evOk(Z.event, `${w} zone ${Z.id}`); condOk(Z.when, `${w} zone ${Z.id}`); }
+    if (A.onMove) { evOk(A.onMove.event, `${w} onMove`); condOk(A.onMove.when, `${w} onMove`); } // fires once on Lan's first step after arriving
     evOk(A.onEnter, w); if (A.music != null && parseRef(A.music)?.kind !== 'romSong') err(w, 'music is rom:<game>/song/<n>');
   }
   function atOk(at) { return at && [at.x, at.y, at.z ?? 0].every(Number.isFinite) && Number.isInteger(at.dir ?? 0) && (at.dir ?? 0) >= 0 && (at.dir ?? 0) <= 7; }
@@ -321,13 +324,13 @@ export function validatePackage(P, catalog = {}) {
     else err(w, 'kind is "virus" or "navi"');
     if (X.field && catalog.fields && !catalog.fields.includes(X.field)) err(w, `field ${X.field} unknown (${catalog.fields.join(', ')})`);
     const Rr = X.results || {}; if (!Rr.win) err(w, 'results.win missing'); if (!Rr.lose) err(w, 'results.lose missing (an event or "retry")');
-    for (const [k, e] of Object.entries(Rr)) { if (!['win', 'lose', 'escape'].includes(k)) err(w, `results.${k} is not an outcome (win, lose, escape)`); if (e !== 'retry') evOk(e, `${w} results.${k}`); }
+    for (const [k, e] of Object.entries(Rr)) { if (!['win', 'lose', 'escape', ...(X.outcome?.type === 'exchange' ? ['interrupt'] : [])].includes(k)) err(w, `results.${k} is not an outcome (win, lose, escape${X.outcome?.type === 'exchange' ? ', interrupt' : ''})`); if (e !== 'retry') evOk(e, `${w} results.${k}`); }
     if (X.retry && !['full', 'keep'].includes(X.retry.hp)) err(w, 'retry.hp is "full" or "keep"');
     if (X.hp && !['carry', 'full'].includes(X.hp)) err(w, 'hp is "carry" or "full"');
     if (X.noCustom) need('battle.noCustom', w); if (X.noChips) need('battle.noChips', w);
     if (X.outcome && X.outcome.type !== 'deleteAll') { if (!FEATURE_LABELS['battle.outcome.' + X.outcome.type]) err(w, `outcome ${X.outcome.type} unknown`); else need('battle.outcome.' + X.outcome.type, w); }
     for (const f of ['guest', 'music', 'panels', 'objects']) if (X[f] != null) need('battle.' + f, w);
-    const extra = Object.keys(X).filter(k => !['kind', 'enemies', 'navi', 'variant', 'field', 'objective', 'results', 'retry', 'hp', 'noCustom', 'noChips', 'outcome', 'reward', 'drops', 'guest', 'music', 'panels', 'objects', 'note', '$file'].includes(k)); if (extra.length) err(w, `unknown field ${extra.join(', ')}`);
+    const extra = Object.keys(X).filter(k => !['kind', 'enemies', 'navi', 'variant', 'field', 'objective', 'results', 'retry', 'hp', 'noCustom', 'noChips', 'outcome', 'reward', 'drops', 'guest', 'music', 'panels', 'objects', 'note', 'display', '$file'].includes(k)); if (X.display !== undefined) { if (X.kind !== 'navi' || typeof X.display !== 'string' || !X.display || X.display.length > 16) err(w, 'display is a short name for a navi battle'); else need('battle.display', w); } if (extra.length) err(w, `unknown field ${extra.join(', ')}`);
     if (X.objective && !isRec('objective', X.objective)) err(w, `objective ${X.objective} unknown`);
     if (X.reward && !isRec('reward', X.reward)) err(w, `reward ${X.reward} unknown`);
     if (X.drops != null && X.drops !== 'rom') { need('battle.drops', w); if (X.drops !== 'none') { const D = X.drops; if (typeof D !== 'object' || (D.table == null && D.withReward == null)) err(w, 'drops is "rom", "none" or { "table": id, "mode": "replace" | "add", "withReward": true }'); else { if (D.table != null && !isRec('dropTable', D.table)) err(w, `dropTable ${D.table} unknown`); if (D.mode != null && !['replace', 'add'].includes(D.mode)) err(w, 'drops.mode is "replace" or "add"'); } } }
@@ -398,7 +401,7 @@ export function compilePackage(P) {
     for (const [t, X] of Object.entries(A.exits || {})) exits[num(t)] = X.to ? { to: X.to, spawn: X.spawn, when: X.when, blocked: X.blocked ? text(X.blocked) : undefined } : { blocked: text(X.blocked) };
     for (const [t, d] of Object.entries(A.devices || {})) devices[num(t)] = d;
     areas[id] = { name: A.name || Lc?.name || id, location: A.location, source: { game: r.game, group: r.group, map: r.map }, music: song(A.music), spawns: { ...(Lc?.spawns || {}), ...(A.spawns || {}) }, exits, objects, devices,
-      inspectDefault: A.inspectDefault ? text(A.inspectDefault) : [['Nothing special here.']], blocked: A.blocked ? text(A.blocked) : undefined, actors: [], zones: A.zones || [] };
+      inspectDefault: A.inspectDefault ? text(A.inspectDefault) : [['Nothing special here.']], blocked: A.blocked ? text(A.blocked) : undefined, actors: [], zones: A.zones || [], onMove: A.onMove || undefined };
     if (A.onEnter) onEnter[id] = A.onEnter;
   }
   for (const [pid, P2] of Object.entries(K('placement'))) areas[P2.area].actors.push({ id: actorId(P2.actor), placement: pid, at: P2.at, talk: P2.talk, when: P2.when, priority: P2.priority, set: P2.set });
@@ -413,7 +416,7 @@ export function compilePackage(P) {
   const encounters = {};
   for (const [id, X] of Object.entries(K('encounter'))) encounters[id] = { kind: X.kind,
     enemies: X.kind === 'virus' ? X.enemies.map(e => [parseRef(e.virus).id, e.version, e.col, e.row]) : [], navi: X.kind === 'navi' ? parseRef(X.navi).id : undefined, variant: X.variant ?? 0,
-    field: X.field || 'normal', objective: X.objective, results: X.results, retry: X.retry || { hp: 'full' }, hp: X.hp || 'carry', noCustom: !!X.noCustom, noChips: !!X.noChips, reward: X.reward ? rewardGrant(X.reward) : null, drops: X.drops ?? 'rom', outcome: X.outcome || null };
+    field: X.field || 'normal', objective: X.objective, results: X.results, retry: X.retry || { hp: 'full' }, hp: X.hp || 'carry', noCustom: !!X.noCustom, noChips: !!X.noChips, reward: X.reward ? rewardGrant(X.reward) : null, drops: X.drops ?? 'rom', outcome: X.outcome || null, display: X.display };
   const actors = {};
   for (const [id, Ch] of Object.entries(K('character'))) { const sets = {}; for (const [s, ref] of Object.entries(Ch.sets)) { const r = parseRef(ref); sets[s] = r ? { game: r.game, npc: r.n } : { standIn: ref.standIn }; } const f = parseRef(Ch.face); actors[id] = { name: Ch.name, sets, face: f?.kind === 'romMugshot' ? { game: f.game, id: f.n } : null }; }
   const objectives = {}; for (const [id, O] of Object.entries(K('objective'))) objectives[id] = { text: O.text, hint: O.hint || '' };
