@@ -32,7 +32,7 @@ import { RULES } from '../../data/rules.mjs';
 import { setProfile } from './kv.mjs';
 import { createStory } from '../story/runtime.mjs';
 import { validateScenario } from '../story/validate.mjs';
-import { ACTORS as STORY_ACTORS } from '../../data/story/actors.mjs';
+import { ACTORS as STORY_ACTORS, actorById } from '../../data/story/actors.mjs';
 import STORY_NETS from '../../data/story/net.mjs';
 import DEV_AREAS from '../../data/story/dev/areas.mjs';
 import DEV_SCENARIO from '../../data/story/dev/scenario.mjs';
@@ -738,7 +738,7 @@ const storyHost = {
   setProfile: p => useProfile(p),
   starterFolder: () => DEFAULT_FOLDER.map(c => [...c]), // the BN6 starting folder (owner review, 15 Dec 2026)
   maxHp: () => createBattle({ navi: naviStats(navi) }).player.maxHp,
-  face: id => STORY_ACTORS[id]?.face || null,
+  face: id => actorById(id)?.face || null,
   music: (s, game) => { if (s == null) audio.stopMusic(); else audio.playMusic(s, game || 'bn6'); },
   sound: id => audio.play(id),
   exit: () => quit(),
@@ -761,7 +761,7 @@ function storyFrame(now) {
 // A story encounter in the existing battle: Custom Screen, chips and folder as always unless the encounter itself turns
 // them off (noCustom / noChips: recorded on the battle for the engine; not acted on yet). Its result goes back once.
 function storyBattle(cfg, done) {
-  state = createBattle({ mode: 'virus', enemies: cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
+  state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
   setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
   if (cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));
   state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips } };

@@ -1,0 +1,406 @@
+// Story Mode campaign packages (Checkpoint D1, 15 Dec 2026; documentation/story/PACKAGE_SPEC.md). A package is a ZIP of
+// declarative JSON (plus optional PNG pictures) that the player imports; the public app holds only the engine. Nothing in a
+// package is ever executed: no JavaScript, HTML, SVG or expressions — every behaviour is one of the engine's named commands
+// and conditions, checked here before anything is installed.
+//   readPackageZip(bytes)      → { files: Map(path → bytes), errors }   (safe unzip: paths, sizes, types, bombs)
+//   parsePackage(files)        → { manifest, campaign, records: { kind: { id: record } }, errors }
+//   validatePackage(P, catalog)→ { errors, warnings }   (schema, references, engine version, dependencies)
+//   compilePackage(P)          → the engine's content { scenario, areas, devices, nets, actors, meta }
+//   migrateSave(S, P)          → declarative save migration to the package's saveSchema
+import { OPS, FUTURE_OPS } from './script.mjs';
+
+export const ENGINE_API = '1.0.0';
+export const PKG_FORMAT = 'pet.story.package', PKG_FORMAT_VERSION = 1;
+export const LIMITS = { zipBytes: 16 << 20, files: 2000, totalBytes: 32 << 20, jsonBytes: 1 << 20, pngBytes: 2 << 20, pngSide: 1024, pathChars: 200, depth: 6 };
+
+// Folders and the record kinds each may hold. Kinds marked reserved are validated for shape but not run by engine 1.0.
+export const FOLDERS = {
+  chapters: ['chapter'], events: ['event'], cutscenes: ['cutscene'], dialogue: ['dialogue'], characters: ['character'],
+  maps: ['area', 'net', 'device'], placements: ['placement', 'mystery'], encounters: ['encounter'], objectives: ['objective'],
+  rewards: ['reward'], flags: ['flag'], shops: ['shop'], quests: ['quest'], transformations: ['transformation'],
+  gates: ['gate'], guests: ['guest'], migrations: ['migration'], assets: ['asset'],
+};
+export const RESERVED_KINDS = ['shop', 'quest', 'transformation', 'gate', 'guest', 'mystery', 'asset'];
+const ID = /^[a-z0-9]+([._-][a-z0-9]+)*$/, FLAG = /^[A-Z][A-Z0-9_]{0,47}$/, SEG = /^[a-z0-9][a-z0-9._-]{0,63}$/;
+
+// ---------- versions ----------
+export function parseVer(v) { const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(String(v)); return m ? m.slice(1).map(Number) : null; }
+export const cmpVer = (a, b) => { a = parseVer(a); b = parseVer(b); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i]; return 0; };
+// A range: space-separated comparators (>=1.2.0 <2.0.0), an exact version, or ^1.2.0 (same major, at least 1.2.0).
+export function satisfies(ver, range) {
+  if (!parseVer(ver)) return false;
+  for (const c of String(range).trim().split(/\s+/)) {
+    const m = /^(\^|>=|<=|>|<|=)?(\d+\.\d+\.\d+)$/.exec(c); if (!m) return false;
+    const d = cmpVer(ver, m[2]), op = m[1] || '=';
+    const ok = op === '^' ? d >= 0 && parseVer(ver)[0] === parseVer(m[2])[0] : op === '>=' ? d >= 0 : op === '<=' ? d <= 0 : op === '>' ? d > 0 : op === '<' ? d < 0 : d === 0;
+    if (!ok) return false;
+  }
+  return true;
+}
+export const validRange = r => typeof r === 'string' && String(r).trim().split(/\s+/).every(c => /^(\^|>=|<=|>|<|=)?\d+\.\d+\.\d+$/.test(c));
+
+// ---------- safe unzip ----------
+// Every entry is checked from the central directory before any data is inflated: path shape, type, count, declared sizes,
+// encryption, symlinks, ZIP64. Inflation stops the moment an entry passes its declared size or the package its total.
+export function checkPath(p) {
+  if (p.length > LIMITS.pathChars) return 'path too long';
+  if (p.includes('\\') || p.startsWith('/') || /^[a-z]:/i.test(p) || p.includes('\0')) return 'unsafe path';
+  const segs = p.replace(/\/$/, '').split('/');
+  if (segs.length > LIMITS.depth) return 'path too deep';
+  for (const s of segs) if (s === '.' || s === '..' || !SEG.test(s)) return `bad path segment "${s}"`;
+  return null;
+}
+const IGNORED = p => /^__MACOSX\//.test(p) || /(^|\/)\.DS_Store$/.test(p) || /(^|\/)Thumbs\.db$/i.test(p);
+export const fileType = p => /\.json$/.test(p) ? 'json' : /^assets\/.+\.png$/.test(p) ? 'png' : /^[a-z0-9._-]+\.(md|txt)$/.test(p) ? 'doc' : null;
+
+export async function readPackageZip(bytes) {
+  const errors = [], files = new Map(), fail = e => ({ files: new Map(), errors: [...errors, e] });
+  if (!(bytes instanceof Uint8Array)) return fail('not a file');
+  if (bytes.length > LIMITS.zipBytes) return fail(`package is larger than ${LIMITS.zipBytes >> 20} MB`);
+  const V = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  let eocd = -1; for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) if (V.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) return fail('not a ZIP file');
+  const count = V.getUint16(eocd + 10, true), dirAt = V.getUint32(eocd + 16, true);
+  if (count === 0xFFFF || dirAt === 0xFFFFFFFF) return fail('ZIP64 archives are not supported');
+  if (count > LIMITS.files) return fail(`more than ${LIMITS.files} files`);
+  const entries = []; let p = dirAt, total = 0;
+  for (let n = 0; n < count; n++) {
+    if (p + 46 > bytes.length || V.getUint32(p, true) !== 0x02014b50) return fail('damaged ZIP directory');
+    const flags = V.getUint16(p + 8, true), method = V.getUint16(p + 10, true), csize = V.getUint32(p + 20, true), size = V.getUint32(p + 24, true);
+    const nl = V.getUint16(p + 28, true), xl = V.getUint16(p + 30, true), cl = V.getUint16(p + 32, true), attr = V.getUint32(p + 38, true), local = V.getUint32(p + 42, true);
+    const raw = bytes.subarray(p + 46, p + 46 + nl), name = new TextDecoder('utf-8', { fatal: false }).decode(raw); p += 46 + nl + xl + cl;
+    if (raw.some(b => b > 0x7E || b < 0x20)) { errors.push(`${JSON.stringify(name)}: file names must be plain lowercase ASCII`); continue; }
+    if (IGNORED(name)) continue;
+    if (name.endsWith('/')) { const e = checkPath(name); if (e) errors.push(`${name}: ${e}`); continue; } // a folder entry
+    const e = checkPath(name); if (e) { errors.push(`${name}: ${e}`); continue; }
+    if (flags & 1) { errors.push(`${name}: encrypted entries are not allowed`); continue; }
+    if (((attr >>> 16) & 0xF000) === 0xA000) { errors.push(`${name}: symbolic links are not allowed`); continue; }
+    if (method !== 0 && method !== 8) { errors.push(`${name}: unsupported compression ${method}`); continue; }
+    const t = fileType(name); if (!t) { errors.push(`${name}: file type not allowed (packages hold .json, assets/*.png and root .md/.txt only)`); continue; }
+    const cap = t === 'json' ? LIMITS.jsonBytes : t === 'png' ? LIMITS.pngBytes : LIMITS.jsonBytes;
+    if (size > cap) { errors.push(`${name}: ${size} bytes is over the ${cap >> 10} KB limit`); continue; }
+    total += size; if (total > LIMITS.totalBytes) return fail(`unpacked size over ${LIMITS.totalBytes >> 20} MB`);
+    if (files.has(name) || entries.some(x => x.name.toLowerCase() === name.toLowerCase())) { errors.push(`${name}: duplicate entry`); continue; }
+    entries.push({ name, method, csize, size, local, t });
+  }
+  if (errors.length) return { files: new Map(), errors };
+  for (const E of entries) {
+    if (E.local + 30 > bytes.length || V.getUint32(E.local, true) !== 0x04034b50) return fail(`${E.name}: damaged entry`);
+    const start = E.local + 30 + V.getUint16(E.local + 26, true) + V.getUint16(E.local + 28, true);
+    if (start + E.csize > bytes.length) return fail(`${E.name}: damaged entry`);
+    const data = bytes.subarray(start, start + E.csize);
+    let out;
+    if (E.method === 0) out = data.slice();
+    else { try { out = await inflateCapped(data, E.size); } catch (x) { return fail(`${E.name}: ${x.message}`); } }
+    if (out.length !== E.size) return fail(`${E.name}: size differs from the directory`);
+    files.set(E.name, out);
+  }
+  // A ZIP made by zipping the folder itself has one wrapping folder: accept it when the manifest sits inside it.
+  if (!files.has('manifest.json')) {
+    const tops = new Set([...files.keys()].map(k => k.split('/')[0]));
+    if (tops.size === 1) { const top = [...tops][0]; if (files.has(top + '/manifest.json')) { const F = new Map(); for (const [k, v] of files) F.set(k.slice(top.length + 1), v); return { files: F, errors: [] }; } }
+  }
+  return { files, errors: [] };
+}
+async function inflateCapped(data, cap) {
+  const r = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader(), parts = []; let n = 0;
+  for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > cap) { r.cancel(); throw new Error('unpacks past its declared size'); } parts.push(value); }
+  const out = new Uint8Array(n); let o = 0; for (const q of parts) { out.set(q, o); o += q.length; } return out;
+}
+export async function sha256(bytes) { const h = await crypto.subtle.digest('SHA-256', bytes); return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join(''); }
+
+// ---------- parse ----------
+export async function parsePackage(files) {
+  const errors = [], records = {}, owner = {}, json = p => { try { const t = new TextDecoder('utf-8', { fatal: true }).decode(files.get(p)).replace(/^﻿/, ''); return JSON.parse(t); } catch (x) { errors.push(`${p}: not valid JSON (${x.message.split('\n')[0]})`); return null; } };
+  const manifest = files.has('manifest.json') ? json('manifest.json') : (errors.push('manifest.json missing'), null);
+  const campaign = files.has('campaign.json') ? json('campaign.json') : null;
+  if (manifest?.files) { // integrity: every file listed, every listed file present and matching
+    for (const [p, h] of Object.entries(manifest.files)) { if (!files.has(p)) errors.push(`manifest.files: ${p} missing from the package`); else if (await sha256(files.get(p)) !== h) errors.push(`${p}: checksum differs from manifest.files`); }
+    for (const p of files.keys()) if (p !== 'manifest.json' && fileType(p) !== 'doc' && !(p in manifest.files)) errors.push(`${p}: not listed in manifest.files`);
+  }
+  for (const [p, b] of files) {
+    if (p === 'manifest.json' || p === 'campaign.json' || fileType(p) === 'doc') continue;
+    const top = p.split('/')[0];
+    if (fileType(p) === 'png') { if (!(b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47)) errors.push(`${p}: not a PNG`); else { const w = new DataView(b.buffer, b.byteOffset).getUint32(16), h = new DataView(b.buffer, b.byteOffset).getUint32(20); if (w > LIMITS.pngSide || h > LIMITS.pngSide) errors.push(`${p}: ${w}×${h} is over ${LIMITS.pngSide}×${LIMITS.pngSide}`); } continue; }
+    if (!FOLDERS[top] || !p.includes('/')) { errors.push(`${p}: JSON files go in one of the package folders (${Object.keys(FOLDERS).join(', ')})`); continue; }
+    const F = json(p); if (!F) continue;
+    if (!F || typeof F !== 'object' || typeof F.kind !== 'string' || !F.items || typeof F.items !== 'object') { errors.push(`${p}: a content file is { "kind": …, "items": { id: record } }`); continue; }
+    if (!FOLDERS[top].includes(F.kind)) { errors.push(`${p}: kind "${F.kind}" doesn't belong in ${top}/ (${FOLDERS[top].join(', ')})`); continue; }
+    const R = records[F.kind] ||= {};
+    for (const [id, rec] of Object.entries(F.items)) {
+      if (F.kind === 'flag' ? !FLAG.test(id) : !ID.test(id) || id.length > 64) { errors.push(`${p}: id "${id}" is not a valid ${F.kind === 'flag' ? 'flag name (UPPER_SNAKE)' : 'id (lowercase, digits, . _ -)'}`); continue; }
+      const key = F.kind === 'flag' ? 'flag:' + id : id;
+      if (owner[key]) { errors.push(`${p}: id "${id}" is already used in ${owner[key]}`); continue; }
+      if (!rec || typeof rec !== 'object' || Array.isArray(rec)) { errors.push(`${p}: ${id} must be an object`); continue; }
+      owner[key] = p; R[id] = { ...rec, $file: p };
+    }
+  }
+  return { manifest, campaign, records, files, errors };
+}
+
+// ---------- references ----------
+// app: refs name engine content; rom: refs name decoded ROM content; bare IDs name this package's records.
+export function parseRef(r) {
+  if (typeof r !== 'string') return null;
+  let m = /^app:actor\/([a-z0-9]+)$/.exec(r); if (m) return { kind: 'appActor', id: 'actor.' + m[1] };
+  m = /^app:(virus|navi|program|field|chip)\/(.+)$/.exec(r); if (m) return { kind: 'app' + m[1][0].toUpperCase() + m[1].slice(1), id: m[2] };
+  m = /^rom:(bn[1-6])\/(human|net)\/(\d+)\/(\d+)$/.exec(r); if (m) return { kind: m[2] === 'human' ? 'romHuman' : 'romNet', game: m[1], group: +m[3], map: +m[4] };
+  m = /^rom:(bn[1-6])\/(npc|mugshot|song|sound)\/(\d+|0x[0-9a-f]+)$/i.exec(r); if (m) return { kind: 'rom' + m[2][0].toUpperCase() + m[2].slice(1).toLowerCase(), game: m[1], n: Number(m[3]) };
+  m = /^pkg:(assets\/.+\.png)$/.exec(r); if (m) return { kind: 'pkg', path: m[1] };
+  return null;
+}
+const num = k => /^0x[0-9a-f]+$/i.test(k) ? parseInt(k, 16) : /^\d+$/.test(k) ? +k : NaN;
+
+// ---------- validate ----------
+// catalog: what the engine and the player's ROMs offer — { families: [...], navis: { name: variantCount }, chips: Set('Name Code'),
+// fields: [...], programs: Set?, humanMaps: Set('g/m')?, romGames: [...]? }. Missing parts skip those checks.
+export function validatePackage(P, catalog = {}) {
+  const errors = [...P.errors], warnings = [], M = P.manifest || {}, C = P.campaign, R = P.records, K = k => R[k] || {};
+  const err = (w, t) => errors.push(`${w}: ${t}`), warn = (w, t) => warnings.push(`${w}: ${t}`);
+  // manifest
+  if (M.format !== PKG_FORMAT) err('manifest.json', `format must be "${PKG_FORMAT}"`);
+  if (M.formatVersion !== PKG_FORMAT_VERSION) err('manifest.json', `formatVersion ${M.formatVersion} is not supported (this app reads ${PKG_FORMAT_VERSION})`);
+  if (!ID.test(M.id || '')) err('manifest.json', 'id is missing or not a valid id');
+  if (!['campaign', 'expansion'].includes(M.type)) err('manifest.json', 'type must be "campaign" or "expansion"');
+  if (!M.title) err('manifest.json', 'title is missing');
+  if (!parseVer(M.version)) err('manifest.json', 'version must be MAJOR.MINOR.PATCH');
+  if (!validRange(M.engine)) err('manifest.json', 'engine must be a version range such as ">=1.0.0 <2.0.0"');
+  else if (!satisfies(ENGINE_API, M.engine)) err('manifest.json', `needs story engine ${M.engine}; this app has ${ENGINE_API}`);
+  if (!Number.isInteger(M.saveSchema) || M.saveSchema < 1) err('manifest.json', 'saveSchema must be a whole number from 1');
+  for (const g of M.requires?.roms || []) if (catalog.romGames && !catalog.romGames.includes(g)) warn('manifest.json', `needs a ${g.toUpperCase()} ROM, which isn't imported`);
+  for (const D of M.dependencies || []) { if (!ID.test(D.id || '') || !validRange(D.version)) err('manifest.json', `dependency ${JSON.stringify(D)} needs an id and a version range`); else if (catalog.installed) { const I = catalog.installed[D.id]; if (!I) err('manifest.json', `needs package ${D.id} ${D.version}, which isn't installed`); else if (!satisfies(I, D.version)) err('manifest.json', `needs ${D.id} ${D.version}; ${I} is installed`); } }
+  if (M.type === 'expansion' && !(M.dependencies || []).length) warn('manifest.json', 'an expansion usually depends on its main campaign');
+  if (!C) { err('campaign.json', 'missing'); return { errors, warnings }; }
+  // campaign
+  if (C.id !== M.id) err('campaign.json', 'id must equal the manifest id');
+  const isRec = (k, id) => !!K(k)[id], flagOk = f => !!K('flag')[f];
+  if (!isRec('area', C.start?.area)) err('campaign.json', `start.area ${C.start?.area} unknown`);
+  else if (C.start?.spawn && !K('area')[C.start.area].spawns?.[C.start.spawn]) err('campaign.json', `start.spawn ${C.start.spawn} unknown in ${C.start.area}`);
+  if (C.start?.objective && !isRec('objective', C.start.objective)) err('campaign.json', `start.objective ${C.start.objective} unknown`);
+  if (C.start?.chapter && !isRec('chapter', C.start.chapter)) err('campaign.json', `start.chapter ${C.start.chapter} unknown`);
+  if (C.start?.event && !isRec('event', C.start.event) && !isRec('cutscene', C.start.event)) err('campaign.json', `start.event ${C.start.event} unknown`);
+  const NG = C.newGame || {};
+  if (NG.folder && NG.folder !== 'default') { if (!Array.isArray(NG.folder) || NG.folder.length !== 30) err('campaign.json', 'newGame.folder must be "default" or 30 chips'); else for (const c of NG.folder) chipOk(c, 'campaign.json newGame.folder'); }
+  for (const v of C.volumes || []) for (const ch of v.chapters || []) if (!isRec('chapter', ch)) err('campaign.json', `volume ${v.id}: chapter ${ch} unknown`);
+  function chipOk(key, where) { if (typeof key !== 'string' || !/^\S+ [A-Z*]$/.test(key)) err(where, `chip "${key}" must be "<Name> <Code>"`); else if (catalog.chips && !catalog.chips.has(key)) err(where, `chip "${key}" isn't a chip and code the app has`); }
+  // conditions
+  const condOk = (c, where) => {
+    if (c == null) return;
+    if (typeof c !== 'object' || Array.isArray(c)) return err(where, `condition ${JSON.stringify(c)} must be an object`);
+    const keys = Object.keys(c); if (keys.length !== 1) return err(where, `condition ${JSON.stringify(c)} must have exactly one test`);
+    const [k] = keys, v = c[k];
+    if (k === 'all' || k === 'any') { if (!Array.isArray(v)) err(where, `${k} needs a list`); else v.forEach(x => condOk(x, where)); }
+    else if (k === 'not') condOk(v, where);
+    else if (k === 'flag' || k === 'notFlag') { if (!flagOk(v)) err(where, `flag ${v} isn't declared in flags/`); }
+    else if (k === 'objective') { if (v !== null && !isRec('objective', v)) err(where, `objective ${v} unknown`); }
+    else if (k === 'area') { if (!isRec('area', v) && !isRec('net', v)) err(where, `area ${v} unknown`); }
+    else if (k === 'encounter') { if (!isRec('encounter', v)) err(where, `encounter ${v} unknown`); }
+    else if (k === 'claim') { if (!isRec('reward', v) && !claims.has(v)) warn(where, `claim ${v} isn't a reward id or an inline grant's claim`); }
+    else if (k === 'chip') chipOk(v, where);
+    else if (k === 'chapter') { if (!isRec('chapter', v)) err(where, `chapter ${v} unknown`); }
+    else if (k === 'item' || k === 'keyItem') { if (typeof v !== 'string') err(where, `${k} needs an item id`); }
+    else if (k === 'zenny') { if (!Number.isInteger(v?.min)) err(where, 'zenny needs { "min": n }'); }
+    else if (k === 'karma') { if (!['good', 'neutral', 'slight', 'evil'].includes(v) && !Number.isInteger(v?.min) && !Number.isInteger(v?.max)) err(where, 'karma is "good" | "neutral" | "slight" | "evil" or { min, max }'); }
+    else err(where, `unknown condition "${k}"`);
+  };
+  // events and dialogue
+  const claims = new Map(); for (const id of Object.keys(K('reward'))) claims.set(K('reward')[id].claim || id, 'rewards/' + id);
+  const pagesOk = (pages, where) => {
+    if (!Array.isArray(pages) || !pages.length || !pages.every(p => Array.isArray(p) && p.length >= 1 && p.length <= 3 && p.every(l => typeof l === 'string'))) return err(where, 'text is a list of pages, each 1–3 lines of text');
+    for (const p of pages) for (const l of p) if (l.length > 28) warn(where, `line "${l}" is ${l.length} characters (28 fit beside a portrait)`);
+  };
+  const faceOk = (f, where) => { if (f == null) return; const r = parseRef(f); if (typeof f === 'string' && isRec('character', f)) return; if (!r || !['appActor', 'romMugshot', 'pkg'].includes(r.kind)) err(where, `face ${f} must be a character id, app:actor/…, rom:bn6/mugshot/n or pkg:assets/….png`); else if (r.kind === 'pkg' && !P.files.has(r.path)) err(where, `${r.path} isn't in the package`); };
+  for (const [id, D] of Object.entries(K('dialogue'))) { pagesOk(D.pages, `dialogue ${id}`); faceOk(D.face, `dialogue ${id}`); if (D.speaker && !isRec('character', D.speaker) && parseRef(D.speaker)?.kind !== 'appActor') err(`dialogue ${id}`, `speaker ${D.speaker} unknown`); }
+  const evIds = new Set([...Object.keys(K('event')), ...Object.keys(K('cutscene'))]), evOk = (e, where) => { if (e != null && !evIds.has(e)) err(where, `event ${e} unknown`); };
+  const opsOk = (ops, where) => {
+    if (!Array.isArray(ops)) return err(where, 'do must be a list of commands');
+    for (const op of ops) {
+      const ks = Object.keys(op || {}), k = ks.find(x => CMDS.includes(x));
+      if (!k) { err(where, `unknown command ${JSON.stringify(op)}`); continue; }
+      const extra = ks.filter(x => x !== k && !(CMD_ARGS[k] || []).includes(x)); if (extra.length) err(where, `${k}: unexpected field ${extra.join(', ')}`);
+      const v = op[k];
+      if (FUTURE_CMDS.includes(k)) warn(where, `${k} is reserved (validated, not run by engine ${ENGINE_API})`);
+      if (k === 'say') { if (typeof v === 'string') { if (!isRec('dialogue', v)) err(where, `dialogue ${v} unknown`); } else { pagesOk(v, where); faceOk(op.face, where); } }
+      else if (k === 'flag') { for (const f of [].concat(v?.set || [], v?.clear || [])) if (!flagOk(f)) err(where, `flag ${f} isn't declared in flags/`); }
+      else if (k === 'objective') { if (v !== null && !isRec('objective', v)) err(where, `objective ${v} unknown`); }
+      else if (k === 'grant') { if (typeof v === 'string') { if (!isRec('reward', v)) err(where, `reward ${v} unknown`); } else if (!v?.claim) err(where, 'an inline grant needs a claim id'); else { if (claims.has(v.claim) && claims.get(v.claim) !== where) err(where, `claim ${v.claim} also used in ${claims.get(v.claim)}`); claims.set(v.claim, where); for (const c of Object.keys(v.chips || {})) chipOk(c, where); } }
+      else if (k === 'encounter') { if (!isRec('encounter', v)) err(where, `encounter ${v} unknown`); }
+      else if (k === 'jackIn') { if (!isRec('device', v)) err(where, `device ${v} unknown`); }
+      else if (k === 'transfer') { const A = K('area')[v?.area]; if (!A) err(where, `transfer area ${v?.area} unknown`); else if (v.spawn && !A.spawns?.[v.spawn]) err(where, `spawn ${v.spawn} unknown in ${v.area}`); }
+      else if (k === 'face') { if (!(Number.isInteger(v) && v >= 0 && v <= 7)) err(where, 'face is a direction 0–7'); }
+      else if (k === 'wait' || k === 'fade') { if (!(Number.isInteger(v) && v >= 1 && v <= 600)) err(where, `${k} is 1–600 frames`); }
+      else if (k === 'music') { if (v !== null && parseRef(v)?.kind !== 'romSong') err(where, 'music is rom:<game>/song/<n> or null'); }
+      else if (k === 'sound') { if (parseRef(v)?.kind !== 'romSound') err(where, 'sound is rom:<game>/sound/<n>'); }
+      else if (k === 'if') { condOk(v, where); opsOk(op.then || [], where + ' then'); opsOk(op.else || [], where + ' else'); }
+      else if (k === 'call') { evOk(v, where); }
+      else if (k === 'chapter') { if (!isRec('chapter', v)) err(where, `chapter ${v} unknown`); }
+      else if (k === 'guest') { if (!isRec('guest', v?.id ?? v)) err(where, `guest ${JSON.stringify(v)} unknown`); }
+    }
+  };
+  for (const kind of ['event', 'cutscene']) for (const [id, E] of Object.entries(K(kind))) {
+    if (E.cases) { if (!Array.isArray(E.cases)) err(`${kind} ${id}`, 'cases must be a list'); else E.cases.forEach((c, i) => { condOk(c.when, `${kind} ${id} case ${i}`); opsOk(c.do, `${kind} ${id} case ${i}`); }); }
+    else opsOk(E.do, `${kind} ${id}`);
+  }
+  // calls: no cycles (they are inlined)
+  const calls = id => { const E = K('event')[id] || K('cutscene')[id], out = []; const walk = ops => (ops || []).forEach(o => { if (o.call) out.push(o.call); if (o.if) { walk(o.then); walk(o.else); } }); if (E?.cases) E.cases.forEach(c => walk(c.do)); else walk(E?.do); return out; };
+  for (const id of evIds) { const seen = new Set(), go = (x, d) => { if (d > 32) return true; for (const n of calls(x)) { if (n === id || go(n, d + 1)) return true; } return false; }; if (go(id, 0)) err(`event ${id}`, 'call cycle'); }
+  // maps
+  for (const [id, A] of Object.entries(K('area'))) {
+    const w = `area ${id}`, r = parseRef(A.map);
+    if (r?.kind !== 'romHuman') err(w, 'map must be rom:<game>/human/<group>/<map>'); else if (catalog.humanMaps && !catalog.humanMaps.has(`${r.game}/${r.group}/${r.map}`)) err(w, `${A.map} isn't a human map the engine has`);
+    for (const [s, at] of Object.entries(A.spawns || {})) if (!atOk(at)) err(w, `spawn ${s} needs x, y, z and dir 0–7`);
+    for (const [t, X] of Object.entries(A.exits || {})) { const n = num(t); if (!(n >= 1 && n <= 15)) err(w, `exit key ${t} must be a ROM trigger 1–15`); if (X.to) { const T = K('area')[X.to]; if (!T) err(w, `exit ${t} to ${X.to} unknown`); else if (X.spawn && !T.spawns?.[X.spawn]) err(w, `exit ${t}: spawn ${X.spawn} unknown in ${X.to}`); } else if (!X.blocked) err(w, `exit ${t} needs "to" or "blocked"`); else blockedOk(X.blocked, `${w} exit ${t}`); condOk(X.when, `${w} exit ${t}`); }
+    for (const [t, O] of Object.entries(A.inspect || {})) { const n = num(t); if (!(n >= 0xF0 && n <= 0xFF)) err(w, `inspect key ${t} must be 0xF0–0xFF`); if (O.event) evOk(O.event, `${w} inspect ${t}`); else if (O.text) textOk(O.text, `${w} inspect ${t}`); else err(w, `inspect ${t} needs event or text`); }
+    if (A.inspectDefault) textOk(A.inspectDefault, `${w} inspectDefault`);
+    for (const [t, d] of Object.entries(A.devices || {})) { const n = num(t); if (!(n >= 0x40 && n <= 0x57)) err(w, `device key ${t} must be 0x40–0x57`); if (!isRec('device', d)) err(w, `device ${d} unknown`); }
+    evOk(A.onEnter, w); if (A.music != null && parseRef(A.music)?.kind !== 'romSong') err(w, 'music is rom:<game>/song/<n>');
+  }
+  function atOk(at) { return at && [at.x, at.y, at.z ?? 0].every(Number.isFinite) && Number.isInteger(at.dir ?? 0) && (at.dir ?? 0) >= 0 && (at.dir ?? 0) <= 7; }
+  function textOk(t, w) { if (typeof t === 'string') { if (!isRec('dialogue', t)) err(w, `dialogue ${t} unknown`); } else pagesOk(t, w); }
+  function blockedOk(t, w) { textOk(t, w); }
+  for (const [id, D] of Object.entries(K('device'))) { const w = `device ${id}`; if (!isRec('area', D.area)) err(w, `area ${D.area} unknown`); else if (!K('area')[D.area].spawns?.[D.returnSpawn]) err(w, `returnSpawn ${D.returnSpawn} isn't a spawn in ${D.area} (needed to come back after jacking out)`); if (D.net && !isRec('net', D.net)) err(w, `net ${D.net} unknown`); evOk(D.event, w); }
+  for (const [id, N] of Object.entries(K('net'))) {
+    const w = `net ${id}`, r = parseRef(N.map); if (r?.kind !== 'romNet') err(w, 'map must be rom:<game>/net/<group>/<map>');
+    if (N.spawn !== 'rom' && !atOk(N.spawn)) err(w, 'spawn is "rom" (the game\'s own jack-in record) or { x, y, z, dir }'); if (N.spawn === 'rom' && !Number.isInteger(N.jackInRecord)) err(w, 'spawn "rom" needs jackInRecord');
+    evOk(N.onEnter, w); evOk(N.afterReturn, w); for (const Z of N.zones || []) { if (!ID.test(Z.id || '') || ![Z.x, Z.y, Z.r].every(Number.isFinite)) err(w, `zone ${JSON.stringify(Z)} needs id, x, y, r`); evOk(Z.event, `${w} zone ${Z.id}`); condOk(Z.when, `${w} zone ${Z.id}`); }
+    if (N.blocked) textOk(N.blocked, `${w} blocked`);
+    if (N.jackOut && N.jackOut !== 'allowed' && !N.jackOut.blocked) err(w, 'jackOut is "allowed" or { "blocked": text }');
+  }
+  // placements and characters
+  const actorOk = (a, w) => { if (!isRec('character', a) && parseRef(a)?.kind !== 'appActor') err(w, `actor ${a} must be a character id or app:actor/<name>`); };
+  for (const [id, P2] of Object.entries(K('placement'))) { const w = `placement ${id}`; if (!isRec('area', P2.area)) err(w, `area ${P2.area} unknown`); actorOk(P2.actor, w); if (!atOk(P2.at)) err(w, 'at needs x, y, z and dir 0–7'); evOk(P2.talk, w); condOk(P2.when, w); }
+  for (const [id, Ch] of Object.entries(K('character'))) { const w = `character ${id}`; if (!Ch.name) err(w, 'name missing'); const S = Object.entries(Ch.sets || {}); if (!S.length) err(w, 'sets missing'); for (const [s, ref] of S) if (parseRef(ref)?.kind !== 'romNpc' && !(ref?.standIn && Ch.sets[ref.standIn])) err(w, `set ${s} must be rom:<game>/npc/<n> or { "standIn": "<set>" }`); faceOk(Ch.face, w); }
+  // encounters
+  for (const [id, X] of Object.entries(K('encounter'))) {
+    const w = `encounter ${id}`;
+    if (X.kind === 'virus') { if (!Array.isArray(X.enemies) || !X.enemies.length || X.enemies.length > 6) err(w, 'enemies: 1–6 viruses'); for (const e of X.enemies || []) { const f = parseRef(e.virus); if (f?.kind !== 'appVirus') err(w, `virus ${e.virus} must be app:virus/<Family>`); else if (catalog.families && !catalog.families.includes(f.id)) err(w, `virus family ${f.id} isn't in the app`); if (!(Number.isInteger(e.version) && e.version >= 0 && e.version <= 5)) err(w, 'version is 0–5'); if (!(e.col >= 4 && e.col <= 6 && e.row >= 1 && e.row <= 3)) err(w, `${e.virus}: col 4–6, row 1–3`); }
+      const cells = (X.enemies || []).map(e => e.col + ',' + e.row); if (new Set(cells).size !== cells.length) err(w, 'two enemies on one panel'); }
+    else if (X.kind === 'navi') { const n = parseRef(X.navi); if (n?.kind !== 'appNavi') err(w, 'navi must be app:navi/<Name>'); else if (catalog.navis && !(n.id in catalog.navis)) err(w, `${n.id} isn't a boss Navi in the app`); else if (catalog.navis && !(Number.isInteger(X.variant ?? 0) && (X.variant ?? 0) < catalog.navis[n.id])) err(w, `${n.id} has variants 0–${catalog.navis[n.id] - 1}`); }
+    else err(w, 'kind is "virus" or "navi"');
+    if (X.field && catalog.fields && !catalog.fields.includes(X.field)) err(w, `field ${X.field} unknown (${catalog.fields.join(', ')})`);
+    const Rr = X.results || {}; if (!Rr.win) err(w, 'results.win missing'); if (!Rr.lose) err(w, 'results.lose missing (an event or "retry")');
+    for (const [k, e] of Object.entries(Rr)) { if (!['win', 'lose', 'escape'].includes(k)) err(w, `results.${k} is not an outcome (win, lose, escape)`); if (e !== 'retry') evOk(e, `${w} results.${k}`); }
+    if (X.retry && !['full', 'keep'].includes(X.retry.hp)) err(w, 'retry.hp is "full" or "keep"');
+    if (X.hp && !['carry', 'full'].includes(X.hp)) err(w, 'hp is "carry" or "full"');
+    if (X.noCustom || X.noChips) warn(w, 'Custom Screen / chips turned off by this encounter (recorded; the battle engine acts on it in a later checkpoint)');
+    if (X.outcome && X.outcome.type !== 'deleteAll') warn(w, `outcome ${X.outcome.type} is reserved (engine ${ENGINE_API} runs deleteAll)`);
+    if (X.objective && !isRec('objective', X.objective)) err(w, `objective ${X.objective} unknown`);
+    if (X.reward && !isRec('reward', X.reward)) err(w, `reward ${X.reward} unknown`);
+  }
+  for (const [id, Rw] of Object.entries(K('reward'))) { for (const c of Object.keys(Rw.chips || {})) chipOk(c, `reward ${id}`); if (Rw.zenny != null && !(Number.isInteger(Rw.zenny) && Rw.zenny > 0)) err(`reward ${id}`, 'zenny is a positive whole number'); }
+  for (const [id, O] of Object.entries(K('objective'))) if (!O.text) err(`objective ${id}`, 'text missing');
+  for (const [id, Ch] of Object.entries(K('chapter'))) { evOk(Ch.onStart, `chapter ${id}`); condOk(Ch.complete, `chapter ${id}`); }
+  // migrations: a chain from 1 to saveSchema
+  const mig = Object.values(K('migration')).sort((a, b) => a.from - b.from);
+  for (let s = 1; s < (M.saveSchema || 1); s++) if (!mig.some(m => m.from === s && m.to === s + 1)) err('migrations', `no migration from saveSchema ${s} to ${s + 1}`);
+  for (const m of mig) for (const st of m.steps || []) { const k = Object.keys(st)[0]; if (!MIGRATION_STEPS.includes(k)) err(`migration ${m.$file}`, `unknown step ${k}`); }
+  for (const k of RESERVED_KINDS) if (Object.keys(K(k)).length) warn(`${k}s`, `${Object.keys(K(k)).length} record(s) — reserved kind, validated for ids only in engine ${ENGINE_API}`);
+  // unused declarations
+  const used = JSON.stringify(R) + JSON.stringify(C);
+  for (const f of Object.keys(K('flag'))) if (!used.includes(`"${f}"`)) warn(`flag ${f}`, 'declared but never used');
+  for (const o of Object.keys(K('objective'))) if (!used.includes(`"${o}"`) || used.split(`"${o}"`).length < 2) warn(`objective ${o}`, 'never set');
+  return { errors, warnings };
+}
+export const CMDS = [...OPS, 'call', 'chapter', ...FUTURE_OPS];
+export const FUTURE_CMDS = FUTURE_OPS;
+const CMD_ARGS = { say: ['face'], if: ['then', 'else'] };
+export const MIGRATION_STEPS = ['renameFlag', 'removeFlag', 'renameObjective', 'renameClaim', 'renameEncounter', 'renameItem', 'renameArea', 'moveSpawn', 'setFlag'];
+
+// ---------- compile ----------
+// Turns a validated package into the engine's content objects (the same shapes as data/story/dev): dialogue and reward
+// references are filled in, calls inlined, refs resolved.
+export function compilePackage(P) {
+  const R = P.records, K = k => R[k] || {}, C = P.campaign, M = P.manifest;
+  const actorId = a => parseRef(a)?.kind === 'appActor' ? parseRef(a).id : a;
+  const face = f => { if (f == null) return null; const r = parseRef(f); if (r?.kind === 'appActor') return r.id; if (r?.kind === 'romMugshot') return { game: r.game, id: r.n }; if (K('character')[f]) return f; return null; };
+  const text = t => typeof t === 'string' ? K('dialogue')[t].pages : t;
+  const song = s => s == null ? null : parseRef(s).n;
+  const ops = (L, depth = 0) => (L || []).flatMap(op => {
+    if (op.say !== undefined) { if (typeof op.say === 'string') { const D = K('dialogue')[op.say]; return [{ say: D.pages, face: face('face' in D ? D.face : D.speaker) }]; } return [{ say: op.say, face: face(op.face) }]; }
+    if (op.grant !== undefined && typeof op.grant === 'string') { const G = K('reward')[op.grant]; return [{ grant: { claim: G.claim || op.grant, chips: G.chips, zenny: G.zenny, items: G.items, programs: G.programs } }]; }
+    if (op.call !== undefined) { const E = K('event')[op.call] || K('cutscene')[op.call]; if (E.cases) return casesAsIf(E.cases, depth); return ops(E.do, depth + 1); }
+    if (op.music !== undefined) return [{ music: song(op.music) }];
+    if (op.sound !== undefined) return [{ sound: parseRef(op.sound).n }];
+    if (op.if !== undefined) return [{ if: cond(op.if), then: ops(op.then, depth), else: ops(op.else, depth) }];
+    return [op];
+  });
+  const casesAsIf = (cases, depth) => { // a called conversation: the first case that holds
+    let tail = []; for (let i = cases.length - 1; i >= 0; i--) tail = [{ if: cond(cases[i].when) || { all: [] }, then: ops(cases[i].do, depth + 1), else: tail }]; return tail; };
+  const cond = c => c; // conditions are already in the engine's form
+  const events = {};
+  for (const kind of ['event', 'cutscene']) for (const [id, E] of Object.entries(K(kind))) events[id] = E.cases ? { id, cutscene: kind === 'cutscene', cases: E.cases.map(k => ({ when: k.when, do: ops(k.do) })) } : { id, cutscene: kind === 'cutscene', do: ops(E.do) };
+  const areas = {}, inspect = {}, onEnter = {}, devEvents = {};
+  for (const [id, A] of Object.entries(K('area'))) {
+    const r = parseRef(A.map), objects = {}, exits = {}, devices = {};
+    for (const [t, O] of Object.entries(A.inspect || {})) { const oid = `${id}#${t}`; objects[num(t)] = { id: oid, text: O.text ? text(O.text) : undefined }; if (O.event) inspect[oid] = O.event; }
+    for (const [t, X] of Object.entries(A.exits || {})) exits[num(t)] = X.to ? { to: X.to, spawn: X.spawn, when: X.when } : { blocked: text(X.blocked) };
+    for (const [t, d] of Object.entries(A.devices || {})) devices[num(t)] = d;
+    areas[id] = { name: A.name || id, source: { game: r.game, group: r.group, map: r.map }, music: song(A.music), spawns: A.spawns || {}, exits, objects, devices,
+      inspectDefault: A.inspectDefault ? text(A.inspectDefault) : [['Nothing special here.']], blocked: A.blocked ? text(A.blocked) : undefined, actors: [] };
+    if (A.onEnter) onEnter[id] = A.onEnter;
+  }
+  for (const [pid, P2] of Object.entries(K('placement'))) areas[P2.area].actors.push({ id: actorId(P2.actor), placement: pid, at: P2.at, talk: P2.talk, when: P2.when, priority: P2.priority, set: P2.set });
+  const devices = {}; for (const [id, D] of Object.entries(K('device'))) { devices[id] = { name: D.name || id, area: D.area, access: ['jackIn'], net: D.net, returnSpawn: D.returnSpawn }; if (D.event) devEvents[id] = D.event; }
+  const nets = {}, net = {};
+  for (const [id, N] of Object.entries(K('net'))) {
+    const r = parseRef(N.map);
+    nets[id] = { name: N.name || id, game: r.game, group: r.group, map: r.map, spawn: N.spawn === 'rom' ? 'rom' : N.spawn, jackInRecord: N.jackInRecord, dir: N.spawn === 'rom' ? (N.dir ?? 3) : N.spawn.dir };
+    net[id] = { onEnter: N.onEnter, afterReturn: N.afterReturn, zones: N.zones || [], exits: { blocked: N.blocked ? text(N.blocked) : undefined }, jackOut: N.jackOut === 'allowed' || !N.jackOut ? 'allowed' : { blocked: text(N.jackOut.blocked) } };
+  }
+  const encounters = {};
+  for (const [id, X] of Object.entries(K('encounter'))) encounters[id] = { kind: X.kind,
+    enemies: X.kind === 'virus' ? X.enemies.map(e => [parseRef(e.virus).id, e.version, e.col, e.row]) : [], navi: X.kind === 'navi' ? parseRef(X.navi).id : undefined, variant: X.variant ?? 0,
+    field: X.field || 'normal', objective: X.objective, results: X.results, retry: X.retry || { hp: 'full' }, hp: X.hp || 'carry', noCustom: !!X.noCustom, noChips: !!X.noChips, reward: X.reward };
+  const actors = {};
+  for (const [id, Ch] of Object.entries(K('character'))) { const sets = {}; for (const [s, ref] of Object.entries(Ch.sets)) { const r = parseRef(ref); sets[s] = r ? { game: r.game, npc: r.n } : { standIn: ref.standIn }; } const f = parseRef(Ch.face); actors[id] = { name: Ch.name, sets, face: f?.kind === 'romMugshot' ? { game: f.game, id: f.n } : null }; }
+  const objectives = {}; for (const [id, O] of Object.entries(K('objective'))) objectives[id] = { text: O.text, hint: O.hint || '' };
+  const flags = Object.fromEntries(Object.entries(K('flag')).map(([f, d]) => [f, { mission: !!d.mission }]));
+  const scenario = { id: M.id, name: M.title, chapter: C.start.chapter ?? null, start: { area: C.start.area, spawn: C.start.spawn }, objective: C.start.objective ?? null, startEvent: C.start.event,
+    objectives, inspect, devices: devEvents, onEnter, net, encounters, events, flags, newGame: C.newGame || {}, player: C.player || {} };
+  const migrations = Object.values(K('migration')).map(({ $file, ...m }) => m).sort((a, b) => a.from - b.from);
+  return { scenario, areas, devices, nets, actors, chapters: K('chapter'), migrations, meta: { id: M.id, type: M.type, title: M.title, version: M.version, saveSchema: M.saveSchema, engine: M.engine, dependencies: M.dependencies || [] } };
+}
+
+// ---------- saves ----------
+// A save records the package it belongs to: S.package = { id, version, saveSchema }. Before play: same id required; an
+// older saveSchema is brought up step by step by the package's migrations (declarative, below); a newer one (the save was
+// made with a later package) is left untouched and explained. Migration works on a copy; the caller writes it only after
+// it checks clean against the package (no restore from a broken save).
+export function saveCompat(S, meta) {
+  const p = S.package; if (!p) return { ok: false, why: 'This save has no package record.' };
+  if (p.id !== meta.id) return { ok: false, why: `This save belongs to ${p.id}.` };
+  if (p.saveSchema > meta.saveSchema) return { ok: false, why: `Saved with ${p.id} ${p.version}. Install ${p.version} or newer to continue it.` };
+  return { ok: true, migrate: p.saveSchema < meta.saveSchema };
+}
+export function migrateSave(S0, C) {
+  const S = JSON.parse(JSON.stringify(S0)), log = [];
+  const ren = (L, a, b) => { const i = L.indexOf(a); if (i >= 0) { if (L.includes(b)) L.splice(i, 1); else L[i] = b; return true; } return false; };
+  const fixLoc = (L, a, b) => { if (L?.human?.area === a) L.human.area = b; };
+  for (const m of C.migrations) {
+    if (m.from !== S.package.saveSchema) continue;
+    for (const st of m.steps || []) {
+      const [k, v] = Object.entries(st)[0];
+      if (k === 'renameFlag') { ren(S.flags.story, v.from, v.to) || ren(S.flags.mission, v.from, v.to); }
+      else if (k === 'removeFlag') { for (const L of [S.flags.story, S.flags.mission]) { const i = L.indexOf(v); if (i >= 0) L.splice(i, 1); } }
+      else if (k === 'setFlag') { if (!v.if || holdsMini(v.if, S)) { if (!S.flags.story.includes(v.flag)) S.flags.story.push(v.flag); } }
+      else if (k === 'renameObjective') { if (S.objective === v.from) S.objective = v.to; if (S.checkpoint?.objective === v.from) S.checkpoint.objective = v.to; }
+      else if (k === 'renameClaim') ren(S.claims, v.from, v.to);
+      else if (k === 'renameEncounter') { if (S.encounters[v.from]) { S.encounters[v.to] = S.encounters[v.from]; delete S.encounters[v.from]; } }
+      else if (k === 'renameItem') { const I = S.inventory.items; if (v.from in I) { I[v.to] = (I[v.to] || 0) + I[v.from]; delete I[v.from]; } ren(S.inventory.keyItems, v.from, v.to); }
+      else if (k === 'renameArea') { for (const L of [S.location, S.checkpoint?.location]) fixLoc(L, v.from, v.to); for (const r of S.returnStack || []) if (r.area === v.from) r.area = v.to; }
+      else if (k === 'moveSpawn') { for (const L of [S.location, S.checkpoint?.location]) if (L?.human?.area === v.area) Object.assign(L.human, v.at); }
+      log.push(k);
+    }
+    S.package.saveSchema = m.to;
+  }
+  return { save: S, log };
+}
+function holdsMini(c, S) { if (c.flag) return S.flags.story.includes(c.flag) || S.flags.mission.includes(c.flag); if (c.notFlag) return !holdsMini({ flag: c.notFlag }, S); if (c.claim) return S.claims.includes(c.claim); if (c.all) return c.all.every(x => holdsMini(x, S)); if (c.any) return c.any.some(x => holdsMini(x, S)); return false; }
+
+// The whole check, for the importer: bytes → { ok, P, content, errors, warnings }.
+export async function loadPackage(bytes, catalog) {
+  const Z = await readPackageZip(bytes); if (Z.errors.length) return { ok: false, errors: Z.errors, warnings: [] };
+  const P = await parsePackage(Z.files), V = validatePackage(P, catalog);
+  if (V.errors.length) return { ok: false, errors: V.errors, warnings: V.warnings };
+  return { ok: true, P, content: compilePackage(P), errors: [], warnings: V.warnings, bytes: [...Z.files.values()].reduce((a, b) => a + b.length, 0) };
+}

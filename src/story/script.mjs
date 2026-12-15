@@ -12,13 +12,16 @@
 //   wait: frames  fade: frames  music: song  sound: id
 //   if: condition, then: [ops], else: [ops]
 //   end: true             stop the event
+//   chapter: id           the current chapter (packages, engine 1.0.0)
 // Implemented in B/C: all of the above. Architectural only (validated, not run): actorMove, camera, guest, restrict,
 // passcode, transform — they report "not implemented" when reached.
-export const OPS = ['say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end'];
+import { karmaBand } from '../battle/karma.mjs';
+export const OPS = ['chapter', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end'];
 export const FUTURE_OPS = ['actorMove', 'playerMove', 'camera', 'guest', 'restrict', 'passcode', 'transform', 'lock', 'choice'];
 export const opName = op => Object.keys(op).find(k => OPS.includes(k) || FUTURE_OPS.includes(k));
 
 // Conditions: { flag }, { notFlag }, { objective }, { area }, { encounter: id } (won), { claim }, { chip: 'Name Code' },
+// { chapter }, { item }, { keyItem }, { zenny: { min } }, { karma: band (src/battle/karma.mjs: good, neutral, slight, evil) | { min, max } },
 // { all: [...] }, { any: [...] }, { not: cond }. Missing = true.
 export function holds(c, S, here = {}) {
   if (!c) return true;
@@ -32,6 +35,11 @@ export function holds(c, S, here = {}) {
   if (c.encounter) return S.encounters[c.encounter]?.won === true;
   if (c.claim) return S.claims.includes(c.claim);
   if (c.chip) return (S.inventory.chips[c.chip] || 0) > 0;
+  if (c.chapter) return S.chapter === c.chapter;
+  if (c.item) return (S.inventory.items[c.item] || 0) > 0;
+  if (c.keyItem) return S.inventory.keyItems.includes(c.keyItem);
+  if (c.zenny) return (S.zenny || 0) >= c.zenny.min;
+  if (c.karma) { const k = S.pet?.['pet.karma.v1']?.value ?? 500; if (typeof c.karma === 'string') return c.karma === karmaBand(k); return (c.karma.min == null || k >= c.karma.min) && (c.karma.max == null || k <= c.karma.max); }
   return false;
 }
 // An event's ops for the current state (a conversation picks its case once, at start).
@@ -80,6 +88,7 @@ function run(R, S, here, host) {
     const op = top.ops[top.pc++], k = opName(op);
     switch (k) {
       case 'say': if (R.skipping) break; R.waiting = { kind: 'say' }; host.say(op.say, op.face, () => { R.waiting = null; }); return true;
+      case 'chapter': S.chapter = op.chapter; break;
       case 'flag': applyFlag(S, op.flag); break;
       case 'objective': S.objective = op.objective; host.objectiveChanged?.(op.objective); break;
       case 'grant': if (applyGrant(S, op.grant)) host.granted?.(op.grant, R.skipping); break;

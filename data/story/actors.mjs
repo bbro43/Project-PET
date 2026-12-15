@@ -14,9 +14,13 @@ export const ACTORS = {
   'actor.dad': { name: 'Dad', sets: { adult: { game: 'bn6', npc: 5 } }, face: { game: 'bn6', id: 5 } },
   'actor.mom': { name: 'Mom', sets: { adult: { game: 'bn6', npc: 6 } }, face: { game: 'bn6', id: 6 } },
 };
+// A campaign package's own characters (src/story/package.mjs compilePackage().actors), looked up before the built-ins.
+let EXTRA = {};
+export function setPackageActors(map) { EXTRA = map || {}; }
+export const actorById = id => EXTRA[id] || ACTORS[id] || null;
 // The sprite set an actor draws with: the asked-for set, its stand-in, or the first set; { set, standIn } names both.
 export function actorSet(id, want) {
-  const A = ACTORS[id]; if (!A) return null;
+  const A = actorById(id); if (!A) return null;
   const k = want && A.sets[want] ? want : Object.keys(A.sets)[0], S = A.sets[k];
   if (S.standIn) return { ...A.sets[S.standIn], set: S.standIn, standIn: k };
   return { ...S, set: k, standIn: null };

@@ -16,10 +16,11 @@ const clone = o => JSON.parse(JSON.stringify(o));
 
 // A New Game (owner, 15 Dec 2026): MegaMan, base HP, 0 Zenny, karma 500 (Neutral), both boards blank, no programs, no
 // transformation, no SubChips, the starter folder (the game's own first folder, data passed in) owned and equipped.
-export function newSave({ slot, campaign, start, folder, app = '' }) {
+export function newSave({ slot, campaign, start, folder, app = '', pkg = null }) {
   const chips = {}; for (const [n, c] of folder) chips[`${n} ${c}`] = (chips[`${n} ${c}`] || 0) + 1;
   return {
     format: SAVE_FORMAT, version: SAVE_VERSION, slot, campaign: campaign.id, chapter: campaign.chapter ?? null,
+    package: pkg ? { id: pkg.id, version: pkg.version, saveSchema: pkg.saveSchema } : null, // the campaign package and content version (src/story/package.mjs saveCompat)
     event: null, // { id, step } of an unfinished event (resumes at its checkpoint; see checkpoint)
     objective: campaign.objective ?? null,
     flags: { story: [], mission: [] }, claims: [], encounters: {}, // completed / attempted encounters by ID

@@ -49,7 +49,9 @@ export function createStory(host, content) {
     if (r.state === 'empty') doIt(); else st.sub = confirm(`Overwrite slot ${r.n}?`, doIt); } })), { label: 'Back', go: () => { st.sub = back; } }] }; }
   function newGame(n) {
     const a = AREAS[SC.start.area], at = a.spawns[SC.start.spawn];
-    const S = newSave({ slot: n, campaign: SC, start: { area: SC.start.area, ...at }, folder: host.starterFolder(), app: host.app });
+    const NG = SC.newGame || {}, folder = Array.isArray(NG.folder) ? NG.folder.map(k => { const i = k.lastIndexOf(' '); return [k.slice(0, i), k.slice(i + 1)]; }) : host.starterFolder();
+    const S = newSave({ slot: n, campaign: SC, start: { area: SC.start.area, ...at }, folder, app: host.app, pkg: content.meta });
+    if (NG.zenny) S.zenny = NG.zenny; if (Number.isInteger(NG.karma)) S.pet['pet.karma.v1'].value = NG.karma;
     if (!writeSlot(n, S)) { st.info = `Couldn't save the new game (storage full?). Nothing was changed.`; return; }
     begin(n, S, true);
   }
@@ -61,7 +63,7 @@ export function createStory(host, content) {
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
     const L = S.location;
     if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true });
-    else enterHuman(L.human.area, L.human, { fresh });
+    else enterHuman(L.human.area, L.human, { fresh, after: fresh ? SC.startEvent : null });
     note(fresh ? 'new game' : 'continue');
   }
   function snapshotLocation() {
@@ -144,7 +146,7 @@ export function createStory(host, content) {
   function encounter(id, done) {
     const X = SC.encounters[id], a = ++st.attempt, slot = st.slot, w = st.w, from = { x: w.x, y: w.y, z: w.z, dir: w.dir };
     st.ctx = 'battle'; note(`battle ${id} #${a}`);
-    host.startBattle({ id, enemies: X.enemies, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: st.S.navi.hp }, r => {
+    host.startBattle({ id, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: st.S.navi.hp }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
       st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' ? { won: true } : {}) };
