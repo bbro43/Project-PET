@@ -10,6 +10,7 @@
 //      (SoulClean: +1, or +3 when the battle can't always be escaped) — both set by e-Reader Patch Cards (0x8042xxx), which
 //      the app doesn't have, so there it stays.
 // The starting 500 is the fan-documented value (therockmanexezone.com, Karma); the new-game init isn't traced.
+import { kv } from '../ui/kv.mjs';
 export const KARMA_START = 500, KARMA_MAX = 1000;
 export const karmaBand = k => k >= 1000 ? 'good' : k >= 500 ? 'neutral' : k >= 470 ? 'slight' : 'evil';
 export const KARMA_LABEL = { good: 'Good', neutral: 'Neutral', slight: 'Slightly Evil', evil: 'Evil' };
@@ -22,8 +23,8 @@ export function karmaAfter(k, { darkSoul = false, darkChip = false } = {}) {
 // BN4's Dark Chips (description "DARKCHIP CREATED BY DESIRE"). Using one in a battle marks it (flag 2 above).
 export const BN4_DARK_CHIPS = new Set(['DrkCanon', 'DarkBomb', 'DrkVulcn', 'DrkSpred', 'DrkStage']);
 // Saved on the phone, one record for the PET (owner, 6 Dec 2026: per PET for now): karma and the max HP lost to dark power.
-export function loadPet() { try { const o = JSON.parse(globalThis.localStorage?.getItem('pet.karma.v1')) || {}; return { value: Number.isFinite(o.value) ? o.value : KARMA_START, hpLost: Number.isFinite(o.hpLost) ? o.hpLost : 0, chips: o.chips && typeof o.chips === 'object' ? o.chips : {}, combos: Array.isArray(o.combos) ? o.combos : [] }; } catch { return { value: KARMA_START, hpLost: 0, chips: {}, combos: [] }; } }
-export function savePet(o) { try { globalThis.localStorage?.setItem('pet.karma.v1', JSON.stringify({ value: o.value, hpLost: o.hpLost || 0, chips: o.chips || {}, combos: o.combos || [] })); } catch {} } // chips: how often each chip was used (Dark Soul's)
+export function loadPet() { try { const o = JSON.parse(kv.get('pet.karma.v1')) || {}; return { value: Number.isFinite(o.value) ? o.value : KARMA_START, hpLost: Number.isFinite(o.hpLost) ? o.hpLost : 0, chips: o.chips && typeof o.chips === 'object' ? o.chips : {}, combos: Array.isArray(o.combos) ? o.combos : [] }; } catch { return { value: KARMA_START, hpLost: 0, chips: {}, combos: [] }; } }
+export function savePet(o) { try { kv.set('pet.karma.v1', JSON.stringify({ value: o.value, hpLost: o.hpLost || 0, chips: o.chips || {}, combos: o.combos || [] })); } catch {} } // chips: how often each chip was used (Dark Soul's)
 export const loadKarma = () => loadPet().value;
 export function saveKarma(v) { savePet({ ...loadPet(), value: v }); }
 export const resetPet = () => savePet({ ...loadPet(), value: KARMA_START, hpLost: 0 }); // Settings → Reset PET (owner, 6 Dec 2026, app-made)

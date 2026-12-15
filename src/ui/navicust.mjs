@@ -4,6 +4,7 @@
 // compressed shape (owner, 30 Nov 2026), so there are no compression codes to enter. Holding a part: D-pad move, L/R turn, A place, B put back.
 // Board: A on a part → Move / Remove; Right (at the edge) or B back to the list. Start: RUN (checks, saves).
 // Select (or the page tab at the top right): the other page (app-made second board; both share the list and the colours).
+import { kv } from './kv.mjs';
 import { autoFillSteps } from '../battle/autofill.mjs';
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
 import { requiredPrograms, SOULS, STYLE_PARTS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, WEAPLV, DARKLCNS, BN3_PARTS, PATCH_PARTS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats } from '../battle/navicust.mjs';
@@ -11,10 +12,10 @@ import { requiredPrograms, SOULS, STYLE_PARTS, PROGRAMS, CROSSES, BEASTS, CHAOS_
 const STORE = 'pet.navicust.v1';
 export function loadNaviCust() {
   const ok = p => programOf(p.id) && !LEFT_OUT.has(programOf(p.id).name);
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(s?.parts)) { s.player = s.player === 'normal' || LINK_NAVIS.value.some(L => L.name === s.player) ? s.player : 'megaman'; s.parts = s.parts.filter(ok); s.parts2 = Array.isArray(s.parts2) ? s.parts2.filter(ok) : []; s.compressed = Array.isArray(s.compressed) ? s.compressed : []; return s; } } catch {}
+  try { const s = JSON.parse(kv.get(STORE)); if (Array.isArray(s?.parts)) { s.player = s.player === 'normal' || LINK_NAVIS.value.some(L => L.name === s.player) ? s.player : 'megaman'; s.parts = s.parts.filter(ok); s.parts2 = Array.isArray(s.parts2) ? s.parts2.filter(ok) : []; s.compressed = Array.isArray(s.compressed) ? s.compressed : []; return s; } } catch {}
   return { parts: [], parts2: [], compressed: [], player: 'megaman' };
 }
-export const saveNaviCust = n => { try { localStorage.setItem(STORE, JSON.stringify({ parts: n.parts, parts2: n.parts2 || [], compressed: n.compressed || [], player: n.player || 'megaman' })); } catch {} };
+export const saveNaviCust = n => { kv.set(STORE, JSON.stringify({ parts: n.parts, parts2: n.parts2 || [], compressed: n.compressed || [], player: n.player || 'megaman' })); };
 // Both pages (the second is app-made; owner, 2 Dec 2026): src/battle/navicust.mjs stats.
 export const naviStats = n => stats(n.parts, LAYOUTS[2], n.parts2 || [], n.player || 'megaman'); // player: MegaMan or Normal Navi (Settings → Your Navi)
 

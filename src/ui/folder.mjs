@@ -5,6 +5,7 @@
 // Mega / Giga caps and the Regular memory are Navi stats; their starting values (MegaLevel 5, GigaLevel 1,
 // RegUP 4 MB) are set by initNaviStats_WithDefaultStatsMaybe_8013438. A chip can be the folder's Regular only
 // if its MB ≤ the Regular memory (sub_8134A00); each folder's Regular index is Navi stat 0x2E + folder (0xFF = none).
+import { kv } from './kv.mjs';
 import { ALL_CHIPS } from '../battle/chiplist.mjs';
 
 const STORE = 'pet.folders.v1';
@@ -43,10 +44,10 @@ export const PACK = sortChips(CHIPS.filter(c => c.name && ['standard', 'mega', '
   .flatMap(c => c.codes.map(code => [c.name, code])), 7);
 
 export function loadFolders(defaultFolder) {
-  try { const s = JSON.parse(localStorage.getItem(STORE)); if (s?.folders?.length) return s; } catch {}
+  try { const s = JSON.parse(kv.get(STORE)); if (s?.folders?.length) return s; } catch {}
   return { equipped: 0, folders: [{ name: 'LanFldr', chips: defaultFolder.map(c => [...c]) }, null, null] };
 }
-export const saveFolders = f => { try { localStorage.setItem(STORE, JSON.stringify(f)); } catch {} };
+export const saveFolders = f => { kv.set(STORE, JSON.stringify(f)); };
 export const equippedFolder = f => (f.folders[f.equipped] || f.folders[0]).chips;
 export const equippedRegular = f => (f.folders[f.equipped] || f.folders[0]).reg ?? null;
 export const equippedTag = f => (f.folders[f.equipped] || f.folders[0]).tag ?? null;
