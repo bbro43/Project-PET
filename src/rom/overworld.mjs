@@ -25,7 +25,10 @@ export const STEP = 8; // the most one step may rise or fall (app value; the gam
 export const CELL = 8, KEY = (cx, cy) => (cy + 0x7F) * 0xFE + cx + 0x7F;
 
 export function decodeMap(rom, src, group, map) {
-  const hex = h => parseInt(h, 16), g = group - 0x80;
+  // src.groupBase: the first group of the source's tables. Internet tables start at 0x80 (the default); BN6's human
+  // (real-world) tables at 0 — initMapTilesState_803037c and decompressCoordEventData_8030aa4 pick off_80329A8 /
+  // pt_8033530 for groups below 0x80, the same descriptor and coordinate formats (registry overworld.sources.*.human).
+  const hex = h => parseInt(h, 16), g = group - (src.groupBase ?? 0x80);
   const desc = ptr(rom, hex(src.mapBG) + 4 * g) + 12 * map; // MapBGDescriptor: 12 bytes (tileset, palette, tilemap)
   const ts = ptr(rom, desc), pal = ptr(rom, desc + 4), tm = ptr(rom, desc + 8);
   // BN1–3 (src.layout 'old'; documentation/audit/2026-12-14-bn123-net-engine.md): a 16-byte tilemap header, three layers
@@ -39,7 +42,7 @@ export function decodeMap(rom, src, group, map) {
   const vram = new Uint8Array(0x10000);
   for (let i = 0; i < (old ? 3 : 2); i++) { const off = u32(rom, ts + 12 * i + 4), at = u32(rom, ts + 12 * i + 8), t = lz77(rom, ts + off); vram.set(t.subarray(0, Math.min(t.length, 0x10000 - at)), at); }
   const colors = Array.from({ length: 13 * 16 }, (_, i) => { const v = u16(rom, pal + 4 + 2 * i); return [(v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3]; });
-  const bpp8 = src.layout === 'bn4'; // BN4's maps use 256-colour tiles (64 bytes a tile, one 208-colour palette)
+  const bpp8 = src.layout === 'bn4' || !!src.bpp8; // BN4's maps and BN6's human maps use 256-colour tiles (64 bytes a tile, one 208-colour palette)
   const W = w * 8, H = h * 8, rgba = new Uint8ClampedArray(W * H * 4), pix = new Uint8Array(W * H).fill(255); // pix: palette row × 16 + colour
   const layers = [new Uint8ClampedArray(W * H * 4), new Uint8ClampedArray(W * H * 4)]; // each layer alone, for drawing objects between them
   for (const layer of [0, 1]) { // layer 1 (BG2) over layer 0: it holds what stands on the floor — counters, pad centres, bridges, water currents
@@ -126,6 +129,9 @@ export function decodeMap(rom, src, group, map) {
   // A moving-walkway (belt) trigger under (x, y, z): 0x48–0x4F, or 0.
   const beltAt = (x, y, z = 0) => { for (const t of triggers.get(KEY(cellOf(x), cellOf(y))) || []) if (t.b >= 0x48 && t.b <= 0x4F && z >= t.z - 8 && z <= t.z + t.h + 8) return t.b; return 0; };
   const floorAt = (x, y, z = 0) => floorIn(cellOf(x), cellOf(y), z);
+  // Any coordinate trigger value in [lo, hi] under (x, y, z), or -1: the human maps' jack-in points are 0x40 + n
+  // (the jack-in check 0x8034CF6 reads the trigger under the point ahead of the player).
+  const eventAt = (x, y, z = 0, lo = 0, hi = 0xFF) => { for (const t of triggers.get(KEY(cellOf(x), cellOf(y))) || []) if (t.b >= lo && t.b <= hi && z >= t.z - 8 && z <= t.z + t.h + 8) return t.b; return -1; };
   // MegaMan's move by the game's own rule (0x809D390): the walls push the new position back (the game's collision code, run
   // on its own data), then his height is the cell's floor (checkZCoordModifiers_8031612). As a guard against a gap in the
   // walls the map must draw something under the point he ends on (app check). Returns { x, y, z } or null (no move).
@@ -148,7 +154,7 @@ export function decodeMap(rom, src, group, map) {
   if (move) move.raw = moveRaw;
   // BN1–3: the backdrop pattern block (layer 0's drawn tiles from the top-left)
   const backdrop0 = old ? oldBackdrop(T, w, h, vram, colors) : null;
-  return { backdrop0, backdropSrc: old ? { T, w, h, vram, colors } : null, width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, triggers };
+  return { backdrop0, backdropSrc: old ? { T, w, h, vram, colors } : null, width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, eventAt, triggers };
 }
 
 // BN1–3 backdrop: layer 0 holds the area's background pattern as a small block at the map's top-left (tiled and scrolled
@@ -233,6 +239,23 @@ export function mapWarps(rom, src, group, map) {
     const o = (t & 0x1FFFFFF) + 16 * i, e = { group: rom[o], map: rom[o + 1], type: rom[o + 2], dir: rom[o + 3], x: Math.round(s32(o + 4)), y: Math.round(s32(o + 8)), z: Math.round(s32(o + 12)) };
     return e.group > 0x9F || e.map > 31 || Math.abs(e.x) > 1024 || Math.abs(e.y) > 1024 || e.z < -64 || e.z > 256 ? null : e;
   });
+}
+
+// A human map's jack-in points (BN6, registry human.areas[group].jackIn): GameState +0x64 points at the map's 8-byte list,
+// read by the jack-in check at 0x8034CF6 — trigger 0x40 + n ahead of Lan, byte n = destination record (0xFF none), unless
+// event flag 0x16D0 + n is set (the story; the app leaves that to its own events). Returns the 8 bytes.
+export function mapJackIns(rom, src, group, map) {
+  const a = src.areas?.[group.toString(16)]; if (!a?.jackIn || map < 0 || map > 31) return [];
+  const t = u32(rom, parseInt(a.jackIn, 16) + 4 * map); if (t >>> 24 !== 8) return [];
+  return Array.from(rom.subarray(t & 0x1FFFFFF, (t & 0x1FFFFFF) + 8));
+}
+// A jack-in destination record (byte_80984C8, read by sub_80988CC in CutsceneScriptJackIn_8098824): 20 bytes — Net group,
+// map, two bytes not traced, then x, y, z as 16.16 numbers. Returns { group, map, x, y, z } or null.
+export function jackInDest(rom, src, i) {
+  if (!src.jackInDest || i < 0 || i > 0x40) return null;
+  const o = parseInt(src.jackInDest, 16) + 20 * i, s32 = q => { const v = u32(rom, q); return (v >= 0x80000000 ? v - 0x100000000 : v) / 65536; };
+  const d = { group: rom[o], map: rom[o + 1], x: Math.round(s32(o + 4)), y: Math.round(s32(o + 8)), z: Math.round(s32(o + 12)) };
+  return d.group >= 0x80 && d.group < 0xA0 ? d : null;
 }
 
 // Mystery data (InternetMysteryDataMapGroupEntries, sub_809F9DC / sub_809FB4C): (group, pointer to maps) pairs; each map a

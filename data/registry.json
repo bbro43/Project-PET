@@ -33701,7 +33701,8 @@
     "spriteCategories": "31CC4",
     "npcText": "444C4",
     "signs": "34728",
-    "signText": "44520"
+    "signText": "44520",
+    "human": {"mapBG": "329A8", "coords": "33530", "bpp8": true, "groupBase": 0, "areas": {"0": {"warps": "4CE68", "jackIn": "4D0E4"}, "1": {"warps": "4E38C", "jackIn": "4E9CC"}, "2": {"warps": "52244", "jackIn": "52EE8"}, "3": {"warps": "59294", "jackIn": "59DE8"}, "4": {"warps": "5DD24", "jackIn": "5E1FC"}, "5": {"warps": "60184", "jackIn": "606BC"}, "6": {"warps": "62728", "jackIn": "63008"}}, "jackInDest": "984C8", "confidence": "rom-verified", "note": "Human (real-world) maps: groups 0x00-0x06 (ACDC Town, Central Town, Cyber Academy, Seaside Town, Green Town, Sky Town, Expo Site) from off_80329A8 / pt_8033530, 256-colour tiles; warps and jack-in lists from each <Town>_EnterMapGroup; jack-in destinations (Falzar byte_80984C8), 20 bytes: group, map, ?, ?, then x, y, z as 16.16. tools/locate_bn6_human.py."}
    },
    "bn6g": {
     "mapBG": "329C4",
@@ -33911,7 +33912,8 @@
     "spawnObjects": "3483C",
     "mapObjects": "A4F24",
     "spriteCategories": "31CC4",
-    "npcText": "44494"
+    "npcText": "44494",
+    "human": {"mapBG": "329A8", "coords": "33530", "bpp8": true, "groupBase": 0, "areas": {"0": {"warps": "4DCEC", "jackIn": "4DF68"}, "1": {"warps": "4F210", "jackIn": "4F850"}, "2": {"warps": "530C4", "jackIn": "53D68"}, "3": {"warps": "5A110", "jackIn": "5AC64"}, "4": {"warps": "5EBA0", "jackIn": "5F078"}, "5": {"warps": "61000", "jackIn": "61538"}, "6": {"warps": "635A4", "jackIn": "63E84"}}, "jackInDest": "99A00", "confidence": "rom-verified", "note": "Human (real-world) maps: groups 0x00-0x06 (ACDC Town, Central Town, Cyber Academy, Seaside Town, Green Town, Sky Town, Expo Site) from off_80329A8 / pt_8033530, 256-colour tiles; warps and jack-in lists from each <Town>_EnterMapGroup; jack-in destinations (Falzar byte_80984C8), 20 bytes: group, map, ?, ?, then x, y, z as 16.16. tools/locate_bn6_human.py."}
    },
    "bn5tp": {
     "game": "bn5",

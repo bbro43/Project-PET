@@ -415,3 +415,23 @@ test('every imported ROM is identified and matches its known SHA-1 (BN1–6, BN4
   }
   for (const id of ['bn1', 'bn2', 'bn3b', 'bn3w']) if (readdirSync(dir).length >= 11) assert.ok(seen.has(id), id);
 });
+
+test('Story Mode human maps: BN6 Lan\'s room, house and Central Town decode with doors, inspect points and the PC jack-in', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap, mapWarps, mapJackIns, jackInDest } = await import('../src/rom/overworld.mjs');
+  for (const [re, id] of [[/Falzar/i, 'bn6f'], [/Gregar/i, 'bn6g']]) {
+    const f = readdirSync(dir).find(n => re.test(n) && n.endsWith('.gba')); if (!f) continue;
+    const rom = new Uint8Array(readFileSync(join(dir, f))), S = registry.overworld.sources[id];
+    const hs = { ...S.human, collision: S.collision, floorHeight: S.floorHeight, layerPriority: S.layerPriority };
+    const room = decodeMap(rom, hs, 1, 2), house = decodeMap(rom, hs, 1, 1), town = decodeMap(rom, hs, 1, 0);
+    assert.deepEqual([room.width, room.height, house.width, house.height, town.width, town.height], [304, 256, 512, 416, 1056, 576], id);
+    assert.equal(room.triggerAt(-68, 92, 0), 1, 'room door'); assert.equal(house.triggerAt(12, -124, 0), 3, 'house stairs to the room');
+    const rw = mapWarps(rom, hs, 1, 2)[0], hw = mapWarps(rom, hs, 1, 1);
+    assert.deepEqual([rw.group, rw.map, rw.x, rw.y], [1, 1, 16, -120], 'room door → house'); assert.deepEqual([hw[2].group, hw[2].map], [1, 2], 'house → room');
+    assert.deepEqual([hw[0].group, hw[0].map], [1, 0], 'house front door → Central Town');
+    assert.ok(house.floorAt(rw.x, rw.y, 0) !== null && room.floorAt(hw[2].x, hw[2].y, 0) !== null, 'door arrivals on floor');
+    assert.equal(room.eventAt(-52, -4, 0, 0x40, 0x57), 0x40, 'the PC jack-in point'); assert.equal(room.signAt(36, 36, 0), 1, 'an inspect point');
+    const J = mapJackIns(rom, hs, 1, 2); assert.equal(J[0], 1, 'PC → record 1');
+    const D = jackInDest(rom, hs, J[0]); assert.deepEqual(D, { group: 0x88, map: 0, x: -178, y: -14, z: 0 }, "record 1 = BN6 Lan's HP");
+    const hp = decodeMap(rom, S, 0x88, 0); assert.notEqual(hp.floorAt(D.x, D.y, D.z), null, "Lan's HP spawn on floor");
+  }
+});

@@ -9,7 +9,7 @@ import { decodeResult } from './result.mjs';
 import { buildMenus, describe5, describe4, describeOld, recipes5 } from './menus.mjs';
 import { decodeBaseFaces4, decodeSoulFaces, bassFace, nnFace } from './emotion.mjs';
 import { npcLine } from './npctext.mjs';
-import { decodeMap, encounterTable, mapSong, mapMysteryData, mapObjects, mapWarps, mapPaletteAnims, beltTable, oldBackdrop, OLD_PAL } from './overworld.mjs';
+import { decodeMap, encounterTable, mapSong, mapMysteryData, mapObjects, mapWarps, mapPaletteAnims, beltTable, oldBackdrop, OLD_PAL, mapJackIns, jackInDest } from './overworld.mjs';
 import { decodePetMenu } from './petmenu.mjs';
 import { decodeSubChips } from './subchips.mjs';
 import { decodeShop } from './shops.mjs';
@@ -330,11 +330,17 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       const mm = openBlock(rom, { offset: src.megaman, compression: 'none' }, lz77);
       const pet = src.petMap ? decodePetMenu(rom, src) : null, btns = new Map();
       const nets = { bn6: makeNet(rom, src) };
+      // Human (real-world) maps, Story Mode only (src/story/human.mjs): the same map engine with the human tables
+      // (registry overworld.sources.*.human). Keyed by game so other games' towns can be added beside BN6's.
+      const humans = {};
+      if (src.human) { const hs = { ...src.human, game: 'bn6', collision: src.collision, floorHeight: src.floorHeight, layerPriority: src.layerPriority, npcSprites: src.npcSprites, spriteCategories: src.spriteCategories, music: src.music };
+        humans.bn6 = { ...makeNet(rom, hs), kind: 'human', jackIns: (g, m) => mapJackIns(rom, hs, g, m), jackInDest: i => jackInDest(rom, hs, i) }; }
       for (const [game, ids] of [['bn5', ['bn5tp', 'bn5tc']], ['bn4', ['bn4rs', 'bn4bm']], ['bn3', ['bn3b', 'bn3w']], ['bn2', ['bn2']], ['bn1', ['bn1']]]) {
         const k = ids.find(i => roms[i] && registry.overworld.sources[i]); if (k) nets[game] = makeNet(roms[k], registry.overworld.sources[k]);
       }
       return {
         ...nets.bn6, nets, version: id, // which BN6 version's art (its own overworld NPC sprites)
+        humans, // Story Mode's human maps by game (BN6 now; BN4 / BN5 later)
         subchips: decodeSubChips(rom, src), // SubChip names, descriptions and messages (src/rom/subchips.mjs)
         shop: k => decodeShop(rom, src, k, decodeSubChips(rom, src)?.name), // a shop's stock and messages (src/rom/shops.mjs)
         subchipScreen: (() => { const d = decodeSubChipScreen(rom, src); return d ? toCanvas(d) : null; })(), // the SubChip screen's background (src/rom/subchipscreen.mjs)
