@@ -1861,3 +1861,10 @@ test('BN5 virus chips: one chip a battle from the BN5 table; Skarab uses its chi
   for (let i = 0; i < 200 && t.chip4; i++) { step(b, {}); if (b.phase === 'custom') confirmCustom(b); }
   assert.equal(t.hp, Math.min(t.maxHp, h0 + 80));
 });
+
+test('Survival names each wave by its map: the merged net\'s area names, else the game and map', async () => {
+  const m = await import('../src/battle/engine.mjs');
+  const names = new Set(m.SURVIVAL_POOLS.flat().map(E => m.survivalAreaName(E)));
+  for (const n of names) assert.ok(n && !/Net [0-9A-F]{2}-\d$/.test(n) || /Net [89A-F][0-9A-F]-\d+$/.test(n), n);
+  assert.ok(names.has('ACDC Area 1') && names.has('Den Area 1') && names.has('Internet 1'));
+});

@@ -7,6 +7,7 @@ import ENCOUNTERS from '../../data/bn6-encounters.mjs';
 import { bustingLevel } from './busting.mjs';
 import BN54 from '../../data/bn5-bn4-encounters.mjs';
 import BN3E from '../../data/bn3-encounters.mjs';
+import NETDATA from '../../data/cyberworld-net.mjs';
 import BN2E from '../../data/bn2-encounters.mjs';
 import BN1E from '../../data/bn1-encounters.mjs';
 import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, colorForm, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, LINK_CHIP_BONUS, LINK5_CHIP, BN4_CHIP_BEHAVIOUR, BN123_CHIP_BEHAVIOUR, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
@@ -54,15 +55,15 @@ function rng(state) {
 // formations and panels), then a Navi boss; after each boss MegaMan heals half his max HP, the folder reloads and the next
 // round is tougher. Owner, 2 Dec 2026: the rounds follow the game's areas — round r draws the encounters of story stage r
 // (Central Area, Seaside, Green, Sky / ACDC, Undernet / Underground, Expo, Graveyard, then the post-game rare encounters);
-// within a round the five waves rise through that stage's encounters, ranked by the average of their place in the game
-// (area and map order) and their total virus HP, easiest fifth first (app-made). The boss is a random Navi whose version
+// within a round the four virus waves rise through that stage's encounters, ranked by the average of their place in the game
+// (area and map order) and their total virus HP, easiest quarter first (app-made); the fifth wave is the boss. The boss is a random Navi whose version
 // rises with the rounds. Past the last stage the app adds 10% HP a round (app-made; the game has nothing tougher).
 export const SURVIVAL = { waves: 4, topRound: ENCOUNTERS.stages.length - 1, hpStep: 0.1 }; // owner, 14 Dec 2026: 4 virus waves, a boss Navi every 5th; HP back from the reward screen after each boss
 export const SURVIVAL_STAGES = ENCOUNTERS.stages;
 // Owner, 2 Dec 2026 (Survival follow-ups): BN5's and BN4's encounters (data/bn5-bn4-encounters.mjs) and BN6's small computers
 // and homepages join the stages. Their areas aren't named here, so each map goes to the story stage (1–7) whose BN6
 // encounters' median total HP is closest to its own (app-made placement); a wave picks one of the games that has
-// encounters in its fifth, at even odds, then an encounter of it.
+// encounters in its quarter, at even odds, then an encounter of it.
 const encHp = E => E.enemies.reduce((a, [f, v]) => a + createVirus(f, v, 4, 1, 0).maxHp, 0);
 const median = a => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[b.length >> 1] : 0; };
 const ENC_STAGE = ENCOUNTERS.stages.map(() => []);
@@ -95,6 +96,15 @@ const BOSS_BANDS = (() => {
   const all = PLAYABLE_NAVIS.flatMap(n => naviVariants(n).map(v => ({ name: n, index: v.index, hp: v.hp }))).sort((a, b) => a.hp - b.hp);
   const k = ENCOUNTERS.stages.length; return Array.from({ length: k }, (_, b) => all.slice(Math.floor(b * all.length / k), Math.floor((b + 1) * all.length / k)));
 })();
+// The name Survival shows for a wave (top right): BN6 encounters carry theirs; the other games' lists name their maps by
+// [group, map], so the first one with a name on the merged net (data/cyberworld-net.mjs, each game's own area names) is
+// used, and a story computer or homepage the net doesn't place reads like the net's own unnamed ones ("BN3 Comp 84-1").
+export function survivalAreaName(E) {
+  if (!E?.maps) return E?.area ?? null;
+  const g = E.game || E.area.slice(0, 3).toLowerCase(), N = NETDATA.names[g] || {};
+  for (const [gr, mp] of E.maps) if (N[gr]?.[mp]) return N[gr][mp];
+  const [gr, mp] = E.maps[0]; return `${g.toUpperCase()} ${gr >= 0x90 ? 'Net' : 'Comp'} ${gr.toString(16).toUpperCase()}-${mp + 1}`;
+}
 export const survivalBoss = wave => wave % (SURVIVAL.waves + 1) === 0;
 export const survivalStage = s => Math.min(SURVIVAL.topRound, s.round || 0);
 export function survivalWave(s) {
@@ -111,7 +121,7 @@ export function survivalWave(s) {
   let from = elem.length ? elem : tier;
   const games = [...new Set(from.map(E => E.game))], g = games[Math.floor(rng(s) * games.length)]; from = from.filter(E => E.game === g); // even odds per game
   const E = from[Math.floor(rng(s) * from.length)];
-  return { list: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), bonus, at: E.at, area: E.area, objects: E.objects };
+  return { list: E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), bonus, at: E.at, area: survivalAreaName(E), objects: E.objects };
 }
 function spawnSurvival(s) {
   // Each game encounter is a new battle, so the area starts as the game's (MegaMan columns 0–2, enemies 3–5): stolen panels go

@@ -30,7 +30,7 @@ NOFLAG = 0x8005749
 net = u(0x55E0) & 0x1FFFFFF; out = []
 for g in range(17):
     t = u(net + 4 * g)
-    if t >> 24 != 8 or t == 0x800E2C8: continue  # 0x800E2C8: the empty table
+    if t >> 24 != 8 or (t == 0x800E2C8 and g != 0x10): continue  # 0x800E2C8 is the Internet's own table (32 lists); the unused groups point at it too
     t &= 0x1FFFFFF; users = {}
     for m in range(16):
         idx = m
