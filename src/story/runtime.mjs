@@ -10,12 +10,15 @@ import { newSave, readSlot, writeSlot, copySlot, slotProfile, SLOTS, lastKey } f
 import { assessSave } from './package.mjs';
 import { battleRewards, applyRewards, registerPA } from './economy.mjs';
 import { openStoryShop, stepStoryShop, storyShopInput, drawStoryShop } from './shopui.mjs';
+import { storyWorld, storyArrive, storyWarpDest, sharedLanding, sharedMap, keyOf, mapKey } from './net.mjs';
+import { merchantAt } from '../ui/cyberworld.mjs';
 import DROPS from '../../data/story/drops.mjs';
 
 const FADE = 12; // frames to black and back (as the net's warps)
 
 export function createStory(host, content) {
-  const { scenario: SC, areas: AREAS, devices: DEVICES, nets: NETS } = content;
+  const { scenario: SC, areas: AREAS, devices: DEVICES } = content;
+  const NETS = Object.fromEntries(Object.entries(content.nets || {}).map(([k, N]) => [k, { ...N, ...sharedMap(N.game, N.group, N.map) }])); // every Net record on the shared Cyberspace's map
   const refs = { areas: AREAS, nets: NETS };
   const st = { screen: 'slots', cur: 0, sub: null, info: null, S: null, slot: 0, ctx: null, w: null, R: null, queue: [], attempt: 0, menu: null, fade: null, last: '', t: 0, warn: [] };
   const ow = () => host.bank()?.overworld;
@@ -81,13 +84,13 @@ export function createStory(host, content) {
     st.slot = n; st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.screen = 'field';
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
     const L = S.location;
-    if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true });
+    if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true, map: L.net.game ? { game: L.net.game, group: L.net.group, map: L.net.map } : null });
     else enterHuman(L.human.area, L.human, { fresh, after: fresh ? SC.startEvent : null });
     note(fresh ? 'new game' : 'continue');
   }
   function snapshotLocation() {
     const w = st.w; if (!w) return st.S.location;
-    if (st.ctx === 'net') return { mode: 'net', human: st.S.location.human, net: { id: w.netId, x: w.x, y: w.y, z: w.z || 0, dir: w.dir } };
+    if (st.ctx === 'net') return { mode: 'net', human: st.S.location.human, net: { id: w.netId, game: w.game, group: w.group, map: w.mapNo, x: w.x, y: w.y, z: w.z || 0, dir: w.dir } }; // the shared map itself, and the overlay that was active
     return { mode: 'human', human: { area: w.areaId, x: w.x, y: w.y, z: w.z || 0, dir: w.dir }, net: null };
   }
   // Commit: flags, claims, inventory, location, return stack and checkpoint go to storage together. On failure the last
@@ -110,19 +113,28 @@ export function createStory(host, content) {
     note(`human ${w.areaId} (${Math.round(w.x)},${Math.round(w.y)})`);
     const e = SC.onEnter?.[w.areaId]; if (e) queue(e); if (after) queue(after);
   }
-  function enterNet(netId, at, { resume = false } = {}) {
-    const N = NETS[netId], O = ow(), net = O?.nets?.[N.game], M = net?.map(N.group, N.map);
-    if (!M) { say([["Can't connect.", 'That place isn\'t available.']]); return false; }
-    const w = createWorld(O, { game: N.game, group: N.group, map: N.map, x: at.x, y: at.y, z: at.z ?? 0, dir: at.dir ?? 4 });
-    Object.assign(w, { kind: 'net', netId, area: N.name, links: [], enc: null, md: [], merchants: [], navis: [], npcs: [], objs: [], beltTable: null, playerNavi: 'megaman', link: null, bank: host.bank() });
-    w.pads = warpPads(M, net.warps(N.group, N.map), N.game);
-    w.trig = M.triggerAt?.(w.x, w.y, w.z) || 0; w.zone = zoneAt(w);
-    w.maxHp = host.maxHp(); w.hp = st.S.navi.hp ?? w.maxHp;
-    st.w = w; st.ctx = 'net'; host.clearInput(); host.music(net.song?.(N.group, N.map) ?? 0x13, N.game);
-    note(`net ${netId} (${Math.round(w.x)},${Math.round(w.y)})`);
-    if (!resume) { const e = SC.net?.[netId]?.onEnter; if (e) queue(e); }
+  // The shared Cyberspace (src/story/net.mjs): the Net record names a shared map (resolved through the merged net's
+  // replacements at compile time) and adds its overlay there; MegaMan walks on through the same warps and links as in
+  // Cyberspace Mode. `map` (resume): the shared map the save was on.
+  const session = () => (st.S.net ||= { homes: [], taken: [] }, { homes: new Set(st.S.net.homes), taken: new Set(st.S.net.taken) });
+  function enterNet(netId, at, { resume = false, map = null } = {}) {
+    const N = NETS[netId], O = ow(), M = map || (N && { game: N.game, group: N.group, map: N.map });
+    if (!M || !O?.nets?.[M.game]?.map(M.group, M.map)) { say([["Can't connect.", 'That place isn\'t available.']]); return false; }
+    const w = storyWorld(O, { ...M, x: at.x, y: at.y, z: at.z ?? 0, dir: at.dir ?? 4 }, session());
+    Object.assign(w, { kind: 'net', netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank() });
+    w.maxHp = host.maxHp(); w.hp = st.S.navi.hp ?? w.maxHp; w.zone = zoneAt(w);
+    st.w = w; st.ctx = 'net'; host.clearInput(); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game);
+    note(`net ${keyOf(w)}${w.netId ? ' ' + w.netId : ''} (${Math.round(w.x)},${Math.round(w.y)})`);
+    if (!resume && w.netId) { const e = SC.net?.[w.netId]?.onEnter; if (e) queue(e); }
     return true;
   }
+  // The overlay (a package Net record) on a shared map: the one named, if it is on this map, else the first on it.
+  function overlayFor(key, prefer = null) {
+    const on = id => NETS[id] && mapKey(NETS[id].game, NETS[id].group, NETS[id].map) === key;
+    if (prefer && on(prefer)) return prefer;
+    return Object.keys(NETS).find(on) || null;
+  }
+  const locked = w => (SC.net?.[w.netId]?.locks || []).find(L => holds(L.when, st.S, here())) || null;
   const zones = () => SC.net?.[st.w?.netId]?.zones || [];
   const zoneAt = w => (SC.net?.[w.netId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r && (!Z.when || holds(Z.when, st.S, here())))?.id || null; // a zone with `when` is off while it doesn't hold
   function transition(go) { st.fade = { t: 0, go }; host.clearInput(); }
@@ -130,15 +142,15 @@ export function createStory(host, content) {
   function jackIn(deviceId) {
     const D = DEVICES[deviceId], N = D && NETS[D.net]; if (!N) return say([["Can't connect."]]);
     let at = N.spawn;
-    // 'rom': the Net's own game's jack-in record (BN6), whichever game the room comes from
-    if (at === 'rom') { const H = humanNet(ow(), N.game), d = H?.jackInDest?.(N.jackInRecord); at = d && d.group === N.group && d.map === N.map ? { ...d, dir: N.dir ?? 4 } : null; }
+    // 'pad' (or the older 'rom'): the shared map's own jack-in spot — where Cyberspace Mode's links into it arrive
+    if (at === 'rom' || at === 'pad') { const E = sharedLanding(ow(), N); at = E ? { ...E, dir: N.dir ?? 4 } : null; }
     if (!at) return say([["Can't connect.", 'No way in here.']]);
     const w = st.w, rec = { device: deviceId, area: w.areaId, spawn: D.returnSpawn, at: { x: w.x, y: w.y, z: w.z || 0, dir: w.dir }, event: SC.net?.[D.net]?.afterReturn || null };
     transition(() => { if (enterNet(D.net, at)) { st.S.returnStack.push(rec); host.sound(0x77); note(`jack in ${deviceId} → ${D.net}`); } });
   }
-  function jackOut() {
+  function jackOut(force = false) { // force: a scripted return (jackOut: "force"), past the Net's voluntary block
     const policy = SC.net?.[st.w?.netId]?.jackOut;
-    if (policy && policy !== 'allowed') return say(policy.blocked || [["Can't jack out", 'right now.']]);
+    if (!force && policy && policy !== 'allowed') return say(policy.blocked || [["Can't jack out", 'right now.']]);
     const rec = st.S.returnStack.pop(); if (!rec) return;
     st.S.navi.hp = st.w.hp;
     const A = AREAS[rec.area], at = A?.spawns?.[rec.spawn] || rec.at;
@@ -237,10 +249,20 @@ export function createStory(host, content) {
       transition(() => enterHuman(r.area, r.at));
     }
   }
-  function netFrame(w, held) {
+  function netFrame(w, held, pressed) {
     const back = { x: w.x, y: w.y, z: w.z };
+    if (pressed?.has('a')) { // an inspect point of the overlay, else a shared merchant
+      const P = (SC.net?.[w.netId]?.points || []).find(q => Math.hypot(w.x - q.x, w.y - q.y) <= (q.r ?? 16) && holds(q.when, st.S, here()));
+      if (P) { queue(P.event); return; }
+      const m = merchantAt(w); if (m) { const id = Object.keys(SC.shops || {}).find(k => SC.shops[k].anchor === `net:shop${m.shop}`); if (id) hostOps.shop(id, () => {}); else say([['The shop is closed.']]); return; }
+    }
     stepWorld(w, held);
-    if (w.warp) { w.warp = 0; refuseExit(w, back); say(SC.net?.[w.netId]?.exits?.blocked || [["Can't go that way."]]); return; }
+    if (w.warp) {
+      const L = locked(w), d = L ? null : storyWarpDest(ow(), w, w.warp); w.warp = 0;
+      if (!d) { refuseExit(w, back); say(L?.text || SC.net?.[w.netId]?.exits?.blocked || [["Can't go that way."]]); note(`net exit ${L ? 'locked' : 'closed'}`); return; }
+      transition(() => { storyArrive(ow(), w, d, session()); w.netId = overlayFor(keyOf(w), w.netId); w.zone = zoneAt(w); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game); note(`net → ${keyOf(w)}`); });
+      return;
+    }
     const z = zoneAt(w);
     if (z && z !== w.zone) { const Z = zones().find(q => q.id === z); if (Z?.event) queue(Z.event); }
     w.zone = z;

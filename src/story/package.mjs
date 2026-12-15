@@ -12,6 +12,7 @@ import { LOCATIONS } from '../../data/story/locations.mjs';
 
 export const ENGINE_API = '1.0.0';
 import { SUBCHIP_NAMES } from './economy.mjs';
+import { sharedMap } from './net.mjs';
 export const PKG_FORMAT = 'pet.story.package', PKG_FORMAT_VERSION = 1;
 export const SOURCE_BACKUP_MSG = 'This is the editable source backup of a campaign, not an installable package. Choose the runtime package instead: the ZIP named <campaign>-<version>.zip, without "-source".';
 export const LIMITS = { zipBytes: 16 << 20, files: 2000, totalBytes: 32 << 20, jsonBytes: 1 << 20, pngBytes: 2 << 20, pngSide: 1024, pathChars: 200, depth: 6 };
@@ -295,7 +296,9 @@ export function validatePackage(P, catalog = {}) {
   for (const [id, D] of Object.entries(K('device'))) { const w = `device ${id}`; if (!isRec('area', D.area)) err(w, `area ${D.area} unknown`); else if (!spawnsOf(K('area')[D.area])[D.returnSpawn]) err(w, `returnSpawn ${D.returnSpawn} isn't a spawn in ${D.area} (needed to come back after jacking out)`); if (D.net && !isRec('net', D.net)) err(w, `net ${D.net} unknown`); evOk(D.event, w); }
   for (const [id, N] of Object.entries(K('net'))) {
     const w = `net ${id}`, r = parseRef(N.map); if (r?.kind !== 'romNet') err(w, 'map must be rom:<game>/net/<group>/<map>');
-    if (N.spawn !== 'rom' && !atOk(N.spawn)) err(w, 'spawn is "rom" (the game\'s own jack-in record) or { x, y, z, dir }'); if (N.spawn === 'rom' && !Number.isInteger(N.jackInRecord)) err(w, 'spawn "rom" needs jackInRecord'); if (N.spawn === 'rom' && r && r.game !== 'bn6') err(w, 'spawn "rom" uses BN6 jack-in records; give a { x, y, z, dir } spawn for other games\' Nets');
+    if (N.spawn !== 'rom' && N.spawn !== 'pad' && !atOk(N.spawn)) err(w, 'spawn is "pad" (the shared map\'s own jack-in spot) or { x, y, z, dir }'); if (r?.kind === 'romNet') { const Sm = sharedMap(r.game, r.group, r.map); if (Sm.replaced && N.spawn !== 'rom' && N.spawn !== 'pad') err(w, `${N.map} is played as ${Sm.game}:${Sm.group.toString(16).toUpperCase()}-${Sm.map} in the shared Cyberspace; name that map for a { x, y, z } spawn or use "pad"`); }
+    for (const P of N.points || []) { if (!ID.test(P.id || '') || ![P.x, P.y].every(Number.isFinite)) err(w, `point ${JSON.stringify(P)} needs id, x, y (r optional)`); evOk(P.event, `${w} point ${P.id}`); if (!P.event) err(w, `point ${P.id} needs an event`); condOk(P.when, `${w} point ${P.id}`); }
+    for (const L of N.locks || []) { condOk(L.when, `${w} lock`); if (L.text) textOk(L.text, `${w} lock`); }
     evOk(N.onEnter, w); evOk(N.afterReturn, w); for (const Z of N.zones || []) { if (!ID.test(Z.id || '') || ![Z.x, Z.y, Z.r].every(Number.isFinite)) err(w, `zone ${JSON.stringify(Z)} needs id, x, y, r`); evOk(Z.event, `${w} zone ${Z.id}`); condOk(Z.when, `${w} zone ${Z.id}`); }
     if (N.blocked) textOk(N.blocked, `${w} blocked`);
     if (N.jackOut && N.jackOut !== 'allowed' && !N.jackOut.blocked) err(w, 'jackOut is "allowed" or { "blocked": text }');
@@ -398,8 +401,9 @@ export function compilePackage(P) {
   const nets = {}, net = {};
   for (const [id, N] of Object.entries(K('net'))) {
     const r = parseRef(N.map);
-    nets[id] = { name: N.name || id, game: r.game, group: r.group, map: r.map, spawn: N.spawn === 'rom' ? 'rom' : N.spawn, jackInRecord: N.jackInRecord, dir: N.spawn === 'rom' ? (N.dir ?? 3) : N.spawn.dir };
-    net[id] = { onEnter: N.onEnter, afterReturn: N.afterReturn, zones: N.zones || [], exits: { blocked: N.blocked ? text(N.blocked) : undefined }, jackOut: N.jackOut === 'allowed' || !N.jackOut ? 'allowed' : { blocked: text(N.jackOut.blocked) } };
+    const M = sharedMap(r.game, r.group, r.map), pad = N.spawn === 'rom' || N.spawn === 'pad'; // the shared Cyberspace's map (replacements resolved)
+    nets[id] = { name: N.name || id, game: M.game, group: M.group, map: M.map, spawn: pad ? 'pad' : N.spawn, dir: pad ? (N.dir ?? 3) : N.spawn.dir };
+    net[id] = { onEnter: N.onEnter, afterReturn: N.afterReturn, zones: N.zones || [], points: N.points || [], locks: (N.locks || []).map(L => ({ when: L.when, text: L.text ? text(L.text) : undefined })), exits: { blocked: N.blocked ? text(N.blocked) : undefined }, jackOut: N.jackOut === 'allowed' || !N.jackOut ? 'allowed' : { blocked: text(N.jackOut.blocked) } };
   }
   const encounters = {};
   for (const [id, X] of Object.entries(K('encounter'))) encounters[id] = { kind: X.kind,
@@ -435,7 +439,7 @@ export function checkSaveRefs(S, C) {
     if (!L || typeof L !== 'object') return bad.push(`${where}: missing`);
     if (L.human && !has(A, L.human.area)) bad.push(`${where}: area ${L.human.area} doesn't exist`);
     if (L.human && !['x', 'y'].every(k => Number.isFinite(L.human[k]))) bad.push(`${where}: position`);
-    if (L.mode === 'net' && !has(C.nets, L.net?.id)) bad.push(`${where}: Net ${L.net?.id} doesn't exist`);
+    if (L.mode === 'net' && !has(C.nets, L.net?.id) && !(L.net?.game && Number.isInteger(L.net.group))) bad.push(`${where}: Net ${L.net?.id} doesn't exist`);
     if (L.mode !== 'net' && L.mode !== 'human') bad.push(`${where}: mode`);
   };
   loc(S.location, 'location'); loc(S.checkpoint?.location, 'checkpoint');

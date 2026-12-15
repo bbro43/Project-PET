@@ -108,7 +108,7 @@ test('validator: the dev scenario is clean; broken content is reported with its 
 function stubWorld() {
   const map = () => ({ width: 512, height: 512, triggers: new Map(), floorAt: () => 0, triggerAt: () => 0, eventAt: () => -1, signAt: () => -1, walkable: () => true, move: (x0, y0, z, x1, y1) => ({ x: x1, y: y1, z: 0 }), screen: (x, y) => [x + y + 256, (y - x) / 2 + 256] });
   const net = { map, warps: () => [], song: () => 0x13 };
-  return { nets: { bn6: net }, humans: { bn6: { map, warps: () => [], song: () => null, jackInDest: () => null } } };
+  return { nets: { bn6: net, bn5: net }, humans: { bn6: { map, warps: () => [], song: () => null, jackInDest: () => null } } }; // bn5: the shared Cyberspace plays BN6's Lan's HP (88-0) as BN5's
 }
 const TEST = {
   scenario: { id: 'dev.unit', start: { area: 'h', spawn: 'start' }, objective: null, objectives: {},

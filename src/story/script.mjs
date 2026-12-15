@@ -102,7 +102,7 @@ function run(R, S, here, host) {
       case 'trade': { const r = applyTrade(S, op.trade); host.traded?.(op.trade, r); break; }
       case 'encounter': { const W = R.waiting = { kind: 'encounter', result: null }; host.encounter(op.encounter, r => { W.result = r; }); return true; }
       case 'jackIn': host.jackIn(op.jackIn); break;
-      case 'jackOut': host.jackOut(); break;
+      case 'jackOut': host.jackOut(op.jackOut === 'force'); break;
       case 'transfer': host.transfer(op.transfer.area, op.transfer.spawn); break;
       case 'face': host.face(op.face); break;
       case 'wait': if (!R.skipping) { R.waiting = { kind: 'frames', n: op.wait }; return true; } break;

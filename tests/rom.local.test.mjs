@@ -488,3 +488,14 @@ test('Human World places: every chosen map decodes, every door\'s trigger is on 
   }
   assert.ok(doors >= 60 && spots >= 50, `${doors} doors, ${spots} arrival spots checked`);
 });
+
+test('shared Cyberspace: Story Mode and Cyberspace Mode resolve every map, link, landing and merchant the same', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { execFileSync } = await import('node:child_process'); const { mkdtempSync } = await import('node:fs'); const { tmpdir } = await import('node:os');
+  const t = mkdtempSync(join(tmpdir(), 'routes-')), run = m => { execFileSync(process.execPath, [new URL('../tools/export_routes.mjs', import.meta.url).pathname, dir, m, join(t, m + '.json')]); return JSON.parse(readFileSync(join(t, m + '.json'))); };
+  const S = run('sandbox'), T = run('story');
+  assert.ok(S.maps.length > 300 && S.links.length > 800, `${S.maps.length} maps, ${S.links.length} links`);
+  assert.equal(S.registry, T.registry);
+  const strip = X => JSON.stringify({ maps: X.maps, links: X.links.map(({ locked, ...L }) => L) });
+  assert.equal(strip(T), strip(S), 'the two modes\' exports differ');
+  assert.ok(S.links.some(L => L.from === 'bn5:88-0' && L.to === 'bn6:90-0'), "Lan's HP (BN5's) links to Central Area 1 in both");
+});
