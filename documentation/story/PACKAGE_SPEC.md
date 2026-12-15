@@ -196,7 +196,7 @@ You can split files any way you like, for example by chapter (`events/ch1.json`,
 **Continuing (`continue`).** `"continue": [{ "when": condition, "event": id }, …]` runs the first matching event each time
 a saved slot is loaded (not on New Game). Use it to resume an automatic step that a reload interrupted, and to carry a
 slot from a chapter's hold into the next chapter when a newer version of the campaign is installed:
-`{ "when": { "all": [{ "objective": "main.obj.hold_v1_0" }, { "flag": "V01C06_COMPLETE" }] }, "event": "main.ev.v01c01_begin" }`.
+`{ "when": { "all": [{ "objective": "obj.ch0.hold" }, { "flag": "CH0_DONE" }] }, "event": "ev.ch1.begin" }`.
 
 ---
 

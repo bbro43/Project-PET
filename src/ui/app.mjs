@@ -742,18 +742,19 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 
-// ---------- Story Mode (development preview, owner 15 Dec 2026) ----------
-// Mode → JACK IN: Cyberspace Mode (the net, as before) or Story Mode (save slots, the Human World, story events). Story
-// Mode shows only with the development switch (Settings → DEVELOPMENT, turned on by opening the app with ?dev=story).
+// ---------- Story Mode (owner 15 Dec 2026; in production from 0.447.0) ----------
+// Mode → JACK IN: Cyberspace Mode (the net, as before) or Story Mode (save slots, the Human World, story events).
+// Campaigns are imported in Settings → Story Mode. The development switch (Settings → DEVELOPMENT, turned on by opening
+// the app with ?dev=story) only adds the engine test scenario and the on-screen development display.
 // A Story slot is a storage profile (src/ui/kv.mjs): while it is active the folders, Navi Customizer boards and karma
 // are that slot's own; leaving Story Mode puts the sandbox's back.
 if (/[?&]dev=story\b/.test(location.search) || location.hash === '#dev-story') { prefs.devStory = true; savePrefs(); }
 const STORY_CONTENT = { scenario: DEV_SCENARIO, areas: DEV_AREAS.areas, devices: DEV_AREAS.devices, nets: STORY_NETS };
-const storyMode = () => !!prefs.devStory && prefs.worldMode === 'story';
+const storyMode = () => prefs.worldMode === 'story';
 function syncWorldMode() {
   const opt = $('#world-story'), sel = $('#world-mode'); if (!sel) return;
-  opt.hidden = opt.disabled = !prefs.devStory; $('#dev-wrap').hidden = !prefs.devStory; $('#dev-story').checked = !!prefs.devStory;
-  $('#story-wrap').hidden = !prefs.devStory; if (prefs.devStory) renderStorySettings();
+  opt.hidden = opt.disabled = false; $('#dev-wrap').hidden = !prefs.devStory; $('#dev-story').checked = !!prefs.devStory;
+  $('#story-wrap').hidden = false; renderStorySettings();
   sel.value = storyMode() ? 'story' : 'cyber'; // existing installs: Cyberspace Mode
 }
 $('#world-mode')?.addEventListener('change', e => { prefs.worldMode = e.target.value; savePrefs(); syncWorldMode(); });
@@ -785,7 +786,7 @@ async function storyOpen() {
   if (!bank?.overworld?.humans?.bn6) { alert('Import a BN6 ROM (Gregar or Falzar) to play Story Mode.'); return; }
   const list = await storyPkgs.listPackages().catch(() => []);
   let id = prefs.storyCampaign;
-  if (id !== DEV_CAMPAIGN && !list.some(p => p.id === id)) id = list[0]?.id || null;
+  if ((id === DEV_CAMPAIGN && !prefs.devStory) || (id !== DEV_CAMPAIGN && !list.some(p => p.id === id))) id = list[0]?.id || null;
   if (!id) { alert('No Story Mode campaign installed. Import one in Settings → Story Mode.'); return; }
   if (!story || storyKey !== id) {
     let content;
@@ -801,8 +802,8 @@ async function storyOpen() {
 const storyStatus = t => { $('#story-pkg-status').textContent = t; };
 async function renderStorySettings() {
   const list = await storyPkgs.listPackages().catch(() => []), sel = $('#story-campaign'), ul = $('#story-pkgs');
-  sel.replaceChildren(...list.map(p => new Option(`${p.title} ${p.version}`, p.id)), new Option('Engine test (development)', DEV_CAMPAIGN));
-  sel.value = list.some(p => p.id === prefs.storyCampaign) || prefs.storyCampaign === DEV_CAMPAIGN ? prefs.storyCampaign : (list[0]?.id || DEV_CAMPAIGN);
+  sel.replaceChildren(...list.map(p => new Option(`${p.title} ${p.version}`, p.id)), ...(prefs.devStory ? [new Option('Engine test (development)', DEV_CAMPAIGN)] : []));
+  sel.value = list.some(p => p.id === prefs.storyCampaign) || (prefs.devStory && prefs.storyCampaign === DEV_CAMPAIGN) ? prefs.storyCampaign : (list[0]?.id || (prefs.devStory ? DEV_CAMPAIGN : ''));
   ul.replaceChildren(...list.map(p => {
     const li = document.createElement('li'), slots = storyPkgs.slotsUsing(p.id);
     li.innerHTML = `<b></b><br><span class="muted"></span><div class="row"><button type="button" data-a="new">What's new</button><button type="button" data-a="remove">Remove</button></div><pre hidden></pre>`;
