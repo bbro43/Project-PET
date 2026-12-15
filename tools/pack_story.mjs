@@ -18,6 +18,7 @@ if (!src || !out) { console.error('usage: node tools/pack_story.mjs <source fold
 
 const walk = d => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
 const all = walk(src).map(p => relative(src, p).split('\\').join('/')).sort();
+if (!all.includes('changelog.md')) { console.error('changelog.md is missing: every package carries its content changelog (packed and shown in Settings)'); process.exit(1); }
 const packed = all.filter(p => !/(^|\/)\./.test(p) && (p === 'manifest.json' || fileType(p)) && !/^(notes|design|private)\//.test(p));
 for (const p of packed) { const e = checkPath(p); if (e) { console.error(`${p}: ${e}`); process.exit(1); } }
 
@@ -28,7 +29,10 @@ manifest.files = files;
 const entries = packed.map(p => [p, p === 'manifest.json' ? Buffer.from(JSON.stringify(manifest, null, 2) + '\n') : readFileSync(join(src, p))]);
 
 writeFileSync(out, zip(entries));
-if (srcZip) writeFileSync(srcZip, zip(all.filter(p => !/(^|\/)\.DS_Store$/.test(p)).map(p => [p, readFileSync(join(src, p))])));
+if (srcZip) { // the whole source folder, plus pet-source.json so the app recognises it and points to the runtime package
+  const marker = Buffer.from(JSON.stringify({ format: 'pet.story.source', id: manifest.id, version: manifest.version, runtimePackage: `${manifest.id}-${manifest.version}.zip` }, null, 2) + '\n');
+  writeFileSync(srcZip, zip([['pet-source.json', marker], ...all.filter(p => !/(^|\/)\.DS_Store$/.test(p) && p !== 'pet-source.json').map(p => [p, readFileSync(join(src, p))])]));
+}
 
 // check the written ZIP exactly as the app would
 const bytes = new Uint8Array(readFileSync(out)), Z = await readPackageZip(bytes);

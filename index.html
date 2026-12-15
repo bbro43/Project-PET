@@ -110,6 +110,14 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .pet-opt a { color: #1a6aa8; font-size: .85rem; }
 .pet-opt .muted { color: #50687a; }
 #roms { margin: 0 .45rem; padding-left: 1rem; font-size: .8rem; }
+#story-pkgs { margin: .2rem .45rem; padding: 0; list-style: none; font-size: .8rem; }
+#story-pkgs li { margin: .35rem 0; padding: .35rem; border: 1px solid #4f8fd6; border-radius: 6px; }
+#story-pkgs .row { display: flex; gap: .35rem; margin-top: .3rem; }
+#story-pkgs .row button { min-height: 34px; padding: 0 .4rem; font-size: .8rem; }
+#story-pkgs pre { white-space: pre-wrap; font-size: .72rem; margin: .3rem 0 0; }
+.story-saves { display: flex; gap: .4rem; }
+#story-pkg-status { white-space: pre-wrap; }
+.story-saves > * { flex: 1; }
 .pet-mode { min-height: 58px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; background: #f4f8f8; color: #203040; border: 3px solid var(--box); border-radius: 6px; text-align: left; padding: .3rem .6rem; }
 .pet-mode b { font-size: 1rem; } .pet-mode small { color: #50687a; }
 .pet-mode.on { background: #d8ffd8; border-color: var(--rim); box-shadow: 0 0 0 2px var(--rim); }
@@ -282,6 +290,16 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
         <div class="pet-boxhead" data-gf="bold">DEVELOPMENT</div>
         <label><input type="checkbox" id="dev-story"> Story Mode preview</label>
         <p>Development only: adds Story Mode to Mode → JACK IN, with five save slots of its own. Your Cyberspace progress, folders and Navi Customizer are separate and untouched.</p>
+      </div>
+      <div class="pet-opt" id="story-wrap" hidden>
+        <div class="pet-boxhead" data-gf="bold">STORY MODE</div>
+        <p>Campaigns are packages you import (.zip). They stay on this phone and are never uploaded. Removing or updating a campaign never deletes its saves.</p>
+        <label>Play <select id="story-campaign"></select></label>
+        <ul id="story-pkgs"></ul>
+        <label class="file">Import campaign<input id="story-pkg-input" type="file" accept=".zip,application/zip"></label>
+        <div class="story-saves"><button type="button" id="story-save-export">Export saves</button> <label class="file">Import saves<input id="story-save-input" type="file" accept=".json,application/json"></label></div>
+        <p id="story-pkg-status" class="muted" aria-live="polite"></p>
+        <p id="story-storage" class="muted"></p>
       </div>
       <div class="pet-opt">
         <div class="pet-boxhead" data-gf="bold">GAME DATA</div>

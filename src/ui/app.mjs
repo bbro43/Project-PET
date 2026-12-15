@@ -32,7 +32,9 @@ import { RULES } from '../../data/rules.mjs';
 import { setProfile } from './kv.mjs';
 import { createStory } from '../story/runtime.mjs';
 import { validateScenario } from '../story/validate.mjs';
-import { ACTORS as STORY_ACTORS, actorById } from '../../data/story/actors.mjs';
+import { ACTORS as STORY_ACTORS, actorById, setPackageActors } from '../../data/story/actors.mjs';
+import * as storyPkgs from '../story/packages.mjs';
+import { storeTest as storyStoreTest } from '../story/store.mjs';
 import STORY_NETS from '../../data/story/net.mjs';
 import DEV_AREAS from '../../data/story/dev/areas.mjs';
 import DEV_SCENARIO from '../../data/story/dev/scenario.mjs';
@@ -43,7 +45,7 @@ const release = self.PROJECT_PET_RELEASE;
 const PREFS = 'project-pet:prefs';
 const prefs = JSON.parse(localStorage.getItem(PREFS) || '{}');
 const savePrefs = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch {} };
-let story = null, storyOn = false; // Story Mode (see the Story Mode section below)
+let story = null, storyOn = false, storyKey = null; // Story Mode (see the Story Mode section below)
 const showBest = () => { const el = document.querySelector('.pet-mode[data-mode="survival"] small'); if (el) el.textContent = prefs.survivalBest ? `Best: wave ${prefs.survivalBest} cleared (${Math.floor(prefs.survivalBest / 5)} bosses)` : 'Boss Navi every 5th wave'; };
 showBest();
 
@@ -721,6 +723,7 @@ const storyMode = () => !!prefs.devStory && prefs.worldMode === 'story';
 function syncWorldMode() {
   const opt = $('#world-story'), sel = $('#world-mode'); if (!sel) return;
   opt.hidden = opt.disabled = !prefs.devStory; $('#dev-wrap').hidden = !prefs.devStory; $('#dev-story').checked = !!prefs.devStory;
+  $('#story-wrap').hidden = !prefs.devStory; if (prefs.devStory) renderStorySettings();
   sel.value = storyMode() ? 'story' : 'cyber'; // existing installs: Cyberspace Mode
 }
 $('#world-mode')?.addEventListener('change', e => { prefs.worldMode = e.target.value; savePrefs(); syncWorldMode(); });
@@ -745,13 +748,81 @@ const storyHost = {
   openScreen: k => openScreen(k === 'folder' ? folderUI : naviUI),
   startBattle: (cfg, done) => storyBattle(cfg, done),
 };
-function storyOpen() {
+// Which campaign Story Mode plays: an installed package (Settings → Story Mode) or, with the development switch, the
+// engine test scenario. Without an installed campaign, Story Mode says where to import one.
+const DEV_CAMPAIGN = 'dev.test';
+async function storyOpen() {
   if (!bank?.overworld?.humans?.bn6) { alert('Import a BN6 ROM (Gregar or Falzar) to play Story Mode.'); return; }
-  if (!story) { const V = validateScenario(DEV_SCENARIO, { areas: DEV_AREAS.areas, devices: DEV_AREAS.devices, nets: STORY_NETS, actors: STORY_ACTORS, playable: PLAYABLE_NAVIS }); if (V.errors.length) { alert('Story content errors:\n' + V.errors.join('\n')); return; } story = createStory(storyHost, STORY_CONTENT); }
+  const list = await storyPkgs.listPackages().catch(() => []);
+  let id = prefs.storyCampaign;
+  if (id !== DEV_CAMPAIGN && !list.some(p => p.id === id)) id = list[0]?.id || null;
+  if (!id) { alert('No Story Mode campaign installed. Import one in Settings → Story Mode.'); return; }
+  if (!story || storyKey !== id) {
+    let content;
+    if (id === DEV_CAMPAIGN) { const V = validateScenario(DEV_SCENARIO, { areas: DEV_AREAS.areas, devices: DEV_AREAS.devices, nets: STORY_NETS, actors: STORY_ACTORS, playable: PLAYABLE_NAVIS }); if (V.errors.length) { alert('Story content errors:\n' + V.errors.join('\n')); return; } content = STORY_CONTENT; setPackageActors({}); }
+    else { const R = await storyPkgs.loadInstalled(id); if (!R.ok) { alert(`${id} can't be played:\n` + R.errors.slice(0, 6).join('\n')); return; } content = R.content; setPackageActors(R.content.actors); }
+    story = createStory(storyHost, content); storyKey = id;
+  }
   storyOn = true; story.open(); audio.unlock();
   $('[data-k="start"]').hidden = false; $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
   held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame);
 }
+// ---------- Settings → Story Mode (development switch for now) ----------
+const storyStatus = t => { $('#story-pkg-status').textContent = t; };
+async function renderStorySettings() {
+  const list = await storyPkgs.listPackages().catch(() => []), sel = $('#story-campaign'), ul = $('#story-pkgs');
+  sel.replaceChildren(...list.map(p => new Option(`${p.title} ${p.version}`, p.id)), new Option('Engine test (development)', DEV_CAMPAIGN));
+  sel.value = list.some(p => p.id === prefs.storyCampaign) || prefs.storyCampaign === DEV_CAMPAIGN ? prefs.storyCampaign : (list[0]?.id || DEV_CAMPAIGN);
+  ul.replaceChildren(...list.map(p => {
+    const li = document.createElement('li'), slots = storyPkgs.slotsUsing(p.id);
+    li.innerHTML = `<b></b><br><span class="muted"></span><div class="row"><button type="button" data-a="new">What's new</button><button type="button" data-a="remove">Remove</button></div><pre hidden></pre>`;
+    li.querySelector('b').textContent = `${p.title} ${p.version}`;
+    li.querySelector('span').textContent = `${p.id} · needs engine ${p.engine} · ${Math.ceil(p.size / 1024)} KB · ${slots.length ? 'saves in slot ' + slots.join(', ') : 'no saves'}${p.previousVersion ? ' · updated from ' + p.previousVersion : ''}`;
+    li.querySelector('pre').textContent = p.whatsNew || 'No changelog.';
+    li.querySelector('[data-a="new"]').onclick = () => { const pre = li.querySelector('pre'); pre.hidden = !pre.hidden; };
+    li.querySelector('[data-a="remove"]').onclick = async () => {
+      if (!confirm(`Remove ${p.title} ${p.version}? ${slots.length ? `Its saves (slot ${slots.join(', ')}) are kept and load again once it is reinstalled.` : ''}`)) return;
+      await storyPkgs.removeInstalled(p.id); if (storyKey === p.id) { story = null; storyKey = null; }
+      storyStatus(`Removed ${p.title}. ${slots.length ? 'Its saves are kept.' : ''}`); renderStorySettings();
+    };
+    return li;
+  }));
+  const est = await navigator.storage?.estimate?.().catch(() => null), total = list.reduce((a, p) => a + (p.size || 0), 0);
+  $('#story-storage').textContent = `Campaigns: ${Math.ceil(total / 1024)} KB${est ? ` · this app uses ${(est.usage / 1048576).toFixed(1)} MB of ${(est.quota / 1048576 / 1024).toFixed(1)} GB available` : ''}.`;
+}
+$('#story-campaign')?.addEventListener('change', e => { prefs.storyCampaign = e.target.value; savePrefs(); });
+$('#story-pkg-input')?.addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  storyStatus(`Checking ${file.name}…`);
+  try {
+    const bytes = new Uint8Array(await file.arrayBuffer()), C = await storyPkgs.checkPackageFile(bytes);
+    if (!C.ok) { storyStatus(`${file.name} wasn't installed. Nothing changed.\n` + C.errors.slice(0, 8).join('\n') + (C.errors.length > 8 ? `\n…and ${C.errors.length - 8} more` : '')); return; }
+    const { action, meta: m, installed: I, slots } = C.plan;
+    const q = action === 'install' ? `Install ${m.title} ${m.version}?` : action === 'update' ? `Update ${m.title} from ${I.version} to ${m.version}? Saves are kept${slots.length ? ' and updated when you continue them' : ''}.`
+      : action === 'reinstall' ? `${m.title} ${m.version} is already installed. Install it again?` : `${m.title} ${m.version} is older than the installed ${I.version}. Saves made with ${I.version} may not load until you update again. Install anyway?`;
+    if (!confirm(q)) { storyStatus('Nothing changed.'); return; }
+    await storyPkgs.installChecked(C, bytes);
+    if (storyKey === m.id) { story = null; storyKey = null; }
+    if (!prefs.storyCampaign || prefs.storyCampaign === DEV_CAMPAIGN) { prefs.storyCampaign = m.id; savePrefs(); }
+    storyStatus(`${action === 'update' ? 'Updated' : 'Installed'} ${m.title} ${m.version}.${C.warnings.length ? `\n${C.warnings.length} note(s): ` + C.warnings.slice(0, 3).join('\n') : ''}`);
+  } catch (err) { console.error(err); storyStatus(`Install failed (${err.message || err}). The installed version is unchanged.`); }
+  renderStorySettings();
+});
+$('#story-save-export')?.addEventListener('click', () => {
+  const B = storyPkgs.exportSaves(release.app), n = Object.keys(B.slots).length;
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(B, null, 1)], { type: 'application/json' }));
+  a.download = `pet-story-saves-${new Date().toISOString().slice(0, 10)}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  storyStatus(`Exported ${n} save${n === 1 ? '' : 's'}.`);
+});
+$('#story-save-input')?.addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  const C = storyPkgs.checkBackup(await file.text());
+  if (!C.ok) { storyStatus(`${file.name}: ${C.error} Nothing changed.`); return; }
+  const use = C.items.filter(i => !i.problem), rep = use.filter(i => i.replaces).length, skip = C.items.filter(i => i.problem);
+  if (!confirm(`Restore ${use.length} save${use.length === 1 ? '' : 's'}?${rep ? ` ${rep} will replace a save on this phone (the old one is kept as a backup copy).` : ''}${skip.length ? ` ${skip.length} skipped.` : ''}`)) { storyStatus('Nothing changed.'); return; }
+  const n = storyPkgs.restoreBackup(C); story = null; storyKey = null;
+  storyStatus(`Restored ${n} save${n === 1 ? '' : 's'}.${skip.length ? ' Skipped: ' + skip.map(i => `${i.key} (${i.problem})`).join(', ') : ''}`); renderStorySettings();
+});
 function storyFrame(now) {
   if (!storyOn || folderOpen) return;
   acc = Math.min(acc + now - last, 250); last = now;
@@ -761,7 +832,7 @@ function storyFrame(now) {
 // A story encounter in the existing battle: Custom Screen, chips and folder as always unless the encounter itself turns
 // them off (noCustom / noChips: recorded on the battle for the engine; not acted on yet). Its result goes back once.
 function storyBattle(cfg, done) {
-  state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) });
+  state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips } });
   setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
   if (cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));
   state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips } };
@@ -776,7 +847,7 @@ function storyBattleEnd(result) {
   S.done({ result, hp });
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame);
 }
-if (location.hash === '#debug') Object.assign(self.__pet, { story: () => story });
+if (location.hash === '#debug') Object.assign(self.__pet, { story: () => story, storyStore: storyStoreTest, storyEnd: r => state?.story && storyBattleEnd(r) });
 
 // ---------- custom screen ----------
 // Chip icons and pictures are decoded from the ROM (bank.chips); without one, text only.
