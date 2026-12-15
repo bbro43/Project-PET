@@ -95,6 +95,7 @@ function run(R, S, here, host) {
       const W = R.waiting;
       if (W.kind === 'frames') { if (R.skipping || --W.n <= 0) R.waiting = null; else return true; }
       else if (W.kind === 'encounter') { if (W.result == null) return true; R.waiting = null; R.skipping = false; } // a battle is never skipped
+      else if (W.kind === 'move') return true; // until the move's fade has run
       else if (W.kind === 'ask') { if (W.answer == null) return true; R.waiting = null; R.stack.push({ ops: (W.answer ? W.op.yes : W.op.no) || [], pc: 0 }); }
       else return true; // a message: done() clears it
     }
@@ -115,9 +116,12 @@ function run(R, S, here, host) {
       case 'shop': { if (R.skipping) break; const W = R.waiting = { kind: 'shop' }; host.shop(op.shop, () => { if (R.waiting === W) R.waiting = null; }); return true; }
       case 'trade': { const r = applyTrade(S, op.trade); host.traded?.(op.trade, r); break; }
       case 'encounter': { const W = R.waiting = { kind: 'encounter', result: null }; host.encounter(op.encounter, r => { W.result = r; }); return true; }
-      case 'jackIn': host.jackIn(op.jackIn); break;
-      case 'jackOut': host.jackOut(op.jackOut === 'force'); break;
-      case 'transfer': host.transfer(op.transfer.area, op.transfer.spawn); break;
+      // a move waits for its fade: the lines after it appear on the new map, not the one being left
+      case 'jackIn': case 'jackOut': case 'transfer': {
+        const W = R.waiting = { kind: 'move' }, done = () => { if (R.waiting === W) R.waiting = null; };
+        const r = k === 'jackIn' ? host.jackIn(op.jackIn, done) : k === 'jackOut' ? host.jackOut(op.jackOut === 'force', done) : host.transfer(op.transfer.area, op.transfer.spawn, done);
+        if (r === false) R.waiting = null; return true;
+      }
       case 'face': host.face(op.face); break;
       case 'wait': if (!R.skipping) { R.waiting = { kind: 'frames', n: op.wait }; return true; } break;
       case 'fade': if (!R.skipping) { host.fade?.(op.fade); R.waiting = { kind: 'frames', n: op.fade }; return true; } break;

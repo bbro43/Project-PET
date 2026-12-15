@@ -142,24 +142,28 @@ export function createStory(host, content) {
   const locked = w => (SC.net?.[w.netId]?.locks || []).find(L => holds(L.when, st.S, here())) || null;
   const zones = () => SC.net?.[st.w?.netId]?.zones || [];
   const zoneAt = w => (SC.net?.[w.netId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r && (!Z.when || holds(Z.when, st.S, here())))?.id || null; // a zone with `when` is off while it doesn't hold
-  function transition(go) { st.fade = { t: 0, go }; host.clearInput(); }
+  function transition(go) { // a second transition asked before the first has run joins it (an event that transfers, then jacks in)
+    if (st.fade && st.fade.t < FADE) { const first = st.fade.go; st.fade.go = () => { first(); go(); }; } else st.fade = { t: 0, go };
+    host.clearInput();
+  }
 
-  function jackIn(deviceId) {
-    const D = DEVICES[deviceId], N = D && NETS[D.net]; if (!N) return say([["Can't connect."]]);
+  function jackIn(deviceId, done) {
+    const D = DEVICES[deviceId], N = D && NETS[D.net]; if (!N) { say([["Can't connect."]]); return false; }
     let at = N.spawn;
     // 'pad' (or the older 'rom'): the shared map's own jack-in spot — where Cyberspace Mode's links into it arrive
     if (at === 'rom' || at === 'pad') { const E = sharedLanding(ow(), N); at = E ? { ...E, dir: N.dir ?? 4 } : null; }
-    if (!at) return say([["Can't connect.", 'No way in here.']]);
-    const w = st.w, rec = { device: deviceId, area: w.areaId, spawn: D.returnSpawn, at: { x: w.x, y: w.y, z: w.z || 0, dir: w.dir }, event: SC.net?.[D.net]?.afterReturn || null };
-    transition(() => { if (enterNet(D.net, at)) { st.S.returnStack.push(rec); host.sound(0x77); note(`jack in ${deviceId} → ${D.net}`); } });
+    if (!at) { say([["Can't connect.", 'No way in here.']]); return false; }
+    transition(() => { // the way home is read as the jack-in happens (after any transfer queued before it)
+      const w = st.w, rec = { device: deviceId, area: w.areaId ?? D.area, spawn: D.returnSpawn, at: { x: w.x, y: w.y, z: w.z || 0, dir: w.dir }, event: SC.net?.[D.net]?.afterReturn || null };
+      if (enterNet(D.net, at)) { st.S.returnStack.push(rec); host.sound(0x77); note(`jack in ${deviceId} → ${D.net}`); } done?.(); });
   }
-  function jackOut(force = false) { // force: a scripted return (jackOut: "force"), past the Net's voluntary block
+  function jackOut(force = false, done) { // force: a scripted return (jackOut: "force"), past the Net's voluntary block
     const policy = SC.net?.[st.w?.netId]?.jackOut;
-    if (!force && policy && policy !== 'allowed') return say(policy.blocked || [["Can't jack out", 'right now.']]);
-    const rec = st.S.returnStack.pop(); if (!rec) return;
+    if (!force && policy && policy !== 'allowed') { say(policy.blocked || [["Can't jack out", 'right now.']]); return false; }
+    const rec = st.S.returnStack.pop(); if (!rec) return false;
     st.S.navi.hp = st.w.hp;
     const A = AREAS[rec.area], at = A?.spawns?.[rec.spawn] || rec.at;
-    transition(() => { enterHuman(rec.area, at, { after: rec.event }); host.sound(0x75); note(`jack out → ${rec.area}/${rec.spawn}`); });
+    transition(() => { enterHuman(rec.area, at, { after: rec.event }); host.sound(0x75); note(`jack out → ${rec.area}/${rec.spawn}`); done?.(); });
   }
 
   // ---------- events ----------
@@ -174,7 +178,7 @@ export function createStory(host, content) {
     checkpoint: () => commit('checkpoint'),
     encounter: (id, done) => encounter(id, done),
     jackIn, jackOut,
-    transfer: (area, spawn) => transition(() => enterHuman(area, AREAS[area].spawns[spawn])),
+    transfer: (area, spawn, done) => transition(() => { enterHuman(area, AREAS[area].spawns[spawn]); done?.(); }),
     face: d => { st.w.dir = d & 7; st.w.anim = d & 7; },
     objectiveChanged: id => note(`objective ${id}`),
     music: s => host.music(s), sound: s => host.sound(s), fade: () => {},

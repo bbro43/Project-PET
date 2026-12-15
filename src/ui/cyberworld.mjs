@@ -131,6 +131,7 @@ export function fitText(g, bank, str, x, y, maxW, color = '#fff', font = 'bold')
   if (!T) { g.font = '8px monospace'; let t = str; while (t.length > 1 && g.measureText(t).width > maxW) t = t.slice(0, -1); return worldText(g, bank, t, x, y, color, font); }
   let c = T(font, str); if (c.width <= maxW) { g.drawImage(c, x, y); return c.width; }
   if (font !== 'thin' && font !== 'chat') { const t = T('thin', str); if (t.width <= maxW) { g.drawImage(t, x, y + Math.max(0, c.height - t.height)); return t.width; } font = 'thin'; }
+  { const q = T(font, str); if (q.width * 0.78 <= maxW) { g.drawImage(q, x, y, maxW, q.height); return maxW; } } // a little too wide: squeezed (up to 78%), never cut (a 28-character story line beside a portrait)
   let t = str; do { t = t.slice(0, -1).trimEnd(); c = T(font, t + '.'); } while (t.length > 1 && c.width > maxW);
   g.drawImage(c, x, y); return c.width;
 }
