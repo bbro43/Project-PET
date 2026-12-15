@@ -127,7 +127,8 @@ export function createStory(host, content) {
   function jackIn(deviceId) {
     const D = DEVICES[deviceId], N = D && NETS[D.net]; if (!N) return say([["Can't connect."]]);
     let at = N.spawn;
-    if (at === 'rom') { const H = humanNet(ow(), AREAS[D.area].source.game), d = H?.jackInDest?.(N.jackInRecord); at = d && d.group === N.group && d.map === N.map ? { ...d, dir: N.dir ?? 4 } : null; }
+    // 'rom': the Net's own game's jack-in record (BN6), whichever game the room comes from
+    if (at === 'rom') { const H = humanNet(ow(), N.game), d = H?.jackInDest?.(N.jackInRecord); at = d && d.group === N.group && d.map === N.map ? { ...d, dir: N.dir ?? 4 } : null; }
     if (!at) return say([["Can't connect.", 'No way in here.']]);
     const w = st.w, rec = { device: deviceId, area: w.areaId, spawn: D.returnSpawn, at: { x: w.x, y: w.y, z: w.z || 0, dir: w.dir }, event: SC.net?.[D.net]?.afterReturn || null };
     transition(() => { if (enterNet(D.net, at)) { st.S.returnStack.push(rec); host.sound(0x77); note(`jack in ${deviceId} → ${D.net}`); } });

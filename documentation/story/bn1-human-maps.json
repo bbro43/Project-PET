@@ -1,0 +1,5473 @@
+{
+ "generatedBy": "tools/story_catalogue.mjs",
+ "rom": "bn1",
+ "game": "bn1",
+ "note": "walkable: floor points on an 8-unit grid (the size measure for the largest-version rule). Positions are the middle of each trigger area, rounded to 4 world units. Names of individual maps are not in the ROM tables; the town comes from the group.",
+ "maps": [
+  {
+   "ref": "rom:bn1/human/0/0",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 0,
+   "size": [
+    496,
+    352
+   ],
+   "walkable": 1216,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 68,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/3",
+      "x": -343,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -124,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/3",
+      "x": -538,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 108,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -24,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 108,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 20,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -52,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -84,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -116,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": -44,
+      "y": 48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": 12,
+      "y": -20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 249,
+     "hex": "0xF9",
+     "at": {
+      "x": 12,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 250,
+     "hex": "0xFA",
+     "at": {
+      "x": -36,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 251,
+     "hex": "0xFB",
+     "at": {
+      "x": -84,
+      "y": -20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 252,
+     "hex": "0xFC",
+     "at": {
+      "x": 60,
+      "y": 20,
+      "z": 4
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 80,
+      "y": 52,
+      "z": 3
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -88,
+    "y": -152,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/1",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 1,
+   "size": [
+    496,
+    352
+   ],
+   "walkable": 1216,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 68,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/3",
+      "x": -56,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -124,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/3",
+      "x": -248,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 108,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -24,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 108,
+      "y": 88,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 108,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 20,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -36,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -52,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": -116,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": 60,
+      "y": 20,
+      "z": 4
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 80,
+      "y": 52,
+      "z": 3
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -88,
+    "y": -152,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/2",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 2,
+   "size": [
+    704,
+    544
+   ],
+   "walkable": 2022,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -148,
+      "y": 124,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/3",
+      "x": 136,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -108,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -92,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 100,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 228,
+      "y": -44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -192,
+      "y": 80,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -108,
+      "y": 60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": 220,
+      "y": -60,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -176,
+    "y": -160,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/3",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 3,
+   "size": [
+    1280,
+    784
+   ],
+   "walkable": 2593,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -536,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/0",
+      "x": -126,
+      "y": 115,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -344,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/0",
+      "x": 66,
+      "y": 115,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -248,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/1",
+      "x": -126,
+      "y": 115,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 4,
+     "at": {
+      "x": -56,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/1",
+      "x": 66,
+      "y": 115,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 5,
+     "at": {
+      "x": 28,
+      "y": -12,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/9",
+      "x": 24,
+      "y": 6,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 6,
+     "at": {
+      "x": 136,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/2",
+      "x": -150,
+      "y": 106,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 404,
+      "y": 28,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": 56,
+    "y": -96,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/5",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 5,
+   "size": [
+    496,
+    352
+   ],
+   "walkable": 1216,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 68,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/9",
+      "x": -343,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -124,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/9",
+      "x": -538,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 108,
+      "y": 88,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 108,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 108,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -24,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -80,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -116,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": 24,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": -36,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": 60,
+      "y": 20,
+      "z": 4
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 80,
+      "y": 52,
+      "z": 3
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -88,
+    "y": -152,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/6",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 6,
+   "size": [
+    496,
+    352
+   ],
+   "walkable": 1216,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 68,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/9",
+      "x": -56,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -124,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/9",
+      "x": -248,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 108,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 108,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -36,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -52,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -84,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -116,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": 28,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 60,
+      "y": 20,
+      "z": 4
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": -24,
+      "y": -60,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 80,
+      "y": 52,
+      "z": 3
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -88,
+    "y": -152,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/7",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 7,
+   "size": [
+    528,
+    384
+   ],
+   "walkable": 1278,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 92,
+      "y": 124,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/9",
+      "x": 328,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -116,
+      "y": 124,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/9",
+      "x": 138,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 4,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -16,
+      "y": 12,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 84,
+      "y": 12,
+      "z": 4
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 36,
+      "y": 68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": 132,
+      "y": 12,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 104,
+      "y": 52,
+      "z": 3
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -80,
+    "y": -160,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/8",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 8,
+   "size": [
+    432,
+    368
+   ],
+   "walkable": 563,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -12,
+      "y": 84,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/9",
+      "x": 424,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -28,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 68,
+      "y": 36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 48,
+      "y": -36,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -8,
+    "y": -136,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/9",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 9,
+   "size": [
+    1280,
+    784
+   ],
+   "walkable": 2705,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -536,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/5",
+      "x": -126,
+      "y": 115,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -344,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/5",
+      "x": 66,
+      "y": 115,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -248,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/6",
+      "x": -126,
+      "y": 115,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 4,
+     "at": {
+      "x": -56,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/6",
+      "x": 66,
+      "y": 115,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 5,
+     "at": {
+      "x": 28,
+      "y": -12,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/3",
+      "x": 24,
+      "y": 6,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 6,
+     "at": {
+      "x": 136,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/7",
+      "x": -118,
+      "y": 107,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 7,
+     "at": {
+      "x": 328,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/7",
+      "x": 90,
+      "y": 107,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 8,
+     "at": {
+      "x": 424,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/8",
+      "x": -14,
+      "y": 66,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 9,
+     "at": {
+      "x": 492,
+      "y": 48,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/11",
+      "x": -154,
+      "y": 30,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [],
+   "floor": {
+    "x": 56,
+    "y": -96,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/11",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 11,
+   "size": [
+    480,
+    416
+   ],
+   "walkable": 709,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -28,
+      "y": 92,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/1",
+      "x": 12,
+      "y": -68,
+      "z": 0,
+      "dir": 4
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -164,
+      "y": 28,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/9",
+      "x": 476,
+      "y": 50,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": 92,
+      "y": 28,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/14",
+      "x": -285,
+      "y": 70,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [],
+   "floor": {
+    "x": -88,
+    "y": -88,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/12",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 12,
+   "size": [
+    480,
+    480
+   ],
+   "walkable": 874,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 4,
+      "y": 76,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/14",
+      "x": -212,
+      "y": 49,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -28,
+      "y": -92,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 36,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 88,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 4,
+      "y": -32,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -60,
+      "y": 32,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": 68,
+      "y": 32,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": 76,
+      "y": -32,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -8,
+    "y": -200,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/13",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 13,
+   "size": [
+    592,
+    464
+   ],
+   "walkable": 1660,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 124,
+      "y": 140,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/14",
+      "x": 76,
+      "y": 49,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -160,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 28,
+      "y": -68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -140,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 144,
+      "y": 88,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 164,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -124,
+      "y": 16,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -84,
+      "y": 24,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": -124,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": 164,
+      "y": -56,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 249,
+     "hex": "0xF9",
+     "at": {
+      "x": 24,
+      "y": 20,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 136,
+      "y": 60,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -128,
+    "y": -160,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/0/14",
+   "town": "ACDC Elementary School",
+   "group": 0,
+   "map": 14,
+   "size": [
+    656,
+    480
+   ],
+   "walkable": 1109,
+   "song": "rom:bn1/song/20",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -300,
+      "y": 68,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/11",
+      "x": 72,
+      "y": 30,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -204,
+      "y": 36,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/12",
+      "x": 6,
+      "y": 50,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": 84,
+      "y": 36,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/13",
+      "x": 123,
+      "y": 118,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 128,
+      "y": 36,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -224,
+    "y": -48,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/1/0",
+   "town": "ACDC Town",
+   "group": 1,
+   "map": 0,
+   "size": [
+    1632,
+    896
+   ],
+   "walkable": 7707,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 356,
+      "y": -88,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/1",
+      "x": -240,
+      "y": 142,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -112,
+      "y": -140,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/2",
+      "x": -84,
+      "y": 138,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -248,
+      "y": -148,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/5",
+      "x": -60,
+      "y": 178,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 4,
+     "at": {
+      "x": -112,
+      "y": 212,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/7",
+      "x": -112,
+      "y": 90,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 5,
+     "at": {
+      "x": 84,
+      "y": -272,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/9",
+      "x": -90,
+      "y": 112,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 6,
+     "at": {
+      "x": 204,
+      "y": -132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/11",
+      "x": -134,
+      "y": 28,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 7,
+     "at": {
+      "x": -260,
+      "y": 212,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/12",
+      "x": -92,
+      "y": 84,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 112,
+      "y": 120,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 108,
+      "y": 40,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 200,
+      "y": 48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -140,
+      "y": 8,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -148,
+      "y": -156,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 252,
+      "y": 140,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -148,
+      "y": -132,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 392,
+    "y": -424,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/1/1",
+   "town": "ACDC Town",
+   "group": 1,
+   "map": 1,
+   "size": [
+    640,
+    544
+   ],
+   "walkable": 2651,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -260,
+      "y": 144,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/0",
+      "x": 346,
+      "y": -90,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 36,
+      "y": -92,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/0/11",
+      "x": -28,
+      "y": 84,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -4,
+      "y": -52,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/13",
+      "x": -86,
+      "y": 74,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -44,
+      "y": -108,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -16,
+      "y": -40,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 16,
+      "y": 136,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -40,
+      "y": -84,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 160,
+    "y": -304,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/1/2",
+   "town": "ACDC Town",
+   "group": 1,
+   "map": 2,
+   "size": [
+    496,
+    368
+   ],
+   "walkable": 1153,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 84,
+      "y": 0,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/3",
+      "x": -82,
+      "y": 44,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -84,
+      "y": 156,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/0",
+      "x": -110,
+      "y": -132,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -124,
+      "y": 104,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -72,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -116,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -92,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 64,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": 84,
+      "y": 72,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": 72,
+      "y": 104,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 84,
+      "y": 32,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": -92,
+      "y": -36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 249,
+     "hex": "0xF9",
+     "at": {
+      "x": -108,
+      "y": -28,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -96,
+      "y": -20,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -64,
+    "y": -144,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/1/3",
+   "town": "ACDC Town",
+   "group": 1,
+   "map": 3,
+   "size": [
+    448,
+    320
+   ],
+   "walkable": 577,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -100,
+      "y": 44,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/2",
+      "x": 70,
+      "y": -4,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 28,
+      "y": 72,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 24,
+      "y": -24,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 16,
+      "y": 44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -52,
+      "y": -4,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -4,
+      "y": 48,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -8,
+    "y": -120,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/1/5",
+   "town": "ACDC Town",
+   "group": 1,
+   "map": 5,
+   "size": [
+    496,
+    416
+   ],
+   "walkable": 1497,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -60,
+      "y": 196,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/0",
+      "x": -252,
+      "y": -146,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -116,
+      "y": -8,
+      "z": 24
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/6",
+      "x": -106,
+      "y": 68,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 12,
+      "y": 160,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -112,
+      "y": 140,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -108,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 24,
+      "y": -12,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -124,
+      "y": 44,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": 0,
+      "y": 4,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -40,
+    "y": -184,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/1/6",
+   "town": "ACDC Town",
+   "group": 1,
+   "map": 6,
+   "size": [
+    448,
+    320
+   ],
+   "walkable": 678,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -124,
+      "y": 68,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/5",
+      "x": -154,
+      "y": 12,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -76,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -52,
+      "y": 8,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 0,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -8,
+      "y": 68,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -80,
+      "y": 24,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 24,
+    "y": -152,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/1/7",
+   "town": "ACDC Town",
+   "group": 1,
+   "map": 7,
+   "size": [
+    384,
+    384
+   ],
+   "walkable": 672,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -132,
+      "y": 92,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/0",
+      "x": -112,
+      "y": 218,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -8,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 8,
+      "y": 80,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 0,
+      "y": 52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -32,
+      "y": -20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -16,
+      "y": 36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -72,
+      "y": 0,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -64,
+      "y": 16,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": -28,
+      "y": 44,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -16,
+    "y": -120,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/1/9",
+   "town": "ACDC Town",
+   "group": 1,
+   "map": 9,
+   "size": [
+    512,
+    384
+   ],
+   "walkable": 836,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -92,
+      "y": 124,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/0",
+      "x": 80,
+      "y": -272,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -52,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -56,
+      "y": 80,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -76,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": 16,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -76,
+      "y": -76,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 52,
+      "y": -36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": -16,
+      "y": -60,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 20,
+      "y": -24,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": -92,
+      "y": -52,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -56,
+    "y": -144,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/1/11",
+   "town": "ACDC Town",
+   "group": 1,
+   "map": 11,
+   "size": [
+    448,
+    368
+   ],
+   "walkable": 971,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -148,
+      "y": 36,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/0",
+      "x": 202,
+      "y": -130,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 32,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -56,
+      "y": -12,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 84,
+      "y": 36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 48,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": 84,
+      "y": -32,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -16,
+    "y": -136,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/1/12",
+   "town": "ACDC Town",
+   "group": 1,
+   "map": 12,
+   "size": [
+    720,
+    480
+   ],
+   "walkable": 2384,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -92,
+      "y": 92,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/0",
+      "x": -262,
+      "y": 218,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -28,
+      "y": -24,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -72,
+      "y": -148,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -56,
+    "y": -280,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/1/13",
+   "town": "ACDC Town",
+   "group": 1,
+   "map": 13,
+   "size": [
+    720,
+    480
+   ],
+   "walkable": 2351,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -84,
+      "y": 92,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/1",
+      "x": -1,
+      "y": -53,
+      "z": 0,
+      "dir": 0
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [],
+   "floor": {
+    "x": 24,
+    "y": -304,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/2/0",
+   "town": "group 2",
+   "group": 2,
+   "map": 0,
+   "size": [
+    1472,
+    992
+   ],
+   "walkable": 9640,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -260,
+      "y": -28,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/1",
+      "x": -92,
+      "y": 84,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 108,
+      "y": -236,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/2",
+      "x": -360,
+      "y": 120,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 468,
+      "y": -116,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 400,
+      "y": -136,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 468,
+      "y": -116,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": 396,
+      "y": -140,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 112,
+    "y": -600,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/2/1",
+   "town": "group 2",
+   "group": 2,
+   "map": 1,
+   "size": [
+    720,
+    480
+   ],
+   "walkable": 2377,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -92,
+      "y": 92,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/0",
+      "x": -262,
+      "y": -20,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -28,
+      "y": -28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -104,
+      "y": -136,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -64,
+      "y": -144,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -16,
+      "y": -116,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -24,
+    "y": -280,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/2/2",
+   "town": "group 2",
+   "group": 2,
+   "map": 2,
+   "size": [
+    1024,
+    720
+   ],
+   "walkable": 5860,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -396,
+      "y": 124,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/0",
+      "x": 110,
+      "y": -230,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 88,
+      "y": 324,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/4",
+      "x": -50,
+      "y": -148,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": 156,
+      "y": 232,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/6",
+      "x": 104,
+      "y": 182,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -260,
+      "y": -40,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 252,
+      "y": -92,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -28,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -152,
+      "y": -32,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 188,
+      "y": 100,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -28,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -92,
+      "y": -104,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 40,
+      "y": -116,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 224,
+      "y": -80,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": -60,
+      "y": -60,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 216,
+    "y": -392,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/2/3",
+   "town": "group 2",
+   "group": 2,
+   "map": 3,
+   "size": [
+    1024,
+    720
+   ],
+   "walkable": 5365,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -292,
+      "y": -120,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/4",
+      "x": 160,
+      "y": 60,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -200,
+      "y": -188,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/5",
+      "x": -124,
+      "y": -190,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -68,
+      "y": -220,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 124,
+      "y": -284,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 148,
+      "y": -72,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 36,
+      "y": -4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": 136,
+      "y": 76,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": 64,
+      "y": 120,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 96,
+      "y": -4,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 104,
+      "y": -256,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 56,
+    "y": -536,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/2/4",
+   "town": "group 2",
+   "group": 2,
+   "map": 4,
+   "size": [
+    720,
+    480
+   ],
+   "walkable": 1589,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -48,
+      "y": -164,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/2",
+      "x": 88,
+      "y": 308,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 172,
+      "y": 56,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/3",
+      "x": -276,
+      "y": -118,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [],
+   "floor": {
+    "x": 96,
+    "y": -256,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/2/5",
+   "town": "group 2",
+   "group": 2,
+   "map": 5,
+   "size": [
+    960,
+    640
+   ],
+   "walkable": 3972,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -120,
+      "y": -204,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/3",
+      "x": -204,
+      "y": -174,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 124,
+      "y": 92,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 116,
+      "y": 208,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -28,
+      "y": 76,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -84,
+      "y": 96,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -68,
+      "y": 200,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -72,
+      "y": 292,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 100,
+      "y": 16,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": 32,
+      "y": -164,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -52,
+      "y": 260,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": 96,
+      "y": 204,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 16,
+    "y": -440,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/2/6",
+   "town": "group 2",
+   "group": 2,
+   "map": 6,
+   "size": [
+    880,
+    512
+   ],
+   "walkable": 3317,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 116,
+      "y": 176,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/2",
+      "x": 144,
+      "y": 240,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -276,
+      "y": -44,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/7",
+      "x": -124,
+      "y": 188,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 104,
+      "y": 16,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -192,
+      "y": -28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 44,
+      "y": 92,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 32,
+      "y": 92,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -24,
+    "y": -272,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/2/7",
+   "town": "group 2",
+   "group": 2,
+   "map": 7,
+   "size": [
+    1040,
+    720
+   ],
+   "walkable": 4661,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -124,
+      "y": 220,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/6",
+      "x": -278,
+      "y": -24,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 212,
+      "y": 136,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/11",
+      "x": -266,
+      "y": 28,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -120,
+      "y": -260,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/9",
+      "x": -100,
+      "y": 178,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 52,
+      "y": -152,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 132,
+      "y": -44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 72,
+      "y": -36,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 104,
+      "y": -44,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -48,
+    "y": -416,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/2/9",
+   "town": "group 2",
+   "group": 2,
+   "map": 9,
+   "size": [
+    768,
+    672
+   ],
+   "walkable": 5059,
+   "song": "rom:bn1/song/22",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -100,
+      "y": 212,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/7",
+      "x": -126,
+      "y": -248,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 132,
+      "y": 140,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": 24,
+    "y": -352,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/2/11",
+   "town": "group 2",
+   "group": 2,
+   "map": 11,
+   "size": [
+    1216,
+    784
+   ],
+   "walkable": 11154,
+   "song": "rom:bn1/song/22",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -300,
+      "y": 28,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/2/7",
+      "x": 200,
+      "y": 140,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 236,
+      "y": 20,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -112,
+    "y": -472,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/3/0",
+   "town": "group 3",
+   "group": 3,
+   "map": 0,
+   "size": [
+    1200,
+    848
+   ],
+   "walkable": 6574,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -120,
+      "y": -212,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/2",
+      "x": -94,
+      "y": 298,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 48,
+      "y": -260,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/2",
+      "x": 82,
+      "y": 298,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": 260,
+      "y": -48,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/3",
+      "x": -356,
+      "y": -10,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 4,
+     "at": {
+      "x": 220,
+      "y": 120,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/3",
+      "x": -356,
+      "y": 166,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 5,
+     "at": {
+      "x": 48,
+      "y": 332,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/4",
+      "x": 82,
+      "y": -304,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 6,
+     "at": {
+      "x": -120,
+      "y": 332,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/4",
+      "x": -94,
+      "y": -304,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 7,
+     "at": {
+      "x": -332,
+      "y": 120,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/5",
+      "x": 376,
+      "y": 38,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 8,
+     "at": {
+      "x": -252,
+      "y": 104,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/0",
+      "x": -258,
+      "y": -32,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 9,
+     "at": {
+      "x": -252,
+      "y": -32,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/0",
+      "x": -258,
+      "y": 106,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 10,
+     "at": {
+      "x": -104,
+      "y": -100,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/0",
+      "x": 30,
+      "y": -96,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 11,
+     "at": {
+      "x": 32,
+      "y": -100,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/0",
+      "x": -106,
+      "y": -94,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 156,
+      "y": -160,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -228,
+      "y": -116,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 116,
+      "y": 252,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -20,
+      "y": 16,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -88,
+      "y": 88,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -96,
+      "y": 92,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": -104,
+      "y": 16,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -32,
+    "y": -520,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/3/1",
+   "town": "group 3",
+   "group": 3,
+   "map": 1,
+   "size": [
+    720,
+    480
+   ],
+   "walkable": 2373,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -92,
+      "y": 92,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/4",
+      "x": -222,
+      "y": -118,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -108,
+      "y": -132,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -60,
+      "y": -148,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -16,
+      "y": -116,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -28,
+      "y": -24,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -24,
+    "y": -280,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/3/2",
+   "town": "group 3",
+   "group": 3,
+   "map": 2,
+   "size": [
+    928,
+    688
+   ],
+   "walkable": 4191,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -88,
+      "y": 316,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/0",
+      "x": -112,
+      "y": -200,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 76,
+      "y": 316,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/0",
+      "x": 50,
+      "y": -240,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -220,
+      "y": 88,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/2",
+      "x": -226,
+      "y": -46,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 4,
+     "at": {
+      "x": -220,
+      "y": -48,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/2",
+      "x": -226,
+      "y": 90,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 140,
+      "y": -100,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -80,
+      "y": -100,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 12,
+      "y": 36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -56,
+      "y": -32,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -64,
+      "y": -32,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 280,
+    "y": -400,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/3/3",
+   "town": "group 3",
+   "group": 3,
+   "map": 3,
+   "size": [
+    928,
+    688
+   ],
+   "walkable": 4182,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -372,
+      "y": -8,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/0",
+      "x": 240,
+      "y": -50,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -372,
+      "y": 160,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/0",
+      "x": 208,
+      "y": 112,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -144,
+      "y": -92,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/3",
+      "x": -8,
+      "y": -86,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 4,
+     "at": {
+      "x": -8,
+      "y": -92,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/3",
+      "x": -146,
+      "y": -86,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 5,
+     "at": {
+      "x": 68,
+      "y": 4,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/6",
+      "x": -40,
+      "y": 130,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 44,
+      "y": -24,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -96,
+      "y": 92,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -24,
+      "y": 24,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -12,
+      "y": 8,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 240,
+    "y": -384,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/3/4",
+   "town": "group 3",
+   "group": 3,
+   "map": 4,
+   "size": [
+    928,
+    688
+   ],
+   "walkable": 4509,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 80,
+      "y": -324,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/0",
+      "x": 50,
+      "y": 316,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -88,
+      "y": -324,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/0",
+      "x": -126,
+      "y": 316,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -220,
+      "y": -132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/1",
+      "x": -92,
+      "y": 84,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 4,
+     "at": {
+      "x": -72,
+      "y": -164,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/4",
+      "x": 62,
+      "y": -158,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 5,
+     "at": {
+      "x": 64,
+      "y": -164,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/4",
+      "x": -74,
+      "y": -158,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 6,
+     "at": {
+      "x": 132,
+      "y": -96,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/4",
+      "x": 126,
+      "y": 40,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 7,
+     "at": {
+      "x": 132,
+      "y": 40,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/4",
+      "x": 126,
+      "y": -94,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -24,
+      "y": -48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 48,
+      "y": 24,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 140,
+      "y": 148,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 44,
+      "y": 28,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 192,
+    "y": -424,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/3/5",
+   "town": "group 3",
+   "group": 3,
+   "map": 5,
+   "size": [
+    928,
+    688
+   ],
+   "walkable": 3943,
+   "song": "rom:bn1/song/1",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 396,
+      "y": 32,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/0",
+      "x": -316,
+      "y": 126,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 168,
+      "y": 164,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/5",
+      "x": -62,
+      "y": 168,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -60,
+      "y": 164,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/5",
+      "x": 164,
+      "y": 168,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 4,
+     "at": {
+      "x": -108,
+      "y": -124,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/7",
+      "x": 68,
+      "y": 114,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -84,
+      "y": -140,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 116,
+      "y": -72,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 48,
+      "y": 0,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 40,
+      "y": 4,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 104,
+    "y": -544,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/3/6",
+   "town": "group 3",
+   "group": 3,
+   "map": 6,
+   "size": [
+    368,
+    320
+   ],
+   "walkable": 848,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -40,
+      "y": 140,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/3",
+      "x": 68,
+      "y": 8,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 8,
+      "y": 96,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -76,
+      "y": 60,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -48,
+      "y": 76,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": -8,
+      "y": 84,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -8,
+    "y": -136,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/3/7",
+   "town": "group 3",
+   "group": 3,
+   "map": 7,
+   "size": [
+    496,
+    352
+   ],
+   "walkable": 972,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 68,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/3/5",
+      "x": -106,
+      "y": -116,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 108,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -12,
+      "y": 24,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -40,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -72,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 60,
+      "y": 20,
+      "z": 4
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 80,
+      "y": 52,
+      "z": 3
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -24,
+    "y": -152,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/4/0",
+   "town": "group 4",
+   "group": 4,
+   "map": 0,
+   "size": [
+    1120,
+    640
+   ],
+   "walkable": 4734,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -272,
+      "y": -148,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/4/0",
+      "x": 44,
+      "y": 268,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 12,
+      "y": 268,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/4/1",
+      "x": 98,
+      "y": 236,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 168,
+      "y": 80,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -120,
+    "y": -424,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/4/1",
+   "town": "group 4",
+   "group": 4,
+   "map": 1,
+   "size": [
+    960,
+    768
+   ],
+   "walkable": 5811,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 108,
+      "y": 232,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/4/0",
+      "x": 44,
+      "y": 268,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 84,
+      "y": 148,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -160,
+      "y": 152,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -16,
+      "y": 80,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -84,
+      "y": 12,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 84,
+      "y": 180,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -40,
+      "y": 92,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -96,
+    "y": -352,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/4/2",
+   "town": "group 4",
+   "group": 4,
+   "map": 2,
+   "size": [
+    1120,
+    640
+   ],
+   "walkable": 4732,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -272,
+      "y": -148,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/4/2",
+      "x": 44,
+      "y": 268,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 12,
+      "y": 268,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/4/3",
+      "x": 256,
+      "y": 54,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [],
+   "floor": {
+    "x": -120,
+    "y": -424,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/4/3",
+   "town": "group 4",
+   "group": 4,
+   "map": 3,
+   "size": [
+    896,
+    640
+   ],
+   "walkable": 2937,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 268,
+      "y": 52,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/4/2",
+      "x": 44,
+      "y": 268,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -332,
+      "y": 12,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/4/4",
+      "x": -132,
+      "y": 154,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -44,
+      "y": 12,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/4/5",
+      "x": 4,
+      "y": 162,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [],
+   "floor": {
+    "x": -272,
+    "y": -144,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/4/4",
+   "town": "group 4",
+   "group": 4,
+   "map": 4,
+   "size": [
+    736,
+    528
+   ],
+   "walkable": 2422,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -132,
+      "y": 188,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/4/3",
+      "x": -334,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -80,
+      "y": -112,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 4,
+      "y": 8,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -64,
+    "y": -272,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/4/5",
+   "town": "group 4",
+   "group": 4,
+   "map": 5,
+   "size": [
+    912,
+    704
+   ],
+   "walkable": 8229,
+   "song": "rom:bn1/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 4,
+      "y": 196,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/4/3",
+      "x": -46,
+      "y": 24,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [],
+   "floor": {
+    "x": -80,
+    "y": -384,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/5/0",
+   "town": "group 5",
+   "group": 5,
+   "map": 0,
+   "size": [
+    768,
+    768
+   ],
+   "walkable": 4316,
+   "song": "rom:bn1/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -188,
+      "y": -56,
+      "z": -64
+     },
+     "to": {
+      "ref": "rom:bn1/human/1/13",
+      "x": -26,
+      "y": 4,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -92,
+      "y": 144,
+      "z": -64
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/3",
+      "x": -96,
+      "y": 204,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -44,
+      "y": 152,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/4",
+      "x": -96,
+      "y": 204,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 4,
+     "at": {
+      "x": -44,
+      "y": -72,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/3",
+      "x": -96,
+      "y": -148,
+      "z": 64,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -56,
+      "y": 152,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 248,
+    "y": -296,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/5/1",
+   "town": "group 5",
+   "group": 5,
+   "map": 1,
+   "size": [
+    768,
+    672
+   ],
+   "walkable": 3073,
+   "song": "rom:bn1/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -100,
+      "y": -44,
+      "z": -6
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/5",
+      "x": -28,
+      "y": 204,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 124,
+      "y": 88,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/2",
+      "x": -232,
+      "y": 164,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 132,
+      "y": -96,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 88,
+      "y": -40,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -36,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 92,
+      "y": 76,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 112,
+      "y": 72,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 224,
+    "y": -352,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/5/2",
+   "town": "group 5",
+   "group": 5,
+   "map": 2,
+   "size": [
+    720,
+    720
+   ],
+   "walkable": 5040,
+   "song": "rom:bn1/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -252,
+      "y": 164,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/1",
+      "x": 118,
+      "y": 88,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -80,
+      "y": 80,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 160,
+    "y": -480,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/5/3",
+   "town": "group 5",
+   "group": 5,
+   "map": 3,
+   "size": [
+    624,
+    480
+   ],
+   "walkable": 1404,
+   "song": "rom:bn1/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -116,
+      "y": 204,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/0",
+      "x": -98,
+      "y": 144,
+      "z": -64,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -116,
+      "y": -148,
+      "z": 64
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/0",
+      "x": -50,
+      "y": -70,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -104,
+      "y": -152,
+      "z": 64
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 24,
+    "y": -328,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/5/4",
+   "town": "group 5",
+   "group": 5,
+   "map": 4,
+   "size": [
+    624,
+    480
+   ],
+   "walkable": 1322,
+   "song": "rom:bn1/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -116,
+      "y": 204,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/0",
+      "x": -50,
+      "y": 154,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -116,
+      "y": -148,
+      "z": 64
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/0",
+      "x": -2,
+      "y": -70,
+      "z": 128,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -104,
+      "y": -152,
+      "z": 64
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 24,
+    "y": -328,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn1/human/5/5",
+   "town": "group 5",
+   "group": 5,
+   "map": 5,
+   "size": [
+    624,
+    480
+   ],
+   "walkable": 1374,
+   "song": "rom:bn1/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -116,
+      "y": 204,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/0",
+      "x": -2,
+      "y": 152,
+      "z": 128,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -20,
+      "y": 204,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn1/human/5/1",
+      "x": -68,
+      "y": -34,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -36,
+      "y": -152,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": 24,
+    "y": -328,
+    "z": 0
+   }
+  }
+ ]
+}

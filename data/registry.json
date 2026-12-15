@@ -33916,6 +33916,7 @@
     "human": {"mapBG": "329A8", "coords": "33530", "bpp8": true, "groupBase": 0, "areas": {"0": {"warps": "4DCEC", "jackIn": "4DF68"}, "1": {"warps": "4F210", "jackIn": "4F850"}, "2": {"warps": "530C4", "jackIn": "53D68"}, "3": {"warps": "5A110", "jackIn": "5AC64"}, "4": {"warps": "5EBA0", "jackIn": "5F078"}, "5": {"warps": "61000", "jackIn": "61538"}, "6": {"warps": "635A4", "jackIn": "63E84"}}, "jackInDest": "99A00", "confidence": "rom-verified", "note": "Human (real-world) maps: groups 0x00-0x06 (ACDC Town, Central Town, Cyber Academy, Seaside Town, Green Town, Sky Town, Expo Site) from off_80329A8 / pt_8033530, 256-colour tiles; warps and jack-in lists from each <Town>_EnterMapGroup; jack-in destinations (Falzar byte_80984C8), 20 bytes: group, map, ?, ?, then x, y, z as 16.16. tools/locate_bn6_human.py."}
    },
    "bn5tp": {
+    "human": {"mapBG": "331B0", "coords": "33FA8", "groupBase": 0, "areas": {"0": {"warps": "5C80C"}, "1": {"warps": "5FF60"}, "2": {"warps": "63264"}, "3": {"warps": "65EB0"}, "4": {"warps": "67C54"}, "5": {"warps": "68F60"}}, "bpp8": true, "confidence": "rom-verified", "note": "Human (real-world) maps, Story Mode: the real-world descriptor / coordinate tables (just before the Internet ones, 6 groups), BN5 256-colour; warps from the real-world loader table (each loader's first literal); songs from the per-chapter music lists. tools/locate_old_human.py."},
     "game": "bn5",
     "mapBG": "331C8",
     "coords": "33FC0",
@@ -34051,6 +34052,7 @@
     "signText": "43CC4"
    },
    "bn5tc": {
+    "human": {"mapBG": "331B4", "coords": "33FAC", "groupBase": 0, "areas": {"0": {"warps": "5C814"}, "1": {"warps": "5FF68"}, "2": {"warps": "632C4"}, "3": {"warps": "65F10"}, "4": {"warps": "67CB4"}, "5": {"warps": "68FC0"}}, "bpp8": true, "confidence": "rom-verified", "note": "Human (real-world) maps, Story Mode: the real-world descriptor / coordinate tables (just before the Internet ones, 6 groups), BN5 256-colour; warps from the real-world loader table (each loader's first literal); songs from the per-chapter music lists. tools/locate_old_human.py."},
     "game": "bn5",
     "mapBG": "331CC",
     "coords": "33FC4",
@@ -34184,6 +34186,7 @@
     "npcText": "43C78"
    },
    "bn4rs": {
+    "human": {"mapBG": "28304", "coords": "28F04", "groupBase": 0, "areas": {"0": {"warps": "54180"}, "1": {"warps": "56D6C"}, "2": {"warps": "59124"}, "3": {"warps": "5CF5C"}, "4": {"warps": "623A4"}, "5": {"warps": "6765C"}}, "confidence": "rom-verified", "note": "Human (real-world) maps, Story Mode: the real-world descriptor / coordinate tables (just before the Internet ones, 6 groups), BN5 256-colour; warps from the real-world loader table (each loader's first literal); songs from the per-chapter music lists. tools/locate_old_human.py."},
     "game": "bn4",
     "layout": "bn4",
     "mapBG": "2831C",
@@ -34292,6 +34295,7 @@
     "signText": "52464"
    },
    "bn4bm": {
+    "human": {"mapBG": "28308", "coords": "28F08", "groupBase": 0, "areas": {"0": {"warps": "5418C"}, "1": {"warps": "56D78"}, "2": {"warps": "59130"}, "3": {"warps": "5CF74"}, "4": {"warps": "623B8"}, "5": {"warps": "67668"}}, "confidence": "rom-verified", "note": "Human (real-world) maps, Story Mode: the real-world descriptor / coordinate tables (just before the Internet ones, 6 groups), BN5 256-colour; warps from the real-world loader table (each loader's first literal); songs from the per-chapter music lists. tools/locate_old_human.py."},
     "game": "bn4",
     "layout": "bn4",
     "mapBG": "28320",
@@ -34404,6 +34408,7 @@
     "note": "BN4.5 net sprites only (sprite category 0x18 list); a partner Navi's id from table 0x8021AAC by Navi index. No net maps imported from BN4.5. Palette 0: the variation table 0x806E830 has no partner Navi ids."
    },
    "bn3b": {
+    "human": {"mapBG": "2505C", "coords": "261D4", "groupBase": 0, "oldGround": true, "areas": {"0": {"warps": "4AB88"}, "1": {"warps": "561F8"}, "2": {"warps": "5E6A8"}, "3": {"warps": "640D4"}, "4": {"warps": "6F0A4"}, "5": {"warps": "757A0"}, "6": {"warps": "78580"}, "7": {"warps": "7D544"}}, "musicByGroup": "788", "musicGroupBase": 0, "confidence": "rom-verified", "note": "Human (real-world) maps, Story Mode: the real-world descriptor / coordinate tables (audit 2026-12-14-bn123-net-engine.md), drawn with tilemap layer 0 as the ground (oldGround); warps from the real-world loader table (each loader's first literal); the real world's song list per group (the literal before musicByGroup in the map-music routine). tools/locate_old_human.py."},
     "game": "bn3",
     "layout": "old",
     "mapBG": "2507C",
@@ -34423,6 +34428,7 @@
     "note": "BN3 net sprites (sprite category 6 list, category table 0x8024764 + 0x18); FlashMan 78. Net maps (documentation/audit/2026-12-14-bn123-net-engine.md): initMapTilesState 0x8022C10, coordinate loader 0x80233A8 (grid = tilemap w x h, 0x802341C)."
    },
    "bn3w": {
+    "human": {"mapBG": "25074", "coords": "261EC", "groupBase": 0, "oldGround": true, "areas": {"0": {"warps": "4ABA0"}, "1": {"warps": "56218"}, "2": {"warps": "5E6C8"}, "3": {"warps": "640F4"}, "4": {"warps": "6EFAC"}, "5": {"warps": "756A8"}, "6": {"warps": "78488"}, "7": {"warps": "7D44C"}}, "musicByGroup": "788", "musicGroupBase": 0, "confidence": "rom-verified", "note": "Human (real-world) maps, Story Mode: the real-world descriptor / coordinate tables (audit 2026-12-14-bn123-net-engine.md), drawn with tilemap layer 0 as the ground (oldGround); warps from the real-world loader table (each loader's first literal); the real world's song list per group (the literal before musicByGroup in the map-music routine). tools/locate_old_human.py."},
     "game": "bn3",
     "layout": "old",
     "mapBG": "25094",
@@ -34442,6 +34448,7 @@
     "note": "BN3 White net sprites (category table 0x802477C + 0x18); FlashMan 78. Net maps: the Blue tables + 0x18."
    },
    "bn2": {
+    "human": {"mapBG": "1F1D0", "coords": "2063C", "groupBase": 0, "oldGround": true, "areas": {"0": {"warps": "344EC"}, "1": {"warps": "3CA4C"}, "2": {"warps": "42E1C"}, "3": {"warps": "4776C"}, "4": {"warps": "4969C"}, "5": {"warps": "4AE84"}, "6": {"warps": "51B2C"}, "7": {"warps": "54B20"}, "8": {"warps": "56AC0"}}, "musicByGroup": "73C", "musicGroupBase": 0, "confidence": "rom-verified", "note": "Human (real-world) maps, Story Mode: the real-world descriptor / coordinate tables (audit 2026-12-14-bn123-net-engine.md), drawn with tilemap layer 0 as the ground (oldGround); warps from the real-world loader table (each loader's first literal); the real world's song list per group (the literal before musicByGroup in the map-music routine). tools/locate_old_human.py."},
     "game": "bn2",
     "layout": "old",
     "mapBG": "1F1F4",
@@ -34459,6 +34466,7 @@
     "note": "BN2 net (documentation/audit/2026-12-14-bn123-net-engine.md): initMapTilesState 0x801CF0C, collision 0x801D73C / floor 0x801E254 / layer 0x801E4A8 (push {r5, lr}; struct via ldr r5 at +2), encounters 0x8010D30 (rates 0x800A1FC, classes 0x800A284, picker 0x80050AC), music 0x80006CE (net table 0x8000760), scroll set-up 0x8001890 (record +4)."
    },
    "bn1": {
+    "human": {"mapBG": "12BF4", "coords": "13308", "groupBase": 0, "oldGround": true, "areas": {"0": {"warps": "23D8C"}, "1": {"warps": "29D5C"}, "2": {"warps": "31050"}, "3": {"warps": "35C9C"}, "4": {"warps": "3B924"}, "5": {"warps": "3D6A4"}}, "musicByGroup": "7B0", "musicGroupBase": 0, "confidence": "rom-verified", "note": "Human (real-world) maps, Story Mode: the real-world descriptor / coordinate tables (audit 2026-12-14-bn123-net-engine.md), drawn with tilemap layer 0 as the ground (oldGround); warps from the real-world loader table (each loader's first literal); the real world's song list per group (the literal before musicByGroup in the map-music routine). tools/locate_old_human.py."},
     "game": "bn1",
     "layout": "old",
     "mapBG": "12C0C",

@@ -37,7 +37,8 @@ function makeNet(rom, src) {
     encounters: src.rates ? encounterTable(rom, src) : null,
     song: (group, n) => { // BN3: one song byte a map per net group (0x80006CE reads the table 0x80007A8 by group − 0x80; 0xFF keeps the song playing)
       if (!src.musicByGroup) return src.music ? mapSong(rom, src, group, n) : null;
-      const p = rd(hex(src.musicByGroup) + 4 * (group - 0x80)); if (group < 0x80 || p >>> 24 !== 8) return null;
+      const base = src.musicGroupBase ?? 0x80; // the real world's list starts at group 0 (registry human.musicGroupBase)
+      const p = rd(hex(src.musicByGroup) + 4 * (group - base)); if (group < base || p >>> 24 !== 8) return null;
       const v = rom[(p & 0x1FFFFFF) + n]; return v === 0xFF ? null : v; },
     warps: (group, n) => mapWarps(rom, src, group, n),
     belts: beltTable(rom, src),
@@ -336,11 +337,16 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
       if (src.human) { const hs = { ...src.human, game: 'bn6', collision: src.collision, floorHeight: src.floorHeight, layerPriority: src.layerPriority, npcSprites: src.npcSprites, spriteCategories: src.spriteCategories, music: src.music };
         humans.bn6 = { ...makeNet(rom, hs), kind: 'human', jackIns: (g, m) => mapJackIns(rom, hs, g, m), jackInDest: i => jackInDest(rom, hs, i) }; }
       for (const [game, ids] of [['bn5', ['bn5tp', 'bn5tc']], ['bn4', ['bn4rs', 'bn4bm']], ['bn3', ['bn3b', 'bn3w']], ['bn2', ['bn2']], ['bn1', ['bn1']]]) {
-        const k = ids.find(i => roms[i] && registry.overworld.sources[i]); if (k) nets[game] = makeNet(roms[k], registry.overworld.sources[k]);
+        const k = ids.find(i => roms[i] && registry.overworld.sources[i]); if (!k) continue;
+        const S = registry.overworld.sources[k]; nets[game] = makeNet(roms[k], S);
+        // BN1–3 towns (owner, 15 Dec 2026: an area seen in several games uses its largest version — ACDC Town is BN1–3's):
+        // the same map engine with the real-world tables (registry overworld.sources.<id>.human, tools/locate_old_human.py)
+        if (S.human) { const hs = { ...S, ...S.human, game, mapObjects: null, spawnObjects: null };
+          humans[game] = { ...makeNet(roms[k], hs), kind: 'human', version: k, jackIns: () => [], jackInDest: () => null }; }
       }
       return {
         ...nets.bn6, nets, version: id, // which BN6 version's art (its own overworld NPC sprites)
-        humans, // Story Mode's human maps by game (BN6 now; BN4 / BN5 later)
+        humans, // Story Mode's human maps by game: BN6, and BN1–3 (their towns; ACDC Town is BN1–3's, the largest)
         subchips: decodeSubChips(rom, src), // SubChip names, descriptions and messages (src/rom/subchips.mjs)
         shop: k => decodeShop(rom, src, k, decodeSubChips(rom, src)?.name), // a shop's stock and messages (src/rom/shops.mjs)
         subchipScreen: (() => { const d = decodeSubChipScreen(rom, src); return d ? toCanvas(d) : null; })(), // the SubChip screen's background (src/rom/subchipscreen.mjs)

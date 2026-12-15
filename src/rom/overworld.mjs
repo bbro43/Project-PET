@@ -45,7 +45,9 @@ export function decodeMap(rom, src, group, map) {
   const bpp8 = src.layout === 'bn4' || !!src.bpp8; // BN4's maps and BN6's human maps use 256-colour tiles (64 bytes a tile, one 208-colour palette)
   const W = w * 8, H = h * 8, rgba = new Uint8ClampedArray(W * H * 4), pix = new Uint8Array(W * H).fill(255); // pix: palette row × 16 + colour
   const layers = [new Uint8ClampedArray(W * H * 4), new Uint8ClampedArray(W * H * 4)]; // each layer alone, for drawing objects between them
-  for (const layer of [0, 1]) { // layer 1 (BG2) over layer 0: it holds what stands on the floor — counters, pad centres, bridges, water currents
+  // BN1–3 real-world maps (src.oldGround): tilemap layer 0 is the ground (roads, grass, floors), not a backdrop pattern, so
+  // it is drawn first, under the floor layer (checked on BN1–3 ACDC Town: without it the town has no ground).
+  for (const layer of old && src.oldGround ? [-1, 0, 1] : [0, 1]) { // layer 1 (BG2) over layer 0: it holds what stands on the floor — counters, pad centres, bridges, water currents
     const base = (old ? layer + 1 : layer) * w * h * 2, tb = old && layer === 1 ? 512 : 0;
     for (let ty = 0; ty < h; ty++) for (let tx = 0; tx < w; tx++) {
       const e = u16(T, base + 2 * (ty * w + tx)), o = ((e & 0x3FF) + tb) * (bpp8 ? 64 : 32), hf = e >> 10 & 1, vf = e >> 11 & 1, pl = bpp8 ? 0 : (e >> 12) * 16;
@@ -53,7 +55,7 @@ export function decodeMap(rom, src, group, map) {
         const c = bpp8 ? vram[o + y * 8 + x] : (vram[o + y * 4 + (x >> 1)] >> (4 * (x & 1))) & 15; if (!c) continue;
         const p = ((ty * 8 + (vf ? 7 - y : y)) * W + tx * 8 + (hf ? 7 - x : x)) * 4, col = colors[pl + c] || [0, 0, 0];
         rgba[p] = col[0]; rgba[p + 1] = col[1]; rgba[p + 2] = col[2]; rgba[p + 3] = 255; pix[p >> 2] = bpp8 ? Math.min(c, 254) : pl + c;
-        const L = layers[layer]; L[p] = col[0]; L[p + 1] = col[1]; L[p + 2] = col[2]; L[p + 3] = 255;
+        const L = layers[Math.max(0, layer)]; L[p] = col[0]; L[p + 1] = col[1]; L[p + 2] = col[2]; L[p + 3] = 255;
       }
     }
   }
@@ -153,7 +155,7 @@ export function decodeMap(rom, src, group, map) {
   const move = moveRaw && ((x0, y0, z, x1, y1) => { const p = moveRaw(x0, y0, z, x1, y1); return p && (wallsOnly || onDrawn(p.x, p.y, p.z)) ? p : null; });
   if (move) move.raw = moveRaw;
   // BN1–3: the backdrop pattern block (layer 0's drawn tiles from the top-left)
-  const backdrop0 = old ? oldBackdrop(T, w, h, vram, colors) : null;
+  const backdrop0 = old && !src.oldGround ? oldBackdrop(T, w, h, vram, colors) : null; // real-world maps have no backdrop (layer 0 is their ground)
   return { backdrop0, backdropSrc: old ? { T, w, h, vram, colors } : null, width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, eventAt, triggers };
 }
 

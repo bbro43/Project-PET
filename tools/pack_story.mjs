@@ -2,7 +2,8 @@
 // it with the same validator the app runs on import. The source folder is never inside this repository except for the
 // public demo (examples/story-demo); private campaigns live in their own workspace.
 //   node tools/pack_story.mjs <source folder> <out.zip> [--rom <BN6 .gba>] [--source-zip <backup.zip>]
-// --rom adds the ROM checks: every map reference is a real BN6 human map and every spawn / placement / zone stands on floor.
+// --rom (repeatable: BN6, BN3, BN2, BN1 …) adds the ROM checks: every map reference is a real human map of a given game and
+// every spawn / placement / zone stands on floor.
 // --source-zip also writes a backup ZIP of the whole source folder (every file, editable as-is).
 // The package ZIP is deterministic: files sorted, fixed timestamps, manifest.files filled with SHA-256 checksums.
 import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
@@ -13,7 +14,8 @@ import { readPackageZip, parsePackage, validatePackage, compilePackage, fileType
 import { engineCatalog } from '../src/story/catalog.mjs';
 
 const args = process.argv.slice(2), opt = k => { const i = args.indexOf(k); return i >= 0 ? args.splice(i, 2)[1] : null; };
-const romPath = opt('--rom'), srcZip = opt('--source-zip'), [src, out] = args;
+const romPaths = []; for (let r; (r = opt('--rom'));) romPaths.push(r); // --rom may repeat: one ROM per game the package uses
+const romPath = romPaths[0] || null, srcZip = opt('--source-zip'), [src, out] = args;
 if (!src || !out) { console.error('usage: node tools/pack_story.mjs <source folder> <out.zip> [--rom <BN6 .gba>] [--source-zip <backup.zip>]'); process.exit(2); }
 
 const walk = d => readdirSync(d).flatMap(n => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
@@ -38,7 +40,7 @@ if (srcZip) { // the whole source folder, plus pet-source.json so the app recogn
 const bytes = new Uint8Array(readFileSync(out)), Z = await readPackageZip(bytes);
 if (Z.errors.length) { console.error(Z.errors.join('\n')); process.exit(1); }
 const P = await parsePackage(Z.files), catalog = { ...engineCatalog() };
-if (romPath) Object.assign(catalog, await romCatalog(romPath));
+if (romPaths.length) Object.assign(catalog, await romCatalog(romPaths));
 const V = validatePackage(P, catalog);
 if (romPath && !V.errors.length) floorChecks(P, catalog, V);
 for (const w of V.warnings) console.log('warning: ' + w);
@@ -48,19 +50,28 @@ const C = compilePackage(P);
 console.log(`${manifest.id} ${manifest.version} (saveSchema ${manifest.saveSchema}): ${entries.length} files, ${bytes.length} bytes, ` +
   `${Object.keys(C.scenario.events).length} events, ${Object.keys(C.areas).length} areas, ${Object.keys(C.scenario.encounters).length} encounters — OK${romPath ? ' (ROM-checked)' : ''}`);
 
-async function romCatalog(path) {
-  const { decodeMap } = await import('../src/rom/overworld.mjs');
-  const reg = JSON.parse(readFileSync(new URL('../data/registry.json', import.meta.url))), rom = new Uint8Array(readFileSync(path));
-  const S = reg.overworld.sources[/gregar/i.test(path) ? 'bn6g' : 'bn6f'], hs = { ...S.human, collision: S.collision, floorHeight: S.floorHeight, layerPriority: S.layerPriority };
-  const cache = new Map(), map = (g, m) => { const k = `${g}/${m}`; if (!cache.has(k)) { try { cache.set(k, decodeMap(rom, hs, g, m)); } catch { cache.set(k, null); } } return cache.get(k); };
-  const humanMaps = new Set(); for (let g = 0; g <= 6; g++) for (let m = 0; m < 32; m++) if (hs.areas[g.toString(16)] && map(g, m)?.width) humanMaps.add(`bn6/${g}/${m}`);
-  return { humanMaps, romGames: ['bn6'], humanMap: map, netMap: (g, m) => { try { return decodeMap(rom, S, g, m); } catch { return null; } } };
+async function romCatalog(paths) {
+  const { decodeMap } = await import('../src/rom/overworld.mjs'), { identify } = await import('../src/rom/gba.mjs');
+  const reg = JSON.parse(readFileSync(new URL('../data/registry.json', import.meta.url))), humanMaps = new Set(), games = {}, cache = new Map();
+  for (const path of paths) {
+    const rom = new Uint8Array(readFileSync(path)), id = identify(rom)?.id, S = reg.overworld.sources[id]; if (!S) { console.error(`${path}: not a ROM with maps`); process.exit(2); }
+    const game = S.game || 'bn6'; if (games[game]) continue;
+    const hs = S.human && (game !== 'bn6' ? { ...S, ...S.human, mapObjects: null } : { ...S.human, collision: S.collision, floorHeight: S.floorHeight, layerPriority: S.layerPriority });
+    const dec = (src, g, m) => { const k = `${game}/${src === hs ? 'h' : 'n'}/${g}/${m}`; if (!cache.has(k)) { try { cache.set(k, decodeMap(rom, src, g, m)); } catch { cache.set(k, null); } } return cache.get(k); };
+    games[game] = { human: (g, m) => hs ? dec(hs, g, m) : null, net: (g, m) => dec(S, g, m) };
+    // which human maps exist: each group's warp table has one entry per map (the catalogue reads the same); no decode here —
+    // decoding every map of several games at once runs out of memory. Referenced maps are decoded later, once each.
+    if (hs) { const u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
+      for (const [k, a] of Object.entries(hs.areas)) { if (!a.warps) continue; const g = parseInt(k, 16);
+        for (let m = 0; m < 32; m++) { if (u32(parseInt(a.warps, 16) + 4 * m) >>> 24 !== 8) break; humanMaps.add(`${game}/${g}/${m}`); } } }
+  }
+  return { humanMaps, romGames: Object.keys(games), humanMap: (game, g, m) => games[game]?.human(g, m) || null, netMap: (game, g, m) => games[game]?.net(g, m) || null, hasGame: game => !!games[game] };
 }
 function floorChecks(P, catalog, V) {
-  const A = P.records.area || {}, on = (ref, at, where) => { const r = parseRef(ref), M = r && catalog.humanMap(r.group, r.map); if (M && M.floorAt(at.x, at.y, at.z ?? 0) === null) V.errors.push(`${where}: (${at.x}, ${at.y}, ${at.z ?? 0}) is not on the floor of ${ref}`); };
-  for (const [id, a] of Object.entries(A)) for (const [s, at] of Object.entries(a.spawns || {})) on(a.map, at, `area ${id} spawn ${s}`);
+  const A = P.records.area || {}, on = (ref, at, where) => { const r = parseRef(ref); if (!r || !catalog.hasGame(r.game)) return; const M = catalog.humanMap(r.game, r.group, r.map); if (M && M.floorAt(at.x, at.y, at.z ?? 0) === null) V.errors.push(`${where}: (${at.x}, ${at.y}, ${at.z ?? 0}) is not on the floor of ${ref}`); };
+  for (const [id, a] of Object.entries(A)) { for (const [s, at] of Object.entries(a.spawns || {})) on(a.map, at, `area ${id} spawn ${s}`); const r = parseRef(a.map); if (r && !catalog.hasGame(r.game)) V.warnings.push(`area ${id}: no ${r.game.toUpperCase()} ROM given, so its spawns weren't floor-checked`); }
   for (const [id, p] of Object.entries(P.records.placement || {})) if (A[p.area]) on(A[p.area].map, p.at, `placement ${id}`);
-  for (const [id, n] of Object.entries(P.records.net || {})) { const r = parseRef(n.map), M = r && catalog.netMap(r.group, r.map); if (!M) { V.errors.push(`net ${id}: ${n.map} doesn't decode`); continue; } for (const Z of n.zones || []) if (M.floorAt(Z.x, Z.y, 0) === null) V.errors.push(`net ${id} zone ${Z.id}: centre is not on the floor`); }
+  for (const [id, n] of Object.entries(P.records.net || {})) { const r = parseRef(n.map); if (!r || !catalog.hasGame(r.game)) continue; const M = catalog.netMap(r.game, r.group, r.map); if (!M) { V.errors.push(`net ${id}: ${n.map} doesn't decode`); continue; } for (const Z of n.zones || []) if (M.floorAt(Z.x, Z.y, 0) === null) V.errors.push(`net ${id} zone ${Z.id}: centre is not on the floor`); }
 }
 
 // A plain ZIP (deflate, fixed 2026-01-01 timestamps so the same source gives the same bytes).

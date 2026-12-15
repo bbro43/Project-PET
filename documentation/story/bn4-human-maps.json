@@ -1,0 +1,2994 @@
+{
+ "generatedBy": "tools/story_catalogue.mjs",
+ "rom": "bn4rs",
+ "game": "bn4",
+ "note": "walkable: floor points on an 8-unit grid (the size measure for the largest-version rule). Positions are the middle of each trigger area, rounded to 4 world units. Names of individual maps are not in the ROM tables; the town comes from the group.",
+ "maps": [
+  {
+   "ref": "rom:bn4/human/0/0",
+   "town": "group 0",
+   "group": 0,
+   "map": 0,
+   "size": [
+    1056,
+    576
+   ],
+   "walkable": 3327,
+   "song": "rom:bn4/song/2",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 128,
+      "y": 60,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/1",
+      "x": -110,
+      "y": 112,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 4,
+      "y": 60,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/3",
+      "x": -56,
+      "y": 104,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": 260,
+      "y": -44,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/5",
+      "x": -120,
+      "y": 32,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 4,
+     "at": {
+      "x": 124,
+      "y": -92,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/4",
+      "x": -48,
+      "y": 96,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 5,
+     "at": {
+      "x": -44,
+      "y": -108,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "dir": 4
+     }
+    },
+    {
+     "trigger": 6,
+     "at": {
+      "x": -176,
+      "y": -92,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/6",
+      "x": -20,
+      "y": 116,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -184,
+      "y": 0,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 96,
+      "y": 64,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -320,
+    "y": -184,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/0/1",
+   "town": "group 0",
+   "group": 0,
+   "map": 1,
+   "size": [
+    448,
+    320
+   ],
+   "walkable": 905,
+   "song": "rom:bn4/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -108,
+      "y": 124,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 128,
+      "y": 64,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 76,
+      "y": 12,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/2",
+      "x": -88,
+      "y": 40,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -68,
+      "y": 84,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -40,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 68,
+      "y": -20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 68,
+      "y": 84,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": 56,
+      "y": 64,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -88,
+      "y": -24,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -72,
+    "y": -120,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/0/2",
+   "town": "group 0",
+   "group": 0,
+   "map": 2,
+   "size": [
+    304,
+    256
+   ],
+   "walkable": 454,
+   "song": "rom:bn4/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -100,
+      "y": 40,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/1",
+      "x": 72,
+      "y": 12,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -52,
+      "y": 12,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 12,
+      "y": 20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 20,
+      "y": 44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -48,
+      "y": -28,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -8,
+      "y": 20,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -32,
+    "y": -96,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/0/3",
+   "town": "group 0",
+   "group": 0,
+   "map": 3,
+   "size": [
+    304,
+    272
+   ],
+   "walkable": 575,
+   "song": "rom:bn4/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -56,
+      "y": 116,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 6,
+      "y": 64,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -68,
+      "y": 24,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": -8,
+      "y": 24,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 72,
+    "y": -120,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/0/4",
+   "town": "group 0",
+   "group": 0,
+   "map": 4,
+   "size": [
+    320,
+    288
+   ],
+   "walkable": 539,
+   "song": "rom:bn4/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -48,
+      "y": 108,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 126,
+      "y": -90,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -28,
+      "y": 48,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 20,
+      "y": 60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 4,
+      "y": -12,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -60,
+      "y": 0,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": -12,
+      "y": 0,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -24,
+    "y": -112,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/0/5",
+   "town": "group 0",
+   "group": 0,
+   "map": 5,
+   "size": [
+    416,
+    320
+   ],
+   "walkable": 802,
+   "song": "rom:bn4/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -132,
+      "y": 32,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 256,
+      "y": -44,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -88,
+      "y": -20,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -60,
+      "y": 80,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 20,
+      "y": 56,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 44,
+      "y": 68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": 4,
+      "y": -40,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": 32,
+      "y": -24,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 60,
+      "y": -16,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": 20,
+      "y": 28,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 249,
+     "hex": "0xF9",
+     "at": {
+      "x": -56,
+      "y": 8,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -44,
+      "y": 68,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -56,
+    "y": -120,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/0/6",
+   "town": "group 0",
+   "group": 0,
+   "map": 6,
+   "size": [
+    416,
+    304
+   ],
+   "walkable": 853,
+   "song": "rom:bn4/song/3",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -20,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": -176,
+      "y": -90,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -120,
+      "y": 12,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": -100,
+      "y": 12,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -48,
+    "y": -128,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/1/0",
+   "town": "group 1",
+   "group": 1,
+   "map": 0,
+   "size": [
+    1120,
+    464
+   ],
+   "walkable": 4928,
+   "song": "rom:bn4/song/4",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 148,
+      "y": 212,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "dir": 4
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -276,
+      "y": 28,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/1/1",
+      "x": 158,
+      "y": 116,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -180,
+      "y": -292,
+      "z": 48
+     },
+     "to": {
+      "ref": "rom:bn4/human/1/1",
+      "x": 134,
+      "y": 116,
+      "z": 112,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -200,
+      "y": -116,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 100,
+      "y": 12,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 251,
+     "hex": "0xFB",
+     "at": {
+      "x": -228,
+      "y": -136,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": 24,
+    "y": -432,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/1/1",
+   "town": "group 1",
+   "group": 1,
+   "map": 1,
+   "size": [
+    832,
+    560
+   ],
+   "walkable": 3674,
+   "song": "rom:bn4/song/4",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 180,
+      "y": 116,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/1/0",
+      "x": -256,
+      "y": 28,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -148,
+      "y": -148,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/1/2",
+      "x": -28,
+      "y": 240,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -48,
+      "y": 36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 249,
+     "hex": "0xF9",
+     "at": {
+      "x": -148,
+      "y": -36,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -144,
+      "y": 48,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 66,
+     "hex": "0x42",
+     "at": {
+      "x": -80,
+      "y": 112,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 160,
+    "y": -392,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/1/2",
+   "town": "group 1",
+   "group": 1,
+   "map": 2,
+   "size": [
+    704,
+    560
+   ],
+   "walkable": 2140,
+   "song": "rom:bn4/song/4",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -28,
+      "y": 260,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/1/1",
+      "x": -148,
+      "y": -128,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [],
+   "floor": {
+    "x": 144,
+    "y": -224,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/2/0",
+   "town": "group 2",
+   "group": 2,
+   "map": 0,
+   "size": [
+    960,
+    672
+   ],
+   "walkable": 4293,
+   "song": "rom:bn4/song/5",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -212,
+      "y": 12,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "dir": 4
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -20,
+      "y": -112,
+      "z": 64
+     },
+     "to": {
+      "ref": "rom:bn4/human/2/1",
+      "x": -200,
+      "y": 164,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": 80,
+      "y": 28,
+      "z": 64
+     },
+     "to": {
+      "ref": "rom:bn4/human/2/1",
+      "x": 28,
+      "y": 280,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -176,
+      "y": 124,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 132,
+      "y": 28,
+      "z": 64
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -28,
+      "y": -68,
+      "z": 64
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -172,
+      "y": 84,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": -164,
+      "y": 196,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -208,
+      "y": -32,
+      "z": 64
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 120,
+    "y": -304,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/2/1",
+   "town": "group 2",
+   "group": 2,
+   "map": 1,
+   "size": [
+    880,
+    544
+   ],
+   "walkable": 3276,
+   "song": "rom:bn4/song/5",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -252,
+      "y": 164,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/2/0",
+      "x": -34,
+      "y": -108,
+      "z": 64,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 28,
+      "y": 316,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/2/0",
+      "x": 76,
+      "y": 40,
+      "z": 64,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -132,
+      "y": -196,
+      "z": 64
+     },
+     "to": {
+      "ref": "rom:bn4/human/2/2",
+      "x": -58,
+      "y": 160,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -140,
+      "y": 140,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": -132,
+      "y": -60,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -164,
+      "y": -48,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": -84,
+      "y": -192,
+      "z": 64
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -48,
+    "y": -368,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/2/2",
+   "town": "group 2",
+   "group": 2,
+   "map": 2,
+   "size": [
+    560,
+    416
+   ],
+   "walkable": 1540,
+   "song": "rom:bn4/song/5",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -60,
+      "y": 180,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/2/1",
+      "x": -130,
+      "y": -184,
+      "z": 64,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -60,
+      "y": -76,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/2/3",
+      "x": 4,
+      "y": 150,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -140,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 44,
+      "y": 12,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": 4,
+      "y": 140,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": -84,
+      "y": -12,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -96,
+      "y": -24,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": 24,
+      "y": -56,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -72,
+    "y": -184,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/2/3",
+   "town": "group 2",
+   "group": 2,
+   "map": 3,
+   "size": [
+    704,
+    512
+   ],
+   "walkable": 3928,
+   "song": "rom:bn4/song/5",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 4,
+      "y": 164,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/2/2",
+      "x": -58,
+      "y": -64,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": 8,
+      "y": -72,
+      "z": 32
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 4,
+      "y": -72,
+      "z": 32
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 16,
+    "y": -344,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/3/0",
+   "town": "group 3",
+   "group": 3,
+   "map": 0,
+   "size": [
+    880,
+    576
+   ],
+   "walkable": 3301,
+   "song": "rom:bn4/song/6",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -116,
+      "y": -132,
+      "z": 16
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "dir": 4
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 148,
+      "y": 80,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/1",
+      "x": -230,
+      "y": 68,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -68,
+      "y": 100,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 96,
+      "y": -8,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -80,
+    "y": -280,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/3/1",
+   "town": "group 3",
+   "group": 3,
+   "map": 1,
+   "size": [
+    928,
+    496
+   ],
+   "walkable": 3131,
+   "song": "rom:bn4/song/6",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -252,
+      "y": 68,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "dir": 4
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -252,
+      "y": -156,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/0",
+      "x": 160,
+      "y": -156,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -100,
+      "y": 204,
+      "z": -28
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/4",
+      "x": -116,
+      "y": -84,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 4,
+     "at": {
+      "x": 84,
+      "y": 68,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/2",
+      "x": -136,
+      "y": 36,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 68,
+      "y": 172,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 136,
+      "y": -88,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": -56,
+      "y": -48,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 66,
+     "hex": "0x42",
+     "at": {
+      "x": -148,
+      "y": 56,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 67,
+     "hex": "0x43",
+     "at": {
+      "x": 72,
+      "y": 0,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 68,
+     "hex": "0x44",
+     "at": {
+      "x": 52,
+      "y": 164,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -120,
+    "y": -224,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/3/2",
+   "town": "group 3",
+   "group": 3,
+   "map": 2,
+   "size": [
+    480,
+    368
+   ],
+   "walkable": 1190,
+   "song": "rom:bn4/song/6",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -156,
+      "y": 36,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/1",
+      "x": 80,
+      "y": 68,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 52,
+      "y": 36,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/3",
+      "x": 104,
+      "y": -36,
+      "z": 64,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -108,
+      "y": -36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -108,
+      "y": -60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 36,
+      "y": 36,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -68,
+      "y": 116,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -64,
+    "y": -152,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/3/3",
+   "town": "group 3",
+   "group": 3,
+   "map": 3,
+   "size": [
+    720,
+    720
+   ],
+   "walkable": 4215,
+   "song": "rom:bn4/song/6",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 108,
+      "y": -36,
+      "z": 64
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/2",
+      "x": 46,
+      "y": 36,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -140,
+      "y": -36,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -140,
+      "y": -36,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 200,
+    "y": -400,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/3/4",
+   "town": "group 3",
+   "group": 3,
+   "map": 4,
+   "size": [
+    800,
+    576
+   ],
+   "walkable": 3170,
+   "song": "rom:bn4/song/6",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -116,
+      "y": -148,
+      "z": 32
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/1",
+      "x": -98,
+      "y": 140,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 132,
+      "y": 68,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/5",
+      "x": -142,
+      "y": -156,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": 132,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/5",
+      "x": -176,
+      "y": 228,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": 48,
+      "y": -64,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": 112,
+      "y": 0,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": 28,
+      "y": 228,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -120,
+      "y": 168,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -12,
+      "y": 44,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": -192,
+      "y": -16,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 16,
+      "y": 8,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": -28,
+      "y": -72,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 66,
+     "hex": "0x42",
+     "at": {
+      "x": 108,
+      "y": 40,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 67,
+     "hex": "0x43",
+     "at": {
+      "x": 16,
+      "y": 212,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 68,
+     "hex": "0x44",
+     "at": {
+      "x": 16,
+      "y": 96,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 56,
+    "y": -248,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/3/5",
+   "town": "group 3",
+   "group": 3,
+   "map": 5,
+   "size": [
+    864,
+    528
+   ],
+   "walkable": 1764,
+   "song": "rom:bn4/song/10",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -156,
+      "y": -156,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/4",
+      "x": 126,
+      "y": 66,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -188,
+      "y": 228,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/3/4",
+      "x": 126,
+      "y": 130,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 164,
+      "y": 100,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 120,
+    "y": -304,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/4/0",
+   "town": "group 4",
+   "group": 4,
+   "map": 0,
+   "size": [
+    1024,
+    640
+   ],
+   "walkable": 5717,
+   "song": "rom:bn4/song/7",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -32,
+      "y": 204,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "dir": 4
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 28,
+      "y": 132,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/1",
+      "x": -324,
+      "y": 232,
+      "z": 0,
+      "dir": 7
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": -76,
+      "y": 80,
+      "z": 32
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/2",
+      "x": -44,
+      "y": -72,
+      "z": 0,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -184,
+      "y": 32,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -184,
+      "y": 36,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 40,
+    "y": -528,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/4/1",
+   "town": "group 4",
+   "group": 4,
+   "map": 1,
+   "size": [
+    1088,
+    720
+   ],
+   "walkable": 4519,
+   "song": "rom:bn4/song/7",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -324,
+      "y": 268,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/0",
+      "x": 28,
+      "y": 192,
+      "z": 0,
+      "dir": 3
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 84,
+      "y": 32,
+      "z": 32
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/3",
+      "x": -172,
+      "y": 204,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": -132,
+      "y": -140,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": 8,
+      "y": 36,
+      "z": 32
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 336,
+    "y": -336,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/4/2",
+   "town": "group 4",
+   "group": 4,
+   "map": 2,
+   "size": [
+    432,
+    288
+   ],
+   "walkable": 851,
+   "song": "rom:bn4/song/7",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -40,
+      "y": -76,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/0",
+      "x": -80,
+      "y": 84,
+      "z": 32,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -12,
+      "y": 84,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": -76,
+      "y": 84,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -60,
+      "y": 48,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -32,
+    "y": -160,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/4/3",
+   "town": "group 4",
+   "group": 4,
+   "map": 3,
+   "size": [
+    544,
+    528
+   ],
+   "walkable": 1368,
+   "song": "rom:bn4/song/7",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -180,
+      "y": 204,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/1",
+      "x": 80,
+      "y": 36,
+      "z": 32,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 44,
+      "y": -36,
+      "z": 64
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/4",
+      "x": -228,
+      "y": 20,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -20,
+      "y": 212,
+      "z": 32
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": 8,
+    "y": -248,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/4/4",
+   "town": "group 4",
+   "group": 4,
+   "map": 4,
+   "size": [
+    864,
+    560
+   ],
+   "walkable": 4980,
+   "song": "rom:bn4/song/7",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -236,
+      "y": 20,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/3",
+      "x": 40,
+      "y": -38,
+      "z": 64,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -52,
+      "y": 20,
+      "z": 32
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -52,
+      "y": 20,
+      "z": 32
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 80,
+    "y": -472,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/4/5",
+   "town": "group 4",
+   "group": 4,
+   "map": 5,
+   "size": [
+    928,
+    416
+   ],
+   "walkable": 2375,
+   "song": "rom:bn4/song/7",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 116,
+      "y": -76,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/6",
+      "x": -176,
+      "y": 140,
+      "z": 0,
+      "dir": 1
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 268,
+      "y": -36,
+      "z": 16
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/6",
+      "x": 100,
+      "y": 178,
+      "z": 16,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -196,
+      "y": -148,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -164,
+      "y": -76,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 242,
+     "hex": "0xF2",
+     "at": {
+      "x": -68,
+      "y": -76,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": -68,
+      "y": -108,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": 92,
+      "y": -28,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -120,
+    "y": -256,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/4/6",
+   "town": "group 4",
+   "group": 4,
+   "map": 6,
+   "size": [
+    704,
+    464
+   ],
+   "walkable": 1560,
+   "song": "rom:bn4/song/7",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -196,
+      "y": 140,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/5",
+      "x": 96,
+      "y": -76,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -108,
+      "y": -132,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 245,
+     "hex": "0xF5",
+     "at": {
+      "x": 92,
+      "y": 60,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": 80,
+      "y": -16,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": 84,
+      "y": -112,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": 84,
+      "y": 140,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -132,
+      "y": -120,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -128,
+    "y": -192,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/4/7",
+   "town": "group 4",
+   "group": 4,
+   "map": 7,
+   "size": [
+    1008,
+    624
+   ],
+   "walkable": 5444,
+   "song": "rom:bn4/song/7",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 64,
+      "y": 32,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "dir": 4
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -228,
+      "y": 68,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -76,
+      "y": 96,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": 72,
+    "y": -544,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/4/8",
+   "town": "group 4",
+   "group": 4,
+   "map": 8,
+   "size": [
+    1312,
+    896
+   ],
+   "walkable": 7552,
+   "song": "rom:bn4/song/7",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 260,
+      "y": -124,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/9",
+      "x": -200,
+      "y": 164,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -380,
+      "y": 52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 246,
+     "hex": "0xF6",
+     "at": {
+      "x": -68,
+      "y": -300,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": -292,
+      "y": -76,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 248,
+     "hex": "0xF8",
+     "at": {
+      "x": -292,
+      "y": 148,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 249,
+     "hex": "0xF9",
+     "at": {
+      "x": -68,
+      "y": 276,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 251,
+     "hex": "0xFB",
+     "at": {
+      "x": 12,
+      "y": -300,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 252,
+     "hex": "0xFC",
+     "at": {
+      "x": -292,
+      "y": 4,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 253,
+     "hex": "0xFD",
+     "at": {
+      "x": -212,
+      "y": 244,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 254,
+     "hex": "0xFE",
+     "at": {
+      "x": 12,
+      "y": 276,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -68,
+      "y": -300,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 65,
+     "hex": "0x41",
+     "at": {
+      "x": -292,
+      "y": -76,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 66,
+     "hex": "0x42",
+     "at": {
+      "x": -292,
+      "y": 148,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 67,
+     "hex": "0x43",
+     "at": {
+      "x": -68,
+      "y": 276,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -184,
+    "y": -376,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/4/9",
+   "town": "group 4",
+   "group": 4,
+   "map": 9,
+   "size": [
+    720,
+    560
+   ],
+   "walkable": 3287,
+   "song": "rom:bn4/song/8",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -252,
+      "y": 164,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/4/8",
+      "x": 206,
+      "y": -126,
+      "z": 0,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 241,
+     "hex": "0xF1",
+     "at": {
+      "x": -20,
+      "y": 148,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -152,
+      "y": 104,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": -40,
+    "y": -296,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/5/0",
+   "town": "group 5",
+   "group": 5,
+   "map": 0,
+   "size": [
+    672,
+    512
+   ],
+   "walkable": 2079,
+   "song": "rom:bn4/song/8",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 4,
+      "y": 276,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/5/3",
+      "x": 172,
+      "y": -60,
+      "z": 64,
+      "dir": 3
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 240,
+     "hex": "0xF0",
+     "at": {
+      "x": -48,
+      "y": 112,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 244,
+     "hex": "0xF4",
+     "at": {
+      "x": -124,
+      "y": -52,
+      "z": 0
+     }
+    },
+    {
+     "trigger": 247,
+     "hex": "0xF7",
+     "at": {
+      "x": -16,
+      "y": -112,
+      "z": 32
+     }
+    }
+   ],
+   "devices": [],
+   "floor": {
+    "x": -16,
+    "y": -296,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/5/1",
+   "town": "group 5",
+   "group": 5,
+   "map": 1,
+   "size": [
+    800,
+    768
+   ],
+   "walkable": 4869,
+   "song": "rom:bn4/song/8",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 116,
+      "y": 128,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/5/3",
+      "x": 188,
+      "y": 124,
+      "z": 64,
+      "dir": 5
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [
+    {
+     "trigger": 64,
+     "hex": "0x40",
+     "at": {
+      "x": -144,
+      "y": -64,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 240,
+    "y": -440,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/5/2",
+   "town": "group 5",
+   "group": 5,
+   "map": 2,
+   "size": [
+    736,
+    656
+   ],
+   "walkable": 5243,
+   "song": "rom:bn4/song/8",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": 20,
+      "y": 196,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/0/0",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "dir": 4
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": -12,
+      "y": 100,
+      "z": 64
+     },
+     "to": {
+      "ref": "rom:bn4/human/5/3",
+      "x": -302,
+      "y": 52,
+      "z": 0,
+      "dir": 1
+     }
+    }
+   ],
+   "inspect": [],
+   "devices": [],
+   "floor": {
+    "x": 360,
+    "y": -296,
+    "z": 0
+   }
+  },
+  {
+   "ref": "rom:bn4/human/5/3",
+   "town": "group 5",
+   "group": 5,
+   "map": 3,
+   "size": [
+    848,
+    704
+   ],
+   "walkable": 3773,
+   "song": "rom:bn4/song/8",
+   "exits": [
+    {
+     "trigger": 1,
+     "at": {
+      "x": -332,
+      "y": 52,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/5/2",
+      "x": -30,
+      "y": 100,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 2,
+     "at": {
+      "x": 196,
+      "y": 124,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/5/1",
+      "x": 110,
+      "y": 132,
+      "z": 0,
+      "dir": 5
+     }
+    },
+    {
+     "trigger": 3,
+     "at": {
+      "x": 176,
+      "y": -68,
+      "z": 0
+     },
+     "to": {
+      "ref": "rom:bn4/human/5/0",
+      "x": 4,
+      "y": 256,
+      "z": 0,
+      "dir": 7
+     }
+    }
+   ],
+   "inspect": [
+    {
+     "trigger": 243,
+     "hex": "0xF3",
+     "at": {
+      "x": 124,
+      "y": -36,
+      "z": 0
+     }
+    }
+   ],
+   "devices": [
+    {
+     "trigger": 72,
+     "hex": "0x48",
+     "at": {
+      "x": -156,
+      "y": 4,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 74,
+     "hex": "0x4A",
+     "at": {
+      "x": -144,
+      "y": 100,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 76,
+     "hex": "0x4C",
+     "at": {
+      "x": -52,
+      "y": 4,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    },
+    {
+     "trigger": 78,
+     "hex": "0x4E",
+     "at": {
+      "x": -244,
+      "y": 100,
+      "z": 0
+     },
+     "jackInRecord": null,
+     "dest": null
+    }
+   ],
+   "floor": {
+    "x": 296,
+    "y": -248,
+    "z": 0
+   }
+  }
+ ]
+}
