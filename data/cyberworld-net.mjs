@@ -134,13 +134,18 @@ export default {
     { id: 'c35', name: 'BN1 Comp 85', area: 'Internet 6', at: 'bn1:90-5', x: 204, y: -116, z: 0, enter: 'bn1:85-0' },
   ],
   // Story computer maps the games' own links don't reach from their first map here (their links stand where the story
-  // keeps them shut): links from that first map, on its next link spots, and back.
+  // keeps them shut): links from that first map, on its next link spots, and back. A computer is one map group of its game
+  // (BN1–3 groups 0x80–0x85); a chain names the first map of each part of that group the group's own links don't join to
+  // the first map (E6, 15 Dec 2026: BN3 Comp 82 maps 2, 3 and 4 — the group's tables link them in that order,
+  // but each map's own door to the next stands where its arrival doesn't reach, so each is linked; BN3 Comp 83 maps 1 and
+  // 3; BN2 Comp 82 map 2 and Comp 83 map 3, and BN1 Comp 84 maps 1 and 3, whose own links reach the rest of their part). New entries go last, so
+  // earlier links keep their spots.
   compChain: {
     'bn5:80-0': ['bn5:80-1'], 'bn5:8A-0': ['bn5:8A-2', 'bn5:81-0', 'bn5:81-1', 'bn5:81-2', 'bn5:81-3'], 'bn5:82-0': ['bn5:82-1', 'bn5:82-2', 'bn5:82-3'],
     'bn5:83-0': ['bn5:83-1'], 'bn4:80-0': ['bn4:80-1'], 'bn4:81-0': ['bn4:81-1', 'bn4:81-2', 'bn4:81-3'],
-    'bn3:83-0': ['bn3:83-2', 'bn3:83-4'],
-    'bn1:83-0': ['bn1:83-1', 'bn1:83-2', 'bn1:83-3', 'bn1:83-4'], 'bn1:85-0': ['bn1:85-1', 'bn1:85-2', 'bn1:85-3', 'bn1:85-4', 'bn1:85-5'],
-    'bn2:81-0': ['bn2:81-1', 'bn2:81-2', 'bn2:81-3'], 'bn2:82-0': ['bn2:82-1'], 'bn2:83-0': ['bn2:83-1', 'bn2:83-2'], 'bn2:85-0': ['bn2:85-1', 'bn2:85-2', 'bn2:85-3', 'bn2:85-4', 'bn2:85-5'],
+    'bn3:82-0': ['bn3:82-2', 'bn3:82-3', 'bn3:82-4'], 'bn3:83-0': ['bn3:83-2', 'bn3:83-4', 'bn3:83-1', 'bn3:83-3'],
+    'bn1:83-0': ['bn1:83-1', 'bn1:83-2', 'bn1:83-3', 'bn1:83-4'], 'bn1:84-0': ['bn1:84-1', 'bn1:84-3'], 'bn1:85-0': ['bn1:85-1', 'bn1:85-2', 'bn1:85-3', 'bn1:85-4', 'bn1:85-5'],
+    'bn2:81-0': ['bn2:81-1', 'bn2:81-2', 'bn2:81-3'], 'bn2:82-0': ['bn2:82-1', 'bn2:82-2'], 'bn2:83-0': ['bn2:83-1', 'bn2:83-2', 'bn2:83-3'], 'bn2:85-0': ['bn2:85-1', 'bn2:85-2', 'bn2:85-3', 'bn2:85-4', 'bn2:85-5'],
   },
   // BN6 story maps whose tilemaps are placeholders in the US ROMs: no gateway leads to them.
   placeholders: ['bn6:95-3', 'bn6:96-0', 'bn6:96-2'],
