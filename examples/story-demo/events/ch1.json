@@ -351,6 +351,70 @@
      "say": "demo.dlg.trainer_stopped"
     }
    ]
+  },
+  "demo.talk.vendor": {
+   "do": [
+    {
+     "shop": "demo.shop.chips"
+    },
+    {
+     "if": {
+      "not": {
+       "trade": "demo.trade.cannon"
+      }
+     },
+     "then": [
+      {
+       "ask": "demo.dlg.trade_ask",
+       "yes": [
+        {
+         "if": {
+          "chip": "Cannon A"
+         },
+         "then": [
+          {
+           "trade": {
+            "id": "demo.trade.cannon",
+            "give": {
+             "chips": {
+              "Cannon A": 1
+             }
+            },
+            "get": {
+             "chips": {
+              "HiCannon L": 1
+             }
+            }
+           }
+          },
+          {
+           "if": {
+            "trade": "demo.trade.cannon"
+           },
+           "then": [
+            {
+             "say": "demo.dlg.trade_done"
+            }
+           ],
+           "else": [
+            {
+             "say": "demo.dlg.trade_folder"
+            }
+           ]
+          }
+         ],
+         "else": [
+          {
+           "say": "demo.dlg.trade_none"
+          }
+         ]
+        }
+       ],
+       "no": []
+      }
+     ]
+    }
+   ]
   }
  }
 }

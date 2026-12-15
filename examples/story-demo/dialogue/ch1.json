@@ -248,6 +248,41 @@
      "Training complete."
     ]
    ]
+  },
+  "demo.dlg.trade_ask": {
+   "pages": [
+    [
+     "Trade a Cannon A",
+     "for my HiCannon L?"
+    ]
+   ]
+  },
+  "demo.dlg.trade_done": {
+   "pages": [
+    [
+     "Deal! HiCannon L is",
+     "in your pack now."
+    ]
+   ]
+  },
+  "demo.dlg.trade_folder": {
+   "pages": [
+    [
+     "Your folder still",
+     "uses every Cannon A."
+    ],
+    [
+     "Take one out first."
+    ]
+   ]
+  },
+  "demo.dlg.trade_none": {
+   "pages": [
+    [
+     "You don't have",
+     "a Cannon A."
+    ]
+   ]
   }
  }
 }

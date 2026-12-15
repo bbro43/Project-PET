@@ -1,0 +1,14 @@
+{ "kind": "shop", "items": {
+  "demo.shop.chips": {
+    "name": "Chip vendor (demo)",
+    "greeting": [["Chips for sale!", "Take a look."]],
+    "stock": [
+      { "chip": "Cannon B", "price": 300 },
+      { "chip": "Sword S", "price": 500, "stock": 1 },
+      { "chip": "Recov10 A", "price": 150, "stock": 3 },
+      { "subchip": "MiniEnrg", "price": 100 },
+      { "program": "1.0", "price": 2000, "stock": 1 },
+      { "chip": "WideSwrd S", "price": 1200, "stock": 1, "when": { "flag": "DEMO_CLEARED" } }
+    ]
+  }
+} }

@@ -2,6 +2,11 @@
 
 Independent of the app's version history. Content version = manifest "version"; save version = manifest "saveSchema".
 
+## 1.3.0 (saveSchema 3)
+- A chip vendor in Central Town (demo.shop.chips): chips with codes, limited stock, a SubChip, a Navi Customizer program,
+  and WideSwrd S once the viruses are cleared. After the shop, a one-time trade: Cannon A for HiCannon L.
+- Battles give the enemies' own drops (the app's ROM tables); the HeatMan program's one-time reward stays as it was.
+
 ## 1.2.0 (saveSchema 3)
 - The bed is optional and never changes the objective; the first objective is "Talk to Mom downstairs".
   Migration demo.mig.2-3 moves saves on the old first objective (demo.obj.look) to demo.obj.mom.
