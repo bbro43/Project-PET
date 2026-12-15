@@ -18,6 +18,17 @@ ADDED = {  # the added families: each name -> its version in data/bn123-viruses.
     'Spooky': ('Spooky', 0), 'Spooky2': ('Spooky', 1), 'Spooky3': ('Spooky', 2),
     'Handy': ('Handy', 0), 'Handy2': ('Handy', 1), 'Handy3': ('Handy', 2),
     'Snapper': ('Snapper', 0), 'Snapper2': ('Snapper', 1), 'Snapper3': ('Snapper', 2),
+    # added for the thin spots (owner, 14 Dec 2026: "about another 10 viruses")
+    'Bunny': ('Bunny', 0), 'TuffBunny': ('Bunny', 1), 'MegaBunny': ('Bunny', 2), 'BunnyΩ': ('Bunny', 3),
+    'HardHead': ('HardHead', 0), 'ColdHead': ('HardHead', 1), 'HotHead': ('HardHead', 2), 'HardHedΩ': ('HardHead', 3),
+    'Mushy': ('Mushy', 0), 'Mashy': ('Mushy', 1), 'Moshy': ('Mushy', 2), 'MushyΩ': ('Mushy', 3),
+    'Yort': ('Yort', 0), 'Yurt': ('Yort', 1), 'Yart': ('Yort', 2), 'YortΩ': ('Yort', 3),
+    'Needler': ('Needler', 0), 'Nailer': ('Needler', 1), 'Spiker': ('Needler', 2), 'NeedlerΩ': ('Needler', 3),
+    'Eleball': ('Eleball', 0), 'Elesphere': ('Eleball', 1), 'Eleglobe': ('Eleball', 2), 'EleballΩ': ('Eleball', 3),
+    'MettFire': ('MettFire', 0), 'FullFire': ('MettFire', 1), 'DeathFire': ('MettFire', 2),
+    'CanDevil': ('CanDevil', 0), 'CanDevil2': ('CanDevil', 1), 'CanDevil3': ('CanDevil', 2),
+    'Flappy': ('Flappy', 0), 'Flappy2': ('Flappy', 1), 'Flappy3': ('Flappy', 2),
+    'Sparky': ('Sparky', 0), 'Sparkler': ('Sparky', 1), 'Sparknoid': ('Sparky', 2),
     # BN2's Beetank family is BN3's Beetle line (bomb throwers)
     'Beetank': ('Beetle', 0), 'Beetank2': ('Beetle', 1), 'Beetank3': ('Beetle', 2),
 }
@@ -29,22 +40,15 @@ SAME = {  # BN1-3 versions of families the app already has (the newest game's)
 }
 # Swaps (owner rule): base name (the family's first version, as the game names it) -> (app family, step) and why.
 SWAP = {
-    'HardHead': ('Mettaur', 1), 'ColdHead': ('Mettaur', 1), 'HotHead': ('Mettaur', 1),           # helmet that shoots a shockwave
-    'Bunny': ('Billy', 2), 'TuffBunny': ('Billy', 2, 1), 'MegaBunny': ('Billy', 2, 2),            # electric, from range
-    'Sparky': ('Billy', 2), 'Sparkler': ('Billy', 2, 1), 'Sparknoid': ('Billy', 2, 2),
-    'Mushy': ('Puffy', 1), 'Mashy': ('Puffy', 1, 1), 'Moshy': ('Puffy', 1, 2),                    # spores / puffs
-    'Puffball': ('Puffy', 1), 'Poofball': ('Puffy', 1, 1), 'Goofball': ('Puffy', 1, 2),
-    'Yort': ('Boomer', 2), 'Yurt': ('Boomer', 2, 1), 'Yart': ('Boomer', 2, 2),                    # a thrown yo-yo that comes back
+    'Puffball': ('Puffy', 1), 'Poofball': ('Puffy', 1, 1), 'Goofball': ('Puffy', 1, 2),           # spores / puffs
     'Viney': ('Shrubby', 1), 'Viner': ('Shrubby', 1, 1), 'Vinert': ('Shrubby', 1, 2),             # wood plants
     'KillPlant': ('Shrubby', 1), 'KillWeed': ('Shrubby', 1, 1), 'KillFleur': ('Shrubby', 1, 2),
-    'Needler': ('Gunner', 1), 'Nailer': ('Gunner', 1, 1), 'Spiker': ('Gunner', 1, 2),             # shots down the row
     'Basher': ('Canodumb', 1), 'Smasher': ('Canodumb', 1, 1), 'Trasher': ('Canodumb', 1, 2),     # cannons
-    'CanDevil': ('Canodumb', 1), 'CanDevil2': ('Canodumb', 1, 1), 'CanDevil3': ('Canodumb', 1, 2),
     'Metrid': ('Spikey', 2), 'Metrod': ('Spikey', 2, 1), 'Metrodo': ('Spikey', 2, 2),             # fire from above
-    'MettFire': ('Spikey', 2), 'FullFire': ('Spikey', 2, 1), 'DeathFire': ('Spikey', 2, 2), 'Flamey': ('Spikey', 2),
+    'Flamey': ('Spikey', 2),
     'SnowBlow': ('WindBox', 2), 'LowBlow': ('WindBox', 2, 1), 'MoBlow': ('WindBox', 2, 2), 'Twisty': ('WindBox', 2),
     'Jelly': ('Slimer', 1), 'HeatJelly': ('Slimer', 1, 1), 'ErthJelly': ('Slimer', 1, 2),         # blobs
-    'Flappy': ('Lark', 2), 'RedUFO': ('Lark', 2, 1),                                               # fliers
+    'RedUFO': ('Lark', 2, 1),                                                                      # fliers
     'Shadow': ('Swordy', 1), 'RedDevil': ('Swordy', 1, 1), 'BlueDemon': ('Swordy', 1, 2),          # sword slashers
     'Magneaker': ('MagTect', 2), 'Magnoid': ('MagTect', 2, 1),                                     # magnets
     'Cloudy': ('Weather', 1),                                                                      # rain cloud
@@ -53,7 +57,6 @@ SWAP = {
     'Mole': ('Moloko', 2), 'Popper': ('BombCorn', 1), 'Lavagon': ('Dragon', 1),
     'Pengi': ('WindBox', 2), 'Penga': ('WindBox', 2, 1), 'Pengon': ('WindBox', 2, 2),             # ice breath
     'Elebee': ('Billy', 2), 'Elehornet': ('Billy', 2, 1), 'Elewasp': ('Billy', 2, 2),
-    'Eleball': ('Billy', 2), 'Elesphere': ('Billy', 2, 1), 'Eleglobe': ('Billy', 2, 2),
     'Heavy': ('Armadillo', 1), 'Heavier': ('Armadillo', 1, 1), 'Heaviest': ('Armadillo', 1, 2),
     'Momogro': ('Shrubby', 1), 'Momogra': ('Shrubby', 1, 1), 'Momogre': ('Shrubby', 1, 2),
     'Twins': ('Gunner', 1), 'Volcano': ('Spikey', 2), 'Volcaner': ('Spikey', 2, 1), 'Volcanest': ('Spikey', 2, 2),

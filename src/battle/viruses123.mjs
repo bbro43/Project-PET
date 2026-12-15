@@ -28,7 +28,7 @@ export function bn3Step4(dx, dy) {
   return [[1, 0], [0, 1], [-1, 0], [0, -1]][q];
 }
 
-export const BN123_VIRUS_FAMILIES = ['Canodumb', 'Ratty', 'Fishy', 'Totem', 'Beetle', 'Slimer', 'Scuttle', 'Spooky', 'Handy', 'Snapper'];
+export const BN123_VIRUS_FAMILIES = ['Canodumb', 'Ratty', 'Fishy', 'Totem', 'Beetle', 'Slimer', 'Scuttle', 'Spooky', 'Handy', 'Snapper', 'Bunny', 'HardHead', 'Mushy', 'Yort', 'Needler', 'Eleball', 'MettFire', 'CanDevil', 'Flappy', 'Sparky'];
 export const bn123Stats = family => BN123V.families[family];
 export const BN123_VIRUS_SPRITE = Object.fromEntries(BN123_VIRUS_FAMILIES.map(f => [f, BN123V.families[f].sprite]));
 
@@ -38,7 +38,446 @@ const setAnim = (e, anim) => { e.anim = anim; e.animT = 0; };
 const go = (e, state, anim) => { e.state = state; e.stateT = 0; if (anim) setAnim(e, anim); };
 const fn = (api, e, o) => (api.s.spawning || api.s.hazards).push({ kind: 'fn', owner: e.id, t: 0, ...o });
 
+// BN3 effect type 0 (t4 0, 0x80EDDC8; records 0x80EDC78): 2 / 3 = sprite 0x14/0x09 animation 0 / 1, the warp sparkle, 4 frames,
+// drawn 16 px up (the viruses' hop 0x80B739C …).
+function sparkle3(api, e, n, x, y) { let t = 0; fn(api, e, { step(h) { h.draw = { key: 'bn3:14:9', seq: 's' + (n - 2), t, x, y, z: 16 }; return ++t < 4; } }); }
+// A BN3 virus warp-hop (e.g. Bunny's 0x80B739C): sparkle 2 and animation 'sink' to its end flag (frame 5), then on the new
+// panel sparkle 3 and 'rise' to its end flag (frame 5). The new panel is the virus's from the start (0x80AEEC6).
+function hop3(e, api, dest, then, t = [5, 5]) { e.hopFrom = [e.x, e.y]; [e.x, e.y] = dest; e.drawX = e.hopFrom[0]; e.drawY = e.hopFrom[1]; e.hopThen = then; e.hopT = t; sparkle3(api, e, 2, e.drawX, e.drawY); go(e, 'sink', 'sink'); }
+function stepHop3(e, api) {
+  if (e.state === 'sink') { if (e.stateT < e.hopT[0]) return true; e.drawX = e.x; e.drawY = e.y; sparkle3(api, e, 3, e.x, e.y); go(e, 'rise', 'rise'); return true; }
+  if (e.state === 'rise') { if (e.stateT < e.hopT[1]) return true; const f = e.hopThen; e.hopThen = null; f(); return true; }
+  return false;
+}
+// The 4 panels around (0x800B85A) of its own side, free (flags 0x30 needed, 0x3E080080 not).
+function around3(api, e) { return [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => [e.x + a, e.y + b]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && api.side(x, y) === 'e' && standable(api.s, x, y) && !api.at(x, y) && !(api.s.player.x === x && api.s.player.y === y)); }
+const pick3 = (api, a) => a[Math.floor(api.rng() * a.length)];
+
 export const BN123_VIRUS_BEHAVIOUR = {
+  // HardHead (BN3 t1 0x30, 0x80C2E7C; sprite 4/6; HardHead, ColdHead (aqua), HotHead (fire), HardHeadΩ). Per-version table
+  // 0x80AEA60 (3 bytes): wait 240 / 150 / 90 / 240, damage 60 / 100 / 100 / 200, landing 0 crack / 1 ice / 2 lava / 0.
+  // Its helmet guards it (collision flag 4, 0x80AF190) except while it throws. The first wait adds 90 × its place in the
+  // formation (0x80C2EE2). State 8: the wait. State 9 (0x80C2F98): animation 1 for 50 frames; animation 2 — helmet up at its
+  // flagged frame (9, 0x80AF198); animation 3 — on its first frame a counter window of 10, sound 0x74 and a ball (t3 5
+  // 0x80D6484, sprite 0x10/0x2D) lobbed at MegaMan's panel: 2.75 px a frame along the line, its flight time the distance ÷
+  // 2.75 rounded (0x8001008), falling 0.156 px a frame faster each frame; landing, it hits that panel and cracks it
+  // (0x800B64C, sound 0x7B), or makes it ice (type 7, sound 0x124) or lava (type 8, sound 0x114); 30 frames after the
+  // throw's end, animation 4 — helmet down at its flagged frame (5) — then the wait.
+  HardHead(e, api) {
+    const s = api.s, p = s.player, v = Math.min(e.variant, 3), R = [[240, 60, 0], [150, 100, 1], [90, 100, 2], [240, 200, 0]][v];
+    if (!e.init) { e.init = true; e.guard = true; e.wait = R[0] + 90 * Math.max(0, s.enemies.filter(o => o.kind !== 'coil').indexOf(e)); }
+    switch (e.state) {
+      case 'idle': if (e.stateT < e.wait) return; return go(e, 'open', 'open');
+      case 'open': if (e.stateT < 50) return; return go(e, 'raise', 'raise');
+      case 'raise': if (e.stateT === 9) e.guard = false; if (e.stateT < 15) return;
+        go(e, 'throw', 'throw'); e.counterT = 10; snd(api, 0x74); return lob(p.x, p.y); // animation 3's first frame is flagged
+      case 'throw': if (e.stateT < 16 + 30) return; return go(e, 'close', 'close');
+      case 'close': if (e.stateT === 5) e.guard = true; if (e.stateT < 10) return; e.wait = R[0]; return go(e, 'idle', 'idle');
+    }
+    function lob(tx, ty) {
+      const x0 = e.x - 16 / 40, y0 = e.y, dx = (tx - x0) * 40, dy = (ty - y0) * 24, d = Math.hypot(dx, dy);
+      const n = Math.max(1, Math.round(d / 2.75)), g = 0.15625, vz = (0 - 16) / n + g * n / 2; let t = 0, z = 16, vzz = vz;
+      const el = ['none', 'aqua', 'fire', 'none'][v];
+      fn(api, e, { step(h) {
+        t++; vzz -= g; z += vzz;
+        h.draw = { key: 'bn3:10:2d', seq: 's0', x: x0 + (tx - x0) * Math.min(1, t / n), y: y0 + (ty - y0) * Math.min(1, t / n), z: Math.max(0, z) };
+        if (t < n) return true;
+        if (p.x === tx && p.y === ty && p.invuln <= 0) api.hitPlayerAt(tx, ty, R[1], { element: el });
+        if (R[2] === 0) { api.crackPanel(tx, ty); snd(api, 0x7B); }
+        else { api.setPanel(tx, ty, R[2] === 1 ? 'ice' : 'lava'); snd(api, R[2] === 1 ? 0x124 : 0x114); }
+        api.s.effects.push({ kind: 'blast', x: tx, y: ty, t: 0 }); return false;
+      } });
+    }
+  },
+  // Mushy (BN3 t1 0x2F, 0x80C2784; sprite 4/0x0D; wood; Mushy / Mashy / Moshy / MushyΩ). Per-version table 0x80AEA50 (4
+  // bytes): wait 30 / 22 / 16 / 10, 15 (set, then overwritten), damage 50 / 80 / 120 / 200, 0 / 0 / 1 / 1.
+  // Every state first counts the enemy-held panels (0x80C2DCC, flags 0x410): 3 or more reset a 900-frame timer, fewer run
+  // it down. State 8 (0x80C2870): animation 0 and the wait; then, once ([r5+0x1A]) with the timer out, it casts GrassStg —
+  // battle event 4/3 (0x8008E54 → 0x80F8F38: the name "GrassStg" for 0x41 frames, then t4 7 record 3, 0x80EE4DC: every
+  // panel but missing ones flashes 64 frames, sound 0x10F every 4, then turns grass, sound 0x110). State 9 (0x80C28F4): a
+  // warp (animation 1 + sparkle 2, 3 frames; there, sparkle 3 + animation 2, 3 frames) to a random free panel of its side
+  // (0x80C2D8C, 0x430); every 5th time instead (count [r5+0x60] from 4) state 11 (0x80C2B30): animation 3 for 30, a warp to
+  // a free panel around MegaMan (0x80C2DFC: the 8 around him, 0x80AF528, any side), visible with a counter window of 16,
+  // animation 4 and 8 spore puffs round itself 6 frames apart (pattern 0x80C2CC4 from its last entry: left, up-left, up,
+  // up-right, right, down-right, down, down-left): effect 0x37 (sprite 0x10/0x11), a hit with the damage and status 0x20 /
+  // 0x21 / 0x22 / 0x22 (confusion), sound 0x10E; animation 5, then a warp back.
+  Mushy(e, api) {
+    const s = api.s, p = s.player, v = Math.min(e.variant, 3), R = [[30, 50], [22, 80], [16, 120], [10, 200]][v];
+    if (!e.init) { e.init = true; e.grass = 1; e.timer = 900; e.count = 4; }
+    const held = s.enemies.filter(o => o.hp > 0 && o.kind !== 'coil' && o.owner !== 'player').length; e.timer = held > 2 ? 900 : Math.max(0, e.timer - 1);
+    if (stepWarp()) return;
+    switch (e.state) {
+      case 'idle':
+        if (e.stateT < R[0]) return;
+        if (e.grass > 0 && e.timer === 0 && !s.efreezeBusy) { e.grass--; e.timer = 900; grassStage(); }
+        return roam();
+      case 'stuck': return roam(); // state 10 (0x80C2A66): it shakes until a panel frees up
+      case 'charge': if (e.stateT < 30) return; { const t = near(); if (!t) return go(e, 'idle', 'idle'); e.home = [e.x, e.y]; return warp(t, () => { e.counterT = 16; go(e, 'spores', 'spores'); }); }
+      case 'spores': {
+        const k = Math.floor(e.stateT / 6);
+        if (e.stateT % 6 === 1 && k < 8) { const [dx, dy] = [[-1, 0], [-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1]][k]; puff(e.x + dx, e.y + dy); }
+        if (e.stateT === 8 * 6) setAnim(e, 'after');
+        if (e.stateT >= 8 * 6 + 8) { const h = e.home && !api.at(...e.home) ? e.home : e.home; return warp(h, () => go(e, 'idle', 'idle')); }
+      }
+    }
+    function free(x, y, side) { return x >= 0 && x <= 5 && y >= 0 && y <= 2 && (!side || api.side(x, y) === side) && standable(s, x, y) && !api.at(x, y) && !(p.x === x && p.y === y); }
+    function roam() {
+      const a = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (free(x, y, 'e')) a.push([x, y]);
+      if (!a.length) return e.state === 'stuck' ? undefined : go(e, 'stuck', 'idle');
+      warp(pick3(api, a), () => { if (--e.count >= 0) return go(e, 'idle', 'idle'); e.count = 4; go(e, 'charge', 'charge'); });
+    }
+    function near() { const a = [[-1, 0], [1, 0], [0, 1], [0, -1], [-1, 1], [1, -1], [1, 1], [-1, -1]].map(([dx, dy]) => [p.x + dx, p.y + dy]).filter(([x, y]) => free(x, y)); return a.length ? pick3(api, a) : null; }
+    function warp(dest, then) { e.warp = { t: 0, dest, then }; e.hidden = false; sparkle3(api, e, 2, e.drawX ?? e.x, e.drawY ?? e.y); setAnim(e, 'sink'); }
+    function stepWarp() { // 0x80C29C6 / 0x80C2B80: out 3 frames, in 3 frames
+      const W = e.warp; if (!W) return false; W.t++;
+      if (W.t === 3) { [e.x, e.y] = W.dest; e.drawX = e.x; e.drawY = e.y; sparkle3(api, e, 3, e.x, e.y); setAnim(e, 'rise'); }
+      if (W.t >= 6) { e.warp = null; setAnim(e, 'idle'); W.then(); }
+      return true;
+    }
+    function puff(x, y) {
+      if (x < 0 || x > 5 || y < 0 || y > 2) return; snd(api, 0x10E); let t = 0;
+      fn(api, e, { step(h) { h.draw = { key: 'bn3:10:11', seq: 's0', t, x, y, z: 0 }; return ++t < 19; } });
+      if (p.x === x && p.y === y && p.invuln <= 0) api.hitPlayerAt(x, y, R[1], { element: 'wood', status: 0x20 + Math.min(v, 2) });
+    }
+    function grassStage() { // event 4/3 → t4 7 record 3
+      s.enemyName = { name: 'GrassStg', at: s.tick, len: 0x41 + 64 }; let t = 0; const all = [];
+      for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (standable(s, x, y) || s.panels?.[y]?.[x]?.type !== 'hole') all.push([x, y]);
+      fn(api, e, { step(h) {
+        t++; if (t <= 0x41) return true; const k = t - 0x41;
+        if (k % 4 === 1) snd(api, 0x10F);
+        h.lit = all; h.t = k + 4; // flashes
+        if (k < 64) return true;
+        for (const [x, y] of all) api.setPanel(x, y, 'grass'); snd(api, 0x110); return false;
+      } });
+    }
+  },
+  // Yort (BN3 t1 0x1B, 0x80BE09C; sprite 4/0x0F; Yort / Yurt / Yart / YortΩ). Per-version table 0x80AE950 (8 bytes): frames a
+  // row 30 / 20 / 15 / 12, wait 1, damage 20 / 40 / 60 / 80, speed 0.8 / 1.2 / 1.6 / 2 px a frame (so a row is 24 px).
+  // It holds a yo-yo (t3 0x39, 0x80DCE60, sprite 0x10/0x12) that follows it. State 8 (0x80BE1B6): the wait, then attack in
+  // MegaMan's row, else move. State 9 (0x80BE20A): up or down its column a row toward his row (or toward a random panel of
+  // its column when it is in it) if that panel is free and its side's, slid over the row's frames; there, attack if he is in
+  // the row, else move again; blocked, back to 8. State 10 (0x80BE328): the first time it takes up the yo-yo; after that a
+  // counter window of 12 and a throw: the yo-yo's animation 1 to its end flag (16), then a flying yo-yo (t3 0x3A 0x80DD0DC,
+  // sound 0xBD) from the panel ahead: 5 px a frame, 2 panels out (8 frames each), 16 frames spinning on the far one, 2
+  // panels back, hitting on each panel it enters and every 8 frames spinning. MegaMan's attack breaks it (collision flag
+  // 0x10, sound 0x76) and then the Yort's next 4 attack turns are moves (0x80DD05C). It waits until the yo-yo is back.
+  Yort(e, api) {
+    const s = api.s, p = s.player, v = Math.min(e.variant, 3), R = [[30, 20, 0.8], [20, 40, 1.2], [15, 60, 1.6], [12, 80, 2]][v];
+    if (!e.init) { e.init = true; e.armed = false; e.disarm = 0; holder(); }
+    switch (e.state) {
+      case 'idle': if (e.stateT < 1) return; return p.y === e.y ? attack() : move();
+      case 'move': { const f = Math.min(1, e.stateT / R[0]); e.drawY = e.from + (e.y - e.from) * f; if (f < 1) return; e.drawY = e.y; return p.y === e.y ? attack() : move(); }
+      case 'throwing': if (e.yoyo || e.windup != null) return; if (e.broke) { e.broke = false; e.disarm = 4; return move(); } return go(e, 'idle', 'idle');
+    }
+    function attack() {
+      if (!e.armed) { e.armed = true; return go(e, 'idle', 'idle'); }
+      if (e.disarm > 0) { e.disarm--; return move(); }
+      e.counterT = 12; e.windup = 0; go(e, 'throwing', 'idle');
+    }
+    function move() {
+      let dy = Math.sign(p.y - e.y);
+      if (!dy) { const rows = [0, 1, 2].filter(y => api.side(e.x, y) === 'e' && standable(s, e.x, y) && !api.at(e.x, y)); if (!rows.length) return go(e, 'idle', 'idle'); dy = Math.sign(pick3(api, rows) - e.y) || 1; }
+      const ny = e.y + dy; if (ny < 0 || ny > 2 || api.side(e.x, ny) !== 'e' || !standable(s, e.x, ny) || api.at(e.x, ny)) return go(e, 'idle', 'idle');
+      e.from = e.y; e.y = ny; go(e, 'move', 'idle');
+    }
+    function holder() { // t3 0x39: drawn on the Yort; animation 1 before a throw
+      fn(api, e, { step(h) {
+        if (!(e.hp > 0)) return false;
+        if (e.state === 'throwing' && e.windup != null) { if (++e.windup >= 16) { e.windup = null; fly(); } }
+        h.draw = e.armed && !e.yoyo ? { key: 'bn3:10:12', seq: e.windup != null ? 's1' : 's0', t: e.windup ?? 0, x: e.drawX ?? e.x, y: e.drawY ?? e.y, z: 0 } : null;
+        return true;
+      } });
+    }
+    function fly() {
+      snd(api, 0xBD); const y = e.y, x0 = e.x - 1;
+      const yo = e.yoyo = api.addEnemy({ kind: 'coil', family: 'NaviObject', name: 'Yo-yo', owner: e.id, sprite: 'bn3:10:12', anim: 's4', palette: v, x: x0, y, drawX: x0, drawY: y, hp: 1, maxHp: 1, noHp: true, state: 'idle', stateT: 0, animT: 0, flash: 0, flip: false, z: 0, element: 'none' });
+      let t = 0, last = null;
+      fn(api, e, { step() {
+        if (yo.hp <= 0) { snd(api, 0x76); s.effects.push({ kind: 'blast', x: yo.x, y, t: 0 }); e.yoyo = null; e.broke = true; return false; } // broken
+        t++; const out = Math.min(16, t), back = Math.max(0, t - 32), d = (out - back) * 5 / 40; yo.drawX = x0 - d; const c = Math.round(yo.drawX); yo.x = Math.max(0, c);
+        const arm = c !== last || (t > 16 && t <= 32 && t % 8 === 0); last = c; // a new panel, or every 8 frames spinning
+        if (arm && p.x === c && p.y === y && p.invuln <= 0) api.hitPlayerAt(c, y, R[1], { element: 'none' });
+        if (t >= 48) { yo.hp = 0; e.yoyo = null; return false; } return true;
+      } });
+    }
+  },
+  // Needler (BN3 t1 0x31, 0x80C30D0; sprite 4/0x1E; Needler / Nailer / Spiker / NeedlerΩ). Per-version table 0x80AEA70 (16
+  // bytes): period 60 / 50 / 44 / 40, damage 30 / 60 / 100 / 200, volleys 10 / 24 / 6 / 4, row needle 6 / 7 / 8 / 8 px a
+  // frame, column needles 3, rush 4 / 4.5 / 5 / 5.5 px a frame.
+  // State 8 (0x80C31A8): animation 0; every period a volley (0x80C33BA: counter window 10, sound 0x7D, three needles t3
+  // 0x5B 0x80E162C, sprite 0x10/0x32 animation = needle: one down its row from 21 px ahead, one up and one down its column
+  // from 13 px off), until the volleys run out; then state 9 (0x80C3212): animation 1 for 50, then it rushes along its row
+  // (animation 2, sound 0xB4) a panel per 40 ÷ speed frames while the next panel has no one on it, turning back when
+  // blocked, home at its own column; on each panel, a volley if it lines up with MegaMan's row or column and no needle is
+  // out (0x80C335C). Needles end at the first thing they hit or the field's edge.
+  Needler(e, api) {
+    const s = api.s, p = s.player, v = Math.min(e.variant, 3), R = [[60, 30, 10, 6, 4], [50, 60, 24, 7, 4.5], [44, 100, 6, 8, 5], [40, 200, 4, 8, 5.5]][v];
+    if (!e.init) { e.init = true; e.period = R[0]; e.volleys = R[2]; e.out = 0; }
+    switch (e.state) {
+      case 'idle':
+        if (--e.period > 0) return; e.period = R[0];
+        if (--e.volleys >= 0) return volley();
+        e.volleys = R[2]; return go(e, 'wind', 'wind');
+      case 'wind': if (e.stateT < 50) return; aligned(); e.home = e.x; e.dir = -1; e.per = Math.floor(40 / R[4]); return next();
+      case 'rush': {
+        const f = Math.min(1, e.stateT / e.per); e.drawX = e.from + (e.x - e.from) * f; if (f < 1) return;
+        e.drawX = e.x; aligned();
+        if (e.dir > 0 && e.x === e.home) return go(e, 'idle', 'idle');
+        return next();
+      }
+    }
+    function next() {
+      const nx = e.x + e.dir, ok = nx >= 0 && nx <= 5 && standable(s, nx, e.y) && !api.at(nx, e.y) && !(p.x === nx && p.y === e.y);
+      if (!ok) { if (e.dir < 0) { e.dir = 1; return next(); } return go(e, 'idle', 'idle'); }
+      e.from = e.x; e.x = nx; if (e.state !== 'rush') { snd(api, 0xB4); go(e, 'rush', 'rush'); } else e.stateT = 0;
+    }
+    function aligned() { if (!e.out && (p.x === e.x || p.y === e.y)) volley(); }
+    function volley() {
+      e.counterT = 10; snd(api, 0x7D);
+      for (const k of [2, 1, 0]) needle(k);
+    }
+    function needle(k) {
+      e.out++; const y0 = e.y; let fx = e.x + (k === 0 ? -21 / 40 : 0), fy = e.y + (k === 1 ? -13 / 24 : k === 2 ? 13 / 24 : 0);
+      const vx = k === 0 ? -R[3] / 40 : 0, vy = k === 1 ? -3 / 24 : k === 2 ? 3 / 24 : 0;
+      fn(api, e, { step(h) {
+        fx += vx; fy += vy; const c = Math.round(fx), r = Math.round(fy);
+        if (c < 0 || c > 5 || r < 0 || r > 2) { e.out--; return false; }
+        const o = api.at(c, r); if (o && o !== e && o.owner !== e.id) { e.out--; return false; }
+        if (p.x === c && p.y === r) { if (p.invuln <= 0) api.hitPlayerAt(c, r, R[1], { element: 'none' }); e.out--; return false; }
+        h.draw = { key: 'bn3:10:32', seq: 's' + k, x: fx, y: fy, z: 0 }; return true;
+      } });
+    }
+  },
+  // Eleball (BN3 t1 0xC, 0x80BA134; sprite 4/0x23; elec; Eleball / Elesphere / Eleglobe / EleballΩ). Per-version table
+  // 0x80AE7F0 (7 bytes): damage 20 / 50 / 80 / 160, (0x10–0x12), wait 24 / 22 / 20 / 16, zap gap 15 / 12 / 10 / 8, zapping
+  // 120, after 50, frames a panel 50 / 20 / 17 / 13.
+  // State 8: animation 0 for 1 + 90 × its place in the formation. State 9 (0x80BA2BA): diagonal steps, a panel in the
+  // table's frames (40 and 24 px), starting back and up or down at random; a blocked step bounces (0x80BA4A8: the X and/or
+  // Y flips, at most 4 tries; any side's panel with no one on it). Arriving with MegaMan in the column just ahead within a
+  // row (0x800140E) and no other enemy in lock 2, it attacks. State 10 (0x80BA3A6): the wait; animation 1, counter window 8;
+  // every gap a pair of zaps (t3 0x1F 0x80D9378: sprite 0x10/0x07 animation 1, 15 frames, elec, the damage) on opposite
+  // panels round it, rotating (0x80BA488: up / down, up-front / down-back, front / back, down-front / up-back), sound 0xBC,
+  // for 120 frames; animation 0 and the after wait; moving again.
+  Eleball(e, api) {
+    const s = api.s, p = s.player, v = Math.min(e.variant, 3), R = [[20, 24, 15, 50], [50, 22, 12, 20], [80, 20, 10, 17], [160, 16, 8, 13]][v];
+    if (!e.init) { e.init = true; e.dx = 1; e.dy = api.rng() < 0.5 ? -1 : 1; e.wait = 1 + 90 * Math.max(0, s.enemies.filter(o => o.kind !== 'coil').indexOf(e)); }
+    switch (e.state) {
+      case 'idle': if (e.stateT < e.wait) return; e.wait = 0; return step();
+      case 'move': { const f = Math.min(1, e.stateT / R[3]); e.drawX = e.from[0] + (e.x - e.from[0]) * f; e.drawY = e.from[1] + (e.y - e.from[1]) * f; if (f < 1) return;
+        e.drawX = e.x; e.drawY = e.y;
+        if (p.x === e.x - 1 && Math.abs(p.y - e.y) <= 1 && !(s.lock2 && s.lock2 !== e && s.lock2.hp > 0)) { s.lock2 = e; return go(e, 'charge', 'idle'); }
+        return step(); }
+      case 'charge': if (e.stateT < R[1]) return; e.counterT = 8; e.k = 3; return go(e, 'zap', 'zap');
+      case 'zap':
+        if ((e.stateT - 1) % R[2] === 0 && e.stateT < 120) { e.k = (e.k + 1) & 3; const [a, b] = [[0, -1], [-1, -1], [-1, 0], [-1, 1]][e.k]; const dx = -a; zap(e.x + dx, e.y + b); zap(e.x - dx, e.y - b); snd(api, 0xBC); }
+        if (e.stateT >= 120) { if (s.lock2 === e) s.lock2 = null; return go(e, 'after', 'idle'); } return;
+      case 'after': if (e.stateT >= 50) step(); return;
+    }
+    function free(x, y) { return x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && !api.at(x, y) && !(p.x === x && p.y === y); }
+    function step() {
+      for (let k = 0; k < 4; k++) {
+        if (free(e.x + e.dx, e.y + e.dy)) { e.from = [e.x, e.y]; e.x += e.dx; e.y += e.dy; return go(e, 'move', 'idle'); }
+        let flip = false; if (!free(e.x + e.dx, e.y)) { e.dx = -e.dx; flip = true; } if (!free(e.x, e.y + e.dy)) { e.dy = -e.dy; flip = true; }
+        if (!flip) { e.dx = -e.dx; e.dy = -e.dy; }
+      }
+      go(e, 'after', 'idle'); e.stateT = 49; // none: try again next frame
+    }
+    function zap(x, y) {
+      if (x < 0 || x > 5 || y < 0 || y > 2) return; let t = 0, hit = false;
+      fn(api, e, { step(h) { h.draw = { key: 'bn3:10:7', seq: 's1', t, x, y, z: 0 };
+        if (!hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerAt(x, y, R[0], { element: 'elec' }); }
+        return ++t < 15; } });
+    }
+  },
+  // MettFire (BN2 t1 2, 0x8089818; sprite 4/9; fire; three versions). Per-version tables: meteors 9 / 12 / 18
+  // (0x8089B54), gap 30 / 25 / 20 (0x8089B80), damage 30 / 80 / 120 (0x8089C00).
+  // State 8: 60 frames. State 9 (0x8089924): warps (effect 0x16 for 3 frames, then 0x17 for 3) to a random free own panel,
+  // three times; after that, a coin flip each turn between another warp and the attack. Attack (state 10, 0x8089AA2): warps
+  // to a free front panel (0x8008B44), animation 1, then per meteor: the gap, animation 2 (0x8089BCC): a meteor (t3 0xA
+  // 0x80A69B4, sprite 0x10/0x07) at MegaMan's panel, or 10 times in 16 at a free panel beside him (0x8089C04); it marks the
+  // panel for 30 frames, then (sound 0xE1) falls 16 px a frame from 256 px back and up for 16 frames, hitting the panel
+  // as it lands (sound 0x76, effect 0x20, a 15-frame shake). After the last, state 8 again.
+  MettFire(e, api) {
+    const s = api.s, p = s.player, v = Math.min(e.variant, 2), R = [[9, 30, 30], [12, 25, 80], [18, 20, 120]][v];
+    if (!e.init) { e.init = true; e.moves = 3; }
+    switch (e.state) {
+      case 'idle': if (e.stateT < 60) return; return turn();
+      case 'out': if (e.stateT < 3) return; e.drawX = e.x; e.drawY = e.y; e.hidden = false; fx(0x17); return go(e, 'in', null);
+      case 'in': if (e.stateT < 3) return;
+        if (e.next === 'turn') return turn();
+        e.left = R[0]; return go(e, 'charge', 'charge');
+      case 'charge': if (e.stateT < R[1]) return; if (--e.left < 0) return go(e, 'idle', 'idle'); meteor(); return go(e, 'fire', 'fire');
+      case 'fire': if (e.stateT >= 9) go(e, 'charge', 'charge'); return;
+    }
+    function turn() {
+      if (--e.moves >= 0 || api.rng() < 0.5) { if (e.moves < 0) e.moves = -1; const o = free(); if (!o.length) return go(e, 'idle', 'idle'); return warp(pick3(api, o), 'turn'); }
+      e.moves = 3; const o = free().filter(([x]) => x === Math.min(...free().map(q => q[0])));
+      if (!o.length) return go(e, 'idle', 'idle'); return warp(pick3(api, o), 'attack');
+    }
+    function free() { const o = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y)) o.push([x, y]); return o; }
+    function fx(n) { const x = e.drawX ?? e.x, y = e.drawY ?? e.y; let t = 0; fn(api, e, { step(h) { h.draw = { key: 'bn2:14:e', seq: 's' + (n - 0x14), t, x, y, z: 16 }; return ++t < 4; } }); }
+    function warp(dest, next) { e.next = next; fx(0x16); e.hidden = true; e.drawX = e.x; e.drawY = e.y; [e.x, e.y] = dest; go(e, 'out', null); }
+    function meteor() {
+      let tx = p.x, ty = p.y;
+      if (Math.floor(api.rng() * 16) < 10) { const n = [[0, -1], [0, 1], [1, 0], [-1, 0]].map(([a, b]) => [p.x + a, p.y + b]).filter(([x, y]) => x >= 0 && x <= 5 && y >= 0 && y <= 2 && standable(s, x, y) && !api.at(x, y)); if (n.length) [tx, ty] = pick3(api, n); }
+      let t = 0;
+      fn(api, e, { step(h) {
+        t++;
+        if (t <= 30) { h.lit = [[tx, ty]]; h.t = t; if (t === 30) snd2(api, 0xE1); return true; }
+        const k = t - 30; h.draw = { key: 'bn2:10:7', seq: 's0', t: k, x: tx, y: ty, dx: 256 - 16 * k, z: 256 - 16 * k };
+        if (k < 16) return true;
+        if (p.x === tx && p.y === ty && p.invuln <= 0) api.hitPlayerAt(tx, ty, R[2], { element: 'fire' });
+        snd2(api, 0x76); return false;
+      } });
+    }
+  },
+  // CanDevil (BN2 t1 0x45, 0x809F3D4; sprite 4/0xC; fire; three versions). Per-version table 0x809F3A4 (16 bytes): wait
+  // 90 / 70 / 40, damage 60 / 100 / 160, frames a row 24 / 16 / 16 (1 / 1.5 / 1.5 px a frame).
+  // It places its candle (t3 0x72 0x80B49FA, sprite 0x10/0x0A, HP 2 × 25 / 50 / 150 by table 0x80B49F4) at the back column
+  // of its row; when the candle is gone, so is it (0x809F470), and its death puts the candle out (0x809F676).
+  // State 8: animation 0 for the wait. State 9 (0x809F504): a row at a time toward MegaMan's while the next panel is its own
+  // and free. State 10 (0x809F638): a fire (t3 0x73 0x80B4C34, record 0x80B4C30: sprite 0x10/0x2E) on the panel ahead,
+  // sound 0xB6: it rises (animation 0 to its end), burns with its hit live for 15 frames (flinch), lights the next panel
+  // ahead and dies down (animation 2); a fire stops at the field's edge or a panel it can't stand on.
+  CanDevil(e, api) {
+    const s = api.s, p = s.player, v = Math.min(e.variant, 2), R = [[90, 60, 24], [70, 100, 16], [40, 160, 16]][v];
+    if (!e.init) {
+      e.init = true; const cx = 5, cy = e.y;
+      if (!api.at(cx, cy) && !(cx === e.x)) e.candle = api.addEnemy({ kind: 'coil', family: 'NaviObject', name: 'Candle', owner: e.id, sprite: 'bn2:10:a', anim: 's0', palette: v, x: cx, y: cy, drawX: cx, drawY: cy, hp: [50, 100, 300][v], maxHp: [50, 100, 300][v], state: 'idle', stateT: 0, animT: 0, flash: 0, flip: false, z: 0, element: 'fire' });
+      if (e.candle) e.onDeath = () => { if (e.candle?.hp > 0) api.removeEnemy(e.candle, 'delete'); };
+    }
+    if (e.candle && e.candle.hp <= 0) { e.candle = null; api.removeEnemy(e, 'delete'); return; }
+    switch (e.state) {
+      case 'idle': if (e.stateT < R[0]) return; return row();
+      case 'move': { const f = Math.min(1, e.stateT / R[2]); e.drawY = e.fromY + (e.y - e.fromY) * f; if (f < 1) return; e.drawY = e.y; return row(); }
+      case 'attack': fire(e.x - 1, e.y); snd2(api, 0xB6); return go(e, 'idle', 'idle');
+    }
+    function row() {
+      if (p.y === e.y) return go(e, 'attack', null);
+      const ny = e.y + (p.y > e.y ? 1 : -1);
+      if (api.side(e.x, ny) !== 'e' || !standable(s, e.x, ny) || api.at(e.x, ny)) return go(e, 'attack', null);
+      e.fromY = e.y; e.y = ny; go(e, 'move', null);
+    }
+    function fire(x, y) {
+      if (x < 0 || !standable(s, x, y)) return; let t = 0, hit = false;
+      fn(api, e, { step(h) {
+        t++; const ph = t <= 9 ? 0 : t <= 24 ? 1 : 2;
+        h.draw = { key: 'bn2:10:2e', seq: 's' + ph, t: ph === 0 ? t : ph === 1 ? t - 9 : t - 24, x, y, z: 0 };
+        if (ph === 1 && !hit && p.x === x && p.y === y && p.invuln <= 0) { hit = true; api.hitPlayerAt(x, y, R[1], { element: 'fire', hitFlags: 1 }); }
+        if (t === 24) fire(x - 1, y);
+        return t < 36;
+      } });
+    }
+  },
+  // Flappy (BN2 t1 0x15, 0x8090828; sprite 4/0x11; three versions). Per-version table 0x8090814 (4 bytes): wait 120 / 70 /
+  // 30, extra panels 0 / 5 / 9 (0x808444C: none; above and below; all four round it), damage 20 / 40 / 100.
+  // State 8: animation 0 for the wait. State 9 (0x8090942): animation 1, then a 48-frame hop to a random free own panel,
+  // a sine arc 72 px high (0x8004A6C); it can be hit only within 24 px of the floor; landing, animation 3, then the attack
+  // check (0x8090D4C): a counter from 5, down one each time, picks a chance by the CPU's rotated word read of 0x8090820 —
+  // at 4, 1 in 8; at 3 and below, always — and no other virus mid-attack (0x8001174); else state 8.
+  // State 10 (0x8090AF0): warps out (effect 0x16, 4 frames) and in (0x17) 48 px above MegaMan's panel, animation 4 for
+  // 20 frames, then falls 8 px a frame; landing (animation 5) on a panel that holds, it hits that panel and the extra
+  // ones (0x80A663E) with flinch, shakes the screen 35 frames, sound 0x7E; 60 frames later it warps home.
+  Flappy(e, api) {
+    const s = api.s, p = s.player, v = Math.min(e.variant, 2), R = [[120, [], 20], [70, [[0, -1], [0, 1]], 40], [30, [[0, -1], [0, 1], [1, 0], [-1, 0]], 100]][v];
+    if (!e.init) { e.init = true; e.count = 5; }
+    switch (e.state) {
+      case 'idle': if (e.stateT < R[0]) return; return hop();
+      case 'jump': if (e.stateT < 6) return; e.airT = 0; return go(e, 'air', 'air');
+      case 'air': { e.airT++; const f = e.airT / 48; e.drawX = e.from[0] + (e.x - e.from[0]) * f; e.drawY = e.from[1] + (e.y - e.from[1]) * f; e.z = 72 * Math.sin(Math.PI * f); e.intangible = e.z > 24;
+        if (e.airT < 48) return; e.z = 0; e.intangible = false; e.drawX = e.x; e.drawY = e.y; return go(e, 'land', 'land'); }
+      case 'land': if (e.stateT < 11) return; return check() ? warpOut() : go(e, 'idle', 'idle');
+      case 'out': if (e.stateT < 4) return; [e.x, e.y] = [p.x, p.y]; e.drawX = e.x; e.drawY = e.y; e.z = 48; e.hidden = false; fx(0x17); return go(e, 'drop', 'drop');
+      case 'drop': if (e.stateT < 20) return; e.z = Math.max(0, e.z - 8); e.intangible = e.z > 24; if (e.z > 0) return; e.intangible = false; return crush();
+      case 'crush': if (e.stateT < 60) return; return home();
+      case 'back': if (e.stateT < 3) return; { const o = api.at(...e.home); if (o && o !== e) { const f = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y)) f.push([x, y]); if (f.length) e.home = pick3(api, f); } } [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; e.hidden = false; fx(0x17); s.lock2 = s.lock2 === e ? null : s.lock2; return go(e, 'idle', 'idle');
+    }
+    function fx(n) { const x = e.drawX ?? e.x, y = e.drawY ?? e.y; let t = 0; fn(api, e, { step(h) { h.draw = { key: 'bn2:14:e', seq: 's' + (n - 0x14), t, x, y, z: 16 + (e.z || 0) }; return ++t < 4; } }); }
+    function hop() {
+      const o = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y)) o.push([x, y]);
+      e.from = [e.x, e.y]; if (o.length) [e.x, e.y] = pick3(api, o); go(e, 'jump', 'jump');
+    }
+    function check() {
+      const c = e.count - 1; if (c >= 0) e.count = c; const a = 0x8090820 + Math.max(c, 0), wd = [263687, 117441542, 101122052, 67503872, 0, 0][a - 0x8090820];
+      if (wd < Math.floor(api.rng() * 8)) return false;
+      if (s.lock2 && s.lock2 !== e && s.lock2.hp > 0) return false;
+      s.lock2 = e; e.count = 5; return true;
+    }
+    function warpOut() { e.home = [e.x, e.y]; fx(0x16); e.hidden = true; go(e, 'out', null); }
+    function crush() {
+      setAnim(e, 'crush'); go(e, 'crush', null);
+      if (!standable(s, e.x, e.y)) return home();
+      for (const [a, b] of [[0, 0], ...R[1]]) { const x = e.x + a, y = e.y + b; if (p.x === x && p.y === y && p.invuln <= 0) api.hitPlayerAt(x, y, R[2], { element: 'none', hitFlags: 1 }); }
+      s.effects.push({ kind: 'shake', t: 0, life: 35 }); snd2(api, 0x7E);
+    }
+    function home() { fx(0x16); e.hidden = true; e.z = 0; go(e, 'back', null); }
+  },
+  // Sparky (BN2 t1 0xA, 0x808C9D8; sprite 4/0x19; elec; three versions). Per-version table 0x808C9A8 (16 bytes): damage
+  // 40 / 80 / 120, wait 40, circling 300 frames, speed 1.5 / 2.2 / 3 px a frame, circling 1.7 / 2.3 / 3.2 and weaving
+  // 4.8 / 7.1 / 9.8 angle units (of 256) a frame.
+  // State 8: the wait. State 9 (0x808CB1A): sound 0xBB; it flies toward MegaMan's side weaving on a sine wave 24 px either
+  // side of the middle row (starting up or down at random), touching whatever panel it is over (0x8008694, its hit live);
+  // off the far edge it waits 60 and warps home (effect 0x17). Reaching MegaMan's panel (0x808CE04) it circles that
+  // panel's centre (0x808CE1C: 24 px, 1.66 times wider across: a panel each way) — 8 frames to get on the circle, then 300 frames round it —
+  // warps out (0x16), waits 60 unseen and warps home (0x17).
+  Sparky(e, api) {
+    const s = api.s, p = s.player, v = Math.min(e.variant, 2), R = [[40, 1.5, 1.70, 4.83], [80, 2.2, 2.33, 7.11], [120, 3, 3.2, 9.85]][v];
+    switch (e.state) {
+      case 'idle': if (e.stateT < 40) return; e.home = [e.x, e.y]; e.ph = api.rng() < 0.5 ? 0 : 128; e.px = e.x; snd2(api, 0xBB); return go(e, 'fly', null);
+      case 'fly': {
+        e.ph = (e.ph - R[3] + 256) % 256; e.px -= R[1] / 40; const py = 1 + Math.sin(e.ph * Math.PI / 128);
+        if (e.px < -1.3) { e.hidden = true; e.x = e.home[0]; e.y = e.home[1]; return go(e, 'gone', null); }
+        e.drawX = e.px; e.drawY = py; const c = Math.round(e.px), r = Math.round(py);
+        if (c === p.x && r === p.y) { e.cx = c; e.cy = r; const ang = Math.atan2(py - r, e.px - c); e.ang = ang; e.from = [e.px, py]; return go(e, 'on', null); }
+        touch(c, r); return;
+      }
+      case 'on': { const f = e.stateT / 8, tx = e.cx + Math.cos(e.ang), ty = e.cy + Math.sin(e.ang);
+        e.drawX = e.from[0] + (tx - e.from[0]) * f; e.drawY = e.from[1] + (ty - e.from[1]) * f; touch(Math.round(e.drawX), Math.round(e.drawY));
+        if (e.stateT >= 8) go(e, 'circle', null); return; }
+      case 'circle': e.ang += R[2] * Math.PI / 128; e.drawX = e.cx + Math.cos(e.ang); e.drawY = e.cy + Math.sin(e.ang); touch(Math.round(e.drawX), Math.round(e.drawY));
+        if (e.stateT < 300) return; fx(0x16); e.hidden = true; return go(e, 'gone', null);
+      case 'gone': if (e.stateT < 60) return; { const o = api.at(...e.home); if (o && o !== e) { const f = []; for (let x = 0; x <= 5; x++) for (let y = 0; y < 3; y++) if (api.side(x, y) === 'e' && standable(s, x, y) && !api.at(x, y)) f.push([x, y]); if (f.length) e.home = pick3(api, f); } }
+        [e.x, e.y] = e.home; e.drawX = e.x; e.drawY = e.y; e.hidden = false; fx(0x17); return go(e, 'idle', null);
+    }
+    function fx(n) { const x = e.drawX ?? e.x, y = e.drawY ?? e.y; let t = 0; fn(api, e, { step(h) { h.draw = { key: 'bn2:14:e', seq: 's' + (n - 0x14), t, x, y, z: 32 }; return ++t < 4; } }); }
+    function touch(x, y) { if (p.x === x && p.y === y && p.invuln <= 0) api.hitPlayerAt(x, y, R[0], { element: 'elec', hitFlags: 1 }); }
+  },
+  // Bunny (BN3 t1 5, 0x80B7178; sprite 4/0x0A; elec; Bunny / TuffBunny / MegaBunny / BunnyΩ). Per-version table 0x80AE750
+  // (3 bytes): wait between hops 30 / 22 / 14 / 10, first wait 50 / 40 / 30 / 15, damage 15 / 60 / 90 / 150.
+  // State 8 (0x80B725C): animation 0, the first wait, then 2–5 hops (0x800168C & 3, + 2). State 9 (0x80B72AC): each to a
+  // random free panel around it (0x800B85A), then the wait between hops. State 11 (0x80B74D4): up to 8 hops toward
+  // MegaMan's row (0x80B7536: the panel above or below, else a random one around), no wait; in his row (or after 8) it
+  // attacks. State 10 (0x80B743E): animation 3; on its flagged frame (25) a counter window of 12 and a ring (t3 0xD
+  // 0x80D7298, variant version + 3: sprite 0x10/0x03, 8 px a frame, status 0x10 = paralysis, elec) from the panel ahead,
+  // sound 0xB0; animation 4 at the end flag (34); back to 8 at its end flag (6). The ring ends on the first thing it hits.
+  Bunny(e, api) {
+    const s = api.s, p = s.player, v = Math.min(e.variant, 3), R = [[30, 50, 15], [22, 40, 60], [14, 30, 90], [10, 15, 150]][v];
+    if (stepHop3(e, api)) return;
+    switch (e.state) {
+      case 'idle': if (e.stateT < R[1]) return; e.hops = 2 + Math.floor(api.rng() * 4); return roam();
+      case 'pause': if (e.stateT < R[0]) return; if (--e.hops > 0) return roam(); e.steps = 8; return approach();
+      case 'attack':
+        if (e.stateT === 25) { e.counterT = 12; ring(); snd(api, 0xB0); }
+        if (e.stateT === 34) setAnim(e, 'after');
+        if (e.stateT >= 34 + 6) go(e, 'idle', 'idle');
+    }
+    function roam() { const a = around3(api, e); if (!a.length) return go(e, 'pause', 'idle'); hop3(e, api, pick3(api, a), () => go(e, 'pause', 'idle')); }
+    function approach() {
+      if (e.y === p.y || e.steps <= 0) return go(e, 'attack', 'attack');
+      const ny = e.y + Math.sign(p.y - e.y), up = around3(api, e).find(([x, y]) => x === e.x && y === ny);
+      const d = up || pick3(api, around3(api, e)); if (!d) return go(e, 'attack', 'attack');
+      hop3(e, api, d, () => { e.steps--; approach(); });
+    }
+    function ring() {
+      let fx = e.x - 1; const y = e.y;
+      fn(api, e, { step(h) {
+        const c = Math.round(fx); if (c < 0) return false;
+        if (api.at(c, y) && api.at(c, y) !== e && c < e.x) return false; // the first thing in its way stops it
+        if (p.x === c && p.y === y) { if (p.invuln <= 0) api.hitPlayerAt(c, y, R[2], { element: 'elec', status: 0x10 }); return false; }
+        h.draw = { key: 'bn3:10:3', seq: 's0', x: fx, y, z: 16 }; fx -= 8 / 40; return true;
+      } });
+    }
+  },
   // Canodumb (BN3 t1 0xF, 0x80BAC88; sprite 4/2). Per-version table 0x80AE850 (2 bytes): wait 40, damage 10 / 50 / 100.
   // State 8 (0x80BAD5C): animation 0, waits the table's 40 frames, then until MegaMan stands in its row (0x80013D2).
   // State 9 (0x80BADB6): 0x20 frames, then its sight (t3 0x1C 0x80D8D60, sprite 0x10/0x01) on the panel ahead. The sight
@@ -399,7 +838,7 @@ export const BN123_VIRUS_BEHAVIOUR = {
   Handy(e, api) {
     const s = api.s, p = s.player, v = Math.min(e.variant, 2), T = [[240, 10, 50], [180, 20, 80], [120, 30, 200]][v];
     switch (e.state) {
-      case 'idle': if (e.stateT === 0) e.pause = api.rng() < 0.5 ? 60 : 0; if (e.stateT < e.pause) return; return pick();
+      case 'idle': if (e.pause == null) e.pause = api.rng() < 0.5 ? 60 : 0; if (e.stateT < e.pause) return; e.pause = null; return pick();
       case 'out': if (e.stateT < 26) return; e.drawX = e.x; e.drawY = e.y; return go(e, 'in', 'in');
       case 'in': if (e.stateT >= 28) go(e, 'plant', 'plant'); return;
       case 'plant': if (e.stateT === 13) bomb(e.x - 1, e.y); if (e.stateT >= 30) go(e, 'after', 'after'); return;
