@@ -1,7 +1,9 @@
 # Story Mode campaign packages: specification
 
-**Status:** Revision 4 (Checkpoints E1–E5, 15 Dec 2026): the Story Mode chip economy (section 13). Revision 3: Human World
-places across BN1–BN6, offline Story Mode.
+**Status:** Revision 4.1 (Phase 4E, 15 Dec 2026): one shared Cyberspace for Story and Cyberspace Mode (section 5, net),
+chapter continuation, PET screens from events, duels that stop at the first exchange, story names for a Navi, deferred
+receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
+Story Mode chip economy (section 13). Revision 3: Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
 **Story engine API:** 1.0.0.
 
@@ -191,6 +193,11 @@ You can split files any way you like, for example by chapter (`events/ch1.json`,
 
 `start.event` runs once, when a new game begins. It is usually the opening cutscene.
 
+**Continuing (`continue`).** `"continue": [{ "when": condition, "event": id }, …]` runs the first matching event each time
+a saved slot is loaded (not on New Game). Use it to resume an automatic step that a reload interrupted, and to carry a
+slot from a chapter's hold into the next chapter when a newer version of the campaign is installed:
+`{ "when": { "all": [{ "objective": "main.obj.hold_v1_0" }, { "flag": "V01C06_COMPLETE" }] }, "event": "main.ev.v01c01_begin" }`.
+
 ---
 
 ## 5. Records
@@ -231,6 +238,10 @@ Two areas can't use the same place.
 - **Music.** Leave `music` out to play the map's own song.
 - **Directions.** `dir` runs 0–7: 0 up, 1 up-right, 2 right, 3 down-right, 4 down, 5 down-left, 6 left, 7 up-left (screen directions).
 - **Coordinates** are world units, the same as the catalogue.
+- **Zones.** `"zones": [{ "id", "x", "y", "r", "event", "when"? }]`: Lan walking into the circle runs the event, again after
+  he leaves and comes back. Arriving inside a zone doesn't set it off.
+- **First step.** `"onMove": { "event", "when"? }` runs once when Lan first moves after arriving in the area (each arrival).
+  Held input is cleared first.
 
 ### device (a jack-in point) `[runs]`
 `{ "name", "area", "returnSpawn", "net", "event"? }`
@@ -238,11 +249,17 @@ Two areas can't use the same place.
 - `event` is what A does at the device. Without one, A shows "Nothing happens."; with one, the event decides, for example `{ "jackIn": "dev.lan_pc" }`.
 
 ### net (a Net destination) `[runs]`
-`{ "name", "map": "rom:bn6/net/136/0", "spawn": "rom" | {x,y,z,dir}, "jackInRecord": 1, "dir", "onEnter", "afterReturn", "zones": [{ "id", "x", "y", "r", "event", "when"? }], "blocked", "jackOut": "allowed" | { "blocked": text } }`
-- `spawn: "rom"` uses the game's own jack-in record (BN6 Nets; jack-in records aren't traced for BN1–BN5, so their Nets take a `{ x, y, z, dir }` spawn). It works from a room of any game.
-- A zone runs its event when MegaMan walks into its circle, and again after he leaves and comes back. A zone with `when` is off while the condition doesn't hold.
+`{ "name", "map": "rom:bn5/net/136/0", "spawn": "pad" | "rom" | {x,y,z,dir}, "dir", "onEnter", "afterReturn", "zones": [{ "id", "x", "y", "r", "event", "when"? }], "points": [{ "id", "x", "y", "r", "event" }], "locks": [{ "when", "text" }], "jackOut": "allowed" | { "blocked": text } }`
+- **One shared Cyberspace (Phase 4E).** Story Mode walks the same merged net as Cyberspace Mode: the same maps (a map that
+  Cyberspace replaces is played as its replacement, e.g. BN6 Lan's HP 88-0 as BN5's), warps, links, landings and
+  merchants. A net record only adds an overlay to the shared map; it never changes where a link leads. A `{x,y}` spawn
+  on a replaced map is refused at import.
+- `spawn: "pad"` lands on the shared map's own jack-in spot (the spot Cyberspace's links arrive at). `"rom"` is the same.
+- `zones` run when MegaMan walks into them (again after leaving); `points` run on a deliberate A press within `r`.
+- `locks`: while a lock's `when` holds, every warp and link off this map is refused with its `text`. MegaMan stays where
+  he is; the link itself is unchanged. Session state (bought homepages, boss models, Mystery Data) starts empty.
 - `afterReturn` runs on the human side after jacking out.
-- Story Nets are independent of the Cyberspace map swaps.
+- Shared merchants are reached in the field like any merchant; a Story shop can stand at one with `"anchor": "net:shop<n>"`.
 
 ### placement (an NPC in an area) `[runs]`
 `{ "area", "actor": "app:actor/mom" | character id, "at": {x,y,z,dir}, "talk": event, "when": condition, "priority": 0–9, "set": "age set" }`
@@ -329,12 +346,15 @@ The schemas below are fixed now so the content can be written. The engine runs t
 | `ask` | runs | dialogue id or pages (the last page has at most 2 lines), with `yes` and `no` command lists | A Yes / No question; the answer picks the list. Never skipped. |
 | `flag` | runs | `{ "set": F \| [F], "clear": F \| [F] }` | |
 | `objective` | runs | objective id or `null` | |
-| `grant` | runs | reward id, or an inline reward with `claim` | Once per claim |
+| `grant` | runs | reward id, or an inline reward with `claim` | Once per claim. The reward's `display`: `"now"` shows a receipt at once, `"defer"` keeps it for `receipts`, none is silent |
 | `checkpoint` | runs | `true` | Saves flags, rewards, location and the way home together |
 | `encounter` | runs | encounter id | Waits for the result, which routes to the encounter's `results` |
-| `jackIn` | runs | device id | |
-| `jackOut` | runs | `true` | |
-| `transfer` | runs | `{ "area", "spawn" }` | |
+| `jackIn` | runs | device id | Waits for the fade; the following lines play in the Net |
+| `jackOut` | runs | `true` or `"force"` | `"force"` ignores the Net's `jackOut` block (a scripted return). Waits for the fade |
+| `transfer` | runs | `{ "area", "spawn" }` | Waits for the fade |
+| `screen` | runs | `"black"` or `"field"` | `black` hides the field behind dialogue (presentation shots); `field` shows it again |
+| `receipts` | runs | `true` | Shows rewards granted with `display: "defer"` and clears them (kept if a reload comes first) |
+| `open` | runs | `"folder"`, `"navicust"` or `"library"` | Opens that PET screen; the event goes on when the player closes it. Skipped by SELECT |
 | `face` | runs | 0–7 | Lan's facing |
 | `wait` | runs | frames (1–600) | 60 frames = 1 second |
 | `fade` | runs | frames | |
@@ -367,6 +387,7 @@ The schemas below are fixed now so the content can be written. The engine runs t
 | `{ "chip": "Cannon A" }` | runs | Owned (at least one) |
 | `{ "trade": id }` | runs | That trade has been done |
 | `{ "chapter": id }` | runs | The current chapter |
+| `{ "folderReady": true \| false }` | runs | The equipped folder holds a full 30 chips (the editor only saves owned chips) |
 | `{ "item": id }` / `{ "keyItem": id }` | runs | Owned |
 | `{ "zenny": { "min": n } }` | runs | |
 | `{ "karma": "good" \| "neutral" \| "slight" \| "evil" }` or `{ "karma": { "min", "max" } }` | runs | The app's karma bands |
@@ -398,7 +419,8 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
 | `enemies` | runs | 1–6 enemies. `virus`: any family in the app (`app:virus/<Family>`). `version`: the family's own versions (engine-catalog.json lists each, e.g. Mettaur 0–5). `col` 4–6, `row` 1–3. One enemy per panel. |
 | `navi`, `variant` | runs | Any boss Navi in the app. The variant indexes the Navi's versions (HeatMan 0–4 = base, EX, SP, RV, BX); the validator knows each count. |
 | `field` | runs | `normal`, `cracked`, `grass`, `ice`, `holy`, `poison`, `volcano`, `sea`, `magnet`, `metal`, `sand`, `lava`, `mixed` |
-| `results` | runs | `win` and `lose` are required; `escape` is optional. The value is an event, or `"retry"` (`lose` only): back to the last checkpoint. |
+| `results` | runs | `win` and `lose` are required; `escape` is optional; `interrupt` with `outcome: exchange`. The value is an event, or `"retry"` (`lose` only): back to the last checkpoint. A `lose` event also restores full HP and the checkpoint position first. |
+| `display` | runs | Navi battles only: a short name shown for the Navi (`"TorchMan"` for `app:navi/FireMan`). The model and attacks stay the Navi's own. |
 | `retry.hp` | runs | `full` (default) or `keep` (the HP the battle started with) |
 | `hp` | runs | `carry` (current HP, the default) or `full` |
 | `objective` | runs | Becomes the current objective when the battle starts |
@@ -406,13 +428,17 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
 | `drops` | runs | `"rom"` (default: the enemies' own drop tables), `"none"`, or `{ "table": dropTable id, "mode": "replace" \| "add", "withReward": true }` (section 13) |
 | `noCustom` | runs | Default `false`. `true`: no Custom Screen at the start, the gauge never fills, L never opens it. For scripted battles such as the Chapter 0 tutorial. |
 | `noChips` | runs | Default `false`. `true`: nothing is drawn from the folder, the hand stays empty (no Dark Chips either), and no chip can be used, including PAs, Patch Card B+Left chips and specials. The folder itself is not changed. |
-| `outcome` | reserved | `{ "type": "deleteAll" }` is the default. Reserved types: `survive` {frames}, `surviveUntil` {event}, `damage` {amount}, `protect` {target}, `escape`, `scripted` (a story loss), `multiPhase` {phases: [encounter…]}, `witnessed`. |
+| `outcome` | runs / reserved | `{ "type": "deleteAll" }` is the default. `{ "type": "exchange" }` runs: the battle stops at the first completed exchange (MegaMan's first damaging hit, or an enemy attack finishing, hit or dodged); neither side can be deleted (a lethal hit leaves 1 HP); no result screen, no drops, and the HP the battle started with is kept; the result is `interrupt`. Reserved types: `survive` {frames}, `surviveUntil` {event}, `damage` {amount}, `protect` {target}, `escape`, `scripted` (a story loss), `multiPhase` {phases: [encounter…]}, `witnessed`. |
 | `guest` | reserved | Who fights (section 5, guest) |
 | `music`, `panels`, `objects` | reserved | Song; an 18-panel layout; rocks and cubes |
 
 ---
 
 ## 8. Saves, versions and compatibility
+
+**Continuing with newer content.** A slot loaded with a newer version of its campaign and the same `saveSchema` records the
+newer version from then on (it is written at the next save), so a later downgrade is detected. Install a chapter as a
+new version of the same campaign ID; its slots continue from their hold through `continue`.
 
 **Saves and packages are stored apart.**
 - Every campaign (and every future expansion) has its own five slots: `pet.story.v1.<package id>.slot1–5`. Slot 1 of
