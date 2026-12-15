@@ -113,3 +113,22 @@ test('deferred receipts: the grant pays at once; the receipt shows later, once, 
   const R3 = startEvent({ id: 'r', do: [{ receipts: true }, { grant: g }] }, copy, {}, host); R3.step();
   assert.equal(said.length, 1, 'nothing to show again'); assert.equal(copy.zenny, 250, 'the grant never repays'); assert.equal(copy.inventory.chips['NumbrMan N'], 1);
 });
+
+test('fixed-only encounters: drops "none" keeps the fixed award and never falls back to an ordinary drop, even once claimed', () => {
+  const S = fresh(), b = { enemies: ['Mettaur/0'], level: 11, hp: 100, maxHp: 100 }, rng = seq(0, 0, 0);
+  const X = { reward: { claim: 'main.rwd.v1_b02', chips: { 'Wave S': 1 }, zenny: 100 }, drops: 'none' };
+  let R = battleRewards(S, X, b, { drops: DROPS }, rng);
+  assert.deepEqual(R.items.map(i => i.kind + ':' + (i.name || i.n)), ['chip:Wave', 'zenny:100']); assert.equal(R.screen, true);
+  applyRewards(S, R); assert.equal(S.zenny, 100); assert.equal(S.inventory.chips['Wave S'], 1);
+  R = battleRewards(S, X, b, { drops: DROPS }, rng);
+  assert.deepEqual(R.items, [], 'claimed: no ordinary fallback'); assert.equal(R.screen, false);
+  const none = battleRewards(fresh(), { drops: 'none' }, b, { drops: DROPS }, rng); assert.deepEqual(none.items, []); assert.equal(none.screen, false, 'B00: no RESULT screen, no loot');
+});
+
+test('trades protect every saved folder preset, not just the equipped one', () => {
+  const S = fresh(); S.inventory.chips['Sword S'] = 3;
+  const F = S.pet['pet.folders.v1']; F.folders[1] = { name: 'Preset2', chips: [['Sword S'.split(' ')[0], 'S'], ['Sword', 'S'], ['Sword', 'S']] }; // the unequipped preset uses all three
+  const r = applyTrade(S, { id: 't', give: { chips: { 'Sword S': 1 } }, get: { zenny: 1 } });
+  assert.equal(r.why, 'inFolder'); assert.equal(S.inventory.chips['Sword S'], 3, 'nothing taken');
+  F.folders[1].chips.pop(); assert.equal(applyTrade(S, { id: 't', give: { chips: { 'Sword S': 1 } }, get: { zenny: 1 } }).ok, true, 'once every preset fits, it trades');
+});
