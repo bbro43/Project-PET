@@ -1,0 +1,246 @@
+// Story Mode's session and screens (Checkpoint C, 15 Dec 2026). One active session owns the slot, the location, the
+// controlled actor, the input context (slots, human field, Net field, dialogue, menu, battle, transition), the running
+// event, the objective and the return stack. Only the active context reads input; held and pressed keys are cleared at
+// every boundary (host.clearInput). The battle itself is the app's existing battle (host.startBattle); its result comes
+// back once, tagged with the session's attempt number, and a late or repeated result is ignored.
+import { createWorld, stepWorld, drawWorld, worldText, msgInput, warpPads } from '../ui/cyberworld.mjs';
+import { enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet } from './human.mjs';
+import { startEvent, holds } from './script.mjs';
+import { newSave, readSlot, writeSlot, copySlot, slotProfile, SLOTS, LAST_KEY } from './save.mjs';
+
+const FADE = 12; // frames to black and back (as the net's warps)
+
+export function createStory(host, content) {
+  const { scenario: SC, areas: AREAS, devices: DEVICES, nets: NETS } = content;
+  const refs = { areas: AREAS, nets: NETS };
+  const st = { screen: 'slots', cur: 0, sub: null, info: null, S: null, slot: 0, ctx: null, w: null, R: null, queue: [], attempt: 0, menu: null, fade: null, last: '', t: 0, warn: [] };
+  const ow = () => host.bank()?.overworld;
+  const slotRows = () => Array.from({ length: SLOTS }, (_, i) => ({ n: i + 1, ...readSlot(i + 1, refs) }));
+  const here = () => ({ area: st.ctx === 'human' ? st.w?.areaId : st.w?.netId });
+  const note = t => { st.last = t; };
+
+  // ---------- slots ----------
+  function open() { st.screen = 'slots'; st.sub = null; st.info = null; st.rows = slotRows(); const l = +(globalThis.localStorage?.getItem(LAST_KEY) || 1); st.cur = Math.max(0, Math.min(SLOTS - 1, l - 1)); host.clearInput(); }
+  function slotsInput(k) {
+    const rows = st.rows, R = rows[st.cur];
+    if (st.info) { if (k === 'a' || k === 'b') { st.info = null; } return; }
+    if (st.sub) {
+      const S = st.sub;
+      if (k === 'up') S.i = (S.i + S.items.length - 1) % S.items.length; else if (k === 'down') S.i = (S.i + 1) % S.items.length;
+      else if (k === 'b') st.sub = S.back || null; else if (k === 'a') S.items[S.i].go();
+      return;
+    }
+    if (k === 'up') st.cur = (st.cur + SLOTS - 1) % SLOTS; else if (k === 'down') st.cur = (st.cur + 1) % SLOTS;
+    else if (k === 'b') return host.exit();
+    else if (k === 'a') {
+      if (R.state === 'empty') st.sub = confirm(`Start a new game in slot ${R.n}?`, () => newGame(R.n));
+      else if (R.state === 'ok') st.sub = { title: `Slot ${R.n}`, i: 0, items: [
+        { label: 'Continue', go: () => begin(R.n, R.save) },
+        { label: 'Copy to…', go: () => { st.sub = pickSlot(R.n) } },
+        { label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Erase slot ${R.n} and start over?`, () => newGame(R.n)); } },
+        { label: 'Back', go: () => { st.sub = null; } }] };
+      else if (R.state === 'damaged') st.sub = { title: `Slot ${R.n} is damaged`, i: 0, items: [{ label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Replace damaged slot ${R.n}?`, () => newGame(R.n)); } }, { label: 'Back', go: () => { st.sub = null; } }] };
+      else st.info = `Slot ${R.n} was saved by a newer version of the app (format ${R.version}). It is left untouched.`;
+    }
+  }
+  function confirm(q, yes) { const back = st.sub; return { title: q, i: 1, back, items: [{ label: 'Yes', go: () => { st.sub = null; yes(); } }, { label: 'No', go: () => { st.sub = back; } }] }; }
+  function pickSlot(from) { const back = st.sub; return { title: `Copy slot ${from} to`, i: 0, back, items: [...st.rows.filter(r => r.n !== from).map(r => ({ label: `Slot ${r.n}${r.state === 'empty' ? ' (empty)' : ''}`, go: () => {
+    const doIt = () => { st.info = copySlot(from, r.n) ? `Copied slot ${from} to slot ${r.n}.` : `Couldn't copy (storage full?). Slot ${r.n} is unchanged.`; st.sub = null; st.rows = slotRows(); };
+    if (r.state === 'empty') doIt(); else st.sub = confirm(`Overwrite slot ${r.n}?`, doIt); } })), { label: 'Back', go: () => { st.sub = back; } }] }; }
+  function newGame(n) {
+    const a = AREAS[SC.start.area], at = a.spawns[SC.start.spawn];
+    const S = newSave({ slot: n, campaign: SC, start: { area: SC.start.area, ...at }, folder: host.starterFolder(), app: host.app });
+    if (!writeSlot(n, S)) { st.info = `Couldn't save the new game (storage full?). Nothing was changed.`; return; }
+    begin(n, S, true);
+  }
+
+  // ---------- session ----------
+  function begin(n, S, fresh = false) {
+    try { globalThis.localStorage?.setItem(LAST_KEY, String(n)); } catch {}
+    st.slot = n; st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.screen = 'field';
+    host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
+    const L = S.location;
+    if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true });
+    else enterHuman(L.human.area, L.human, { fresh });
+    note(fresh ? 'new game' : 'continue');
+  }
+  function snapshotLocation() {
+    const w = st.w; if (!w) return st.S.location;
+    if (st.ctx === 'net') return { mode: 'net', human: st.S.location.human, net: { id: w.netId, x: w.x, y: w.y, z: w.z || 0, dir: w.dir } };
+    return { mode: 'human', human: { area: w.areaId, x: w.x, y: w.y, z: w.z || 0, dir: w.dir }, net: null };
+  }
+  // Commit: flags, claims, inventory, location, return stack and checkpoint go to storage together. On failure the last
+  // valid save stays as it was and the player is told.
+  function commit(reason = 'checkpoint') {
+    const S = st.S; S.location = snapshotLocation(); S.checkpoint = { location: S.location, objective: S.objective, event: null };
+    S.savedAt = new Date().toISOString(); S.app = host.app; delete S.dirty;
+    const ok = writeSlot(st.slot, S); note(ok ? `saved (${reason})` : `save FAILED (${reason})`);
+    if (!ok) say([["Couldn't save (storage full?).", 'Your last save is kept.']]);
+    return ok;
+  }
+  function exitStory() { if (st.R) return; host.setProfile(null); st.screen = 'slots'; st.w = null; st.ctx = null; host.exit(); }
+
+  // ---------- fields ----------
+  function visible(P) { return holds(P.when, st.S, here()); }
+  function enterHuman(areaId, at, { fresh = false, after = null } = {}) {
+    let w = enterArea(ow(), AREAS, areaId, at, { visible, actor: { id: 'actor.lan', set: st.S.actorSet || 'school' } });
+    if (!w) { const A = AREAS[SC.start.area]; w = enterArea(ow(), AREAS, SC.start.area, A.spawns[SC.start.spawn], { visible }); note(`missing area ${areaId}: back to the start`); if (!w) { st.info = 'Import a BN6 ROM to play Story Mode.'; return exitStory(); } }
+    w.bank = host.bank(); st.w = w; st.ctx = 'human'; host.clearInput(); host.music(AREAS[w.areaId].music ?? w.net?.song?.(w.group, w.mapNo) ?? null, w.game); // the map's own song (Lan's house 4, Central Town 3 …)
+    note(`human ${w.areaId} (${Math.round(w.x)},${Math.round(w.y)})`);
+    const e = SC.onEnter?.[w.areaId]; if (e) queue(e); if (after) queue(after);
+  }
+  function enterNet(netId, at, { resume = false } = {}) {
+    const N = NETS[netId], O = ow(), net = O?.nets?.[N.game], M = net?.map(N.group, N.map);
+    if (!M) { say([["Can't connect.", 'That place isn\'t available.']]); return false; }
+    const w = createWorld(O, { game: N.game, group: N.group, map: N.map, x: at.x, y: at.y, z: at.z ?? 0, dir: at.dir ?? 4 });
+    Object.assign(w, { kind: 'net', netId, area: N.name, links: [], enc: null, md: [], merchants: [], navis: [], npcs: [], objs: [], beltTable: null, playerNavi: 'megaman', link: null, bank: host.bank() });
+    w.pads = warpPads(M, net.warps(N.group, N.map), N.game);
+    w.trig = M.triggerAt?.(w.x, w.y, w.z) || 0; w.zone = zoneAt(w);
+    w.maxHp = host.maxHp(); w.hp = st.S.navi.hp ?? w.maxHp;
+    st.w = w; st.ctx = 'net'; host.clearInput(); host.music(net.song?.(N.group, N.map) ?? 0x13, N.game);
+    note(`net ${netId} (${Math.round(w.x)},${Math.round(w.y)})`);
+    if (!resume) { const e = SC.net?.[netId]?.onEnter; if (e) queue(e); }
+    return true;
+  }
+  const zones = () => SC.net?.[st.w?.netId]?.zones || [];
+  const zoneAt = w => (SC.net?.[w.netId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r)?.id || null;
+  function transition(go) { st.fade = { t: 0, go }; host.clearInput(); }
+
+  function jackIn(deviceId) {
+    const D = DEVICES[deviceId], N = D && NETS[D.net]; if (!N) return say([["Can't connect."]]);
+    let at = N.spawn;
+    if (at === 'rom') { const H = humanNet(ow(), AREAS[D.area].source.game), d = H?.jackInDest?.(N.jackInRecord); at = d && d.group === N.group && d.map === N.map ? { ...d, dir: N.dir ?? 4 } : null; }
+    if (!at) return say([["Can't connect.", 'No way in here.']]);
+    const w = st.w, rec = { device: deviceId, area: w.areaId, spawn: D.returnSpawn, at: { x: w.x, y: w.y, z: w.z || 0, dir: w.dir }, event: SC.net?.[D.net]?.afterReturn || null };
+    transition(() => { if (enterNet(D.net, at)) { st.S.returnStack.push(rec); host.sound(0x77); note(`jack in ${deviceId} → ${D.net}`); } });
+  }
+  function jackOut() {
+    const policy = SC.net?.[st.w?.netId]?.jackOut;
+    if (policy && policy !== 'allowed') return say(policy.blocked || [["Can't jack out", 'right now.']]);
+    const rec = st.S.returnStack.pop(); if (!rec) return;
+    st.S.navi.hp = st.w.hp;
+    const A = AREAS[rec.area], at = A?.spawns?.[rec.spawn] || rec.at;
+    transition(() => { enterHuman(rec.area, at, { after: rec.event }); host.sound(0x75); note(`jack out → ${rec.area}/${rec.spawn}`); });
+  }
+
+  // ---------- events ----------
+  function queue(id) { if (SC.events?.[id]) st.queue.push(id); else st.warn.push(`missing event ${id}`); }
+  function say(pages, face = null, done = null) {
+    const F = typeof face === 'string' ? host.face(face) : face;
+    st.w.msg = { pages: pages.filter(p => p.length), i: 0, then: done, face: F, sel: 0 };
+  }
+  const hostOps = {
+    say: (pages, face, done) => say(pages, face, done),
+    checkpoint: () => commit('checkpoint'),
+    encounter: (id, done) => encounter(id, done),
+    jackIn, jackOut,
+    transfer: (area, spawn) => transition(() => enterHuman(area, AREAS[area].spawns[spawn])),
+    face: d => { st.w.dir = d & 7; st.w.anim = d & 7; },
+    objectiveChanged: id => note(`objective ${id}`),
+    music: s => host.music(s), sound: s => host.sound(s), fade: () => {},
+    granted: (g, skipped) => note(`grant ${g.claim}${skipped ? ' (skip)' : ''}`),
+    warn: t => st.warn.push(t),
+  };
+  function encounter(id, done) {
+    const X = SC.encounters[id], a = ++st.attempt, slot = st.slot, w = st.w, from = { x: w.x, y: w.y, z: w.z, dir: w.dir };
+    st.ctx = 'battle'; note(`battle ${id} #${a}`);
+    host.startBattle({ id, enemies: X.enemies, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: st.S.navi.hp }, r => {
+      if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
+      st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
+      st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' ? { won: true } : {}) };
+      note(`battle ${id}: ${r.result}`);
+      const next = X.results?.[r.result];
+      if (r.result === 'win') { st.S.navi.hp = r.hp; w.hp = r.hp; }
+      else if (r.result === 'lose' || next === 'retry') { st.S.navi.hp = null; w.hp = w.maxHp; const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } // retry: back to the checkpoint at full HP, the zone armed again once left
+      else { st.S.navi.hp = r.hp; w.hp = r.hp; }
+      done(r.result);
+      if (next && next !== 'retry') queue(next);
+      host.music(w.net?.song?.(w.group, w.mapNo) ?? (w.kind === 'net' ? 0x13 : null), w.game);
+    });
+  }
+
+  // ---------- frame ----------
+  function tick(held, pressed) {
+    st.t++;
+    if (st.screen === 'slots') { for (const k of ['up', 'down', 'a', 'b']) if (pressed.has(k)) slotsInput(k); pressed.clear(); return; }
+    if (st.ctx === 'battle') return;
+    if (st.S) st.S.playtime = (st.S.playtime || 0) + 1;
+    const w = st.w;
+    if (st.fade) { const f = st.fade; f.t++; if (f.t === FADE) f.go(); if (f.t >= 2 * FADE) st.fade = null; pressed.clear(); return; }
+    if (w.msg) { // dialogue: A / B page on, left / right pick; SELECT skips the running event
+      if (st.R && pressed.has('select')) { w.msg = null; st.R.skip(); note(`skip ${st.R.id}`); }
+      else for (const k of ['a', 'b', 'left', 'right']) if (pressed.has(k)) msgInput(w, k);
+      pressed.clear(); return;
+    }
+    if (st.R) { if (pressed.has('select')) { st.R.skip(); note(`skip ${st.R.id}`); } if (!st.R.step()) st.R = null; pressed.clear(); return; }
+    if (st.queue.length) { const id = st.queue.shift(); st.R = startEvent(SC.events[id], st.S, here(), hostOps); note(`event ${id}`); if (!st.R.step()) st.R = null; pressed.clear(); return; }
+    if (st.menu) { menuInput(pressed); pressed.clear(); return; }
+    if (pressed.has('start')) { st.menu = { i: 0 }; pressed.clear(); host.clearInput(); return; }
+    if (st.ctx === 'net' && pressed.has('r')) { pressed.clear(); w.msg = { pages: [['Jack out?']], i: 0, sel: 0, ask: { labels: ['Yes', 'No'], yes: () => jackOut(), no: () => {} } }; return; }
+    if (st.ctx === 'human') humanFrame(w, held, pressed); else netFrame(w, held, pressed);
+    pressed.clear();
+  }
+  function humanFrame(w, held, pressed) {
+    const act = stepHuman(w, held, pressed);
+    if (!act) return;
+    if (act.type === 'interact') {
+      const T = act.target, A = AREAS[w.areaId];
+      if (T.kind === 'actor') { w.dir = facingTo(w, T.target); w.anim = w.dir; const n = T.target; if (n.talk) queue(n.talk); return; }
+      if (T.kind === 'device') { const d = A.devices?.[T.value]; const e = d && SC.devices?.[d]; if (e) queue(e); else say([['Nothing happens.']]); return; }
+      if (T.kind === 'inspect') { const O = A.objects?.[T.value], e = O && SC.inspect?.[O.id]; if (e) queue(e); else say(O?.text || A.inspectDefault || [['Nothing special here.']]); return; }
+    }
+    if (act.type === 'exit') {
+      const r = resolveExit(ow(), AREAS, w, act.trigger);
+      if (r.blocked) { refuseExit(w, act.back); say(r.blocked); note(`exit ${act.trigger} blocked`); return; }
+      transition(() => enterHuman(r.area, r.at));
+    }
+  }
+  function netFrame(w, held) {
+    const back = { x: w.x, y: w.y, z: w.z };
+    stepWorld(w, held);
+    if (w.warp) { w.warp = 0; refuseExit(w, back); say(SC.net?.[w.netId]?.exits?.blocked || [["Can't go that way."]]); return; }
+    const z = zoneAt(w);
+    if (z && z !== w.zone) { const Z = zones().find(q => q.id === z); if (Z?.event) queue(Z.event); }
+    w.zone = z;
+  }
+  const facingTo = (w, n) => { const a = Math.atan2(n.y - w.y, n.x - w.x), dirs = [[0.7071, -0.7071], [1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1]]; let best = w.dir, bd = -2; dirs.forEach(([x, y], i) => { const d = Math.cos(a) * x + Math.sin(a) * y; if (d > bd) { bd = d; best = i; } }); return best; };
+  const MENU = [['SAVE', () => { st.menu = null; if (commit('menu')) say([['Saved.']]); }], ['CHIP FOLDER', () => { st.menu = null; host.openScreen('folder'); }], ['NAVICUST', () => { st.menu = null; host.openScreen('navicust'); }], ['EXIT STORY', () => { st.menu = null; say([['Leave Story Mode?', 'Unsaved progress is lost.']]); st.w.msg.ask = { labels: ['Yes', 'No'], yes: exitStory, no: () => {} }; }]];
+  function menuInput(pressed) {
+    if (pressed.has('up')) st.menu.i = (st.menu.i + MENU.length - 1) % MENU.length;
+    if (pressed.has('down')) st.menu.i = (st.menu.i + 1) % MENU.length;
+    if (pressed.has('b') || pressed.has('start')) st.menu = null;
+    else if (pressed.has('a')) MENU[st.menu.i][1]();
+  }
+
+  // ---------- drawing ----------
+  function draw(g) {
+    const bank = host.bank(), T = (s, x, y, c = '#fff') => worldText(g, bank, s, x, y, c);
+    if (st.screen === 'slots') return drawSlots(g, T);
+    const w = st.w; if (!w) return;
+    if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp);
+    if (!w.msg && st.S.objective && !st.menu) { const o = SC.objectives?.[st.S.objective]?.text; if (o) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, st.ctx === 'net' ? 16 : 0, 240, 12); T(o, 4, (st.ctx === 'net' ? 16 : 0) + 2, '#ffe070'); } }
+    if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T((i === st.menu.i ? '> ' : '  ') + s, 128, 26 + 14 * i, i === st.menu.i ? '#ffe070' : '#fff')); }
+    if (st.fade) { const f = st.fade, a = f.t < FADE ? f.t / FADE : 2 - f.t / FADE; g.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; g.fillRect(0, 0, 240, 160); }
+    if (host.dev && !w.msg && !st.menu) drawDev(g, T); // the development display (dev switch only), out of the way of messages
+  }
+  function drawSlots(g, T) {
+    g.fillStyle = '#081838'; g.fillRect(0, 0, 240, 160); T('STORY MODE', 8, 6, '#ffe070'); T('development preview', 120, 6, '#9cf');
+    st.rows.forEach((r, i) => { const y = 22 + i * 22, on = i === st.cur; g.fillStyle = on ? '#2050a0' : '#10306a'; g.fillRect(6, y, 228, 20);
+      const S = r.save, info = r.state === 'ok' ? `${S.campaign === 'dev.test' ? 'Test' : S.campaign} · ${AREAS[S.location.human?.area]?.name || '?'} · ${clock(S.playtime)}` : r.state === 'empty' ? 'New Game' : r.state === 'damaged' ? 'Damaged save' : 'Newer version';
+      T(`${r.n}`, 12, y + 6, '#ffe070'); T(info, 26, y + 6, r.state === 'ok' ? '#fff' : '#9cf'); });
+    if (st.sub) { const S = st.sub; g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(20, 40, 200, 24 + 14 * S.items.length); T(S.title, 26, 46, '#ffe070'); S.items.forEach((it, i) => T((i === S.i ? '> ' : '  ') + it.label, 30, 60 + 14 * i, i === S.i ? '#ffe070' : '#fff')); }
+    if (st.info) { g.fillStyle = 'rgba(0,0,0,0.9)'; g.fillRect(10, 60, 220, 40); wrap(st.info, 36).forEach((l, i) => T(l, 16, 66 + 11 * i)); }
+  }
+  function drawDev(g, T) {
+    const w = st.w, S = st.S; if (!w || !S) return;
+    g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, 128, 240, 32);
+    const flags = S.flags.story.join(','), lines = [`s${st.slot} ${w.actor?.id || 'megaman'}${w.actor?.standIn ? '(stand-in)' : ''} ${st.ctx} ${w.areaId || w.netId} ${Math.round(w.x)},${Math.round(w.y)},${w.z | 0} d${w.dir}`, `ev ${st.R?.id || '-'} obj ${S.objective || '-'} last: ${st.last}`, `flags ${flags || '-'}`.slice(0, 60)];
+    lines.forEach((l, i) => g.fillStyle && (g.font = '7px monospace', g.fillStyle = '#9f9', g.fillText(l, 2, 136 + 9 * i)));
+  }
+  const clock = f => { const s = Math.floor((f || 0) / 60), m = Math.floor(s / 60); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+  const wrap = (s, n) => { const out = []; let l = ''; for (const w of s.split(' ')) { if ((l + ' ' + w).trim().length > n) { out.push(l.trim()); l = w; } else l += ' ' + w; } if (l.trim()) out.push(l.trim()); return out; };
+
+  // The app's battle loop hands results back here; focus loss and screens come back through resume().
+  function resume() { host.clearInput(); }
+  return { open, tick, draw, resume, state: st, commit, get active() { return st.screen === 'field'; }, get inBattle() { return st.ctx === 'battle'; } };
+}

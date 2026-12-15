@@ -1,0 +1,102 @@
+// Story Mode's event runner (Checkpoint C, 15 Dec 2026): data-driven events, no executable strings. An event is
+// { id, do: [op, …] } or a conversation { id, cases: [{ when, do }, …] } (the first case whose condition holds). Ops are
+// one-key objects validated by src/story/validate.mjs:
+//   say: pages            text pages ([[line, line], …]); face: { game, id } or actor ID; speaker
+//   flag: { set, clear }  story flags (mission: true for optional mission flags)
+//   objective: id         the active objective (null clears it)
+//   grant: { claim, chips, zenny, items, programs }   once per claim ID, ever (repeat = no-op)
+//   checkpoint: true      commit the slot (flags, grants, location, return stack together)
+//   encounter: id         start a battle; the event waits for its result (never skipped)
+//   jackIn: device        to the device's Net destination; jackOut: true back to its return anchor
+//   transfer: { area, spawn }   human map transfer; face: dir   the player's facing
+//   wait: frames  fade: frames  music: song  sound: id
+//   if: condition, then: [ops], else: [ops]
+//   end: true             stop the event
+// Implemented in B/C: all of the above. Architectural only (validated, not run): actorMove, camera, guest, restrict,
+// passcode, transform — they report "not implemented" when reached.
+export const OPS = ['say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end'];
+export const FUTURE_OPS = ['actorMove', 'playerMove', 'camera', 'guest', 'restrict', 'passcode', 'transform', 'lock', 'choice'];
+export const opName = op => Object.keys(op).find(k => OPS.includes(k) || FUTURE_OPS.includes(k));
+
+// Conditions: { flag }, { notFlag }, { objective }, { area }, { encounter: id } (won), { claim }, { chip: 'Name Code' },
+// { all: [...] }, { any: [...] }, { not: cond }. Missing = true.
+export function holds(c, S, here = {}) {
+  if (!c) return true;
+  if (c.all) return c.all.every(x => holds(x, S, here));
+  if (c.any) return c.any.some(x => holds(x, S, here));
+  if (c.not) return !holds(c.not, S, here);
+  if (c.flag) return S.flags.story.includes(c.flag) || S.flags.mission.includes(c.flag);
+  if (c.notFlag) return !(S.flags.story.includes(c.notFlag) || S.flags.mission.includes(c.notFlag));
+  if ('objective' in c) return S.objective === c.objective;
+  if (c.area) return here.area === c.area;
+  if (c.encounter) return S.encounters[c.encounter]?.won === true;
+  if (c.claim) return S.claims.includes(c.claim);
+  if (c.chip) return (S.inventory.chips[c.chip] || 0) > 0;
+  return false;
+}
+// An event's ops for the current state (a conversation picks its case once, at start).
+export function opsOf(E, S, here) {
+  if (E.cases) { const C = E.cases.find(k => holds(k.when, S, here)); return C ? C.do : []; }
+  return E.do || [];
+}
+
+// Lasting effects shared by playback and skip, so a skip leaves the same state. Grants happen once per claim ID.
+export function applyFlag(S, f) {
+  const L = f.mission ? S.flags.mission : S.flags.story;
+  for (const x of [].concat(f.set || [])) if (!L.includes(x)) L.push(x);
+  for (const x of [].concat(f.clear || [])) { const i = L.indexOf(x); if (i >= 0) L.splice(i, 1); }
+}
+export function applyGrant(S, g) {
+  if (!g.claim || S.claims.includes(g.claim)) return false; // a grant without a claim ID never applies (validator rejects it)
+  S.claims.push(g.claim);
+  for (const [k, n] of Object.entries(g.chips || {})) S.inventory.chips[k] = (S.inventory.chips[k] || 0) + n; // into the pack, never the folder
+  for (const [k, n] of Object.entries(g.programs || {})) S.inventory.programs[k] = (S.inventory.programs[k] || 0) + n; // unequipped
+  for (const [k, n] of Object.entries(g.items || {})) S.inventory.items[k] = (S.inventory.items[k] || 0) + n;
+  if (g.zenny) S.zenny = Math.min(999999, (S.zenny || 0) + g.zenny);
+  return true;
+}
+
+// A running event. host: { save(), say(pages, face, done), encounter(id, done), jackIn(device), jackOut(), transfer(area, spawn),
+// face(dir), fade(frames), music(song), sound(id), objectiveChanged(id), warn(text) }. step() runs ops until one waits
+// (a message, a wait, a fade, a battle) and returns false when the event is over. At most 64 ops a frame (a cycle guard).
+export function startEvent(E, S, here, host) {
+  const R = { id: E.id, stack: [{ ops: opsOf(E, S, here), pc: 0 }], waiting: null, done: false, skipping: false, t: 0 };
+  R.step = () => run(R, S, here, host);
+  R.skip = () => { R.skipping = true; if (R.waiting?.kind === 'say') { R.waiting = null; } return run(R, S, here, host); };
+  return R;
+}
+function run(R, S, here, host) {
+  if (R.done) return false;
+  for (let guard = 0; guard < 64; guard++) {
+    if (R.waiting) {
+      const W = R.waiting;
+      if (W.kind === 'frames') { if (R.skipping || --W.n <= 0) R.waiting = null; else return true; }
+      else if (W.kind === 'encounter') { if (W.result == null) return true; R.waiting = null; R.skipping = false; } // a battle is never skipped
+      else return true; // a message: done() clears it
+    }
+    const top = R.stack[R.stack.length - 1];
+    if (!top) { R.done = true; return false; }
+    if (top.pc >= top.ops.length) { R.stack.pop(); continue; }
+    const op = top.ops[top.pc++], k = opName(op);
+    switch (k) {
+      case 'say': if (R.skipping) break; R.waiting = { kind: 'say' }; host.say(op.say, op.face, () => { R.waiting = null; }); return true;
+      case 'flag': applyFlag(S, op.flag); break;
+      case 'objective': S.objective = op.objective; host.objectiveChanged?.(op.objective); break;
+      case 'grant': if (applyGrant(S, op.grant)) host.granted?.(op.grant, R.skipping); break;
+      case 'checkpoint': host.checkpoint(); break;
+      case 'encounter': { const W = R.waiting = { kind: 'encounter', result: null }; host.encounter(op.encounter, r => { W.result = r; }); return true; }
+      case 'jackIn': host.jackIn(op.jackIn); break;
+      case 'jackOut': host.jackOut(); break;
+      case 'transfer': host.transfer(op.transfer.area, op.transfer.spawn); break;
+      case 'face': host.face(op.face); break;
+      case 'wait': if (!R.skipping) { R.waiting = { kind: 'frames', n: op.wait }; return true; } break;
+      case 'fade': if (!R.skipping) { host.fade?.(op.fade); R.waiting = { kind: 'frames', n: op.fade }; return true; } break;
+      case 'music': host.music?.(op.music); break;
+      case 'sound': if (!R.skipping) host.sound?.(op.sound); break;
+      case 'if': R.stack.push({ ops: holds(op.if, S, here) ? op.then || [] : op.else || [], pc: 0 }); break;
+      case 'end': R.stack.length = 0; R.done = true; return false;
+      default: host.warn?.(`${R.id}: op ${k || JSON.stringify(op)} is not implemented`); break;
+    }
+  }
+  host.warn?.(`${R.id}: more than 64 ops in one frame`); return true;
+}
