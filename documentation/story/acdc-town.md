@@ -20,7 +20,10 @@ Every door was walked in the browser (120 crossings, both ways) and every arriva
 Lan's PC in BN3's room is trigger 0x40 and jacks in. Inspect points and jack-in points of every place are listed in
 `locations.json`; their text comes from the package.
 
-Still missing:
+Approved (owner, 15 Dec 2026): BN3 ACDC Town and the whole BN1 school; keep using the largest compatible version of
+every place. Places Volume 1 doesn't use are consolidated later, not before the pilot.
+
+Cleanup backlog (owner, 15 Dec 2026: may stay outstanding for the first Story Mode playtest):
 - **Decorations**: map objects (spawned decor) of human maps aren't decoded for any game; the tile maps draw the rest.
 - **The game's own inspect text** isn't read; packages supply it.
 - **Young Lan**: BN1–3 have a fifth-grade Lan sprite; the app still draws BN6's school-age Lan as the stand-in (it matches
