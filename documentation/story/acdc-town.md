@@ -1,37 +1,28 @@
-# ACDC Town in the imported ROMs (Checkpoint D1 check, 15 Dec 2026)
+# ACDC Town (Human World, 15 Dec 2026)
 
-The campaign starts in ACDC Town. This lists what the BN6 ROMs give for it (numbers from bn6-human-maps.json; checked
-by decoding both maps from the Falzar ROM; Gregar matches) and what is missing.
+Owner rule: a place seen in several games uses its largest, most complete compatible version (as the merged Cyberspace
+does). ACDC Town appears in all six games: BN1–3's layout is 1632×896 (7707 walkable floor points), BN4–6's 1056×576
+(3327); BN6's has no doors of its own (the game moves Lan by script). The three BN1–3 towns are the same size and layout
+(the same door positions); BN3's is used (the newer game on a tie).
 
-## What BN6 has
+The place registry (`documentation/story/LOCATIONS.md`, `locations.json`) picks every building the same way and wires
+the doors across games:
 
-| Map | Ref | Size | Song | Exits | Inspect points | Jack-in points |
-|---|---|---|---|---|---|---|
-| ACDC Town (outdoors) | `rom:bn6/human/0/0` | 1056×576 | 36 | 1 (trigger 1 at −44, −108; its warp record points back to this map at 0, 0 — the game moves Lan by script) | 5: 0xF3, 0xF4, 0xF5, 0xF7, 0xF8 | 0x40 (−168, −44) → record 23 = Net 0x88/1; 0x41 (96, 64) → record 41 = Net 0x8D/14 |
-| ACDC Elementary classroom | `rom:bn6/human/0/1` | 544×416 | 5 | none | none | none |
+| Place | From | Why |
+|---|---|---|
+| Town, Lan's house, Lan's room, Mayl's room, Dex's house, Yai's house, station | BN3 | largest (or tied with BN1/BN2, newest) |
+| Mayl's house (downstairs) | BN1 | 1497 vs BN2 1431, BN3 1383 |
+| Yai's grounds, Yai's second room | BN2 | only BN2 has them; they sit between the town and Yai's house |
+| Higsby's shop and back room | BN5 | 1230 + 1480 vs BN3 982, BN1 971, BN4 853 |
+| ACDC Elementary: schoolyard and all 14 rooms | BN1 | the school as a whole: BN1 18377 vs BN3 9413 (its rooms don't match one for one, so it is taken whole) |
 
-The outdoor map shows the houses, the shop, the park and the school building as one tile map; the classroom has its desks
-and blackboard. BN6 has no other ACDC maps: there are no house interiors (no Lan's house or room in ACDC Town) and no
-school entrance or hallway.
+Every door was walked in the browser (120 crossings, both ways) and every arrival spot is floor-checked against the ROM.
+Lan's PC in BN3's room is trigger 0x40 and jacks in. Inspect points and jack-in points of every place are listed in
+`locations.json`; their text comes from the package.
 
-## Missing pieces for an ACDC Town start
-
-1. **Lan's ACDC house and room**: not in BN6. They exist in BN4 and BN5, whose human (real-world) maps aren't decoded
-   yet (deferred by the owner). The area record already names its source game, so BN5 / BN4 maps can be added later
-   without changing packages that use BN6 maps.
-2. **School connection**: BN6's only door trigger in ACDC Town has no usable warp, and the classroom has no triggers at
-   all. A town → classroom exit can be authored (exit 1 with an explicit spawn), but leaving the classroom needs a way
-   out the engine doesn't have for human maps yet (an authored trigger area or a "leave" interaction).
-3. **Decorations**: the tile map draws everything that is part of the map. Map objects (the human maps' own spawned
-   objects) are not decoded for groups below 0x80 yet, so anything the game adds as an object is missing.
-4. **Inspection text**: the five inspect points are found, but the ROM's own lines for them aren't read; packages supply
-   their own text.
-5. **Return route**: Lan can return from the Net to an ACDC device's `returnSpawn`; within the town, the missing
-   house / school maps limit routes to the outdoor map.
-
-## Options (for the owner)
-
-- A: Decode BN5's (or BN4's) human maps for ACDC Town (house, room, school) — the full ACDC start.
-- B: Start Chapter 0 in BN6's ACDC outdoor map and classroom only, adding authored trigger areas for human maps
-  (a small engine feature) so the classroom has a way out.
-- C: Keep Central Town for engine pilots until A is done.
+Still missing:
+- **Decorations**: map objects (spawned decor) of human maps aren't decoded for any game; the tile maps draw the rest.
+- **The game's own inspect text** isn't read; packages supply it.
+- **Young Lan**: BN1–3 have a fifth-grade Lan sprite; the app still draws BN6's school-age Lan as the stand-in (it matches
+  the BN1–3 maps' scale).
+- **Jack-in records** for BN1–5 PCs aren't traced; a package gives the Net arrival spot itself.

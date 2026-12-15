@@ -7,6 +7,7 @@ import { ENGINE_API, CAPABILITIES, FEATURE_LABELS } from '../src/story/package.m
 import { ACTORS } from '../data/story/actors.mjs';
 import { virusName, naviVariants } from '../src/battle/engine.mjs';
 import { UI_SOUND } from '../data/sounds.mjs';
+import { LOCATIONS } from '../data/story/locations.mjs';
 const C = engineCatalog();
 const out = {
   generatedBy: 'tools/story_engine_catalog.mjs', engine: ENGINE_API,
@@ -14,6 +15,8 @@ const out = {
   actors: Object.fromEntries(Object.entries(ACTORS).map(([id, A]) => [`app:actor/${id.slice(6)}`, { name: A.name, sets: Object.fromEntries(Object.entries(A.sets).map(([k, v]) => [k, v.standIn ? `stand-in: ${v.standIn}` : `rom:${v.game}/npc/${v.npc}`])), face: A.face ? `rom:${A.face.game}/mugshot/${A.face.id}` : null }])),
   viruses: Object.fromEntries(C.families.map(f => [`app:virus/${f}`, Array.from({ length: C.virusVersions[f] }, (_, v) => `${v}: ${virusName(f, v)}`)])),
   navis: Object.fromEntries(Object.keys(C.navis).map(n => [`app:navi/${n}`, naviVariants(n).map((v, i) => `${i}: ${v.name}`)])),
+  places: { note: 'Human World places for an area\'s "location" (documentation/story/locations.json has every version, its size and why it was chosen).', ...Object.fromEntries(Object.entries(LOCATIONS).map(([id, P]) => [id, `${P.name} — ${P.map}`])) },
+  humanMaps: 'Any rom:<game>/human/<group>/<map> of BN1–BN6 (documentation/story/<game>-human-maps.json).',
   fields: C.fields,
   chips: [...C.chips].sort(),
   programs: Object.fromEntries([...C.programs].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))),

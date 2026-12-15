@@ -1,6 +1,6 @@
 # Story Mode campaign packages: specification
 
-**Status:** Revision 2 (Checkpoint D1, 15 Dec 2026): ChatGPT's review fixes, plus the importer.
+**Status:** Revision 3 (Checkpoint D1, 15 Dec 2026): Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
 **Story engine API:** 1.0.0.
 
@@ -199,6 +199,19 @@ The `chapter` command sets the current chapter (saved), and the `chapter` condit
 
 ### area (a human-world map) `[runs]`
 
+An area names its map in one of two ways:
+- `"location": "acdc.town"` — a **Human World place** (preferred). Places have logical IDs that don't depend on the games
+  (`documentation/story/LOCATIONS.md`, `engine-catalog.json` → places). The place brings its chosen map (the largest
+  compatible version across BN1–BN6), its doors to every other place this package has an area for (in any game), and the
+  arrival spots for those doors, named `from:<place>` (e.g. `from:acdc.town`). Doors to places the package has no area
+  for are closed. The package's own `exits`, `spawns`, `inspect`, `devices` and placements are added on top; an exit the
+  package gives by trigger replaces the place's.
+- `"map": "rom:<game>/human/<group>/<map>"` — any human map of BN1–BN6 directly (the per-game catalogues list them),
+  with the package wiring every door itself.
+
+Two areas can't use the same place.
+
+
 ```json
 "area.central.lan_room": {
   "name": "Lan's Room", "map": "rom:bn6/human/1/2", "music": "rom:bn6/song/4",
@@ -223,7 +236,7 @@ The `chapter` command sets the current chapter (saved), and the `chapter` condit
 
 ### net (a Net destination) `[runs]`
 `{ "name", "map": "rom:bn6/net/136/0", "spawn": "rom" | {x,y,z,dir}, "jackInRecord": 1, "dir", "onEnter", "afterReturn", "zones": [{ "id", "x", "y", "r", "event", "when"? }], "blocked", "jackOut": "allowed" | { "blocked": text } }`
-- `spawn: "rom"` uses the game's own jack-in record.
+- `spawn: "rom"` uses the game's own jack-in record (BN6 Nets; jack-in records aren't traced for BN1–BN5, so their Nets take a `{ x, y, z, dir }` spawn). It works from a room of any game.
 - A zone runs its event when MegaMan walks into its circle, and again after he leaves and comes back. A zone with `when` is off while the condition doesn't hold.
 - `afterReturn` runs on the human side after jacking out.
 - Story Nets are independent of the Cyberspace map swaps.
@@ -452,7 +465,7 @@ A value is one of the following:
 |---|---|---|
 | Bare ID | A record in this package (or a dependency) | `ev.ch1.wake` |
 | `app:…` | Engine content | `app:actor/mom`, `app:virus/Mettaur`, `app:navi/HeatMan`, `app:field/grass` |
-| `rom:<game>/…` | Decoded on the player's device from their imported ROM | `rom:bn6/human/<group>/<map>`, `rom:bn6/net/<group>/<map>`, `rom:bn6/npc/<n>` (overworld sprite), `rom:bn6/mugshot/<n>` (portrait), `rom:bn6/song/<n>`, `rom:bn6/sound/<n>` (decimal or 0x hex) |
+| `rom:<game>/…` | Decoded on the player's device from their imported ROM | `rom:bn1`…`rom:bn6/human/<group>/<map>`, `rom:bn6/net/<group>/<map>`, `rom:bn6/npc/<n>` (overworld sprite), `rom:bn6/mugshot/<n>` (portrait), `rom:bn6/song/<n>`, `rom:bn6/sound/<n>` (decimal or 0x hex) |
 | `pkg:assets/…png` | A picture inside the package | [reserved] |
 
 **Chips** are written `"<Name> <Code>"` exactly as the Library shows them (`"Cannon A"`, `"Recov10 *"`). Only folder chips (standard, Mega, Giga) are accepted.
@@ -462,16 +475,19 @@ version and capabilities, built-in characters, virus families with each version'
 variants, every folder chip, every NaviCust program key (`"<id>.<variant>"`, used in rewards), battle fields, and the
 songs and sounds the app already plays.
 
-**The map catalogue** is `documentation/story/bn6-human-maps.json`, generated from the ROM by `tools/story_catalogue.mjs`. It contains no graphics or text, only numbers. For every BN6 human map (38 maps, ACDC Town, Central Town, Cyber Academy, Seaside, Green, Sky, Expo) it lists:
+**The map catalogues** are `documentation/story/bn1-human-maps.json` … `bn6-human-maps.json` (54, 72, 54, 34, 41 and 38 maps), generated from the ROMs by `tools/story_catalogue.mjs`. They contain no graphics or text, only numbers. For every human map they list:
 - its `rom:` reference;
 - its exits, with each trigger's position and where the game sends it;
 - its inspect points and jack-in points, with their Net destinations and positions;
 - a floor spot;
-- the map's own song.
+- the map's own song;
+- its walkable size (the measure the largest-version rule uses).
 
-Falzar and Gregar give the same numbers.
+**The place registry** is `documentation/story/locations.json` (readable table: `LOCATIONS.md`), built by `tools/build_locations.mjs` from `data/story/locations.src.json`. It records, for each place, every game's version with its size, the chosen one and why, every door, and every arrival spot with how it was found.
 
-**ROM checks.** With `--rom`, the builder checks that every map reference decodes and that every spawn, placement and zone stands on the floor.
+Falzar and Gregar give the same numbers, as do BN3 Blue and White.
+
+**ROM checks.** With `--rom` (once per game the package uses), the builder checks that every map reference decodes and that every spawn, placement and zone stands on the floor of its own game's map.
 
 **Reusing assets.** Packages reuse the app's assets by reference. A PNG goes in a package only for something no imported ROM has.
 
@@ -511,9 +527,11 @@ Remove deletes the package only. Slots stay, marked "needs <package>".
 A missing dependency, or the wrong version, is listed by ID and version range, and the import is refused.
 
 ### Offline
-Packages live in IndexedDB, never in the service-worker cache, and are never uploaded or sent anywhere. **Not yet
-offline:** the Story Mode engine files themselves aren't in the app's offline file list (`sw.js`), so the app doesn't
-start offline with Story Mode code in it. Adding them is a one-line change to `sw.js`, which needs your approval.
+The Story Mode engine is part of the app's offline files (`sw.js`; `tests/offline.test.mjs` fails if a module is
+missing). Packages live in IndexedDB, ROMs in their own IndexedDB, saves in localStorage — never in the service-worker
+cache, never uploaded. Checked: a full browser restart with no connection starts the app, loads the ROMs and the
+installed campaign, continues a save, enters a battle and saves; an app update replaces the cache and keeps ROMs,
+campaigns and saves.
 
 ### No package installed
 Choosing Story Mode shows: "No Story Mode campaign installed. Import one in Settings → Story Mode." Cyberspace, Survival, NetBattle and everything else work without one.
@@ -534,7 +552,7 @@ Choosing Story Mode shows: "No Story Mode campaign installed. Import one in Sett
 ### What ChatGPT's design documents should give, per chapter
 
 1. **Chapter ID and title**, the volume, and the flags it starts from (what must already be true).
-2. **Locations.** The town and building for each scene. Name the place; Claude maps it to the catalogue map and trigger numbers.
+2. **Locations.** The town and building for each scene, by name ("Lan's room", "ACDC Elementary hallway"). Claude maps it to a Human World place (or a catalogue map) and its door and trigger numbers.
 3. **Characters present** in each location, with the condition for each one being there.
 4. **Event order** as a numbered list of scenes. For each scene:
    - what starts it (talking to someone, entering an area, inspecting something, a zone on the Net, finishing a battle);
@@ -551,7 +569,7 @@ Choosing Story Mode shows: "No Story Mode campaign installed. Import one in Sett
 
 1. Create the IDs for the chapter, with the `chN.` prefix.
 2. Write flags, objectives, dialogue, placements, events, encounters and rewards into the private source.
-3. Run `node tools/pack_story.mjs <source> <out.zip> --rom <BN6> --source-zip <backup.zip>`. Fix every error and every warning.
+3. Run `node tools/pack_story.mjs <source> <out.zip> --rom <BN6> --rom <BN3> … --source-zip <backup.zip>` (one `--rom` per game whose maps the chapter uses). Fix every error and every warning.
 4. Play the chapter in the browser, including the loss, retry, early exit and reload paths.
 5. Write the changelog entry and raise the version.
 6. Hand over both ZIPs.
