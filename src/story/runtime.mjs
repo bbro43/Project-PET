@@ -63,8 +63,8 @@ export function createStory(host, content) {
   function cont(R) { // migrate first when needed: the updated copy is written (the old save kept as .bak), then played
     const A = R.assess;
     if (A?.state === 'migrate') { if (!writeSlot(R.n, A.save, ns)) { st.info = `Couldn't update slot ${R.n} (storage full?). It is unchanged.`; st.sub = null; return; } note(`migrated ${A.log.join(',')}`); return begin(R.n, A.save); }
-    begin(R.n, R.save);
-    if (A?.state === 'newerContent') note(A.why);
+    begin(R.n, A?.state === 'ok' && A.save ? A.save : R.save); // ok: the copy that records the installed content version (written at the next save)
+    if (A?.state === 'newerContent' || A?.why) note(A.why);
   }
   function confirm(q, yes) { const back = st.sub; return { title: q, i: 1, back, items: [{ label: 'Yes', go: () => { st.sub = null; yes(); } }, { label: 'No', go: () => { st.sub = back; } }] }; }
   function pickSlot(from) { const back = st.sub; return { title: `Copy slot ${from} to`, i: 0, back, items: [...st.rows.filter(r => r.n !== from).map(r => ({ label: `Slot ${r.n}${r.state === 'empty' ? ' (empty)' : ''}`, go: () => {

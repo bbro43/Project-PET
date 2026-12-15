@@ -475,7 +475,9 @@ export function assessSave(S, C) {
   }
   const problems = checkSaveRefs(S, C), newer = parseVer(p.version) && cmpVer(p.version, m.version) > 0;
   if (problems.length) return { state: 'broken', why: newer ? `Saved with ${p.id} ${p.version}, which has content ${m.version} lacks. Install ${p.version} or newer to continue it.` : `This save doesn't match ${m.title} ${m.version}. It is kept as it was.`, problems };
-  return newer ? { state: 'newerContent', save: S, why: `Saved with ${p.version}; playing with ${m.version}.` } : { state: 'ok', save: S };
+  if (newer) return { state: 'newerContent', save: S, why: `Saved with ${p.version}; playing with ${m.version}.` };
+  if (parseVer(p.version) && cmpVer(p.version, m.version) < 0) return { state: 'ok', save: { ...S, package: { ...p, version: m.version } }, why: `Continued with ${m.version} (saved with ${p.version}).` }; // newer content, same save schema: the slot now records the content it is played with
+  return { state: 'ok', save: S };
 }
 export function saveCompat(S, meta) { // kept for the shape-only check (no content at hand)
   const p = S.package; if (!p) return { ok: false, why: 'This save has no package record.' };
