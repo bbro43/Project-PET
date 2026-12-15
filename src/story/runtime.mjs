@@ -5,8 +5,9 @@
 // back once, tagged with the session's attempt number, and a late or repeated result is ignored.
 import { createWorld, stepWorld, drawWorld, worldText, msgInput, warpPads } from '../ui/cyberworld.mjs';
 import { enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet } from './human.mjs';
-import { startEvent, holds } from './script.mjs';
-import { newSave, readSlot, writeSlot, copySlot, slotProfile, SLOTS, LAST_KEY } from './save.mjs';
+import { startEvent, holds, applyGrant } from './script.mjs';
+import { newSave, readSlot, writeSlot, copySlot, slotProfile, SLOTS, lastKey } from './save.mjs';
+import { assessSave } from './package.mjs';
 
 const FADE = 12; // frames to black and back (as the net's warps)
 
@@ -15,12 +16,20 @@ export function createStory(host, content) {
   const refs = { areas: AREAS, nets: NETS };
   const st = { screen: 'slots', cur: 0, sub: null, info: null, S: null, slot: 0, ctx: null, w: null, R: null, queue: [], attempt: 0, menu: null, fade: null, last: '', t: 0, warn: [] };
   const ow = () => host.bank()?.overworld;
-  const slotRows = () => Array.from({ length: SLOTS }, (_, i) => ({ n: i + 1, ...readSlot(i + 1, refs) }));
+  // A package's slots are its own (keyed by package ID); the dev test keeps the legacy keys. A package slot is assessed
+  // against the installed content before it can be continued (src/story/package.mjs assessSave): refused saves are shown
+  // with the reason and left exactly as they are.
+  const ns = content.meta?.id || null, LAST = lastKey(ns);
+  const slotRows = () => Array.from({ length: SLOTS }, (_, i) => {
+    const r = { n: i + 1, ...readSlot(i + 1, ns ? null : refs, ns) };
+    if (ns && r.state === 'ok') { const A = assessSave(r.save, content); r.assess = A; if (!['ok', 'newerContent', 'migrate'].includes(A.state)) r.state = 'refused'; }
+    return r;
+  });
   const here = () => ({ area: st.ctx === 'human' ? st.w?.areaId : st.w?.netId });
   const note = t => { st.last = t; };
 
   // ---------- slots ----------
-  function open() { st.screen = 'slots'; st.sub = null; st.info = null; st.rows = slotRows(); const l = +(globalThis.localStorage?.getItem(LAST_KEY) || 1); st.cur = Math.max(0, Math.min(SLOTS - 1, l - 1)); host.clearInput(); }
+  function open() { st.screen = 'slots'; st.sub = null; st.info = null; st.rows = slotRows(); const l = +(globalThis.localStorage?.getItem(LAST) || 1); st.cur = Math.max(0, Math.min(SLOTS - 1, l - 1)); host.clearInput(); }
   function slotsInput(k) {
     const rows = st.rows, R = rows[st.cur];
     if (st.info) { if (k === 'a' || k === 'b') { st.info = null; } return; }
@@ -35,30 +44,37 @@ export function createStory(host, content) {
     else if (k === 'a') {
       if (R.state === 'empty') st.sub = confirm(`Start a new game in slot ${R.n}?`, () => newGame(R.n));
       else if (R.state === 'ok') st.sub = { title: `Slot ${R.n}`, i: 0, items: [
-        { label: 'Continue', go: () => begin(R.n, R.save) },
+        { label: 'Continue', go: () => cont(R) },
         { label: 'Copy to…', go: () => { st.sub = pickSlot(R.n) } },
         { label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Erase slot ${R.n} and start over?`, () => newGame(R.n)); } },
         { label: 'Back', go: () => { st.sub = null; } }] };
+      else if (R.state === 'refused') st.sub = { title: `Slot ${R.n} can't be loaded`, i: 0, items: [{ label: 'Why?', go: () => { st.info = R.assess.why + (R.assess.problems?.length ? ' (' + R.assess.problems[0] + ')' : ''); } }, { label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Erase slot ${R.n} and start over?`, () => newGame(R.n)); } }, { label: 'Back', go: () => { st.sub = null; } }] };
       else if (R.state === 'damaged') st.sub = { title: `Slot ${R.n} is damaged`, i: 0, items: [{ label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Replace damaged slot ${R.n}?`, () => newGame(R.n)); } }, { label: 'Back', go: () => { st.sub = null; } }] };
       else st.info = `Slot ${R.n} was saved by a newer version of the app (format ${R.version}). It is left untouched.`;
     }
   }
+  function cont(R) { // migrate first when needed: the updated copy is written (the old save kept as .bak), then played
+    const A = R.assess;
+    if (A?.state === 'migrate') { if (!writeSlot(R.n, A.save, ns)) { st.info = `Couldn't update slot ${R.n} (storage full?). It is unchanged.`; st.sub = null; return; } note(`migrated ${A.log.join(',')}`); return begin(R.n, A.save); }
+    begin(R.n, R.save);
+    if (A?.state === 'newerContent') note(A.why);
+  }
   function confirm(q, yes) { const back = st.sub; return { title: q, i: 1, back, items: [{ label: 'Yes', go: () => { st.sub = null; yes(); } }, { label: 'No', go: () => { st.sub = back; } }] }; }
   function pickSlot(from) { const back = st.sub; return { title: `Copy slot ${from} to`, i: 0, back, items: [...st.rows.filter(r => r.n !== from).map(r => ({ label: `Slot ${r.n}${r.state === 'empty' ? ' (empty)' : ''}`, go: () => {
-    const doIt = () => { st.info = copySlot(from, r.n) ? `Copied slot ${from} to slot ${r.n}.` : `Couldn't copy (storage full?). Slot ${r.n} is unchanged.`; st.sub = null; st.rows = slotRows(); };
+    const doIt = () => { st.info = copySlot(from, r.n, ns) ? `Copied slot ${from} to slot ${r.n}.` : `Couldn't copy (storage full?). Slot ${r.n} is unchanged.`; st.sub = null; st.rows = slotRows(); };
     if (r.state === 'empty') doIt(); else st.sub = confirm(`Overwrite slot ${r.n}?`, doIt); } })), { label: 'Back', go: () => { st.sub = back; } }] }; }
   function newGame(n) {
     const a = AREAS[SC.start.area], at = a.spawns[SC.start.spawn];
     const NG = SC.newGame || {}, folder = Array.isArray(NG.folder) ? NG.folder.map(k => { const i = k.lastIndexOf(' '); return [k.slice(0, i), k.slice(i + 1)]; }) : host.starterFolder();
     const S = newSave({ slot: n, campaign: SC, start: { area: SC.start.area, ...at }, folder, app: host.app, pkg: content.meta });
     if (NG.zenny) S.zenny = NG.zenny; if (Number.isInteger(NG.karma)) S.pet['pet.karma.v1'].value = NG.karma;
-    if (!writeSlot(n, S)) { st.info = `Couldn't save the new game (storage full?). Nothing was changed.`; return; }
+    if (!writeSlot(n, S, ns)) { st.info = `Couldn't save the new game (storage full?). Nothing was changed.`; return; }
     begin(n, S, true);
   }
 
   // ---------- session ----------
   function begin(n, S, fresh = false) {
-    try { globalThis.localStorage?.setItem(LAST_KEY, String(n)); } catch {}
+    try { globalThis.localStorage?.setItem(LAST, String(n)); } catch {}
     st.slot = n; st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.screen = 'field';
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
     const L = S.location;
@@ -76,7 +92,7 @@ export function createStory(host, content) {
   function commit(reason = 'checkpoint') {
     const S = st.S; S.location = snapshotLocation(); S.checkpoint = { location: S.location, objective: S.objective, event: null };
     S.savedAt = new Date().toISOString(); S.app = host.app; delete S.dirty;
-    const ok = writeSlot(st.slot, S); note(ok ? `saved (${reason})` : `save FAILED (${reason})`);
+    const ok = writeSlot(st.slot, S, ns); note(ok ? `saved (${reason})` : `save FAILED (${reason})`);
     if (!ok) say([["Couldn't save (storage full?).", 'Your last save is kept.']]);
     return ok;
   }
@@ -105,7 +121,7 @@ export function createStory(host, content) {
     return true;
   }
   const zones = () => SC.net?.[st.w?.netId]?.zones || [];
-  const zoneAt = w => (SC.net?.[w.netId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r)?.id || null;
+  const zoneAt = w => (SC.net?.[w.netId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r && (!Z.when || holds(Z.when, st.S, here())))?.id || null; // a zone with `when` is off while it doesn't hold
   function transition(go) { st.fade = { t: 0, go }; host.clearInput(); }
 
   function jackIn(deviceId) {
@@ -133,6 +149,7 @@ export function createStory(host, content) {
   }
   const hostOps = {
     say: (pages, face, done) => say(pages, face, done),
+    ask: (pages, face, answer) => { say(pages, face); st.w.msg.sel = 0; st.w.msg.ask = { labels: ['Yes', 'No'], yes: () => answer(true), no: () => answer(false) }; },
     checkpoint: () => commit('checkpoint'),
     encounter: (id, done) => encounter(id, done),
     jackIn, jackOut,
@@ -146,14 +163,16 @@ export function createStory(host, content) {
   function encounter(id, done) {
     const X = SC.encounters[id], a = ++st.attempt, slot = st.slot, w = st.w, from = { x: w.x, y: w.y, z: w.z, dir: w.dir };
     st.ctx = 'battle'; note(`battle ${id} #${a}`);
-    host.startBattle({ id, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: st.S.navi.hp }, r => {
+    if (X.objective) st.S.objective = X.objective;
+    const hp0 = X.hp === 'full' ? null : st.S.navi.hp;
+    host.startBattle({ id, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: hp0 }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
       st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' ? { won: true } : {}) };
       note(`battle ${id}: ${r.result}`);
       const next = X.results?.[r.result];
-      if (r.result === 'win') { st.S.navi.hp = r.hp; w.hp = r.hp; }
-      else if (r.result === 'lose' || next === 'retry') { st.S.navi.hp = null; w.hp = w.maxHp; const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } // retry: back to the checkpoint at full HP, the zone armed again once left
+      if (r.result === 'win') { st.S.navi.hp = r.hp; w.hp = r.hp; if (X.reward && applyGrant(st.S, X.reward)) note(`grant ${X.reward.claim}`); }
+      else if (r.result === 'lose' || next === 'retry') { st.S.navi.hp = X.retry?.hp === 'keep' ? hp0 : null; w.hp = st.S.navi.hp ?? w.maxHp; const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } // retry: back to the checkpoint at full HP, the zone armed again once left
       else { st.S.navi.hp = r.hp; w.hp = r.hp; }
       done(r.result);
       if (next && next !== 'retry') queue(next);
@@ -192,7 +211,7 @@ export function createStory(host, content) {
       if (T.kind === 'inspect') { const O = A.objects?.[T.value], e = O && SC.inspect?.[O.id]; if (e) queue(e); else say(O?.text || A.inspectDefault || [['Nothing special here.']]); return; }
     }
     if (act.type === 'exit') {
-      const r = resolveExit(ow(), AREAS, w, act.trigger);
+      const r = resolveExit(ow(), AREAS, w, act.trigger, c => holds(c, st.S, here()));
       if (r.blocked) { refuseExit(w, act.back); say(r.blocked); note(`exit ${act.trigger} blocked`); return; }
       transition(() => enterHuman(r.area, r.at));
     }
@@ -226,9 +245,9 @@ export function createStory(host, content) {
     if (host.dev && !w.msg && !st.menu) drawDev(g, T); // the development display (dev switch only), out of the way of messages
   }
   function drawSlots(g, T) {
-    g.fillStyle = '#081838'; g.fillRect(0, 0, 240, 160); T('STORY MODE', 8, 6, '#ffe070'); T('development preview', 120, 6, '#9cf');
-    st.rows.forEach((r, i) => { const y = 22 + i * 22, on = i === st.cur; g.fillStyle = on ? '#2050a0' : '#10306a'; g.fillRect(6, y, 228, 20);
-      const S = r.save, info = r.state === 'ok' ? `${S.campaign === 'dev.test' ? 'Test' : S.campaign} · ${AREAS[S.location.human?.area]?.name || '?'} · ${clock(S.playtime)}` : r.state === 'empty' ? 'New Game' : r.state === 'damaged' ? 'Damaged save' : 'Newer version';
+    g.fillStyle = '#081838'; g.fillRect(0, 0, 240, 160); T('STORY MODE', 8, 1, '#ffe070'); T(content.meta ? `${content.meta.title} ${content.meta.version}`.slice(0, 36) : 'Engine test (development)', 8, 12, '#9cf');
+    st.rows.forEach((r, i) => { const y = 28 + i * 22, on = i === st.cur; g.fillStyle = on ? '#2050a0' : '#10306a'; g.fillRect(6, y, 228, 20);
+      const S = r.save, info = r.state === 'ok' ? `${r.assess?.state === 'migrate' ? '(update) ' : r.assess?.state === 'newerContent' ? '(newer) ' : ''}${AREAS[S.location.human?.area]?.name || '?'} · ${clock(S.playtime)}` : r.state === 'empty' ? 'New Game' : r.state === 'damaged' ? 'Damaged save' : r.state === 'refused' ? (r.assess.state === 'foreign' ? 'Other campaign' : 'Needs another version') : 'Newer version';
       T(`${r.n}`, 12, y + 6, '#ffe070'); T(info, 26, y + 6, r.state === 'ok' ? '#fff' : '#9cf'); });
     if (st.sub) { const S = st.sub; g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(20, 40, 200, 24 + 14 * S.items.length); T(S.title, 26, 46, '#ffe070'); S.items.forEach((it, i) => T((i === S.i ? '> ' : '  ') + it.label, 30, 60 + 14 * i, i === S.i ? '#ffe070' : '#fff')); }
     if (st.info) { g.fillStyle = 'rgba(0,0,0,0.9)'; g.fillRect(10, 60, 220, 40); wrap(st.info, 36).forEach((l, i) => T(l, 16, 66 + 11 * i)); }

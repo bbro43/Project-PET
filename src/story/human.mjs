@@ -76,9 +76,9 @@ export function refuseExit(w, back) { w.x = back.x; w.y = back.y; w.z = back.z; 
 
 // Where an exit leads: the area's authored exit, else nothing (blocked). The spot is the authored spawn, else the ROM
 // warp's own spot (the game puts it beside the reverse door), checked against the destination's floor.
-export function resolveExit(ow, areas, w, trigger) {
+export function resolveExit(ow, areas, w, trigger, test = () => true) { // test(condition): an exit's `when` (closed while false)
   const A = areas[w.areaId], E = A?.exits?.[trigger];
-  if (!E || E.blocked || !E.to) return { blocked: E?.blocked || A?.blocked || [['The way is closed.']] };
+  if (!E || !E.to || (E.when && !test(E.when))) return { blocked: E?.blocked || A?.blocked || [['The way is closed.']] };
   const B = areas[E.to]; if (!B) return { blocked: [['The way is closed.']], missing: E.to };
   if (E.spawn && B.spawns?.[E.spawn]) return { area: E.to, at: B.spawns[E.spawn] };
   const H = humanNet(ow, A.source.game), d = H?.warps?.(A.source.group, A.source.map)?.[trigger - 1];

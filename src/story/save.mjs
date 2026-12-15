@@ -8,8 +8,12 @@
 export const SAVE_FORMAT = 'pet.story';
 export const SAVE_VERSION = 1;
 export const SLOTS = 5;
-export const slotKey = n => `pet.story.v${SAVE_VERSION}.slot${n}`;
-export const LAST_KEY = 'pet.story.last';
+// Five slots per campaign (owner, 15 Dec 2026): a package's slots are keyed by its package ID, so a campaign and an
+// expansion (or two campaigns) never share a slot. The development test scenario keeps the original keys
+// (pet.story.v1.slotN, the "legacy" slots): only the dev preview ever wrote them, packages never read, migrate or delete them.
+export const slotKey = (n, ns = null) => ns ? `pet.story.v${SAVE_VERSION}.${ns}.slot${n}` : `pet.story.v${SAVE_VERSION}.slot${n}`;
+export const lastKey = (ns = null) => ns ? `pet.story.last.${ns}` : 'pet.story.last';
+export const LAST_KEY = lastKey();
 
 const store = () => globalThis.localStorage;
 const clone = o => JSON.parse(JSON.stringify(o));
@@ -42,7 +46,7 @@ export function newSave({ slot, campaign, start, folder, app = '', pkg = null })
 }
 
 // Checks a save's shape and references (areas, net destinations). Returns a list of problems (empty = valid).
-export function checkSave(S, { areas = null, nets = null } = {}) { // without areas / nets only the shape is checked
+export function checkSave(S, { areas = null, nets = null } = {}) { // refs may be null // without areas / nets only the shape is checked
   const bad = [];
   if (!S || typeof S !== 'object') return ['not a save'];
   if (S.format !== SAVE_FORMAT) bad.push('format');
@@ -61,21 +65,21 @@ export function checkSave(S, { areas = null, nets = null } = {}) { // without ar
 export function migrate(S) { return S; }
 
 // Reads a slot: { state: 'empty' | 'ok' | 'damaged' | 'newer', save, from: 'main' | 'bak' }.
-export function readSlot(n, refs) {
+export function readSlot(n, refs, ns = null) {
   const parse = k => { try { const t = store()?.getItem(k); return t == null ? undefined : JSON.parse(t); } catch { return null; } };
-  const main = parse(slotKey(n));
-  if (main === undefined && parse(slotKey(n) + '.bak') === undefined) return { state: 'empty' };
-  for (const [S, from] of [[main, 'main'], [parse(slotKey(n) + '.bak'), 'bak']]) {
+  const main = parse(slotKey(n, ns));
+  if (main === undefined && parse(slotKey(n, ns) + '.bak') === undefined) return { state: 'empty' };
+  for (const [S, from] of [[main, 'main'], [parse(slotKey(n, ns) + '.bak'), 'bak']]) {
     if (!S) continue;
     if (S.format === SAVE_FORMAT && S.version > SAVE_VERSION) return { state: 'newer', save: null, version: S.version };
-    const M = migrate(S); if (!checkSave(M, refs).length) return { state: 'ok', save: M, from };
+    const M = migrate(S); if (!checkSave(M, refs || {}).length) return { state: 'ok', save: M, from };
   }
   return { state: 'damaged' };
 }
 
 // Writes a slot safely (see above). Returns true when the new save is in place.
-export function writeSlot(n, S) {
-  const k = slotKey(n), ls = store(); if (!ls) return false;
+export function writeSlot(n, S, ns = null) {
+  const k = slotKey(n, ns), ls = store(); if (!ls) return false;
   try {
     const cur = ls.getItem(k); if (cur) { try { const o = JSON.parse(cur); if (o?.format === SAVE_FORMAT && o.version > SAVE_VERSION) return false; } catch {} } // never overwrite a newer save
     const text = JSON.stringify(S);
@@ -88,8 +92,8 @@ export function writeSlot(n, S) {
     return true;
   } catch { try { ls.removeItem(k + '.tmp'); } catch {} return false; }
 }
-export function copySlot(from, to) { const r = readSlot(from); if (r.state !== 'ok') return false; return writeSlot(to, { ...clone(r.save), slot: to }); }
-export function eraseSlot(n) { const ls = store(); try { for (const s of ['', '.bak', '.tmp']) ls?.removeItem(slotKey(n) + s); return true; } catch { return false; } }
+export function copySlot(from, to, ns = null) { const r = readSlot(from, null, ns); if (r.state !== 'ok') return false; return writeSlot(to, { ...clone(r.save), slot: to }, ns); }
+export function eraseSlot(n, ns = null) { const ls = store(); try { for (const s of ['', '.bak', '.tmp']) ls?.removeItem(slotKey(n, ns) + s); return true; } catch { return false; } }
 
 // The kv profile for a slot's working copy (src/ui/kv.mjs): reads and writes S.pet in memory; persisted with the slot.
 export function slotProfile(S) {

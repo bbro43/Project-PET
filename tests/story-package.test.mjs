@@ -7,7 +7,7 @@ import { readFileSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { deflateRawSync, crc32 } from 'node:zlib';
-import { readPackageZip, parsePackage, validatePackage, compilePackage, loadPackage, satisfies, saveCompat, migrateSave, parseRef } from '../src/story/package.mjs';
+import { readPackageZip, parsePackage, validatePackage, compilePackage, loadPackage, satisfies, assessSave, parseRef } from '../src/story/package.mjs';
 import { engineCatalog } from '../src/story/catalog.mjs';
 import { validateScenario } from '../src/story/validate.mjs';
 import { startEvent, holds } from '../src/story/script.mjs';
@@ -15,7 +15,7 @@ import { ACTORS } from '../data/story/actors.mjs';
 import { newSave } from '../src/story/save.mjs';
 
 const dir = mkdtempSync(join(tmpdir(), 'pet-pkg-')), demoZip = join(dir, 'demo.zip');
-execFileSync('node', ['tools/pack_story.mjs', 'examples/story-demo', demoZip]);
+execFileSync('node', ['tools/pack_story.mjs', 'examples/story-demo', demoZip, '--source-zip', join(dir, 'demo-source.zip')]);
 const demo = () => new Uint8Array(readFileSync(demoZip));
 
 // a hand-made ZIP: entries [name, bytes, { method, flags, attr, size }]
@@ -57,7 +57,7 @@ test('the demo package packs, validates against the engine, compiles, and passes
   const L = await loadPackage(demo(), engineCatalog());
   assert.deepEqual(L.errors, []); assert.deepEqual(L.warnings, []);
   const C = L.content;
-  assert.equal(C.meta.id, 'demo.engine-tour'); assert.equal(C.meta.saveSchema, 2);
+  assert.equal(C.meta.id, 'demo.engine-tour'); assert.equal(C.meta.saveSchema, 3);
   assert.deepEqual(C.areas['demo.area.room'].source, { game: 'bn6', group: 1, map: 2 });
   assert.equal(C.areas['demo.area.room'].objects[0xF1].id, 'demo.area.room#0xF1');
   assert.deepEqual(C.scenario.encounters['demo.enc.hp_viruses'].enemies[2], ['Champy', 0, 6, 3]);
@@ -83,7 +83,7 @@ test('package checks: a changed file, bad references and engine versions are rep
   has(await errs(noSums(tamper('encounters/ch1.json', x => { x.items['demo.enc.hp_viruses'].enemies[0].virus = 'app:virus/Nope'; return x; }))), /family Nope isn't in the app/);
   has(await errs(noSums(tamper('encounters/ch1.json', x => { x.items['demo.enc.trainer'].variant = 9; return x; }))), /HeatMan has variants 0–4/);
   has(await errs(noSums(tamper('manifest.json', x => { x.engine = '>=2.0.0'; return x; }))), /needs story engine >=2.0.0; this app has 1.0.0/);
-  has(await errs(noSums(tamper('manifest.json', x => { x.saveSchema = 3; return x; }))), /no migration from saveSchema 2 to 3/);
+  has(await errs(noSums(tamper('manifest.json', x => { x.saveSchema = 4; return x; }))), /no migration from saveSchema 3 to 4/);
   has(await errs(noSums(tamper('maps/devices.json', x => { x.items['demo.dev.pc'].returnSpawn = 'nowhere'; return x; }))), /returnSpawn nowhere/);
   const F = noSums(new Map(Z.files)); F.set('events/stray.json', Buffer.from(JSON.stringify({ kind: 'area', items: {} }))); has(await errs(F), /kind "area" doesn't belong in events/);
 });
@@ -97,32 +97,100 @@ test('versions: ranges for the engine and for dependencies', () => {
   assert.equal(parseRef('javascript:alert(1)'), null);
 });
 
-test('saves: an older save is migrated on a copy, a newer one is kept and explained, another campaign is refused', async () => {
-  const C = (await loadPackage(demo(), engineCatalog())).content;
-  const S = newSave({ slot: 1, campaign: C.scenario, start: { area: 'demo.area.room', x: 4, y: 28, z: 0, dir: 4 }, folder: [['Cannon', 'A']], pkg: { ...C.meta, version: '1.0.0', saveSchema: 1 } });
-  S.flags.story.push('DEMO_SAW_BED'); S.objective = 'demo.obj.start';
-  assert.deepEqual(saveCompat(S, C.meta), { ok: true, migrate: true });
-  const { save, log } = migrateSave(S, C);
-  assert.deepEqual(save.flags.story, ['DEMO_LOOKED']); assert.equal(save.objective, 'demo.obj.look'); assert.equal(save.package.saveSchema, 2); assert.deepEqual(log, ['renameFlag', 'renameObjective']);
-  assert.deepEqual(S.flags.story, ['DEMO_SAW_BED'], 'the original is untouched');
-  assert.match(saveCompat({ ...S, package: { id: 'demo.engine-tour', version: '1.5.0', saveSchema: 3 } }, C.meta).why, /Install 1.5.0 or newer/);
-  assert.match(saveCompat({ ...S, package: { id: 'other.game', version: '1.0.0', saveSchema: 1 } }, C.meta).why, /belongs to other.game/);
+
+// ---------- saves ----------
+const demoContent = async () => (await loadPackage(demo(), engineCatalog())).content;
+const mkSave = (C, over = {}) => { const S = newSave({ slot: 1, campaign: C.scenario, start: { area: 'demo.area.room', x: 4, y: 28, z: 0, dir: 4 }, folder: [['Cannon', 'A']], pkg: C.meta }); return Object.assign(S, over); };
+
+test('saves: older saves migrate through every step on a copy; newer schema, other campaign and unsafe downgrades are refused and kept', async () => {
+  const C = await demoContent();
+  const old = mkSave(C); old.package = { id: C.meta.id, version: '1.0.0', saveSchema: 1 }; old.flags.story.push('DEMO_SAW_BED'); old.objective = 'demo.obj.start';
+  const A = assessSave(old, C);
+  assert.equal(A.state, 'migrate'); assert.deepEqual(A.log, ['renameFlag', 'renameObjective', 'renameObjective']);
+  assert.deepEqual(A.save.flags.story, ['DEMO_LOOKED']); assert.equal(A.save.objective, 'demo.obj.mom', '1.0.0 start → 1.1.0 look → 1.2.0 mom');
+  assert.deepEqual(A.save.package, { id: C.meta.id, version: '1.2.0', saveSchema: 3 });
+  assert.deepEqual(old.flags.story, ['DEMO_SAW_BED'], 'the original is untouched');
+  // a newer saveSchema: refused, whatever its references
+  assert.equal(assessSave({ ...mkSave(C), package: { id: C.meta.id, version: '2.0.0', saveSchema: 4 } }, C).state, 'newerSchema');
+  // newer content, same schema, everything it points at exists here: plays, marked
+  assert.equal(assessSave({ ...mkSave(C), package: { id: C.meta.id, version: '1.3.0', saveSchema: 3 } }, C).state, 'newerContent');
+  // a same-schema downgrade where the newer save points at an event this version lacks: refused, the version named
+  const down = mkSave(C, { package: { id: C.meta.id, version: '1.3.0', saveSchema: 3 }, location: { mode: 'net', human: { area: 'demo.area.room', x: 4, y: 28, z: 0, dir: 4 }, net: { id: 'demo.net.lan_hp', x: 0, y: 0, z: 0, dir: 3 } } });
+  down.returnStack = [{ device: 'demo.dev.pc', area: 'demo.area.room', spawn: 'pc_front', at: { x: -44, y: 4, z: 0, dir: 7 }, event: 'demo.ev.only_in_1_3' }];
+  const R = assessSave(down, C); assert.equal(R.state, 'broken'); assert.match(R.why, /Install 1.3.0 or newer/); assert.match(R.problems[0], /event demo.ev.only_in_1_3 doesn't exist/);
+  // broken return records and locations are caught too
+  const bad = mkSave(C); bad.location = { mode: 'net', human: bad.location.human, net: { id: 'demo.net.lan_hp', x: 0, y: 0, z: 0 } }; // in the Net with no way home
+  assert.match(assessSave(bad, C).problems.join(), /way home/);
+  const gone = mkSave(C); gone.location.human.area = 'demo.area.attic'; assert.match(assessSave(gone, C).problems.join(), /area demo.area.attic doesn't exist/);
+  assert.equal(assessSave({ ...mkSave(C), package: { id: 'other.game', version: '1.0.0', saveSchema: 1 } }, C).state, 'foreign');
 });
 
-test('demo events run in the engine: dialogue by id, calls inlined, rewards once, battles wait for their result', async () => {
-  const C = (await loadPackage(demo(), engineCatalog())).content, SC = C.scenario;
-  const S = newSave({ slot: 1, campaign: SC, start: { area: 'demo.area.room', x: 4, y: 28, z: 0, dir: 4 }, folder: [['Cannon', 'A']], pkg: C.meta });
-  const said = [], battles = [], jacks = [];
-  const host = { say: (p, f, done) => { said.push([p[0][0], f]); done(); }, checkpoint() {}, encounter: (id, done) => battles.push({ id, done }), jackIn: d => jacks.push(d), jackOut() {}, transfer() {}, face() {}, fade() {}, music() {}, sound() {}, warn: t => { throw new Error(t); } };
+test('saves: five slots per campaign — the demo and another campaign keep separate progress in the same slot number; legacy keys untouched', async () => {
+  const { writeSlot, readSlot, slotKey } = await import('../src/story/save.mjs');
+  globalThis.localStorage = memStore();
+  const C = await demoContent();
+  const a = mkSave(C); a.zenny = 111; const b = mkSave(C); b.package = { id: 'test.main-placeholder', version: '0.1.0', saveSchema: 1 }; b.zenny = 222;
+  const legacy = mkSave(C); legacy.zenny = 333; legacy.package = null;
+  assert.ok(writeSlot(1, a, 'demo.engine-tour')); assert.ok(writeSlot(1, b, 'test.main-placeholder')); assert.ok(writeSlot(1, legacy));
+  assert.equal(readSlot(1, null, 'demo.engine-tour').save.zenny, 111); assert.equal(readSlot(1, null, 'test.main-placeholder').save.zenny, 222); assert.equal(readSlot(1, null).save.zenny, 333);
+  assert.deepEqual([slotKey(1, 'demo.engine-tour'), slotKey(1)], ['pet.story.v1.demo.engine-tour.slot1', 'pet.story.v1.slot1']);
+  assert.equal(readSlot(2, null, 'demo.engine-tour').state, 'empty');
+});
+function memStore() { const m = new Map(); return { getItem: k => m.has(k) ? m.get(k) : null, setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), key: i => [...m.keys()][i] ?? null, get length() { return m.size; } }; }
+
+// ---------- capabilities, source backups ----------
+test('a package needing something the engine does not run is refused with a useful message; a buster-only tutorial is accepted', async () => {
+  const Z = await readPackageZip(demo()), F = new Map(Z.files);
+  const edit = (path, f) => F.set(path, Buffer.from(JSON.stringify(f(JSON.parse(Buffer.from(F.get(path)).toString())))));
+  edit('manifest.json', m => { delete m.files; return m; });
+  edit('encounters/ch1.json', x => { x.items['demo.enc.tutorial'] = { kind: 'virus', enemies: [{ virus: 'app:virus/Mettaur', version: 0, col: 4, row: 2 }], noCustom: true, noChips: true, outcome: { type: 'survive', frames: 1800 }, results: { win: 'demo.ev.won', lose: 'retry' } }; return x; });
+  let V = validatePackage(await parsePackage(F), engineCatalog());
+  const msg = V.errors.find(e => /survive-the-timer battles/.test(e));
+  assert.ok(msg, V.errors.join('\n')); assert.match(msg, /encounter demo.enc.tutorial: needs survive-the-timer battles \(battle.outcome.survive\), which this app's story engine 1.0.0 doesn't have/);
+  edit('encounters/ch1.json', x => { delete x.items['demo.enc.tutorial'].outcome; return x; });
+  V = validatePackage(await parsePackage(F), engineCatalog());
+  assert.ok(!V.errors.some(e => /needs/.test(e)), 'noCustom + noChips run now: ' + V.errors.join('\n'));
+  F.set('shops/shop.json', Buffer.from(JSON.stringify({ kind: 'shop', items: { 'demo.shop.x': { area: 'demo.area.town' } } })));
+  V = validatePackage(await parsePackage(F), engineCatalog()); assert.ok(V.errors.some(e => /needs shops \(kind.shop\)/.test(e)));
+  const G = new Map(Z.files); const m = JSON.parse(Buffer.from(G.get('manifest.json')).toString()); m.features = ['cmd.choice']; delete m.files; G.set('manifest.json', Buffer.from(JSON.stringify(m)));
+  V = validatePackage(await parsePackage(G), engineCatalog()); assert.ok(V.errors.some(e => /needs multiple-choice questions/.test(e)));
+});
+
+test('the editable source backup is recognised and points to the runtime package; a package without its checksum list is refused', async () => {
+  const src = new Uint8Array(readFileSync(join(dir, 'demo-source.zip'))), Z = await readPackageZip(src);
+  assert.equal(Z.errors.length, 1); assert.match(Z.errors[0], /editable source backup.*runtime package/);
+  const L = await loadPackage(zip([['manifest.json', '{"format":"pet.story.package"}']]), engineCatalog());
+  assert.ok(L.errors.some(e => /checksum list\) is missing/.test(e)));
+});
+
+// ---------- the demo's events ----------
+async function playDemo() {
+  const C = await demoContent(), SC = C.scenario, S = mkSave(C);
+  const said = [], battles = [], jacks = [], asks = [];
+  const host = { say: (p, f, done) => { said.push([p[0][0], f]); done(); }, ask: (p, f, answer) => asks.push({ q: p.at(-1)[1] || p.at(-1)[0], answer }), checkpoint() {}, encounter: (id, done) => battles.push({ id, done }), jackIn: d => jacks.push(d), jackOut() {}, transfer() {}, face() {}, fade() {}, music() {}, sound() {}, warn: t => { throw new Error(t); } };
   const run = id => { const R = startEvent(SC.events[id], S, {}, host); for (let i = 0; i < 200 && R.step(); i++); return R; };
-  run('demo.cut.opening'); assert.equal(said.at(-1)[0], 'Morning already?'); assert.equal(said.at(-1)[1], 'actor.lan'); assert.equal(S.objective, 'demo.obj.look');
-  run('demo.ev.pc'); assert.match(said.at(-1)[0], /good/); assert.equal(jacks.length, 0, 'not yet');
-  run('demo.talk.mom'); assert.ok(S.flags.story.includes('DEMO_TALKED_MOM'));
-  run('demo.talk.dex'); assert.equal(said.at(-1)[1], 'demo.char.dex'); assert.equal(S.objective, 'demo.obj.jack_in');
-  run('demo.ev.pc'); assert.deepEqual(jacks, ['demo.dev.pc'], 'the called event jacked in'); assert.equal(said.at(-1)[0], 'Jack in!');
-  const R = run('demo.ev.zone'); assert.equal(battles[0].id, 'demo.enc.hp_viruses'); assert.equal(R.step(), true, 'waiting for the battle');
-  battles[0].done('win'); for (let i = 0; i < 5 && R.step(); i++);
-  run('demo.ev.won'); run('demo.ev.won'); assert.equal(S.zenny, 200, 'reward once'); assert.equal(S.inventory.chips['Cannon A'], 2);
-  assert.ok(holds({ zenny: { min: 200 } }, S)); assert.ok(holds({ chip: 'Cannon A' }, S)); assert.ok(holds({ karma: 'neutral' }, S));
-  run('demo.ev.zone'); assert.equal(battles[1].id, 'demo.enc.trainer', 'the optional Navi after the viruses');
+  const finish = R => { for (let i = 0; i < 200 && R.step(); i++); };
+  return { C, SC, S, said, battles, jacks, asks, run, finish };
+}
+test('demo: the bed is optional and never moves the objective — Mom first, late bed, bed after the clear', async () => {
+  const { C, S, said, run } = await playDemo();
+  run('demo.cut.opening'); assert.equal(S.objective, 'demo.obj.mom');
+  assert.ok(!holds(C.areas['demo.area.town'].actors.find(a => a.placement === 'demo.pl.dex').when, S), 'Dex is not outside before Mom');
+  run('demo.talk.mom'); assert.equal(S.objective, 'demo.obj.dex');
+  run('demo.ev.bed'); assert.equal(S.objective, 'demo.obj.dex', 'a late bed keeps the objective'); assert.ok(S.flags.story.includes('DEMO_LOOKED'));
+  run('demo.talk.dex'); run('demo.ev.pc'); run('demo.ev.won'); run('demo.talk.mom');
+  assert.equal(S.objective, 'demo.obj.done'); run('demo.ev.bed'); assert.equal(S.objective, 'demo.obj.done', 'after DEMO_DONE too'); assert.equal(said.at(-1)[0], 'My bed.');
+});
+test('demo: the trainer asks first; No keeps the objective; escape, loss and repeat wins never repeat the reward', async () => {
+  const { S, battles, asks, run, finish } = await playDemo();
+  run('demo.ev.trainer'); assert.equal(asks.length, 0, 'locked before the viruses are cleared'); assert.equal(battles.length, 0);
+  run('demo.talk.mom'); run('demo.talk.dex'); run('demo.ev.won'); assert.equal(S.objective, 'demo.obj.report');
+  let R = run('demo.ev.trainer'); assert.equal(asks.length, 1); assert.match(asks[0].q, /against HeatMan\?/);
+  asks[0].answer(false); finish(R); assert.equal(battles.length, 0, 'No: no battle'); assert.equal(S.objective, 'demo.obj.report', 'No keeps the objective');
+  R = run('demo.ev.trainer'); asks[1].answer(true); for (let i = 0; i < 5; i++) R.step(); assert.equal(battles.at(-1).id, 'demo.enc.trainer');
+  // the runtime handles results; the encounter's own reward is granted once per claim
+  const { applyGrant } = await import('../src/story/script.mjs'), grant = (await demoContent()).scenario.encounters['demo.enc.trainer'].reward;
+  assert.equal(grant.claim, 'demo.rwd.trainer');
+  assert.equal(applyGrant(S, grant), true); assert.equal(applyGrant(S, grant), false, 'a second win: nothing'); assert.equal(S.inventory.chips['Recov10 A'], 1);
+  run('demo.ev.trained'); run('demo.ev.trained'); assert.equal(S.inventory.chips['Recov10 A'], 1); assert.equal(S.objective, 'demo.obj.report');
 });

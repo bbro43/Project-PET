@@ -16,8 +16,10 @@
 // Implemented in B/C: all of the above. Architectural only (validated, not run): actorMove, camera, guest, restrict,
 // passcode, transform — they report "not implemented" when reached.
 import { karmaBand } from '../battle/karma.mjs';
-export const OPS = ['chapter', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end'];
+export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end'];
 export const FUTURE_OPS = ['actorMove', 'playerMove', 'camera', 'guest', 'restrict', 'passcode', 'transform', 'lock', 'choice'];
+// ask: pages, face, yes: [ops], no: [ops] — a Yes / No question; the answer picks the branch. Never skipped (the player
+// decides), like a battle.
 export const opName = op => Object.keys(op).find(k => OPS.includes(k) || FUTURE_OPS.includes(k));
 
 // Conditions: { flag }, { notFlag }, { objective }, { area }, { encounter: id } (won), { claim }, { chip: 'Name Code' },
@@ -80,6 +82,7 @@ function run(R, S, here, host) {
       const W = R.waiting;
       if (W.kind === 'frames') { if (R.skipping || --W.n <= 0) R.waiting = null; else return true; }
       else if (W.kind === 'encounter') { if (W.result == null) return true; R.waiting = null; R.skipping = false; } // a battle is never skipped
+      else if (W.kind === 'ask') { if (W.answer == null) return true; R.waiting = null; R.stack.push({ ops: (W.answer ? W.op.yes : W.op.no) || [], pc: 0 }); }
       else return true; // a message: done() clears it
     }
     const top = R.stack[R.stack.length - 1];
@@ -89,6 +92,7 @@ function run(R, S, here, host) {
     switch (k) {
       case 'say': if (R.skipping) break; R.waiting = { kind: 'say' }; host.say(op.say, op.face, () => { R.waiting = null; }); return true;
       case 'chapter': S.chapter = op.chapter; break;
+      case 'ask': { R.skipping = false; const W = R.waiting = { kind: 'ask', answer: null, op }; host.ask(op.ask, op.face, yes => { W.answer = !!yes; }); return true; }
       case 'flag': applyFlag(S, op.flag); break;
       case 'objective': S.objective = op.objective; host.objectiveChanged?.(op.objective); break;
       case 'grant': if (applyGrant(S, op.grant)) host.granted?.(op.grant, R.skipping); break;
