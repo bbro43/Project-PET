@@ -8,6 +8,7 @@ import { ACTORS } from '../data/story/actors.mjs';
 import { virusName, naviVariants } from '../src/battle/engine.mjs';
 import { UI_SOUND } from '../data/sounds.mjs';
 import { LOCATIONS } from '../data/story/locations.mjs';
+import { SUBCHIP_NAMES } from '../src/story/economy.mjs';
 const C = engineCatalog();
 const out = {
   generatedBy: 'tools/story_engine_catalog.mjs', engine: ENGINE_API,
@@ -18,6 +19,8 @@ const out = {
   places: { note: 'Human World places for an area\'s "location" (documentation/story/locations.json has every version, its size and why it was chosen).', ...Object.fromEntries(Object.entries(LOCATIONS).map(([id, P]) => [id, `${P.name} — ${P.map}`])) },
   humanMaps: 'Any rom:<game>/human/<group>/<map> of BN1–BN6 (documentation/story/<game>-human-maps.json).',
   fields: C.fields,
+  economy: { note: 'Story Mode chip economy (Checkpoints E1–E5). Machine-readable detail in documentation/story/economy/: chips.json (every chip, codes, class, Library number, drop sources), drops.json (every enemy\'s original table), program-advances.json, programs.json, library-rules.json, schemas.json (shop, reward, dropTable, encounter drops, trade). Coverage of the drop tables: documentation/story/drop-coverage.md.',
+    records: ['reward', 'dropTable', 'shop'], commands: ['grant', 'shop', 'trade'], conditions: ['chip', 'claim', 'trade', 'zenny'], encounterDrops: ['rom (default)', 'none', '{ table, mode: replace | add, withReward }'], subchips: SUBCHIP_NAMES },
   chips: [...C.chips].sort(),
   programs: Object.fromEntries([...C.programs].sort((a, b) => a[0].localeCompare(b[0], 'en', { numeric: true }))),
   songs: { note: 'BN6 song numbers the app already plays; any rom:bn6/song/<n> from the ROM song table works. Each human map lists its own song in bn6-human-maps.json.',

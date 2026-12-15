@@ -3,6 +3,7 @@
  "engine": "1.0.0",
  "capabilities": {
   "runs": [
+   "battle.drops",
    "battle.fullHp",
    "battle.navi",
    "battle.noChips",
@@ -13,7 +14,10 @@
    "cmd.ask",
    "cmd.call",
    "cmd.chapter",
+   "cmd.shop",
+   "cmd.trade",
    "exit.when",
+   "kind.shop",
    "story.core"
   ],
   "notYet": [
@@ -45,7 +49,6 @@
    "kind.guest — temporary Navis",
    "kind.mystery — story Mystery Data",
    "kind.quest — side quests",
-   "kind.shop — shops",
    "kind.transformation — story transformations",
    "npc.move — walking NPCs"
   ]
@@ -1348,6 +1351,38 @@
   "lava",
   "mixed"
  ],
+ "economy": {
+  "note": "Story Mode chip economy (Checkpoints E1–E5). Machine-readable detail in documentation/story/economy/: chips.json (every chip, codes, class, Library number, drop sources), drops.json (every enemy's original table), program-advances.json, programs.json, library-rules.json, schemas.json (shop, reward, dropTable, encounter drops, trade). Coverage of the drop tables: documentation/story/drop-coverage.md.",
+  "records": [
+   "reward",
+   "dropTable",
+   "shop"
+  ],
+  "commands": [
+   "grant",
+   "shop",
+   "trade"
+  ],
+  "conditions": [
+   "chip",
+   "claim",
+   "trade",
+   "zenny"
+  ],
+  "encounterDrops": [
+   "rom (default)",
+   "none",
+   "{ table, mode: replace | add, withReward }"
+  ],
+  "subchips": [
+   "MiniEnrg",
+   "FullEnrg",
+   "SneakRun",
+   "Untrap",
+   "LocEnemy",
+   "Unlocker"
+  ]
+ },
  "chips": [
   "AirHoc Q",
   "AirHoc R",

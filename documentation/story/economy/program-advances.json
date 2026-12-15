@@ -1,0 +1,1310 @@
+{
+ "generatedBy": "tools/story_economy_catalog.mjs",
+ "note": "Program Advances the battle forms (data/rules.mjs). \"codes\": n of the chip with consecutive codes (or *); \"chips\": these chips in this order. A PA joins the Story Library the first time it forms in battle.",
+ "advances": [
+  {
+   "name": "O-Canon1",
+   "kind": "codes",
+   "count": 5,
+   "chips": [
+    "Cannon"
+   ],
+   "library": true
+  },
+  {
+   "name": "O-Canon2",
+   "kind": "codes",
+   "count": 5,
+   "chips": [
+    "HiCannon"
+   ],
+   "library": true
+  },
+  {
+   "name": "O-Canon3",
+   "kind": "codes",
+   "count": 5,
+   "chips": [
+    "M-Cannon"
+   ],
+   "library": true
+  },
+  {
+   "name": "O-Spread",
+   "kind": "codes",
+   "count": 5,
+   "chips": [
+    "Spreader"
+   ],
+   "library": true
+  },
+  {
+   "name": "O-Raton1",
+   "kind": "codes",
+   "count": 5,
+   "chips": [
+    "Ratton1"
+   ],
+   "library": true
+  },
+  {
+   "name": "O-Raton2",
+   "kind": "codes",
+   "count": 5,
+   "chips": [
+    "Ratton2"
+   ],
+   "library": true
+  },
+  {
+   "name": "O-Raton3",
+   "kind": "codes",
+   "count": 5,
+   "chips": [
+    "Ratton3"
+   ],
+   "library": true
+  },
+  {
+   "name": "O-Arrow",
+   "kind": "codes",
+   "count": 5,
+   "chips": [
+    "TriArrow"
+   ],
+   "library": true
+  },
+  {
+   "name": "O-Spear",
+   "kind": "codes",
+   "count": 5,
+   "chips": [
+    "TriSpear"
+   ],
+   "library": true
+  },
+  {
+   "name": "O-Lance",
+   "kind": "codes",
+   "count": 5,
+   "chips": [
+    "TriLance"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Sword",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Sword",
+    "Sword",
+    "WideSwrd",
+    "WideSwrd",
+    "LongSwrd"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Sword",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Sword",
+    "Sword",
+    "WideSwrd",
+    "LongSwrd",
+    "LongSwrd"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Sword",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Sword",
+    "WideSwrd",
+    "WideSwrd",
+    "LongSwrd",
+    "LongSwrd"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Sword",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Sword",
+    "Sword",
+    "Sword",
+    "WideSwrd",
+    "LongSwrd"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Sword",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Sword",
+    "WideSwrd",
+    "WideSwrd",
+    "WideSwrd",
+    "LongSwrd"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Sword",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Sword",
+    "WideSwrd",
+    "LongSwrd",
+    "LongSwrd",
+    "LongSwrd"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Quake",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Quake1",
+    "Quake1",
+    "Quake2",
+    "Quake2",
+    "Quake3"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Quake",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Quake1",
+    "Quake1",
+    "Quake2",
+    "Quake3",
+    "Quake3"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Quake",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Quake1",
+    "Quake2",
+    "Quake2",
+    "Quake3",
+    "Quake3"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Quake",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Quake1",
+    "Quake1",
+    "Quake1",
+    "Quake2",
+    "Quake3"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Quake",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Quake1",
+    "Quake2",
+    "Quake2",
+    "Quake2",
+    "Quake3"
+   ],
+   "library": true
+  },
+  {
+   "name": "S-Quake",
+   "kind": "chips",
+   "count": 5,
+   "chips": [
+    "Quake1",
+    "Quake2",
+    "Quake3",
+    "Quake3",
+    "Quake3"
+   ],
+   "library": true
+  },
+  {
+   "name": "LifeSrd",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Sword",
+    "WideSwrd",
+    "LongSwrd"
+   ],
+   "library": true
+  },
+  {
+   "name": "LifeSrd",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Sword",
+    "WideBlde",
+    "LongBlde"
+   ],
+   "library": true
+  },
+  {
+   "name": "PoisPhar",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "PoisSeed",
+    "PoisSeed",
+    "Anubis"
+   ],
+   "library": true
+  },
+  {
+   "name": "BodyGrd",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "AntiNavi",
+    "AntiSwrd",
+    "AntiDmg"
+   ],
+   "library": true
+  },
+  {
+   "name": "DestPuls",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "ElcPuls1",
+    "ElcPuls2",
+    "ElcPuls3"
+   ],
+   "library": true
+  },
+  {
+   "name": "DblHero",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "WideBlde",
+    "LongBlde",
+    "ProtoMnSP"
+   ],
+   "library": true
+  },
+  {
+   "name": "Darkness",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "VDoll",
+    "VDoll",
+    "Bass"
+   ],
+   "library": true
+  },
+  {
+   "name": "Darkness",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "VDoll",
+    "VDoll",
+    "BassAnly"
+   ],
+   "library": true
+  },
+  {
+   "name": "SunMoon",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Meteors",
+    "Atk+30",
+    "Uninstll"
+   ],
+   "library": true
+  },
+  {
+   "name": "TwinLdrs",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "ProtoMnSP",
+    "AntiNavi",
+    "Colonel"
+   ],
+   "library": true
+  },
+  {
+   "name": "TwinLdrs",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "ColonelSP",
+    "AntiNavi",
+    "ProtoMan"
+   ],
+   "library": true
+  },
+  {
+   "name": "CrosOver",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Django",
+    "Django2",
+    "Django3"
+   ],
+   "library": false
+  },
+  {
+   "name": "MstrCros",
+   "kind": "chips",
+   "count": 4,
+   "chips": [
+    "FireHit3",
+    "AquaNdl3",
+    "ElcPuls3",
+    "RskyHny3"
+   ],
+   "library": false
+  },
+  {
+   "name": "GigaCan1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Cannon"
+   ],
+   "library": true
+  },
+  {
+   "name": "GigaCan2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "HiCannon"
+   ],
+   "library": true
+  },
+  {
+   "name": "GigaCan3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "M-Cannon"
+   ],
+   "library": true
+  },
+  {
+   "name": "SuprSpr",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "WideSht"
+   ],
+   "library": true
+  },
+  {
+   "name": "WideBrn1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FireBrn1"
+   ],
+   "library": true
+  },
+  {
+   "name": "WideBrn2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FireBrn2"
+   ],
+   "library": true
+  },
+  {
+   "name": "WideBrn3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FireBrn3"
+   ],
+   "library": true
+  },
+  {
+   "name": "FlmHook1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FireHit1"
+   ],
+   "library": true
+  },
+  {
+   "name": "FlmHook2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FireHit2"
+   ],
+   "library": true
+  },
+  {
+   "name": "FlmHook3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FireHit3"
+   ],
+   "library": true
+  },
+  {
+   "name": "H-Burst",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Spreadr1"
+   ],
+   "library": true
+  },
+  {
+   "name": "H-Burst",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Spreadr2"
+   ],
+   "library": true
+  },
+  {
+   "name": "H-Burst",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Spreadr3"
+   ],
+   "library": true
+  },
+  {
+   "name": "PitHocky",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "AirHocky"
+   ],
+   "library": true
+  },
+  {
+   "name": "GreatYo",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "YoYo"
+   ],
+   "library": true
+  },
+  {
+   "name": "TimeBom+",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "TimeBom1"
+   ],
+   "library": true
+  },
+  {
+   "name": "TimeBom+",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "TimeBom2"
+   ],
+   "library": true
+  },
+  {
+   "name": "TimeBom+",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "TimeBom3"
+   ],
+   "library": true
+  },
+  {
+   "name": "PwrWave1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "WaveArm1"
+   ],
+   "library": true
+  },
+  {
+   "name": "PwrWave2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "WaveArm2"
+   ],
+   "library": true
+  },
+  {
+   "name": "PwrWave3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "WaveArm3"
+   ],
+   "library": true
+  },
+  {
+   "name": "CornFsta",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "CornSht1"
+   ],
+   "library": true
+  },
+  {
+   "name": "CornFsta",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "CornSht2"
+   ],
+   "library": true
+  },
+  {
+   "name": "CornFsta",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "CornSht3"
+   ],
+   "library": true
+  },
+  {
+   "name": "ParaShl",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "IronShl1"
+   ],
+   "library": true
+  },
+  {
+   "name": "ParaShl",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "IronShl2"
+   ],
+   "library": true
+  },
+  {
+   "name": "ParaShl",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "IronShl3"
+   ],
+   "library": true
+  },
+  {
+   "name": "StreamHd",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "AuraHed1"
+   ],
+   "library": true
+  },
+  {
+   "name": "StreamHd",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "AuraHed2"
+   ],
+   "library": true
+  },
+  {
+   "name": "StreamHd",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "AuraHed3"
+   ],
+   "library": true
+  },
+  {
+   "name": "TimeBom+",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "TimeBom1",
+    "TimeBom2",
+    "TimeBom3"
+   ],
+   "library": true
+  },
+  {
+   "name": "PoisPhar",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "BugBomb",
+    "Geddon3",
+    "Anubis"
+   ],
+   "library": true
+  },
+  {
+   "name": "BodyGrd",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "AntiDmg",
+    "AntiNavi",
+    "Muramasa"
+   ],
+   "library": true
+  },
+  {
+   "name": "H-Burst",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Spreader"
+   ],
+   "library": true
+  },
+  {
+   "name": "CsmoPris",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Astroid3",
+    "Astroid3",
+    "CosmoMnSP"
+   ],
+   "library": true
+  },
+  {
+   "name": "CsmoPris",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Astroid3",
+    "Astroid3",
+    "CosmoMnDS"
+   ],
+   "library": true
+  },
+  {
+   "name": "WildBird",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Katana1",
+    "Katana1",
+    "LarkManSP"
+   ],
+   "library": true
+  },
+  {
+   "name": "WildBird",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Katana1",
+    "Katana1",
+    "LarkManDS"
+   ],
+   "library": true
+  },
+  {
+   "name": "Football",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "MrkCan2",
+    "MrkCan2",
+    "GridManSP"
+   ],
+   "library": true
+  },
+  {
+   "name": "Football",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "MrkCan2",
+    "MrkCan2",
+    "GridManDS"
+   ],
+   "library": true
+  },
+  {
+   "name": "BigNoise",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Pulsar3",
+    "Pulsar3",
+    "ShadeMnSP"
+   ],
+   "library": true
+  },
+  {
+   "name": "BigNoise",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Pulsar3",
+    "Pulsar3",
+    "ShadeMnDS"
+   ],
+   "library": true
+  },
+  {
+   "name": "SuprSpr1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "WideSht1"
+   ],
+   "library": true
+  },
+  {
+   "name": "SuprSpr2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "WideSht2"
+   ],
+   "library": true
+  },
+  {
+   "name": "SuprSpr3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "WideSht3"
+   ],
+   "library": true
+  },
+  {
+   "name": "InfVulc1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Vulcan1"
+   ],
+   "library": true
+  },
+  {
+   "name": "InfVulc2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Vulcan2"
+   ],
+   "library": true
+  },
+  {
+   "name": "InfVulc3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Vulcan3"
+   ],
+   "library": true
+  },
+  {
+   "name": "Boxer1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FireHit1"
+   ],
+   "library": true
+  },
+  {
+   "name": "Boxer2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FireHit2"
+   ],
+   "library": true
+  },
+  {
+   "name": "Boxer3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FireHit3"
+   ],
+   "library": true
+  },
+  {
+   "name": "ShakPar1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "SpShake1"
+   ],
+   "library": true
+  },
+  {
+   "name": "ShakPar2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "SpShake2"
+   ],
+   "library": true
+  },
+  {
+   "name": "ShakPar3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "SpShake3"
+   ],
+   "library": true
+  },
+  {
+   "name": "CacDanc1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "CactBal1"
+   ],
+   "library": true
+  },
+  {
+   "name": "CacDanc2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "CactBal2"
+   ],
+   "library": true
+  },
+  {
+   "name": "CacDanc3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "CactBal3"
+   ],
+   "library": true
+  },
+  {
+   "name": "PitHoky",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "AirHoc"
+   ],
+   "library": true
+  },
+  {
+   "name": "HeatSprd",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "HeatShot",
+    "Heat-V",
+    "HeatSide"
+   ],
+   "library": true
+  },
+  {
+   "name": "PoisPhar",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Hole",
+    "DrkLine",
+    "Anubis"
+   ],
+   "library": true
+  },
+  {
+   "name": "HeatSprd",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "HeatShot"
+   ],
+   "library": true
+  },
+  {
+   "name": "BubSprd",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Bubbler"
+   ],
+   "library": true
+  },
+  {
+   "name": "HeatSprd",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Heat-V"
+   ],
+   "library": true
+  },
+  {
+   "name": "BubSprd",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Bub-V"
+   ],
+   "library": true
+  },
+  {
+   "name": "HeatSprd",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "HeatSide"
+   ],
+   "library": true
+  },
+  {
+   "name": "BubSprd",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "BublSide"
+   ],
+   "library": true
+  },
+  {
+   "name": "FlmCros1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FlmLine1"
+   ],
+   "library": true
+  },
+  {
+   "name": "FlmCros2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FlmLine2"
+   ],
+   "library": true
+  },
+  {
+   "name": "FlmCros3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "FlmLine3"
+   ],
+   "library": true
+  },
+  {
+   "name": "PitRng2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Boomer2"
+   ],
+   "library": true
+  },
+  {
+   "name": "PitRng3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Boomer"
+   ],
+   "library": true
+  },
+  {
+   "name": "BstFang1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "TwnFng1"
+   ],
+   "library": true
+  },
+  {
+   "name": "BstFang2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "TwnFng2"
+   ],
+   "library": true
+  },
+  {
+   "name": "BstFang3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "TwnFng3"
+   ],
+   "library": true
+  },
+  {
+   "name": "DarkNeo",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "DrkLine",
+    "BugChain",
+    "Bass"
+   ],
+   "only": {
+    "evil": true
+   },
+   "library": true
+  },
+  {
+   "name": "DarkNeo",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "DrkLine",
+    "BugChain",
+    "BassAnly"
+   ],
+   "only": {
+    "evil": true
+   },
+   "library": true
+  },
+  {
+   "name": "PitHoky",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "AirHoc1"
+   ],
+   "library": true
+  },
+  {
+   "name": "PitHoky2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "AirHocky"
+   ],
+   "library": true
+  },
+  {
+   "name": "PitHoky3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "AirHoc3"
+   ],
+   "library": true
+  },
+  {
+   "name": "MagShok1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "MagBolt1"
+   ],
+   "library": true
+  },
+  {
+   "name": "MagShok2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "MagBolt2"
+   ],
+   "library": true
+  },
+  {
+   "name": "MagShok3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "MagBolt3"
+   ],
+   "library": true
+  },
+  {
+   "name": "TimeBom+",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "TimeBom1"
+   ],
+   "library": true
+  },
+  {
+   "name": "Z-Canon1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Cannon"
+   ],
+   "library": true
+  },
+  {
+   "name": "Z-Canon2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "HiCannon"
+   ],
+   "library": true
+  },
+  {
+   "name": "Z-Canon3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "M-Cannon"
+   ],
+   "library": true
+  },
+  {
+   "name": "Z-Spread",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Spreader"
+   ],
+   "library": true
+  },
+  {
+   "name": "Z-Raton1",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Ratton1"
+   ],
+   "library": true
+  },
+  {
+   "name": "Z-Raton2",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Ratton2"
+   ],
+   "library": true
+  },
+  {
+   "name": "Z-Raton3",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "Ratton3"
+   ],
+   "library": true
+  },
+  {
+   "name": "Z-Arrow",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "TriArrow"
+   ],
+   "library": true
+  },
+  {
+   "name": "Z-Spear",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "TriSpear"
+   ],
+   "library": true
+  },
+  {
+   "name": "Z-Lance",
+   "kind": "codes",
+   "count": 3,
+   "chips": [
+    "TriLance"
+   ],
+   "library": true
+  },
+  {
+   "name": "B-Sword",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Sword",
+    "WideSwrd",
+    "LongSwrd"
+   ],
+   "library": true
+  },
+  {
+   "name": "B-Quake",
+   "kind": "chips",
+   "count": 3,
+   "chips": [
+    "Quake1",
+    "Quake2",
+    "Quake3"
+   ],
+   "library": true
+  },
+  {
+   "name": "PwrCanon",
+   "kind": "chips",
+   "count": 4,
+   "chips": [
+    "ShotGun",
+    "CrossGun",
+    "Spreader",
+    "M-Cannon"
+   ],
+   "library": true
+  }
+ ],
+ "libraryOnly": [
+  "PitRng1",
+  "B-Bomb",
+  "B-Wave",
+  "S-Bomb",
+  "S-Wave"
+ ]
+}

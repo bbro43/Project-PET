@@ -1,0 +1,213 @@
+{
+ "generatedBy": "tools/story_economy_catalog.mjs",
+ "note": "Package records and fields for the chip economy (documentation/story/PACKAGE_SPEC.md section \"Chip economy\"). JSON Schema, draft 2020-12 style.",
+ "reward": {
+  "folder": "rewards/",
+  "kind": "reward",
+  "type": "object",
+  "properties": {
+   "claim": {
+    "type": "string",
+    "description": "given once per claim ID, ever; defaults to the record id"
+   },
+   "chips": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "description": "\"<Name> <Code>\": count"
+   },
+   "zenny": {
+    "type": "integer",
+    "minimum": 1
+   },
+   "hp": {
+    "type": "integer",
+    "minimum": 1,
+    "description": "current HP restored (battle rewards)"
+   },
+   "subchips": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "integer"
+    },
+    "description": "MiniEnrg, FullEnrg, SneakRun, Untrap, LocEnemy, Unlocker"
+   },
+   "programs": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "integer"
+    },
+    "description": "programs.json identifiers"
+   },
+   "items": {
+    "type": "object",
+    "additionalProperties": {
+     "type": "integer"
+    }
+   }
+  }
+ },
+ "dropTable": {
+  "folder": "rewards/",
+  "kind": "dropTable",
+  "type": "object",
+  "required": [
+   "entries"
+  ],
+  "properties": {
+   "entries": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "required": [
+      "reward"
+     ],
+     "properties": {
+      "reward": {
+       "type": "string",
+       "description": "\"<Name> <Code>\", \"z<Zenny>\" or \"hp<HP>\""
+      },
+      "weight": {
+       "type": "number",
+       "exclusiveMinimum": 0,
+       "default": 1
+      },
+      "minLevel": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 11
+      },
+      "maxLevel": {
+       "type": "integer",
+       "minimum": 1,
+       "maximum": 11
+      },
+      "hurt": {
+       "type": "boolean",
+       "description": "only when MegaMan is at or below 3/8 HP (true) or above it (false)"
+      }
+     }
+    }
+   }
+  }
+ },
+ "encounterDrops": {
+  "field": "encounter.drops",
+  "oneOf": [
+   {
+    "const": "rom",
+    "description": "default: the enemies' own tables"
+   },
+   {
+    "const": "none",
+    "description": "no ordinary reward (tutorials, story battles)"
+   },
+   {
+    "type": "object",
+    "properties": {
+     "table": {
+      "type": "string",
+      "description": "a dropTable id"
+     },
+     "mode": {
+      "enum": [
+       "replace",
+       "add"
+      ],
+      "default": "replace"
+     },
+     "withReward": {
+      "type": "boolean",
+      "description": "also roll ordinary drops in the battle that gives the guaranteed reward"
+     }
+    }
+   }
+  ]
+ },
+ "shop": {
+  "folder": "shops/",
+  "kind": "shop",
+  "type": "object",
+  "required": [
+   "stock"
+  ],
+  "properties": {
+   "name": {
+    "type": "string"
+   },
+   "greeting": {
+    "description": "dialogue id or pages"
+   },
+   "mugshot": {
+    "type": "string",
+    "description": "rom:bn6/mugshot/<n>"
+   },
+   "stock": {
+    "type": "array",
+    "items": {
+     "type": "object",
+     "description": "exactly one of chip, subchip, program, item",
+     "properties": {
+      "chip": {
+       "type": "string"
+      },
+      "subchip": {
+       "enum": [
+        "MiniEnrg",
+        "FullEnrg",
+        "SneakRun",
+        "Untrap",
+        "LocEnemy",
+        "Unlocker"
+       ]
+      },
+      "program": {
+       "type": "string"
+      },
+      "item": {
+       "type": "string"
+      },
+      "price": {
+       "type": "integer",
+       "minimum": 0
+      },
+      "stock": {
+       "type": "integer",
+       "minimum": 1,
+       "description": "per save slot; leave out for unlimited"
+      },
+      "when": {
+       "$ref": "#/condition"
+      }
+     }
+    }
+   }
+  }
+ },
+ "commands": {
+  "shop": {
+   "shop": "shop id",
+   "note": "opens the merchant; the event waits until it closes"
+  },
+  "trade": {
+   "trade": {
+    "id": "trade id",
+    "give": {
+     "chips": "{ \"<Name> <Code>\": n }",
+     "zenny": "n"
+    },
+    "get": "a reward id or a grant (no claim)",
+    "repeat": "false by default: once per save"
+   }
+  }
+ },
+ "conditions": {
+  "trade": "a trade id: true once that trade is done",
+  "chip": "\"<Name> <Code>\": the slot owns at least one"
+ },
+ "condition": {
+  "description": "see PACKAGE_SPEC.md section 6"
+ }
+}

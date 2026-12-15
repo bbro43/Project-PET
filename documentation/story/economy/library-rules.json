@@ -1,0 +1,26 @@
+{
+ "generatedBy": "tools/story_economy_catalog.mjs",
+ "sections": {
+  "standard": 552,
+  "mega": 272,
+  "giga": 34,
+  "pa": 94
+ },
+ "registers": [
+  "New Game: every chip and code of the starter folder",
+  "battle rewards (guaranteed and drops)",
+  "merchant purchases",
+  "trades",
+  "grant commands (story rewards)",
+  "Program Advances: the first time one forms in battle",
+  "Mystery Data: through grants until story Mystery Data runs (kind.mystery, reserved)"
+ ],
+ "rules": [
+  "A chip entry is discovered when any code of it is obtained; every code is recorded.",
+  "Discoveries are permanent: selling, trading or losing the chips leaves them.",
+  "Completion per section = discovered entries / entries; overall the same across all four sections.",
+  "Undiscovered entries show as \"--------\".",
+  "Nothing obtained is put into a folder; a folder may hold no more copies of a chip + code than the slot owns.",
+  "The sandbox Library (outside Story Mode) lists everything, unchanged."
+ ]
+}

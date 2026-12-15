@@ -1,6 +1,7 @@
 # Story Mode campaign packages: specification
 
-**Status:** Revision 3 (Checkpoint D1, 15 Dec 2026): Human World places across BN1–BN6, offline Story Mode.
+**Status:** Revision 4 (Checkpoints E1–E5, 15 Dec 2026): the Story Mode chip economy (section 13). Revision 3: Human World
+places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
 **Story engine API:** 1.0.0.
 
@@ -9,6 +10,8 @@ The app ships the engine. A campaign is a ZIP file the player imports, in the sa
 Implementation in this repo:
 - `src/story/package.mjs`: the unzip safety checks, parser, validator, compiler and save migration.
 - `src/story/catalog.mjs`: the engine names a package may use (`documentation/story/engine-catalog.json` lists them).
+- `src/story/economy.mjs`, `src/story/shopui.mjs`, `data/story/drops.mjs`: chip ownership, the Story Library, battle rewards,
+  merchants and trades (section 13).
 - `src/story/store.mjs`, `src/story/packages.mjs`: installed packages (IndexedDB), import, update, remove, save backups.
 - `tools/pack_story.mjs`: the builder and checker.
 - `tools/story_catalogue.mjs`: the ROM map numbers.
@@ -102,9 +105,9 @@ maps/                  kinds "area", "net", "device"
 placements/            kinds "placement", "mystery"
 encounters/            kind "encounter"
 objectives/            kind "objective"
-rewards/               kind "reward"
+rewards/               kinds "reward", "dropTable"
 flags/                 kind "flag"
-shops/                 kind "shop"            [reserved]
+shops/                 kind "shop"
 quests/                kind "quest"           [reserved]
 transformations/       kind "transformation"  [reserved]
 gates/                 kind "gate"            [reserved]
@@ -282,9 +285,19 @@ Built-in characters need no record:
 `{ "text": "shown in the objective bar", "hint": "shown on request" }`
 
 ### reward `[runs]`
-`{ "claim": "defaults to the reward id", "chips": { "Cannon A": 1 }, "zenny": 200, "items": { "item.id": 1 }, "programs": { "SuperArmor.white": 1 } }`
+`{ "claim": "defaults to the reward id", "chips": { "Cannon A": 1 }, "zenny": 200, "subchips": { "MiniEnrg": 1 }, "programs": { "1.0": 1 }, "items": { "item.id": 1 }, "hp": 50 }`
 - A reward is given once per claim ID, ever, so replaying the event gives nothing.
-- Chips and programs go to the inventory unequipped.
+- Chips go to the pack and the slot's Library, never a folder; programs are unequipped. Program keys are
+  `<id>.<variant>` (`documentation/story/economy/programs.json`; `1.0` is SuprArmr). `hp` restores current HP and only
+  means something as a battle reward.
+
+### dropTable `[runs]`
+An authored drop table for an encounter's `drops` (section 13): `{ "entries": [{ "reward": "Cannon A" | "z300" | "hp50",
+"weight": 1, "minLevel": 1, "maxLevel": 11, "hurt": true | false }] }`.
+
+### shop `[runs]`
+A merchant (section 13): `{ "name", "greeting": dialogue, "mugshot": "rom:bn6/mugshot/n", "stock": [{ "chip": "Cannon A" |
+"subchip": "MiniEnrg" | "program": "1.0" | "item": "id", "price": 300, "stock": 1, "when": condition }] }`.
 
 ### flag `[runs]`
 `{ "note": "what it means", "mission": false }`
@@ -297,7 +310,6 @@ The schemas below are fixed now so the content can be written. The engine runs t
 
 | Kind | Fields |
 |---|---|
-| shop | `{ "area", "actor", "stock": [{ "chip": "Cannon A", "price": 300, "stock": 1, "when"? }], "currency": "zenny" }` |
 | quest | `{ "title", "giver": placement, "start": condition, "steps": [{ "objective", "complete": condition }], "reward": reward, "repeatable": false }` |
 | mystery | `{ "net" \| "area", "at": {x,y,z}, "color": "green\|blue\|purple", "contents": reward, "when"? }` |
 | gate | `{ "net" \| "area", "trigger" \| "at", "type": "passcode\|flag\|keyItem", "passcode"?: "text", "open": condition, "text": dialogue }` |
@@ -332,6 +344,8 @@ The schemas below are fixed now so the content can be written. The engine runs t
 | `call` | runs | event id | Runs that event's commands in place. Calls that loop are refused. |
 | `chapter` | runs | chapter id | |
 | `end` | runs | `true` | Stops the event |
+| `shop` | runs | shop id | Opens the merchant; the event waits until it closes (section 13) |
+| `trade` | runs | `{ "id", "give": { "chips", "zenny" }, "get": reward id or grant, "repeat": false }` | A chip trade (section 13) |
 | `actorMove`, `playerMove` | reserved | `{ "actor", "path": [[dir, steps]…], "wait": true }` | |
 | `camera` | reserved | `{ "to": {x,y} \| "player", "frames" }` | |
 | `choice` | reserved | `{ "ask": pages, "options": [{ "label", "do" }] }` | More than two options |
@@ -350,7 +364,8 @@ The schemas below are fixed now so the content can be written. The engine runs t
 | `{ "area": id }` | runs | Lan or MegaMan is in that area or Net |
 | `{ "encounter": id }` | runs | That encounter has been won |
 | `{ "claim": id }` | runs | That reward has been given |
-| `{ "chip": "Cannon A" }` | runs | Owned |
+| `{ "chip": "Cannon A" }` | runs | Owned (at least one) |
+| `{ "trade": id }` | runs | That trade has been done |
 | `{ "chapter": id }` | runs | The current chapter |
 | `{ "item": id }` / `{ "keyItem": id }` | runs | Owned |
 | `{ "zenny": { "min": n } }` | runs | |
@@ -387,7 +402,8 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
 | `retry.hp` | runs | `full` (default) or `keep` (the HP the battle started with) |
 | `hp` | runs | `carry` (current HP, the default) or `full` |
 | `objective` | runs | Becomes the current objective when the battle starts |
-| `reward` | runs | A reward id given on a win, once per claim, before the win event runs |
+| `reward` | runs | A reward id given on a win, once per claim, shown on the RESULT screen, before the win event runs |
+| `drops` | runs | `"rom"` (default: the enemies' own drop tables), `"none"`, or `{ "table": dropTable id, "mode": "replace" \| "add", "withReward": true }` (section 13) |
 | `noCustom` | runs | Default `false`. `true`: no Custom Screen at the start, the gauge never fills, L never opens it. For scripted battles such as the Chapter 0 tutorial. |
 | `noChips` | runs | Default `false`. `true`: nothing is drawn from the folder, the hand stays empty (no Dark Chips either), and no chip can be used, including PAs, Patch Card B+Left chips and specials. The folder itself is not changed. |
 | `outcome` | reserved | `{ "type": "deleteAll" }` is the default. Reserved types: `survive` {frames}, `surviveUntil` {event}, `damage` {amount}, `protect` {target}, `escape`, `scripted` (a story loss), `multiPhase` {phases: [encounter…]}, `witnessed`. |
@@ -602,3 +618,85 @@ Choosing Story Mode shows: "No Story Mode campaign installed. Import one in Sett
   capability gate; source-backup and missing-checksum refusals; the demo's events (bed, Mom, Dex, trainer Yes / No,
   rewards once).
 - `tests/story-battle.test.mjs`: noCustom and noChips in the battle engine, and ordinary Custom behaviour unchanged.
+
+---
+
+## 13. Chip economy (Checkpoints E1–E5)
+
+Every save slot has its own chips, Library, Zenny, SubChips, programs, merchant stock and trades. Nothing in Story Mode
+reads or changes the unrestricted Sandbox / Cyberspace inventory or Library, and nothing outside Story Mode gives Story
+chips, programs or Zenny.
+
+### Ownership and New Game
+- New Game: the starter folder (`newGame.folder`, default the BN6 30-chip folder) is owned exactly, chip by chip and code
+  by code, equipped as the slot's first folder and registered in its Library. Both Navi Customizer boards are unlocked and
+  empty; no programs, no SubChips; `newGame.zenny` (default 0).
+- Everything obtained (battle rewards, `grant`, shops, trades) goes to the pack and the Library. Nothing is ever put into a
+  folder. The folder editor lists only owned chips, by exact code, and a folder may hold no more copies of a chip + code
+  than the slot owns (each saved folder is checked on its own); the usual copy, Mega / Giga, Regular and Tag rules apply.
+
+### Story Chip Library
+- A chip entry is discovered the first time any code of it is obtained; every code is recorded. Discoveries are
+  permanent: chips traded away stay discovered.
+- Sections: StdChip, MegaChip, GigaChip, P.A.Memo (the game's LIBRARY screen; Story menu → LIBRARY). Unknown entries show
+  as `--------`; each page shows its count and the screen the overall completion.
+- A Program Advance joins the P.A. page the first time it forms on the Custom Screen.
+- Rules and totals: `documentation/story/economy/library-rules.json`.
+
+### Battle rewards and the RESULT screen
+After a won battle the RESULT screen (BN6's window: delete time, busting level, GET DATA) shows each reward in turn — a
+chip's own picture with its name, code and **NEW** (a chip the Library didn't have) or **NEW CODE** (a new code of a known
+chip); Zenny; HP; SubChips, programs and items — and they are given when the screen closes, together with the battle's
+result. A late, repeated or interrupted result gives nothing; a guaranteed reward is given once per claim ID, ever.
+
+Which rewards:
+1. **Guaranteed**: the encounter's `reward`, the first time its claim is given. That battle rolls no ordinary drop (the two
+   never duplicate) unless `drops.withReward` is set.
+2. **Ordinary** (every win, repeatable), by `drops`:
+   - `"rom"` (default): the games' own drop tables (`data/story/drops.mjs`, decoded from the BN3–BN6 ROMs; each enemy uses
+     its own game's table — the game the app takes it from). The roll is the games' own code: one enemy is picked from
+     every enemy in the battle; MegaMan above 3/8 of max HP reads the table's first half, otherwise the second (which
+     swaps most Zenny for HP); the busting level (S = 11) and a random 0–15 pick a tier; a random bit picks one of the
+     tier's two rewards. A reward the app can't give (`!` in the data) gives nothing; it is never swapped for another.
+   - `"none"`: no ordinary reward. Use it for tutorials and story battles (Chapter 0's).
+   - `{ "table": id, "mode": "replace" }`: an authored `dropTable` instead; `"add"`: both.
+3. No ordinary reward for outcomes `scripted`, `witnessed` or `escape`, for losses, or for escapes. A battle with no
+   reward at all shows no RESULT screen.
+
+Coverage of the original tables, per enemy, with every unavailable reward and the chips no enemy drops:
+`documentation/story/drop-coverage.md` (and `.json`). BN1 and BN2 tables aren't decoded yet; their enemies drop nothing
+unless the encounter gives a `dropTable`.
+
+### Merchants
+`{ "shop": id }` in any event (an NPC's `talk`, an inspect point, a Net zone) opens the Net's shop screen (the ROM's
+backdrop, list window and ZENNY box) with the shop's stock: icon, name and code, price, stock left; below, the attack,
+how many the slot has and the description; the chip's picture on the right. A asks "… for Nz? Are you sure?" (Yes / No).
+- Prices per entry; `stock` per save slot (left out: unlimited).
+- `when` on an entry: shown only while the condition holds — story progress, or postgame stock behind a postgame flag.
+- Every purchase is recorded (`inventory.purchases`). SubChips stop at the carry limit.
+
+### Trades
+`{ "trade": { "id", "give": { "chips": { "Cannon A": 1 }, "zenny": n }, "get": reward id or { chips, zenny, programs,
+subchips, items }, "repeat": false } }`. Done once per ID (unless `repeat`); refused, with nothing changed, when the slot
+lacks what it gives or when a saved folder still uses the chips. Test the outcome with `{ "trade": id }`.
+
+### Save fields (per slot)
+`inventory.chips` { "Name Code": n }, `library` { chips: { Name: [codes] }, pa: [names] }, `zenny`,
+`inventory.subchips` { have: { name: n }, max }, `inventory.programs`, `inventory.items`, `shops` { shopId: { entry:
+bought } }, `inventory.purchases`, `trades`, `claims`. Saves from before revision 4 get these fields on load, with the
+chips they own registered.
+
+### Catalogs for campaign planning (`documentation/story/economy/`)
+- `chips.json`: every Battle Chip — class, Library section and number, valid codes, element, MB, attack, rarity, source
+  game, whether a folder may hold it, and the enemies (with busting levels) that drop each code.
+- `drops.json`: every enemy version's original table (healthy and hurt halves) and the level tiers.
+- `program-advances.json`: every recipe the battle forms, and whether the Library lists it.
+- `programs.json`: Navi Customizer program identifiers and SubChip names.
+- `library-rules.json`, `schemas.json`: what registers, and the record schemas (shop, reward, dropTable, encounter drops,
+  trade).
+
+### Not in this revision
+- Story Mystery Data (`kind.mystery`) stays reserved; give its contents with `grant` until it runs.
+- HP Memory doesn't exist: permanent HP comes only from Navi Customizer programs.
+- Using a Story save's build in Sandbox, Survival or other modes (deferred by the owner).
+- The games' reward modifiers (a Navi stat that forces Zenny or a chip) are decoded but no program gives them.
