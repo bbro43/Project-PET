@@ -25,9 +25,30 @@ export function enterArea(ow, areas, areaId, at, { visible = () => true, actor =
   w.z = map.floorAt?.(at.x, at.y, at.z ?? 0) ?? at.z ?? 0;
   w.trig = map.triggerAt?.(w.x, w.y, w.z) || 0; // arriving on a trigger does not set it off
   setActor(w, ow, actor);
-  w.npcs = (A.actors || []).filter(visible).map(P => { const S = actorSet(P.id, P.set); return S && { id: P.id, game: S.game, sprite: S.npc, anim: P.at.dir ?? 4, x: P.at.x, y: P.at.y, z: map.floorAt?.(P.at.x, P.at.y, P.at.z ?? 0) ?? P.at.z ?? 0, move: null, talk: P.talk, priority: P.priority ?? 2, placement: P }; }).filter(Boolean);
+  w.npcs = (A.actors || []).filter(visible).map(P => actorAt(P, map)).filter(Boolean);
+  w.spots = A.spots || [];
   return w;
 }
+
+// A placed actor or prop as the field draws it. anim: its starting animation (a number, or stand / walk / run with the
+// placement's dir); solid: a radius (world units) Lan can't walk into (a parked car); prompt: the A label shown when it's in
+// reach (engine 1.3).
+export function actorAt(P, map) {
+  const S = actorSet(P.id, P.set); if (!S) return null; const d = P.at.dir ?? 4;
+  const anim = typeof P.anim === 'number' ? P.anim : P.anim === 'walk' ? 8 + (d & 7) : P.anim === 'run' ? 16 + (d & 7) : d;
+  return { id: P.id, pid: P.placement, game: S.game, sprite: S.npc, image: S.image || null, anim, dir: d, x: P.at.x, y: P.at.y, z: map.floorAt?.(P.at.x, P.at.y, P.at.z ?? 0) ?? P.at.z ?? 0, move: null, talk: P.talk, priority: P.priority ?? 2, solid: P.solid || 0, prompt: P.prompt || null, placement: P };
+}
+// The story changed: actors whose condition now fails leave, those whose condition now holds arrive at their spot; those
+// staying keep where a script moved them.
+export function refreshActors(w, areas, visible) {
+  const A = areas[w.areaId]; if (!A || !w.map) return;
+  const want = (A.actors || []).filter(visible), keep = new Set(want);
+  w.npcs = (w.npcs || []).filter(n => keep.has(n.placement));
+  const have = new Set(w.npcs.map(n => n.placement));
+  for (const P of want) if (!have.has(P)) { const n = actorAt(P, w.map); if (n) w.npcs.push(n); }
+}
+// A solid prop's footprint: Lan stays outside it (checked after each step; he goes back to where he was).
+export function insideSolid(w) { for (const n of w.npcs || []) if (n.solid && !n.hidden && Math.hypot(w.x - n.x, w.y - n.y) < n.solid) return true; return false; }
 
 // The player's sprite set (Lan school-age / young …). Frames: the actor's game's overworld NPC sprite, the same
 // animation numbers as the net (0–7 stand, 8–15 walk, 16–23 run).
@@ -40,15 +61,18 @@ export function setActor(w, ow, actor) {
 // What A would act on, by the rules: same floor, within reach, in front of Lan, nothing in the way, then authored
 // priority, then distance, then stable ID — one target. NPCs; the point ahead's jack-in point (0x40 + n) and inspect
 // point (0xF0 + n) from the map's own triggers.
-export function pickInteraction(w) {
+export function pickInteraction(w, test = () => true) { // test(condition): a spot's `when`
   const [fx, fy] = AHEAD[w.dir & 7], out = [];
   for (const n of w.npcs || []) {
     const dx = n.x - w.x, dy = n.y - w.y, d = Math.hypot(dx, dy);
-    if (d > REACH.npc || Math.abs((n.z || 0) - (w.z || 0)) > REACH.floor) continue;
+    if (n.hidden) continue; const reach = n.solid ? n.solid + 14 : REACH.npc; // a solid prop (a car) is reached from its edge
+    if (d > reach || Math.abs((n.z || 0) - (w.z || 0)) > REACH.floor) continue;
     if (d > 0.5 && (dx * fx + dy * fy) / d < FACING) continue;
-    if (!clearLine(w, n.x, n.y)) continue;
+    if (!n.solid && !clearLine(w, n.x, n.y)) continue;
     out.push({ kind: 'actor', id: n.id, target: n, priority: n.priority ?? 2, d });
   }
+  // An area's spots (engine 1.3): places to inspect with no ROM trigger (a park bench, a slide) — a circle Lan faces into.
+  for (const P of w.spots || []) { if (P.when && !test(P.when)) continue; const dx = P.x - w.x, dy = P.y - w.y, d = Math.hypot(dx, dy); if (d > (P.r || 12) + 10) continue; if (d > 0.5 && (dx * fx + dy * fy) / d < FACING) continue; out.push({ kind: 'spot', id: 'spot:' + P.id, target: P, priority: P.priority ?? 1, d }); }
   const ax = w.x + fx * REACH.point, ay = w.y + fy * REACH.point, z = w.z || 0;
   const dev = w.map.eventAt?.(ax, ay, z, 0x40, 0x57) ?? -1; if (dev >= 0) out.push({ kind: 'device', id: 'trigger:' + dev.toString(16), value: dev, priority: 1, d: REACH.point });
   const sg = w.map.signAt?.(ax, ay, z) ?? -1; if (sg >= 0) out.push({ kind: 'inspect', id: 'trigger:' + (0xF0 + sg).toString(16), value: 0xF0 + sg, priority: 0, d: REACH.point });
@@ -72,10 +96,11 @@ function clearLine(w, x, y) { // every 4 units between Lan and the target stands
 // One field frame for the player: A (pressed) first — talk / inspect / device — else the move. Returns an action for
 // the runner: { type: 'interact', target } or { type: 'exit', trigger, back } (a door's trigger entered; `back` is where
 // Lan stood, for a blocked exit), or null.
-export function stepHuman(w, held, pressed) {
-  if (pressed.has('a')) { const t = pickInteraction(w); if (t) return { type: 'interact', target: t }; }
+export function stepHuman(w, held, pressed, test) {
+  if (pressed.has('a')) { const t = pickInteraction(w, test); if (t) return { type: 'interact', target: t }; }
   const back = { x: w.x, y: w.y, z: w.z };
   stepWorld(w, held);
+  if (insideSolid(w)) { w.x = back.x; w.y = back.y; w.z = back.z; w.moving = false; }
   if (w.warp) { const trigger = w.warp; w.warp = 0; return { type: 'exit', trigger, back }; }
   return null;
 }

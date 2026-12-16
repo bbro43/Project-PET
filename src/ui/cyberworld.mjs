@@ -81,7 +81,8 @@ export function stepWorld(w, held) {
       }
     }
   }
-  const [anim, flip] = w.moving ? OW_MOVE[w.run ? 'run' : 'walk'][w.dir] : [w.dir, OW_MOVE.walk[w.dir][1]];
+  if (w.moving) w.animHold = false; // a story pose (sleeping, sitting) holds until the player walks
+  const [anim, flip] = w.animHold ? [w.anim, w.flip] : w.moving ? OW_MOVE[w.run ? 'run' : 'walk'][w.dir] : [w.dir, OW_MOVE.walk[w.dir][1]];
   if (anim !== w.anim) { w.anim = anim; w.flip = flip; w.frame = 0; w.frameT = 0; }
   else if (++w.frameT >= w.frameTicks) { w.frame++; w.frameT = 0; }
 }
@@ -145,8 +146,8 @@ export function fitText(g, bank, str, x, y, maxW, color = '#fff', font = 'bold')
   g.drawImage(c, x, y); return c.width;
 }
 export function drawWorld(g, w, ow, bank, maxHp) {
-  const [sx, sy] = w.map.screen(w.x, w.y, w.z || 0);
-  const cx = Math.round(Math.max(120, Math.min(w.map.width - 120, sx))), cy = Math.round(Math.max(80, Math.min(w.map.height - 80, sy)));
+  const [sx, sy] = w.map.screen(w.x, w.y, w.z || 0), [kx, ky] = w.cam || [sx, sy]; // w.cam: a story camera's centre (screen pixels of the map), else the player
+  const cx = Math.round(Math.max(120, Math.min(w.map.width - 120, kx))), cy = Math.round(Math.max(80, Math.min(w.map.height - 80, ky)));
   const HW = w.homeWall, bb = HW?.kind === 'battle' && (bank || w.bank)?.battleBg?.(HW.key);
   const bd = bb ? { canvas: t => bb.image(t), scroll: t => bb.scroll(t), width: bb.width, height: bb.height } : HW?.kind === 'net' ? ow.nets?.[HW.game]?.backdrop?.(HW.group, HW.map) : (w.net || ow).backdrop?.(w.group, w.mapNo); // a homepage's wallpaper (its sign)
   if (bd) { // the area's backdrop (BG3): fixed to the screen, scrolled by its callback, tiled
@@ -179,7 +180,8 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     const N = createNavi(m.navi, 0, 0, 0, 0), seqs = (bank || w.bank)?.get?.(N.sprite, N.palette), F = seqs?.idle || seqs?.[Object.keys(seqs || {})[0]]; // no overworld sprite: the battle sprite's idle frame (app choice)
     const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(m.owAnim === 3 ? 1 : -1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
   } }); }
-  for (const n of w.npcs || []) { const [nx, ny] = w.map.screen(n.x, n.y, n.z || 0); things.push({ y: ny, at: n, draw: () => { // a net NPC: its game's NPC sprite, facing its game's way
+  for (const n of w.npcs || []) { if (n.hidden) continue; const [nx, ny] = w.map.screen(n.x, n.y, n.z || 0); things.push({ y: ny, at: n, draw: () => { // a net NPC: its game's NPC sprite, facing its game's way
+    if (n.image) { const im = w.picture?.(n.image); if (im) g.drawImage(im, Math.round(nx - cx + 120 - im.width / 2), Math.round(ny - cy + 80 - im.height)); return; } // a package still (a story prop), standing on its spot
     const fr = (ow.nets?.[n.game] || ow).npcSprite?.(n.sprite, n.anim, null, n.palette); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(nx - cx + 120) - fr[k].originX, Math.round(ny - cy + 80) - fr[k].originY);
@@ -202,7 +204,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(mx - cx + 120) - fr[k].originX, Math.round(my - cy + 80) - fr[k].originY);
   } }); }
-  things.push({ y: sy, at: w, draw: () => {
+  if (!w.hidePlayer) things.push({ y: sy, at: w, draw: () => {
     if (!!w.flip !== !!f.mirror) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
     else g.drawImage(f.canvas, px - f.originX, py - f.originY);
   } });

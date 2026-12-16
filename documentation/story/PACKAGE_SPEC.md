@@ -1,6 +1,9 @@
 # Story Mode campaign packages: specification
 
-**Status:** Revision 4.3 (engine 1.2, 15 Dec 2026, Phase 4F): NPC lines that follow the story (`talk` lists), START-menu
+**Status:** Revision 5.0 (engine 1.3, 16 Dec 2026, Phase 4G): cutscene commands — camera, actor and player moves,
+animations, input locks, choices of 2–4 answers, tints, full-screen scenes, display inserts, showing and hiding actors,
+music fade-outs —, props (solid footprints, A prompts, poses, package pictures), inspectable spots, area tints and
+battle tips (section 6.1). Revision 4.3 (engine 1.2, 15 Dec 2026, Phase 4F): NPC lines that follow the story (`talk` lists), START-menu
 items the story opens (`menu`, `start.menuLocked`), chapter titles (`title`), fades to and from black, opening from
 black (`start.fromBlack`). Revision 4.2 (engine 1.1, 15 Dec 2026): temporary guest Navis, watched and input-free battles, counter and
 scripted battle outcomes, BN4 NormalNavi as an opponent. Revision 4.1 (Phase 4E): one shared Cyberspace for Story and Cyberspace Mode (section 5, net),
@@ -395,14 +398,49 @@ The schemas below are fixed now so the content can be written. The engine runs t
 | `end` | runs | `true` | Stops the event |
 | `shop` | runs | shop id | Opens the merchant; the event waits until it closes (section 13) |
 | `trade` | runs | `{ "id", "give": { "chips", "zenny" }, "get": reward id or grant, "repeat": false }` | A chip trade (section 13) |
-| `actorMove`, `playerMove` | reserved | `{ "actor", "path": [[dir, steps]…], "wait": true }` | |
-| `camera` | reserved | `{ "to": {x,y} \| "player", "frames" }` | |
-| `choice` | reserved | `{ "ask": pages, "options": [{ "label", "do" }] }` | More than two options |
+| `actorMove`, `playerMove` | runs (1.3) | `{ "actor", "path": [[dir, frames] \| { x, y }…], "speed", "face", "wait" }` | Section 6.1 |
+| `camera` | runs (1.3) | `{ "to": {x,y} \| "player" \| { "actor" }, "frames", "wait" }` | Section 6.1 |
+| `choice` | runs (1.3) | `{ "ask": pages \| dialogue, "face", "options": [{ "label", "do" }] }` | 2–4 answers; section 6.1 |
+| `anim`, `show`, `tint`, `scene`, `insert` | runs (1.3) | section 6.1 | |
 | `guest` | reserved | guest id or `{ "end": true }` | |
 | `restrict` | reserved | `{ "area", "exits": "locked" \| "open" }` | |
 | `passcode` | reserved | gate id | |
 | `transform` | reserved | transformation id or `{ "end": true }` | |
-| `lock` | reserved | `{ "input": true \| false }` | |
+| `lock` | runs (1.3) | `{ "input": true \| false }` | Section 6.1 |
+
+### 6.1 Cutscenes (engine 1.3)
+
+All coordinates are the area's world units (the same as spawns). Screen directions: 0 up, 1 up-right, 2 right,
+3 down-right, 4 down, 5 down-left, 6 left, 7 up-left. Each command below that takes time waits for itself unless it says
+`"wait": false`; SELECT skips the running event, landing every move, pan, tint and insert on its end state at once (a
+choice and a battle are never skipped). Nothing here is saved except the input lock's effect on the event that set it:
+a reload starts with the camera on the player, no scene, no insert and no tint (an area tint excepted).
+
+| Command | Value | Notes |
+|---|---|---|
+| `camera` | `{ "to": { "x", "y" } \| "player" \| { "actor": placement }, "frames": 0–1200, "wait"? }` | Pans (eased). The view stays where it was sent until a `"to": "player"`, which pans back and follows again. |
+| `actorMove` | `{ "actor": placement \| "player", "path": [...], "speed": "walk" \| "run", "face": 0–7, "wait"? }` | A path entry is `[dir, frames]` (the game's own per-frame step in that screen direction) or `{ "x", "y" }` (straight to the point). Walls are ignored: route moves by hand. |
+| `playerMove` | `{ "path", "speed", "face", "wait"? }` | `actorMove` for Lan / MegaMan. |
+| `anim` | `{ "actor": placement \| "player", "anim": "stand" \| "walk" \| "run" \| 0–63, "dir": 0–7 }` | Holds a pose (a number is the sprite's own sequence: sitting, lying). The player's pose holds until he walks. |
+| `show` | `{ "actor": placement \| "player", "visible": true \| false }` | Until the area is entered again (then placements follow their `when`). |
+| `lock` | `{ "input": true \| false }` | While locked the player can't walk, use A or open START. Unlock before control returns. |
+| `tint` | `{ "color": "#rrggbb", "alpha": 0–1, "frames", "wait"? }` or `null` | A wash over the field (night, evening); `null` clears it. |
+| `scene` | `{ "color", "image": "pkg:assets/….png", "face": portrait, "lines": 1–3 }` or `null` | A full-screen still in place of the field (inside a car, a dashboard); lines are display text, not dialogue. |
+| `insert` | `{ "lines": 1–3 × ≤ 28 chars, "style": "screen" \| "pet" \| "notice", "frames" }` | A display panel (MEGAMAN.EXE 87%); held for `frames`, else until A. |
+| `choice` | `{ "ask", "face", "options": 2–4 × { "label" (≤ 14), "do" } }` | The question's pages, then a list; the answer's `do` runs. |
+| `music` | `{ "song": null, "fade": frames }` | Fades the music out (the object form also takes `"song": "rom:…"`). |
+
+**Props and spots.** A placement may add `"anim"` (its starting pose), `"solid"` (a radius Lan can't walk into: a parked
+car), `"prompt"` (the A label shown while it's in reach, e.g. `"Check car"`); a solid prop is reached from its edge. A
+character set may be a package picture, `"pkg:assets/x.png"` (a still prop standing on its spot, bottom-centre). An area
+may list `"spots"`: `[{ "id", "x", "y", "r", "event" | "text", "prompt", "when" }]` — places to inspect with A that have
+no ROM trigger (a bench, a slide); `"prompts"`: `{ "0x40": "Video phone" }` for its device and inspect triggers; and
+`"tint"`: an area's own colour wash, applied on entry. While the player has control and something is in reach, the
+field shows `A  <prompt>` at the bottom. Objectives show only while the player has control.
+
+**Battle tips.** An encounter may list `"tips"`: up to 6 × `{ "text" (≤ 36), "after": frames, "frames", "skipIf":
+"moved" | "fired" | "charged" }` — short lines over the top of the battle that never pause it, each once, skipped if
+the player has already done what it teaches.
 
 ### Conditions (exactly one test each)
 

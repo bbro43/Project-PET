@@ -1,4 +1,4 @@
-# Project PET — status (updated 15 Dec 2026, app 0.449.0 / assets 425)
+# Project PET — status (updated 15 Dec 2026, app 0.450.0 / assets 425)
 
 Legend: **Done** = implemented and tested · **Partial** = works but incomplete or using unverified values · **Pending** = not started · **Unverified** = claim without fresh evidence.
 

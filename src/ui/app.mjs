@@ -722,7 +722,8 @@ function frame(now) {
     acc -= FRAME_MS;
     const wasCustom = state.phase === 'custom';
     if (wasCustom && romCustom()) { for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'r', 'l']) if (pressed.has(k)) customInput(k); pressed.clear(); }
-    step(state, state.phase === 'custom' ? {} : inputForTick());
+    const inp = state.phase === 'custom' ? {} : inputForTick(); if (state.story?.tips) tipTrack(state, inp);
+    step(state, inp);
     battleSounds(state, soundPrev);
     if (!wasCustom && state.phase === 'custom') showCustom();
   }
@@ -753,7 +754,20 @@ function frame(now) {
   if (shown !== null && state.phaseT >= shown + 180) { settleKarma(state); if (state.world && world) return backToWorld(state.phase === 'win'); quit(); return; }
   render(screen, state, bank);
   if (state.phase === 'custom' && romCustom()) drawCustom(screen);
+  if (state.story?.tips && state.phase !== 'custom') drawTip(screen, state);
   raf = requestAnimationFrame(frame);
+}
+// Story battle tips (engine 1.3, Phase 4G B00): short lines over the top of the battle that never pause it. Each tip shows
+// once, `after` action frames in, for `frames` (default 150), and is skipped once the player has already done what it
+// teaches (skipIf: moved | fired | charged).
+function tipTrack(s, inp) {
+  const T = s.story.tips; T.t = (T.t || 0) + 1; const D = T.did ||= {};
+  if (inp.dir === 'up' || inp.dir === 'down') D.moved = true; if (inp.a) { D.fired = true; T.held = (T.held || 0) + 1; if (T.held >= (s.chargeTime || 60)) D.charged = true; } else T.held = 0;
+  if (!T.cur || T.t - T.cur.t0 >= (T.cur.frames || 150)) { T.cur = null; const n = T.list.find(x => !x.shown && T.t >= (x.after || 0)); if (n) { n.shown = true; if (!(n.skipIf && D[n.skipIf])) T.cur = { ...n, t0: T.t }; } }
+}
+function drawTip(g, s) {
+  const c = s.story.tips.cur; if (!c) return; const w = 8 + 6 * c.text.length;
+  g.fillStyle = 'rgba(0,16,48,0.82)'; g.fillRect(120 - w / 2, 30, w, 13); worldText(g, bank, c.text, 120 - w / 2 + 4, 33, '#ffe070'); // under the HP box and the enemy names
 }
 
 // ---------- Story Mode (owner 15 Dec 2026; in production from 0.447.0) ----------
@@ -788,6 +802,7 @@ const storyHost = {
   maxHp: () => createBattle({ navi: naviStats(navi) }).player.maxHp,
   face: id => actorById(id)?.face || null,
   music: (s, game) => { if (s == null) audio.stopMusic(); else audio.playMusic(s, game || 'bn6'); },
+  musicFade: sec => { if (sec > 0) audio.fadeOutMusic(sec); else audio.stopMusic(); },
   sound: id => audio.play(id),
   exit: () => quit(),
   openScreen: (k, done) => { screenDone = done || null; if (k === 'library') libraryUI.open?.(); openScreen(k === 'folder' ? folderUI : k === 'library' ? libraryUI : k === 'status' ? statusUI : naviUI); },
@@ -896,14 +911,15 @@ function storyBattle(cfg, done) {
   if (cfg.display) for (const e of state.enemies) if (e.kind === 'navi') e.name = cfg.display; // a story display name (the same Navi, shown as the story calls it)
   if (!GB) setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
   if (!GB && cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));
-  state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips }, rewards: cfg.rewards || null, navi: !!cfg.navi, guest: !!GB };
+  state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips }, rewards: cfg.rewards || null, navi: !!cfg.navi, guest: !!GB, tips: cfg.tips?.length ? { list: cfg.tips.map(x => ({ ...x })) } : null };
   state.bgIndex = bgChoice(); held.clear(); pressed.clear();
   audio.playMusic(SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
   showCustom(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 function storyBattleEnd(result, rewards = null) {
   const s = state, S = s.story; if (S.sent) return; S.sent = true;
-  if (!S.guest) settleKarma(s); const hp = s.player.hp; // a guest's battle never moves the player's karma state = null; audio.stopMusic();
+  if (!S.guest) settleKarma(s); const hp = s.player.hp; // a guest's battle never moves the player's karma
+  state = null; audio.stopMusic(); // (Phase 4G fix: this line had slipped into the comment above, leaving the battle state set and the touch pad 4-way after a story battle)
   $('#custom').hidden = true; held.clear(); pressed.clear();
   S.done({ result, hp, rewards, pa: s.paFormed || [] }); // rewards are given by the story runtime, once, with the result
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame);

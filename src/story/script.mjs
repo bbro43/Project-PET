@@ -21,8 +21,8 @@
 // passcode, transform — they report "not implemented" when reached.
 import { grantItems, giveItem, applyTrade } from './economy.mjs';
 import { karmaBand } from '../battle/karma.mjs';
-export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen', 'open', 'guest', 'title', 'menu'];
-export const FUTURE_OPS = ['actorMove', 'playerMove', 'camera', 'restrict', 'passcode', 'transform', 'lock', 'choice'];
+export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen', 'open', 'guest', 'title', 'menu', 'camera', 'actorMove', 'playerMove', 'anim', 'lock', 'choice', 'tint', 'scene', 'insert', 'show'];
+export const FUTURE_OPS = ['restrict', 'passcode', 'transform'];
 // ask: pages, face, yes: [ops], no: [ops] — a Yes / No question; the answer picks the branch. Never skipped (the player
 // decides), like a battle.
 export const opName = op => Object.keys(op).find(k => OPS.includes(k) || FUTURE_OPS.includes(k));
@@ -87,7 +87,7 @@ export function receiptPages(items, names = {}) {
 export function startEvent(E, S, here, host) {
   const R = { id: E.id, stack: [{ ops: opsOf(E, S, here), pc: 0 }], waiting: null, done: false, skipping: false, t: 0 };
   R.step = () => run(R, S, here, host);
-  R.skip = () => { R.skipping = true; if (R.waiting?.kind === 'say') { R.waiting = null; } return run(R, S, here, host); };
+  R.skip = () => { R.skipping = true; if (R.waiting?.kind === 'say') { R.waiting = null; } if (R.waiting?.kind === 'cine') { host.cine?.('finish', null, true, () => {}); R.waiting = null; } return run(R, S, here, host); };
   return R;
 }
 function run(R, S, here, host) {
@@ -134,7 +134,23 @@ function run(R, S, here, host) {
       case 'fade': { const F = typeof op.fade === 'number' ? { to: 'dip', frames: op.fade } : op.fade; host.fade?.(F, R.skipping); if (!R.skipping && F.frames > 0) { R.waiting = { kind: 'frames', n: F.frames }; return true; } break; }
       // title: centred lines over black (a chapter card) for so many frames; the field and input wait
       case 'title': { host.title?.(op.title, R.skipping); if (!R.skipping) { R.waiting = { kind: 'frames', n: op.title.frames ?? 120 }; return true; } host.title?.(null); break; }
-      case 'music': host.music?.(op.music); break;
+      // Engine 1.3 cinematics (camera, actors, tint, scenes, inserts): the host runs them per frame; those that wait call done().
+      // Skipped, each lands on its end state at once (a move ends at its last point, a pan on its target).
+      case 'camera': case 'actorMove': case 'playerMove': case 'tint': {
+        const v = op[k], wait = (v && typeof v === 'object' && v.wait === false) ? false : !R.skipping;
+        const W = wait ? (R.waiting = { kind: 'cine' }) : null; const done = () => { if (W && R.waiting === W) R.waiting = null; };
+        if (host.cine) host.cine(k, v, R.skipping, done); else done(); if (W && R.waiting === W) return true; break;
+      }
+      case 'anim': case 'lock': case 'scene': case 'show': host.cine?.(k, op[k], R.skipping, () => {}); break;
+      case 'insert': { // a display panel (a PET screen, a dashboard label): held for its frames, else until A
+        host.cine?.('insert', op.insert, R.skipping, () => {}); if (R.skipping) { host.cine?.('insert', null, true, () => {}); break; }
+        const W = R.waiting = { kind: 'cine' }; host.cine?.('insertWait', op.insert, false, () => { if (R.waiting === W) R.waiting = null; }); return true;
+      }
+      case 'choice': { // more than two answers: the first option when skipped is never taken — a choice stops a skip
+        R.skipping = false; const W = R.waiting = { kind: 'choice' };
+        host.choose?.(op.choice, i => { if (R.waiting === W) { R.waiting = null; const O = op.choice.options[i]; if (O?.do) R.stack.push({ ops: O.do, pc: 0 }); } }); return true;
+      }
+      case 'music': if (op.music == null && op.fade) host.musicFade?.(R.skipping ? 0 : op.fade); else host.music?.(op.music); break;
       case 'sound': if (!R.skipping) host.sound?.(op.sound); break;
       case 'if': R.stack.push({ ops: holds(op.if, S, here) ? op.then || [] : op.else || [], pc: 0 }); break;
       case 'end': R.stack.length = 0; R.done = true; return false;

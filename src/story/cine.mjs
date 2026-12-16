@@ -1,0 +1,102 @@
+// Story engine 1.3 cinematics: the camera, scripted actor and player movement, animations, input locks, tints, full-screen
+// scenes, display inserts and many-answer choices. Package commands (documentation/story/PACKAGE_SPEC.md, revision 5.0):
+//   camera     { to: { x, y } | "player" | { actor }, frames, wait }         pan the view; "player" pans back and follows again
+//   actorMove  { actor, path: [[dir, frames] | { x, y }], speed, face, wait } walk an actor (or "player") along a route
+//   playerMove { path, speed, face, wait }                                   the same for Lan / MegaMan
+//   anim       { actor, anim: "stand" | "walk" | "run" | n, dir }            hold an animation (n: the sprite's own sequence)
+//   lock       { input: true | false }                                       the player can't walk or open START until unlocked
+//   tint       { color: "#rrggbb", alpha: 0–1, frames, wait } | null          a colour wash over the field (night, dusk)
+//   scene      { color, image, face, lines, at } | null                      a full-screen still in place of the field
+//   insert     { lines, style: "screen" | "pet" | "notice", frames }          a display panel; held for frames, else until A
+//   show       { actor, visible }                                            show or hide a placed actor or prop now
+// Movement is the game's own per-frame steps (src/rom/overworld.mjs OW_MOVE): a path entry [dir, frames] walks that many
+// frames in screen direction dir (0 up … 7 up-left); { x, y } walks straight to the point. Scripted moves ignore walls:
+// the author routes them. Skipping lands everything on its end state at once.
+import { OW_MOVE } from '../rom/overworld.mjs';
+
+const DIRV = [[0.7071, -0.7071], [1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1]]; // world direction per screen direction
+export const nearestDir = (dx, dy) => { let best = 4, bd = -2; DIRV.forEach(([x, y], i) => { const d = dx * x + dy * y; if (d > bd) { bd = d; best = i; } }); return best; };
+const SPEED = { walk: 1, run: 2 }; // world units per frame along a straight { x, y } leg (the game's walk is ~1–1.4)
+export const animFor = (kind, dir) => kind === 'walk' ? 8 + (dir & 7) : kind === 'run' ? 16 + (dir & 7) : (dir & 7);
+
+export function createCine() {
+  const C = { cam: null, moves: [], tint: null, scene: null, insert: null, insertDone: null, lock: false, choice: null };
+
+  // who: the player world (w) or one of its NPCs by placement / actor id
+  const find = (w, id) => (!id || id === 'player') ? w : (w.npcs || []).find(n => n.pid === id || n.id === id) || null;
+  const isPlayer = (w, o) => o === w;
+  const setAnim = (w, o, a, dir) => {
+    if (isPlayer(w, o)) { if (o.anim !== a) { o.anim = a; o.frame = 0; o.frameT = 0; o.flip = OW_MOVE.walk[dir & 7][1]; } else if (++o.frameT >= (o.frameTicks || 4)) { o.frame++; o.frameT = 0; } o.dir = dir; o.animHold = true; }
+    else { o.anim = a; o.dir = dir; } };
+
+  function camTarget(w, to) {
+    if (to === 'player' || !to) return w.map.screen(w.x, w.y, w.z || 0);
+    if (to.actor) { const o = find(w, to.actor); if (o) return w.map.screen(o.x, o.y, o.z || 0); }
+    return w.map.screen(to.x ?? 0, to.y ?? 0, to.z ?? 0);
+  }
+
+  function start(w, k, v, now, done) {
+    if (k === 'finish') { finish(w); return; }
+    if (k === 'camera') {
+      const from = w.cam || w.map.screen(w.x, w.y, w.z || 0), to = camTarget(w, v.to), n = Math.max(0, v.frames | 0);
+      C.cam = { from, to, n, t: 0, back: v.to === 'player' || !v.to, done };
+      if (now || n === 0) { endCam(w); } return;
+    }
+    if (k === 'actorMove' || k === 'playerMove') {
+      const o = find(w, k === 'playerMove' ? 'player' : v.actor); if (!o) { done(); return; }
+      const legs = (v.path || []).map(p => Array.isArray(p) ? { dir: p[0] & 7, n: p[1] | 0 } : { x: p.x, y: p.y });
+      const M = { o, legs, i: 0, t: 0, speed: v.speed || 'walk', face: v.face, done };
+      C.moves = C.moves.filter(m => m.o !== o); C.moves.push(M);
+      if (now) endMove(w, M); return;
+    }
+    if (k === 'anim') { const o = find(w, v.actor); if (o) { const d = v.dir ?? o.dir ?? 4; setAnim(w, o, typeof v.anim === 'number' ? v.anim : animFor(v.anim, d), d); } return; }
+    if (k === 'lock') { C.lock = !!v?.input; return; }
+    if (k === 'show') { const o = find(w, v.actor); if (o && !isPlayer(w, o)) o.hidden = v.visible === false; else if (o) w.hidePlayer = v.visible === false; return; }
+    if (k === 'tint') {
+      const cur = C.tint ? { ...C.tint.to } : { color: v?.color || '#000000', alpha: 0 };
+      const to = v ? { color: v.color || cur.color, alpha: v.alpha ?? 0.4 } : { color: cur.color, alpha: 0 }, n = Math.max(0, v?.frames | 0);
+      C.tint = { from: cur, to, n, t: 0, done, clear: !v };
+      if (now || n === 0) endTint(); return;
+    }
+    if (k === 'scene') { C.scene = v ? { ...v } : null; return; }
+    if (k === 'insert') { C.insert = v ? { ...v, t: 0 } : null; if (!v) { const d = C.insertDone; C.insertDone = null; d?.(); } return; }
+    if (k === 'insertWait') { C.insertDone = done; return; }
+  }
+
+  function endCam(w) { const c = C.cam; if (!c) return; if (c.back) { w.cam = null; } else w.cam = c.to; C.cam = null; c.done?.(); }
+  function endTint() { const T = C.tint; if (!T) return; T.t = T.n; if (T.clear) C.tint = null; const d = T.done; T.done = null; d?.(); }
+  function endMove(w, M) {
+    const o = M.o;
+    for (const L of M.legs.slice(M.i)) { if (L.dir != null) { const [, , dx, dy] = OW_MOVE[M.speed === 'run' ? 'run' : 'walk'][L.dir]; o.x += dx * (L.n - (L === M.legs[M.i] ? M.t : 0)); o.y += dy * (L.n - (L === M.legs[M.i] ? M.t : 0)); o.dir = L.dir; } else { o.dir = nearestDir(L.x - o.x, L.y - o.y); o.x = L.x; o.y = L.y; } }
+    stopMove(w, M);
+  }
+  function stopMove(w, M) {
+    const o = M.o, d = M.face ?? o.dir ?? 4; setAnim(w, o, animFor('stand', d), d); if (isPlayer(w, o)) { o.animHold = false; o.moving = false; }
+    o.z = w.map?.floorAt?.(o.x, o.y, o.z || 0) ?? o.z;
+    C.moves = C.moves.filter(m => m !== M); M.done?.();
+  }
+
+  // one frame of every running cinematic
+  function step(w) {
+    const c = C.cam; if (c) { c.t++; const live = c.back ? w.map.screen(w.x, w.y, w.z || 0) : c.to, k = c.n ? Math.min(1, c.t / c.n) : 1, e = k * k * (3 - 2 * k);
+      w.cam = [c.from[0] + (live[0] - c.from[0]) * e, c.from[1] + (live[1] - c.from[1]) * e]; if (k >= 1) endCam(w); }
+    for (const M of [...C.moves]) {
+      const o = M.o, L = M.legs[M.i]; if (!L) { stopMove(w, M); continue; }
+      if (L.dir != null) { const [, , dx, dy] = OW_MOVE[M.speed === 'run' ? 'run' : 'walk'][L.dir]; o.x += dx; o.y += dy; setAnim(w, o, animFor(M.speed === 'run' ? 'run' : 'walk', L.dir), L.dir); if (++M.t >= L.n) { M.i++; M.t = 0; } }
+      else { const vx = L.x - o.x, vy = L.y - o.y, d = Math.hypot(vx, vy), sp = SPEED[M.speed] || 1; const dir = nearestDir(vx, vy); if (d <= sp) { o.x = L.x; o.y = L.y; M.i++; } else { o.x += vx / d * sp; o.y += vy / d * sp; } setAnim(w, o, animFor(M.speed === 'run' ? 'run' : 'walk', dir), dir); }
+      if (isPlayer(w, o)) { o.moving = true; o.frame = (o.frame || 0); }
+      if (M.i >= M.legs.length) stopMove(w, M);
+    }
+    const T = C.tint; if (T && T.t < T.n) { T.t++; if (T.t >= T.n) endTint(); }
+    const I = C.insert; if (I) { I.t++; if (I.frames && I.t >= I.frames) { C.insert = null; const d = C.insertDone; C.insertDone = null; d?.(); } }
+  }
+
+  function finish(w) { if (C.cam) endCam(w); for (const M of [...C.moves]) endMove(w, M); if (C.tint) endTint(); if (C.insert) { C.insert = null; const d = C.insertDone; C.insertDone = null; d?.(); } }
+  // an insert waiting for A
+  function press(k) { if (C.insert && !C.insert.frames && (k === 'a' || k === 'b')) { C.insert = null; const d = C.insertDone; C.insertDone = null; d?.(); return true; } return false; }
+  // area change or reload: nothing carries over but the lock and the tint
+  function reset(w) { C.cam = null; C.moves = []; C.scene = null; C.insert = null; C.insertDone = null; if (w) { w.cam = null; w.hidePlayer = false; } }
+  const busy = () => !!(C.cam || C.moves.length || C.insert || C.scene);
+  const tintNow = () => { const T = C.tint; if (!T) return null; const k = T.n ? Math.min(1, T.t / T.n) : 1; return { color: T.to.color, alpha: T.from.alpha + (T.to.alpha - T.from.alpha) * k }; };
+  return { C, start, step, finish, press, reset, busy, tintNow, get locked() { return C.lock; } };
+}

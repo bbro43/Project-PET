@@ -171,6 +171,11 @@ export function createAudio({ getRom, getTable, getSource = null, prefs, context
       const s = new Song(src.rom, id, gainM, { loop: true, ...(game === 'bn6' ? {} : { table: src.table }) }); if (s.ok) music = s;
     },
     stopMusic() { musicId = null; music?.stop(); music = null; },
+    fadeOutMusic(sec = 1) { // a story transition: the music fades out, then stops; the volume comes back for the next song
+      if (!ctx || !music) { this.stopMusic(); return; }
+      const g = gainM.gain, v = g.value, t = ctx.currentTime, M = music; g.cancelScheduledValues(t); g.setValueAtTime(v, t); g.linearRampToValueAtTime(0, t + sec);
+      setTimeout(() => { if (music === M) { musicId = null; music.stop(); music = null; } g.cancelScheduledValues(ctx.currentTime); setVolumes(); }, sec * 1000 + 30);
+    },
     nowPlaying: () => music ? musicId : null, // 'game:song' of the music playing (checks)
     play(id, game = 'bn6') { // game: whose sound table the number is from ('bn6', 'bn5', 'bn4'); nothing plays without that ROM
       if (id == null) return;

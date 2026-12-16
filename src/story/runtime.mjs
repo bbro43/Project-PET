@@ -4,7 +4,8 @@
 // every boundary (host.clearInput). The battle itself is the app's existing battle (host.startBattle); its result comes
 // back once, tagged with the session's attempt number, and a late or repeated result is ignored.
 import { createWorld, stepWorld, drawWorld, worldText, msgInput, warpPads } from '../ui/cyberworld.mjs';
-import { enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet } from './human.mjs';
+import { enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet, refreshActors, pickInteraction } from './human.mjs';
+import { createCine } from './cine.mjs';
 import { startEvent, holds, applyGrant } from './script.mjs';
 import { newSave, readSlot, writeSlot, copySlot, slotProfile, SLOTS, lastKey } from './save.mjs';
 import { assessSave } from './package.mjs';
@@ -112,11 +113,13 @@ export function createStory(host, content) {
 
   // ---------- fields ----------
   function visible(P) { return holds(P.when, st.S, here()); }
+  const cine = createCine(); // engine 1.3 cinematics (src/story/cine.mjs)
   function enterHuman(areaId, at, { fresh = false, after = null } = {}) {
     let w = enterArea(ow(), AREAS, areaId, at, { visible, actor: { id: 'actor.lan', set: st.S.actorSet || 'school' } });
     if (!w) { const A = AREAS[SC.start.area]; w = enterArea(ow(), AREAS, SC.start.area, A.spawns[SC.start.spawn], { visible }); note(`missing area ${areaId}: back to the start`); if (!w) { st.info = 'Import a BN6 ROM to play Story Mode.'; return exitStory(); } }
-    w.bank = host.bank(); w.zone = (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r)?.id || null; st.w = w; st.ctx = 'human'; // arriving inside a zone doesn't set it off host.clearInput(); host.music(AREAS[w.areaId].music ?? w.net?.song?.(w.group, w.mapNo) ?? null, w.game); // the map's own song (Lan's house 4, Central Town 3 …)
+    w.bank = host.bank(); w.picture = picture; w.zone = (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r)?.id || null; st.w = w; st.ctx = 'human'; // arriving inside a zone doesn't set it off host.clearInput(); host.music(AREAS[w.areaId].music ?? w.net?.song?.(w.group, w.mapNo) ?? null, w.game); // the map's own song (Lan's house 4, Central Town 3 …)
     w.still = { x: w.x, y: w.y }; // for the area's onMove (Lan's first step after arriving)
+    cine.reset(w); const TA = AREAS[w.areaId]?.tint; if (TA !== undefined) cine.start(w, 'tint', TA, true, () => {}); // an area's own tint (night) replaces a scripted one; none keeps it
     note(`human ${w.areaId} (${Math.round(w.x)},${Math.round(w.y)})`);
     const e = SC.onEnter?.[w.areaId]; if (e) queue(e); if (after) queue(after);
   }
@@ -189,7 +192,7 @@ export function createStory(host, content) {
     transfer: (area, spawn, done) => transition(() => { enterHuman(area, AREAS[area].spawns[spawn]); done?.(); }),
     face: d => { st.w.dir = d & 7; st.w.anim = d & 7; },
     objectiveChanged: id => note(`objective ${id}`),
-    music: s => host.music(s), sound: s => host.sound(s),
+    music: s => host.music(s), sound: s => host.sound(s), musicFade: f => host.musicFade ? host.musicFade(f / 60) : host.music(null),
     // the screen veil (fade command): alpha from a to b over n frames; a dip goes to black and back
     fade: (F, now) => { const a = st.veil ? veilAlpha() : 0; if (F.to === 'dip') { st.veil = now ? null : { a: 0, b: 1, n: F.frames >> 1 || 1, t: 0, then: { a: 1, b: 0, n: F.frames - (F.frames >> 1) || 1 } }; return; } const b = F.to === 'black' ? 1 : 0; st.veil = now || !F.frames ? (b ? { a: 1, b: 1, n: 1, t: 1 } : null) : { a, b, n: F.frames, t: 0 }; },
     title: (T, now) => { st.title = T && !now ? { lines: T.lines, t: 0, frames: T.frames ?? 120 } : null; },
@@ -201,7 +204,10 @@ export function createStory(host, content) {
     openScreen: (k, done) => { note(`open ${k}`); host.openScreen(k, () => { host.clearInput(); done(); }); },
     programNames: () => Object.fromEntries(engineCatalog().programs),
     warn: t => st.warn.push(t),
+    cine: (k, v, now, done) => { if (!st.w) { done?.(); return; } cine.start(st.w, k, v, now, done); if (k === 'show') refreshAfter = true; },
+    choose: (C, pick) => { st.choice = { ...C, sel: 0, page: 0, pick }; host.clearInput(); },
   };
+  let refreshAfter = false;
   function encounter(id, done) {
     const X = SC.encounters[id], a = ++st.attempt, slot = st.slot, w = st.w, from = { x: w.x, y: w.y, z: w.z, dir: w.dir };
     st.ctx = 'battle'; note(`battle ${id} #${a}`);
@@ -212,7 +218,7 @@ export function createStory(host, content) {
     // guarantees and the enemies' own drop tables (data/story/drops.mjs). They are given only with the result below.
     const keys = X.navi ? [`navi:${X.navi}/${X.variant || 0}`] : X.enemies.map(([f, v]) => `${f}/${v}`);
     const rewards = b => battleRewards(st.S, X, { ...b, enemies: keys }, { drops: DROPS, tables: SC.dropTables || {} });
-    host.startBattle({ id, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: hp0, rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
+    host.startBattle({ id, tips: X.tips, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: hp0, rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
       endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
@@ -247,6 +253,9 @@ export function createStory(host, content) {
     if (st.fade) { const f = st.fade; f.t++; if (f.t === FADE) f.go(); if (f.t >= 2 * FADE) st.fade = null; pressed.clear(); return; }
     if (st.veil && st.veil.t < st.veil.n) { st.veil.t++; if (st.veil.t >= st.veil.n) { if (st.veil.then) st.veil = { ...st.veil.then, t: 0 }; else if (!st.veil.b) st.veil = null; } }
     if (st.title && ++st.title.t >= st.title.frames) st.title = null; // the title holds its frames, then the event goes on (F3)
+    if (w && st.ctx !== 'battle') cine.step(w);
+    if (cine.C.insert && !cine.C.insert.frames) { for (const k of ['a', 'b']) if (pressed.has(k)) cine.press(k); pressed.clear(); return; } // a display insert waits for A
+    if (st.choice) { choiceInput(pressed); pressed.clear(); return; }
     if (st.shop) { // a merchant: the field waits
       if (stepStoryShop(st.shop)) { const d = st.shop.done; st.shop = null; host.clearInput(); d?.(); pressed.clear(); return; }
       for (const k of ['up', 'down', 'left', 'right', 'a', 'b']) if (pressed.has(k)) storyShopInput(st.S, st.shop, k, { playtime: st.S.playtime, sound: s => host.sound(s) });
@@ -257,16 +266,17 @@ export function createStory(host, content) {
       else for (const k of ['a', 'b', 'left', 'right']) if (pressed.has(k)) msgInput(w, k);
       pressed.clear(); return;
     }
-    if (st.R) { if (pressed.has('select')) { st.R.skip(); note(`skip ${st.R.id}`); } if (!st.R.step()) st.R = null; pressed.clear(); return; }
-    if (st.queue.length) { const id = st.queue.shift(); st.R = startEvent(SC.events[id], st.S, here(), hostOps); note(`event ${id}`); if (!st.R.step()) st.R = null; pressed.clear(); return; }
+    if (st.R) { if (pressed.has('select')) { st.R.skip(); note(`skip ${st.R.id}`); } if (!st.R.step()) { st.R = null; storyChanged(); } pressed.clear(); return; }
+    if (st.queue.length) { const id = st.queue.shift(); st.R = startEvent(SC.events[id], st.S, here(), hostOps); note(`event ${id}`); if (!st.R.step()) { st.R = null; storyChanged(); } pressed.clear(); return; }
     if (st.menu) { menuInput(pressed); pressed.clear(); return; }
+    if (cine.locked) { pressed.clear(); return; } // a cutscene lock (lock command): nothing moves until it's lifted
     if (pressed.has('start')) { st.menu = ow()?.pet ? createPetMenu() : { i: 0 }; host.sound(UI_SOUND.menuSelect); pressed.clear(); host.clearInput(); return; }
     if (st.ctx === 'net' && pressed.has('r')) { pressed.clear(); w.msg = { pages: [['Jack out?']], i: 0, sel: 0, ask: { labels: ['Yes', 'No'], yes: () => jackOut(), no: () => {} } }; return; }
     if (st.ctx === 'human') humanFrame(w, held, pressed); else netFrame(w, held, pressed);
     pressed.clear();
   }
   function humanFrame(w, held, pressed) {
-    const act = stepHuman(w, held, pressed);
+    const act = stepHuman(w, held, pressed, c => holds(c, st.S, here()));
     const M = AREAS[w.areaId]?.onMove;
     if (M && w.still && (w.x !== w.still.x || w.y !== w.still.y)) { w.still = null; if (holds(M.when, st.S, here())) { host.clearInput(); queue(M.event); return; } }
     const hz = humanZone(w); // a step-on zone of the area (fires on entering it, again after leaving and coming back)
@@ -276,6 +286,7 @@ export function createStory(host, content) {
       const T = act.target, A = AREAS[w.areaId];
       if (T.kind === 'actor') { w.dir = facingTo(w, T.target); w.anim = w.dir; const n = T.target; const ev = talkFor(n.talk); if (ev) queue(ev); return; }
       if (T.kind === 'device') { const d = A.devices?.[T.value]; const e = d && SC.devices?.[d]; if (e) queue(e); else say([['Nothing happens.']]); return; }
+      if (T.kind === 'spot') { const P = T.target; if (P.event) queue(P.event); else say(P.text || [['Nothing special here.']]); return; }
       if (T.kind === 'inspect') { const O = A.objects?.[T.value], e = O && SC.inspect?.[O.id]; if (e) queue(e); else say(O?.text || A.inspectDefault || [['Nothing special here.']]); return; }
     }
     if (act.type === 'exit') {
@@ -345,15 +356,74 @@ export function createStory(host, content) {
   function inkSpan(c) { if (inkCache.has(c)) return inkCache.get(c); let a = c.width, b = 0;
     try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y++) if (d[(y * c.width + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x + 1); break; } } catch { a = 0; b = c.width; }
     const r = a < b ? [a, b] : [0, c.width]; inkCache.set(c, r); return r; }
+  // An event finished: placed actors follow the story (a prop shown or hidden, Mom gone once Lan reaches his room).
+  function storyChanged() { if (st.ctx === 'human' && st.w) refreshActors(st.w, AREAS, visible); refreshAfter = false; }
+  // A choice of up to four answers: the question's pages, then a list; up / down (or left / right) pick, A answers.
+  function choiceInput(pressed) {
+    const C = st.choice, last = C.page >= (C.ask?.length || 1) - 1;
+    if (!last) { if (pressed.has('a') || pressed.has('b')) C.page++; return; }
+    const n = C.options.length;
+    if (pressed.has('up') || pressed.has('left')) { C.sel = (C.sel + n - 1) % n; host.sound(UI_SOUND.menuCursor); }
+    if (pressed.has('down') || pressed.has('right')) { C.sel = (C.sel + 1) % n; host.sound(UI_SOUND.menuCursor); }
+    if (pressed.has('a')) { const pick = C.pick, i = C.sel; st.choice = null; host.sound(UI_SOUND.menuSelect); pick(i); }
+  }
   // ---------- drawing ----------
+  const faceOw = () => st.ctx === 'human' ? { ...ow(), nets: ow()?.humans } : ow();
+  const faceFrames = f => !f || typeof f !== 'object' ? null : (faceOw()?.nets?.[f.game] || faceOw())?.objectSprite?.(8, f.id, 0) || null;
+  const images = new Map(); // package pictures, decoded once
+  function picture(ref) {
+    const k = typeof ref === 'string' ? ref.replace(/^pkg:/, '') : null; if (!k) return null; if (images.has(k)) return images.get(k);
+    images.set(k, null); const b = content.assets?.[k]; if (b && typeof createImageBitmap === 'function') createImageBitmap(new Blob([b], { type: 'image/png' })).then(im => images.set(k, im)).catch(() => {});
+    return null;
+  }
+  // A full-screen still (a car window, a dashboard, a cab): its colour, its picture centred (package art), a portrait and
+  // up to three centred lines (a display label).
+  function drawScene(g, S, T) {
+    g.fillStyle = S.color || '#000'; g.fillRect(0, 0, 240, 160);
+    const im = S.image && picture(S.image); if (im) g.drawImage(im, Math.round(120 - im.width / 2), Math.round((S.at === 'top' ? 48 : 80) - im.height / 2));
+    const F = faceFrames(S.face)?.[0]; if (F) { const fx = S.lines?.length ? 120 - 24 : 120, fy = 56; g.fillStyle = '#081830'; g.fillRect(fx - 22, fy - 22, 44, 44); g.drawImage(F.canvas, Math.round(fx - F.originX), Math.round(fy - F.originY)); }
+    (S.lines || []).forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); const y = (F ? 30 : 64) + 14 * i; if (c) { const [a, b] = inkSpan(c); g.drawImage(c, Math.round((F ? 168 : 120) - (a + b) / 2), y); } else T(l, (F ? 150 : 100), y, S.text || '#fff'); });
+  }
+  // A display insert: a framed panel near the top with up to three lines (MEGAMAN.EXE 87%, HELP CALL - HOME, LINK WEAK).
+  function drawInsert(g, I, T) {
+    const L = I.lines || [], h = 12 + 14 * L.length, y0 = 24, col = I.style === 'notice' ? ['#f8d030', '#302000', '#302000'] : I.style === 'pet' ? ['#103060', '#60c0ff', '#d8f0ff'] : ['#081830', '#40a0f0', '#b8f8ff'];
+    g.fillStyle = col[0]; g.fillRect(40, y0, 160, h); g.strokeStyle = col[1]; g.lineWidth = 2; g.strokeRect(41, y0 + 1, 158, h - 2);
+    L.forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); if (c && I.style !== 'notice') { const [a, b] = inkSpan(c); g.drawImage(c, Math.round(120 - (a + b) / 2), y0 + 6 + 14 * i); } else T(l, 120 - 3 * l.length, y0 + 6 + 14 * i, col[2]); });
+  }
+  // A choice: the question's current page in the chatbox, then the answers in a box above it, the cursor on one.
+  function drawChoice(g, C, T) {
+    const last = C.page >= (C.ask?.length || 1) - 1, M = { pages: C.ask || [['']], i: Math.min(C.page, (C.ask?.length || 1) - 1) };
+    drawChat(g, host.bank(), faceOw(), M, faceFrames(C.face));
+    if (!last) return; const n = C.options.length, h = 8 + 14 * n, x0 = 132, y0 = 92 - h;
+    g.fillStyle = 'rgba(8,24,56,0.94)'; g.fillRect(x0, y0, 104, h); g.strokeStyle = '#80c8ff'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, 103, h - 1);
+    C.options.forEach((o, i) => T((i === C.sel ? '> ' : '  ') + o.label, x0 + 6, y0 + 5 + 14 * i, i === C.sel ? '#ffe070' : '#fff'));
+  }
+  // The A prompt: what A does here (a placed prop's or object's prompt), drawn over the field when it's in reach.
+  function drawPrompt(g, w, T) {
+    let t = null; try { t = pickInteraction(w, c => holds(c, st.S, here())); } catch { t = null; }
+    const label = t?.kind === 'actor' ? t.target?.prompt : t?.kind === 'spot' ? t.target?.prompt : t?.kind === 'inspect' ? AREAS[w.areaId]?.objects?.[t.value]?.prompt : t?.kind === 'device' ? AREAS[w.areaId]?.devicePrompts?.[t.value] : null;
+    if (!label) return; const s = 'A  ' + label, wd = 8 + 6 * s.length;
+    g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(120 - wd / 2, 140, wd, 14); T(s, 120 - wd / 2 + 4, 143, '#fff');
+  }
   function draw(g) {
     g.imageSmoothingEnabled = false; // every bitmap at its native pixels (F6)
     const bank = host.bank(), T = (s, x, y, c = '#fff') => worldText(g, bank, s, x, y, c);
     if (st.screen === 'slots') return drawSlots(g, T);
     const w = st.w; if (!w) return;
+    const tint = cine.tintNow(), scene = cine.C.scene, over = scene || (tint && tint.alpha > 0) || cine.C.insert || st.choice; // engine 1.3 layers between the field and the lines
     if (st.black) { g.fillStyle = '#000'; g.fillRect(0, 0, 240, 160); if (w.msg) drawChat(g, bank, ow(), w.msg, typeof w.msg.face === 'object' ? w.msg.face : null); } // a presentation shot: black, the lines over it
-    else if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp);
-    if (!w.msg && st.S.objective && !st.menu) { const o = SC.objectives?.[st.S.objective]?.text; if (o) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, st.ctx === 'net' ? 16 : 0, 240, 12); T(o, 4, (st.ctx === 'net' ? 16 : 0) + 2, '#ffe070'); } }
+    else if (!over) { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp); }
+    else {
+      const M = w.msg; w.msg = null; if (!scene) { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp); } w.msg = M;
+      if (tint && tint.alpha > 0 && !scene) { g.globalAlpha = Math.min(1, tint.alpha); g.fillStyle = tint.color; g.fillRect(0, 0, 240, 160); g.globalAlpha = 1; }
+      if (scene) drawScene(g, scene, T);
+      if (cine.C.insert) drawInsert(g, cine.C.insert, T);
+      if (st.choice) drawChoice(g, st.choice, T);
+      else if (M) drawChat(g, bank, faceOw(), M, faceFrames(M.face));
+    }
+    const control = !w.msg && !st.R && !st.choice && !cine.busy() && !cine.locked && !st.veil && !st.title; // the objective shows only while the player has control (Phase 4G)
+    if (control && st.ctx === 'human' && !st.menu && !st.shop) drawPrompt(g, w, T);
+    if (control && st.S.objective && !st.menu) { const o = SC.objectives?.[st.S.objective]?.text; if (o) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, st.ctx === 'net' ? 16 : 0, 240, 12); T(o, 4, (st.ctx === 'net' ? 16 : 0) + 2, '#ffe070'); } }
     if (st.menu && 'cursor' in st.menu) { // the BN6 PET menu over the dimmed field (F4): HP, the Navi and Zenny from this slot
       petActions(); const m = st.menu, mx = host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0 };
       if (petFade(m)) { st.menu = null; host.clearInput(); }
@@ -385,7 +455,7 @@ export function createStory(host, content) {
 
   // The app's battle loop hands results back here; focus loss and screens come back through resume().
   function resume() { host.clearInput(); }
-  return { open, tick, draw, resume, state: st, commit, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), // enter: tests only (#debug)
+  return { open, tick, draw, resume, state: st, commit, cine, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), // enter: tests only (#debug)
     get active() { return st.screen === 'field'; }, get inBattle() { return st.ctx === 'battle'; },
-    get roaming() { const w = st.w; return st.screen === 'field' && (st.ctx === 'human' || st.ctx === 'net') && !!w && !w.msg && !st.menu && !st.shop && !st.fade && !st.veil && !st.title && !st.R; } }; // Lan / MegaMan walking freely (the 8-way pad)
+    get roaming() { const w = st.w; return st.screen === 'field' && (st.ctx === 'human' || st.ctx === 'net') && !!w && !w.msg && !st.menu && !st.shop && !st.fade && !st.veil && !st.title && !st.R && !st.choice && !cine.locked && !cine.busy(); } }; // Lan / MegaMan walking freely (the 8-way pad)
 }
