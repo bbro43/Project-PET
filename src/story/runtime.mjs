@@ -204,10 +204,9 @@ export function createStory(host, content) {
     openScreen: (k, done) => { note(`open ${k}`); host.openScreen(k, () => { host.clearInput(); done(); }); },
     programNames: () => Object.fromEntries(engineCatalog().programs),
     warn: t => st.warn.push(t),
-    cine: (k, v, now, done) => { if (!st.w) { done?.(); return; } cine.start(st.w, k, v, now, done); if (k === 'show') refreshAfter = true; },
+    cine: (k, v, now, done) => { if (!st.w) { done?.(); return; } if (k === 'show' && st.ctx === 'human') refreshActors(st.w, AREAS, visible); cine.start(st.w, k, v, now, done); }, // show: placements follow the story first (a prop whose condition just came true appears)
     choose: (C, pick) => { st.choice = { ...C, sel: 0, page: 0, pick }; host.clearInput(); },
   };
-  let refreshAfter = false;
   function encounter(id, done) {
     const X = SC.encounters[id], a = ++st.attempt, slot = st.slot, w = st.w, from = { x: w.x, y: w.y, z: w.z, dir: w.dir };
     st.ctx = 'battle'; note(`battle ${id} #${a}`);
@@ -357,7 +356,7 @@ export function createStory(host, content) {
     try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y++) if (d[(y * c.width + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x + 1); break; } } catch { a = 0; b = c.width; }
     const r = a < b ? [a, b] : [0, c.width]; inkCache.set(c, r); return r; }
   // An event finished: placed actors follow the story (a prop shown or hidden, Mom gone once Lan reaches his room).
-  function storyChanged() { if (st.ctx === 'human' && st.w) refreshActors(st.w, AREAS, visible); refreshAfter = false; }
+  function storyChanged() { if (st.ctx === 'human' && st.w) refreshActors(st.w, AREAS, visible); }
   // A choice of up to four answers: the question's pages, then a list; up / down (or left / right) pick, A answers.
   function choiceInput(pressed) {
     const C = st.choice, last = C.page >= (C.ask?.length || 1) - 1;
