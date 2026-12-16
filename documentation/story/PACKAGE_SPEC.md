@@ -1,6 +1,6 @@
 # Story Mode campaign packages: specification
 
-**Status:** Revision 5.0 (engine 1.3, 16 Dec 2026, Phase 4G): cutscene commands — camera, actor and player moves,
+**Status:** Revision 5.1 (engine 1.4, 16 Dec 2026, Phases 4G/4H): game object sprites as props (`rom:<game>/obj/<category>/<n>`, `lift`, `covers`), bounces (`z` in move paths, numeric `speed`), story dialogue laid out by real font widths (`flow`), the objective in the PET menu (section 6.2). Revision 5.0 (engine 1.3, 16 Dec 2026, Phase 4G): cutscene commands — camera, actor and player moves,
 animations, input locks, choices of 2–4 answers, tints, full-screen scenes, display inserts, showing and hiding actors,
 music fade-outs —, props (solid footprints, A prompts, poses, package pictures), inspectable spots, area tints and
 battle tips (section 6.1). Revision 4.3 (engine 1.2, 15 Dec 2026, Phase 4F): NPC lines that follow the story (`talk` lists), START-menu
@@ -463,6 +463,28 @@ the player has already done what it teaches.
 There are no expressions or scripts. A needed test that isn't listed gets added to the engine and documented.
 
 ---
+
+
+### 6.2 Props from the games, dialogue layout (engine 1.4)
+
+- **Object sprites as props.** A character set may be `rom:<game>/obj/<category>/<n>`: one of that game's map-object
+  sprites (decoded on the device from the imported ROM, like NPC sprites). The placement's `anim` is the sprite's own
+  sequence number (no facings). Needs `asset.romObject`. Used by pet.main for BN3's bed blanket (Lan asleep, waking),
+  BN4's PET lying on the desk, BN6 smoke, flames, water and a beach ball.
+- **`lift`** (placement, 0–96): drawn that many units above the floor (a PET on a desk, smoke over a roof).
+- **`covers: true`** (placement): while the prop is visible, the map's own decor object at the same spot isn't drawn
+  (the story's blanket replaces the room's empty one).
+- **Bounces.** A `{ x, y }` entry of an `actorMove` / `playerMove` path may add `z` (0–96, height above the floor); the
+  actor rises and falls along the leg. `speed` may also be a number of world units per frame (0.25–8). An object prop
+  keeps its own sequence while it moves; `anim` with a number changes it.
+- **Dialogue layout (F21).** Every story message is laid out before it shows, by the pixel widths of the font that draws
+  it: native glyphs and spacing, never squeezed, tightened or cut. Each sentence starts on a new line, a page holds whole
+  sentences where it can (three lines; two on a Yes/No question's last page), a wrapped sentence is balanced over its
+  lines, and longer text simply takes more pages. A dialogue's stored pages are its authored page breaks; `"flow": true`
+  marks them as a size limit only, so the app lays the whole text out as one paragraph. A flashing green arrow shows
+  when the page can be advanced (app-drawn: no ROM copy of the games' indicator has been located).
+- **Objective.** The current objective's text is shown in the PET menu, in its own box under the Zenny box, rather
+  than over the field (owner, 16 Dec 2026).
 
 ## 7. Battle configuration (`encounters/`)
 

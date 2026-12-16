@@ -4,6 +4,7 @@
 // every boundary (host.clearInput). The battle itself is the app's existing battle (host.startBattle); its result comes
 // back once, tagged with the session's attempt number, and a late or repeated result is ignored.
 import { createWorld, stepWorld, drawWorld, worldText, msgInput, warpPads } from '../ui/cyberworld.mjs';
+import { layoutPages } from './layout.mjs';
 import { enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet, refreshActors, pickInteraction } from './human.mjs';
 import { createCine } from './cine.mjs';
 import { startEvent, holds, applyGrant } from './script.mjs';
@@ -133,7 +134,7 @@ export function createStory(host, content) {
     const w = storyWorld(O, { ...M, x: at.x, y: at.y, z: at.z ?? 0, dir: at.dir ?? 4 }, session());
     Object.assign(w, { kind: 'net', netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank() }); guestLook(w);
     w.maxHp = host.maxHp(); w.hp = st.S.navi.hp ?? w.maxHp; w.zone = zoneAt(w);
-    st.w = w; st.ctx = 'net'; host.clearInput(); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game);
+    st.w = w; st.ctx = 'net'; storyChanged(); host.clearInput(); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game);
     note(`net ${keyOf(w)}${w.netId ? ' ' + w.netId : ''} (${Math.round(w.x)},${Math.round(w.y)})`);
     if (!resume && w.netId) { const e = SC.net?.[w.netId]?.onEnter; if (e) queue(e); }
     return true;
@@ -179,13 +180,20 @@ export function createStory(host, content) {
 
   // ---------- events ----------
   function queue(id) { if (SC.events?.[id]) st.queue.push(id); else st.warn.push(`missing event ${id}`); }
-  function say(pages, face = null, done = null) {
+  function say(pages, face = null, done = null, flow = false, askLast = false) {
     const F = typeof face === 'string' ? host.face(face) : face;
-    st.w.msg = { pages: pages.filter(p => p.length), i: 0, then: done, face: F, sel: 0 };
+    st.w.msg = { pages: lay(pages.filter(p => p.length), !!(F && (F.length ?? 1)), flow, askLast), i: 0, then: done, face: F, sel: 0 };
+  }
+  // F21: pages laid out by the drawing font's real widths before they show (src/story/layout.mjs): never squeezed or cut
+  const widthCache = new Map();
+  function lay(pages, face, flow, askLast) {
+    const bank = host.bank?.(), T = bank?.menus?.status?.text, chat = !!faceOw()?.shopScreen?.chatbox;
+    const measure = s => { const k = (T ? 'c' : 'm') + s; let v = widthCache.get(k); if (v == null) { v = T ? T('chat', s).width : s.length * 7; widthCache.set(k, v); } return v; };
+    return layoutPages(pages, { measure, maxW: chat ? (face ? 228 - 52 : 228 - 16) : 192, lines: 3, flow, askLast });
   }
   const hostOps = {
-    say: (pages, face, done) => say(pages, face, done),
-    ask: (pages, face, answer) => { say(pages, face); st.w.msg.sel = 0; st.w.msg.ask = { labels: ['Yes', 'No'], yes: () => answer(true), no: () => answer(false) }; },
+    say: (pages, face, done, flow) => say(pages, face, done, flow),
+    ask: (pages, face, answer) => { say(pages, face, null, false, true); st.w.msg.sel = 0; st.w.msg.ask = { labels: ['Yes', 'No'], yes: () => answer(true), no: () => answer(false) }; },
     checkpoint: () => commit('checkpoint'),
     encounter: (id, done) => encounter(id, done),
     jackIn, jackOut,
@@ -356,7 +364,7 @@ export function createStory(host, content) {
     try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y++) if (d[(y * c.width + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x + 1); break; } } catch { a = 0; b = c.width; }
     const r = a < b ? [a, b] : [0, c.width]; inkCache.set(c, r); return r; }
   // An event finished: placed actors follow the story (a prop shown or hidden, Mom gone once Lan reaches his room).
-  function storyChanged() { if (st.ctx === 'human' && st.w) refreshActors(st.w, AREAS, visible); }
+  function storyChanged() { if (st.ctx === 'human' && st.w) refreshActors(st.w, AREAS, visible); else if (st.ctx === 'net' && st.w?.netId && SC.net?.[st.w.netId]?.actors?.length) refreshActors(st.w, null, visible, SC.net[st.w.netId]); }
   // A choice of up to four answers: the question's pages, then a list; up / down (or left / right) pick, A answers.
   function choiceInput(pressed) {
     const C = st.choice, last = C.page >= (C.ask?.length || 1) - 1;
@@ -422,9 +430,9 @@ export function createStory(host, content) {
     }
     const control = !w.msg && !st.R && !st.choice && !cine.busy() && !cine.locked && !st.veil && !st.title; // the objective shows only while the player has control (Phase 4G)
     if (control && st.ctx === 'human' && !st.menu && !st.shop) drawPrompt(g, w, T);
-    if (control && st.S.objective && !st.menu) { const o = SC.objectives?.[st.S.objective]?.text; if (o) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, st.ctx === 'net' ? 16 : 0, 240, 12); T(o, 4, (st.ctx === 'net' ? 16 : 0) + 2, '#ffe070'); } }
+    // the objective is shown in the PET menu, in a box of its own (owner, 16 Dec 2026), not over the field
     if (st.menu && 'cursor' in st.menu) { // the BN6 PET menu over the dimmed field (F4): HP, the Navi and Zenny from this slot
-      petActions(); const m = st.menu, mx = host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0 };
+      petActions(); const m = st.menu, mx = host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0, objective: SC.objectives?.[st.S.objective]?.text || null };
       if (petFade(m)) { st.menu = null; host.clearInput(); }
       else drawPetMenu(g, m, ow(), view, mx, bank, STORY_PET, () => { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp); });
     } else if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T((i === st.menu.i ? '> ' : '  ') + s, 128, 26 + 14 * i, i === st.menu.i ? '#ffe070' : '#fff')); }

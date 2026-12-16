@@ -1,11 +1,12 @@
 {
  "generatedBy": "tools/story_engine_catalog.mjs",
- "engine": "1.3.0",
+ "engine": "1.4.0",
  "capabilities": {
   "runs": [
    "area.spots",
    "area.tint",
    "asset.png",
+   "asset.romObject",
    "battle.control",
    "battle.display",
    "battle.drops",

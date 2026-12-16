@@ -1,6 +1,7 @@
 // Cyberworld mode (owner, 2 Dec 2026), step 1: BN6 Central Area 1 from the ROM, MegaMan's overworld sprite walking it
 // with the D-pad (B held to run, as in the game). Random encounters, mystery data, boss Navis, the other areas and the
 // BN4 / BN5 maps come in the next steps.
+import { layoutPages } from '../story/layout.mjs';
 import { karmaBand, KARMA_START } from '../battle/karma.mjs';
 import { OW_MOVE } from '../rom/overworld.mjs';
 import { NN_OW_SPRITE, nnOWAnim } from './nncolors.mjs';
@@ -95,7 +96,9 @@ export function drawChat(g, bank, ow, M, face) {
   g.drawImage(CB, 0, 96); const f = face?.[0], tx = f ? 52 : 16;
   if (f) g.drawImage(f.canvas, 26 - f.originX, 130 - f.originY);
   const lines = M.pages[M.i] || [], ask = M.ask && M.i === M.pages.length - 1;
-  lines.slice(0, ask ? 2 : 3).forEach((l, i) => fitText(g, bank, l, tx, 108 + 16 * i, 228 - tx, '#000', 'chat'));
+  const T = bank?.menus?.status?.text; // F21: native glyphs and spacing, as laid out before showing (src/story/layout.mjs); nothing squeezed
+  lines.slice(0, ask ? 2 : 3).forEach((l, i) => { if (T) g.drawImage(T('chat', l), tx, 108 + 16 * i); else worldText(g, bank, l, tx, 108 + 16 * i, '#000', 'chat'); });
+  if (!ask && !M.choice) nextArrow(g, 222, 146);
   if (ask) { const ay = 108 + 16 * Math.min(lines.length, 2), [l0, l1] = M.ask.labels || ['Yes', 'No']; worldText(g, bank, l0, tx + 12, ay, '#000', 'chat'); worldText(g, bank, l1, tx + 68, ay, '#000', 'chat');
     const cx = M.sel ? tx + 60 : tx + 4; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(cx, ay + 2); g.lineTo(cx + 5, ay + 6); g.lineTo(cx, ay + 10); g.closePath(); g.fill(); }
 }
@@ -107,11 +110,20 @@ export function drawChoice(g, bank, C) {
   C.items.slice(top, top + rows).forEach((it, i) => { const r = top + i, ry = y + 20 + 14 * i; if (r === C.sel) { g.fillStyle = 'rgba(248,208,48,0.25)'; g.fillRect(x + 2, ry - 1, w - 4, 13); } fitText(g, bank, it.label, x + 12, ry, w - 30); });
   if (top > 0) worldText(g, bank, '▲', x + w - 14, y + 18); if (top + rows < C.items.length) worldText(g, bank, '▼', x + w - 14, y + h - 14);
 }
+// The page-ready arrow (F21): the games' flashing green down-arrow at the box's lower right. App-drawn — no ROM copy of the
+// indicator has been located yet (the chatbox tiles in src/rom/shopscreen.mjs don't include it).
+export function nextArrow(g, x, y) {
+  if ((Math.floor((globalThis.performance?.now?.() ?? 0) / 330) & 1)) return; // flashing: on 0.33 s, off 0.33 s
+  g.fillStyle = '#106018'; g.beginPath(); g.moveTo(x - 5, y - 1); g.lineTo(x + 6, y - 1); g.lineTo(x + 0.5, y + 7); g.closePath(); g.fill();
+  g.fillStyle = '#38d048'; g.beginPath(); g.moveTo(x - 4, y); g.lineTo(x + 5, y); g.lineTo(x + 0.5, y + 5); g.closePath(); g.fill();
+  g.fillStyle = '#a8f8a0'; g.fillRect(x - 2, y + 1, 3, 1);
+}
 export function drawMsg(g, bank, M) {
   const lines = typeof M === 'string' ? M.split('\n') : M.pages[M.i] || [], ask = M.ask && M.i === M.pages.length - 1;
   const h = 8 + 12 * Math.max(1, lines.length + (ask ? 1 : 0)), y = 156 - h;
   g.fillStyle = 'rgba(8,16,40,0.9)'; g.fillRect(16, y, 208, h); g.strokeStyle = '#7fd8ff'; g.strokeRect(16.5, y + 0.5, 207, h - 1);
-  lines.forEach((l, i) => fitText(g, bank, l, 24, y + 4 + 12 * i, 192));
+  lines.forEach((l, i) => worldText(g, bank, l, 24, y + 4 + 12 * i));
+  if (!ask) nextArrow(g, 216, y + h - 9);
   if (ask) {
     const ay = y + 4 + 12 * lines.length; worldText(g, bank, 'Yes', 40, ay); worldText(g, bank, 'No', 96, ay);
     const cx = M.sel ? 88 : 32; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(cx, ay + 1); g.lineTo(cx + 5, ay + 5); g.lineTo(cx, ay + 9); g.closePath(); g.fill();
@@ -180,15 +192,17 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     const N = createNavi(m.navi, 0, 0, 0, 0), seqs = (bank || w.bank)?.get?.(N.sprite, N.palette), F = seqs?.idle || seqs?.[Object.keys(seqs || {})[0]]; // no overworld sprite: the battle sprite's idle frame (app choice)
     const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(m.owAnim === 3 ? 1 : -1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
   } }); }
-  for (const n of w.npcs || []) { if (n.hidden) continue; const [nx, ny] = w.map.screen(n.x, n.y, n.z || 0); things.push({ y: ny, at: n, draw: () => { // a net NPC: its game's NPC sprite, facing its game's way
+  for (const n of w.npcs || []) { if (n.hidden) continue; const [nx, ny] = w.map.screen(n.x, n.y, (n.z || 0) + (n.hop || 0)); things.push({ y: ny, at: n, draw: () => { // a net NPC: its game's NPC sprite, facing its game's way
     if (n.image) { const im = w.picture?.(n.image); if (im) g.drawImage(im, Math.round(nx - cx + 120 - im.width / 2), Math.round(ny - cy + 80 - im.height)); return; } // a package still (a story prop), standing on its spot
-    const fr = (ow.nets?.[n.game] || ow).npcSprite?.(n.sprite, n.anim, null, n.palette); if (!fr?.length) return;
+    const NB = ow.nets?.[n.game] || ow; let fr = n.obj ? NB.objectSprite?.(n.obj.cat, n.obj.id, n.anim || 0) : NB.npcSprite?.(n.sprite, n.anim, null, n.palette);
+    if (!fr?.length && !n.obj && n.anim >= 8) fr = NB.npcSprite?.(n.sprite, n.anim & 7, null, n.palette); /* a sprite with standing views only (BN4's Mettaur) keeps its facing while it moves */ if (!fr?.length) return; // a game object prop (engine 1.4): its own sequence, no facings
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(nx - cx + 120) - fr[k].originX, Math.round(ny - cy + 80) - fr[k].originY);
   } }); }
   // A floor object listed far below the floor (z -64 in its spawn entry: the jack-in pads, BN6 7/6, BN5 7/10, BN4 7/106; the game
   // puts it on the floor and keeps that z as its depth) lies flat under everyone: drawn before all characters.
-  for (const o of w.objs || []) { const [ox, oy] = w.map.screen(o.x, o.y, o.z || 0); things.push({ y: o.decal ? -1e9 : oy, at: o, draw: () => { // a map object (the game's decor)
+  const covers = (w.npcs || []).filter(n => n.covers && !n.hidden); // a story prop standing in for the map's own decor there (engine 1.4: the bed's blanket)
+  for (const o of w.objs || []) { if (covers.some(n => Math.abs(n.x - o.x) <= 6 && Math.abs(n.y - o.y) <= 6)) continue; const [ox, oy] = w.map.screen(o.x, o.y, o.z || 0); things.push({ y: o.decal ? -1e9 : oy, at: o, draw: () => { // a map object (the game's decor)
     const fr = w.net?.objectSprite?.(o.category, o.sprite, o.anim, o.palette); if (!fr?.length) return;
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(ox - cx + 120) - fr[k].originX, Math.round(oy - cy + 80) - fr[k].originY);
@@ -319,7 +333,12 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank, actions = PET_ACTIONS, dra
     box(124, 30, 104, h1);
     fitText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 129, 33, 94);
     fitText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 129, 33 + lh, 94);
-    box(124, y2, 104, lh + 6); fitText(g, bank, `${w.zenny || 0}z`, 129, y2 + 3, 94); } // Zenny (app-drawn)
+    box(124, y2, 104, lh + 6); fitText(g, bank, `${w.zenny || 0}z`, 129, y2 + 3, 94); // Zenny (app-drawn)
+    if (w.objective) { // Story Mode: the current objective (owner, 16 Dec 2026: off the field, a box of its own), wrapped by real widths
+      const T = bank?.menus?.status?.text, measure = s => T ? T('thin', s).width : s.length * 5, y3 = y2 + lh + 10;
+      const L = layoutPages([[w.objective]], { measure, maxW: 94, lines: 4 }).flat().slice(0, 4), th = T ? T('thin', 'Hg').height + 1 : 10;
+      box(124, y3, 104, 6 + lh + th * L.length + 2); worldText(g, bank, 'Objective', 129, y3 + 3, '#ffe070');
+      L.forEach((l, i) => worldText(g, bank, l, 129, y3 + 3 + lh + th * i, '#fff', 'thin')); } }
   if (m.sub !== null) {
     const y0 = 3 * 8 + 3 * 16; box(108, y0, 86, 32);
     PET_SUB.forEach((s2, i) => worldText(g, bank, s2, 120, y0 + 4 + 12 * i));

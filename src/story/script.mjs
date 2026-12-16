@@ -106,7 +106,7 @@ function run(R, S, here, host) {
     if (top.pc >= top.ops.length) { R.stack.pop(); continue; }
     const op = top.ops[top.pc++], k = opName(op);
     switch (k) {
-      case 'say': if (R.skipping) break; R.waiting = { kind: 'say' }; host.say(op.say, op.face, () => { R.waiting = null; }); return true;
+      case 'say': if (R.skipping) break; R.waiting = { kind: 'say' }; host.say(op.say, op.face, () => { R.waiting = null; }, op.flow); return true;
       case 'chapter': S.chapter = op.chapter; break;
       case 'ask': { R.skipping = false; const W = R.waiting = { kind: 'ask', answer: null, op }; host.ask(op.ask, op.face, yes => { W.answer = !!yes; }); return true; }
       case 'flag': applyFlag(S, op.flag); break;

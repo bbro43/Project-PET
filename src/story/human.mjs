@@ -35,15 +35,15 @@ export function enterArea(ow, areas, areaId, at, { visible = () => true, actor =
 // reach (engine 1.3).
 export function actorAt(P, map) {
   const S = actorSet(P.id, P.set); if (!S) return null; const d = P.at.dir ?? 4;
-  const anim = typeof P.anim === 'number' ? P.anim : P.anim === 'walk' ? 8 + (d & 7) : P.anim === 'run' ? 16 + (d & 7) : d;
-  return { id: P.id, pid: P.placement, game: S.game, sprite: S.npc, image: S.image || null, anim, dir: d, x: P.at.x, y: P.at.y, z: map.floorAt?.(P.at.x, P.at.y, P.at.z ?? 0) ?? P.at.z ?? 0, move: null, talk: P.talk, priority: P.priority ?? 2, solid: P.solid || 0, prompt: P.prompt || null, placement: P };
+  const anim = typeof P.anim === 'number' ? P.anim : S.obj ? 0 : P.anim === 'walk' ? 8 + (d & 7) : P.anim === 'run' ? 16 + (d & 7) : d;
+  return { id: P.id, pid: P.placement, game: S.game, sprite: S.npc, obj: S.obj || null, hop: P.lift || 0, covers: !!P.covers, image: S.image || null, anim, dir: d, x: P.at.x, y: P.at.y, z: map.floorAt?.(P.at.x, P.at.y, P.at.z ?? 0) ?? P.at.z ?? 0, move: null, talk: P.talk, priority: P.priority ?? 2, solid: P.solid || 0, prompt: P.prompt || null, placement: P };
 }
 // The story changed: actors whose condition now fails leave, those whose condition now holds arrive at their spot; those
 // staying keep where a script moved them.
-export function refreshActors(w, areas, visible) {
-  const A = areas[w.areaId]; if (!A || !w.map) return;
+export function refreshActors(w, areas, visible, A = areas?.[w.areaId]) { // A: a net's story props instead of an area's cast
+  if (!A || !w.map) return;
   const want = (A.actors || []).filter(visible), keep = new Set(want);
-  w.npcs = (w.npcs || []).filter(n => keep.has(n.placement));
+  w.npcs = (w.npcs || []).filter(n => !n.placement || keep.has(n.placement)); // a net's own NPCs (no placement) stay
   const have = new Set(w.npcs.map(n => n.placement));
   for (const P of want) if (!have.has(P)) { const n = actorAt(P, w.map); if (n) w.npcs.push(n); }
 }
@@ -72,7 +72,7 @@ export function pickInteraction(w, test = () => true) { // test(condition): a sp
     out.push({ kind: 'actor', id: n.id, target: n, priority: n.priority ?? 2, d });
   }
   // An area's spots (engine 1.3): places to inspect with no ROM trigger (a park bench, a slide) — a circle Lan faces into.
-  for (const P of w.spots || []) { if (P.when && !test(P.when)) continue; const dx = P.x - w.x, dy = P.y - w.y, d = Math.hypot(dx, dy); if (d > (P.r || 12) + 10) continue; if (d > 0.5 && (dx * fx + dy * fy) / d < FACING) continue; out.push({ kind: 'spot', id: 'spot:' + P.id, target: P, priority: P.priority ?? 1, d }); }
+  for (const P of w.spots || []) { if (P.when && !test(P.when)) continue; const dx = P.x - w.x, dy = P.y - w.y, d = Math.hypot(dx, dy); if (d > (P.r || 12) + 10) continue; if (d > 6 && (dx * fx + dy * fy) / d < FACING) continue; /* standing on the spot's centre: any facing */ out.push({ kind: 'spot', id: 'spot:' + P.id, target: P, priority: P.priority ?? 1, d }); }
   const ax = w.x + fx * REACH.point, ay = w.y + fy * REACH.point, z = w.z || 0;
   const dev = w.map.eventAt?.(ax, ay, z, 0x40, 0x57) ?? -1; if (dev >= 0) out.push({ kind: 'device', id: 'trigger:' + dev.toString(16), value: dev, priority: 1, d: REACH.point });
   const sg = w.map.signAt?.(ax, ay, z) ?? -1; if (sg >= 0) out.push({ kind: 'inspect', id: 'trigger:' + (0xF0 + sg).toString(16), value: 0xF0 + sg, priority: 0, d: REACH.point });

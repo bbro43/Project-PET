@@ -35,3 +35,15 @@ test('the runner waits for a camera move, holds an insert until A, runs the chos
   const R2 = startEvent({ do: [{ playerMove: { path: [[2, 100]] } }, { flag: { set: 'AFTER' } }] }, S, {}, host);
   R2.step(); R2.skip(); while (R2.step()); assert.ok(S.flags.story.includes('AFTER')); assert.equal(Math.round(w.x), 50);
 });
+
+test('engine 1.4: a game object prop keeps its sequence while it moves, and a path z lifts it off the floor (a bounce)', async () => {
+  const { createCine } = await import('../src/story/cine.mjs');
+  const { parseRef } = await import('../src/story/package.mjs');
+  assert.deepEqual(parseRef('rom:bn6/obj/5/0xae'), { kind: 'romObj', game: 'bn6', cat: 5, n: 0xae });
+  const ball = { id: 'ball', pid: 'p.ball', x: 0, y: 0, z: 0, dir: 4, anim: 2, obj: { cat: 5, id: 0xae } };
+  const w = { x: 50, y: 50, dir: 4, anim: 4, npcs: [ball], map: { screen: (x, y) => [x, y] } };
+  const C = createCine(); let done = false;
+  C.start(w, 'actorMove', { actor: 'p.ball', path: [{ x: 4, y: 0, z: 8 }, { x: 8, y: 0, z: 0 }], speed: 2 }, false, () => { done = true; });
+  let top = 0; for (let i = 0; i < 40 && !done; i++) { C.step(w); top = Math.max(top, ball.hop || 0); }
+  assert.ok(done); assert.equal(ball.anim, 2); assert.equal(ball.x, 8); assert.equal(ball.hop, 0); assert.ok(top >= 7.9);
+});
