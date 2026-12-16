@@ -11,9 +11,10 @@ import { assessSave } from './package.mjs';
 import { battleRewards, applyRewards, registerPA } from './economy.mjs';
 import { openStoryShop, stepStoryShop, storyShopInput, drawStoryShop } from './shopui.mjs';
 import { storyWorld, storyArrive, storyWarpDest, sharedLanding, sharedMap, keyOf, mapKey } from './net.mjs';
-import { merchantAt, drawChat } from '../ui/cyberworld.mjs';
+import { merchantAt, drawChat, createPetMenu, petInput, petFade, drawPetMenu, drawMsg } from '../ui/cyberworld.mjs';
 import { engineCatalog } from './catalog.mjs';
 import DROPS from '../../data/story/drops.mjs';
+import { UI_SOUND } from '../../data/sounds.mjs';
 
 const FADE = 12; // frames to black and back (as the net's warps)
 
@@ -82,11 +83,12 @@ export function createStory(host, content) {
   // ---------- session ----------
   function begin(n, S, fresh = false) {
     try { globalThis.localStorage?.setItem(LAST, String(n)); } catch {}
-    st.slot = n; st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.black = false; st.screen = 'field';
+    st.slot = n; st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.black = false; st.veil = null; st.title = null; st.screen = 'field';
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
     const L = S.location;
     if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true, map: L.net.game ? { game: L.net.game, group: L.net.group, map: L.net.map } : null });
     else enterHuman(L.human.area, L.human, { fresh, after: fresh ? SC.startEvent : null });
+    if (fresh && SC.start?.fromBlack) st.veil = { a: 1, b: 1, n: 1, t: 1 }; // New Game opens on black; the start event fades in (F3)
     note(fresh ? 'new game' : 'continue');
     // A saved chapter hold advances once a later release is installed (campaign.json "continue": the first rule whose
     // condition holds queues its event; the event moves the slot to the new cursor and commits).
@@ -138,6 +140,7 @@ export function createStory(host, content) {
     const G = st.S?.guest ? SC.guests?.[st.S.guest] : null, L = G ? host.naviLook?.(G.navi, G.color) : null;
     w.playerNavi = L?.playerNavi || 'megaman'; w.nnSwap = L?.nnSwap; w.link = null;
   }
+  function veilAlpha() { const V = st.veil; if (!V) return 0; return V.a + (V.b - V.a) * Math.min(1, V.t / V.n); }
   function overlayFor(key, prefer = null) {
     const on = id => NETS[id] && mapKey(NETS[id].game, NETS[id].group, NETS[id].map) === key;
     if (prefer && on(prefer)) return prefer;
@@ -186,7 +189,10 @@ export function createStory(host, content) {
     transfer: (area, spawn, done) => transition(() => { enterHuman(area, AREAS[area].spawns[spawn]); done?.(); }),
     face: d => { st.w.dir = d & 7; st.w.anim = d & 7; },
     objectiveChanged: id => note(`objective ${id}`),
-    music: s => host.music(s), sound: s => host.sound(s), fade: () => {},
+    music: s => host.music(s), sound: s => host.sound(s),
+    // the screen veil (fade command): alpha from a to b over n frames; a dip goes to black and back
+    fade: (F, now) => { const a = st.veil ? veilAlpha() : 0; if (F.to === 'dip') { st.veil = now ? null : { a: 0, b: 1, n: F.frames >> 1 || 1, t: 0, then: { a: 1, b: 0, n: F.frames - (F.frames >> 1) || 1 } }; return; } const b = F.to === 'black' ? 1 : 0; st.veil = now || !F.frames ? (b ? { a: 1, b: 1, n: 1, t: 1 } : null) : { a, b, n: F.frames, t: 0 }; },
+    title: (T, now) => { st.title = T && !now ? { lines: T.lines, t: 0, frames: T.frames ?? 120 } : null; },
     granted: (g, skipped) => note(`grant ${g.claim}${skipped ? ' (skip)' : ''}`),
     shop: (id, done) => { const Sh = SC.shops?.[id]; if (!Sh) { st.warn.push(`missing shop ${id}`); done(); return; } st.shop = { ...openStoryShop(st.S, id, Sh, c => holds(c, st.S, here())), done }; host.clearInput(); note(`shop ${id}`); },
     traded: (T, r) => note(`trade ${T.id}: ${r.ok ? 'done' : r.why}`),
@@ -239,6 +245,8 @@ export function createStory(host, content) {
     if (st.S) st.S.playtime = (st.S.playtime || 0) + 1;
     const w = st.w;
     if (st.fade) { const f = st.fade; f.t++; if (f.t === FADE) f.go(); if (f.t >= 2 * FADE) st.fade = null; pressed.clear(); return; }
+    if (st.veil && st.veil.t < st.veil.n) { st.veil.t++; if (st.veil.t >= st.veil.n) { if (st.veil.then) st.veil = { ...st.veil.then, t: 0 }; else if (!st.veil.b) st.veil = null; } }
+    if (st.title && ++st.title.t >= st.title.frames) st.title = null; // the title holds its frames, then the event goes on (F3)
     if (st.shop) { // a merchant: the field waits
       if (stepStoryShop(st.shop)) { const d = st.shop.done; st.shop = null; host.clearInput(); d?.(); pressed.clear(); return; }
       for (const k of ['up', 'down', 'left', 'right', 'a', 'b']) if (pressed.has(k)) storyShopInput(st.S, st.shop, k, { playtime: st.S.playtime, sound: s => host.sound(s) });
@@ -252,7 +260,7 @@ export function createStory(host, content) {
     if (st.R) { if (pressed.has('select')) { st.R.skip(); note(`skip ${st.R.id}`); } if (!st.R.step()) st.R = null; pressed.clear(); return; }
     if (st.queue.length) { const id = st.queue.shift(); st.R = startEvent(SC.events[id], st.S, here(), hostOps); note(`event ${id}`); if (!st.R.step()) st.R = null; pressed.clear(); return; }
     if (st.menu) { menuInput(pressed); pressed.clear(); return; }
-    if (pressed.has('start')) { st.menu = { i: 0 }; pressed.clear(); host.clearInput(); return; }
+    if (pressed.has('start')) { st.menu = ow()?.pet ? createPetMenu() : { i: 0 }; host.sound(UI_SOUND.menuSelect); pressed.clear(); host.clearInput(); return; }
     if (st.ctx === 'net' && pressed.has('r')) { pressed.clear(); w.msg = { pages: [['Jack out?']], i: 0, sel: 0, ask: { labels: ['Yes', 'No'], yes: () => jackOut(), no: () => {} } }; return; }
     if (st.ctx === 'human') humanFrame(w, held, pressed); else netFrame(w, held, pressed);
     pressed.clear();
@@ -266,7 +274,7 @@ export function createStory(host, content) {
     if (!act) return;
     if (act.type === 'interact') {
       const T = act.target, A = AREAS[w.areaId];
-      if (T.kind === 'actor') { w.dir = facingTo(w, T.target); w.anim = w.dir; const n = T.target; if (n.talk) queue(n.talk); return; }
+      if (T.kind === 'actor') { w.dir = facingTo(w, T.target); w.anim = w.dir; const n = T.target; const ev = talkFor(n.talk); if (ev) queue(ev); return; }
       if (T.kind === 'device') { const d = A.devices?.[T.value]; const e = d && SC.devices?.[d]; if (e) queue(e); else say([['Nothing happens.']]); return; }
       if (T.kind === 'inspect') { const O = A.objects?.[T.value], e = O && SC.inspect?.[O.id]; if (e) queue(e); else say(O?.text || A.inspectDefault || [['Nothing special here.']]); return; }
     }
@@ -295,23 +303,65 @@ export function createStory(host, content) {
     w.zone = z;
   }
   const facingTo = (w, n) => { const a = Math.atan2(n.y - w.y, n.x - w.x), dirs = [[0.7071, -0.7071], [1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1]]; let best = w.dir, bd = -2; dirs.forEach(([x, y], i) => { const d = Math.cos(a) * x + Math.sin(a) * y; if (d > bd) { bd = d; best = i; } }); return best; };
-  const MENU = [['SAVE', () => { st.menu = null; if (commit('menu')) say([['Saved.']]); }], ['CHIP FOLDER', () => { st.menu = null; host.openScreen('folder'); }], ['NAVICUST', () => { st.menu = null; host.openScreen('navicust'); }], ['LIBRARY', () => { st.menu = null; host.openScreen('library'); }], ['EXIT STORY', () => { st.menu = null; say([['Leave Story Mode?', 'Unsaved progress is lost.']]); st.w.msg.ask = { labels: ['Yes', 'No'], yes: exitStory, no: () => {} }; }]];
+  // START: BN6's own PET menu (the Cyberspace one, ROM frame and buttons), with Story Mode's working buttons — Chip Folder,
+  // Library, MegaMan (Status / NaviCust) and Save — on this slot's own folders, Library and Navi Customizer. SubChip, E-Mail,
+  // KeyItem and Comm stay shown as disabled. Save asks afterwards whether to leave Story Mode (F4, 15 Dec 2026). Without a
+  // BN6 ROM's menus, the plain list.
+  const menuOpen = k => (st.S?.menu?.[k] ?? !SC.start?.menuLocked?.includes(k)) !== false; // locked until the story opens it
+  const STORY_PET_ALL = ['folder', null, 'library', 'megaman', null, null, null, 'save'];
+  let STORY_PET = STORY_PET_ALL;
+  const petActions = () => (STORY_PET = STORY_PET_ALL.map(a => a === 'megaman' ? (menuOpen('status') || menuOpen('navicust') ? a : null) : a && menuOpen(a) ? a : null));
+  const MENU = [['SAVE', () => { st.menu = null; if (commit('menu')) say([['Saved.']]); }], ['CHIP FOLDER', () => { st.menu = null; host.openScreen('folder'); }], ['NAVICUST', () => { st.menu = null; host.openScreen('navicust'); }], ['LIBRARY', () => { st.menu = null; host.openScreen('library'); }], ['EXIT STORY', () => { st.menu = null; askExit(); }]];
+  function askExit() { say([['Leave Story Mode?', 'Unsaved progress is lost.']]); st.w.msg.ask = { labels: ['Yes', 'No'], yes: exitStory, no: () => {} }; }
   function menuInput(pressed) {
-    if (pressed.has('up')) st.menu.i = (st.menu.i + MENU.length - 1) % MENU.length;
-    if (pressed.has('down')) st.menu.i = (st.menu.i + 1) % MENU.length;
-    if (pressed.has('b') || pressed.has('start')) st.menu = null;
-    else if (pressed.has('a')) MENU[st.menu.i][1]();
+    const m = st.menu;
+    if (!('cursor' in m)) { // the plain list
+      if (pressed.has('up')) m.i = (m.i + MENU.length - 1) % MENU.length;
+      if (pressed.has('down')) m.i = (m.i + 1) % MENU.length;
+      if (pressed.has('b') || pressed.has('start')) st.menu = null;
+      else if (pressed.has('a')) MENU[m.i][1]();
+      return;
+    }
+    if (m.closing) return;
+    petActions();
+    for (const k of ['up', 'down', 'a', 'b', 'start']) if (pressed.has(k)) {
+      const before = m.cursor, act = petInput(m, k, {}, STORY_PET);
+      if (m.cursor !== before || (m.sub !== null && (k === 'up' || k === 'down'))) host.sound(UI_SOUND.menuCursor);
+      if (act && act !== 'close' && !menuOpen(act)) { host.sound(UI_SOUND.refuse); continue; } // NaviCust or Status still locked
+      if (!act) { if (k === 'a' && !STORY_PET[m.cursor] && m.sub === null) host.sound(UI_SOUND.refuse); continue; }
+      host.sound(act === 'close' ? UI_SOUND.menuBack : UI_SOUND.menuSelect);
+      if (act === 'close') { m.closing = true; return; }
+      if (act === 'save') { st.menu = null; if (commit('menu')) { say([['Saved.']]); st.w.msg.then = askExitAfterSave; } return; }
+      st.menu = null; host.openScreen(act); return; // folder, library, status, navicust: this slot's own
+    }
   }
+  function askExitAfterSave() { say([['Keep playing?']]); st.w.msg.ask = { labels: ['Yes', 'No'], yes: () => {}, no: exitStory }; }
 
+
+  // An NPC's line follows the story (F7): talk is one event, or a list of { talk, when } where the first that holds wins.
+  function talkFor(t) { if (!Array.isArray(t)) return t || null; for (const T of t) if (!T.when || holds(T.when, st.S, here())) return T.talk; return null; }
+  // A text canvas's inked columns (the game font's canvases are wider than their text): [first, last + 1], for centring.
+  const inkCache = new WeakMap();
+  function inkSpan(c) { if (inkCache.has(c)) return inkCache.get(c); let a = c.width, b = 0;
+    try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y++) if (d[(y * c.width + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x + 1); break; } } catch { a = 0; b = c.width; }
+    const r = a < b ? [a, b] : [0, c.width]; inkCache.set(c, r); return r; }
   // ---------- drawing ----------
   function draw(g) {
+    g.imageSmoothingEnabled = false; // every bitmap at its native pixels (F6)
     const bank = host.bank(), T = (s, x, y, c = '#fff') => worldText(g, bank, s, x, y, c);
     if (st.screen === 'slots') return drawSlots(g, T);
     const w = st.w; if (!w) return;
     if (st.black) { g.fillStyle = '#000'; g.fillRect(0, 0, 240, 160); if (w.msg) drawChat(g, bank, ow(), w.msg, typeof w.msg.face === 'object' ? w.msg.face : null); } // a presentation shot: black, the lines over it
     else if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp);
     if (!w.msg && st.S.objective && !st.menu) { const o = SC.objectives?.[st.S.objective]?.text; if (o) { g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, st.ctx === 'net' ? 16 : 0, 240, 12); T(o, 4, (st.ctx === 'net' ? 16 : 0) + 2, '#ffe070'); } }
-    if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T((i === st.menu.i ? '> ' : '  ') + s, 128, 26 + 14 * i, i === st.menu.i ? '#ffe070' : '#fff')); }
+    if (st.menu && 'cursor' in st.menu) { // the BN6 PET menu over the dimmed field (F4): HP, the Navi and Zenny from this slot
+      petActions(); const m = st.menu, mx = host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0 };
+      if (petFade(m)) { st.menu = null; host.clearInput(); }
+      else drawPetMenu(g, m, ow(), view, mx, bank, STORY_PET, () => { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp); });
+    } else if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T((i === st.menu.i ? '> ' : '  ') + s, 128, 26 + 14 * i, i === st.menu.i ? '#ffe070' : '#fff')); }
+    if (st.veil || st.title) { const a = st.title ? 1 : veilAlpha(); if (a > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, 240, 160); } }
+    if (st.title) { const L = st.title.lines, y0 = 80 - 8 * L.length; L.forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); if (c) { const [a, b] = inkSpan(c); g.drawImage(c, Math.round(120 - (a + b) / 2), y0 + 16 * i); } else T(l, 120 - 3 * l.length, y0 + 16 * i); }); }
+    if (st.veil && veilAlpha() >= 1 && st.w?.msg && !st.title) drawChat(g, host.bank(), ow(), st.w.msg, typeof st.w.msg.face === 'object' ? st.w.msg.face : null); // lines spoken over black
     if (st.fade) { const f = st.fade, a = f.t < FADE ? f.t / FADE : 2 - f.t / FADE; g.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; g.fillRect(0, 0, 240, 160); }
     if (st.shop) drawStoryShop(g, bank, ow(), st.S, st.shop);
     if (host.dev && !w.msg && !st.menu && !st.shop) drawDev(g, T); // the development display (dev switch only), out of the way of messages
@@ -335,5 +385,7 @@ export function createStory(host, content) {
 
   // The app's battle loop hands results back here; focus loss and screens come back through resume().
   function resume() { host.clearInput(); }
-  return { open, tick, draw, resume, state: st, commit, get active() { return st.screen === 'field'; }, get inBattle() { return st.ctx === 'battle'; } };
+  return { open, tick, draw, resume, state: st, commit, enter: (areaId, at) => enterHuman(areaId, at), // enter: tests only (#debug)
+    get active() { return st.screen === 'field'; }, get inBattle() { return st.ctx === 'battle'; },
+    get roaming() { const w = st.w; return st.screen === 'field' && (st.ctx === 'human' || st.ctx === 'net') && !!w && !w.msg && !st.menu && !st.shop && !st.fade && !st.veil && !st.title && !st.R; } }; // Lan / MegaMan walking freely (the 8-way pad)
 }

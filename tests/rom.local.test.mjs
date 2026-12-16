@@ -499,3 +499,21 @@ test('shared Cyberspace: Story Mode and Cyberspace Mode resolve every map, link,
   assert.equal(strip(T), strip(S), 'the two modes\' exports differ');
   assert.ok(S.links.some(L => L.from === 'bn5:88-0' && L.to === 'bn6:90-0'), "Lan's HP (BN5's) links to Central Area 1 in both");
 });
+
+test('Phase 4F: BN3 layer priority (1 over / 2 under), Lan behind the couch and houses, beside the couch arm in front; Lan\'s house objects with a clear flag stand; Mom across the counter', { skip: !dir && 'ROM_DIR not set' }, async () => {
+  const { decodeMap, mapObjects } = await import('../src/rom/overworld.mjs');
+  const { pickInteraction } = await import('../src/story/human.mjs');
+  const f = readdirSync(dir).find(f => { const r = new Uint8Array(readFileSync(join(dir, f))); return /\.gba$/i.test(f) && identify(r)?.id === 'bn3b'; }); assert.ok(f, 'BN3 Blue in ROM_DIR');
+  const rom = new Uint8Array(readFileSync(join(dir, f))), S = registry.overworld.sources.bn3b, hs = { ...S, ...S.human };
+  const house = decodeMap(rom, { ...hs, mapObjects: null }, 0, 2), town = decodeMap(rom, { ...hs, mapObjects: null }, 0, 0);
+  assert.equal(house.behindAt(6, 56, 0), true, 'behind the couch back');
+  assert.equal(house.behindAt(-24.25, 73, 0), false, 'just outside the couch arm (its cell is not the arm\'s)');
+  assert.equal(house.behindAt(20, 110, 0), false, 'in front of the couch');
+  assert.equal(town.behindAt(-48, -20, 0), true, 'behind the house across from Lan\'s');
+  // the game's own walls stop Lan at the couch arm and at the playground dome
+  let p = { x: -60, y: 73, z: 0 }; for (let i = 0; i < 60; i++) { const q = house.move(p.x, p.y, p.z, p.x + 1, p.y); if (!q) break; p = q; } assert.ok(p.x < -23, 'stopped at the arm: ' + p.x);
+  p = { x: 70, y: 160, z: 0 }; for (let i = 0; i < 80; i++) { const q = town.move(p.x, p.y, p.z, p.x + 1, p.y - 1); if (!q) break; p = q; } assert.ok(p.x < 95, 'stopped at the dome: ' + p.x);
+  const objs = mapObjects(rom, hs, 0, 2); assert.deepEqual(objs.map(o => [o.x, o.y]), [[72, 22], [-28, 10]]); // the second (flag 0x36) is the bar stool
+  const w = { map: house, x: -10, y: 8, z: 0, dir: 6, npcs: [{ id: 'mom', x: -20, y: 0, z: 0 }] };
+  assert.equal(pickInteraction(w)?.kind, 'actor', 'Mom answers across the kitchen counter');
+});

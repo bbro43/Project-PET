@@ -21,6 +21,7 @@ export function enterArea(ow, areas, areaId, at, { visible = () => true, actor =
   const H = humanNet(ow, A.source.game), map = H?.map(A.source.group, A.source.map); if (!map) return null;
   const w = createWorld({ nets: { [A.source.game]: H } }, { game: A.source.game, group: A.source.group, map: A.source.map, x: at.x, y: at.y, z: at.z ?? 0, dir: at.dir ?? 4 });
   Object.assign(w, { kind: 'human', areaId, area: A.name, bgColor: '#000', links: [], enc: null, md: [], merchants: [], navis: [], objs: [], pads: [], beltTable: null });
+  w.objs = (H.objects?.(A.source.group, A.source.map) || []).map(o => ({ ...o, z: o.floor ? map.floorAt?.(o.x, o.y, o.z) ?? o.z : o.z, decal: o.floor && o.z <= -64 })); // the room's own objects (TV, PC …), as on the net
   w.z = map.floorAt?.(at.x, at.y, at.z ?? 0) ?? at.z ?? 0;
   w.trig = map.triggerAt?.(w.x, w.y, w.z) || 0; // arriving on a trigger does not set it off
   setActor(w, ow, actor);
@@ -55,7 +56,15 @@ export function pickInteraction(w) {
   return out[0] || null;
 }
 function clearLine(w, x, y) { // every 4 units between Lan and the target stands on floor (no wall gap between them)
-  const n = Math.ceil(Math.hypot(x - w.x, y - w.y) / 4);
+  const M = w.map.move?.raw, L = Math.hypot(x - w.x, y - w.y);
+  if (L <= 16) return true; // beside them: across a counter or a desk edge (Mom at the kitchen counter, F7) — app value
+  if (M) { // the game's own walls (whole-cell floors stop at counters the game lets Lan stand beside): a wall between stops a step
+    const n = Math.ceil(Math.max(0, L - 10) / 2); let px = w.x, py = w.y, pz = w.z || 0;
+    for (let i = 1; i <= n; i++) { const t = Math.min(1, (2 * i) / L), qx = w.x + (x - w.x) * t, qy = w.y + (y - w.y) * t, q = M(px, py, pz, qx, qy);
+      if (!q || Math.hypot(q.x - qx, q.y - qy) > 1) return false; px = q.x; py = q.y; pz = q.z; }
+    return true;
+  }
+  const n = Math.ceil(L / 4);
   for (let i = 1; i < n; i++) { const t = i / n, px = w.x + (x - w.x) * t, py = w.y + (y - w.y) * t; if (w.map.floorAt?.(px, py, w.z || 0) == null) return false; }
   return true;
 }

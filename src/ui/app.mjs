@@ -268,7 +268,7 @@ refreshRoms().catch(console.error).finally(() => {
 // ---------- battle loop ----------
 let state = null, last = 0, acc = 0, raf = 0;
 const held = new Set(), pressed = new Set();
-const screen = $('#screen').getContext('2d');
+const screen = $('#screen').getContext('2d'); screen.imageSmoothingEnabled = false; // pixel art: never smoothed (F6)
 
 function start() {
   const mode = $('#mode').value;
@@ -638,9 +638,13 @@ function petOpen(act) {
     for (const k of dirs) if (want.includes(k)) { if (!held.has(k)) press(k); } else if (held.has(k)) lift(k);
   };
   const clear = () => { for (const k of dirs) if (held.has(k)) lift(k); };
-  pad.addEventListener('pointerdown', e => { if (!world) return; e.preventDefault(); e.stopPropagation(); pad.setPointerCapture?.(e.pointerId); set(e); }, true);
-  pad.addEventListener('pointermove', e => { if (world && e.buttons) set(e); }, true);
-  for (const ev of ['pointerup', 'pointercancel']) pad.addEventListener(ev, () => { if (world) clear(); }, true);
+  // 8 ways wherever the player walks: the Cyberspace net, and Story Mode's Human World and Net (not its battles, menus or
+  // messages, which read 4 ways). Story Mode keeps its own world state, so `world` alone missed it (F2, 15 Dec 2026).
+  const roam = () => !!world || (storyOn && !state && !!story?.roaming);
+  let on8 = false;
+  pad.addEventListener('pointerdown', e => { on8 = roam(); if (!on8) return; e.preventDefault(); e.stopPropagation(); pad.setPointerCapture?.(e.pointerId); set(e); }, true);
+  pad.addEventListener('pointermove', e => { if (on8 && e.buttons) set(e); }, true);
+  for (const ev of ['pointerup', 'pointercancel']) pad.addEventListener(ev, () => { if (on8) clear(); on8 = false; }, true);
 }
 // Battle background (Settings): the BN6 backgrounds by number; names are the app's own, from what each shows.
 const BG_NAMES = {
@@ -680,6 +684,16 @@ function drawBgPreview() {
   for (let y = -oy; y < c.height; y += B.height) for (let x = -ox; x < c.width; x += B.width) g.drawImage(img, x, y);
 }
 setInterval(() => { if (!$('#win-settings')?.hidden && !state) { bgPrevT += 6; drawBgPreview(); } }, 100);
+// Screen size (Settings, F6): "Sharp pixels" sizes the 240×160 screen to a whole number of device pixels per game pixel,
+// so every 1-pixel stroke (text above all) comes out the same width; "Fill the width" (default) keeps the old size.
+function sizeScreen() {
+  const el = $('#screen'); el.style.width = '';
+  if (!prefs.sharpScreen) return;
+  const dpr = window.devicePixelRatio || 1, k = Math.floor(el.getBoundingClientRect().width * dpr / 240);
+  if (k >= 1) el.style.width = (k * 240 / dpr) + 'px';
+}
+{ const el = $('#sharp-screen'); if (el) { el.value = prefs.sharpScreen ? 'sharp' : 'fit'; el.addEventListener('change', () => { prefs.sharpScreen = el.value === 'sharp'; savePrefs(); sizeScreen(); }); } }
+addEventListener('resize', sizeScreen); sizeScreen();
 { const el = $('#pad-tilt'); if (el) { el.value = prefs.padTilt ? 'grid' : 'screen'; el.addEventListener('change', () => { prefs.padTilt = el.value === 'grid'; savePrefs(); }); } }
 $('#battle-bg')?.addEventListener('change', e => { prefs.battleBg = e.target.value; savePrefs(); drawBgPreview(); });
 fillBgSelect();
@@ -776,7 +790,7 @@ const storyHost = {
   music: (s, game) => { if (s == null) audio.stopMusic(); else audio.playMusic(s, game || 'bn6'); },
   sound: id => audio.play(id),
   exit: () => quit(),
-  openScreen: (k, done) => { screenDone = done || null; if (k === 'library') libraryUI.open?.(); openScreen(k === 'folder' ? folderUI : k === 'library' ? libraryUI : naviUI); },
+  openScreen: (k, done) => { screenDone = done || null; if (k === 'library') libraryUI.open?.(); openScreen(k === 'folder' ? folderUI : k === 'library' ? libraryUI : k === 'status' ? statusUI : naviUI); },
   startBattle: (cfg, done) => storyBattle(cfg, done),
   naviLook: (n, color) => { if (n !== 'normal') return { playerNavi: 'megaman' }; const c = nnColorsOf(GUEST_COLOR[color ?? 'null'] || 'NullColor'); return { playerNavi: 'normal', nnSwap: nnSwapOW(c.main, c.accent) }; },
 };
@@ -858,7 +872,8 @@ $('#story-save-input')?.addEventListener('change', async e => {
 function storyFrame(now) {
   if (!storyOn || folderOpen) return;
   acc = Math.min(acc + now - last, 250); last = now;
-  while (acc >= FRAME_MS) { acc -= FRAME_MS; story.tick(held, pressed); if (!storyOn || story.inBattle || folderOpen) return; }
+  while (acc >= FRAME_MS) { acc -= FRAME_MS; story.tick(held, pressed); if (!storyOn || story.inBattle || folderOpen) { padTilt(false); return; } }
+  padTilt(!!prefs.padTilt && story.roaming); // "Along the grid" (Settings) turns the pad on Story Mode's floors too, as on the net
   story.draw(screen); raf = requestAnimationFrame(storyFrame);
 }
 // A story encounter in the existing battle: Custom Screen, chips and folder as always unless the encounter itself turns

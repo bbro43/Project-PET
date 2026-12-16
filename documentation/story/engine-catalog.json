@@ -1,6 +1,6 @@
 {
  "generatedBy": "tools/story_engine_catalog.mjs",
- "engine": "1.0.0",
+ "engine": "1.2.0",
  "capabilities": {
   "runs": [
    "battle.control",
@@ -21,11 +21,15 @@
    "cmd.call",
    "cmd.chapter",
    "cmd.guest",
+   "cmd.menu",
    "cmd.shop",
+   "cmd.title",
    "cmd.trade",
    "exit.when",
    "kind.guest",
    "kind.shop",
+   "npc.talkWhen",
+   "start.fromBlack",
    "story.core"
   ],
   "notYet": [

@@ -82,7 +82,7 @@ test('package checks: a changed file, bad references and engine versions are rep
   has(await errs(noSums(tamper('rewards/ch1.json', x => { x.items['demo.rwd.trainer'].chips = { 'Cannon Z': 1 }; return x; }))), /isn't a chip and code/);
   has(await errs(noSums(tamper('encounters/ch1.json', x => { x.items['demo.enc.hp_viruses'].enemies[0].virus = 'app:virus/Nope'; return x; }))), /family Nope isn't in the app/);
   has(await errs(noSums(tamper('encounters/ch1.json', x => { x.items['demo.enc.trainer'].variant = 9; return x; }))), /HeatMan has variants 0–4/);
-  has(await errs(noSums(tamper('manifest.json', x => { x.engine = '>=2.0.0'; return x; }))), /needs story engine >=2.0.0; this app has 1.1.0/);
+  has(await errs(noSums(tamper('manifest.json', x => { x.engine = '>=2.0.0'; return x; }))), /needs story engine >=2.0.0; this app has 1.2.0/);
   has(await errs(noSums(tamper('manifest.json', x => { x.saveSchema = 4; return x; }))), /no migration from saveSchema 3 to 4/);
   has(await errs(noSums(tamper('maps/devices.json', x => { x.items['demo.dev.pc'].returnSpawn = 'nowhere'; return x; }))), /returnSpawn nowhere/);
   const F = noSums(new Map(Z.files)); F.set('events/stray.json', Buffer.from(JSON.stringify({ kind: 'area', items: {} }))); has(await errs(F), /kind "area" doesn't belong in events/);
@@ -146,7 +146,7 @@ test('a package needing something the engine does not run is refused with a usef
   edit('encounters/ch1.json', x => { x.items['demo.enc.tutorial'] = { kind: 'virus', enemies: [{ virus: 'app:virus/Mettaur', version: 0, col: 4, row: 2 }], noCustom: true, noChips: true, outcome: { type: 'survive', frames: 1800 }, results: { win: 'demo.ev.won', lose: 'retry' } }; return x; });
   let V = validatePackage(await parsePackage(F), engineCatalog());
   const msg = V.errors.find(e => /survive-the-timer battles/.test(e));
-  assert.ok(msg, V.errors.join('\n')); assert.match(msg, /encounter demo.enc.tutorial: needs survive-the-timer battles \(battle.outcome.survive\), which this app's story engine 1.1.0 doesn't have/);
+  assert.ok(msg, V.errors.join('\n')); assert.match(msg, /encounter demo.enc.tutorial: needs survive-the-timer battles \(battle.outcome.survive\), which this app's story engine 1.2.0 doesn't have/);
   edit('encounters/ch1.json', x => { delete x.items['demo.enc.tutorial'].outcome; return x; });
   V = validatePackage(await parsePackage(F), engineCatalog());
   assert.ok(!V.errors.some(e => /needs/.test(e)), 'noCustom + noChips run now: ' + V.errors.join('\n'));
@@ -219,4 +219,30 @@ test('engine 1.1 (Chapter 2): guests, the guest command and condition, counter /
   F.set('guests/guests.json', Buffer.from(JSON.stringify({ kind: 'guest', items: { 'demo.guest.bad': { name: 'X', navi: 'app:navi/ProtoMan', color: 'pink', folder: ['Cannon A'], hp: 9000 } } })));
   V = validatePackage(await parsePackage(F), engineCatalog());
   for (const re of [/navi: "app:navi\/normal"/, /color/, /folder/, /hp: 1–2500/]) assert.ok(V.errors.some(e => re.test(e)), re + '\n' + V.errors.join('\n'));
+});
+
+test('engine 1.2 (Phase 4F): NPC lines that follow the story, START-menu locks, chapter titles, fades to and from black, opening from black', async () => {
+  const Z = await readPackageZip(demo()), F = new Map(Z.files);
+  const edit = (path, f) => F.set(path, Buffer.from(JSON.stringify(f(JSON.parse(Buffer.from(F.get(path)).toString())))));
+  edit('manifest.json', m => { delete m.files; return m; });
+  const evs = JSON.parse(Buffer.from(F.get('events/ch1.json')).toString()), [e1, e2] = Object.keys(evs.items);
+  edit('placements/ch1.json', x => { x.items['demo.pl.mom'].talk = [{ talk: e1, when: { flag: 'DEMO_LOOKED' } }, { talk: e2 }]; return x; });
+  edit('events/ch1.json', x => { x.items['demo.ev.f'] = { do: [{ fade: { to: 'black', frames: 20 } }, { title: { lines: ['Chapter 1', 'A Test'], frames: 90 } }, { fade: { to: 'clear', frames: 20 } }, { menu: { unlock: 'navicust' } }] }; return x; });
+  edit('campaign.json', c => { c.start.fromBlack = true; c.start.menuLocked = ['navicust']; return c; });
+  let V = validatePackage(await parsePackage(F), engineCatalog()); const real = V.errors.filter(e => !/checksum list/.test(e));
+  assert.deepEqual(real, [], real.join('\n'));
+  const C = compilePackage(await parsePackage(F), engineCatalog()), S = C.content?.scenario || C.scenario || C;
+  assert.equal(S.start.fromBlack, true); assert.deepEqual(S.start.menuLocked, ['navicust']);
+  // the conditional talk list reaches the area's actors unchanged
+  const areas = C.content?.areas || C.areas; const mom = Object.values(areas).flatMap(a => a.actors || []).find(a => a.placement === 'demo.pl.mom');
+  assert.equal(mom.talk.length, 2); assert.equal(mom.talk[1].talk, e2);
+  // the menu command opens an item on the save
+  const sv = { menu: {} }; const R = startEvent({ do: [{ menu: { unlock: 'navicust' } }, { menu: { lock: 'library' } }] }, sv, {}, {}); for (let i = 0; i < 10 && R.step(); i++);
+  assert.deepEqual(sv.menu, { navicust: true, library: false });
+  // bad shapes are refused with the record named
+  edit('events/ch1.json', x => { x.items['demo.ev.f'] = { do: [{ fade: { to: 'grey', frames: 20 } }, { title: { lines: [] } }, { menu: { unlock: 'subchip' } }] }; return x; });
+  edit('placements/ch1.json', x => { x.items['demo.pl.mom'].talk = [{ when: { flag: 'DEMO_LOOKED' } }]; return x; });
+  edit('campaign.json', c => { c.start.menuLocked = ['email']; return c; });
+  V = validatePackage(await parsePackage(F), engineCatalog());
+  for (const re of [/demo.ev.f.*fade/, /demo.ev.f.*title/, /demo.ev.f.*menu is/, /placement demo.pl.mom.*talk\[0\]/, /start.menuLocked/]) assert.ok(V.errors.some(e => re.test(e)), re + '\n' + V.errors.join('\n'));
 });

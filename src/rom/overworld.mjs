@@ -74,7 +74,7 @@ export function decodeMap(rom, src, group, map) {
   // overworld object): where a cell has a shape whose height range holds the object's height, the object gets OAM priority
   // 3 — drawn under layer 1 (the counters, bridges and decks) — instead of 2. The game tests which side of the shape's line
   // the object stands on; the app takes the whole cell (approximation).
-  let behindAt = (x, y, z = 0) => (behind.get(KEY(x >> 3, y >> 3)) || []).some(e => e.z <= z && z <= e.z + e.h);
+  let behindAt = (x, y, z = 0) => (behind.get(KEY(Math.floor(x / CELL), Math.floor(y / CELL))) || []).some(e => e.z <= z && z <= e.z + e.h);
   const blockedAt = (k, f) => (walls.get(k) || []).some(w => !(w.b & 0x80) && !(w.type >= 5 && w.type <= 8) && w.z <= f && f < w.z + Math.max(1, w.h));
   // Floor heights (checkZCoordModifiers_8031612, applied to MegaMan every frame by the player code at 0x809D3E0): of a
   // cell's layers, those whose base z is at most MegaMan's current height count, and the one with the highest base gives
@@ -140,7 +140,16 @@ export function decodeMap(rom, src, group, map) {
   let collide = colliders.get(rom); if (collide === undefined) { collide = src.collision ? makeCollider(rom, parseInt(src.collision, 16), src.floorHeight && parseInt(src.floorHeight, 16), src.layerPriority && parseInt(src.layerPriority, 16)) : null; colliders.set(rom, collide); }
   const at0 = u32(rom, cd), at1 = u32(rom, cd + 4), at2 = u32(rom, cd + 8);
   // Layer priority by the game's own code where it runs (the line test), else the whole-cell approximation above.
-  if (collide?.layer) { const raw = behindAt; behindAt = (x, y, z = 0) => { if (!raw(x, y, z)) return false; collide.grid = [GW, GH]; return collide.layer(D, at2, x, y, z) === 3; }; }
+  // The routine's answers differ by game: BN4–6 give 2 (over layer 1) or 3 (under it); BN1–3 give 1 or 2. So "behind" is
+  // an answer above the one it gives where no shape applies, read from a cell of this map that has none (F5 / F8, 15 Dec
+  // 2026: BN3's houses and furniture never covered Lan because only 3 counted).
+  if (collide?.layer) {
+    const raw = behindAt; let base = null;
+    const baseOf = () => { if (base !== null) return base; collide.grid = [GW, GH];
+      for (let cy = 0; cy < 0x7F && base === null; cy++) for (const cx of [0, 1, -1, 2, -2]) if (!behind.has(KEY(cx, cy))) { base = collide.layer(D, at2, cx * CELL + 4, cy * CELL + 4, 0); break; }
+      return base ??= 2; };
+    behindAt = (x, y, z = 0) => { if (!raw(x, y, z)) return false; const b = baseOf(); collide.grid = [GW, GH]; return collide.layer(D, at2, x, y, z) > b; };
+  }
   // Something drawn within 4 screen pixels of the point (the walls let MegaMan stand a little past a floor tip, and edges
   // and rails leave thin undrawn seams; app tolerance).
   const onDrawn = (x, y, f) => { const [X, Y] = screen(x, y, f), xi = X | 0, yi = Y | 0;
@@ -276,7 +285,7 @@ export const MD_TYPES = { 1: 'blue', 3: 'purple', 5: 'green' };
 // flag at +10, −1 none, a set flag hides it), and subtype 2 is the warp pad (0x80F20E4: sprite category 7, 9, animation 0).
 export function mapObjects(rom, src, group, map) {
   const old = src.layout === 'old';
-  if ((!src.spawnObjects && !old) || !src.mapObjects || group < 0x80) return [];
+  if ((!src.spawnObjects && !old) || !src.mapObjects || (group < 0x80 && !old)) return []; // BN1–3's real world (groups 0…) has its own spawn lists too (human areas[g].objects)
   let table = 0;
   if (old) { const t = src.areas?.[group.toString(16)]?.objects; table = t ? parseInt(t, 16) & 0x1FFFFFF : 0; }
   else {
@@ -291,7 +300,7 @@ export function mapObjects(rom, src, group, map) {
     if (old && rom[o] === 5 && rom[o + 1] === 2) { out.push({ x: s32(o + 4) >> 16, y: s32(o + 8) >> 16, z: s32(o + 12) >> 16, category: 7, sprite: 9, anim: 0, floor: false, palette: 0 }); continue; }
     if (rom[o] !== 5 || rom[o + 1] !== 0) continue;
     const e = OMO + size * (old ? rom[o + 16] : u32(rom, o + 16)), flag = u16(rom, e + 10); // BN3 reads the index as a byte (ldrb [r5, #4])
-    if (bn4 ? flag !== 0xFFFF : flag) continue; // BN4 (12-byte entries) hides an object once its flag is set, so it keeps those with none (-1)
+    if (bn4 ? flag !== 0xFFFF && !old : flag) continue; // BN4 (12-byte entries) hides an object once its flag is set, so it keeps those with none (-1); BN1–3's real world starts with those flags clear, so its flagged objects (Lan's TV, flag 0x36) stand too (F1)
     out.push({ x: s32(o + 4) >> 16, y: s32(o + 8) >> 16, z: s32(o + 12) >> 16, category: rom[e] >> 2, sprite: rom[e + 1], anim: rom[e + 2], floor: rom[e + 3] === 0xFF, palette: rom[e + 8] });
   }
   return out;

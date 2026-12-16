@@ -10,7 +10,8 @@
 import { OPS, FUTURE_OPS } from './script.mjs';
 import { LOCATIONS } from '../../data/story/locations.mjs';
 
-export const ENGINE_API = '1.1.0';
+export const MENU_ITEMS = ['folder', 'library', 'status', 'navicust', 'save']; // the Story START menu's working items (F4)
+export const ENGINE_API = '1.2.0';
 import { SUBCHIP_NAMES } from './economy.mjs';
 import { sharedMap } from './net.mjs';
 export const PKG_FORMAT = 'pet.story.package', PKG_FORMAT_VERSION = 1;
@@ -28,8 +29,9 @@ export const RESERVED_KINDS = ['quest', 'transformation', 'gate', 'mystery', 'as
 // Capabilities (owner, 15 Dec 2026): a package that needs anything the engine doesn't run is refused at import with a
 // message naming it — it never plays with default rules in its place. The validator works out what a package needs from
 // its content; a package may also list features in manifest.features. CAPABILITIES is what engine ENGINE_API runs.
-export const CAPABILITIES = new Set(['story.core', 'cmd.ask', 'cmd.call', 'cmd.chapter', 'exit.when', 'battle.virus', 'battle.navi', 'battle.noCustom', 'battle.noChips', 'battle.retryKeep', 'battle.fullHp', 'battle.reward', 'kind.shop', 'cmd.shop', 'cmd.trade', 'battle.drops', 'battle.outcome.exchange', 'battle.display', 'kind.guest', 'cmd.guest', 'battle.guest', 'battle.outcome.counter', 'battle.outcome.scripted', 'battle.control']);
+export const CAPABILITIES = new Set(['npc.talkWhen', 'cmd.menu', 'cmd.title', 'start.fromBlack', 'story.core', 'cmd.ask', 'cmd.call', 'cmd.chapter', 'exit.when', 'battle.virus', 'battle.navi', 'battle.noCustom', 'battle.noChips', 'battle.retryKeep', 'battle.fullHp', 'battle.reward', 'kind.shop', 'cmd.shop', 'cmd.trade', 'battle.drops', 'battle.outcome.exchange', 'battle.display', 'kind.guest', 'cmd.guest', 'battle.guest', 'battle.outcome.counter', 'battle.outcome.scripted', 'battle.control']);
 export const FEATURE_LABELS = {
+  'npc.talkWhen': 'NPC lines that follow the story', 'cmd.menu': 'START-menu items the story opens', 'cmd.title': 'chapter titles', 'start.fromBlack': 'opening from black',
   'kind.shop': 'shops', 'kind.quest': 'side quests', 'kind.transformation': 'story transformations', 'kind.gate': 'passcode gates', 'kind.guest': 'temporary Navis', 'kind.mystery': 'story Mystery Data', 'kind.asset': 'package pictures',
   'cmd.actorMove': 'moving characters', 'cmd.playerMove': 'moving Lan in a cutscene', 'cmd.camera': 'camera moves', 'cmd.guest': 'temporary Navis', 'cmd.restrict': 'area restrictions', 'cmd.passcode': 'passcodes', 'cmd.transform': 'story transformations', 'cmd.lock': 'input locks', 'cmd.choice': 'multiple-choice questions',
   'battle.outcome.exchange': 'battles that stop at the first exchange', 'battle.outcome.counter': 'battles that stop after the counter to the first hit', 'battle.outcome.scripted': 'battles with a scripted result', 'battle.control': 'battles the player watches', 'battle.display': 'story names for a Navi', 'battle.outcome.survive': 'survive-the-timer battles', 'battle.outcome.surviveUntil': 'survive-until battles', 'battle.outcome.damage': 'damage-target battles', 'battle.outcome.protect': 'protect battles', 'battle.outcome.escape': 'escape battles', 'battle.outcome.scripted': 'scripted-loss battles', 'battle.outcome.multiPhase': 'multi-phase battles', 'battle.outcome.witnessed': 'watched battles',
@@ -207,6 +209,10 @@ export function validatePackage(P, catalog = {}) {
   else if (C.start?.spawn && !spawnsOf(K('area')[C.start.area])[C.start.spawn]) err('campaign.json', `start.spawn ${C.start.spawn} unknown in ${C.start.area}`);
   if (C.start?.objective && !isRec('objective', C.start.objective)) err('campaign.json', `start.objective ${C.start.objective} unknown`);
   if (C.start?.chapter && !isRec('chapter', C.start.chapter)) err('campaign.json', `start.chapter ${C.start.chapter} unknown`);
+  if (C.start?.fromBlack != null && typeof C.start.fromBlack !== 'boolean') err('campaign.json', 'start.fromBlack is true or false');
+  if (C.start?.menuLocked != null && (!Array.isArray(C.start.menuLocked) || C.start.menuLocked.some(n => !MENU_ITEMS.includes(n)))) err('campaign.json', `start.menuLocked lists START-menu items: ${MENU_ITEMS.join(', ')}`);
+  if (C.start?.fromBlack) need('start.fromBlack', 'campaign.json');
+  if (C.start?.fromBlack && !C.start.event) err('campaign.json', 'start.fromBlack needs a start.event that fades in');
   if (C.start?.event && !isRec('event', C.start.event) && !isRec('cutscene', C.start.event)) err('campaign.json', `start.event ${C.start.event} unknown`);
   const NG = C.newGame || {};
   if (NG.folder && NG.folder !== 'default') { if (!Array.isArray(NG.folder) || NG.folder.length !== 30) err('campaign.json', 'newGame.folder must be "default" or 30 chips'); else for (const c of NG.folder) chipOk(c, 'campaign.json newGame.folder'); }
@@ -260,13 +266,16 @@ export function validatePackage(P, catalog = {}) {
       else if (k === 'grant') { if (typeof v === 'string') { if (!isRec('reward', v)) err(where, `reward ${v} unknown`); } else if (!v?.claim) err(where, 'an inline grant needs a claim id'); else { if (claims.has(v.claim) && claims.get(v.claim) !== where) err(where, `claim ${v.claim} also used in ${claims.get(v.claim)}`); claims.set(v.claim, where); grantOk(v, where); } }
       else if (k === 'screen') { if (!['black', 'field'].includes(v)) err(where, 'screen is "black" or "field"'); }
       else if (k === 'receipts') { if (v !== true) err(where, 'receipts is true'); }
+      else if (k === 'menu') { need('cmd.menu', where); const n = v && (v.unlock || v.lock); if (!v || typeof v !== 'object' || !MENU_ITEMS.includes(n) || (v.unlock && v.lock)) err(where, `menu is { "unlock" | "lock": ${MENU_ITEMS.join(' | ')} }`); }
       else if (k === 'open') { if (!['folder', 'navicust', 'library'].includes(v)) err(where, 'open is "folder", "navicust" or "library"'); }
       else if (k === 'jackOut') { if (v !== true && v !== 'force') err(where, 'jackOut is true or "force"'); }
       else if (k === 'encounter') { if (!isRec('encounter', v)) err(where, `encounter ${v} unknown`); }
       else if (k === 'jackIn') { if (!isRec('device', v)) err(where, `device ${v} unknown`); }
       else if (k === 'transfer') { const A = K('area')[v?.area]; if (!A) err(where, `transfer area ${v?.area} unknown`); else if (v.spawn && !spawnsOf(A)[v.spawn]) err(where, `spawn ${v.spawn} unknown in ${v.area}`); }
       else if (k === 'face') { if (!(Number.isInteger(v) && v >= 0 && v <= 7)) err(where, 'face is a direction 0–7'); }
-      else if (k === 'wait' || k === 'fade') { if (!(Number.isInteger(v) && v >= 1 && v <= 600)) err(where, `${k} is 1–600 frames`); }
+      else if (k === 'wait') { if (!(Number.isInteger(v) && v >= 1 && v <= 600)) err(where, `${k} is 1–600 frames`); }
+      else if (k === 'fade') { if (typeof v === 'number') { if (!(Number.isInteger(v) && v >= 1 && v <= 600)) err(where, 'fade is 1–600 frames'); } else if (!(v && ['black', 'clear'].includes(v.to) && Number.isInteger(v.frames) && v.frames >= 0 && v.frames <= 600 && Object.keys(v).every(q => ['to', 'frames'].includes(q)))) err(where, 'fade is 1–600 frames, or { "to": "black" | "clear", "frames": 0–600 }'); }
+      else if (k === 'title') { need('cmd.title', where); if (!(v && Array.isArray(v.lines) && v.lines.length >= 1 && v.lines.length <= 3 && v.lines.every(l => typeof l === 'string' && l.length <= 28) && (v.frames == null || (Number.isInteger(v.frames) && v.frames >= 1 && v.frames <= 600)) && Object.keys(v).every(q => ['lines', 'frames'].includes(q)))) err(where, 'title is { "lines": [1–3 lines of up to 28 characters], "frames": 1–600 }'); }
       else if (k === 'music') { if (v !== null && parseRef(v)?.kind !== 'romSong') err(where, 'music is rom:<game>/song/<n> or null'); }
       else if (k === 'sound') { if (parseRef(v)?.kind !== 'romSound') err(where, 'sound is rom:<game>/sound/<n>'); }
       else if (k === 'if') { condOk(v, where); opsOk(op.then || [], where + ' then'); opsOk(op.else || [], where + ' else'); }
@@ -314,7 +323,7 @@ export function validatePackage(P, catalog = {}) {
   }
   // placements and characters
   const actorOk = (a, w) => { if (!isRec('character', a) && parseRef(a)?.kind !== 'appActor') err(w, `actor ${a} must be a character id or app:actor/<name>`); };
-  for (const [id, P2] of Object.entries(K('placement'))) { const w = `placement ${id}`; if (P2.move) need('npc.move', w); if (!isRec('area', P2.area)) err(w, `area ${P2.area} unknown`); actorOk(P2.actor, w); if (!atOk(P2.at)) err(w, 'at needs x, y, z and dir 0–7'); evOk(P2.talk, w); condOk(P2.when, w); }
+  for (const [id, P2] of Object.entries(K('placement'))) { const w = `placement ${id}`; if (P2.move) need('npc.move', w); if (!isRec('area', P2.area)) err(w, `area ${P2.area} unknown`); actorOk(P2.actor, w); if (!atOk(P2.at)) err(w, 'at needs x, y, z and dir 0–7'); if (Array.isArray(P2.talk)) { need('npc.talkWhen', w); if (!P2.talk.length) err(w, 'talk list is empty'); P2.talk.forEach((T, i) => { if (!T || typeof T !== 'object' || !T.talk) return err(w, `talk[${i}] needs { "talk": event, "when"?: condition }`); evOk(T.talk, `${w} talk[${i}]`); condOk(T.when, `${w} talk[${i}]`); }); } else evOk(P2.talk, w); condOk(P2.when, w); }
   for (const [id, Ch] of Object.entries(K('character'))) { const w = `character ${id}`; if (!Ch.name) err(w, 'name missing'); const S = Object.entries(Ch.sets || {}); if (!S.length) err(w, 'sets missing'); for (const [s, ref] of S) if (parseRef(ref)?.kind !== 'romNpc' && !(ref?.standIn && Ch.sets[ref.standIn])) err(w, `set ${s} must be rom:<game>/npc/<n> or { "standIn": "<set>" }`); faceOk(Ch.face, w); }
   // encounters
   for (const [id, X] of Object.entries(K('encounter'))) {
@@ -438,7 +447,7 @@ export function compilePackage(P) {
   for (const [id, Ch] of Object.entries(K('character'))) { const sets = {}; for (const [s, ref] of Object.entries(Ch.sets)) { const r = parseRef(ref); sets[s] = r ? { game: r.game, npc: r.n } : { standIn: ref.standIn }; } const f = parseRef(Ch.face); actors[id] = { name: Ch.name, sets, face: f?.kind === 'romMugshot' ? { game: f.game, id: f.n } : null }; }
   const objectives = {}; for (const [id, O] of Object.entries(K('objective'))) objectives[id] = { text: O.text, hint: O.hint || '' };
   const flags = Object.fromEntries(Object.entries(K('flag')).map(([f, d]) => [f, { mission: !!d.mission }]));
-  const scenario = { id: M.id, name: M.title, chapter: C.start.chapter ?? null, start: { area: C.start.area, spawn: C.start.spawn }, objective: C.start.objective ?? null, startEvent: C.start.event,
+  const scenario = { id: M.id, name: M.title, chapter: C.start.chapter ?? null, start: { area: C.start.area, spawn: C.start.spawn, fromBlack: !!C.start.fromBlack, menuLocked: C.start.menuLocked || [] }, objective: C.start.objective ?? null, startEvent: C.start.event,
     objectives, inspect, devices: devEvents, onEnter, net, encounters, events, flags, newGame: C.newGame || {}, player: C.player || {}, continue: C.continue || [],
     guests: Object.fromEntries(Object.entries(K('guest')).map(([id, G]) => [id, { name: G.name, navi: G.navi.split('/')[1], color: G.color ?? null, folder: G.folder ?? 'default', hp: G.hp ?? 100 }])),
     dropTables: Object.fromEntries(Object.entries(K('dropTable')).map(([id, { $file, ...T }]) => [id, T])),

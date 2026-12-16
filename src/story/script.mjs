@@ -21,7 +21,7 @@
 // passcode, transform — they report "not implemented" when reached.
 import { grantItems, giveItem, applyTrade } from './economy.mjs';
 import { karmaBand } from '../battle/karma.mjs';
-export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen', 'open', 'guest'];
+export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen', 'open', 'guest', 'title', 'menu'];
 export const FUTURE_OPS = ['actorMove', 'playerMove', 'camera', 'restrict', 'passcode', 'transform', 'lock', 'choice'];
 // ask: pages, face, yes: [ops], no: [ops] — a Yes / No question; the answer picks the branch. Never skipped (the player
 // decides), like a battle.
@@ -116,6 +116,7 @@ function run(R, S, here, host) {
       case 'checkpoint': host.checkpoint(); break;
       case 'screen': host.screen?.(op.screen); break;
       case 'guest': S.guest = op.guest && op.guest.end ? null : op.guest; host.guestChanged?.(); break; // a temporary Navi (saved with the slot); { end: true } brings the player's own back
+      case 'menu': { const M = S.menu ||= {}; if (op.menu.unlock) M[op.menu.unlock] = true; if (op.menu.lock) M[op.menu.lock] = false; break; } // a START-menu item opens or closes with the story (F4)
       case 'open': { if (R.skipping) break; const W = R.waiting = { kind: 'screen' }; host.openScreen(op.open, () => { if (R.waiting === W) R.waiting = null; }); return true; } // a PET screen (folder, NaviCust); the event goes on when it is closed
       case 'shop': { if (R.skipping) break; const W = R.waiting = { kind: 'shop' }; host.shop(op.shop, () => { if (R.waiting === W) R.waiting = null; }); return true; }
       case 'trade': { const r = applyTrade(S, op.trade); host.traded?.(op.trade, r); break; }
@@ -128,7 +129,11 @@ function run(R, S, here, host) {
       }
       case 'face': host.face(op.face); break;
       case 'wait': if (!R.skipping) { R.waiting = { kind: 'frames', n: op.wait }; return true; } break;
-      case 'fade': if (!R.skipping) { host.fade?.(op.fade); R.waiting = { kind: 'frames', n: op.fade }; return true; } break;
+      // fade: a number = a dip to black and back over that many frames; { to: "black" | "clear", frames } = a fade that stays
+      // (the screen remains black until a fade to "clear"). Skipped, it lands at once on its end state.
+      case 'fade': { const F = typeof op.fade === 'number' ? { to: 'dip', frames: op.fade } : op.fade; host.fade?.(F, R.skipping); if (!R.skipping && F.frames > 0) { R.waiting = { kind: 'frames', n: F.frames }; return true; } break; }
+      // title: centred lines over black (a chapter card) for so many frames; the field and input wait
+      case 'title': { host.title?.(op.title, R.skipping); if (!R.skipping) { R.waiting = { kind: 'frames', n: op.title.frames ?? 120 }; return true; } host.title?.(null); break; }
       case 'music': host.music?.(op.music); break;
       case 'sound': if (!R.skipping) host.sound?.(op.sound); break;
       case 'if': R.stack.push({ ops: holds(op.if, S, here) ? op.then || [] : op.else || [], pc: 0 }); break;

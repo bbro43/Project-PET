@@ -341,7 +341,7 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
         const S = registry.overworld.sources[k]; nets[game] = makeNet(roms[k], S);
         // BN1–3 towns (owner, 15 Dec 2026: an area seen in several games uses its largest version — ACDC Town is BN1–3's):
         // the same map engine with the real-world tables (registry overworld.sources.<id>.human, tools/locate_old_human.py)
-        if (S.human) { const hs = { ...S, ...S.human, game, mapObjects: null, spawnObjects: null };
+        if (S.human) { const hs = { ...S, ...S.human, game, mapObjects: S.layout === 'old' ? S.mapObjects : null, spawnObjects: null }; // BN1–3 rooms: the same decor table as their nets (TVs, PCs, …)
           humans[game] = { ...makeNet(roms[k], hs), kind: 'human', version: k, jackIns: () => [], jackInDest: () => null }; }
       }
       return {

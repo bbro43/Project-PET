@@ -1,6 +1,8 @@
 # Story Mode campaign packages: specification
 
-**Status:** Revision 4.2 (engine 1.1, 15 Dec 2026): temporary guest Navis, watched and input-free battles, counter and
+**Status:** Revision 4.3 (engine 1.2, 15 Dec 2026, Phase 4F): NPC lines that follow the story (`talk` lists), START-menu
+items the story opens (`menu`, `start.menuLocked`), chapter titles (`title`), fades to and from black, opening from
+black (`start.fromBlack`). Revision 4.2 (engine 1.1, 15 Dec 2026): temporary guest Navis, watched and input-free battles, counter and
 scripted battle outcomes, BN4 NormalNavi as an opponent. Revision 4.1 (Phase 4E): one shared Cyberspace for Story and Cyberspace Mode (section 5, net),
 chapter continuation, PET screens from events, duels that stop at the first exchange, story names for a Navi, deferred
 receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
@@ -194,6 +196,15 @@ You can split files any way you like, for example by chapter (`events/ch1.json`,
 
 `start.event` runs once, when a new game begins. It is usually the opening cutscene.
 
+**Opening from black (`start.fromBlack`, engine 1.2).** `true`: New Game starts on a black screen and stays black until
+`start.event` fades in (`{ "fade": { "to": "clear", "frames": n } }`). A typical opening:
+`[{ "title": { "lines": ["Chapter 0"], "frames": 120 } }, { "fade": { "to": "clear", "frames": 40 } }, { "wait": 30 }, …dialogue]`.
+Lan does not walk while the screen is black, a title shows or a fade runs. Loading a saved slot never starts black.
+
+**START-menu locks (`start.menuLocked`, engine 1.2).** A list of `"folder"`, `"library"`, `"status"`, `"navicust"`,
+`"save"`: those START-menu buttons show disabled (the refuse sound) until an event opens them with
+`{ "menu": { "unlock": "navicust" } }` (or closes one with `{ "menu": { "lock": … } }`). Saved with the slot.
+
 **Continuing (`continue`).** `"continue": [{ "when": condition, "event": id }, …]` runs the first matching event each time
 a saved slot is loaded (not on New Game). Use it to resume an automatic step that a reload interrupted, and to carry a
 slot from a chapter's hold into the next chapter when a newer version of the campaign is installed:
@@ -265,7 +276,9 @@ Two areas can't use the same place.
 ### placement (an NPC in an area) `[runs]`
 `{ "area", "actor": "app:actor/mom" | character id, "at": {x,y,z,dir}, "talk": event, "when": condition, "priority": 0–9, "set": "age set" }`
 - `when` decides whether the NPC is present. It is checked on entering the area.
-- `talk` is what A on them does.
+- `talk` is what A on them does: one event, or (engine 1.2) a list `[{ "talk": event, "when": condition }, …, { "talk": event }]`
+  — the first whose `when` holds runs, so a line follows the story without a separate placement per step. An event's
+  own `cases` do the same inside one event.
 - Movement routes are `[reserved]`.
 
 ### character `[runs]`
@@ -371,7 +384,9 @@ The schemas below are fixed now so the content can be written. The engine runs t
 | `open` | runs | `"folder"`, `"navicust"` or `"library"` | Opens that PET screen; the event goes on when the player closes it. Skipped by SELECT |
 | `face` | runs | 0–7 | Lan's facing |
 | `wait` | runs | frames (1–600) | 60 frames = 1 second |
-| `fade` | runs | frames | |
+| `fade` | runs | frames, or `{ "to": "black" \| "clear", "frames": 0–600 }` | A number dips to black and back over that many frames. `to: black` stays black until a `to: clear`; lines said while black show over the black screen. Waits for the fade. |
+| `title` | runs | `{ "lines": 1–3 lines (≤ 28 characters), "frames": n }` | A chapter title, centred on black for `frames` (default 120); skipped by SELECT (engine 1.2) |
+| `menu` | runs | `{ "unlock" \| "lock": "folder" \| "library" \| "status" \| "navicust" \| "save" }` | Opens or closes a START-menu item (engine 1.2) |
 | `music` | runs | `rom:bn6/song/n` or `null` | |
 | `sound` | runs | `rom:bn6/sound/n` | |
 | `if` | runs | condition, with `then` and `else` lists | |

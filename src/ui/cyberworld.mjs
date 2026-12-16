@@ -131,7 +131,16 @@ export function fitText(g, bank, str, x, y, maxW, color = '#fff', font = 'bold')
   if (!T) { g.font = '8px monospace'; let t = str; while (t.length > 1 && g.measureText(t).width > maxW) t = t.slice(0, -1); return worldText(g, bank, t, x, y, color, font); }
   let c = T(font, str); if (c.width <= maxW) { g.drawImage(c, x, y); return c.width; }
   if (font !== 'thin' && font !== 'chat') { const t = T('thin', str); if (t.width <= maxW) { g.drawImage(t, x, y + Math.max(0, c.height - t.height)); return t.width; } font = 'thin'; }
-  { const q = T(font, str); if (q.width * 0.78 <= maxW) { g.drawImage(q, x, y, maxW, q.height); return maxW; } } // a little too wide: squeezed (up to 78%), never cut (a 28-character story line beside a portrait)
+  { // a little too wide (a 28-character story line beside a portrait): tighter spacing, never a scaled bitmap — first the
+    // gaps between words, then one pixel less between letters; every glyph stays its native size at a whole-pixel
+    // position (F6: the old 78% squeeze was drawn scaled and came out blurred)
+    const words = str.split(' '), W = words.map(q => T(font, q)), sp = Math.max(1, T(font, 'a a').width - 2 * T(font, 'a').width), gaps = words.length - 1;
+    const tight = W.reduce((n, c) => n + c.width, 0);
+    for (let gap = sp - 1; gap >= 2 && gaps; gap--) if (tight + gap * gaps <= maxW) { let cx = Math.round(x); for (const c of W) { g.drawImage(c, cx, Math.round(y)); cx += c.width + gap; } return cx - x - gap; }
+    const chars = [...str].map(ch => ch === ' ' ? null : T(font, ch)), n = chars.length, adv = c => (c ? c.width : 2);
+    const w1 = chars.reduce((k, c) => k + adv(c) - 1, 0);
+    if (w1 <= maxW) { let cx = Math.round(x); for (const c of chars) { if (c) g.drawImage(c, cx, Math.round(y)); cx += adv(c) - 1; } return cx - x; }
+  }
   let t = str; do { t = t.slice(0, -1).trimEnd(); c = T(font, t + '.'); } while (t.length > 1 && c.width > maxW);
   g.drawImage(c, x, y); return c.width;
 }
@@ -200,7 +209,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   drawWarpPads(g, w, cx, cy);
   things.sort((a, b) => a.y - b.y); // farther (higher on screen) first
   if (layered) {
-    const under = o => o.at && w.map.behindAt(Math.round(o.at.x), Math.round(o.at.y), o.at.z || 0);
+    const under = o => o.at && w.map.behindAt(o.at.x, o.at.y, o.at.z || 0); // unrounded: a point just outside a shape's cell stays outside (F5)
     things.filter(under).forEach(o => o.draw());
     g.drawImage(w.map.canvas1, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160); palAnims();
     drawAppLinks(g, w, cx, cy, ow); // pads and squares on the floor's top layer, under everyone standing on it
@@ -235,7 +244,7 @@ export const PET_SUB = ['Status', 'NaviCust'];
 export function createPetMenu(cursor = 0) { return { cursor, sub: null, chips: null, msg: null, msgT: 0, fill: null }; }
 // Returns the action picked ('folder', 'library', 'status', 'navicust', 'save', 'close') or null. ctx { w, T, maxHp } lets
 // the SubChip list use a SubChip (src/rom/subchips.mjs text, useSubChip above).
-export function petInput(m, k, ctx = {}) {
+export function petInput(m, k, ctx = {}, actions = PET_ACTIONS) { // actions: which of the 8 buttons work (Story Mode passes its own)
   if (m.fill) { if (k === 'b' || k === 'a') m.fill.skip = true; return null; }
   if (m.msg) {
     if (typeof m.msg === 'string') { if (k === 'a' || k === 'b' || k === 'start') m.msg = null; return null; }
@@ -262,7 +271,7 @@ export function petInput(m, k, ctx = {}) {
   else if (k === 'down') m.cursor = (m.cursor + 1) % 8;
   else if (k === 'b' || k === 'start') return 'close';
   else if (k === 'a') {
-    const act = PET_ACTIONS[m.cursor];
+    const act = actions[m.cursor];
     if (act === 'megaman') { m.sub = 0; return null; }
     if (act === 'subchip') { m.chips = { cursor: 0 }; return null; }
     return act;
@@ -296,12 +305,12 @@ export function petFade(m) {
   if (m.closing) { m.dim = Math.max(0, (m.dim ?? PET_DIM.max) - PET_DIM.step); return m.dim === 0; }
   m.dim = Math.min(PET_DIM.max, (m.dim ?? 0) + PET_DIM.step); return false;
 }
-export function drawPetMenu(g, m, ow, w, maxHp, bank) {
+export function drawPetMenu(g, m, ow, w, maxHp, bank, actions = PET_ACTIONS, drawBehind = null) {
   const pet = ow.pet;
-  drawWorld(g, w, ow, null, null); petDim(g, m.dim ?? 0); // the cyberworld shows through, dimmed
+  if (drawBehind) drawBehind(); else drawWorld(g, w, ow, null, null); petDim(g, m.dim ?? 0); // the cyberworld shows through, dimmed
   if (m.closing) return;
   g.drawImage(pet.frame, 0, 0);
-  for (let k = 0; k < 8; k++) g.drawImage(pet.button(k, k === m.cursor ? 'cursor' : PET_ACTIONS[k] ? 'normal' : 'disabled'), 32, (3 + 2 * k) * 8);
+  for (let k = 0; k < 8; k++) g.drawImage(pet.button(k, k === m.cursor ? 'cursor' : actions[k] ? 'normal' : 'disabled'), 32, (3 + 2 * k) * 8);
   const box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.85)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#f8d030'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
   if (!m.chips) { // HP panel (app-drawn; the game's is a sprite with the map name); boxes sized to the font so the text stays inside (owner, 13 Dec 2026)
     const lh = bank?.menus?.status?.text?.('bold', 'Hg')?.height ?? 12, h1 = 2 * lh + 6, y2 = 30 + h1 + 2;
