@@ -5,10 +5,10 @@
 // back once, tagged with the session's attempt number, and a late or repeated result is ignored.
 import { createWorld, stepWorld, drawWorld, worldText, msgInput, warpPads } from '../ui/cyberworld.mjs';
 import { layoutPages } from './layout.mjs';
-import { enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet, refreshActors, pickInteraction } from './human.mjs';
+import { enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet, refreshActors, pickInteraction, insideSolid } from './human.mjs';
 import { createCine } from './cine.mjs';
 import { startEvent, holds, applyGrant } from './script.mjs';
-import { newSave, readSlot, writeSlot, copySlot, slotProfile, SLOTS, lastKey } from './save.mjs';
+import { newSave, readSlot, writeSlot, copySlot, deleteSlot, slotGen, bumpGen, slotProfile, SLOTS, lastKey } from './save.mjs';
 import { assessSave } from './package.mjs';
 import { battleRewards, applyRewards, registerPA } from './economy.mjs';
 import { openStoryShop, stepStoryShop, storyShopInput, drawStoryShop } from './shopui.mjs';
@@ -45,6 +45,7 @@ export function createStory(host, content) {
     if (st.info) { if (k === 'a' || k === 'b') { st.info = null; } return; }
     if (st.sub) {
       const S = st.sub;
+      if (S.lines && !S.armed) { if (k === 'a') return; } // the Yes of a delete needs a fresh press (see slotsRelease)
       if (k === 'up') S.i = (S.i + S.items.length - 1) % S.items.length; else if (k === 'down') S.i = (S.i + 1) % S.items.length;
       else if (k === 'b') st.sub = S.back || null; else if (k === 'a') S.items[S.i].go();
       return;
@@ -57,10 +58,10 @@ export function createStory(host, content) {
         { label: 'Continue', go: () => cont(R) },
         { label: 'Copy to…', go: () => { st.sub = pickSlot(R.n) } },
         { label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Erase slot ${R.n} and start over?`, () => newGame(R.n)); } },
-        { label: 'Back', go: () => { st.sub = null; } }] };
+        delItem(R), { label: 'Back', go: () => { st.sub = null; } }] };
       else if (R.state === 'refused') st.sub = { title: `Slot ${R.n} can't be loaded`, i: 0, items: [{ label: 'Why?', go: () => { st.info = R.assess.why + (R.assess.problems?.length ? ' (' + R.assess.problems[0] + ')' : ''); } }, { label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Erase slot ${R.n} and start over?`, () => newGame(R.n)); } }, { label: 'Back', go: () => { st.sub = null; } }] };
-      else if (R.state === 'damaged') st.sub = { title: `Slot ${R.n} is damaged`, i: 0, items: [{ label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Replace damaged slot ${R.n}?`, () => newGame(R.n)); } }, { label: 'Back', go: () => { st.sub = null; } }] };
-      else st.info = `Slot ${R.n} was saved by a newer version of the app (format ${R.version}). It is left untouched.`;
+      else if (R.state === 'damaged') st.sub = { title: `Slot ${R.n} is damaged`, i: 0, items: [{ label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Replace damaged slot ${R.n}?`, () => newGame(R.n)); } }, delItem(R), { label: 'Back', go: () => { st.sub = null; } }] };
+      else st.sub = { title: `Slot ${R.n}: newer app`, i: 0, items: [{ label: 'Why?', go: () => { st.info = `Slot ${R.n} was saved by a newer version of the app (format ${R.version}). It is left untouched.`; } }, delItem(R), { label: 'Back', go: () => { st.sub = null; } }] };
     }
   }
   function cont(R) { // migrate first when needed: the updated copy is written (the old save kept as .bak), then played
@@ -69,6 +70,10 @@ export function createStory(host, content) {
     begin(R.n, A?.state === 'ok' && A.save ? A.save : R.save); // ok: the copy that records the installed content version (written at the next save)
     if (A?.state === 'newerContent' || A?.why) note(A.why);
   }
+  // F31 Delete Save: this campaign's slot only; No is the default, B backs out, Yes needs its own press (held A doesn't count)
+  function delItem(R) { return { label: 'Delete Save', go: () => { st.sub = { ...confirm(`Delete save slot ${R.n}?`, () => {
+    const ok = deleteSlot(R.n, ns); st.rows = slotRows();
+    st.info = ok ? `Slot ${R.n} deleted.` : `Couldn't delete slot ${R.n}. It is unchanged.`; }), lines: [content.meta?.title || 'Story Mode', 'This cannot be undone.'] }; } }; }
   function confirm(q, yes) { const back = st.sub; return { title: q, i: 1, back, items: [{ label: 'Yes', go: () => { st.sub = null; yes(); } }, { label: 'No', go: () => { st.sub = back; } }] }; }
   function pickSlot(from) { const back = st.sub; return { title: `Copy slot ${from} to`, i: 0, back, items: [...st.rows.filter(r => r.n !== from).map(r => ({ label: `Slot ${r.n}${r.state === 'empty' ? ' (empty)' : ''}`, go: () => {
     const doIt = () => { st.info = copySlot(from, r.n, ns) ? `Copied slot ${from} to slot ${r.n}.` : `Couldn't copy (storage full?). Slot ${r.n} is unchanged.`; st.sub = null; st.rows = slotRows(); };
@@ -78,6 +83,7 @@ export function createStory(host, content) {
     const NG = SC.newGame || {}, folder = Array.isArray(NG.folder) ? NG.folder.map(k => { const i = k.lastIndexOf(' '); return [k.slice(0, i), k.slice(i + 1)]; }) : host.starterFolder();
     const S = newSave({ slot: n, campaign: SC, start: { area: SC.start.area, ...at }, folder, app: host.app, pkg: content.meta });
     if (NG.zenny) S.zenny = NG.zenny; if (Number.isInteger(NG.karma)) S.pet['pet.karma.v1'].value = NG.karma;
+    bumpGen(n, ns); // any older session on this slot can no longer write over the new game
     if (!writeSlot(n, S, ns)) { st.info = `Couldn't save the new game (storage full?). Nothing was changed.`; return; }
     begin(n, S, true);
   }
@@ -85,7 +91,7 @@ export function createStory(host, content) {
   // ---------- session ----------
   function begin(n, S, fresh = false) {
     try { globalThis.localStorage?.setItem(LAST, String(n)); } catch {}
-    st.slot = n; st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.black = false; st.veil = null; st.title = null; st.screen = 'field';
+    st.slot = n; st.gen = slotGen(n, ns); st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.black = false; st.veil = null; st.title = null; st.screen = 'field';
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
     const L = S.location;
     if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true, map: L.net.game ? { game: L.net.game, group: L.net.group, map: L.net.map } : null });
@@ -106,8 +112,8 @@ export function createStory(host, content) {
   function commit(reason = 'checkpoint') {
     const S = st.S; S.location = snapshotLocation(); S.checkpoint = { location: S.location, objective: S.objective, event: null };
     S.savedAt = new Date().toISOString(); S.app = host.app; delete S.dirty;
-    const ok = writeSlot(st.slot, S, ns); note(ok ? `saved (${reason})` : `save FAILED (${reason})`);
-    if (!ok) say([["Couldn't save (storage full?).", 'Your last save is kept.']]);
+    const ok = writeSlot(st.slot, S, ns, { gen: st.gen }); note(ok ? `saved (${reason})` : `save FAILED (${reason})`);
+    if (!ok) say(slotGen(st.slot, ns) !== st.gen ? [['This slot was deleted or replaced.', 'Nothing was saved.']] : [["Couldn't save (storage full?).", 'Your last save is kept.']]);
     return ok;
   }
   function exitStory() { if (st.R) return; host.setProfile(null); st.screen = 'slots'; st.w = null; st.ctx = null; host.exit(); }
@@ -253,7 +259,7 @@ export function createStory(host, content) {
   // ---------- frame ----------
   function tick(held, pressed) {
     st.t++;
-    if (st.screen === 'slots') { for (const k of ['up', 'down', 'a', 'b']) if (pressed.has(k)) slotsInput(k); pressed.clear(); return; }
+    if (st.screen === 'slots') { if (st.sub?.lines && !st.sub.armed && !held?.has?.('a')) st.sub.armed = true; for (const k of ['up', 'down', 'a', 'b']) if (pressed.has(k)) slotsInput(k); pressed.clear(); return; }
     if (st.ctx === 'battle') return;
     if (st.S) st.S.playtime = (st.S.playtime || 0) + 1;
     const w = st.w;
@@ -287,11 +293,12 @@ export function createStory(host, content) {
     const M = AREAS[w.areaId]?.onMove;
     if (M && w.still && (w.x !== w.still.x || w.y !== w.still.y)) { w.still = null; if (holds(M.when, st.S, here())) { host.clearInput(); queue(M.event); return; } }
     const hz = humanZone(w); // a step-on zone of the area (fires on entering it, again after leaving and coming back)
-    if (hz !== w.zone) { w.zone = hz; const Z = (AREAS[w.areaId].zones || []).find(q => q.id === hz); if (Z?.event) { queue(Z.event); return; } }
+    if (hz !== w.zone) { w.zone = hz; const Z = (AREAS[w.areaId].zones || []).find(q => q.id === hz); if (Z?.event) { standStill(w); queue(Z.event); return; } }
     if (!act) return;
     if (act.type === 'interact') {
       const T = act.target, A = AREAS[w.areaId];
-      if (T.kind === 'actor') { w.dir = facingTo(w, T.target); w.anim = w.dir; const n = T.target; const ev = talkFor(n.talk); if (ev) queue(ev); return; }
+      if (T.kind === 'actor') { faceTarget(w, T.target); const n = T.target; turnToward(n, w); const ev = talkFor(n.talk); if (ev) queue(ev); return; }
+      if (T.kind === 'spot') faceTarget(w, T.target); else standStill(w);
       if (T.kind === 'device') { const d = A.devices?.[T.value]; const e = d && SC.devices?.[d]; if (e) queue(e); else say([['Nothing happens.']]); return; }
       if (T.kind === 'spot') { const P = T.target; if (P.event) queue(P.event); else say(P.text || [['Nothing special here.']]); return; }
       if (T.kind === 'inspect') { const O = A.objects?.[T.value], e = O && SC.inspect?.[O.id]; if (e) queue(e); else say(O?.text || A.inspectDefault || [['Nothing special here.']]); return; }
@@ -304,12 +311,14 @@ export function createStory(host, content) {
   }
   function netFrame(w, held, pressed) {
     const back = { x: w.x, y: w.y, z: w.z };
-    if (pressed?.has('a')) { // an inspect point of the overlay, else a shared merchant
-      const P = (SC.net?.[w.netId]?.points || []).find(q => Math.hypot(w.x - q.x, w.y - q.y) <= (q.r ?? 16) && holds(q.when, st.S, here()));
-      if (P) { queue(P.event); return; }
+    if (pressed?.has('a')) { // a story actor or an inspect point of the overlay, else a shared merchant
+      const T = netTarget(w);
+      if (T?.kind === 'actor') { faceTarget(w, T.n); turnToward(T.n, w); if (T.ev) queue(T.ev); return; }
+      if (T?.kind === 'point') { faceTarget(w, T.P); queue(T.P.event); return; }
       const m = merchantAt(w); if (m) { const id = Object.keys(SC.shops || {}).find(k => SC.shops[k].anchor === `net:shop${m.shop}`); if (id) hostOps.shop(id, () => {}); else say([['The shop is closed.']]); return; }
     }
     stepWorld(w, held);
+    if (insideSolid(w)) { w.x = back.x; w.y = back.y; w.z = back.z; } // a solid story prop (the monitor) stands on the Net floor too
     if (w.warp) {
       const L = locked(w), d = L ? null : storyWarpDest(ow(), w, w.warp); w.warp = 0;
       if (!d) { refuseExit(w, back); say(L?.text || SC.net?.[w.netId]?.exits?.blocked || [["Can't go that way."]]); note(`net exit ${L ? 'locked' : 'closed'}`); return; }
@@ -317,8 +326,25 @@ export function createStory(host, content) {
       return;
     }
     const z = zoneAt(w);
-    if (z && z !== w.zone) { const Z = zones().find(q => q.id === z); if (Z?.event) queue(Z.event); }
+    if (z && z !== w.zone) { const Z = zones().find(q => q.id === z); if (Z?.event) { standStill(w); queue(Z.event); } }
     w.zone = z;
+  }
+  // F24: before a conversation, inspection or automatic encounter takes over, the actor stops, faces the target and shows
+  // a standing frame (held diagonals included). An NPC with a standing pose turns to Lan; an intentional pose is kept.
+  function standStill(w) { w.moving = false; w.animHold = 0; if (!(w.anim >= 0 && w.anim < 8) || st.ctx === 'human') w.anim = w.dir; host.clearInput?.(); }
+  function faceTarget(w, t) { if (t && Number.isFinite(t.x)) w.dir = facingTo(w, t); standStill(w); w.anim = w.dir; }
+  function turnToward(n, w) { if (!n || n.obj || n.image || !(n.anim >= 0 && n.anim < 8)) return; n.dir = facingTo(n, w); n.anim = n.dir; }
+  // The Net's own "A in reach" target (F30): story actors that can talk, then overlay points; one rule for the prompt and the action.
+  function netTarget(w) {
+    let best = null, bd = 1e9;
+    const binds = SC.net?.[w.netId]?.talk || []; // the overlay can give a net's own NPC lines (F28: Mr. Prog), by where he stands
+    for (const n of w.npcs || []) {
+      if (n.hidden) continue; let ev = null, label = null;
+      if (n.placement) { ev = talkFor(n.talk); label = n.prompt || 'Talk'; }
+      else { const B = binds.find(b => Math.hypot(n.x - b.x, n.y - b.y) <= (b.r ?? 12) && holds(b.when, st.S, here())); if (B) { ev = B.event; label = B.prompt || 'Talk'; } }
+      if (!ev) continue; const d = Math.hypot(n.x - w.x, n.y - w.y); if (d <= (n.solid ? n.solid + 16 : 26) && d < bd) { best = { kind: 'actor', n, ev, label }; bd = d; } }
+    for (const P of SC.net?.[w.netId]?.points || []) { const d = Math.hypot(w.x - P.x, w.y - P.y); if (d <= (P.r ?? 16) && holds(P.when, st.S, here()) && d < bd) { best = { kind: 'point', P, label: P.prompt || null }; bd = d; } }
+    return best;
   }
   const facingTo = (w, n) => { const a = Math.atan2(n.y - w.y, n.x - w.x), dirs = [[0.7071, -0.7071], [1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1]]; let best = w.dir, bd = -2; dirs.forEach(([x, y], i) => { const d = Math.cos(a) * x + Math.sin(a) * y; if (d > bd) { bd = d; best = i; } }); return best; };
   // START: BN6's own PET menu (the Cyberspace one, ROM frame and buttons), with Story Mode's working buttons — Chip Folder,
@@ -407,10 +433,17 @@ export function createStory(host, content) {
   }
   // The A prompt: what A does here (a placed prop's or object's prompt), drawn over the field when it's in reach.
   function drawPrompt(g, w, T) {
+    if (st.ctx === 'net') { let n = null; try { n = netTarget(w); } catch { n = null; } if (n?.label) promptBox(g, n.label, T); return; }
     let t = null; try { t = pickInteraction(w, c => holds(c, st.S, here())); } catch { t = null; }
     const label = t?.kind === 'actor' ? t.target?.prompt : t?.kind === 'spot' ? t.target?.prompt : t?.kind === 'inspect' ? AREAS[w.areaId]?.objects?.[t.value]?.prompt : t?.kind === 'device' ? AREAS[w.areaId]?.devicePrompts?.[t.value] : null;
-    if (!label) return; const s = 'A  ' + label, wd = 8 + 6 * s.length;
-    g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(120 - wd / 2, 140, wd, 14); T(s, 120 - wd / 2 + 4, 143, '#fff');
+    if (label) promptBox(g, label, T);
+  }
+  // F27: the "A  …" prompt's box fits the bitmap text actually drawn (measured, padded, centred in the 240-wide view)
+  function promptBox(g, label, T) {
+    const bank = host.bank(), F = bank?.menus?.status?.text, s = 'A  ' + label;
+    const c = F ? F('bold', s) : null, [a, b] = c ? inkSpan(c) : [0, (g.font = '8px monospace', g.measureText(s).width)], tw = b - a, th = c ? c.height : 9; // the inked width, not the canvas
+    const pad = 4, wd = Math.ceil(tw) + pad * 2, ht = th + 4, x = Math.round(120 - wd / 2), y = 158 - ht - 2;
+    g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(x, y, wd, ht); if (c) g.drawImage(c, x + pad - a, y + 2); else T(s, x + pad, y + 2, '#fff');
   }
   function draw(g) {
     g.imageSmoothingEnabled = false; // every bitmap at its native pixels (F6)
@@ -429,7 +462,7 @@ export function createStory(host, content) {
       else if (M) drawChat(g, bank, faceOw(), M, faceFrames(M.face));
     }
     const control = !w.msg && !st.R && !st.choice && !cine.busy() && !cine.locked && !st.veil && !st.title; // the objective shows only while the player has control (Phase 4G)
-    if (control && st.ctx === 'human' && !st.menu && !st.shop) drawPrompt(g, w, T);
+    if (control && !st.menu && !st.shop) drawPrompt(g, w, T); // the Net too (F30)
     // the objective is shown in the PET menu, in a box of its own (owner, 16 Dec 2026), not over the field
     if (st.menu && 'cursor' in st.menu) { // the BN6 PET menu over the dimmed field (F4): HP, the Navi and Zenny from this slot
       petActions(); const m = st.menu, mx = host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0, objective: SC.objectives?.[st.S.objective]?.text || null };
@@ -448,7 +481,7 @@ export function createStory(host, content) {
     st.rows.forEach((r, i) => { const y = 28 + i * 22, on = i === st.cur; g.fillStyle = on ? '#2050a0' : '#10306a'; g.fillRect(6, y, 228, 20);
       const S = r.save, info = r.state === 'ok' ? `${r.assess?.state === 'migrate' ? '(update) ' : r.assess?.state === 'newerContent' ? '(newer) ' : ''}${AREAS[S.location.human?.area]?.name || '?'} · ${clock(S.playtime)}` : r.state === 'empty' ? 'New Game' : r.state === 'damaged' ? 'Damaged save' : r.state === 'refused' ? (r.assess.state === 'foreign' ? 'Other campaign' : 'Needs another version') : 'Newer version';
       T(`${r.n}`, 12, y + 6, '#ffe070'); T(info, 26, y + 6, r.state === 'ok' ? '#fff' : '#9cf'); });
-    if (st.sub) { const S = st.sub; g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(20, 40, 200, 24 + 14 * S.items.length); T(S.title, 26, 46, '#ffe070'); S.items.forEach((it, i) => T((i === S.i ? '> ' : '  ') + it.label, 30, 60 + 14 * i, i === S.i ? '#ffe070' : '#fff')); }
+    if (st.sub) { const S = st.sub, L = S.lines || [], top = 60 + 11 * L.length; g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(20, 40, 200, 24 + 11 * L.length + 14 * S.items.length); T(S.title, 26, 46, '#ffe070'); L.forEach((l, i) => T(l, 26, 58 + 11 * i, '#9cf')); S.items.forEach((it, i) => T((i === S.i ? '> ' : '  ') + it.label, 30, top + 14 * i, i === S.i ? '#ffe070' : '#fff')); }
     if (st.info) { g.fillStyle = 'rgba(0,0,0,0.9)'; g.fillRect(10, 60, 220, 40); wrap(st.info, 36).forEach((l, i) => T(l, 16, 66 + 11 * i)); }
   }
   function drawDev(g, T) {

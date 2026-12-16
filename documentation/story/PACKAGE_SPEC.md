@@ -483,6 +483,10 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
   lines, and longer text simply takes more pages. A dialogue's stored pages are its authored page breaks; `"flow": true`
   marks them as a size limit only, so the app lays the whole text out as one paragraph. A flashing green arrow shows
   when the page can be advanced (app-drawn: no ROM copy of the games' indicator has been located).
+- **Net prompts, talk and solids (engine 1.4, app 0.452).** A net `points` entry may carry `prompt` (a short label): the
+  "A  …" prompt shows on the Net with the same reach and conditions as the action. A net's `talk` list
+  (`[{ x, y, r?, event, prompt?, when? }]`) gives the net's own NPC standing there a story event. A placement on the Net
+  may be `solid`.
 - **Objective.** The current objective's text is shown in the PET menu, in its own box under the Zenny box, rather
   than over the field (owner, 16 Dec 2026).
 

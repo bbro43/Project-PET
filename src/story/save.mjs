@@ -81,8 +81,9 @@ export function readSlot(n, refs, ns = null) {
 }
 
 // Writes a slot safely (see above). Returns true when the new save is in place.
-export function writeSlot(n, S, ns = null) {
+export function writeSlot(n, S, ns = null, opts = {}) {
   const k = slotKey(n, ns), ls = store(); if (!ls) return false;
+  if (opts.gen != null && slotGen(n, ns) !== opts.gen) return false; // the slot was deleted or replaced since this session began (F31)
   try {
     const cur = ls.getItem(k); if (cur) { try { const o = JSON.parse(cur); if (o?.format === SAVE_FORMAT && o.version > SAVE_VERSION) return false; } catch {} } // never overwrite a newer save
     const text = JSON.stringify(S);
@@ -95,7 +96,23 @@ export function writeSlot(n, S, ns = null) {
     return true;
   } catch { try { ls.removeItem(k + '.tmp'); } catch {} return false; }
 }
-export function copySlot(from, to, ns = null) { const r = readSlot(from, null, ns); if (r.state !== 'ok') return false; return writeSlot(to, { ...clone(r.save), slot: to }, ns); }
+export function copySlot(from, to, ns = null) { const r = readSlot(from, null, ns); if (r.state !== 'ok') return false; if (!writeSlot(to, { ...clone(r.save), slot: to }, ns)) return false; bumpGen(to, ns); return true; }
+// F31: a slot's write generation. Deleting (or overwriting by New Game or a copy) bumps it, so a session that was playing
+// the old save can't write it back: commits carry the generation they started from and are refused once it has moved on.
+export function slotGen(n, ns = null) { try { return +(store()?.getItem(slotKey(n, ns) + '.gen') || 0); } catch { return 0; } }
+export function bumpGen(n, ns = null) { try { store()?.setItem(slotKey(n, ns) + '.gen', String(slotGen(n, ns) + 1)); return true; } catch { return false; } }
+// F31 Delete Save: removes exactly this campaign's slot (main copy, .bak, .tmp) and nothing else. All or nothing: if any
+// step fails the slot is put back as it was and false is returned.
+export function deleteSlot(n, ns = null) {
+  const ls = store(), k = slotKey(n, ns); if (!ls) return false;
+  const keep = {}; for (const s of ['', '.bak', '.tmp']) keep[s] = ls.getItem(k + s);
+  try {
+    if (!bumpGen(n, ns)) throw new Error('gen');
+    for (const s of ['', '.bak', '.tmp']) ls.removeItem(k + s);
+    for (const s of ['', '.bak', '.tmp']) if (ls.getItem(k + s) != null) throw new Error('still there');
+    return true;
+  } catch { try { for (const [s, v] of Object.entries(keep)) if (v != null) ls.setItem(k + s, v); } catch {} return false; }
+}
 export function eraseSlot(n, ns = null) { const ls = store(); try { for (const s of ['', '.bak', '.tmp']) ls?.removeItem(slotKey(n, ns) + s); return true; } catch { return false; } }
 
 // The kv profile for a slot's working copy (src/ui/kv.mjs): reads and writes S.pet in memory; persisted with the slot.

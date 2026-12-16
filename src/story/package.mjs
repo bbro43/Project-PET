@@ -338,7 +338,8 @@ export function validatePackage(P, catalog = {}) {
   for (const [id, N] of Object.entries(K('net'))) {
     const w = `net ${id}`, r = parseRef(N.map); if (r?.kind !== 'romNet') err(w, 'map must be rom:<game>/net/<group>/<map>');
     if (N.spawn !== 'rom' && N.spawn !== 'pad' && !atOk(N.spawn)) err(w, 'spawn is "pad" (the shared map\'s own jack-in spot) or { x, y, z, dir }'); if (r?.kind === 'romNet') { const Sm = sharedMap(r.game, r.group, r.map); if (Sm.replaced && N.spawn !== 'rom' && N.spawn !== 'pad') err(w, `${N.map} is played as ${Sm.game}:${Sm.group.toString(16).toUpperCase()}-${Sm.map} in the shared Cyberspace; name that map for a { x, y, z } spawn or use "pad"`); }
-    for (const P of N.points || []) { if (!ID.test(P.id || '') || ![P.x, P.y].every(Number.isFinite)) err(w, `point ${JSON.stringify(P)} needs id, x, y (r optional)`); evOk(P.event, `${w} point ${P.id}`); if (!P.event) err(w, `point ${P.id} needs an event`); condOk(P.when, `${w} point ${P.id}`); }
+    for (const B of N.talk || []) { if (![B.x, B.y].every(Number.isFinite) || !B.event) err(w, 'talk entries need x, y and an event (a net NPC standing there)'); else evOk(B.event, `${w} talk`); condOk(B.when, `${w} talk`); }
+    for (const P of N.points || []) { if (!ID.test(P.id || '') || ![P.x, P.y].every(Number.isFinite)) err(w, `point ${JSON.stringify(P)} needs id, x, y (r optional)`); evOk(P.event, `${w} point ${P.id}`); if (!P.event) err(w, `point ${P.id} needs an event`); condOk(P.when, `${w} point ${P.id}`); if (P.prompt != null && !(typeof P.prompt === 'string' && P.prompt.length <= 24)) err(w, `point ${P.id}: prompt is a short label`); }
     for (const L of N.locks || []) { condOk(L.when, `${w} lock`); if (L.text) textOk(L.text, `${w} lock`); }
     evOk(N.onEnter, w); evOk(N.afterReturn, w); for (const Z of N.zones || []) { if (!ID.test(Z.id || '') || ![Z.x, Z.y, Z.r].every(Number.isFinite)) err(w, `zone ${JSON.stringify(Z)} needs id, x, y, r`); evOk(Z.event, `${w} zone ${Z.id}`); condOk(Z.when, `${w} zone ${Z.id}`); }
     if (N.blocked) textOk(N.blocked, `${w} blocked`);
@@ -465,7 +466,7 @@ export function compilePackage(P) {
     const r = parseRef(N.map);
     const M = sharedMap(r.game, r.group, r.map), pad = N.spawn === 'rom' || N.spawn === 'pad'; // the shared Cyberspace's map (replacements resolved)
     nets[id] = { name: N.name || id, game: M.game, group: M.group, map: M.map, spawn: pad ? 'pad' : N.spawn, dir: pad ? (N.dir ?? 3) : N.spawn.dir };
-    net[id] = { actors: netActors[id] || [], onEnter: N.onEnter, afterReturn: N.afterReturn, zones: N.zones || [], points: N.points || [], locks: (N.locks || []).map(L => ({ when: L.when, text: L.text ? text(L.text) : undefined })), exits: { blocked: N.blocked ? text(N.blocked) : undefined }, jackOut: N.jackOut === 'allowed' || !N.jackOut ? 'allowed' : { blocked: text(N.jackOut.blocked) } };
+    net[id] = { actors: netActors[id] || [], talk: N.talk || [], onEnter: N.onEnter, afterReturn: N.afterReturn, zones: N.zones || [], points: N.points || [], locks: (N.locks || []).map(L => ({ when: L.when, text: L.text ? text(L.text) : undefined })), exits: { blocked: N.blocked ? text(N.blocked) : undefined }, jackOut: N.jackOut === 'allowed' || !N.jackOut ? 'allowed' : { blocked: text(N.jackOut.blocked) } };
   }
   const encounters = {};
   for (const [id, X] of Object.entries(K('encounter'))) encounters[id] = { tips: X.tips, kind: X.kind,
