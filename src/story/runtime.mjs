@@ -385,7 +385,7 @@ export function createStory(host, content) {
 
   // The app's battle loop hands results back here; focus loss and screens come back through resume().
   function resume() { host.clearInput(); }
-  return { open, tick, draw, resume, state: st, commit, enter: (areaId, at) => enterHuman(areaId, at), // enter: tests only (#debug)
+  return { open, tick, draw, resume, state: st, commit, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), // enter: tests only (#debug)
     get active() { return st.screen === 'field'; }, get inBattle() { return st.ctx === 'battle'; },
     get roaming() { const w = st.w; return st.screen === 'field' && (st.ctx === 'human' || st.ctx === 'net') && !!w && !w.msg && !st.menu && !st.shop && !st.fade && !st.veil && !st.title && !st.R; } }; // Lan / MegaMan walking freely (the 8-way pad)
 }
