@@ -166,6 +166,7 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
 .pet-tab { display: flex; flex-direction: column; gap: .55rem; max-width: 640px; margin: 0 auto; }
 .pet-tab[hidden] { display: none; }
 .pet-window > .pet-exit { align-self: flex-end; }
+#win-mode .pet-win-body { flex: 0 1 auto; } /* the Mode window is only as tall as its options (scrolls only if the phone is too short) */
 .pet-choices { display: grid; grid-template-columns: 1fr 1fr; gap: .45rem; }
 .pet-choice { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .4rem; min-height: 0; background: #0b2c40; border: 3px solid #9ab; border-radius: 8px; color: #e8f4ff; }
 .pet-choice > canvas { width: 100%; max-width: 160px; aspect-ratio: 10 / 9; image-rendering: pixelated; }
@@ -257,10 +258,6 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
         <div class="pet-boxhead" data-gf="bold">OPPONENT</div>
         <label>Navi <select id="cpu-navi"></select></label>
         <label>Version <select id="cpu-variant"></select></label>
-      </div>
-      <div class="pet-opt pet-guide" id="survival-wrap">
-        <div class="pet-boxhead" data-gf="bold">BOSS ORDER</div>
-        <div id="boss-order"></div>
       </div>
       <div class="pet-opt">
         <div class="pet-boxhead" data-gf="bold">BATTLE</div>

@@ -2,7 +2,7 @@ import BN123V from '../../data/bn123-viruses.mjs';
 import { KARMA_LABEL, karmaBand, loadKarma, loadPet, savePet, settleDark, resetPet, mergeCombos } from '../battle/karma.mjs';
 import { createLibraryUI } from './library.mjs';
 import { libraryKnown } from '../story/economy.mjs';
-import { survivalBoss, BOSS_STORY, BOSS_BEFORE_FINALS, BOSS_FINALS, BOSS_POSTGAME } from '../battle/engine.mjs';
+import { survivalBoss } from '../battle/engine.mjs';
 import { bustingLevel, netReward, deleteTime, S_RANK } from '../battle/busting.mjs';
 import { blockAt, offerHome, signNear, signMenu, choiceInput, HOMES } from './homes.mjs';
 import { homeExit, parseKey } from './net.mjs';
@@ -76,23 +76,8 @@ for (const id of ['mode', 'family', 'variant', 'count', 'cpu-navi', 'cpu-variant
 function syncMenu() {
   $('#formation-wrap').hidden = $('#mode').value !== 'virus';
   $('#navi-wrap').hidden = $('#mode').value !== 'navi';
-  $('#survival-wrap').hidden = $('#mode').value !== 'survival';
   document.querySelectorAll('.pet-mode').forEach(b => b.classList.toggle('on', b.dataset.mode === $('#mode').value));
 }
-// Survival's boss order (owner, 15 Dec 2026): the story slots with each slot's Navis and their games, then the rest.
-function bossOrderHTML() {
-  const G = Object.entries(BOSS_STORY), len = Math.max(...G.map(([, L]) => L.length)), rows = [];
-  for (let k = 0; k < len; k++) {
-    const by = new Map(); for (const [g, L] of G) if (L[k]) by.set(L[k], [...(by.get(L[k]) || []), g.toUpperCase()]);
-    rows.push(`<li>${[...by].map(([n, gs]) => `${n} <small>(${gs.join(', ')})</small>`).join(' · ')}</li>`);
-  }
-  return `<p>Each boss is picked at random from the next story slot, from Navis you haven't fought this pass.</p>
-<h3>Story slots</h3><ol>${rows.join('')}</ol>
-<h3>Then</h3><ul><li>Every Navi not fought yet, earliest slot first</li><li>${BOSS_BEFORE_FINALS.join(', ')}</li>
-<li>Finals: ${BOSS_FINALS.join(', ')}</li><li>Post-game: ${BOSS_POSTGAME.join(', ')}</li>
-<li>Next pass: the same order with V2 / EX, then V3 / SP and up; viruses go up a version too</li></ul>`;
-}
-$('#boss-order').innerHTML = bossOrderHTML();
 syncMenu();
 for (const b of document.querySelectorAll('.pet-mode')) b.addEventListener('click', () => { $('#mode').value = b.dataset.mode; $('#mode').dispatchEvent(new Event('change')); });
 
