@@ -12,7 +12,7 @@ import { LOCATIONS } from '../../data/story/locations.mjs';
 
 export const CINE_OPS = ['camera', 'actorMove', 'playerMove', 'anim', 'lock', 'tint', 'scene', 'insert', 'show', 'choice']; // engine 1.3 cinematics (src/story/cine.mjs)
 export const MENU_ITEMS = ['folder', 'library', 'status', 'navicust', 'save']; // the Story START menu's working items (F4)
-export const ENGINE_API = '1.4.0';
+export const ENGINE_API = '1.5.0';
 import { SUBCHIP_NAMES } from './economy.mjs';
 import { sharedMap } from './net.mjs';
 export const PKG_FORMAT = 'pet.story.package', PKG_FORMAT_VERSION = 1;
@@ -30,14 +30,14 @@ export const RESERVED_KINDS = ['quest', 'transformation', 'gate', 'mystery', 'as
 // Capabilities (owner, 15 Dec 2026): a package that needs anything the engine doesn't run is refused at import with a
 // message naming it — it never plays with default rules in its place. The validator works out what a package needs from
 // its content; a package may also list features in manifest.features. CAPABILITIES is what engine ENGINE_API runs.
-export const CAPABILITIES = new Set(['asset.romObject', 'battle.tips', 'asset.png', 'cmd.cinematics', 'cmd.actorMove', 'cmd.playerMove', 'cmd.camera', 'cmd.lock', 'cmd.choice', 'area.spots', 'area.tint', 'placement.props', 'npc.talkWhen', 'cmd.menu', 'cmd.title', 'start.fromBlack', 'story.core', 'cmd.ask', 'cmd.call', 'cmd.chapter', 'exit.when', 'battle.virus', 'battle.navi', 'battle.noCustom', 'battle.noChips', 'battle.retryKeep', 'battle.fullHp', 'battle.reward', 'kind.shop', 'cmd.shop', 'cmd.trade', 'battle.drops', 'battle.outcome.exchange', 'battle.display', 'kind.guest', 'cmd.guest', 'battle.guest', 'battle.outcome.counter', 'battle.outcome.scripted', 'battle.control']);
+export const CAPABILITIES = new Set(['asset.romObject', 'battle.cues', 'battle.tips', 'asset.png', 'cmd.cinematics', 'cmd.actorMove', 'cmd.playerMove', 'cmd.camera', 'cmd.lock', 'cmd.choice', 'area.spots', 'area.tint', 'placement.props', 'npc.talkWhen', 'cmd.menu', 'cmd.title', 'start.fromBlack', 'story.core', 'cmd.ask', 'cmd.call', 'cmd.chapter', 'exit.when', 'battle.virus', 'battle.navi', 'battle.noCustom', 'battle.noChips', 'battle.retryKeep', 'battle.fullHp', 'battle.reward', 'kind.shop', 'cmd.shop', 'cmd.trade', 'battle.drops', 'battle.outcome.exchange', 'battle.display', 'kind.guest', 'cmd.guest', 'battle.guest', 'battle.outcome.counter', 'battle.outcome.scripted', 'battle.control']);
 export const FEATURE_LABELS = {
   'battle.tips': 'battle tips', 'asset.face': 'package portraits', 'cmd.cinematics': 'cutscene commands (camera, actor moves, tints, scenes, inserts, choices)', 'area.spots': 'inspectable spots', 'area.tint': 'area tints', 'placement.props': 'props (solid, prompts, poses)',
   'npc.talkWhen': 'NPC lines that follow the story', 'cmd.menu': 'START-menu items the story opens', 'cmd.title': 'chapter titles', 'start.fromBlack': 'opening from black',
   'kind.shop': 'shops', 'kind.quest': 'side quests', 'kind.transformation': 'story transformations', 'kind.gate': 'passcode gates', 'kind.guest': 'temporary Navis', 'kind.mystery': 'story Mystery Data', 'kind.asset': 'package pictures',
   'cmd.actorMove': 'moving characters', 'cmd.playerMove': 'moving Lan in a cutscene', 'cmd.camera': 'camera moves', 'cmd.guest': 'temporary Navis', 'cmd.restrict': 'area restrictions', 'cmd.passcode': 'passcodes', 'cmd.transform': 'story transformations', 'cmd.lock': 'input locks', 'cmd.choice': 'multiple-choice questions',
   'battle.outcome.exchange': 'battles that stop at the first exchange', 'battle.outcome.counter': 'battles that stop after the counter to the first hit', 'battle.outcome.scripted': 'battles with a scripted result', 'battle.control': 'battles the player watches', 'battle.display': 'story names for a Navi', 'battle.outcome.survive': 'survive-the-timer battles', 'battle.outcome.surviveUntil': 'survive-until battles', 'battle.outcome.damage': 'damage-target battles', 'battle.outcome.protect': 'protect battles', 'battle.outcome.escape': 'escape battles', 'battle.outcome.scripted': 'scripted-loss battles', 'battle.outcome.multiPhase': 'multi-phase battles', 'battle.outcome.witnessed': 'watched battles',
-  'battle.guest': 'battles with a temporary Navi', 'battle.music': 'battle music choice', 'battle.panels': 'custom battle panels', 'battle.objects': 'battle objects', 'npc.move': 'walking NPCs', 'asset.png': 'package pictures', 'asset.romObject': 'game object sprites as props (lifts and bounces)', 'expansion.unlock': 'expansion unlock conditions',
+  'battle.guest': 'battles with a temporary Navi', 'battle.cues': 'mid-battle dialogue, partner assists and scripted ends', 'battle.music': 'battle music choice', 'battle.panels': 'custom battle panels', 'battle.objects': 'battle objects', 'npc.move': 'walking NPCs', 'asset.png': 'package pictures', 'asset.romObject': 'game object sprites as props (lifts and bounces)', 'expansion.unlock': 'expansion unlock conditions',
   'battle.noCustom': 'battles without the Custom Screen', 'battle.noChips': 'battles without chips',
   'cmd.shop': 'shops', 'cmd.trade': 'chip trades', 'battle.drops': 'battle drop settings',
 };
@@ -359,7 +359,7 @@ export function validatePackage(P, catalog = {}) {
     else err(w, 'kind is "virus" or "navi"');
     if (X.field && catalog.fields && !catalog.fields.includes(X.field)) err(w, `field ${X.field} unknown (${catalog.fields.join(', ')})`);
     const Rr = X.results || {}; if (!Rr.win) err(w, 'results.win missing'); if (!Rr.lose) err(w, 'results.lose missing (an event or "retry")');
-    const stops = ['exchange', 'counter'].includes(X.outcome?.type) || (X.outcome?.type === 'scripted' && (X.outcome.result ?? 'interrupt') === 'interrupt');
+    const stops = ['exchange', 'counter'].includes(X.outcome?.type) || (X.outcome?.type === 'scripted' && (X.outcome.result ?? 'interrupt') === 'interrupt') || (Array.isArray(X.cues) && X.cues.some(c => c?.end === 'interrupt'));
     for (const [k, e] of Object.entries(Rr)) { if (!['win', 'lose', 'escape', ...(stops ? ['interrupt'] : [])].includes(k)) err(w, `results.${k} is not an outcome (win, lose, escape${stops ? ', interrupt' : ''})`); if (e !== 'retry') evOk(e, `${w} results.${k}`); }
     if (X.retry && !['full', 'keep'].includes(X.retry.hp)) err(w, 'retry.hp is "full" or "keep"');
     if (X.hp && !['carry', 'full'].includes(X.hp)) err(w, 'hp is "carry" or "full"');
@@ -369,7 +369,18 @@ export function validatePackage(P, catalog = {}) {
     if (X.outcome?.type === 'scripted') { const O = X.outcome; if (!['win', 'lose', 'interrupt', undefined].includes(O.result)) err(w, 'outcome.result is win, lose or interrupt'); if (!(Number.isInteger(O.frames) && O.frames >= 1 && O.frames <= 36000)) err(w, 'outcome.frames: 1–36000'); }
     if (X.guest != null) { if (X.guest !== false && !isRec('guest', X.guest)) err(w, `guest ${X.guest} unknown (a guest id, or false for the player's own Navi)`); else need('battle.guest', w); }
     if (X.control != null) { if (!['player', 'auto', 'none'].includes(X.control)) err(w, 'control is "player", "auto" or "none"'); else if (X.control !== 'player') need('battle.control', w); }
-    const extra = Object.keys(X).filter(k => !['kind', 'enemies', 'navi', 'variant', 'field', 'objective', 'results', 'retry', 'hp', 'noCustom', 'noChips', 'outcome', 'reward', 'drops', 'guest', 'control', 'music', 'panels', 'objects', 'note', 'display', 'tips', '$file'].includes(k)); if (X.display !== undefined) { if (X.kind !== 'navi' || typeof X.display !== 'string' || !X.display || X.display.length > 16) err(w, 'display is a short name for a navi battle'); else need('battle.display', w); } if (extra.length) err(w, `unknown field ${extra.join(', ')}`);
+    const extra = Object.keys(X).filter(k => !['kind', 'enemies', 'navi', 'variant', 'field', 'objective', 'results', 'retry', 'hp', 'noCustom', 'noChips', 'outcome', 'reward', 'drops', 'guest', 'control', 'music', 'panels', 'objects', 'note', 'display', 'tips', 'cues', '$file'].includes(k)); if (X.display !== undefined) { if (X.kind !== 'navi' || typeof X.display !== 'string' || !X.display || X.display.length > 16) err(w, 'display is a short name for a navi battle'); else need('battle.display', w); } if (extra.length) err(w, `unknown field ${extra.join(', ')}`);
+    if (X.cues != null) { need('battle.cues', w); // mid-battle moments (engine 1.5): dialogue pauses, a partner's assist, a scripted end
+      if (!Array.isArray(X.cues) || X.cues.length > 12) err(w, 'cues is a list of up to 12');
+      else X.cues.forEach((c, i) => { const cw = `${w} cue ${i + 1}`, W = c?.when || {};
+        const hpv = v => v == null || (typeof v === 'number' && v >= 0) || (typeof v === 'string' && /^\d{1,3}%$/.test(v));
+        if (!c || typeof c !== 'object') return err(cw, 'a cue is an object');
+        if (Object.keys(W).some(k => !['frames', 'enemyHp', 'playerHp', 'deleted'].includes(k)) || !hpv(W.enemyHp) || !hpv(W.playerHp) || (W.frames != null && !(Number.isInteger(W.frames) && W.frames >= 0 && W.frames <= 36000)) || (W.deleted != null && !(Number.isInteger(W.deleted) && W.deleted >= 1)))
+          err(cw, 'when: { frames 0–36000, enemyHp / playerHp (a number or "50%"), deleted n }');
+        if (c.say != null && !isRec('dialogue', c.say)) err(cw, `dialogue ${c.say} unknown`);
+        if (c.assist != null && !(typeof c.assist === 'string' && (!catalog.chips || [...catalog.chips].some(k => k.startsWith(c.assist + ' '))))) err(cw, `assist ${c.assist}: a chip name the app has (a partner's Navi chip, e.g. "GutsMan")`);
+        if (c.end != null && !['win', 'lose', 'interrupt'].includes(c.end)) err(cw, 'end is win, lose or interrupt');
+        if (c.say == null && c.assist == null && c.end == null) err(cw, 'a cue needs say, assist or end'); }); }
     if (X.objective && !isRec('objective', X.objective)) err(w, `objective ${X.objective} unknown`);
     if (X.reward && !isRec('reward', X.reward)) err(w, `reward ${X.reward} unknown`);
     if (X.drops != null && X.drops !== 'rom') { need('battle.drops', w); if (X.drops !== 'none') { const D = X.drops; if (typeof D !== 'object' || (D.table == null && D.withReward == null)) err(w, 'drops is "rom", "none" or { "table": id, "mode": "replace" | "add", "withReward": true }'); else { if (D.table != null && !isRec('dropTable', D.table)) err(w, `dropTable ${D.table} unknown`); if (D.mode != null && !['replace', 'add'].includes(D.mode)) err(w, 'drops.mode is "replace" or "add"'); } } }
@@ -471,7 +482,7 @@ export function compilePackage(P) {
   const encounters = {};
   for (const [id, X] of Object.entries(K('encounter'))) encounters[id] = { tips: X.tips, kind: X.kind,
     enemies: X.kind === 'virus' ? X.enemies.map(e => [parseRef(e.virus).id, e.version, e.col, e.row]) : [], navi: X.kind === 'navi' ? parseRef(X.navi).id : undefined, variant: X.variant ?? 0,
-    field: X.field || 'normal', objective: X.objective, results: X.results, retry: X.retry || { hp: 'full' }, hp: X.hp || 'carry', noCustom: !!X.noCustom, noChips: !!X.noChips, reward: X.reward ? rewardGrant(X.reward) : null, drops: X.drops ?? 'rom', outcome: X.outcome || null, display: X.display, guest: X.guest ?? null, control: X.control || 'player' };
+    field: X.field || 'normal', objective: X.objective, results: X.results, retry: X.retry || { hp: 'full' }, hp: X.hp || 'carry', noCustom: !!X.noCustom, noChips: !!X.noChips, cues: (X.cues || []).map((c, i) => ({ id: c.id || `cue${i + 1}`, when: c.when || {}, assist: c.assist, end: c.end, ...(c.say ? (D => ({ say: D.pages, face: face('face' in D ? D.face : D.speaker), flow: !!D.flow }))(K('dialogue')[c.say]) : {}) })), reward: X.reward ? rewardGrant(X.reward) : null, drops: X.drops ?? 'rom', outcome: X.outcome || null, display: X.display, guest: X.guest ?? null, control: X.control || 'player' };
   const actors = {};
   for (const [id, Ch] of Object.entries(K('character'))) { const sets = {}; for (const [s, ref] of Object.entries(Ch.sets)) { const r = parseRef(ref); sets[s] = r?.kind === 'pkg' ? { image: r.path } : r?.kind === 'romObj' ? { game: r.game, obj: { cat: r.cat, id: r.n } } : r ? { game: r.game, npc: r.n } : { standIn: ref.standIn }; } const f = parseRef(Ch.face); actors[id] = { name: Ch.name, sets, face: f?.kind === 'romMugshot' ? { game: f.game, id: f.n } : null }; }
   const objectives = {}; for (const [id, O] of Object.entries(K('objective'))) objectives[id] = { text: O.text, hint: O.hint || '' };

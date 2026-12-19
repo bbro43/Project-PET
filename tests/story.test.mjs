@@ -150,6 +150,33 @@ test('session: jack in, fight, a repeated or late result is ignored, jack out to
   assert.equal(st.ctx, 'human', 'reload on the human side'); assert.deepEqual([st.w.x, st.w.y], [2, 2]); assert.ok(st.S.flags.story.includes('W'));
 });
 
+test('Chapter 2 sequence (engine 1.5): guest + battle cues reach the battle; a reload mid-sequence keeps the guest; the end restores the player\'s own setup', async () => {
+  globalThis.localStorage = mem();
+  TEST.scenario.guests = { 'g.alpha': { name: 'Alpha-I', navi: 'normal', color: 'null', folder: 'default', hp: 120 } };
+  TEST.scenario.encounters.y = { enemies: [['Mettaur', 0, 4, 2]], results: { win: 'ev.after', lose: 'retry', interrupt: 'ev.after' }, control: 'player',
+    cues: [{ id: 'c1', when: { frames: 20 }, say: [['Alpha-I, hold', 'the line!']], face: null, assist: 'GutsMan' }, { id: 'c2', when: { frames: 600 }, end: 'interrupt' }] };
+  TEST.scenario.events['ev.guest'] = { id: 'ev.guest', do: [{ guest: 'g.alpha' }, { checkpoint: true }, { encounter: 'y' }] };
+  TEST.scenario.events['ev.after'] = { id: 'ev.after', do: [{ guest: { end: true } }, { checkpoint: true }] };
+  TEST.scenario.net.n.zones.push({ id: 'g', x: 40, y: 40, r: 4, event: 'ev.guest' });
+  try {
+    let { R, battles, keys, frames, st } = await session();
+    R.open(); keys('a'); keys('up'); keys('a'); frames(40); assert.equal(st.ctx, 'net');
+    const pet0 = JSON.stringify(st.S.pet), navi0 = JSON.stringify(st.S.navi);
+    Object.assign(st.w, { x: 40, y: 40 }); frames(3); assert.equal(st.ctx, 'battle');
+    let B = battles.at(-1).cfg; assert.equal(B.cues.length, 2); assert.equal(B.cues[0].pages.flat().join(' '), 'Alpha-I, hold the line!', 'cue dialogue laid out for the battle');
+    assert.equal(B.cues[0].assist, 'GutsMan'); assert.equal(B.cues[1].end, 'interrupt'); assert.equal(B.cues[1].pages, null);
+    // the phone is closed mid-battle: Continue comes back with the guest still assigned and nothing of the player's changed
+    ({ R, battles, keys, frames, st } = await session()); R.open(); keys('a'); keys('a'); frames(4);
+    assert.equal(st.S.guest, 'g.alpha', 'the guest survives a reload'); assert.equal(JSON.stringify(st.S.pet), pet0); assert.equal(JSON.stringify(st.S.navi), navi0);
+    Object.assign(st.w, { x: 0, y: 0 }); frames(2); Object.assign(st.w, { x: 40, y: 40 }); frames(3); assert.equal(st.ctx, 'battle', 'the battle again');
+    B = battles.at(-1).cfg; assert.equal(B.guest.id, 'g.alpha'); assert.equal(B.cues.length, 2);
+    battles.at(-1).done({ result: 'interrupt', hp: 3 }); frames(4);
+    assert.equal(st.S.guest, null); assert.equal(JSON.stringify(st.S.pet), pet0, 'folders, NaviCust and karma as they were'); assert.equal(JSON.stringify(st.S.navi), navi0, 'HP as it was');
+    ({ R, battles, keys, frames, st } = await session()); R.open(); keys('a'); keys('a'); frames(4);
+    assert.equal(st.S.guest, null, 'after the end checkpoint a reload has the player\'s own Navi');
+  } finally { delete TEST.scenario.guests; delete TEST.scenario.encounters.y; delete TEST.scenario.events['ev.guest']; delete TEST.scenario.events['ev.after']; TEST.scenario.net.n.zones.pop(); }
+});
+
 test('guest Navis: a temporary Navi fights with its own build; the player\'s own HP, folders, NaviCust and karma are untouched; { end } restores', async () => {
   globalThis.localStorage = mem();
   TEST.scenario.guests = { 'g.alpha': { name: 'Alpha-I', navi: 'normal', color: 'null', folder: 'default', hp: 120 } };

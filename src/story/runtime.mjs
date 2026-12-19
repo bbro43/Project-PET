@@ -13,7 +13,7 @@ import { assessSave } from './package.mjs';
 import { battleRewards, applyRewards, registerPA } from './economy.mjs';
 import { openStoryShop, stepStoryShop, storyShopInput, drawStoryShop } from './shopui.mjs';
 import { storyWorld, storyArrive, storyWarpDest, sharedLanding, sharedMap, keyOf, mapKey } from './net.mjs';
-import { merchantAt, drawChat, createPetMenu, petInput, petFade, drawPetMenu, drawMsg } from '../ui/cyberworld.mjs';
+import { merchantAt, drawChat, selCursor, createPetMenu, petInput, petFade, drawPetMenu, drawMsg } from '../ui/cyberworld.mjs';
 import { engineCatalog } from './catalog.mjs';
 import DROPS from '../../data/story/drops.mjs';
 import { UI_SOUND } from '../../data/sounds.mjs';
@@ -46,21 +46,24 @@ export function createStory(host, content) {
     if (st.sub) {
       const S = st.sub;
       if (S.lines && !S.armed) { if (k === 'a') return; } // the Yes of a delete needs a fresh press (see slotsRelease)
-      if (k === 'up') S.i = (S.i + S.items.length - 1) % S.items.length; else if (k === 'down') S.i = (S.i + 1) % S.items.length;
-      else if (k === 'b') st.sub = S.back || null; else if (k === 'a') S.items[S.i].go();
+      const i0 = S.i;
+      if (k === 'up' || (S.yesno && k === 'left')) S.i = (S.i + S.items.length - 1) % S.items.length; else if (k === 'down' || (S.yesno && k === 'right')) S.i = (S.i + 1) % S.items.length;
+      else if (k === 'b') { host.sound(UI_SOUND.menuBack); st.sub = S.back || null; } else if (k === 'a') { host.sound(UI_SOUND.menuSelect); S.items[S.i].go(); }
+      if (S.i !== i0) host.sound(UI_SOUND.menuCursor);
       return;
     }
+    if (k === 'up' || k === 'down') host.sound(UI_SOUND.menuCursor);
     if (k === 'up') st.cur = (st.cur + SLOTS - 1) % SLOTS; else if (k === 'down') st.cur = (st.cur + 1) % SLOTS;
     else if (k === 'b') return host.exit();
-    else if (k === 'a') {
+    else if (k === 'a') { host.sound(UI_SOUND.menuSelect);
       if (R.state === 'empty') st.sub = confirm(`Start a new game in slot ${R.n}?`, () => newGame(R.n));
       else if (R.state === 'ok') st.sub = { title: `Slot ${R.n}`, i: 0, items: [
         { label: 'Continue', go: () => cont(R) },
-        { label: 'Copy to…', go: () => { st.sub = pickSlot(R.n) } },
-        { label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Erase slot ${R.n} and start over?`, () => newGame(R.n)); } },
+        { label: 'Copy Save', go: () => { st.sub = pickSlot(R.n) } },
+        { label: 'New Game', go: () => { st.sub = confirm(`Erase slot ${R.n} and start over?`, () => newGame(R.n)); } },
         delItem(R), { label: 'Back', go: () => { st.sub = null; } }] };
-      else if (R.state === 'refused') st.sub = { title: `Slot ${R.n} can't be loaded`, i: 0, items: [{ label: 'Why?', go: () => { st.info = R.assess.why + (R.assess.problems?.length ? ' (' + R.assess.problems[0] + ')' : ''); } }, { label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Erase slot ${R.n} and start over?`, () => newGame(R.n)); } }, { label: 'Back', go: () => { st.sub = null; } }] };
-      else if (R.state === 'damaged') st.sub = { title: `Slot ${R.n} is damaged`, i: 0, items: [{ label: 'New Game (overwrite)', go: () => { st.sub = confirm(`Replace damaged slot ${R.n}?`, () => newGame(R.n)); } }, delItem(R), { label: 'Back', go: () => { st.sub = null; } }] };
+      else if (R.state === 'refused') st.sub = { title: `Slot ${R.n} can't be loaded`, i: 0, items: [{ label: 'Why?', go: () => { st.info = R.assess.why + (R.assess.problems?.length ? ' (' + R.assess.problems[0] + ')' : ''); } }, { label: 'New Game', go: () => { st.sub = confirm(`Erase slot ${R.n} and start over?`, () => newGame(R.n)); } }, { label: 'Back', go: () => { st.sub = null; } }] };
+      else if (R.state === 'damaged') st.sub = { title: `Slot ${R.n} is damaged`, i: 0, items: [{ label: 'New Game', go: () => { st.sub = confirm(`Replace damaged slot ${R.n}?`, () => newGame(R.n)); } }, delItem(R), { label: 'Back', go: () => { st.sub = null; } }] };
       else st.sub = { title: `Slot ${R.n}: newer app`, i: 0, items: [{ label: 'Why?', go: () => { st.info = `Slot ${R.n} was saved by a newer version of the app (format ${R.version}). It is left untouched.`; } }, delItem(R), { label: 'Back', go: () => { st.sub = null; } }] };
     }
   }
@@ -74,7 +77,7 @@ export function createStory(host, content) {
   function delItem(R) { return { label: 'Delete Save', go: () => { st.sub = { ...confirm(`Delete save slot ${R.n}?`, () => {
     const ok = deleteSlot(R.n, ns); st.rows = slotRows();
     st.info = ok ? `Slot ${R.n} deleted.` : `Couldn't delete slot ${R.n}. It is unchanged.`; }), lines: [content.meta?.title || 'Story Mode', 'This cannot be undone.'] }; } }; }
-  function confirm(q, yes) { const back = st.sub; return { title: q, i: 1, back, items: [{ label: 'Yes', go: () => { st.sub = null; yes(); } }, { label: 'No', go: () => { st.sub = back; } }] }; }
+  function confirm(q, yes) { const back = st.sub; return { title: q, i: 1, back, yesno: true, items: [{ label: 'Yes', go: () => { st.sub = null; yes(); } }, { label: 'No', go: () => { st.sub = back; } }] }; }
   function pickSlot(from) { const back = st.sub; return { title: `Copy slot ${from} to`, i: 0, back, items: [...st.rows.filter(r => r.n !== from).map(r => ({ label: `Slot ${r.n}${r.state === 'empty' ? ' (empty)' : ''}`, go: () => {
     const doIt = () => { st.info = copySlot(from, r.n, ns) ? `Copied slot ${from} to slot ${r.n}.` : `Couldn't copy (storage full?). Slot ${r.n} is unchanged.`; st.sub = null; st.rows = slotRows(); };
     if (r.state === 'empty') doIt(); else st.sub = confirm(`Overwrite slot ${r.n}?`, doIt); } })), { label: 'Back', go: () => { st.sub = back; } }] }; }
@@ -232,7 +235,7 @@ export function createStory(host, content) {
     const keys = X.navi ? [`navi:${X.navi}/${X.variant || 0}`] : X.enemies.map(([f, v]) => `${f}/${v}`);
     const rewards = b => battleRewards(st.S, X, { ...b, enemies: keys }, { drops: DROPS, tables: SC.dropTables || {} });
     host.startBattle({ id, tips: X.tips, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: hp0, rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
-      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G }, r => {
+      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
       st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' ? { won: true } : {}) };
@@ -259,7 +262,7 @@ export function createStory(host, content) {
   // ---------- frame ----------
   function tick(held, pressed) {
     st.t++;
-    if (st.screen === 'slots') { if (st.sub?.lines && !st.sub.armed && !held?.has?.('a')) st.sub.armed = true; for (const k of ['up', 'down', 'a', 'b']) if (pressed.has(k)) slotsInput(k); pressed.clear(); return; }
+    if (st.screen === 'slots') { if (st.sub?.lines && !st.sub.armed && !held?.has?.('a')) st.sub.armed = true; for (const k of ['up', 'down', 'left', 'right', 'a', 'b']) if (pressed.has(k)) slotsInput(k); pressed.clear(); return; }
     if (st.ctx === 'battle') return;
     if (st.S) st.S.playtime = (st.S.playtime || 0) + 1;
     const w = st.w;
@@ -429,7 +432,7 @@ export function createStory(host, content) {
     drawChat(g, host.bank(), faceOw(), M, faceFrames(C.face));
     if (!last) return; const n = C.options.length, h = 8 + 14 * n, x0 = 132, y0 = 92 - h;
     g.fillStyle = 'rgba(8,24,56,0.94)'; g.fillRect(x0, y0, 104, h); g.strokeStyle = '#80c8ff'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, 103, h - 1);
-    C.options.forEach((o, i) => T((i === C.sel ? '> ' : '  ') + o.label, x0 + 6, y0 + 5 + 14 * i, i === C.sel ? '#ffe070' : '#fff'));
+    C.options.forEach((o, i) => T(o.label, x0 + 16, y0 + 5 + 14 * i, '#fff')); selCursor(g, host.bank(), x0 + 1, y0 + 6 + 14 * C.sel); // F33: the ROM's option cursor
   }
   // The A prompt: what A does here (a placed prop's or object's prompt), drawn over the field when it's in reach.
   function drawPrompt(g, w, T) {
@@ -462,13 +465,15 @@ export function createStory(host, content) {
       else if (M) drawChat(g, bank, faceOw(), M, faceFrames(M.face));
     }
     const control = !w.msg && !st.R && !st.choice && !cine.busy() && !cine.locked && !st.veil && !st.title; // the objective shows only while the player has control (Phase 4G)
-    if (control && !st.menu && !st.shop) drawPrompt(g, w, T); // the Net too (F30)
+    // F34 (owner, 18 Dec 2026): no floating "A  …" prompts on the field, Human World or Net — walk up and press A, as in the original games.
+    // The prompts stay in the package data (and drawPrompt below) but are not drawn; what A reaches is unchanged.
+    void control;
     // the objective is shown in the PET menu, in a box of its own (owner, 16 Dec 2026), not over the field
     if (st.menu && 'cursor' in st.menu) { // the BN6 PET menu over the dimmed field (F4): HP, the Navi and Zenny from this slot
       petActions(); const m = st.menu, mx = host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0, objective: SC.objectives?.[st.S.objective]?.text || null };
       if (petFade(m)) { st.menu = null; host.clearInput(); }
       else drawPetMenu(g, m, ow(), view, mx, bank, STORY_PET, () => { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp); });
-    } else if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T((i === st.menu.i ? '> ' : '  ') + s, 128, 26 + 14 * i, i === st.menu.i ? '#ffe070' : '#fff')); }
+    } else if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T(s, 140, 26 + 14 * i, '#fff')); selCursor(g, bank, 125, 27 + 14 * st.menu.i); }
     if (st.veil || st.title) { const a = st.title ? 1 : veilAlpha(); if (a > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, 240, 160); } }
     if (st.title) { const L = st.title.lines, y0 = 80 - 8 * L.length; L.forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); if (c) { const [a, b] = inkSpan(c); g.drawImage(c, Math.round(120 - (a + b) / 2), y0 + 16 * i); } else T(l, 120 - 3 * l.length, y0 + 16 * i); }); }
     if (st.veil && veilAlpha() >= 1 && st.w?.msg && !st.title) drawChat(g, host.bank(), ow(), st.w.msg, typeof st.w.msg.face === 'object' ? st.w.msg.face : null); // lines spoken over black
@@ -480,9 +485,13 @@ export function createStory(host, content) {
     g.fillStyle = '#081838'; g.fillRect(0, 0, 240, 160); T('STORY MODE', 8, 1, '#ffe070'); T(content.meta ? `${content.meta.title} ${content.meta.version}`.slice(0, 36) : 'Engine test (development)', 8, 12, '#9cf');
     st.rows.forEach((r, i) => { const y = 28 + i * 22, on = i === st.cur; g.fillStyle = on ? '#2050a0' : '#10306a'; g.fillRect(6, y, 228, 20);
       const S = r.save, info = r.state === 'ok' ? `${r.assess?.state === 'migrate' ? '(update) ' : r.assess?.state === 'newerContent' ? '(newer) ' : ''}${AREAS[S.location.human?.area]?.name || '?'} · ${clock(S.playtime)}` : r.state === 'empty' ? 'New Game' : r.state === 'damaged' ? 'Damaged save' : r.state === 'refused' ? (r.assess.state === 'foreign' ? 'Other campaign' : 'Needs another version') : 'Newer version';
-      T(`${r.n}`, 12, y + 6, '#ffe070'); T(info, 26, y + 6, r.state === 'ok' ? '#fff' : '#9cf'); });
-    if (st.sub) { const S = st.sub, L = S.lines || [], top = 60 + 11 * L.length; g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(20, 40, 200, 24 + 11 * L.length + 14 * S.items.length); T(S.title, 26, 46, '#ffe070'); L.forEach((l, i) => T(l, 26, 58 + 11 * i, '#9cf')); S.items.forEach((it, i) => T((i === S.i ? '> ' : '  ') + it.label, 30, top + 14 * i, i === S.i ? '#ffe070' : '#fff')); }
-    if (st.info) { g.fillStyle = 'rgba(0,0,0,0.9)'; g.fillRect(10, 60, 220, 40); wrap(st.info, 36).forEach((l, i) => T(l, 16, 66 + 11 * i)); }
+      T(`${r.n}`, 22, y + 6, '#ffe070'); T(info, 34, y + 6, r.state === 'ok' ? '#fff' : '#9cf'); });
+    if (!st.sub && !st.info) selCursor(g, host.bank(), 5, 28 + st.cur * 22 + 2); // F33: the title screen's own cursor (the same graphic as the chatbox's)
+    if (st.sub?.yesno) { // F33: a Yes / No asks in the game's own chatbox, the answers side by side with the ROM cursor (as BN6's "Save?" — TextScriptNetworkSave86CF730)
+      const S = st.sub, text = [S.title, ...(S.lines ? S.lines.slice(1) : [])].join(' '), pages = lay([[text]], null, true, true), last = pages.at(-1) || [S.title];
+      drawChat(g, host.bank(), ow(), { pages: [last.slice(0, 2)], i: 0, ask: { labels: S.items.map(it => it.label) }, sel: S.i }, null);
+    } else if (st.sub) { const S = st.sub, L = S.lines || [], top = 60 + 11 * L.length; g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(20, 40, 200, 24 + 11 * L.length + 14 * S.items.length); T(S.title, 26, 46, '#ffe070'); L.forEach((l, i) => T(l, 26, 58 + 11 * i, '#9cf')); S.items.forEach((it, i) => T(it.label, 40, top + 14 * i, '#fff')); selCursor(g, host.bank(), 23, top + 1 + 14 * S.i); }
+    if (st.info) { const pages = lay([[st.info]], null, true); drawChat(g, host.bank(), ow(), { pages: [(pages[0] || [st.info]).slice(0, 3)], i: 0 }, null); } // F33: notices in the chatbox too
   }
   function drawDev(g, T) {
     const w = st.w, S = st.S; if (!w || !S) return;

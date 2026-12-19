@@ -99,15 +99,23 @@ export function drawChat(g, bank, ow, M, face) {
   const T = bank?.menus?.status?.text; // F21: native glyphs and spacing, as laid out before showing (src/story/layout.mjs); nothing squeezed
   lines.slice(0, ask ? 2 : 3).forEach((l, i) => { if (T) g.drawImage(T('chat', l), tx, 108 + 16 * i); else worldText(g, bank, l, tx, 108 + 16 * i, '#000', 'chat'); });
   if (!ask && !M.choice) nextArrow(g, 222, 146);
-  if (ask) { const ay = 108 + 16 * Math.min(lines.length, 2), [l0, l1] = M.ask.labels || ['Yes', 'No']; worldText(g, bank, l0, tx + 12, ay, '#000', 'chat'); worldText(g, bank, l1, tx + 68, ay, '#000', 'chat');
-    const cx = M.sel ? tx + 60 : tx + 4; g.fillStyle = '#f8d030'; g.beginPath(); g.moveTo(cx, ay + 2); g.lineTo(cx + 5, ay + 6); g.lineTo(cx, ay + 10); g.closePath(); g.fill(); }
+  if (ask) { const ay = 108 + 16 * Math.min(lines.length, 2), [l0, l1] = M.ask.labels || ['Yes', 'No'], x0 = tx + 12, x1 = tx + 68;
+    [[l0, x0], [l1, x1]].forEach(([l, x]) => { if (T) g.drawImage(T('chat', l), x, ay); else worldText(g, bank, l, x, ay, '#000', 'chat'); });
+    selCursor(g, bank, (M.sel ? x1 : x0) - 14, ay - 2); } // F33: BN6's own option cursor beside the chosen answer (chatbox_ED_select_8040944)
+}
+// F33: the games' selection cursor (bank.menus.status.selCursor, decoded from the ROM: byte_86A48C0 / palette dword_86A5500), its three
+// frames 6 game frames each as in chatbox_ED_select_8040944; the tip of the arrow sits about 8 px right of x. Without the ROM, a plain arrow.
+export function selCursor(g, bank, x, y) {
+  const F = bank?.menus?.status?.selCursor;
+  if (F?.length) { g.drawImage(F[Math.floor((globalThis.performance?.now?.() ?? 0) / 100) % F.length], Math.round(x), Math.round(y)); return; }
+  g.fillStyle = '#38d048'; g.beginPath(); g.moveTo(x + 3, y + 2); g.lineTo(x + 9, y + 8); g.lineTo(x + 3, y + 14); g.closePath(); g.fill();
 }
 // A list (app-drawn, in the game's fonts): five rows at a time, the cursor's row highlighted.
 export function drawChoice(g, bank, C) {
   const rows = 5, top = Math.max(0, Math.min(C.sel - 2, C.items.length - rows)), x = 24, y = 20, w = 192, h = 20 + 14 * Math.min(rows, C.items.length) + 4;
   g.fillStyle = 'rgba(8,16,48,0.92)'; g.fillRect(x, y, w, h); g.strokeStyle = '#7fd8ff'; g.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
   g.fillStyle = '#1c3c88'; g.fillRect(x + 1, y + 1, w - 2, 15); fitText(g, bank, C.title, x + 6, y + 3, w - 12);
-  C.items.slice(top, top + rows).forEach((it, i) => { const r = top + i, ry = y + 20 + 14 * i; if (r === C.sel) { g.fillStyle = 'rgba(248,208,48,0.25)'; g.fillRect(x + 2, ry - 1, w - 4, 13); } fitText(g, bank, it.label, x + 12, ry, w - 30); });
+  C.items.slice(top, top + rows).forEach((it, i) => { const r = top + i, ry = y + 20 + 14 * i; if (r === C.sel) selCursor(g, bank, x + 1, ry - 3); fitText(g, bank, it.label, x + 17, ry, w - 35); }); // F33: the ROM cursor, not a tint
   if (top > 0) worldText(g, bank, '▲', x + w - 14, y + 18); if (top + rows < C.items.length) worldText(g, bank, '▼', x + w - 14, y + h - 14);
 }
 // The page-ready arrow (F21): the games' flashing green down-arrow at the box's lower right. App-drawn — no ROM copy of the

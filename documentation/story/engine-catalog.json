@@ -1,6 +1,6 @@
 {
  "generatedBy": "tools/story_engine_catalog.mjs",
- "engine": "1.4.0",
+ "engine": "1.5.0",
  "capabilities": {
   "runs": [
    "area.spots",
@@ -8,6 +8,7 @@
    "asset.png",
    "asset.romObject",
    "battle.control",
+   "battle.cues",
    "battle.display",
    "battle.drops",
    "battle.fullHp",

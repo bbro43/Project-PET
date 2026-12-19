@@ -31841,6 +31841,8 @@
      "data": "127188",
      "chatbox": {
       "gfx": "6BFBA0",
+      "cursor": "6A48C0",
+      "cursorPalette": "6A5500",
       "palette": "6BFE20",
       "map": "6C0400"
      },
@@ -31877,6 +31879,8 @@
      "data": "128F64",
      "chatbox": {
       "gfx": "6BDAEC",
+      "cursor": "6A280C",
+      "cursorPalette": "6A344C",
       "palette": "6BDD6C",
       "map": "6BE34C"
      },

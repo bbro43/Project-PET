@@ -326,7 +326,7 @@ Built-in characters need no record:
   own Navi is read or written: HP, folders, Navi Customizer boards, karma and Library P.A. records stay exactly as they
   were, so there is nothing to restore when the guest ends. A guest's win still pays the slot its rewards.
 - Condition `{ "guest": id | null }`: that guest is (or no guest is) active.
-- Not yet: Link / Liberation Navis as guests, guest programs.
+- Not yet: Link / Liberation Navis as guests, guest programs. A partner who helps in a battle is a cue `assist` (section 7).
 
 ### objective `[runs]`
 `{ "text": "shown in the objective bar", "hint": "shown on request" }`
@@ -515,6 +515,7 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
 | `results` | runs | `win` and `lose` are required; `escape` is optional; `interrupt` with `outcome: exchange`. The value is an event, or `"retry"` (`lose` only): back to the last checkpoint. A `lose` event also restores full HP and the checkpoint position first. |
 | `guest` | runs | A guest id, or `false` (the player's own Navi even while a guest is active). Default: the active guest, if any |
 | `control` | runs | `"player"` (default), `"auto"` (the CPU plays the player's side — the BN4 Dark Soul driver on the battle folder's chips — and the player watches) or `"none"` (the player's side takes no input). Both turn the Custom Screen off |
+| `cues` | runs | Engine 1.5. Up to 12 mid-battle moments, each fired once, in order of listing, the first time its `when` holds: `{ "id"?, "when": { "frames": n, "enemyHp": n \| "50%", "playerHp": n \| "50%", "deleted": n }, "say": dialogue id?, "assist": chip name?, "end": "win" \| "lose" \| "interrupt"? }`. All `when` parts must hold (frames count battle time only; HP is "at or under"; `deleted` counts enemies deleted). `say` pauses the battle and shows the lines in the chatbox over it (A turns pages; nothing moves meanwhile). Then `assist` has a partner use that Navi chip on the player's side once (no folder or hand change — for a friend's Navi stepping in), and `end` finishes the battle with that result (no result screen; `interrupt` makes `results.interrupt` valid). A watched battle (`control` not `player`) never changes the player's karma. |
 | `display` | runs | Navi battles only: a short name shown for the Navi (`"TorchMan"` for `app:navi/FireMan`). The model and attacks stay the Navi's own. |
 | `retry.hp` | runs | `full` (default) or `keep` (the HP the battle started with) |
 | `hp` | runs | `carry` (current HP, the default) or `full` |

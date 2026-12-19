@@ -7,8 +7,8 @@ import { bustingLevel, netReward, deleteTime, S_RANK } from '../battle/busting.m
 import { blockAt, offerHome, signNear, signMenu, choiceInput, HOMES } from './homes.mjs';
 import { homeExit, parseKey } from './net.mjs';
 import { START as NET_START } from './net.mjs';
-import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, stepShop, npcAt, talkTo, readSign, worldText, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, saveWorld, loadWorld } from './cyberworld.mjs';
-import { placeEncounterObjects, createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER, setKarma, closeCombo } from '../battle/engine.mjs';
+import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, stepShop, npcAt, talkTo, readSign, worldText, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, drawChat, saveWorld, loadWorld } from './cyberworld.mjs';
+import { placeEncounterObjects, createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER, setKarma, closeCombo, cueAdvance } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
 import BN5V from '../../data/bn5-viruses.mjs';
@@ -694,6 +694,9 @@ function sizeScreen() {
 }
 { const el = $('#sharp-screen'); if (el) { el.value = prefs.sharpScreen ? 'sharp' : 'fit'; el.addEventListener('change', () => { prefs.sharpScreen = el.value === 'sharp'; savePrefs(); sizeScreen(); }); } }
 addEventListener('resize', sizeScreen); sizeScreen();
+// Acceptance fix (18 Dec 2026): the screen is hidden when the app starts, so "Sharp pixels" measured 0 and was never applied
+// until the phone rotated. Size it again whenever its container is laid out (shown, or its width changes).
+if (globalThis.ResizeObserver && $('#screen')?.parentElement) { let lastW = -1; new ResizeObserver(es => { const w = Math.round(es[0].contentRect.width); if (w !== lastW) { lastW = w; sizeScreen(); } }).observe($('#screen').parentElement); }
 { const el = $('#pad-tilt'); if (el) { el.value = prefs.padTilt ? 'grid' : 'screen'; el.addEventListener('change', () => { prefs.padTilt = el.value === 'grid'; savePrefs(); }); } }
 $('#battle-bg')?.addEventListener('change', e => { prefs.battleBg = e.target.value; savePrefs(); drawBgPreview(); });
 fillBgSelect();
@@ -722,7 +725,8 @@ function frame(now) {
     acc -= FRAME_MS;
     const wasCustom = state.phase === 'custom';
     if (wasCustom && romCustom()) { for (const k of ['up', 'down', 'left', 'right', 'a', 'b', 'r', 'l']) if (pressed.has(k)) customInput(k); pressed.clear(); }
-    const inp = state.phase === 'custom' ? {} : inputForTick(); if (state.story?.tips) tipTrack(state, inp);
+    if (state.phase === 'cue') { if (pressed.has('a')) { pressed.delete('a'); cueAdvance(state); } pressed.delete('b'); } // a story cue's dialogue: A turns the page (engine 1.5)
+    const inp = state.phase === 'custom' || state.phase === 'cue' ? {} : inputForTick(); if (state.story?.tips) tipTrack(state, inp);
     step(state, inp);
     battleSounds(state, soundPrev);
     if (!wasCustom && state.phase === 'custom') showCustom();
@@ -755,6 +759,7 @@ function frame(now) {
   render(screen, state, bank);
   if (state.phase === 'custom' && romCustom()) drawCustom(screen);
   if (state.story?.tips && state.phase !== 'custom') drawTip(screen, state);
+  if (state.phase === 'cue' && state.cue?.pages?.length) drawChat(screen, bank, state.story?.chatOw, { pages: state.cue.pages, i: state.cue.i }, state.cue.faceFrames);
   raf = requestAnimationFrame(frame);
 }
 // Story battle tips (engine 1.3, Phase 4G B00): short lines over the top of the battle that never pause it. Each tip shows
@@ -905,20 +910,20 @@ function guestBuild(G) {
 function storyBattle(cfg, done) {
   const GB = cfg.guest ? guestBuild(cfg.guest) : null;
   if (GB) {
-    state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: GB.folder, regular: null, tag: null, navi: GB.st, playerNavi: GB.playerNavi, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control } });
+    state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: GB.folder, regular: null, tag: null, navi: GB.st, playerNavi: GB.playerNavi, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues } });
     state.player.maxHp = state.player.hp = Math.max(1, Math.min(2500, cfg.guest.hp || 100)); state.guestName = cfg.guest.name;
-  } else state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control } });
+  } else state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues } });
   if (cfg.display) for (const e of state.enemies) if (e.kind === 'navi') e.name = cfg.display; // a story display name (the same Navi, shown as the story calls it)
   if (!GB) setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
   if (!GB && cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));
-  state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips }, rewards: cfg.rewards || null, navi: !!cfg.navi, guest: !!GB, tips: cfg.tips?.length ? { list: cfg.tips.map(x => ({ ...x })) } : null };
+  state.story = { id: cfg.id, done, sent: false, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips }, rewards: cfg.rewards || null, navi: !!cfg.navi, guest: !!GB, watched: !!cfg.control && cfg.control !== 'player', chatOw: cfg.chatOw || null, tips: cfg.tips?.length ? { list: cfg.tips.map(x => ({ ...x })) } : null };
   state.bgIndex = bgChoice(); held.clear(); pressed.clear();
   audio.playMusic(SONG.virus); audio.play(SFX.battleStart); soundPrev.charge = 0; soundPrev.ctr = null;
   showCustom(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
 }
 function storyBattleEnd(result, rewards = null) {
   const s = state, S = s.story; if (S.sent) return; S.sent = true;
-  if (!S.guest) settleKarma(s); const hp = s.player.hp; // a guest's battle never moves the player's karma
+  if (!S.guest && !S.watched) settleKarma(s); const hp = s.player.hp; // a guest's battle, or one the player only watches, never moves the player's karma
   state = null; audio.stopMusic(); // (Phase 4G fix: this line had slipped into the comment above, leaving the battle state set and the touch pad 4-way after a story battle)
   $('#custom').hidden = true; held.clear(); pressed.clear();
   S.done({ result, hp, rewards, pa: s.paFormed || [] }); // rewards are given by the story runtime, once, with the result

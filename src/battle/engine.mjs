@@ -338,6 +338,10 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   if (rules?.stopOn === 'exchange' || rules?.stopOn === 'counter') s.stopOn = rules.stopOn;
   // endAfter (Story Mode, app-made): a scripted result after so many battle frames — { frames, result: win | lose | interrupt }.
   if (rules?.endAfter) s.endAfter = { frames: rules.endAfter.frames | 0, result: rules.endAfter.result || 'interrupt', t: 0 };
+  // cues (Story Mode, app-made, engine 1.5): mid-battle moments, each once — `when` { frames | enemyHp | playerHp | deleted }
+  // (HP as a number or "50%"; deleted = enemies deleted so far); the battle pauses for `pages` of dialogue (A turns them),
+  // then a partner's `assist` (a Navi chip used on the player's side, outside the hand) and/or `end` (a scripted result).
+  if (rules?.cues?.length) { s.cues = rules.cues.map(c => ({ ...c, fired: false })); s.cueT = 0; }
   // control (Story Mode, app-made): 'auto' — the player's side is driven by the CPU (the Dark Soul driver, 0x800E5xx, on the
   // battle folder's chips), 'none' — it takes no input at all. Either way there is no Custom Screen and the player watches.
   if (rules?.control === 'auto' || rules?.control === 'none') { s.control = rules.control; s.noCustom = true; }
@@ -5907,6 +5911,7 @@ function stepPlayer(s, input) {
     return;
   }
   if (input.b && !s.queue.length && p.zpa?.t > 0 && !(p.chipLockout > 0)) { useChip(s, { id: -1, name: p.zpa.chip, code: '*', damage: p.zpa.damage, bonus: 0 }); return; } // a BN1 Z- / O- PA: its chip with no chips left (0x8058AA8)
+  if (s.assist?.length && !(p.chipLockout > 0)) { const n = s.assist.shift(); if (CHIP_DATA[n]) { useChip(s, { id: -1, name: n, code: CHIP_DATA[n].codes?.[0] || '*', bonus: 0, assist: true }); s.events.push({ type: 'assist', chip: n }); return; } } // a story partner's assist (cues)
   if (input.b && s.queue.length && !(p.chipLockout > 0)) { // sub_800A772: no chip while ChipLockoutTimer runs
     if (input.bHeld && chipChargeable(s, s.queue[0])) { p.chipHold = 0; return; }
     useChip(s, s.queue.shift()); return;
@@ -7316,6 +7321,22 @@ function exchangeEnd(s, X) {
   } else if (!(hitMe || hitFoe || enemyDone)) return false;
   return interrupt(s, 'interrupt');
 }
+const hpHit = (v, hp, max) => typeof v === 'string' && v.endsWith('%') ? hp <= max * parseFloat(v) / 100 : hp <= +v;
+function cueReady(s, c) {
+  const W = c.when || {}, foes = s.enemies.filter(e => e.owner !== 'player' && e.kind !== 'obstacle');
+  if (W.frames != null && s.cueT < W.frames) return false;
+  if (W.enemyHp != null) { const hp = foes.reduce((a, e) => a + Math.max(0, e.hp), 0), max = foes.reduce((a, e) => a + (e.maxHp || e.hp || 0), 0); if (!hpHit(W.enemyHp, hp, max)) return false; }
+  if (W.playerHp != null && !hpHit(W.playerHp, s.player.hp, s.player.maxHp)) return false;
+  if (W.deleted != null && (s.deleted || 0) < W.deleted) return false;
+  return true;
+}
+export function cueAdvance(s) { // A on a battle cue's dialogue: the next page, or the cue's actions and back to the battle
+  const c = s.cue; if (!c) return;
+  if (++c.i < (c.pages?.length || 0)) return;
+  s.cue = null; s.phase = 'battle'; s.phaseT = 0;
+  if (c.assist) (s.assist ||= []).push(c.assist);
+  if (c.end) interrupt(s, c.end);
+}
 function interrupt(s, result) { s.phase = 'interrupt'; s.interruptResult = result; s.phaseT = 0; s.hazards = []; s.events.push({ type: 'interrupt', result }); return true; }
 export function step(s, input = {}) {
   s.events = [];
@@ -7325,6 +7346,7 @@ export function step(s, input = {}) {
     if (s.phase === 'win' && s.player.hp > 0 && s.player.state !== 'idle') stepPlayer(s, {});
     stepDying(s); s.effects = s.effects.filter(f => ++f.t < Math.max(24, f.life || 0)); return s;
   }
+  if (s.phase === 'cue') { s.phaseT++; if (!s.cue?.pages?.length) cueAdvance(s); return s; } // the battle waits on a story cue (nothing moves)
   s.phaseT++;
   if (s.phase === 'custom') { stepDarkDrain(s.darkBug?.customDrain, s.player); return s; }
   if (s.phase === 'wave') {
@@ -7357,6 +7379,7 @@ export function step(s, input = {}) {
     else { const d = c.now; c.now = 0; if (d > 0) hitEnemy(s, t, d, { copied: true }); }
   }
   if (s.endAfter && s.phase === 'battle' && ++s.endAfter.t >= s.endAfter.frames) { interrupt(s, s.endAfter.result); return s; }
+  if (s.cues && s.phase === 'battle') { s.cueT++; const c = s.cues.find(q => !q.fired && cueReady(s, q)); if (c) { c.fired = true; s.cue = { ...c, i: 0 }; s.phase = 'cue'; s.phaseT = 0; s.events.push({ type: 'cue', id: c.id }); return s; } }
   const X0 = s.stopOn && exchangeStart(s);
   stepPlayer(s, input);
   const api = virusApi(s);

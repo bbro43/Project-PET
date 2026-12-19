@@ -225,7 +225,20 @@ function decodeStatus(rom, src) {
     hpDigits: [...Array.from({ length: 10 }, (_, d) => glyph(2 + 2 * d)), glyph(22)], // 0–9 then '/' (top tile, bottom tile)
     hpBox: { left: glyph(0), fill: glyph(24) },
     pageArrow: [0x250, 0x24F, 0x24E].map(t => objBlock(m, t, 1, 1, 12)),
+    cursor: src.chatbox.cursor ? chatCursor(rom, src.chatbox) : null,
   };
+}
+// F33: the games' selection cursor — the green arrow the chatbox draws beside a Yes / No or other option (chatbox_ED_select_8040944:
+// byte_86A48C0, three 16×16 frames of 0x80 bytes shown 6 frames each, OBJ palette 14 = dword_86A5500, copy_8002668). The title
+// screen's NEW GAME / CONTINUE cursor is the same graphic (startScreen_initGfx_802FCC0 loads byte_86A48C0 with dword_86A5500).
+function chatCursor(rom, C) {
+  const gfx = hex(C.cursor), pal = hex(C.cursorPalette);
+  return [0, 1, 2].map(f => { const rgba = new Uint8ClampedArray(16 * 16 * 4);
+    for (let t = 0; t < 4; t++) for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const v = (rom[gfx + f * 0x80 + t * 32 + y * 4 + (x >> 1)] >> ((x & 1) * 4)) & 15; if (!v) continue;
+      const [r, g, b] = color(u16(rom, pal + 2 * v)), p = (((t >> 1) * 8 + y) * 16 + (t & 1) * 8 + x) * 4; rgba[p] = r; rgba[p + 1] = g; rgba[p + 2] = b; rgba[p + 3] = 255;
+    }
+    return { rgba, width: 16, height: 16 }; });
 }
 
 // LIBRARY (HandleLibraryMenu8124B3C, set up by sub_8124B5C → sub_8125280): frame eTextScript201BA20 (30×20) and the wide panel
@@ -316,7 +329,7 @@ export function buildMenus(rom, src) {
     tagFrame: { image: canvas(d.tagFrame), originX: d.tagFrame.originX, originY: d.tagFrame.originY },
     regFrame: { image: canvas(d.regFrame), originX: d.regFrame.originX, originY: d.regFrame.originY },
     smallDigits: d.smallDigits.map(canvas), mbLabel: canvas(d.mbLabel),
-    status: d.status ? { text: (cache => (kind, str) => cache.get(kind + str) ?? (cache.set(kind + str, canvas(d.status[kind](str))), cache.get(kind + str)))(new Map()), frame: canvas(d.status.frame), pages: canvas(d.status.pages), chatbox: canvas(d.status.chatbox), hpDigits: d.status.hpDigits.map(canvas), hpBox: { left: canvas(d.status.hpBox.left), fill: canvas(d.status.hpBox.fill) }, pageArrow: d.status.pageArrow.map(canvas) } : null,
+    status: d.status ? { text: (cache => (kind, str) => cache.get(kind + str) ?? (cache.set(kind + str, canvas(d.status[kind](str))), cache.get(kind + str)))(new Map()), frame: canvas(d.status.frame), pages: canvas(d.status.pages), chatbox: canvas(d.status.chatbox), hpDigits: d.status.hpDigits.map(canvas), hpBox: { left: canvas(d.status.hpBox.left), fill: canvas(d.status.hpBox.fill) }, selCursor: d.status.cursor ? d.status.cursor.map(canvas) : null, pageArrow: d.status.pageArrow.map(canvas) } : null,
     describe: d.describe ? (cache => id => cache.get(id) ?? (cache.set(id, d.describe(id)), cache.get(id)))(new Map()) : null,
     library: d.library ? (L => { const font = [new Map(), new Map()]; // the 8×16 list font, palettes 0xA (white) and 0xB (cyan)
       const ch = (c, k) => font[k].get(c) ?? (font[k].set(c, canvas(L.glyph(c, 0xA + k))), font[k].get(c));
