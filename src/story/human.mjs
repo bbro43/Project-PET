@@ -20,7 +20,7 @@ export function enterArea(ow, areas, areaId, at, { visible = () => true, actor =
   const A = areas[areaId]; if (!A) return null;
   const H = humanNet(ow, A.source.game), map = H?.map(A.source.group, A.source.map); if (!map) return null;
   const w = createWorld({ nets: { [A.source.game]: H } }, { game: A.source.game, group: A.source.group, map: A.source.map, x: at.x, y: at.y, z: at.z ?? 0, dir: at.dir ?? 4 });
-  Object.assign(w, { kind: 'human', areaId, area: A.name, bgColor: '#000', links: [], enc: null, md: [], merchants: [], navis: [], objs: [], pads: [], beltTable: null });
+  Object.assign(w, { kind: 'human', areaId, area: A.name, bgColor: map.backdropColor ? `rgb(${map.backdropColor.join(',')})` : '#000', links: [], enc: null, md: [], merchants: [], navis: [], objs: [], pads: [], beltTable: null });
   w.objs = (H.objects?.(A.source.group, A.source.map) || []).map(o => ({ ...o, z: o.floor ? map.floorAt?.(o.x, o.y, o.z) ?? o.z : o.z, decal: o.floor && o.z <= -64 })); // the room's own objects (TV, PC …), as on the net
   w.z = map.floorAt?.(at.x, at.y, at.z ?? 0) ?? at.z ?? 0;
   w.trig = map.triggerAt?.(w.x, w.y, w.z) || 0; // arriving on a trigger does not set it off
@@ -36,7 +36,7 @@ export function enterArea(ow, areas, areaId, at, { visible = () => true, actor =
 export function actorAt(P, map) {
   const S = actorSet(P.id, P.set); if (!S) return null; const d = P.at.dir ?? 4;
   const anim = typeof P.anim === 'number' ? P.anim : S.obj ? 0 : P.anim === 'walk' ? 8 + (d & 7) : P.anim === 'run' ? 16 + (d & 7) : d;
-  return { id: P.id, pid: P.placement, game: S.game, sprite: S.npc, obj: S.obj || null, hop: P.lift || 0, covers: !!P.covers, image: S.image || null, anim, dir: d, x: P.at.x, y: P.at.y, z: map.floorAt?.(P.at.x, P.at.y, P.at.z ?? 0) ?? P.at.z ?? 0, move: null, talk: P.talk, priority: P.priority ?? 2, solid: P.solid || 0, prompt: P.prompt || null, placement: P };
+  return { id: P.id, pid: P.placement, game: S.game, sprite: S.npc, obj: S.obj || null, hop: P.lift || 0, covers: !!P.covers, still: !!P.still, image: S.image || null, anim, dir: d, x: P.at.x, y: P.at.y, z: map.floorAt?.(P.at.x, P.at.y, P.at.z ?? 0) ?? P.at.z ?? 0, move: null, talk: P.talk, priority: P.priority ?? 2, solid: P.solid || 0, prompt: P.prompt || null, placement: P };
 }
 // The story changed: actors whose condition now fails leave, those whose condition now holds arrive at their spot; those
 // staying keep where a script moved them.

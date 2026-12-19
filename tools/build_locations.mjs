@@ -69,7 +69,10 @@ for (const [id, rec] of Object.entries(out)) {
     if (!chosen[X]) { rec.exits[e.trigger] = { closed: `${X} isn't used (${why[X]})`, at: e.at }; continue; }
     const A = arrival(id, X); if (!A) { rec.exits[e.trigger] = { closed: `no arrival spot in ${X}`, at: e.at }; continue; }
     rec.exits[e.trigger] = { to: X, spawn: `from:${id}`, at: e.at };
-    out[X].spawns[`from:${id}`] = { ...A.at, how: A.how };
+    out[X].spawns[`from:${id}`] ||= { ...A.at, how: A.how };
+    // F47: each door keeps its own counterpart — the game's warp for this very door, when the destination is that same map
+    if (chosen[X].game === t[0] && chosen[X].gm === t[1] && e.to?.x != null) { const sp = `from:${id}#${e.trigger}`; rec.exits[e.trigger].spawn = sp; const V = [[0.7071, -0.7071], [1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1]][(e.to.dir ?? 4) & 7]; // F47: one step into the room, off the door's own trigger, facing in
+      out[X].spawns[sp] = { x: Math.round(e.to.x + V[0] * 12), y: Math.round(e.to.y + V[1] * 12), z: e.to.z, dir: e.to.dir, how: 'this door (the game\'s own warp), one step in' }; }
   }
 }
 const doc = { generatedBy: 'tools/build_locations.mjs', source: 'data/story/locations.src.json + documentation/story/<game>-human-maps.json', rule: SRC.note, locations: out };

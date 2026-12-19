@@ -57,7 +57,7 @@
     },
     "2": {
      "to": "acdc.lan_house",
-     "spawn": "from:acdc.town",
+     "spawn": "from:acdc.town#2",
      "at": {
       "x": -112,
       "y": -140,
@@ -75,7 +75,7 @@
     },
     "4": {
      "to": "acdc.dex_house",
-     "spawn": "from:acdc.town",
+     "spawn": "from:acdc.town#4",
      "at": {
       "x": -112,
       "y": 212,
@@ -93,7 +93,7 @@
     },
     "6": {
      "to": "acdc.station",
-     "spawn": "from:acdc.town",
+     "spawn": "from:acdc.town#6",
      "at": {
       "x": -260,
       "y": 212,
@@ -118,6 +118,13 @@
      "dir": 3,
      "how": "own door"
     },
+    "from:acdc.lan_house#2": {
+     "x": -110,
+     "y": -120,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:acdc.mayl_house": {
      "x": -252,
      "y": -146,
@@ -131,6 +138,13 @@
      "z": 0,
      "dir": 3,
      "how": "own door"
+    },
+    "from:acdc.dex_house#1": {
+     "x": -112,
+     "y": 230,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
     },
     "from:acdc.yai_grounds": {
      "x": 80,
@@ -152,6 +166,13 @@
      "z": 0,
      "dir": 3,
      "how": "own door"
+    },
+    "from:acdc.station#1": {
+     "x": -264,
+     "y": 232,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
     },
     "from:acdc.school_yard": {
      "x": 346,
@@ -270,7 +291,7 @@
    "exits": {
     "1": {
      "to": "acdc.lan_room",
-     "spawn": "from:acdc.lan_house",
+     "spawn": "from:acdc.lan_house#1",
      "at": {
       "x": 84,
       "y": 0,
@@ -279,7 +300,7 @@
     },
     "2": {
      "to": "acdc.town",
-     "spawn": "from:acdc.lan_house",
+     "spawn": "from:acdc.lan_house#2",
      "at": {
       "x": -84,
       "y": 156,
@@ -295,12 +316,26 @@
      "dir": 7,
      "how": "own door"
     },
+    "from:acdc.town#2": {
+     "x": -84,
+     "y": 126,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:acdc.lan_room": {
      "x": 70,
      "y": -4,
      "z": 0,
      "dir": 5,
      "how": "own door"
+    },
+    "from:acdc.lan_room#1": {
+     "x": 58,
+     "y": -4,
+     "z": 0,
+     "dir": 5,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -428,7 +463,7 @@
    "exits": {
     "1": {
      "to": "acdc.lan_house",
-     "spawn": "from:acdc.lan_room",
+     "spawn": "from:acdc.lan_room#1",
      "at": {
       "x": -100,
       "y": 44,
@@ -443,6 +478,13 @@
      "z": 0,
      "dir": 1,
      "how": "own door"
+    },
+    "from:acdc.lan_house#1": {
+     "x": -70,
+     "y": 44,
+     "z": 0,
+     "dir": 1,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -760,7 +802,7 @@
    "exits": {
     "1": {
      "to": "acdc.town",
-     "spawn": "from:acdc.dex_house",
+     "spawn": "from:acdc.dex_house#1",
      "at": {
       "x": -132,
       "y": 92,
@@ -775,6 +817,13 @@
      "z": 0,
      "dir": 1,
      "how": "own door"
+    },
+    "from:acdc.town#4": {
+     "x": -100,
+     "y": 90,
+     "z": 0,
+     "dir": 1,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -896,7 +945,7 @@
     },
     "3": {
      "to": "acdc.yai_room2",
-     "spawn": "from:acdc.yai_grounds",
+     "spawn": "from:acdc.yai_grounds#3",
      "at": {
       "x": 164,
       "y": -4,
@@ -925,6 +974,13 @@
      "z": 0,
      "dir": 5,
      "how": "own door"
+    },
+    "from:acdc.yai_room2#1": {
+     "x": 126,
+     "y": 0,
+     "z": 0,
+     "dir": 5,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -1126,7 +1182,7 @@
    "exits": {
     "1": {
      "to": "acdc.yai_grounds",
-     "spawn": "from:acdc.yai_room2",
+     "spawn": "from:acdc.yai_room2#1",
      "at": {
       "x": -100,
       "y": 44,
@@ -1141,6 +1197,13 @@
      "z": 0,
      "dir": 1,
      "how": "own door"
+    },
+    "from:acdc.yai_grounds#3": {
+     "x": -64,
+     "y": 44,
+     "z": 0,
+     "dir": 1,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -1224,7 +1287,7 @@
     },
     "2": {
      "to": "acdc.higsby_back",
-     "spawn": "from:acdc.higsby_shop",
+     "spawn": "from:acdc.higsby_shop#2",
      "at": {
       "x": -4,
       "y": -76,
@@ -1246,6 +1309,13 @@
      "z": 0,
      "dir": 3,
      "how": "own door"
+    },
+    "from:acdc.higsby_back#1": {
+     "x": -4,
+     "y": -58,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -1320,7 +1390,7 @@
    "exits": {
     "1": {
      "to": "acdc.higsby_shop",
-     "spawn": "from:acdc.higsby_back",
+     "spawn": "from:acdc.higsby_back#1",
      "at": {
       "x": 44,
       "y": 188,
@@ -1335,6 +1405,13 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:acdc.higsby_shop#2": {
+     "x": 44,
+     "y": 158,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -1452,7 +1529,7 @@
    "exits": {
     "1": {
      "to": "acdc.town",
-     "spawn": "from:acdc.station",
+     "spawn": "from:acdc.station#1",
      "at": {
       "x": -100,
       "y": 100,
@@ -1467,6 +1544,13 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:acdc.town#6": {
+     "x": -100,
+     "y": 70,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -1522,7 +1606,7 @@
     },
     "2": {
      "to": "acdc.school.entrance",
-     "spawn": "from:acdc.school_yard",
+     "spawn": "from:acdc.school_yard#2",
      "at": {
       "x": 36,
       "y": -92,
@@ -1552,6 +1636,13 @@
      "z": 0,
      "dir": 4,
      "how": "own door"
+    },
+    "from:acdc.school.entrance#1": {
+     "x": 4,
+     "y": -60,
+     "z": 0,
+     "dir": 4,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -1617,7 +1708,7 @@
    "exits": {
     "1": {
      "to": "acdc.school_yard",
-     "spawn": "from:acdc.school.entrance",
+     "spawn": "from:acdc.school.entrance#1",
      "at": {
       "x": -28,
       "y": 92,
@@ -1626,7 +1717,7 @@
     },
     "2": {
      "to": "acdc.school.hall_1f",
-     "spawn": "from:acdc.school.entrance",
+     "spawn": "from:acdc.school.entrance#2",
      "at": {
       "x": -164,
       "y": 28,
@@ -1635,7 +1726,7 @@
     },
     "3": {
      "to": "acdc.school.corridor",
-     "spawn": "from:acdc.school.entrance",
+     "spawn": "from:acdc.school.entrance#3",
      "at": {
       "x": 92,
       "y": 28,
@@ -1651,6 +1742,13 @@
      "dir": 7,
      "how": "own door"
     },
+    "from:acdc.school_yard#2": {
+     "x": -28,
+     "y": 72,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:acdc.school.hall_1f": {
      "x": -154,
      "y": 30,
@@ -1658,12 +1756,26 @@
      "dir": 1,
      "how": "own door"
     },
+    "from:acdc.school.hall_1f#9": {
+     "x": -142,
+     "y": 30,
+     "z": 0,
+     "dir": 1,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:acdc.school.corridor": {
      "x": 72,
      "y": 30,
      "z": 0,
      "dir": 5,
      "how": "own door"
+    },
+    "from:acdc.school.corridor#1": {
+     "x": 60,
+     "y": 30,
+     "z": 0,
+     "dir": 5,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [],
@@ -1695,7 +1807,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.class_c",
-     "spawn": "from:acdc.school.hall_1f",
+     "spawn": "from:acdc.school.hall_1f#1",
      "at": {
       "x": -536,
       "y": 20,
@@ -1704,7 +1816,7 @@
     },
     "2": {
      "to": "acdc.school.class_c",
-     "spawn": "from:acdc.school.hall_1f",
+     "spawn": "from:acdc.school.hall_1f#2",
      "at": {
       "x": -344,
       "y": 20,
@@ -1713,7 +1825,7 @@
     },
     "3": {
      "to": "acdc.school.class_d",
-     "spawn": "from:acdc.school.hall_1f",
+     "spawn": "from:acdc.school.hall_1f#3",
      "at": {
       "x": -248,
       "y": 20,
@@ -1722,7 +1834,7 @@
     },
     "4": {
      "to": "acdc.school.class_d",
-     "spawn": "from:acdc.school.hall_1f",
+     "spawn": "from:acdc.school.hall_1f#4",
      "at": {
       "x": -56,
       "y": 20,
@@ -1731,7 +1843,7 @@
     },
     "5": {
      "to": "acdc.school.hall_2f",
-     "spawn": "from:acdc.school.hall_1f",
+     "spawn": "from:acdc.school.hall_1f#5",
      "at": {
       "x": 28,
       "y": -12,
@@ -1740,7 +1852,7 @@
     },
     "6": {
      "to": "acdc.school.room_music",
-     "spawn": "from:acdc.school.hall_1f",
+     "spawn": "from:acdc.school.hall_1f#6",
      "at": {
       "x": 136,
       "y": 20,
@@ -1749,7 +1861,7 @@
     },
     "7": {
      "to": "acdc.school.room_music",
-     "spawn": "from:acdc.school.hall_1f",
+     "spawn": "from:acdc.school.hall_1f#7",
      "at": {
       "x": 328,
       "y": 20,
@@ -1758,7 +1870,7 @@
     },
     "8": {
      "to": "acdc.school.nurse",
-     "spawn": "from:acdc.school.hall_1f",
+     "spawn": "from:acdc.school.hall_1f#8",
      "at": {
       "x": 424,
       "y": 20,
@@ -1767,7 +1879,7 @@
     },
     "9": {
      "to": "acdc.school.entrance",
-     "spawn": "from:acdc.school.hall_1f",
+     "spawn": "from:acdc.school.hall_1f#9",
      "at": {
       "x": 492,
       "y": 48,
@@ -1783,12 +1895,26 @@
      "dir": 5,
      "how": "own door"
     },
+    "from:acdc.school.entrance#2": {
+     "x": 464,
+     "y": 50,
+     "z": 0,
+     "dir": 5,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:acdc.school.hall_2f": {
      "x": 24,
      "y": 6,
      "z": 0,
      "dir": 3,
      "how": "own door"
+    },
+    "from:acdc.school.hall_2f#5": {
+     "x": 24,
+     "y": 18,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
     },
     "from:acdc.school.class_c": {
      "x": -343,
@@ -1797,12 +1923,40 @@
      "dir": 3,
      "how": "own door"
     },
+    "from:acdc.school.class_c#1": {
+     "x": -343,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
+    "from:acdc.school.class_c#2": {
+     "x": -538,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:acdc.school.class_d": {
      "x": -56,
      "y": 24,
      "z": 0,
      "dir": 3,
      "how": "own door"
+    },
+    "from:acdc.school.class_d#1": {
+     "x": -56,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
+    "from:acdc.school.class_d#2": {
+     "x": -248,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
     },
     "from:acdc.school.room_music": {
      "x": 328,
@@ -1811,12 +1965,33 @@
      "dir": 3,
      "how": "own door"
     },
+    "from:acdc.school.room_music#1": {
+     "x": 328,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
+    "from:acdc.school.room_music#2": {
+     "x": 138,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:acdc.school.nurse": {
      "x": 424,
      "y": 24,
      "z": 0,
      "dir": 3,
      "how": "own door"
+    },
+    "from:acdc.school.nurse#1": {
+     "x": 424,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [],
@@ -1843,7 +2018,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.class_a",
-     "spawn": "from:acdc.school.hall_2f",
+     "spawn": "from:acdc.school.hall_2f#1",
      "at": {
       "x": -536,
       "y": 20,
@@ -1852,7 +2027,7 @@
     },
     "2": {
      "to": "acdc.school.class_a",
-     "spawn": "from:acdc.school.hall_2f",
+     "spawn": "from:acdc.school.hall_2f#2",
      "at": {
       "x": -344,
       "y": 20,
@@ -1861,7 +2036,7 @@
     },
     "3": {
      "to": "acdc.school.class_b",
-     "spawn": "from:acdc.school.hall_2f",
+     "spawn": "from:acdc.school.hall_2f#3",
      "at": {
       "x": -248,
       "y": 20,
@@ -1870,7 +2045,7 @@
     },
     "4": {
      "to": "acdc.school.class_b",
-     "spawn": "from:acdc.school.hall_2f",
+     "spawn": "from:acdc.school.hall_2f#4",
      "at": {
       "x": -56,
       "y": 20,
@@ -1879,7 +2054,7 @@
     },
     "5": {
      "to": "acdc.school.hall_1f",
-     "spawn": "from:acdc.school.hall_2f",
+     "spawn": "from:acdc.school.hall_2f#5",
      "at": {
       "x": 28,
       "y": -12,
@@ -1888,7 +2063,7 @@
     },
     "6": {
      "to": "acdc.school.room_large",
-     "spawn": "from:acdc.school.hall_2f",
+     "spawn": "from:acdc.school.hall_2f#6",
      "at": {
       "x": 136,
       "y": 20,
@@ -1904,12 +2079,33 @@
      "dir": 3,
      "how": "own door"
     },
+    "from:acdc.school.hall_1f#5": {
+     "x": 24,
+     "y": 18,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:acdc.school.class_a": {
      "x": -343,
      "y": 24,
      "z": 0,
      "dir": 3,
      "how": "own door"
+    },
+    "from:acdc.school.class_a#1": {
+     "x": -343,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
+    "from:acdc.school.class_a#2": {
+     "x": -538,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
     },
     "from:acdc.school.class_b": {
      "x": -56,
@@ -1918,12 +2114,33 @@
      "dir": 3,
      "how": "own door"
     },
+    "from:acdc.school.class_b#1": {
+     "x": -56,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
+    "from:acdc.school.class_b#2": {
+     "x": -248,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:acdc.school.room_large": {
      "x": 136,
      "y": 24,
      "z": 0,
      "dir": 3,
      "how": "own door"
+    },
+    "from:acdc.school.room_large#1": {
+     "x": 136,
+     "y": 36,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -1964,7 +2181,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.hall_2f",
-     "spawn": "from:acdc.school.class_a",
+     "spawn": "from:acdc.school.class_a#1",
      "at": {
       "x": 68,
       "y": 132,
@@ -1973,7 +2190,7 @@
     },
     "2": {
      "to": "acdc.school.hall_2f",
-     "spawn": "from:acdc.school.class_a",
+     "spawn": "from:acdc.school.class_a#2",
      "at": {
       "x": -124,
       "y": 132,
@@ -1988,6 +2205,20 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:acdc.school.hall_2f#1": {
+     "x": -126,
+     "y": 103,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
+    },
+    "from:acdc.school.hall_2f#2": {
+     "x": 66,
+     "y": 103,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -2133,7 +2364,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.hall_2f",
-     "spawn": "from:acdc.school.class_b",
+     "spawn": "from:acdc.school.class_b#1",
      "at": {
       "x": 68,
       "y": 132,
@@ -2142,7 +2373,7 @@
     },
     "2": {
      "to": "acdc.school.hall_2f",
-     "spawn": "from:acdc.school.class_b",
+     "spawn": "from:acdc.school.class_b#2",
      "at": {
       "x": -124,
       "y": 132,
@@ -2157,6 +2388,20 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:acdc.school.hall_2f#3": {
+     "x": -126,
+     "y": 103,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
+    },
+    "from:acdc.school.hall_2f#4": {
+     "x": 66,
+     "y": 103,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -2265,7 +2510,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.hall_1f",
-     "spawn": "from:acdc.school.class_c",
+     "spawn": "from:acdc.school.class_c#1",
      "at": {
       "x": 68,
       "y": 132,
@@ -2274,7 +2519,7 @@
     },
     "2": {
      "to": "acdc.school.hall_1f",
-     "spawn": "from:acdc.school.class_c",
+     "spawn": "from:acdc.school.class_c#2",
      "at": {
       "x": -124,
       "y": 132,
@@ -2289,6 +2534,20 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:acdc.school.hall_1f#1": {
+     "x": -126,
+     "y": 103,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
+    },
+    "from:acdc.school.hall_1f#2": {
+     "x": 66,
+     "y": 103,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -2397,7 +2656,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.hall_1f",
-     "spawn": "from:acdc.school.class_d",
+     "spawn": "from:acdc.school.class_d#1",
      "at": {
       "x": 68,
       "y": 132,
@@ -2406,7 +2665,7 @@
     },
     "2": {
      "to": "acdc.school.hall_1f",
-     "spawn": "from:acdc.school.class_d",
+     "spawn": "from:acdc.school.class_d#2",
      "at": {
       "x": -124,
       "y": 132,
@@ -2421,6 +2680,20 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:acdc.school.hall_1f#3": {
+     "x": -126,
+     "y": 103,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
+    },
+    "from:acdc.school.hall_1f#4": {
+     "x": 66,
+     "y": 103,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -2529,7 +2802,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.hall_2f",
-     "spawn": "from:acdc.school.room_large",
+     "spawn": "from:acdc.school.room_large#1",
      "at": {
       "x": -148,
       "y": 124,
@@ -2544,6 +2817,13 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:acdc.school.hall_2f#6": {
+     "x": -150,
+     "y": 94,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -2627,7 +2907,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.hall_1f",
-     "spawn": "from:acdc.school.room_music",
+     "spawn": "from:acdc.school.room_music#1",
      "at": {
       "x": 92,
       "y": 124,
@@ -2636,7 +2916,7 @@
     },
     "2": {
      "to": "acdc.school.hall_1f",
-     "spawn": "from:acdc.school.room_music",
+     "spawn": "from:acdc.school.room_music#2",
      "at": {
       "x": -116,
       "y": 124,
@@ -2651,6 +2931,20 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:acdc.school.hall_1f#6": {
+     "x": -118,
+     "y": 95,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
+    },
+    "from:acdc.school.hall_1f#7": {
+     "x": 90,
+     "y": 95,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -2727,7 +3021,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.hall_1f",
-     "spawn": "from:acdc.school.nurse",
+     "spawn": "from:acdc.school.nurse#1",
      "at": {
       "x": -12,
       "y": 84,
@@ -2742,6 +3036,13 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:acdc.school.hall_1f#8": {
+     "x": -14,
+     "y": 54,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -2798,7 +3099,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.entrance",
-     "spawn": "from:acdc.school.corridor",
+     "spawn": "from:acdc.school.corridor#1",
      "at": {
       "x": -300,
       "y": 68,
@@ -2807,7 +3108,7 @@
     },
     "2": {
      "to": "acdc.school.storeroom",
-     "spawn": "from:acdc.school.corridor",
+     "spawn": "from:acdc.school.corridor#2",
      "at": {
       "x": -204,
       "y": 36,
@@ -2816,7 +3117,7 @@
     },
     "3": {
      "to": "acdc.school.computer_room",
-     "spawn": "from:acdc.school.corridor",
+     "spawn": "from:acdc.school.corridor#3",
      "at": {
       "x": 84,
       "y": 36,
@@ -2832,6 +3133,13 @@
      "dir": 1,
      "how": "own door"
     },
+    "from:acdc.school.entrance#3": {
+     "x": -273,
+     "y": 70,
+     "z": 0,
+     "dir": 1,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:acdc.school.storeroom": {
      "x": -212,
      "y": 49,
@@ -2839,12 +3147,26 @@
      "dir": 3,
      "how": "own door"
     },
+    "from:acdc.school.storeroom#1": {
+     "x": -212,
+     "y": 61,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:acdc.school.computer_room": {
      "x": 76,
      "y": 49,
      "z": 0,
      "dir": 3,
      "how": "own door"
+    },
+    "from:acdc.school.computer_room#1": {
+     "x": 76,
+     "y": 61,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -2880,7 +3202,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.corridor",
-     "spawn": "from:acdc.school.storeroom",
+     "spawn": "from:acdc.school.storeroom#1",
      "at": {
       "x": 4,
       "y": 76,
@@ -2895,6 +3217,13 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:acdc.school.corridor#2": {
+     "x": 6,
+     "y": 38,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -2983,7 +3312,7 @@
    "exits": {
     "1": {
      "to": "acdc.school.corridor",
-     "spawn": "from:acdc.school.computer_room",
+     "spawn": "from:acdc.school.computer_room#1",
      "at": {
       "x": 124,
       "y": 140,
@@ -2998,6 +3327,13 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:acdc.school.corridor#3": {
+     "x": 123,
+     "y": 106,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -3126,7 +3462,7 @@
    "exits": {
     "1": {
      "to": "central.lan_house",
-     "spawn": "from:central.town",
+     "spawn": "from:central.town#1",
      "at": {
       "x": -28,
       "y": 264,
@@ -3173,6 +3509,13 @@
      "z": 0,
      "dir": 5,
      "how": "own door"
+    },
+    "from:central.lan_house#1": {
+     "x": -52,
+     "y": 266,
+     "z": 0,
+     "dir": 5,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -3296,7 +3639,7 @@
    "exits": {
     "1": {
      "to": "central.town",
-     "spawn": "from:central.lan_house",
+     "spawn": "from:central.lan_house#1",
      "at": {
       "x": -84,
       "y": 44,
@@ -3305,7 +3648,7 @@
     },
     "2": {
      "to": "central.bathroom",
-     "spawn": "from:central.lan_house",
+     "spawn": "from:central.lan_house#2",
      "at": {
       "x": 124,
       "y": 36,
@@ -3314,7 +3657,7 @@
     },
     "3": {
      "to": "central.lan_room",
-     "spawn": "from:central.lan_house",
+     "spawn": "from:central.lan_house#3",
      "at": {
       "x": 16,
       "y": -124,
@@ -3330,6 +3673,13 @@
      "dir": 1,
      "how": "own door"
     },
+    "from:central.town#1": {
+     "x": -38,
+     "y": 42,
+     "z": 0,
+     "dir": 1,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:central.lan_room": {
      "x": 16,
      "y": -120,
@@ -3337,12 +3687,26 @@
      "dir": 3,
      "how": "own door"
     },
+    "from:central.lan_room#1": {
+     "x": 16,
+     "y": -108,
+     "z": 0,
+     "dir": 3,
+     "how": "this door (the game's own warp), one step in"
+    },
     "from:central.bathroom": {
      "x": 120,
      "y": 34,
      "z": 0,
      "dir": 5,
      "how": "own door"
+    },
+    "from:central.bathroom#1": {
+     "x": 108,
+     "y": 34,
+     "z": 0,
+     "dir": 5,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -3433,7 +3797,7 @@
    "exits": {
     "1": {
      "to": "central.lan_house",
-     "spawn": "from:central.lan_room",
+     "spawn": "from:central.lan_room#1",
      "at": {
       "x": -64,
       "y": 92,
@@ -3448,6 +3812,13 @@
      "z": 0,
      "dir": 7,
      "how": "own door"
+    },
+    "from:central.lan_house#3": {
+     "x": -62,
+     "y": 68,
+     "z": 0,
+     "dir": 7,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [
@@ -3523,7 +3894,7 @@
    "exits": {
     "1": {
      "to": "central.lan_house",
-     "spawn": "from:central.bathroom",
+     "spawn": "from:central.bathroom#1",
      "at": {
       "x": -52,
       "y": 8,
@@ -3538,6 +3909,13 @@
      "z": 0,
      "dir": 1,
      "how": "own door"
+    },
+    "from:central.lan_house#2": {
+     "x": -28,
+     "y": 8,
+     "z": 0,
+     "dir": 1,
+     "how": "this door (the game's own warp), one step in"
     }
    },
    "inspect": [

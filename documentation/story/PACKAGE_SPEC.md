@@ -11,7 +11,7 @@ chapter continuation, PET screens from events, duels that stop at the first exch
 receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
 Story Mode chip economy (section 13). Revision 3: Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
-**Story engine API:** 1.1.0 (1.1: guests, watched battles, counter and scripted outcomes; packages written for 1.0 run unchanged).
+**Story engine API:** 1.6.0 (1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
 
 The app ships the engine. A campaign is a ZIP file the player imports, in the same way as ROMs and Navi Marks. The ZIP holds declarative JSON and, optionally, PNG pictures. It never holds code.
 
@@ -426,12 +426,12 @@ a reload starts with the camera on the player, no scene, no insert and no tint (
 | `lock` | `{ "input": true \| false }` | While locked the player can't walk, use A or open START. Unlock before control returns. |
 | `tint` | `{ "color": "#rrggbb", "alpha": 0–1, "frames", "wait"? }` or `null` | A wash over the field (night, evening); `null` clears it. |
 | `scene` | `{ "color", "image": "pkg:assets/….png", "face": portrait, "lines": 1–3 }` or `null` | A full-screen still in place of the field (inside a car, a dashboard); lines are display text, not dialogue. |
-| `insert` | `{ "lines": 1–3 × ≤ 28 chars, "style": "screen" \| "pet" \| "notice", "frames" }` | A display panel (MEGAMAN.EXE 87%); held for `frames`, else until A. |
+| `insert` | `{ "lines": 1–3 × ≤ 28 chars, "style": "screen" \| "pet" \| "notice", "frames" }` | A display panel (MEGAMAN.EXE 87%); held for `frames`, else until A. Since engine 1.6 longer text is wrapped by the game font's measured widths and split into pages of 3 lines that A turns (a ▼ shows more); a paged insert ignores `frames`. |
 | `choice` | `{ "ask", "face", "options": 2–4 × { "label" (≤ 14), "do" } }` | The question's pages, then a list; the answer's `do` runs. |
 | `music` | `{ "song": null, "fade": frames }` | Fades the music out (the object form also takes `"song": "rom:…"`). |
 
 **Props and spots.** A placement may add `"anim"` (its starting pose), `"solid"` (a radius Lan can't walk into: a parked
-car), `"prompt"` (the A label shown while it's in reach, e.g. `"Check car"`); a solid prop is reached from its edge. A
+car), `"prompt"` (the A label shown while it's in reach, e.g. `"Check car"`; since 0.453 no label is drawn in the field), `"still"` (engine 1.6: true keeps its facing — talking to it, dialogue and scripted moves never turn it; for parked vehicles); a solid prop is reached from its edge. A
 character set may be a package picture, `"pkg:assets/x.png"` (a still prop standing on its spot, bottom-centre). An area
 may list `"spots"`: `[{ "id", "x", "y", "r", "event" | "text", "prompt", "when" }]` — places to inspect with A that have
 no ROM trigger (a bench, a slide); `"prompts"`: `{ "0x40": "Video phone" }` for its device and inspect triggers; and
@@ -515,6 +515,7 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
 | `results` | runs | `win` and `lose` are required; `escape` is optional; `interrupt` with `outcome: exchange`. The value is an event, or `"retry"` (`lose` only): back to the last checkpoint. A `lose` event also restores full HP and the checkpoint position first. |
 | `guest` | runs | A guest id, or `false` (the player's own Navi even while a guest is active). Default: the active guest, if any |
 | `control` | runs | `"player"` (default), `"auto"` (the CPU plays the player's side — the BN4 Dark Soul driver on the battle folder's chips — and the player watches) or `"none"` (the player's side takes no input). Both turn the Custom Screen off |
+| `friendly` | runs | Engine 1.6. `true`: a practice duel — a full battle with the normal folder and the encounter's HP, ended by the battle engine. No HP damage is kept afterwards, no ranking, rewards or drops, and nothing is deleted. `lose` may be an event (an offer to try again) rather than `"retry"`. Chapter 1's B01 (MegaMan vs GutsMan, 500 HP) uses it: a win plays Ms. Mari's interruption and the report once; a loss offers "Try again?". |
 | `cues` | runs | Engine 1.5. Up to 12 mid-battle moments, each fired once, in order of listing, the first time its `when` holds: `{ "id"?, "when": { "frames": n, "enemyHp": n \| "50%", "playerHp": n \| "50%", "deleted": n }, "say": dialogue id?, "assist": chip name?, "end": "win" \| "lose" \| "interrupt"? }`. All `when` parts must hold (frames count battle time only; HP is "at or under"; `deleted` counts enemies deleted). `say` pauses the battle and shows the lines in the chatbox over it (A turns pages; nothing moves meanwhile). Then `assist` has a partner use that Navi chip on the player's side once (no folder or hand change — for a friend's Navi stepping in), and `end` finishes the battle with that result (no result screen; `interrupt` makes `results.interrupt` valid). A watched battle (`control` not `player`) never changes the player's karma. |
 | `display` | runs | Navi battles only: a short name shown for the Navi (`"TorchMan"` for `app:navi/FireMan`). The model and attacks stay the Navi's own. |
 | `retry.hp` | runs | `full` (default) or `keep` (the HP the battle started with) |

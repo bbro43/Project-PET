@@ -178,7 +178,8 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   // layer 0, the objects under layer 1, layer 1, the palette animations, then the rest.
   const layered = w.map.canvas0 && w.map.canvas1 && w.map.behindAt;
   const palAnims = () => { for (const A of w.map.palAnims || []) { const c = A.canvas(w.t), ox = A.x - (cx - 120), oy = A.y - (cy - 80); if (ox < 240 && oy < 160 && ox + c.width > 0 && oy + c.height > 0) g.drawImage(c, ox, oy); } }; // glowing pads and lights
-  g.drawImage(layered ? w.map.canvas0 : w.map.canvas, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160);
+  const tileAnims = grp => { for (const A of w.map.tileAnims || []) { if (layered && A.group !== grp) continue; const ox = A.x - (cx - 120), oy = A.y - (cy - 80); const c = A.canvas(w.t); if (ox < 240 && oy < 160 && ox + c.width > 0 && oy + c.height > 0) g.drawImage(c, ox, oy); } }; // F44: frames the game copies into the map's tiles (Lan's TV)
+  g.drawImage(layered ? w.map.canvas0 : w.map.canvas, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160); tileAnims(0);
   if (!layered) palAnims();
   const nnOW = w.playerNavi === 'normal' && ow.nets?.bn4?.npcSprite; // Normal Navi on the net: BN4's green NPC Navi in its colour program's colours (app)
   const evil = karmaBand(w.karma ?? KARMA_START) === 'evil', dark = evil ? { tint: 'dark' } : null; // Evil karma on the net: the game's dark sprite where it has one (BN5 ProtoMan 0x5A), else the app tint
@@ -235,7 +236,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   if (layered) {
     const under = o => o.at && w.map.behindAt(o.at.x, o.at.y, o.at.z || 0); // unrounded: a point just outside a shape's cell stays outside (F5)
     things.filter(under).forEach(o => o.draw());
-    g.drawImage(w.map.canvas1, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160); palAnims();
+    g.drawImage(w.map.canvas1, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160); tileAnims(1); palAnims();
     drawAppLinks(g, w, cx, cy, ow); // pads and squares on the floor's top layer, under everyone standing on it
     things.filter(o => !under(o)).forEach(o => o.draw());
   } else { drawAppLinks(g, w, cx, cy, ow); things.forEach(o => o.draw()); }

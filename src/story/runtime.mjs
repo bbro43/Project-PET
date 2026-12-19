@@ -13,7 +13,7 @@ import { assessSave } from './package.mjs';
 import { battleRewards, applyRewards, registerPA } from './economy.mjs';
 import { openStoryShop, stepStoryShop, storyShopInput, drawStoryShop } from './shopui.mjs';
 import { storyWorld, storyArrive, storyWarpDest, sharedLanding, sharedMap, keyOf, mapKey } from './net.mjs';
-import { merchantAt, drawChat, selCursor, createPetMenu, petInput, petFade, drawPetMenu, drawMsg } from '../ui/cyberworld.mjs';
+import { merchantAt, drawChat, selCursor, nextArrow, createPetMenu, petInput, petFade, drawPetMenu, drawMsg } from '../ui/cyberworld.mjs';
 import { engineCatalog } from './catalog.mjs';
 import DROPS from '../../data/story/drops.mjs';
 import { UI_SOUND } from '../../data/sounds.mjs';
@@ -221,7 +221,7 @@ export function createStory(host, content) {
     openScreen: (k, done) => { note(`open ${k}`); host.openScreen(k, () => { host.clearInput(); done(); }); },
     programNames: () => Object.fromEntries(engineCatalog().programs),
     warn: t => st.warn.push(t),
-    cine: (k, v, now, done) => { if (!st.w) { done?.(); return; } if (k === 'show' && st.ctx === 'human') refreshActors(st.w, AREAS, visible); cine.start(st.w, k, v, now, done); }, // show: placements follow the story first (a prop whose condition just came true appears)
+    cine: (k, v, now, done) => { if (!st.w) { done?.(); return; } if (k === 'insert' && v?.lines) v = layInsert(v); if (k === 'show' && st.ctx === 'human') refreshActors(st.w, AREAS, visible); cine.start(st.w, k, v, now, done); }, // show: placements follow the story first (a prop whose condition just came true appears)
     choose: (C, pick) => { st.choice = { ...C, sel: 0, page: 0, pick }; host.clearInput(); },
   };
   function encounter(id, done) {
@@ -234,7 +234,7 @@ export function createStory(host, content) {
     // guarantees and the enemies' own drop tables (data/story/drops.mjs). They are given only with the result below.
     const keys = X.navi ? [`navi:${X.navi}/${X.variant || 0}`] : X.enemies.map(([f, v]) => `${f}/${v}`);
     const rewards = b => battleRewards(st.S, X, { ...b, enemies: keys }, { drops: DROPS, tables: SC.dropTables || {} });
-    host.startBattle({ id, tips: X.tips, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: hp0, rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
+    host.startBattle({ id, tips: X.tips, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: X.friendly ? null : hp0, rewards: X.friendly ? null : rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
       endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
@@ -244,6 +244,7 @@ export function createStory(host, content) {
       if (!G) for (const pa of r.pa || []) if (registerPA(st.S, pa)) note(`P.A. ${pa}`); // a Program Advance performed joins the slot's Library (not a guest's)
       if (G && r.result === 'win' && r.rewards) applyRewards(st.S, r.rewards, () => {}); // a guest's win still pays the slot (no HP to heal)
       if (G) { w.hp = st.S.navi.hp ?? w.maxHp; if (r.result === 'lose' && next === 'retry') { const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } done(r.result); if (next && next !== 'retry') queue(next); host.music(w.net?.song?.(w.group, w.mapNo) ?? (w.kind === 'net' ? 0x13 : null), w.game); return; } // the player's own HP is untouched
+      if (X.friendly && !G) { st.S.navi.hp = hp0; w.hp = hp0 ?? w.maxHp; done(r.result); if (next && next !== 'retry') queue(next); host.music(w.net?.song?.(w.group, w.mapNo) ?? (w.kind === 'net' ? 0x13 : null), w.game); return; } // engine 1.6: a friendly match — full HP in the battle, nothing kept after it, no RESULT screen
       if (r.result === 'win') {
         let hp = r.hp; const heal = n => { hp = Math.min(w.maxHp ?? host.maxHp?.() ?? hp + n, hp + n); };
         if (r.rewards) { applyRewards(st.S, r.rewards, heal); note(`rewards ${r.rewards.items.length}${r.rewards.guaranteed ? ' ' + r.rewards.guaranteed : ''}`); }
@@ -270,7 +271,7 @@ export function createStory(host, content) {
     if (st.veil && st.veil.t < st.veil.n) { st.veil.t++; if (st.veil.t >= st.veil.n) { if (st.veil.then) st.veil = { ...st.veil.then, t: 0 }; else if (!st.veil.b) st.veil = null; } }
     if (st.title && ++st.title.t >= st.title.frames) st.title = null; // the title holds its frames, then the event goes on (F3)
     if (w && st.ctx !== 'battle') cine.step(w);
-    if (cine.C.insert && !cine.C.insert.frames) { for (const k of ['a', 'b']) if (pressed.has(k)) cine.press(k); pressed.clear(); return; } // a display insert waits for A
+    if (cine.C.insert && !cine.C.insert.frames) { const I = cine.C.insert; for (const k of ['a', 'b']) if (pressed.has(k)) { if (I.pages && I.page < I.pages.length - 1) { I.page++; host.sound(UI_SOUND.menuCursor); } else cine.press(k); break; } pressed.clear(); return; } // a display insert waits for A (F51: page by page)
     if (st.choice) { choiceInput(pressed); pressed.clear(); return; }
     if (st.shop) { // a merchant: the field waits
       if (stepStoryShop(st.shop)) { const d = st.shop.done; st.shop = null; host.clearInput(); d?.(); pressed.clear(); return; }
@@ -336,7 +337,7 @@ export function createStory(host, content) {
   // a standing frame (held diagonals included). An NPC with a standing pose turns to Lan; an intentional pose is kept.
   function standStill(w) { w.moving = false; w.animHold = 0; if (!(w.anim >= 0 && w.anim < 8) || st.ctx === 'human') w.anim = w.dir; host.clearInput?.(); }
   function faceTarget(w, t) { if (t && Number.isFinite(t.x)) w.dir = facingTo(w, t); standStill(w); w.anim = w.dir; }
-  function turnToward(n, w) { if (!n || n.obj || n.image || !(n.anim >= 0 && n.anim < 8)) return; n.dir = facingTo(n, w); n.anim = n.dir; }
+  function turnToward(n, w) { if (!n || n.still || n.obj || n.image || !(n.anim >= 0 && n.anim < 8)) return; n.dir = facingTo(n, w); n.anim = n.dir; }
   // The Net's own "A in reach" target (F30): story actors that can talk, then overlay points; one rule for the prompt and the action.
   function netTarget(w) {
     let best = null, bd = 1e9;
@@ -421,10 +422,22 @@ export function createStory(host, content) {
     (S.lines || []).forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); const y = (F ? 30 : 64) + 14 * i; if (c) { const [a, b] = inkSpan(c); g.drawImage(c, Math.round((F ? 168 : 120) - (a + b) / 2), y); } else T(l, (F ? 150 : 100), y, S.text || '#fff'); });
   }
   // A display insert: a framed panel near the top with up to three lines (MEGAMAN.EXE 87%, HELP CALL - HOME, LINK WEAK).
+  // F51: an insert's lines wrapped to the panel's inner width by the bold font's real widths (words never split, nothing
+  // squeezed); more than three lines become pages turned with A (a short status line keeps its own timing).
+  const INSERT_W = 160 - 12;
+  function layInsert(v) {
+    const F = host.bank?.()?.menus?.status?.text, wid = str => { if (!F) return str.length * 8; const c = F('bold', str); const [a, b] = inkSpan(c); return b - a; };
+    const out = [];
+    for (const raw of v.lines) { let line = ''; for (const word of String(raw).split(' ')) { const t = line ? line + ' ' + word : word; if (line && wid(t) > INSERT_W) { out.push(line); line = word; } else line = t; } out.push(line); }
+    if (out.length <= 3 && out.length === v.lines.length) return v;
+    const pages = []; for (let i = 0; i < out.length; i += 3) pages.push(out.slice(i, i + 3));
+    return pages.length === 1 ? { ...v, lines: pages[0] } : { ...v, lines: pages[0], pages, page: 0, frames: undefined };
+  }
   function drawInsert(g, I, T) {
-    const L = I.lines || [], h = 12 + 14 * L.length, y0 = 24, col = I.style === 'notice' ? ['#f8d030', '#302000', '#302000'] : I.style === 'pet' ? ['#103060', '#60c0ff', '#d8f0ff'] : ['#081830', '#40a0f0', '#b8f8ff'];
+    const L = (I.pages ? I.pages[I.page] : I.lines) || [], h = 12 + 14 * L.length, y0 = 24, col = I.style === 'notice' ? ['#f8d030', '#302000', '#302000'] : I.style === 'pet' ? ['#103060', '#60c0ff', '#d8f0ff'] : ['#081830', '#40a0f0', '#b8f8ff'];
     g.fillStyle = col[0]; g.fillRect(40, y0, 160, h); g.strokeStyle = col[1]; g.lineWidth = 2; g.strokeRect(41, y0 + 1, 158, h - 2);
     L.forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); if (c && I.style !== 'notice') { const [a, b] = inkSpan(c); g.drawImage(c, Math.round(120 - (a + b) / 2), y0 + 6 + 14 * i); } else T(l, 120 - 3 * l.length, y0 + 6 + 14 * i, col[2]); });
+    if (I.pages && I.page < I.pages.length - 1) nextArrow(g, 40 + 160 - 9, y0 + h - 8); // more to read: the games' flashing arrow
   }
   // A choice: the question's current page in the chatbox, then the answers in a box above it, the cursor on one.
   function drawChoice(g, C, T) {
@@ -504,7 +517,7 @@ export function createStory(host, content) {
 
   // The app's battle loop hands results back here; focus loss and screens come back through resume().
   function resume() { host.clearInput(); }
-  return { open, tick, draw, resume, state: st, commit, cine, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), // enter: tests only (#debug)
+  return { open, tick, draw, resume, state: st, commit, cine, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), enterNet: (netId, at) => enterNet(netId, at), // enter / enterNet: tests only (#debug)
     get active() { return st.screen === 'field'; }, get inBattle() { return st.ctx === 'battle'; },
     get roaming() { const w = st.w; return st.screen === 'field' && (st.ctx === 'human' || st.ctx === 'net') && !!w && !w.msg && !st.menu && !st.shop && !st.fade && !st.veil && !st.title && !st.R && !st.choice && !cine.locked && !cine.busy(); } }; // Lan / MegaMan walking freely (the 8-way pad)
 }

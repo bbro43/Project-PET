@@ -1,6 +1,6 @@
 {
  "generatedBy": "tools/story_engine_catalog.mjs",
- "engine": "1.5.0",
+ "engine": "1.6.0",
  "capabilities": {
   "runs": [
    "area.spots",
@@ -11,6 +11,7 @@
    "battle.cues",
    "battle.display",
    "battle.drops",
+   "battle.friendly",
    "battle.fullHp",
    "battle.guest",
    "battle.navi",
@@ -42,6 +43,7 @@
    "kind.shop",
    "npc.talkWhen",
    "placement.props",
+   "placement.still",
    "start.fromBlack",
    "story.core"
   ],

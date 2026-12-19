@@ -83,8 +83,14 @@ export function createCine() {
     for (const M of [...C.moves]) {
       const o = M.o, L = M.legs[M.i]; if (!L) { stopMove(w, M); continue; }
       if (L.dir != null) { const [, , dx, dy] = OW_MOVE[M.speed === 'run' ? 'run' : 'walk'][L.dir]; o.x += dx; o.y += dy; setAnim(w, o, animFor(M.speed === 'run' ? 'run' : 'walk', L.dir), L.dir); if (++M.t >= L.n) { M.i++; M.t = 0; } }
-      else { const vz = L.z != null ? L.z - (o.hop || 0) : 0, vx = L.x - o.x, vy = L.y - o.y, d = Math.hypot(vx, vy, vz), sp = typeof M.speed === 'number' ? M.speed : SPEED[M.speed] || 1; const dir = vx || vy ? nearestDir(vx, vy) : o.dir ?? 4; // z: height above the floor (a bounce, engine 1.4)
-        if (d <= sp) { o.x = L.x; o.y = L.y; if (L.z != null) o.hop = L.z; M.i++; } else { o.x += vx / d * sp; o.y += vy / d * sp; if (L.z != null) o.hop = (o.hop || 0) + vz / d * sp; } setAnim(w, o, animFor(M.speed === 'run' ? 'run' : 'walk', dir), dir); }
+      else if (typeof M.speed !== 'number' && L.z == null) { // F40: walk / run as the game steps — along one of its eight directions at that direction's own speed (OW_MOVE), so feet and ground move together
+        const vx = L.x - o.x, vy = L.y - o.y; const dir = vx || vy ? nearestDir(vx, vy) : o.dir ?? 4, [, , sx, sy] = OW_MOVE[M.speed === 'run' ? 'run' : 'walk'][dir];
+        const along = (vx * sx + vy * sy) / (sx * sx + sy * sy); // how many steps of this direction the target still is
+        if (Math.hypot(vx, vy) <= Math.hypot(sx, sy) || along <= 0) { o.x = L.x; o.y = L.y; M.i++; }
+        else { const k = Math.min(1, along); o.x += sx * k; o.y += sy * k; }
+        setAnim(w, o, animFor(M.speed === 'run' ? 'run' : 'walk', dir), dir); }
+      else { const vz = L.z != null ? L.z - (o.hop || 0) : 0, vx = L.x - o.x, vy = L.y - o.y, d = Math.hypot(vx, vy, vz), sp = typeof M.speed === 'number' ? M.speed : SPEED[M.speed] || 1; const dir = vx || vy ? nearestDir(vx, vy) : o.dir ?? 4; // z: height above the floor (a bounce, engine 1.4); a number: a vehicle or a prop gliding
+        if (d <= sp) { o.x = L.x; o.y = L.y; if (L.z != null) o.hop = L.z; M.i++; } else { o.x += vx / d * sp; o.y += vy / d * sp; if (L.z != null) o.hop = (o.hop || 0) + vz / d * sp; } if (!o.still) setAnim(w, o, animFor(M.speed === 'run' ? 'run' : 'walk', dir), dir); }
       if (isPlayer(w, o)) { o.moving = true; o.frame = (o.frame || 0); }
       if (M.i >= M.legs.length) stopMove(w, M);
     }

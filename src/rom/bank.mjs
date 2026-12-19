@@ -48,7 +48,7 @@ function makeNet(rom, src) {
     npcSprite: src.npcSprites ? npcSprites(rom, src) : null, // this game's NPC sprites (data/cyberworld-npcs.mjs)
     npcText: src.npcText ? npcTexts(rom, src) : null,
     signText: src.signs && src.signText ? signTexts(rom, src) : null, // signs: A at a coordinate trigger 0xF0–0xFF
-    objectSprite: src.spriteCategories ? objectSprites(rom, src) : null,
+    objectSprite: src.spriteCategories || src.spriteTable ? objectSprites(rom, src) : null,
     backdrop: (() => { // the area's animated backdrop behind the map (src/rom/battlebg.mjs decodeBgAnim)
       const cache = new Map();
       if (src.layout === 'old') return (group, n) => { // BN1–3: the pattern block in the map's layer 0, tiled and scrolled
@@ -89,9 +89,10 @@ function makeNet(rom, src) {
       };
     })(),
     backdropKey: (group, n) => src.layout === 'old' ? `old:${group}:${n}` : (src.areas?.[group.toString(16)] && bgRecord(group, n)) || null, // which backdrop a map shows (its record), without decoding it
-    map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { let m = null; try { m = decodeMap(rom, src, group, n); } catch { m = null; } if (m) { // the map's palette animations as overlay canvases, one per step (warp pads, floor lights)
+    map: (group, n) => { const k = group * 64 + n; if (!maps.has(k)) { let m = null; try { m = decodeMap(rom, src, group, n, { tileAnims: src.tileAnims?.[`${group}-${n}`] }); } catch { m = null; } if (m) { // the map's palette animations as overlay canvases, one per step (warp pads, floor lights)
         const p = src.layout === 'old' ? 0 : bgRecord(group, n), base = src.layout === 'old' ? palBase : p ? rd((p & 0x1FFFFFF) + (bn4 ? 0x1C : 0x14)) : 0x3001960; // the map palette rows start where the backdrop's palette goes
         m.palAnims = mapPaletteAnims(rom, src, group, n, m, base).map(A => { const fr = new Map(); return { ...A, canvas: t => { const k2 = A.step(t); if (!fr.has(k2)) fr.set(k2, toCanvas(A.paint(k2))); return fr.get(k2); } }; }); }
+      if (m?.tileAnims?.length) m.tileAnims = m.tileAnims.map(A => { const fr = new Map(); return { ...A, canvas: t => { const k2 = A.step(t); if (!fr.has(k2)) fr.set(k2, toCanvas(A.paint(k2))); return fr.get(k2); } }; }); // animated runtime tiles (the TV)
       maps.set(k, m && { ...m, canvas: toCanvas(m), canvas0: m.layer0 && toCanvas(m.layer0), canvas1: m.layer1 && toCanvas(m.layer1) }); } return maps.get(k); }, // null: no such map
   };
   return net;
@@ -122,7 +123,7 @@ function objectSprites(rom, src) {
     let out = null;
     try {
       let B = blocks.get(cat * 256 + id);
-      if (!B) { const v = u32((u32(parseInt(src.spriteCategories, 16) + 4 * cat) & 0x1FFFFFF) + 4 * id); B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77); blocks.set(cat * 256 + id, B); }
+      if (!B) { const v = src.spriteTable ? u32(parseInt(src.spriteTable, 16) + 4 * id) : u32((u32(parseInt(src.spriteCategories, 16) + 4 * cat) & 0x1FFFFFF) + 4 * id); /* BN1: one flat table (0x8012690, bit 31 = LZ77) */ B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77); blocks.set(cat * 256 + id, B); }
       out = sequenceFrames(B.data, B.block, anim).map(r => { const f = decodeFrame(B.data, r, { palette }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; });
     } catch { out = null; }
     frames.set(k, out); return out;

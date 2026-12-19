@@ -165,6 +165,8 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
   const sorted = [{ mode: -1, desc: false }, { mode: -1, desc: false }]; // last sort per side (S2001c04 in the game)
   const chips = () => folders.folders[slot]?.chips || [];
   const list = side => side === 0 ? chips() : pack;
+  // The folder page always has 30 rows, as in the game: a short folder (an old save, a repair) shows its empty slots, and a Pack chip placed on one fills it.
+  const rows = side => side === 0 && !library ? Math.max(FOLDER_SIZE, chips().length) : list(side).length;
   function applySort(side, mode) {
     const S = sorted[side];
     S.desc = S.mode === mode ? !S.desc : SORT_DESC[mode]; S.mode = mode; // the same choice again reverses it
@@ -213,7 +215,7 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
     }
     if (library && !['up', 'down', 'l', 'r', 'b'].includes(k)) return; // read-only: browse and leave
     if (library && k === 'b') { onExit(); return; }
-    const P = pos[page], n = list(page).length;
+    const P = pos[page], n = rows(page);
     if (k === 'up') { P.cur = Math.max(0, P.cur - 1); if (P.cur < P.top) P.top = P.cur; }
     else if (k === 'down') { P.cur = Math.min(n - 1, P.cur + 1); if (P.cur >= P.top + ROWS) P.top = P.cur - ROWS + 1; }
     else if (k === 'l') { P.cur = Math.max(0, P.cur - ROWS); P.top = Math.max(0, P.top - ROWS); }
@@ -221,7 +223,7 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
     else if (k === 'right' && page === 0) page = 1;
     else if (k === 'left' && page === 1) page = 0;
     else if (k === 'a') pick();
-    else if (k === 'select' && page === 0 && !held) choice = { at: P.cur, cur: 0 };
+    else if (k === 'select' && page === 0 && !held && P.cur < chips().length) choice = { at: P.cur, cur: 0 };
     else if (k === 'b') {
       if (held) { held = null; return; }
       if (chips().length !== FOLDER_SIZE) { say(`The folder needs\n${FOLDER_SIZE} chips.`); return; }
@@ -232,7 +234,8 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
   function pick() {
     const side = page, i = pos[page].cur, c = chips();
     if (!held || held.side === side) { held = { side, index: i }; return; }
-    const fi = side === 0 ? i : held.index, pi = side === 1 ? i : held.index, chip = pack[pi];
+    if (side === 1 && held.index >= c.length) held.index = c.length; // an empty slot fills the next free place
+    const fi = side === 0 ? Math.min(i, c.length) : held.index, pi = side === 1 ? i : held.index, chip = pack[pi];
     const L = limits(), why = folderRule(c, chip, fi, L ? { mega: L.mega, giga: L.giga } : undefined);
     if (why) { say(why); held = null; return; }
     const O = owned?.(); if (O && c.filter((x, j) => j !== fi && x[0] === chip[0] && x[1] === chip[1]).length + 1 > (O[`${chip[0]} ${chip[1]}`] || 0)) { say('You don\'t have another one.'); held = null; return; } // Story: owned copies only
@@ -264,7 +267,7 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
     const lx = page === 0 ? 104 : 8;
     if (y >= 32 && y < 32 + ROWS * ROW_H && x >= lx && x < lx + 128) {
       const i = pos[page].top + ((y - 32) / ROW_H | 0);
-      if (i < list(page).length) { if (i === pos[page].cur) pick(); else pos[page].cur = i; }
+      if (i < rows(page)) { if (i === pos[page].cur) pick(); else pos[page].cur = i; }
     } else if (page === 0 && x >= 160 && y < 32) page = 1;
     else if (page === 1 && x < 80 && y < 32) page = 0;
     else if (y < 16) input('b');
@@ -319,7 +322,8 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
       if (M.countBox) g.drawImage(M.countBox.image, 212 - M.countBox.originX, 12 - M.countBox.originY);
       if (page === 0) text(g, '#a8f0f0', `${chips().length}/${FOLDER_SIZE}`, 191, 3);
       for (let r = 0; r < ROWS; r++) {
-        const i = P.top + r; if (i >= L.length) break;
+        const i = P.top + r; if (i >= rows(page)) break;
+        if (i >= L.length) { text(g, '#a8f0f0', '- - - - - -', lx + 18, 32 + r * ROW_H); continue; } // an empty folder slot
         row(g, L[i], lx, 32 + r * ROW_H, held && held.side === page && held.index === i);
       }
       const reg = folders.folders[slot]?.reg;
@@ -335,11 +339,11 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
         if (page === 0) g.drawImage(a, 231, 22);
         else { g.save(); g.translate(3 + 8, 22); g.scale(-1, 1); g.drawImage(a, 0, 0); g.restore(); }
       }
-      if (L.length > ROWS) { // scroll thumb: x 226 / 0x182 − 240, y 28 + top·100 / (count − 7) (sub_8134538 / sub_8134548 → sub_811FA98)
-        const ty = 28 + Math.floor(P.top * 100 / (L.length - ROWS)), tx = page === 0 ? 226 : 146;
+      if (rows(page) > ROWS) { // scroll thumb: x 226 / 0x182 − 240, y 28 + top·100 / (count − 7) (sub_8134538 / sub_8134548 → sub_811FA98)
+        const ty = 28 + Math.floor(P.top * 100 / (rows(page) - ROWS)), tx = page === 0 ? 226 : 146;
         if (M.scrollThumb) g.drawImage(M.scrollThumb, tx, ty); else { g.fillStyle = '#f0f8f8'; g.fillRect(tx + 2, ty, 4, 16); }
       }
-      card(g, L[P.cur], page === 0 ? 8 : 156, 18);
+      card(g, L[P.cur], page === 0 ? 8 : 156, 18); // an empty slot shows the empty card
       if (sortOpen && M.sortMenu) { // the game's SORT window (BG0 column 2 on the folder page, 21 on the Pack)
         const mx = page === 0 ? 16 : 168;
         g.drawImage(M.sortMenu, mx, 16);

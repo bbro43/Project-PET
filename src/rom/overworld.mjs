@@ -24,7 +24,7 @@ export const BODY = 3; // half-width of MegaMan's feet in world units (app value
 export const STEP = 8; // the most one step may rise or fall (app value; the game's stairs rise 4 a cell)
 export const CELL = 8, KEY = (cx, cy) => (cy + 0x7F) * 0xFE + cx + 0x7F;
 
-export function decodeMap(rom, src, group, map) {
+export function decodeMap(rom, src, group, map, opts = {}) {
   // src.groupBase: the first group of the source's tables. Internet tables start at 0x80 (the default); BN6's human
   // (real-world) tables at 0 — initMapTilesState_803037c and decompressCoordEventData_8030aa4 pick off_80329A8 /
   // pt_8033530 for groups below 0x80, the same descriptor and coordinate formats (registry overworld.sources.*.human).
@@ -41,6 +41,13 @@ export function decodeMap(rom, src, group, map) {
   const rekey = k => old ? KEY(k % GW - HW, Math.floor(k / GW) - HH) : k, inGrid = (cx, cy) => cx >= -0x7F && cx < 0x7F && cy >= -0x7F && cy < 0x7F;
   const vram = new Uint8Array(0x10000);
   for (let i = 0; i < (old ? 3 : 2); i++) { const off = u32(rom, ts + 12 * i + 4), at = u32(rom, ts + 12 * i + 8), t = lz77(rom, ts + off); vram.set(t.subarray(0, Math.min(t.length, 0x10000 - at)), at); }
+  for (const P of opts.tilePatches || []) vram.set(P.data.subarray(0, Math.min(P.data.length, 0x10000 - P.dest)), P.dest);
+  // F44 / F46 (shared): tiles the game writes into VRAM after the map loads. Some maps' tilesets hold numbered placeholder
+  // tiles (1, 2, 3 …) where a map script's GFX animation copies the real art at runtime (BN1 LoadGFXAnim 0x8001D20: the
+  // classroom board, record 0x8024030; the schoolyard fountain, 0x8029FEC; BN3 Lan's living-room TV, 0x804AD4C). Each record
+  // (registry human.tileAnims) is copied at its first frame before the map is drawn; records with more frames animate.
+  const TA = (opts.tileAnims || []).map(a => tileAnim(rom, a, src.layout === 'old')).filter(Boolean);
+  for (const A of TA) { const f = A.frame(0); vram.set(f.subarray(0, Math.min(f.length, 0x10000 - A.dest)), A.dest); }
   const colors = Array.from({ length: 13 * 16 }, (_, i) => { const v = u16(rom, pal + 4 + 2 * i); return [(v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3]; });
   const bpp8 = src.layout === 'bn4' || !!src.bpp8; // BN4's maps and BN6's human maps use 256-colour tiles (64 bytes a tile, one 208-colour palette)
   const W = w * 8, H = h * 8, rgba = new Uint8ClampedArray(W * H * 4), pix = new Uint8Array(W * H).fill(255); // pix: palette row × 16 + colour
@@ -59,6 +66,22 @@ export function decodeMap(rom, src, group, map) {
       }
     }
   }
+  const tileAnims = [];
+  for (const A of TA.filter(A => A.steps > 1)) { // the cells this record's tiles appear in, redrawn per frame (both layers stacked as the map draws them)
+    const cells = [[], []];
+    for (const layer of old && src.oldGround ? [-1, 0, 1] : [0, 1]) { const base = (old ? layer + 1 : layer) * w * h * 2, tb = old && layer === 1 ? 512 : 0;
+      for (let i = 0; i < w * h; i++) { const a = ((u16(T, base + 2 * i) & 0x3FF) + tb) * (bpp8 ? 64 : 32); if (a >= A.dest && a < A.dest + A.bytes) cells[Math.max(0, layer)].push(i); } }
+    cells.forEach((list, grp) => { if (!list.length) return;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1; for (const i of list) { const x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+      const bw = (x1 - x0 + 1) * 8, bh = (y1 - y0 + 1) * 8, set = new Set(list);
+      const paint = k => { const V = vram.slice(), f = A.frame(k); V.set(f.subarray(0, Math.min(f.length, 0x10000 - A.dest)), A.dest); const out = new Uint8ClampedArray(bw * bh * 4);
+        for (const layer of old && src.oldGround ? [-1, 0, 1] : [0, 1]) { if (Math.max(0, layer) !== grp) continue; const base = (old ? layer + 1 : layer) * w * h * 2, tb = old && layer === 1 ? 512 : 0;
+          for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { if (!set.has(ty * w + tx)) continue;
+            const e = u16(T, base + 2 * (ty * w + tx)), o = ((e & 0x3FF) + tb) * (bpp8 ? 64 : 32), hf = e >> 10 & 1, vf = e >> 11 & 1, pl = bpp8 ? 0 : (e >> 12) * 16;
+            for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const c = bpp8 ? V[o + y * 8 + x] : (V[o + y * 4 + (x >> 1)] >> (4 * (x & 1))) & 15; if (!c) continue;
+              const col = colors[pl + c] || [0, 0, 0], q = (((ty - y0) * 8 + (vf ? 7 - y : y)) * bw + (tx - x0) * 8 + (hf ? 7 - x : x)) * 4; out[q] = col[0]; out[q + 1] = col[1]; out[q + 2] = col[2]; out[q + 3] = 255; } } }
+        return { width: bw, height: bh, rgba: out }; };
+      tileAnims.push({ group: grp, x: x0 * 8, y: y0 * 8, step: t => A.step(t), paint, steps: A.steps }); }); }
   // Coordinate data (decompressCoordEventData_8030aa4): four sections, each a count then (cell key, shape offset) pairs sorted
   // by key, a shape being 4 bytes (z as s8, a byte, height, type). Section 0 walls, 1 floor heights, 3 triggers (warps).
   const cd = ptr(rom, ptr(rom, hex(src.coords) + 4 * g) + 4 * map), D = lz77(rom, cd + 0x10);
@@ -165,7 +188,8 @@ export function decodeMap(rom, src, group, map) {
   if (move) move.raw = moveRaw;
   // BN1–3: the backdrop pattern block (layer 0's drawn tiles from the top-left)
   const backdrop0 = old && !src.oldGround ? oldBackdrop(T, w, h, vram, colors) : null; // real-world maps have no backdrop (layer 0 is their ground)
-  return { backdrop0, backdropSrc: old ? { T, w, h, vram, colors } : null, width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, eventAt, triggers };
+  const backdropColor = old && src.oldGround ? colors[0] : null; // F49: what the GBA shows where no layer draws (BG palette 0, colour 0): BN1's dark-blue rooms, BN3's blue sky round ACDC Town
+  return { tileAnims, backdropColor, backdrop0, backdropSrc: old ? { T, w, h, vram, colors } : null, width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, eventAt, triggers };
 }
 
 // BN1–3 backdrop: layer 0 holds the area's background pattern as a small block at the map's top-left (tiled and scrolled
@@ -173,6 +197,21 @@ export function decodeMap(rom, src, group, map) {
 // The game shows it on a 256×256 BG (32×32 tiles, wrapping), so the block is at most 32 tiles each way.
 // anims: the area's GFX animations at one step each — 4-bit tile copies into character block 0 (cmd 4) and palette
 // rows (cmd 0, row from the BN3 palette buffer 0x2009810 + 32 × row), the same commands as the BN4–6 backdrops.
+// A runtime tile copy (registry human.tileAnims): BN1–3's VRAM copy record { dest (0x0600xxxx), size in words, cmd 0, …,
+// (frame, delay)… } or their indexed tile copy { tile sheet, dest, cmd 4, count, …, (index list, delay)… } — each frame
+// a list of tile numbers into the sheet; BN4–6's cmd 4 frames are the tiles themselves.
+export function tileAnim(rom, addr, old = true) {
+  const A = readAnim(rom, typeof addr === 'number' ? addr : parseInt(addr, 16)); if (!A.steps.length) return null;
+  const u16 = o => rom[o] | rom[o + 1] << 8;
+  if (A.cmd === 0 && (A.p0 >>> 24) === 6) { const bytes = A.p1 * 4;
+    return { dest: A.p0 & 0xFFFF, bytes, steps: A.steps.length, step: t => stepAt(A, t), frame: k => rom.subarray(A.steps[k].ptr & 0x1FFFFFF, (A.steps[k].ptr & 0x1FFFFFF) + bytes) }; }
+  if (A.cmd === 4 && (A.p1 >>> 24) === 6) { const n = A.count, bytes = n * 32, sheet = A.p0 & 0x1FFFFFF;
+    return { dest: A.p1 & 0xFFFF, bytes, steps: A.steps.length, step: t => stepAt(A, t), frame: k => { const sp = A.steps[k].ptr & 0x1FFFFFF;
+      if (!old) return rom.subarray(sp, sp + bytes);
+      const out = new Uint8Array(bytes); for (let t = 0; t < n; t++) out.set(rom.subarray(sheet + u16(sp + 2 * t) * 32, sheet + u16(sp + 2 * t) * 32 + 32), t * 32); return out; } }; }
+  return null;
+}
+
 export function oldBackdrop(T, w, h, vram, colors, anims = []) {
   let bw = 0, bh = 0;
   for (let ty = 0; ty < Math.min(h, 32); ty++) for (let tx = 0; tx < Math.min(w, 32); tx++) if (u16(T, 2 * (ty * w + tx)) & 0x3FF) { bw = Math.max(bw, tx + 1); bh = Math.max(bh, ty + 1); }
@@ -287,6 +326,8 @@ export function mapObjects(rom, src, group, map) {
   const old = src.layout === 'old';
   if ((!src.spawnObjects && !old) || !src.mapObjects || (group < 0x80 && !old)) return []; // BN1–3's real world (groups 0…) has its own spawn lists too (human areas[g].objects)
   let table = 0;
+  const direct = src.objectLists?.[`${group}-${map}`]; // BN1: no per-map table; each map's list is passed by its map script (registry human.objectLists)
+  if (direct) { const D = typeof direct === 'string' ? { list: direct } : direct; const all = bn1Objects(rom, src, parseInt(D.list, 16) & 0x1FFFFFF); return D.sprites ? all.filter(o => D.sprites.includes(o.sprite)) : all; } // sprites: the map's own decor sheets (its load list, 0x80242CC / 0x802A578); event actors such as a parked car are left to the story
   if (old) { const t = src.areas?.[group.toString(16)]?.objects; table = t ? parseInt(t, 16) & 0x1FFFFFF : 0; }
   else {
     const fn = u32(rom, parseInt(src.spawnObjects, 16) + 4 * (group - 0x80)); if (fn >>> 24 !== 8) return [];
@@ -302,6 +343,19 @@ export function mapObjects(rom, src, group, map) {
     const e = OMO + size * (old ? rom[o + 16] : u32(rom, o + 16)), flag = u16(rom, e + 10); // BN3 reads the index as a byte (ldrb [r5, #4])
     if (bn4 ? flag !== 0xFFFF && !old : flag) continue; // BN4 (12-byte entries) hides an object once its flag is set, so it keeps those with none (-1); BN1–3's real world starts with those flags clear, so its flagged objects (Lan's TV, flag 0x36) stand too (F1)
     out.push({ x: s32(o + 4) >> 16, y: s32(o + 8) >> 16, z: s32(o + 12) >> 16, category: rom[e] >> 2, sprite: rom[e + 1], anim: rom[e + 2], floor: rom[e + 3] === 0xFF, palette: rom[e + 8] });
+  }
+  return out;
+}
+
+// BN1's spawn list (the loop at 0x80029B8): 20-byte entries ending 0xFF; type 3 is a map object (handler 0x800395C) whose
+// word +16 indexes the object table (0x807B5F8, 12 bytes: sprite index into the flat sprite table 0x8012690, ?, animation,
+// …, palette at +8). The classroom's desks are list 0x8029B18 (9 desks, sprite 0xD0), the one BN1's own scene table at
+// 0x8021E54 gives group 0 map 0.
+function bn1Objects(rom, src, at) {
+  const s32 = o => u32(rom, o) | 0, OMO = parseInt(src.mapObjects, 16), out = [];
+  for (let o = at, n = 0; rom[o] !== 0xFF && n < 64; o += 20, n++) {
+    if (rom[o] !== 3) continue; const e = OMO + 12 * u32(rom, o + 16);
+    out.push({ x: s32(o + 4) >> 16, y: s32(o + 8) >> 16, z: s32(o + 12) >> 16, category: 0, sprite: rom[e], anim: rom[e + 2], floor: false, palette: rom[e + 8] & 15 });
   }
   return out;
 }
