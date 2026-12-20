@@ -27,7 +27,7 @@ export const FUTURE_OPS = ['restrict', 'passcode', 'transform'];
 // decides), like a battle.
 export const opName = op => Object.keys(op).find(k => OPS.includes(k) || FUTURE_OPS.includes(k));
 
-// Conditions: { flag }, { notFlag }, { objective }, { area }, { encounter: id } (won), { claim }, { chip: 'Name Code' },
+// Conditions: { flag }, { notFlag }, { objective }, { area }, { encounter: id } (won), { claim }, { chip: 'Name Code' }, { bought: shopId } (1.8),
 // { chapter }, { trade: id } (done), { item }, { keyItem }, { zenny: { min } }, { karma: band (src/battle/karma.mjs: good, neutral, slight, evil) | { min, max } },
 // { all: [...] }, { any: [...] }, { not: cond }. Missing = true.
 export function holds(c, S, here = {}) {
@@ -43,6 +43,7 @@ export function holds(c, S, here = {}) {
   if (c.claim) return S.claims.includes(c.claim);
   if (c.chip) return (S.inventory.chips[c.chip] || 0) > 0;
   if (c.trade) return (S.trades || []).includes(c.trade);
+  if (c.bought) return Object.values(S.shops?.[c.bought] || {}).some(n => n > 0); // engine 1.8: something from that merchant was bought in this slot
   if (c.chapter) return S.chapter === c.chapter;
   if ('guest' in c) return (S.guest ?? null) === c.guest;
   if ('folderReady' in c) { const F = S.pet?.['pet.folders.v1'], f = F?.folders?.[F.equipped ?? 0]; return (f?.chips?.length === 30) === !!c.folderReady; } // the equipped folder is a full, legal 30 (the editor only saves owned chips)
@@ -108,7 +109,7 @@ function run(R, S, here, host) {
     switch (k) {
       case 'say': if (R.skipping) break; R.waiting = { kind: 'say' }; host.say(op.say, op.face, () => { R.waiting = null; }, op.flow); return true;
       case 'chapter': S.chapter = op.chapter; break;
-      case 'ask': { R.skipping = false; const W = R.waiting = { kind: 'ask', answer: null, op }; host.ask(op.ask, op.face, yes => { W.answer = !!yes; }); return true; }
+      case 'ask': { R.skipping = false; const W = R.waiting = { kind: 'ask', answer: null, op }; host.ask(op.ask, op.face, yes => { W.answer = !!yes; }, op.default === 'no'); return true; } // engine 1.8: default "no" starts the cursor on No
       case 'flag': applyFlag(S, op.flag); break;
       case 'objective': S.objective = op.objective; host.objectiveChanged?.(op.objective); break;
       case 'grant': { const r = applyGrant(S, op.grant); if (r) { host.granted?.(op.grant, R.skipping); if (op.grant.display === 'now' && !R.skipping) { R.waiting = { kind: 'say' }; host.say(receiptPages(r, host.programNames?.()), null, () => { R.waiting = null; }); return true; } } break; }

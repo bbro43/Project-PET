@@ -1,6 +1,6 @@
 {
  "generatedBy": "tools/story_engine_catalog.mjs",
- "engine": "1.7.0",
+ "engine": "1.8.0",
  "capabilities": {
   "runs": [
    "area.spots",
@@ -26,6 +26,7 @@
    "battle.virus",
    "cmd.actorMove",
    "cmd.ask",
+   "cmd.askDefault",
    "cmd.call",
    "cmd.camera",
    "cmd.chapter",
@@ -39,9 +40,11 @@
    "cmd.title",
    "cmd.trade",
    "cmd.transferBack",
+   "cond.bought",
    "exit.when",
    "kind.guest",
    "kind.shop",
+   "net.jackOutWhen",
    "net.random",
    "npc.talkWhen",
    "placement.props",

@@ -336,7 +336,8 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   // stopOn 'exchange' (Story Mode, app-made): the battle stops at the first completed exchange — MegaMan's first damaging hit, or
   // an enemy's first attack finishing, hit or dodged — and neither side can be deleted (lethal hits leave 1 HP).
   // stopOn 'counter': the first damaging hit by the player's side starts the enemies' counter; the battle stops when that
-  // counter attack finishes (hit or dodged). Neither side can be deleted until then.
+  // counter attack finishes (hit or dodged). From that first hit neither side can be deleted until then; before it, the player
+  // can be deleted (a normal loss).
   if (rules?.stopOn === 'exchange' || rules?.stopOn === 'counter') s.stopOn = rules.stopOn;
   // endAfter (Story Mode, app-made): a scripted result after so many battle frames — { frames, result: win | lose | interrupt }.
   if (rules?.endAfter) s.endAfter = { frames: rules.endAfter.frames | 0, result: rules.endAfter.result || 'interrupt', t: 0 };
@@ -888,6 +889,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (e.bubble > 0) { e.bubble = 0; e.paralyzed = 0; } // Bubbled: popped by the hit (elec's +1 is in the multiplier)
   if (!e.cells) damage = panelHit(s, e.x, e.y, damage, extra.element).damage;
   const hp0 = e.hp; e.hp = Math.max(e.sturdy ? 1 : 0, e.hp - damage);
+  if (e.sturdy && damage > 0) s.landedHit = true; // a Story stop's enemies keep 1 HP: a hit still counts when their HP can't fall (engine 1.8, a lethal first hit)
   if (s.bn4emo?.value > 0 && hp0 > e.hp) s.bn4emo.value = Math.min(0xFF, s.bn4emo.value + hp0 - e.hp); // BN4 0x80131E4 → 0x800F4FA: the attacker's emotion value + the damage dealt
   if (damage > 0) e.hurt = true; // damage taken this frame (collision data +0x82…0x8A; Puffy grows from it, sub_810F090)
   if (s.copyDmg && e.id !== s.copyDmg.target && !extra.copied) s.copyDmg.now = Math.max(s.copyDmg.now, damage); // sub_802CE10: the frame's largest
@@ -7310,13 +7312,16 @@ function autoHeal(s) {
 // back to a moving or waiting state, or one of its attack objects leaving the field.
 const EXCHANGE_CALM = new Set(['idle', 'vanish', 'appear', 'settle', 'moved', 'move', 'warp', 'walk', 'hop', 'teleport']);
 function exchangeStart(s) {
+  s.landedHit = false;
   return { php: s.player.hp, ehp: s.enemies.reduce((n, e) => n + Math.max(0, e.hp), 0), states: new Map(s.enemies.map(e => [e, e.state])), hz: new Set(s.hazards.filter(h => h.owner === 'enemy')) };
 }
 function exchangeEnd(s, X) {
-  const p = s.player; if (p.hp < 1) p.hp = 1;
+  const p = s.player, hitFoe = s.enemies.reduce((n, e) => n + Math.max(0, e.hp), 0) < X.ehp || !!s.landedHit, hitMe = p.hp < X.php;
+  // 'counter' (story engine 1.8, Phase 4I B05): before the player's side lands its first hit the player can lose normally
+  // (a lethal enemy hit is a loss, so the campaign can offer a retry); from that hit until the counter finishes neither side can be deleted
+  if ((s.stopOn !== 'counter' || s.countering || hitFoe) && p.hp < 1) p.hp = 1;
   for (const e of s.enemies) if (e.kind !== 'coil' && e.hp < 1) e.hp = 1; // never deleted
   const enemyDone = [...X.states].some(([e, st]) => st && !EXCHANGE_CALM.has(st) && EXCHANGE_CALM.has(e.state)) || [...X.hz].some(h => !s.hazards.includes(h));
-  const hitFoe = s.enemies.reduce((n, e) => n + Math.max(0, e.hp), 0) < X.ehp, hitMe = p.hp < X.php;
   if (s.stopOn === 'counter') { // first the player's side lands a hit, then the counter must finish
     if (!s.countering) { if (hitFoe) s.countering = true; return false; }
     if (!(hitMe || enemyDone)) return false;

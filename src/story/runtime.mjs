@@ -181,7 +181,7 @@ export function createStory(host, content) {
   }
   function jackOut(force = false, done) { // force: a scripted return (jackOut: "force"), past the Net's voluntary block
     const policy = SC.net?.[st.w?.netId]?.jackOut;
-    if (!force && policy && policy !== 'allowed') { say(policy.blocked || [["Can't jack out", 'right now.']]); return false; }
+    if (!force && policy && policy !== 'allowed' && (!policy.when || holds(policy.when, st.S, here()))) { say(policy.blocked || [["Can't jack out", 'right now.']]); return false; }
     const rec = st.S.returnStack.pop(); if (!rec) return false;
     st.S.navi.hp = st.w.hp;
     const A = AREAS[rec.area], at = A?.spawns?.[rec.spawn] || rec.at;
@@ -203,7 +203,7 @@ export function createStory(host, content) {
   }
   const hostOps = {
     say: (pages, face, done, flow) => say(pages, face, done, flow),
-    ask: (pages, face, answer) => { say(pages, face, null, false, true); st.w.msg.sel = 0; st.w.msg.ask = { labels: ['Yes', 'No'], yes: () => answer(true), no: () => answer(false) }; },
+    ask: (pages, face, answer, defNo = false) => { say(pages, face, null, false, true); st.w.msg.sel = defNo ? 1 : 0; st.w.msg.ask = { labels: ['Yes', 'No'], yes: () => answer(true), no: () => answer(false) }; },
     checkpoint: () => commit('checkpoint'),
     encounter: (id, done) => encounter(id, done),
     jackIn, jackOut,

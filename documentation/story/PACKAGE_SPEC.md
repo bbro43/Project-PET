@@ -11,7 +11,7 @@ chapter continuation, PET screens from events, duels that stop at the first exch
 receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
 Story Mode chip economy (section 13). Revision 3: Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
-**Story engine API:** 1.7.0 (1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
+**Story engine API:** 1.8.0 (1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
 
 The app ships the engine. A campaign is a ZIP file the player imports, in the same way as ROMs and Navi Marks. The ZIP holds declarative JSON and, optionally, PNG pictures. It never holds code.
 
@@ -264,7 +264,7 @@ Two areas can't use the same place.
 - `event` is what A does at the device. Without one, A shows "Nothing happens."; with one, the event decides, for example `{ "jackIn": "dev.lan_pc" }`.
 
 ### net (a Net destination) `[runs]`
-`{ "name", "map": "rom:bn5/net/136/0", "spawn": "pad" | "rom" | {x,y,z,dir}, "dir", "onEnter", "afterReturn", "zones": [{ "id", "x", "y", "r", "event", "when"? }], "points": [{ "id", "x", "y", "r", "event" }], "locks": [{ "when", "text" }], "jackOut": "allowed" | { "blocked": text } }`
+`{ "name", "map": "rom:bn5/net/136/0", "spawn": "pad" | "rom" | {x,y,z,dir}, "dir", "onEnter", "afterReturn", "zones": [{ "id", "x", "y", "r", "event", "when"? }], "points": [{ "id", "x", "y", "r", "event" }], "locks": [{ "when", "text" }], "jackOut": "allowed" | { "blocked": text, "when"?: condition } }` (engine 1.8: with `when`, the block holds only while the condition does)
 - **One shared Cyberspace (Phase 4E).** Story Mode walks the same merged net as Cyberspace Mode: the same maps (a map that
   Cyberspace replaces is played as its replacement, e.g. BN6 Lan's HP 88-0 as BN5's), warps, links, landings and
   merchants. A net record only adds an overlay to the shared map; it never changes where a link leads. A `{x,y}` spawn
@@ -373,7 +373,7 @@ The schemas below are fixed now so the content can be written. The engine runs t
 | Command | Status | Value | Notes |
 |---|---|---|---|
 | `say` | runs | dialogue id, or pages with `face` | Waits for the player |
-| `ask` | runs | dialogue id or pages (the last page has at most 2 lines), with `yes` and `no` command lists | A Yes / No question; the answer picks the list. Never skipped. |
+| `ask` | runs | dialogue id or pages (the last page has at most 2 lines), with `yes` and `no` command lists | A Yes / No question; the answer picks the list. Never skipped. Engine 1.8: `"default": "no"` starts the cursor on No (a confirmation that changes the Navi). |
 | `flag` | runs | `{ "set": F \| [F], "clear": F \| [F] }` | |
 | `objective` | runs | objective id or `null` | |
 | `grant` | runs | reward id, or an inline reward with `claim` | Once per claim. The reward's `display`: `"now"` shows a receipt at once, `"defer"` keeps it for `receipts`, none is silent |
@@ -451,6 +451,7 @@ the player has already done what it teaches.
 | `{ "objective": id \| null }` | runs | That is the current objective |
 | `{ "area": id }` | runs | Lan or MegaMan is in that area or Net |
 | `{ "encounter": id }` | runs | That encounter has been won |
+| `{ "bought": shopId }` | runs | Engine 1.8. Something from that merchant has been bought in this slot (per-slot stock records, section 13) |
 | `{ "claim": id }` | runs | That reward has been given |
 | `{ "chip": "Cannon A" }` | runs | Owned (at least one) |
 | `{ "trade": id }` | runs | That trade has been done |
@@ -526,7 +527,7 @@ There are no expressions or scripts. A needed test that isn't listed gets added 
 | `drops` | runs | `"rom"` (default: the enemies' own drop tables), `"none"`, or `{ "table": dropTable id, "mode": "replace" \| "add", "withReward": true }` (section 13) |
 | `noCustom` | runs | Default `false`. `true`: no Custom Screen at the start, the gauge never fills, L never opens it. For scripted battles such as the Chapter 0 tutorial. |
 | `noChips` | runs | Default `false`. `true`: nothing is drawn from the folder, the hand stays empty (no Dark Chips either), and no chip can be used, including PAs, Patch Card B+Left chips and specials. The folder itself is not changed. |
-| `outcome` | runs / reserved | `{ "type": "deleteAll" }` is the default. `{ "type": "counter" }` runs: the first damaging hit by the player's side starts the enemies' counter, and the battle stops (result `interrupt`) when that counter attack finishes, hit or dodged; neither side can be deleted until then (lethal hits leave 1 HP). `{ "type": "scripted", "frames": 1–36000, "result": "interrupt" | "win" | "lose" }` runs: the battle ends with that result after so many battle frames (no result screen). `{ "type": "exchange" }` runs: the battle stops at the first completed exchange (MegaMan's first damaging hit, or an enemy attack finishing, hit or dodged); neither side can be deleted (a lethal hit leaves 1 HP); no result screen, no drops, and the HP the battle started with is kept; the result is `interrupt`. Reserved types: `survive` {frames}, `surviveUntil` {event}, `damage` {amount}, `protect` {target}, `escape`, `scripted` (a story loss), `multiPhase` {phases: [encounter…]}, `witnessed`. |
+| `outcome` | runs / reserved | `{ "type": "deleteAll" }` is the default. `{ "type": "counter" }` runs: the first damaging hit by the player's side starts the enemies' counter, and the battle stops (result `interrupt`) when that counter attack finishes, hit or dodged; from that first hit neither side can be deleted until then (lethal hits leave 1 HP). Engine 1.8: before the first hit the player's side can be deleted (result `lose`, so `lose: "retry"` retries the battle). `{ "type": "scripted", "frames": 1–36000, "result": "interrupt" | "win" | "lose" }` runs: the battle ends with that result after so many battle frames (no result screen). `{ "type": "exchange" }` runs: the battle stops at the first completed exchange (MegaMan's first damaging hit, or an enemy attack finishing, hit or dodged); neither side can be deleted (a lethal hit leaves 1 HP); no result screen, no drops, and the HP the battle started with is kept; the result is `interrupt`. Reserved types: `survive` {frames}, `surviveUntil` {event}, `damage` {amount}, `protect` {target}, `escape`, `scripted` (a story loss), `multiPhase` {phases: [encounter…]}, `witnessed`. |
 | `guest` | reserved | Who fights (section 5, guest) |
 | `music`, `panels`, `objects` | reserved | Song; an 18-panel layout; rocks and cubes |
 
