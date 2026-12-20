@@ -29,6 +29,23 @@ export function createCine() {
     if (isPlayer(w, o)) { if (o.anim !== a) { o.anim = a; o.frame = 0; o.frameT = 0; o.flip = OW_MOVE.walk[dir & 7][1]; } else if (++o.frameT >= (o.frameTicks || 4)) { o.frame++; o.frameT = 0; } o.dir = dir; o.animHold = true; }
     else { if (!o.obj) o.anim = a; o.dir = dir; } }; // an object prop keeps its own sequence while it moves
 
+  // F68 (owner, 20 Dec 2026): scripted people and Navis walk and run only along the screen diagonals (NE, NW, SE, SW: the
+  // world's x and y axes), as the games' scripts move them. A waypoint off those lines becomes two straight legs — along one
+  // axis, then the other — turning at the corner that keeps both legs on open floor (the map's own walls), else x first.
+  // Hops (z) and vehicles / props (a numeric speed) keep their straight line.
+  function diagonalLegs(w, o, legs) {
+    const out = []; let px = o.x, py = o.y;
+    const open = (x0, y0, x1, y1) => { const M = w.map; if (!M?.canStep) return true; const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 2);
+      for (let i = 1; i <= n; i++) { const a = (i - 1) / n, b = i / n; if (!M.canStep(x0 + (x1 - x0) * a, y0 + (y1 - y0) * a, x0 + (x1 - x0) * b, y0 + (y1 - y0) * b, o.z || 0)) return false; } return true; };
+    for (const L of legs) {
+      if (L.dir != null) { const [, , dx, dy] = OW_MOVE.walk[L.dir]; px += dx * L.n; py += dy * L.n; out.push(L); continue; }
+      if (L.z != null || Math.abs(L.x - px) < 1 || Math.abs(L.y - py) < 1) { out.push(L); px = L.x; py = L.y; continue; }
+      const xFirst = open(px, py, L.x, py) && open(L.x, py, L.x, L.y), yFirst = open(px, py, px, L.y) && open(px, L.y, L.x, L.y);
+      out.push(!xFirst && yFirst ? { x: px, y: L.y, z: null } : { x: L.x, y: py, z: null }, L); px = L.x; py = L.y;
+    }
+    return out;
+  }
+
   function camTarget(w, to) {
     if (to === 'player' || !to) return w.map.screen(w.x, w.y, w.z || 0);
     if (to.actor) { const o = find(w, to.actor); if (o) return w.map.screen(o.x, o.y, o.z || 0); }
@@ -44,7 +61,8 @@ export function createCine() {
     }
     if (k === 'actorMove' || k === 'playerMove') {
       const o = find(w, k === 'playerMove' ? 'player' : v.actor); if (!o) { done(); return; }
-      const legs = (v.path || []).map(p => Array.isArray(p) ? { dir: p[0] & 7, n: p[1] | 0 } : { x: p.x, y: p.y, z: p.z ?? null });
+      let legs = (v.path || []).map(p => Array.isArray(p) ? { dir: p[0] & 7, n: p[1] | 0 } : { x: p.x, y: p.y, z: p.z ?? null });
+      if (typeof (v.speed || 'walk') !== 'number') legs = diagonalLegs(w, o, legs);
       const M = { o, legs, i: 0, t: 0, speed: v.speed || 'walk', face: v.face, done };
       C.moves = C.moves.filter(m => m.o !== o); C.moves.push(M);
       if (now) endMove(w, M); return;
@@ -78,6 +96,7 @@ export function createCine() {
 
   // one frame of every running cinematic
   function step(w) {
+    w.clock = (w.clock || 0) + 1; // F55: the field's animation clock runs every frame, cutscenes included (stepWorld's w.t stops while an event runs, so walking NPCs slid on one frame)
     const c = C.cam; if (c) { c.t++; const live = c.back ? w.map.screen(w.x, w.y, w.z || 0) : c.to, k = c.n ? Math.min(1, c.t / c.n) : 1, e = k * k * (3 - 2 * k);
       w.cam = [c.from[0] + (live[0] - c.from[0]) * e, c.from[1] + (live[1] - c.from[1]) * e]; if (k >= 1) endCam(w); }
     for (const M of [...C.moves]) {

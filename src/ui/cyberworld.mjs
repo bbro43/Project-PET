@@ -205,7 +205,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     if (n.image) { const im = w.picture?.(n.image); if (im) g.drawImage(im, Math.round(nx - cx + 120 - im.width / 2), Math.round(ny - cy + 80 - im.height)); return; } // a package still (a story prop), standing on its spot
     const NB = ow.nets?.[n.game] || ow; let fr = n.obj ? NB.objectSprite?.(n.obj.cat, n.obj.id, n.anim || 0) : NB.npcSprite?.(n.sprite, n.anim, null, n.palette);
     if (!fr?.length && !n.obj && n.anim >= 8) fr = NB.npcSprite?.(n.sprite, n.anim & 7, null, n.palette); /* a sprite with standing views only (BN4's Mettaur) keeps its facing while it moves */ if (!fr?.length) return; // a game object prop (engine 1.4): its own sequence, no facings
-    let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
+    let t = (w.clock ?? w.t) % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1; // Story: the clock that runs through cutscenes (F55)
     g.drawImage(fr[k].canvas, Math.round(nx - cx + 120) - fr[k].originX, Math.round(ny - cy + 80) - fr[k].originY);
   } }); }
   // A floor object listed far below the floor (z -64 in its spawn entry: the jack-in pads, BN6 7/6, BN5 7/10, BN4 7/106; the game
@@ -231,7 +231,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     if (!!w.flip !== !!f.mirror) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
     else g.drawImage(f.canvas, px - f.originX, py - f.originY);
   } });
-  drawWarpPads(g, w, cx, cy);
+  if (!w.noPads) drawWarpPads(g, w, cx, cy); // Story Mode draws no app markers on its Nets (F34 / F74); Cyberspace keeps them
   things.sort((a, b) => a.y - b.y); // farther (higher on screen) first
   if (layered) {
     const under = o => o.at && w.map.behindAt(o.at.x, o.at.y, o.at.z || 0); // unrounded: a point just outside a shape's cell stays outside (F5)

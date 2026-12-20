@@ -410,7 +410,7 @@ $('#screen').addEventListener('click', ev => {
 // A screen opened from the cyberworld's PET menu goes back to the PET menu; from the home menu, back home.
 let screenDone = null; // a story event waiting for a PET screen to close
 function leaveScreen() {
-  if (storyOn) { const f = screenDone; screenDone = null; f?.(); folderOpen = false; menuButtons(false); showForm(); held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame); return; } // back to Story Mode's field
+  if (storyOn) { const f = screenDone; screenDone = null; f?.(); folderOpen = false; menuButtons(false); $('[data-k="start"]').hidden = false; /* F71: Start stays on the Story field's L / Menu / Start / R row (menuButtons hid it after every PET screen) */ showForm(); held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame); return; } // back to Story Mode's field
   if (!world) return quit();
   folderOpen = false; menuButtons(false); $('[data-k="start"]').hidden = false;
   showForm(); syncNaviLook(); world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(world.hp ?? world.maxHp, world.maxHp); // the Navi Customizer may change max HP
@@ -535,7 +535,7 @@ function drawResult(g, R) {
   if (pic) for (let k = 0; k < R.shown; k++) { const n = R.order[k], sx = (n % 7) * 8, sy = (n / 7 | 0) * 8; g.drawImage(pic, sx, sy, 8, 8, ox + px * 8 + sx, oy + py * 8 + sy, 8, 8); }
   if (R.shown >= 42) {
     if (it.tag) { const tx = ox + px * 8, ty = oy + py * 8 - 10; g.fillStyle = it.tag === 'NEW' ? '#e83828' : '#2878e8'; const tw = it.tag.length * 6 + 6; g.fillRect(tx, ty, tw, 10); worldText(g, bank, it.tag, tx + 3, ty, '#fff'); } // app-made NEW / NEW CODE
-    if (R.items.length > 1) worldText(g, bank, `${R.i + 1}/${R.items.length}`, ox + 150, oy + 98, '#fff');
+    // F76: no 1/2 · 2/2 counter; each fresh A shows the next reward, A on the last closes the window
     // right-aligned, centred top to bottom in the GET DATA box (its dark inside: window x 14–97, y 96–111, measured)
     const txt = it.kind === 'zenny' ? it.n + 'z' : it.kind === 'hpMax' ? 'HP MAX' : it.kind === 'hp' ? 'HP+ ' + it.n : it.txt + (it.n > 1 ? ` ×${it.n}` : ''), T = bank.menus?.status?.text?.('bold', txt);
     const tw = T ? T.width : txt.length * 6, th = T ? T.height : 8;

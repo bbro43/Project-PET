@@ -73,9 +73,18 @@ export function pickInteraction(w, test = () => true) { // test(condition): a sp
   }
   // An area's spots (engine 1.3): places to inspect with no ROM trigger (a park bench, a slide) — a circle Lan faces into.
   for (const P of w.spots || []) { if (P.when && !test(P.when)) continue; const dx = P.x - w.x, dy = P.y - w.y, d = Math.hypot(dx, dy); if (d > (P.r || 12) + 10) continue; if (d > 6 && (dx * fx + dy * fy) / d < FACING) continue; /* standing on the spot's centre: any facing */ out.push({ kind: 'spot', id: 'spot:' + P.id, target: P, priority: P.priority ?? 1, d }); }
-  const ax = w.x + fx * REACH.point, ay = w.y + fy * REACH.point, z = w.z || 0;
-  const dev = w.map.eventAt?.(ax, ay, z, 0x40, 0x57) ?? -1; if (dev >= 0) out.push({ kind: 'device', id: 'trigger:' + dev.toString(16), value: dev, priority: 1, d: REACH.point });
-  const sg = w.map.signAt?.(ax, ay, z) ?? -1; if (sg >= 0) out.push({ kind: 'inspect', id: 'trigger:' + (0xF0 + sg).toString(16), value: 0xF0 + sg, priority: 0, d: REACH.point });
+  // F73: the map's own device / inspect triggers are probed straight ahead and at the two neighbouring diagonals (and a
+  // little nearer), so a computer is reached from its front and its corners, not from one exact pixel; each probe must
+  // be on Lan's side of any wall (clearLine), so nothing is reached through one.
+  const z = w.z || 0, probes = [];
+  for (const [k, r] of [[0, 1], [0, 0.6], [-1, 1], [1, 1]]) { const [qx, qy] = AHEAD[(w.dir + k + 8) & 7]; probes.push([w.x + qx * REACH.point * r, w.y + qy * REACH.point * r]); }
+  const seen = new Set();
+  for (const [ax, ay] of probes) {
+    const dev = w.map.eventAt?.(ax, ay, z, 0x40, 0x57) ?? -1;
+    if (dev >= 0 && !seen.has('d' + dev) && clearLine(w, ax, ay)) { seen.add('d' + dev); out.push({ kind: 'device', id: 'trigger:' + dev.toString(16), value: dev, priority: 1, d: REACH.point }); }
+    const sg = w.map.signAt?.(ax, ay, z) ?? -1;
+    if (sg >= 0 && !seen.has('s' + sg) && clearLine(w, ax, ay)) { seen.add('s' + sg); out.push({ kind: 'inspect', id: 'trigger:' + (0xF0 + sg).toString(16), value: 0xF0 + sg, priority: 0, d: REACH.point }); }
+  }
   out.sort((a, b) => b.priority - a.priority || a.d - b.d || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return out[0] || null;
 }

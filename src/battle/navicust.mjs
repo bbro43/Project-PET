@@ -312,7 +312,9 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
   }
   for (const i of r.plus) { const P = byId.get(parts[i].id); if (P.special) { if (P.special === player) s.special = P.name; continue; } if (P.form === 'beast' || P.form === 'chaos') forms.push(P); else if (P.patch) patchFx(P); else fx[P.name]?.(); }
   const f = formOf(forms); s.cross = f.form; s.chaos = !!f.chaos; s.formError = f.error ? f : null; s.player = player;
-  const wrong = forms.filter(P => (player !== 'megaman' && player !== 'normal') || (P.form === 'color') !== (player === 'normal')); // a colour program on MegaMan, a form on Normal Navi; a Link Navi takes no form part at all (owner, 5 Dec 2026)
+  // F54 (owner, 20 Dec 2026): Bass may equip the Falzar Beast Out part — the one exception to "a Link Navi takes no form part".
+  const bassFalzar = P => player === 'Bass' && P.id === 'beast:FalzarBeast';
+  const wrong = forms.filter(P => !bassFalzar(P) && ((player !== 'megaman' && player !== 'normal') || (P.form === 'color') !== (player === 'normal'))); // a colour program on MegaMan, a form on Normal Navi; a Link Navi takes no form part at all (owner, 5 Dec 2026)
   if (wrong.length) { s.cross = null; s.chaos = false; s.formError = { form: null, error: 'navi', parts: wrong.map(P => P.name) }; }
   const missing = requiredPrograms(player).filter(P => !all.some(q => q.id === P.id)); // a Link Navi's own programs off both boards
   if (missing.length) s.formError = { form: s.cross, error: 'required', parts: missing.map(P => P.name) };

@@ -58,8 +58,9 @@ function makeNet(rom, src) {
         // and palette copies into the backdrop's palette rows.
         const a = src.areas?.[group.toString(16)], list = a?.gfx ? rd(hex(a.gfx) + 4 * n) : 0, B = M.backdropSrc, rows = new Set(), A = [];
         for (let ty = 0; ty < Math.min(B.h, 32); ty++) for (let tx = 0; tx < Math.min(B.w, 32); tx++) { const e = B.T[2 * (ty * B.w + tx)] | B.T[2 * (ty * B.w + tx) + 1] << 8; if (e & 0x3FF) rows.add(e >> 12); }
-        for (let i = 0; list >>> 24 === 8 && i < 16; i++) {
-          const s = rd((list & 0x1FFFFFF) + 4 * i); if (!s || s === 0xFFFFFFFF || s >>> 24 !== 8) break;
+        const direct = a?.gfxList?.map(h => parseInt(h, 16)); // BN1: the area's records straight from its map code's literal pool (F74: the thermostat, 0x81)
+        for (let i = 0; (direct ? i < direct.length : list >>> 24 === 8) && i < 16; i++) {
+          const s = direct ? direct[i] : rd((list & 0x1FFFFFF) + 4 * i); if (!s || s === 0xFFFFFFFF || s >>> 24 !== 8) break;
           const R = readAnim(rom, s); if (!R.steps.length) continue;
           if ((R.cmd === 4 && R.p1 >= 0x6000000 && R.p1 < 0x6004000) || (R.cmd === 0 && rows.has((R.p0 - palBase) / 32))) A.push(R);
         }

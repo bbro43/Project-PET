@@ -53,7 +53,7 @@ export function createNaviCustUI({ getBank, navi, onExit, owned = null }) {
   let ENTRIES = ALL;
   const refresh = () => {
     const O = owned?.();
-    ENTRIES = ALL.filter(e => !O || (O[`${e.id}.${e.variant}`] || 0) > 0).filter(e => e.special ? e.special === navi.player : (e.colorPart ? navi.player === 'normal' : !(e.cross && (navi.player || 'megaman') !== 'megaman'))).filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant)); // a Link Navi (owner, 5 Dec 2026): only its own special chip part; no Soul / Cross / Beast / Chaos / colour parts
+    ENTRIES = ALL.filter(e => !O || (O[`${e.id}.${e.variant}`] || 0) > 0).filter(e => e.special ? e.special === navi.player : (e.colorPart ? navi.player === 'normal' : !(e.cross && (navi.player || 'megaman') !== 'megaman' && !(navi.player === 'Bass' && e.id === 'beast:FalzarBeast')))).filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant)); // a Link Navi (owner, 5 Dec 2026): only its own special chip part; no Soul / Cross / Beast / Chaos / colour parts
     cur = Math.max(0, Math.min(cur, ENTRIES.length - 1)); top = Math.max(0, Math.min(top, cur, Math.max(0, ENTRIES.length - ROWS)));
     if (cur >= top + ROWS) top = cur - ROWS + 1;
   };

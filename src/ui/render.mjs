@@ -150,6 +150,7 @@ export function karmaLook(bank, linkKey, karma) {
   return { key, pal: { base: 0, swap: { tint: 'dark' } } };
 }
 function formLook(s, bank) {
+  if (s.link?.name === 'Bass' && s.form?.name === 'FalzarBeast') return lookOf(s.form, bank); // F54: Bass in Falzar Beast Out wears the Beast form's battle sprites (and its arms), as MegaMan's form does
   if (s.link && bank?.has('link:' + s.link.key)) return { ...karmaLook(bank, s.link.key, s.karma), link: true, ...(s.link.key === 'bn45fireman' && bank.has('link:bn45firemanhead') ? { att: 'link:bn45firemanhead' } : {}) }; // FireMan's head flame (owner, 13 Dec 2026): BN4.5's 0x10/0x08, drawn over him on his own animation, as the CPU FireMan's
   if (!s.form && s.playerNavi !== 'normal' && bank) return karmaLook(bank, null, s.karma);
   if (s.playerNavi === 'normal' && bank?.has('normalnavi')) { const c = nnColorsOf(s.form?.color ? s.form.name : null); return { key: 'normalnavi', pal: { base: 0, swap: nnSwap(c.main, c.accent) }, nn: true, buster: nnBusterSwap(c.main, c.accent) }; } // Normal Navi (owner, 3 Dec 2026): its colour program's colours

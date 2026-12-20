@@ -7,7 +7,7 @@ import { engineCatalog } from './catalog.mjs';
 import { SAVE_FORMAT, SAVE_VERSION, SLOTS, slotKey, checkSave, writeSlot } from './save.mjs';
 
 const catalog = async () => { const L = await listPackages(); return { ...engineCatalog(), installed: Object.fromEntries(L.map(p => [p.id, p.version])) }; };
-const firstSection = md => (md || '').split(/^(?=## )/m).find(p => p.startsWith('## '))?.trim() || ''; // the newest changelog entry
+const firstSection = (md, v) => { const S = (md || '').split(/^(?=## )/m).filter(p => p.startsWith('## ')); return (S.find(p => v && p.startsWith('## ' + v + ' ')) || S.find(p => v && p.startsWith('## ' + v)) || S.at(-1) || '').trim(); }; // this version's changelog entry (changelogs add entries at the end)
 
 // Step 1: check a file. Returns { ok, errors, warnings, plan } — nothing is written. plan.action: install | update |
 // reinstall | downgrade, with the installed record (if any) and the slots that use the package.
@@ -23,7 +23,7 @@ export async function installChecked(checked, bytes) {
   const m = checked.L.content.meta, P = checked.L.P, changelog = P.files.has('changelog.md') ? new TextDecoder().decode(P.files.get('changelog.md')) : '';
   const cur = await getPackage(m.id).catch(() => null);
   await installPackage({ id: m.id, title: m.title, type: m.type, version: m.version, saveSchema: m.saveSchema, engine: m.engine, dependencies: m.dependencies,
-    author: P.manifest.author || '', description: P.manifest.description || '', size: bytes.length, unpacked: checked.L.bytes, changelog, whatsNew: firstSection(changelog),
+    author: P.manifest.author || '', description: P.manifest.description || '', size: bytes.length, unpacked: checked.L.bytes, changelog, whatsNew: firstSection(changelog, m.version),
     installedAt: new Date().toISOString(), previousVersion: cur?.version || null, zip: bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) });
   return m;
 }

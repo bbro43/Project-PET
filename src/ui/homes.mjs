@@ -46,7 +46,7 @@ export function compLinks(ow, game, group, map) {
   const here = norm(mapKey(game, group, map)), out = [];
   for (const c of COMPS) {
     if (norm(c.at) === here) { const P = parseKey(norm(c.enter)), E = homeExit(ow, P.game, P.group, P.map); if (E) out.push({ x: c.x, y: c.y, z: c.z, label: c.name, design: designOf(COMPS, c, HOMES.length), to: { ...P, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } }); }
-    if (norm(c.enter) === here) { const E = homeExit(ow, game, group, map), A = parseKey(norm(c.at)); if (E) out.push({ x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), design: designOf(COMPS, c, HOMES.length), to: { ...A, x: c.x, y: c.y, z: c.z, dir: 4, type: 'gate' } }); }
+    if (norm(c.enter) === here) { const E = homeExit(ow, game, group, map), A = parseKey(norm(c.at)); if (E) out.push({ compBack: true, x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), design: designOf(COMPS, c, HOMES.length), to: { ...A, x: c.x, y: c.y, z: c.z, dir: 4, type: 'gate' } }); }
   }
   for (const [parent, kids] of Object.entries(NET.compChain || {})) {
     const P = parseKey(norm(parent));

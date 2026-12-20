@@ -36,7 +36,7 @@ export function createStory(host, content) {
     return r;
   });
   const here = () => ({ area: st.ctx === 'human' ? st.w?.areaId : st.w?.netId });
-  const note = t => { st.last = t; };
+  const note = t => { st.last = t; const T = (st.trace ||= []); T.push(t); if (T.length > 300) T.shift(); }; // the last few runtime notes (tests and the development display)
 
   // ---------- slots ----------
   function open() { st.screen = 'slots'; st.sub = null; st.info = null; st.rows = slotRows(); const l = +(globalThis.localStorage?.getItem(LAST) || 1); st.cur = Math.max(0, Math.min(SLOTS - 1, l - 1)); host.clearInput(); }
@@ -141,7 +141,8 @@ export function createStory(host, content) {
     const N = NETS[netId], O = ow(), M = map || (N && { game: N.game, group: N.group, map: N.map });
     if (!M || !O?.nets?.[M.game]?.map(M.group, M.map)) { say([["Can't connect.", 'That place isn\'t available.']]); return false; }
     const w = storyWorld(O, { ...M, x: at.x, y: at.y, z: at.z ?? 0, dir: at.dir ?? 4 }, session());
-    Object.assign(w, { kind: 'net', netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank() }); guestLook(w);
+    w.links = (w.links || []).filter(L => !L.compBack); // F74: inside a story computer (the thermostat) no app-made square back to Cyberspace — the story's own locks and jack-out lead out
+    Object.assign(w, { kind: 'net', noPads: true, netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank() }); guestLook(w);
     w.maxHp = host.maxHp(); w.hp = st.S.navi.hp ?? w.maxHp; w.zone = zoneAt(w);
     st.w = w; st.ctx = 'net'; storyChanged(); host.clearInput(); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game);
     note(`net ${keyOf(w)}${w.netId ? ' ' + w.netId : ''} (${Math.round(w.x)},${Math.round(w.y)})`);
@@ -206,7 +207,9 @@ export function createStory(host, content) {
     checkpoint: () => commit('checkpoint'),
     encounter: (id, done) => encounter(id, done),
     jackIn, jackOut,
-    transfer: (area, spawn, done) => transition(() => { enterHuman(area, AREAS[area].spawns[spawn]); done?.(); }),
+    // transfer back (engine 1.7, F73): where Lan stood when a cutaway last took him out of that area (a scene that cuts home and back keeps him at the computer he used)
+    transfer: (area, spawn, done) => transition(() => { const w = st.w; if (w?.areaId) (st.leftAt ||= {})[w.areaId] = { x: w.x, y: w.y, z: w.z || 0, dir: w.dir };
+      const isBack = String(spawn).startsWith('@back:'), name = isBack ? spawn.slice(6) : spawn, back = isBack && st.leftAt?.[area]; enterHuman(area, back || AREAS[area].spawns[name]); done?.(); }),
     face: d => { st.w.dir = d & 7; st.w.anim = d & 7; },
     objectiveChanged: id => note(`objective ${id}`),
     music: s => host.music(s), sound: s => host.sound(s), musicFade: f => host.musicFade ? host.musicFade(f / 60) : host.music(null),
@@ -326,8 +329,18 @@ export function createStory(host, content) {
     if (w.warp) {
       const L = locked(w), d = L ? null : storyWarpDest(ow(), w, w.warp); w.warp = 0;
       if (!d) { refuseExit(w, back); say(L?.text || SC.net?.[w.netId]?.exits?.blocked || [["Can't go that way."]]); note(`net exit ${L ? 'locked' : 'closed'}`); return; }
-      transition(() => { storyArrive(ow(), w, d, session()); w.netId = overlayFor(keyOf(w), w.netId); w.zone = zoneAt(w); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game); note(`net → ${keyOf(w)}`); });
+      transition(() => { storyArrive(ow(), w, d, session()); w.links = (w.links || []).filter(L => !L.compBack); w.netId = overlayFor(keyOf(w), w.netId); w.zone = zoneAt(w); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game); note(`net → ${keyOf(w)}`); });
       return;
+    }
+    // engine 1.7 (F75): random virus battles while MegaMan explores freely — the game's rule (sub_80AA4C0): every 0x40 moving
+    // frames a check, (rand & 31) < rate starts a battle. netFrame runs only in free play (no event, dialogue, lock or
+    // scripted move), so nothing rolls in a cutscene, a forced approach or a retry; each battle starts the count over.
+    const RN = SC.net?.[w.netId]?.random;
+    const nearZone = () => zones().some(Z => Z.event && Math.hypot(Z.x - w.x, Z.y - w.y) < (Z.r || 16) + 48 && (!Z.when || holds(Z.when, st.S, here()))); // a staged scene just ahead: no battle cuts in
+    if (RN && w.moving && !st.noRandom && holds(RN.when, st.S, here()) && !nearZone()) {
+      w.rCount = (w.rCount || 0) + 1;
+      if (w.rCount >= 0x40) { w.rCount = 0; const roll = (Math.random() * 32) | 0; note(`random roll ${roll} < ${RN.rate}?`);
+        if (roll < RN.rate) { const id = RN.encounters[(Math.random() * RN.encounters.length) | 0]; standStill(w); note(`random battle ${id}`); encounter(id, () => {}); return; } }
     }
     const z = zoneAt(w);
     if (z && z !== w.zone) { const Z = zones().find(q => q.id === z); if (Z?.event) { standStill(w); queue(Z.event); } }
@@ -517,7 +530,7 @@ export function createStory(host, content) {
 
   // The app's battle loop hands results back here; focus loss and screens come back through resume().
   function resume() { host.clearInput(); }
-  return { open, tick, draw, resume, state: st, commit, cine, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), enterNet: (netId, at) => enterNet(netId, at), // enter / enterNet: tests only (#debug)
+  return { open, tick, draw, resume, state: st, commit, cine, content, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), enterNet: (netId, at) => enterNet(netId, at), // enter / enterNet: tests only (#debug)
     get active() { return st.screen === 'field'; }, get inBattle() { return st.ctx === 'battle'; },
     get roaming() { const w = st.w; return st.screen === 'field' && (st.ctx === 'human' || st.ctx === 'net') && !!w && !w.msg && !st.menu && !st.shop && !st.fade && !st.veil && !st.title && !st.R && !st.choice && !cine.locked && !cine.busy(); } }; // Lan / MegaMan walking freely (the 8-way pad)
 }

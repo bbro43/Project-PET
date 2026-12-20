@@ -12,7 +12,7 @@ import { LOCATIONS } from '../../data/story/locations.mjs';
 
 export const CINE_OPS = ['camera', 'actorMove', 'playerMove', 'anim', 'lock', 'tint', 'scene', 'insert', 'show', 'choice']; // engine 1.3 cinematics (src/story/cine.mjs)
 export const MENU_ITEMS = ['folder', 'library', 'status', 'navicust', 'save']; // the Story START menu's working items (F4)
-export const ENGINE_API = '1.6.0';
+export const ENGINE_API = '1.7.0';
 import { SUBCHIP_NAMES } from './economy.mjs';
 import { sharedMap } from './net.mjs';
 export const PKG_FORMAT = 'pet.story.package', PKG_FORMAT_VERSION = 1;
@@ -30,14 +30,14 @@ export const RESERVED_KINDS = ['quest', 'transformation', 'gate', 'mystery', 'as
 // Capabilities (owner, 15 Dec 2026): a package that needs anything the engine doesn't run is refused at import with a
 // message naming it — it never plays with default rules in its place. The validator works out what a package needs from
 // its content; a package may also list features in manifest.features. CAPABILITIES is what engine ENGINE_API runs.
-export const CAPABILITIES = new Set(['asset.romObject', 'placement.still', 'battle.friendly', 'battle.cues', 'battle.tips', 'asset.png', 'cmd.cinematics', 'cmd.actorMove', 'cmd.playerMove', 'cmd.camera', 'cmd.lock', 'cmd.choice', 'area.spots', 'area.tint', 'placement.props', 'npc.talkWhen', 'cmd.menu', 'cmd.title', 'start.fromBlack', 'story.core', 'cmd.ask', 'cmd.call', 'cmd.chapter', 'exit.when', 'battle.virus', 'battle.navi', 'battle.noCustom', 'battle.noChips', 'battle.retryKeep', 'battle.fullHp', 'battle.reward', 'kind.shop', 'cmd.shop', 'cmd.trade', 'battle.drops', 'battle.outcome.exchange', 'battle.display', 'kind.guest', 'cmd.guest', 'battle.guest', 'battle.outcome.counter', 'battle.outcome.scripted', 'battle.control']);
+export const CAPABILITIES = new Set(['asset.romObject', 'net.random', 'cmd.transferBack', 'placement.still', 'battle.friendly', 'battle.cues', 'battle.tips', 'asset.png', 'cmd.cinematics', 'cmd.actorMove', 'cmd.playerMove', 'cmd.camera', 'cmd.lock', 'cmd.choice', 'area.spots', 'area.tint', 'placement.props', 'npc.talkWhen', 'cmd.menu', 'cmd.title', 'start.fromBlack', 'story.core', 'cmd.ask', 'cmd.call', 'cmd.chapter', 'exit.when', 'battle.virus', 'battle.navi', 'battle.noCustom', 'battle.noChips', 'battle.retryKeep', 'battle.fullHp', 'battle.reward', 'kind.shop', 'cmd.shop', 'cmd.trade', 'battle.drops', 'battle.outcome.exchange', 'battle.display', 'kind.guest', 'cmd.guest', 'battle.guest', 'battle.outcome.counter', 'battle.outcome.scripted', 'battle.control']);
 export const FEATURE_LABELS = {
   'battle.tips': 'battle tips', 'asset.face': 'package portraits', 'cmd.cinematics': 'cutscene commands (camera, actor moves, tints, scenes, inserts, choices)', 'area.spots': 'inspectable spots', 'area.tint': 'area tints', 'placement.props': 'props (solid, prompts, poses)',
   'npc.talkWhen': 'NPC lines that follow the story', 'cmd.menu': 'START-menu items the story opens', 'cmd.title': 'chapter titles', 'start.fromBlack': 'opening from black',
   'kind.shop': 'shops', 'kind.quest': 'side quests', 'kind.transformation': 'story transformations', 'kind.gate': 'passcode gates', 'kind.guest': 'temporary Navis', 'kind.mystery': 'story Mystery Data', 'kind.asset': 'package pictures',
   'cmd.actorMove': 'moving characters', 'cmd.playerMove': 'moving Lan in a cutscene', 'cmd.camera': 'camera moves', 'cmd.guest': 'temporary Navis', 'cmd.restrict': 'area restrictions', 'cmd.passcode': 'passcodes', 'cmd.transform': 'story transformations', 'cmd.lock': 'input locks', 'cmd.choice': 'multiple-choice questions',
   'battle.outcome.exchange': 'battles that stop at the first exchange', 'battle.outcome.counter': 'battles that stop after the counter to the first hit', 'battle.outcome.scripted': 'battles with a scripted result', 'battle.control': 'battles the player watches', 'battle.display': 'story names for a Navi', 'battle.outcome.survive': 'survive-the-timer battles', 'battle.outcome.surviveUntil': 'survive-until battles', 'battle.outcome.damage': 'damage-target battles', 'battle.outcome.protect': 'protect battles', 'battle.outcome.escape': 'escape battles', 'battle.outcome.scripted': 'scripted-loss battles', 'battle.outcome.multiPhase': 'multi-phase battles', 'battle.outcome.witnessed': 'watched battles',
-  'battle.guest': 'battles with a temporary Navi', 'battle.cues': 'mid-battle dialogue, partner assists and scripted ends', 'placement.still': 'props that never turn toward Lan', 'battle.friendly': 'friendly matches (no damage kept, no result screen)', 'battle.music': 'battle music choice', 'battle.panels': 'custom battle panels', 'battle.objects': 'battle objects', 'npc.move': 'walking NPCs', 'asset.png': 'package pictures', 'asset.romObject': 'game object sprites as props (lifts and bounces)', 'expansion.unlock': 'expansion unlock conditions',
+  'battle.guest': 'battles with a temporary Navi', 'battle.cues': 'mid-battle dialogue, partner assists and scripted ends', 'placement.still': 'props that never turn toward Lan', 'net.random': 'random virus battles while exploring a Net', 'cmd.transferBack': 'cutaways that return Lan to where he stood', 'battle.friendly': 'friendly matches (no damage kept, no result screen)', 'battle.music': 'battle music choice', 'battle.panels': 'custom battle panels', 'battle.objects': 'battle objects', 'npc.move': 'walking NPCs', 'asset.png': 'package pictures', 'asset.romObject': 'game object sprites as props (lifts and bounces)', 'expansion.unlock': 'expansion unlock conditions',
   'battle.noCustom': 'battles without the Custom Screen', 'battle.noChips': 'battles without chips',
   'cmd.shop': 'shops', 'cmd.trade': 'chip trades', 'battle.drops': 'battle drop settings',
 };
@@ -291,7 +291,7 @@ export function validatePackage(P, catalog = {}) {
       else if (k === 'jackOut') { if (v !== true && v !== 'force') err(where, 'jackOut is true or "force"'); }
       else if (k === 'encounter') { if (!isRec('encounter', v)) err(where, `encounter ${v} unknown`); }
       else if (k === 'jackIn') { if (!isRec('device', v)) err(where, `device ${v} unknown`); }
-      else if (k === 'transfer') { const A = K('area')[v?.area]; if (!A) err(where, `transfer area ${v?.area} unknown`); else if (v.spawn && !spawnsOf(A)[v.spawn]) err(where, `spawn ${v.spawn} unknown in ${v.area}`); }
+      else if (k === 'transfer') { const A = K('area')[v?.area]; if (!A) err(where, `transfer area ${v?.area} unknown`); else if (v.back !== undefined && typeof v.back !== 'boolean') err(where, 'transfer back must be true or false'); else if (v.back) need('cmd.transferBack', where); else if (v.spawn && !spawnsOf(A)[v.spawn]) err(where, `spawn ${v.spawn} unknown in ${v.area}`); }
       else if (k === 'face') { if (!(Number.isInteger(v) && v >= 0 && v <= 7)) err(where, 'face is a direction 0–7'); }
       else if (k === 'wait') { if (!(Number.isInteger(v) && v >= 1 && v <= 600)) err(where, `${k} is 1–600 frames`); }
       else if (k === 'fade') { if (typeof v === 'number') { if (!(Number.isInteger(v) && v >= 1 && v <= 600)) err(where, 'fade is 1–600 frames'); } else if (!(v && ['black', 'clear'].includes(v.to) && Number.isInteger(v.frames) && v.frames >= 0 && v.frames <= 600 && Object.keys(v).every(q => ['to', 'frames'].includes(q)))) err(where, 'fade is 1–600 frames, or { "to": "black" | "clear", "frames": 0–600 }'); }
@@ -343,6 +343,11 @@ export function validatePackage(P, catalog = {}) {
     for (const L of N.locks || []) { condOk(L.when, `${w} lock`); if (L.text) textOk(L.text, `${w} lock`); }
     evOk(N.onEnter, w); evOk(N.afterReturn, w); for (const Z of N.zones || []) { if (!ID.test(Z.id || '') || ![Z.x, Z.y, Z.r].every(Number.isFinite)) err(w, `zone ${JSON.stringify(Z)} needs id, x, y, r`); evOk(Z.event, `${w} zone ${Z.id}`); condOk(Z.when, `${w} zone ${Z.id}`); }
     if (N.blocked) textOk(N.blocked, `${w} blocked`);
+    if (N.random !== undefined) { const R = N.random; need('net.random', w); // engine 1.7 (F75): movement-based random virus battles while exploring this Net
+      if (!R || !Array.isArray(R.encounters) || !R.encounters.length) err(w, 'random needs encounters: [encounter ids]');
+      else for (const e of R.encounters) if (!K('encounter')[e]) err(w, `random encounter ${e} unknown`);
+      if (R.rate !== undefined && !(Number.isInteger(R.rate) && R.rate >= 1 && R.rate <= 31)) err(w, 'random rate is 1–31 (out of 32, each check)');
+      condOk(R.when, `${w} random`); }
     if (N.jackOut && N.jackOut !== 'allowed' && !N.jackOut.blocked) err(w, 'jackOut is "allowed" or { "blocked": text }');
   }
   // placements and characters
@@ -477,7 +482,7 @@ export function compilePackage(P) {
     const r = parseRef(N.map);
     const M = sharedMap(r.game, r.group, r.map), pad = N.spawn === 'rom' || N.spawn === 'pad'; // the shared Cyberspace's map (replacements resolved)
     nets[id] = { name: N.name || id, game: M.game, group: M.group, map: M.map, spawn: pad ? 'pad' : N.spawn, dir: pad ? (N.dir ?? 3) : N.spawn.dir };
-    net[id] = { actors: netActors[id] || [], talk: N.talk || [], onEnter: N.onEnter, afterReturn: N.afterReturn, zones: N.zones || [], points: N.points || [], locks: (N.locks || []).map(L => ({ when: L.when, text: L.text ? text(L.text) : undefined })), exits: { blocked: N.blocked ? text(N.blocked) : undefined }, jackOut: N.jackOut === 'allowed' || !N.jackOut ? 'allowed' : { blocked: text(N.jackOut.blocked) } };
+    net[id] = { actors: netActors[id] || [], talk: N.talk || [], onEnter: N.onEnter, afterReturn: N.afterReturn, zones: N.zones || [], points: N.points || [], locks: (N.locks || []).map(L => ({ when: L.when, text: L.text ? text(L.text) : undefined })), exits: { blocked: N.blocked ? text(N.blocked) : undefined }, jackOut: N.jackOut === 'allowed' || !N.jackOut ? 'allowed' : { blocked: text(N.jackOut.blocked) }, random: N.random ? { encounters: [...N.random.encounters], rate: N.random.rate ?? 4, when: N.random.when } : undefined };
   }
   const encounters = {};
   for (const [id, X] of Object.entries(K('encounter'))) encounters[id] = { tips: X.tips, kind: X.kind,

@@ -11,7 +11,7 @@ chapter continuation, PET screens from events, duels that stop at the first exch
 receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
 Story Mode chip economy (section 13). Revision 3: Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
-**Story engine API:** 1.6.0 (1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
+**Story engine API:** 1.7.0 (1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
 
 The app ships the engine. A campaign is a ZIP file the player imports, in the same way as ROMs and Navi Marks. The ZIP holds declarative JSON and, optionally, PNG pictures. It never holds code.
 
@@ -426,6 +426,7 @@ a reload starts with the camera on the player, no scene, no insert and no tint (
 | `lock` | `{ "input": true \| false }` | While locked the player can't walk, use A or open START. Unlock before control returns. |
 | `tint` | `{ "color": "#rrggbb", "alpha": 0–1, "frames", "wait"? }` or `null` | A wash over the field (night, evening); `null` clears it. |
 | `scene` | `{ "color", "image": "pkg:assets/….png", "face": portrait, "lines": 1–3 }` or `null` | A full-screen still in place of the field (inside a car, a dashboard); lines are display text, not dialogue. |
+| `transfer` `back` | `{ "area", "spawn", "back": true }` | Engine 1.7. Return Lan to where he stood when a cutaway last took him out of that area (a scene that cuts home and back keeps him at the computer he used); the spawn is the fallback (after a reload). |
 | `insert` | `{ "lines": 1–3 × ≤ 28 chars, "style": "screen" \| "pet" \| "notice", "frames" }` | A display panel (MEGAMAN.EXE 87%); held for `frames`, else until A. Since engine 1.6 longer text is wrapped by the game font's measured widths and split into pages of 3 lines that A turns (a ▼ shows more); a paged insert ignores `frames`. |
 | `choice` | `{ "ask", "face", "options": 2–4 × { "label" (≤ 14), "do" } }` | The question's pages, then a list; the answer's `do` runs. |
 | `music` | `{ "song": null, "fade": frames }` | Fades the music out (the object form also takes `"song": "rom:…"`). |
@@ -823,3 +824,11 @@ chips they own registered.
 - HP Memory doesn't exist: permanent HP comes only from Navi Customizer programs.
 - Using a Story save's build in Sandbox, Survival or other modes (deferred by the owner).
 - The games' reward modifiers (a Navi stat that forces Zenny or a chip) are decoded but no program gives them.
+
+
+## Net random battles (engine 1.7)
+A Net record may hold `"random": { "encounters": [encounter ids], "rate": 1–31, "when": condition }`. While MegaMan
+moves freely on that Net and the condition holds, every 0x40 moving frames a check runs, as the games do (BN6
+sub_80AA4C0): `(random 0–31) < rate` starts one of the encounters (default rate 4). Nothing rolls in an event, dialogue,
+cutscene lock, scripted move or forced zone approach, nor within 48 units of an active zone (a staged scene ahead). Each
+encounter keeps its own `results`, rewards and drops; a random win never sets another encounter's record.

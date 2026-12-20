@@ -314,7 +314,9 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     }
   }
   s.chargeTime = CHARGE_TIMES[s.navi.charge];
-  if (s.link) { s.form = null; s.chargeTime = s.link.bAttack.mega || !s.link.bAttack.charge ? CHARGE_TIMES[s.navi.charge] : s.link.bAttack.charge[s.navi.charge]; } // BN4.5 StarMan: MegaMan's own charge shot (power attack 0x01) // a Link Navi: no forms; its B power attack's charge time (powerAttackChargeTimes_8020404[BPwrAtk × 5 + Charge])
+  const bassBeast = s.link?.name === 'Bass' && s.form?.name === 'FalzarBeast'; // F54 (owner, 20 Dec 2026): Bass keeps the Falzar Beast Out form — the form's kit (buster, claw, charge time) replaces his own while equipped
+  if (s.link && bassBeast) { s.link = { ...s.link, beastForm: true }; }
+  else if (s.link) { s.form = null; s.chargeTime = s.link.bAttack.mega || !s.link.bAttack.charge ? CHARGE_TIMES[s.navi.charge] : s.link.bAttack.charge[s.navi.charge]; } // BN4.5 StarMan: MegaMan's own charge shot (power attack 0x01) // a Link Navi: no forms; its B power attack's charge time (powerAttackChargeTimes_8020404[BPwrAtk × 5 + Charge])
   if (s.form?.shot?.def) { // the form's charge shot (sub_800FEEC → B power attack) and its charge time (powerAttackChargeTimes_8020404)
     s.chargeTime = s.form.shot.times[s.navi.charge];
     s.formShot = true;

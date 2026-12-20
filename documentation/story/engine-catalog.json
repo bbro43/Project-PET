@@ -1,6 +1,6 @@
 {
  "generatedBy": "tools/story_engine_catalog.mjs",
- "engine": "1.6.0",
+ "engine": "1.7.0",
  "capabilities": {
   "runs": [
    "area.spots",
@@ -38,9 +38,11 @@
    "cmd.shop",
    "cmd.title",
    "cmd.trade",
+   "cmd.transferBack",
    "exit.when",
    "kind.guest",
    "kind.shop",
+   "net.random",
    "npc.talkWhen",
    "placement.props",
    "placement.still",
