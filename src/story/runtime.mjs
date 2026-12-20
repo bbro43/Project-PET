@@ -29,10 +29,10 @@ export function createStory(host, content) {
   // A package's slots are its own (keyed by package ID); the dev test keeps the legacy keys. A package slot is assessed
   // against the installed content before it can be continued (src/story/package.mjs assessSave): refused saves are shown
   // with the reason and left exactly as they are.
-  const ns = content.meta?.id || null, LAST = lastKey(ns);
+  const ns = content.meta?.id || content.slotNs || null, LAST = lastKey(ns); // slotNs: a development route's own slots (Phase 4J train test), never a package's
   const slotRows = () => Array.from({ length: SLOTS }, (_, i) => {
     const r = { n: i + 1, ...readSlot(i + 1, ns ? null : refs, ns) };
-    if (ns && r.state === 'ok') { const A = assessSave(r.save, content); r.assess = A; if (!['ok', 'newerContent', 'migrate'].includes(A.state)) r.state = 'refused'; }
+    if (ns && content.meta && r.state === 'ok') { const A = assessSave(r.save, content); r.assess = A; if (!['ok', 'newerContent', 'migrate'].includes(A.state)) r.state = 'refused'; }
     return r;
   });
   const here = () => ({ area: st.ctx === 'human' ? st.w?.areaId : st.w?.netId });
@@ -273,6 +273,7 @@ export function createStory(host, content) {
     if (st.fade) { const f = st.fade; f.t++; if (f.t === FADE) f.go(); if (f.t >= 2 * FADE) st.fade = null; pressed.clear(); return; }
     if (st.veil && st.veil.t < st.veil.n) { st.veil.t++; if (st.veil.t >= st.veil.n) { if (st.veil.then) st.veil = { ...st.veil.then, t: 0 }; else if (!st.veil.b) st.veil = null; } }
     if (st.title && ++st.title.t >= st.title.frames) st.title = null; // the title holds its frames, then the event goes on (F3)
+    if (w && st.ctx === 'human') humanNet(ow(), w.game)?.tick?.(st.S, AREAS[w.areaId]); // Phase 4J: a map with its own moving parts (the train) follows the slot's flags
     if (w && st.ctx !== 'battle') cine.step(w);
     if (cine.C.insert && !cine.C.insert.frames) { const I = cine.C.insert; for (const k of ['a', 'b']) if (pressed.has(k)) { if (I.pages && I.page < I.pages.length - 1) { I.page++; host.sound(UI_SOUND.menuCursor); } else cine.press(k); break; } pressed.clear(); return; } // a display insert waits for A (F51: page by page)
     if (st.choice) { choiceInput(pressed); pressed.clear(); return; }

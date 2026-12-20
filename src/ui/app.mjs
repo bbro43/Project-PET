@@ -39,6 +39,8 @@ import { storeTest as storyStoreTest } from '../story/store.mjs';
 import STORY_NETS from '../../data/story/net.mjs';
 import DEV_AREAS from '../../data/story/dev/areas.mjs';
 import DEV_SCENARIO from '../../data/story/dev/scenario.mjs';
+import DEV_TRAIN from '../../data/story/dev/train.mjs';
+import { createTrainNet } from '../story/train.mjs';
 const FRAME_MS = 1000 / RULES.tickRate.value; // one battle step per GBA frame (59.7275 a second)
 
 const $ = s => document.querySelector(s);
@@ -767,7 +769,12 @@ function drawTip(g, s) {
 // A Story slot is a storage profile (src/ui/kv.mjs): while it is active the folders, Navi Customizer boards and karma
 // are that slot's own; leaving Story Mode puts the sandbox's back.
 if (/[?&]dev=story\b/.test(location.search) || location.hash === '#dev-story') { prefs.devStory = true; savePrefs(); }
+// Phase 4J: ?dev=train opens straight onto the subway test route (development switch on, Story Mode, that route chosen)
+if (/[?&]dev=train\b/.test(location.search)) { prefs.devStory = true; prefs.worldMode = 'story'; prefs.storyCampaign = 'dev.train'; savePrefs(); }
 const STORY_CONTENT = { scenario: DEV_SCENARIO, areas: DEV_AREAS.areas, devices: DEV_AREAS.devices, nets: STORY_NETS };
+// Phase 4J (development): the subway test route — two passenger cars and the control cab (src/story/train.mjs), its own slots.
+const TRAIN_CONTENT = { scenario: DEV_TRAIN.scenario, areas: DEV_TRAIN.areas, devices: DEV_TRAIN.devices, nets: STORY_NETS, slotNs: 'dev.train' };
+const TRAIN_NET = createTrainNet();
 const storyMode = () => prefs.worldMode === 'story';
 function syncWorldMode() {
   const opt = $('#world-story'), sel = $('#world-mode'); if (!sel) return;
@@ -801,16 +808,18 @@ const storyHost = {
 };
 // Which campaign Story Mode plays: an installed package (Settings → Story Mode) or, with the development switch, the
 // engine test scenario. Without an installed campaign, Story Mode says where to import one.
-const DEV_CAMPAIGN = 'dev.test';
+const DEV_CAMPAIGN = 'dev.test', DEV_TRAIN_CAMPAIGN = 'dev.train', DEV_IDS = [DEV_CAMPAIGN, DEV_TRAIN_CAMPAIGN];
 async function storyOpen() {
   if (!bank?.overworld?.humans?.bn6) { alert('Import a BN6 ROM (Gregar or Falzar) to play Story Mode.'); return; }
   const list = await storyPkgs.listPackages().catch(() => []);
   let id = prefs.storyCampaign;
-  if ((id === DEV_CAMPAIGN && !prefs.devStory) || (id !== DEV_CAMPAIGN && !list.some(p => p.id === id))) id = list[0]?.id || null;
+  if ((DEV_IDS.includes(id) && !prefs.devStory) || (!DEV_IDS.includes(id) && !list.some(p => p.id === id))) id = list[0]?.id || null;
+  bank.overworld.humans.train ||= TRAIN_NET; // the train's rooms are app-made art: no ROM map behind them
   if (!id) { alert('No Story Mode campaign installed. Import one in Settings → Story Mode.'); return; }
   if (!story || storyKey !== id) {
     let content;
-    if (id === DEV_CAMPAIGN) { const V = validateScenario(DEV_SCENARIO, { areas: DEV_AREAS.areas, devices: DEV_AREAS.devices, nets: STORY_NETS, actors: STORY_ACTORS, playable: PLAYABLE_NAVIS }); if (V.errors.length) { alert('Story content errors:\n' + V.errors.join('\n')); return; } content = STORY_CONTENT; setPackageActors({}); }
+    if (id === DEV_TRAIN_CAMPAIGN) { const V = validateScenario(DEV_TRAIN.scenario, { areas: DEV_TRAIN.areas, devices: DEV_TRAIN.devices, nets: STORY_NETS, actors: { ...STORY_ACTORS, ...DEV_TRAIN.actors }, playable: PLAYABLE_NAVIS }); if (V.errors.length) { alert('Story content errors:\n' + V.errors.join('\n')); return; } content = TRAIN_CONTENT; setPackageActors(DEV_TRAIN.actors); }
+    else if (id === DEV_CAMPAIGN) { const V = validateScenario(DEV_SCENARIO, { areas: DEV_AREAS.areas, devices: DEV_AREAS.devices, nets: STORY_NETS, actors: STORY_ACTORS, playable: PLAYABLE_NAVIS }); if (V.errors.length) { alert('Story content errors:\n' + V.errors.join('\n')); return; } content = STORY_CONTENT; setPackageActors({}); }
     else { const R = await storyPkgs.loadInstalled(id); if (!R.ok) { alert(`${id} can't be played:\n` + R.errors.slice(0, 6).join('\n')); return; } content = R.content; setPackageActors(R.content.actors); }
     story = createStory(storyHost, content); storyKey = id;
   }
@@ -822,8 +831,8 @@ async function storyOpen() {
 const storyStatus = t => { $('#story-pkg-status').textContent = t; };
 async function renderStorySettings() {
   const list = await storyPkgs.listPackages().catch(() => []), sel = $('#story-campaign'), ul = $('#story-pkgs');
-  sel.replaceChildren(...list.map(p => new Option(`${p.title} ${p.version}`, p.id)), ...(prefs.devStory ? [new Option('Engine test (development)', DEV_CAMPAIGN)] : []));
-  sel.value = list.some(p => p.id === prefs.storyCampaign) || (prefs.devStory && prefs.storyCampaign === DEV_CAMPAIGN) ? prefs.storyCampaign : (list[0]?.id || (prefs.devStory ? DEV_CAMPAIGN : ''));
+  sel.replaceChildren(...list.map(p => new Option(`${p.title} ${p.version}`, p.id)), ...(prefs.devStory ? [new Option('Engine test (development)', DEV_CAMPAIGN), new Option('Train test (development)', DEV_TRAIN_CAMPAIGN)] : []));
+  sel.value = list.some(p => p.id === prefs.storyCampaign) || (prefs.devStory && DEV_IDS.includes(prefs.storyCampaign)) ? prefs.storyCampaign : (list[0]?.id || (prefs.devStory ? DEV_CAMPAIGN : ''));
   ul.replaceChildren(...list.map(p => {
     const li = document.createElement('li'), slots = storyPkgs.slotsUsing(p.id);
     li.innerHTML = `<b></b><br><span class="muted"></span><div class="row"><button type="button" data-a="new">What's new</button><button type="button" data-a="remove">Remove</button></div><pre hidden></pre>`;
@@ -854,7 +863,7 @@ $('#story-pkg-input')?.addEventListener('change', async e => {
     if (!confirm(q)) { storyStatus('Nothing changed.'); return; }
     await storyPkgs.installChecked(C, bytes);
     if (storyKey === m.id) { story = null; storyKey = null; }
-    if (!prefs.storyCampaign || prefs.storyCampaign === DEV_CAMPAIGN) { prefs.storyCampaign = m.id; savePrefs(); }
+    if (!prefs.storyCampaign || DEV_IDS.includes(prefs.storyCampaign)) { prefs.storyCampaign = m.id; savePrefs(); }
     storyStatus(`${action === 'update' ? 'Updated' : 'Installed'} ${m.title} ${m.version}.${C.warnings.length ? `\n${C.warnings.length} note(s): ` + C.warnings.slice(0, 3).join('\n') : ''}`);
   } catch (err) { console.error(err); storyStatus(`Install failed (${err.message || err}). The installed version is unchanged.`); }
   renderStorySettings();
