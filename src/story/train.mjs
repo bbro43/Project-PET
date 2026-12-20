@@ -24,12 +24,17 @@ import { BODY } from '../rom/overworld.mjs';
 
 export const TRAIN_FLAGS = { boarding: 'TRAIN_BOARDING', alert: 'TRAIN_ALERT', pilotFree: 'PILOT_FREE', levers: 'TRAIN_LEVERS', clearance: 'TRAIN_CLEARANCE', safe: 'TRAIN_SAFE' };
 export const MODES = ['station', 'moving', 'alarm', 'emergency', 'clearance', 'safe'];
-export const CLEARANCE_FRAMES = 300; // an event that sets `clearance` waits this long before setting `safe`
+export const CLEARANCE_FRAMES = 480; // an event that sets `clearance` waits this long before setting `safe`
+// The clearance run, beat by beat (frames from the levers; J09, readable on mute at 1×): the oncoming train's lights keep
+// growing (0–120); the bank onto the wall (50–110); its front comes down the other track and sweeps past the windshield on the left (110–230)
+// and, a moment later, past the car windows head to tail (160–270); the cleared view held, still banked (220–330); level again
+// (330–400); green signal (400–480). Before the levers, in the emergency, its headlights grow slowly at the vanishing point.
+export const BEATS = { lightsTo: 120, bankIn: [50, 110], front: [110, 230], cars: [160, 270], bankOut: [330, 400], green: 400 };
 const SPEED = { station: 0, moving: 3, alarm: 4.5, emergency: 4.5, clearance: 4.5, safe: 0 }; // scenery, world units a frame (app values)
 export const TRAIN_ROOMS = { car: { group: 0 }, cab: { group: 1 } };
 
 // ---------- state ----------
-export function createTrain() { return { mode: 'moving', phase: 0, speed: SPEED.moving, doors: 0, t: 0, platformAt: null, passT: 0, leversOn: false, lan: 0, akira: 0, leverT: 0, pilotFree: false, owner: null }; }
+export function createTrain() { return { mode: 'moving', phase: 0, speed: SPEED.moving, doors: 0, t: 0, platformAt: null, passT: 0, approachT: 0, leversOn: false, lan: 0, akira: 0, leverT: 0, pilotFree: false, owner: null }; }
 export const TRAIN = createTrain();
 export function modeOf(has, F = TRAIN_FLAGS) {
   return has(F.safe) ? 'safe' : has(F.clearance) ? 'clearance' : has(F.pilotFree) ? 'emergency' : has(F.alert) ? 'alarm' : has(F.boarding) ? 'station' : 'moving';
@@ -40,7 +45,7 @@ export function syncTrain(T, has, F = TRAIN_FLAGS, instant = false) {
   T.pilotFree = has(F.pilotFree); T.leversOn = has(F.levers);
   if (instant) {
     T.mode = m; T.speed = SPEED[m]; T.doors = m === 'station' ? 1 : 0; T.platformAt = null; T.passT = m === 'safe' ? CLEARANCE_FRAMES : 0;
-    T.lan = T.akira = T.leversOn ? 1 : 0; T.leverT = T.leversOn ? 99 : 0; return T;
+    T.lan = T.akira = T.leversOn ? 1 : 0; T.leverT = T.leversOn ? 99 : 0; T.approachT = m === 'emergency' ? 300 : 0; return T;
   }
   if (m !== was) {
     if (m === 'alarm' && was !== 'alarm') T.platformAt = T.phase + 200; // the station the train misses, coming up along the windows
@@ -57,6 +62,7 @@ export function stepTrain(T) {
   T.phase += T.speed;
   const dt = T.mode === 'station' ? 1 : 0; T.doors = T.doors < dt ? Math.min(dt, T.doors + 1 / 16) : Math.max(dt, T.doors - 1 / 16);
   if (T.mode === 'clearance') T.passT = Math.min(CLEARANCE_FRAMES, T.passT + 1);
+  if (T.mode === 'emergency') T.approachT++;
   if (T.platformAt != null && T.phase - T.platformAt > 460) T.platformAt = null;
   if (T.leversOn) { T.leverT++; T.lan = spring(T.leverT); T.akira = spring(T.leverT - 8); } else { T.leverT = 0; T.lan = Math.max(0, T.lan - 0.1); T.akira = Math.max(0, T.akira - 0.1); }
   return T;
@@ -65,14 +71,19 @@ const spring = t => t <= 0 ? 0 : t >= 30 ? 1 : 1 - Math.cos(t / 30 * Math.PI * 2
 const smooth = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
 // What the painters read (src/story/trainart.mjs SHADERS). Also accepts a bare { mode, phase, t } for the build tool.
 export function trainView(T) {
-  const mode = T.mode, pass = mode === 'clearance' ? (T.passT ?? 0) / CLEARANCE_FRAMES : mode === 'safe' ? 1 : 0;
-  const bank = pass < 0.3 ? 0 : pass < 0.45 ? smooth((pass - 0.3) / 0.15) : pass < 0.7 ? 1 : pass < 0.85 ? 1 - smooth((pass - 0.7) / 0.15) : 0;
-  const t = T.t ?? 0, warn = mode === 'alarm' || mode === 'emergency' || (mode === 'clearance' && pass < 0.85);
+  const mode = T.mode, n = mode === 'clearance' ? (T.passT ?? 0) : mode === 'safe' ? CLEARANCE_FRAMES : 0, B = BEATS;
+  const ramp = (t, a, b) => smooth((t - a) / (b - a));
+  const bank = mode === 'clearance' ? ramp(n, ...B.bankIn) * (1 - ramp(n, ...B.bankOut)) : 0;
+  const t = T.t ?? 0, warn = mode === 'alarm' || mode === 'emergency' || (mode === 'clearance' && n < B.green);
+  const approach = mode === 'emergency' ? Math.min(0.55, (T.approachT ?? 0) / 600) : mode === 'clearance' && n < B.front[0] ? 0.55 + 0.45 * ramp(n, 0, B.lightsTo) : 0;
   return {
     mode, t, phase: T.phase ?? 0, speed: T.speed ?? SPEED[mode], stopped: (T.speed ?? SPEED[mode]) < 0.05,
     platform: mode === 'station' ? 0 : T.platformAt != null ? (T.phase - T.platformAt) : null,
-    doors: T.doors ?? (mode === 'station' ? 1 : 0), alarm: warn, blink: ((t >> 4) & 1) === 0, pass, tilt: bank * 0.18,
-    lamp: (mode === 'clearance' && pass >= 0.85) || mode === 'safe' ? 'green' : warn ? 'amber' : 'off',
+    doors: T.doors ?? (mode === 'station' ? 1 : 0), alarm: warn, blink: ((t >> 4) & 1) === 0, pass: n / CLEARANCE_FRAMES,
+    tilt: bank * 0.3, shiftX: -bank * 9, shiftY: bank * 4, approach,
+    oncoming: mode === 'clearance' && n >= B.front[0] && n < B.front[1] ? (n - B.front[0]) / (B.front[1] - B.front[0]) : null,
+    carPass: mode === 'clearance' && n >= B.cars[0] && n < B.cars[1] ? (n - B.cars[0]) / (B.cars[1] - B.cars[0]) : null,
+    lamp: (mode === 'clearance' && n >= B.green) || mode === 'safe' ? 'green' : warn ? 'amber' : 'off',
     levers: { lan: T.lan ?? 0, akira: T.akira ?? 0 }, pilotFree: T.pilotFree ?? (mode === 'emergency' || mode === 'clearance' || mode === 'safe'),
   };
 }
@@ -93,12 +104,12 @@ export function roomData(kind, { car = 1, train = TRAIN } = {}) {
     S.windows.forEach((_, i) => add('win' + i, v => SHADERS.window(v, S.windowZ)));
     add('doors', v => SHADERS.doors(v, S)); add('route', v => SHADERS.route(v, S));
   } else {
-    add('shield', (v, G) => SHADERS.shield(v, G)); { const G = anims.find(a => a.name === 'shield')?.region, ws = S.windshield; if (G) { G.cx = S.length + (ws.y[0] + ws.y[1]) / 2 + P.ox; G.cy = ((ws.y[0] + ws.y[1]) / 2 - S.length) / 2 - (ws.z[0] + (ws.z[1] - ws.z[0]) * 0.66) + P.oy; } } add('tscreen', v => SHADERS.tscreen(v, S));
-    S.gauges.forEach((_, i) => add('gauge' + i, v => SHADERS.gauge(v, S, i)));
+    add('shield', (v, G) => SHADERS.shield(v, G)); { const G = anims.find(a => a.name === 'shield')?.region, ws = S.windshield; if (G) { G.cx = S.length + (ws.y[0] + ws.y[1]) / 2 + P.ox; G.cy = ((ws.y[0] + ws.y[1]) / 2 - S.length) / 2 - (ws.z[0] + (ws.z[1] - ws.z[0]) * (ws.horizon ?? 0.62)) + P.oy; } } add('tscreen', v => SHADERS.tscreen(v, S));
+    S.gauges.forEach((_, i) => add('gauge' + i, v => SHADERS.gauge(v, S, i))); add('diagram', v => SHADERS.diagram(v, S));
     const sprite = (name, at, make) => { const [X, Y] = [Math.round(at[0] + at[1] + P.ox), Math.round((at[1] - at[0]) / 2 - at[2] + P.oy)]; anims.push({ name, sprite: true, paint: v => { const s = make(v); return { x: X - s.ox, y: Y - s.oy, w: s.w, h: s.h, rgba: s.rgba }; } }); };
     const K = S.console, Lv = S.levers;
     sprite('lever.akira', [Lv.x, Lv.akira.y, K.z], v => leverSprite(v.levers.akira));
-    sprite('beacon', [S.beacon.x, S.beacon.y, K.z + 6], v => beaconSprite(v.lamp, v.lamp === 'green' || (v.alarm && v.blink)));
+    sprite('beacon', [S.beacon.x, S.beacon.y, S.beacon.z], v => beaconSprite(v.lamp, v.lamp === 'green' || (v.alarm && v.blink)));
     sprite('lever.lan', [Lv.x, Lv.lan.y, K.z], v => leverSprite(v.levers.lan));
   }
   // Layer order (behindAt): someone is drawn under layer 1 when a layer-1 pixel nearer the camera (larger y − x) covers
@@ -124,7 +135,7 @@ export function trainMap(kind, opts = {}) {
   const stepTo = (x0, y0, x1, y1) => ok(x1, y1) ? 0 : null;
   let c0 = null, c1 = null; const live = new Map();
   const tileAnims = R.anims.map(A => ({ name: A.name, get x() { return A.sprite ? (live.get(A)?.x ?? 0) : A.x; }, get y() { return A.sprite ? (live.get(A)?.y ?? 0) : A.y; }, group: 0, canvas: () => {
-    const v = trainView(train), key = JSON.stringify([v.phase.toFixed(1), v.platform == null ? null : v.platform.toFixed(1), v.doors.toFixed(3), v.alarm, v.blink, v.pass.toFixed(3), v.lamp, v.levers.lan.toFixed(3), v.levers.akira.toFixed(3), v.speed.toFixed(2), v.pilotFree, (v.t >> 3) & 3]);
+    const v = trainView(train), key = JSON.stringify([v.phase.toFixed(1), v.platform == null ? null : v.platform.toFixed(1), v.doors.toFixed(3), v.alarm, v.blink, v.pass.toFixed(3), v.lamp, v.levers.lan.toFixed(3), v.levers.akira.toFixed(3), v.speed.toFixed(2), v.pilotFree, (v.t >> 3) & 3, v.approach.toFixed(3)]);
     let L = live.get(A); if (L && L.key === key) return L.c;
     const p = A.paint(v); if (!L || L.w !== p.w || L.h !== p.h) L = { c: mkCanvas(p.w, p.h), w: p.w, h: p.h };
     if (L.c) { const g = L.c.getContext('2d'), im = g.createImageData(p.w, p.h); im.data.set(p.rgba); g.putImageData(im, 0, 0); }

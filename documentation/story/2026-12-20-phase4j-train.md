@@ -70,7 +70,7 @@ defaults in `TRAIN_FLAGS`):
 | alert | `TRAIN_ALERT` | missed stop: faster, a platform flashes past the windows, the route strip flashes the passed stop red, cab terminal red, beacon flashing |
 | pilotFree | `PILOT_FREE` | emergency control (levers usable) |
 | levers | `TRAIN_LEVERS` | both levers pulled (two grips, each animated with its own timing) |
-| clearance | `TRAIN_CLEARANCE` | clearance run, `CLEARANCE_FRAMES` = 300: incoming light, bank, the other train passing (windshield and car windows), level, green signal |
+| clearance | `TRAIN_CLEARANCE` | clearance run, `CLEARANCE_FRAMES` = 480 (beats in `BEATS`): lights keep growing, bank onto the wall, the other train's front past the windshield, then past the car windows head to tail, cleared view held, level, green signal |
 | safe | `TRAIN_SAFE` | slows to a halt, green signal; scenery stops |
 
 One scenery speed for the whole train, so the car windows and the windshield agree; nothing moves at rest. A load puts
@@ -81,7 +81,7 @@ Event hook points (in the test route as `dev.train.ev.*`; the chapter supplies i
 1. **First terminal inspection** — reveals the fault (insert), then goes straight to the link choice. No leaves the terminal usable.
 2. **Link confirmation** — Yes.
 3. **Return from the network** — sets `pilotFree`. The test route **simulates** it (a TEST ONLY / SIMULATED / NET RETURN notice, fade, flag); the chapter replaces it with its own `jackIn` and `afterReturn`. Nothing routes to an unrelated Net.
-4. **Paired lever operation** — Akira walks to his mark after the return; a fresh A at Lan's lever walks Lan to his mark along screen diagonals if he isn't on it (never a teleport), sets `levers`, then `clearance`, waits 300, sets `safe`. No timed input.
+4. **Paired lever operation** — Akira walks to his mark after the return; a fresh A at Lan's lever walks Lan to his mark along screen diagonals if he isn't on it (never a teleport), sets `levers`, then `clearance`, waits `CLEARANCE_FRAMES`, sets `safe`. No timed input.
 
 ## Open the test route on a phone
 
@@ -105,5 +105,22 @@ node --test tests/*.test.mjs
 * The rear end is a low cut-away with short gangway posts (a full rear wall would hide the room from the camera).
 * Benches are slightly simplified; seated poses don't exist in BN6's sheets, so passengers stand.
 * Akira is a temporary school NPC (BN6 NPC 0x14 with its own mugshot) until his model exists.
-* MegaMan's simulated line has no portrait (BN6 mugshot 0x34 decodes blank in this session).
 * The cab fits one screen by design; the passenger car scrolls.
+
+## Refinement pass (20 Dec 2026, J01–J11)
+
+Same layout, scale, camera, operator marks, IDs, hooks and saves. Branch `phase4j-train`.
+
+| Item | Result |
+|---|---|
+| J01 seats | Light top lip on every back and cushion front, dark join where back meets cushion, seams, a 2-unit floor shadow in front of every bench; the near benches' backs get the same lip, join and a steel trim line. Layer order unchanged (legs hidden behind a near bench, head shown). |
+| J02 windows, straps | Each window: dark outer line, light steel rim, frame, dark inset, then glass (moving region); a thin highlight only. Every grip hangs from a clamp on the rail by a two-tone strap; grips have a dark outline so the end ones read against the pale wall and the tunnel. Station platform still passes. |
+| J03 gangways | Rear: teal jambs with steel edges and caps, teal trim along the low cut-away, yellow sill inside, a recessed ribbed gangway plate outside. A full-height frame was the first build's design; its posts sliced Lan and the aisle from this camera, so the low jambs stay. Front: steel door frame, sealed window, yellow band; car-number plate with a steel border; an intercom panel (grille, call button) beside the door. Car 1's rear stays locked, car 2's leads back. |
+| J04 boarding doors | Steel border, sealed windows, a dark rubber centre seam, a tactile yellow safety strip across the opening. Panels go fully into their pockets at a station and are fully shut otherwise; the side threshold only walks while they are fully open. Route strip unchanged and still reachable. |
+| J05 windshield | 64 × 34 units (from 60 × 30, +21%) over a lower console (z 18); a perspective tunnel from one vanishing point: two rails, ties every 10 units, ring joints every 16, wall and ceiling lamps every 26 — all in world units, so they grow and spread toward the cab and slide at the car windows' speed; nothing moves at rest. |
+| J06 console | Panelled cabinet (seams, raised edges, toe line, vents), a light top lip; each operator: a lit upright gauge (Akira amber, Lan cyan), three lit keys and a large red lever with a steel stem and base plate whose handle swings 5 px toward him. One amber beacon on a mast between them. Every control stands on the console's front edge, which projects below the glass, so none covers the track view. |
+| J07 terminal | The floor kiosk is gone: a shallow cyan wall display with a jack socket under it. Spot moved to its face (26, 6); the old cabinet floor is open; reached from the front and both corners without moving Lan; one look leads into the link choice; No keeps it usable. |
+| J08 dialogue | The machine message is a standard portraitless dialogue page in the ROM font ("TERMINAL: AUTOPILOT NOT RESPONDING." / "UNKNOWN PROGRAM IN CONTROL OF THE TRAIN."). MegaMan's lines use BN6 mugshot 0x37, the one the STATUS screen uses; 0x34 (used before) is an empty slot. The TEST ONLY / SIMULATED / NET RETURN notice stays. |
+| J09 passing | 480-frame run: lights grow before and after the levers; bank (rails, horizon and lamps rotate and shift together, room and HUD still); the other train's lit front comes down the other track and sweeps past; it passes the car windows head (headlight) to tail (red lamp); the cleared view is held; level; green signal; the safe stop decelerates. An in-world display on the console front shows the tunnel cross-section with both trains. Skip and reload land on the end state. |
+| J10 landscape Start | Shared UI fix in its own commit: `#pad` ignores touches except the D-pad grid and A / B. |
+| J11 integration | No Chapter 2 branch is on the remote (main, story-preview, signal-yard-source, phase4j-train only). Integrated against the newest accessible base (`abd7d13`): fast-forward, no conflicts. Not tested against unpushed Chapter 2 work. |

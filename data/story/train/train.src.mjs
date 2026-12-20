@@ -59,13 +59,34 @@ export default {
   "screenDark": "#0a5868",
   "screenAlert": "#f04040",
   "tunnel": "#0a1238",
-  "tunnelMid": "#16205a",
+  "tunnelMid": "#203484",
   "tunnelLight": "#f8e070",
   "rail": "#8090b0",
   "railLight": "#c0d0e8",
   "platform": "#d8d0b0",
   "platformEdge": "#f0c830",
-  "platformWall": "#7088a8"
+  "platformWall": "#7088a8",
+  "floorShadow": "#84c4ac",
+  "seatJoin": "#14206c",
+  "seatLip": "#88a8ff",
+  "gangFloor": "#587070",
+  "gangRib": "#46605e",
+  "seal": "#141c2c",
+  "steel": "#7c8696",
+  "glassInset": "#0c1838",
+  "panel": "#24346c",
+  "panelEdge": "#0c1438",
+  "panelHi": "#4a60a8",
+  "intercom": "#b8c0cc",
+  "tail": "#ff3830",
+  "headlight": "#fff8d0",
+  "otherTrain": "#2a3448",
+  "otherWin": "#ffe890",
+  "railBed": "#1c2450",
+  "ceiling": "#121c4c",
+  "ring": "#2c40a0",
+  "diagram": "#06243a",
+  "tie": "#56689c"
  },
  "wallHeight": 56,
  "slab": 6,
@@ -262,13 +283,29 @@ export default {
      30,
      46
     ]
-   }
+   },
+   "intercom": {
+    "y": [
+     12,
+     20
+    ],
+    "z": [
+     22,
+     34
+    ]
+   },
+   "note_J": "Refinement pass (20 Dec 2026): window rims and insets, strap attachments, seat lips and joins, floor shadows, a low teal gangway jamb at the rear with a recessed plate, steel-bordered boarding doors with seals, a centre seam and a tactile safety strip, an intercom beside the front door."
   },
   "cab": {
    "name": "Control cab",
    "length": 104,
    "width": 72,
-   "canvas": { "w": 240, "h": 160, "ox": 28, "oy": 98 },
+   "canvas": {
+    "w": 240,
+    "h": 160,
+    "ox": 28,
+    "oy": 98
+   },
    "walk": [
     {
      "x": [
@@ -293,19 +330,6 @@ export default {
      "note": "entry"
     }
    ],
-   "blocked": [
-    {
-     "x": [
-      14,
-      36
-     ],
-     "y": [
-      0,
-      14
-     ],
-     "note": "jack-in terminal cabinet"
-    }
-   ],
    "thresholds": {
     "rear": {
      "x": [
@@ -322,23 +346,37 @@ export default {
    "terminal": {
     "x": [
      16,
-     34
+     36
     ],
     "y": [
      0,
-     12
+     3
     ],
-    "z": 40,
+    "z": [
+     22,
+     40
+    ],
     "screen": {
      "x": [
-      19,
-      31
+      18,
+      34
      ],
      "z": [
-      22,
-      36
+      24,
+      38
      ]
-    }
+    },
+    "socket": {
+     "x": [
+      23,
+      29
+     ],
+     "z": [
+      13,
+      19
+     ]
+    },
+    "note": "shallow wall-mounted display and jack socket (J07)"
    },
    "console": {
     "x": [
@@ -349,17 +387,18 @@ export default {
      4,
      68
     ],
-    "z": 22
+    "z": 18
    },
    "windshield": {
     "y": [
-     6,
-     66
+     4,
+     68
     ],
     "z": [
-     24,
+     20,
      54
-    ]
+    ],
+    "horizon": 0.55
    },
    "levers": {
     "akira": {
@@ -368,25 +407,28 @@ export default {
     "lan": {
      "y": 52
     },
-    "x": 88
+    "x": 86
    },
    "gauges": [
     {
      "y": [
-      10,
-      30
-     ]
+      23,
+      31
+     ],
+     "who": "akira"
     },
     {
      "y": [
-      42,
-      62
-     ]
+      56,
+      64
+     ],
+     "who": "lan"
     }
    ],
    "beacon": {
-    "y": 36,
-    "x": 95.5
+    "y": 39,
+    "x": 85.8,
+    "z": 22
    },
    "marks": {
     "akira": {
@@ -399,7 +441,33 @@ export default {
      "y": 52,
      "dir": 1
     }
-   }
+   },
+   "display": {
+    "y": [
+     21,
+     37
+    ],
+    "z": [
+     3,
+     15
+    ],
+    "note": "in-world clearance diagram on the console's front face, between the operators: tunnel cross-section, our train and the other train"
+   },
+   "buttons": [
+    {
+     "y": [
+      8,
+      16
+     ]
+    },
+    {
+     "y": [
+      58,
+      66
+     ]
+    }
+   ],
+   "note_J": "Refinement pass: windshield about 21% larger (64 x 34 units, from 60 x 30) over a lower console; every control stands on the console's front edge, so nothing covers the track view; the terminal is a shallow wall display with a socket (no floor cabinet)."
   }
  },
  "stamps": {
@@ -463,6 +531,15 @@ export default {
    "hooh",
    "oooo",
    "bbbb"
+  ],
+  "grip": [
+   "...d...",
+   "..dxd..",
+   ".dx.xd.",
+   ".x...x.",
+   "dx...xd",
+   "dxxxxxd",
+   ".ddddd."
   ]
  }
 };

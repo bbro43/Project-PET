@@ -8,6 +8,7 @@
 // link choice (No keeps it usable) → a SIMULATED return from the network (clearly marked: the chapter's network isn't
 // built) → Akira walks to his lever → Lan's lever, a fresh A → both levers, the clearance, the safe stop.
 // Passengers are test occupants (BN6 NPC sprites with their own BN6 mugshots), independent of the Chapter 3 cast.
+import { CLEARANCE_FRAMES } from '../../../src/story/train.mjs';
 const F = { boarding: 'DEV_TRAIN_BOARDING', alert: 'DEV_TRAIN_ALERT', pilotFree: 'DEV_TRAIN_PILOT_FREE', levers: 'DEV_TRAIN_LEVERS', clearance: 'DEV_TRAIN_CLEARANCE', safe: 'DEV_TRAIN_SAFE' };
 const MARKS = { akira: { x: 76, y: 20, dir: 1 }, lan: { x: 76, y: 52, dir: 1 } }; // data/story/train/train.src.mjs rooms.cab.marks
 const actor = (name, npc) => ({ name, sets: { default: { game: 'bn6', npc } }, face: { game: 'bn6', id: npc } });
@@ -17,6 +18,7 @@ export const ACTORS = { // BN6 overworld NPC sprite n with BN6 mugshot n (the tw
   'dev.train.boy2': actor('Boy', 0x09), 'dev.train.girl2': actor('Girl', 0x13), 'dev.train.suit': actor('Office worker', 0x0F), 'dev.train.oldman': actor('Old man', 0x19), 'dev.train.mother': actor('Passenger', 0x18),
   'dev.train.akira': { ...actor('Akira', 0x14), standIn: 'Temporary school NPC (BN6 0x14) until Akira\'s final model exists' },
 };
+const MEGAMAN = { game: 'bn6', id: 0x37 }; // MegaMan's BN6 mugshot, the one the STATUS screen uses (src/ui/status.mjs); 0x34 is an empty slot
 const say = (lines, face = null) => (face ? { say: lines, face } : { say: lines });
 const P = (placement, id, x, y, dir, talk, when) => ({ placement, id, at: { x, y, z: 0, dir }, talk, ...(when ? { when } : {}) });
 const car = (n, extra) => ({
@@ -59,7 +61,7 @@ export const AREAS = {
     spawns: { from_rear: { x: 14, y: 36, z: 0, dir: 1 }, lan_mark: { ...MARKS.lan, z: 0 } },
     exits: { 1: { to: 'dev.train.car2', spawn: 'from_front' } }, inspectDefault: [['Nothing special here.']], devices: {}, objects: {},
     spots: [
-      { id: 'cab.terminal', x: 25, y: 16, r: 10, event: 'dev.train.ev.terminal' },
+      { id: 'cab.terminal', x: 26, y: 6, r: 10, event: 'dev.train.ev.terminal' }, // the wall display's face (J07)
       { id: 'cab.lever.lan', x: 86, y: 52, r: 8, event: 'dev.train.ev.lever_lan' }, { id: 'cab.lever.akira', x: 86, y: 20, r: 8, event: 'dev.train.ev.lever_akira' },
       { id: 'cab.windshield', x: 88, y: 36, r: 7, event: 'dev.train.ev.windshield' },
       { id: 'cab.rear', x: 2, y: 36, r: 8, text: [['The gangway back to car 2.']] },
@@ -105,7 +107,7 @@ export const SCENARIO = {
     'dev.train.ev.terminal': { id: 'dev.train.ev.terminal', cases: [
       when({ flag: F.pilotFree }, say([['The terminal reads:', 'PILOT PROGRAM ONLINE.']])),
       when({ all: [{ flag: F.alert }, { notFlag: 'DEV_TRAIN_TERM_SEEN' }] }, // hook: first terminal inspection
-        { insert: { lines: ['AUTOPILOT:', 'NO RESPONSE', 'UNKNOWN PROGRAM'], style: 'screen', frames: 110 } },
+        say([['TERMINAL: AUTOPILOT NOT', 'RESPONDING.'], ['UNKNOWN PROGRAM IN', 'CONTROL OF THE TRAIN.']]), // machine output: the standard box, no portrait (J08)
         say([['Lan: Something\'s taken over', 'the autopilot!'], ['MegaMan, we have to get', 'in there!']], lan), { flag: { set: 'DEV_TRAIN_TERM_SEEN' } }, { objective: 'dev.train.obj.terminal' },
         { ask: [['Jack in to the train\'s', 'control network?']], yes: [{ flag: { set: 'DEV_TRAIN_LINKED' } }, ...linkAndReturn()], no: [say([['Lan: Not yet...']], lan)] }),
       when({ flag: F.alert }, { ask: [['Jack in to the train\'s', 'control network?']], yes: [{ flag: { set: 'DEV_TRAIN_LINKED' } }, ...linkAndReturn()], no: [say([['Lan: Not yet...']], lan)] }),
@@ -116,7 +118,7 @@ export const SCENARIO = {
       when({ all: [{ flag: F.pilotFree }, { notFlag: F.levers }] }, // hook: paired lever operation (a fresh A at Lan's control)
         { lock: { input: true } }, { playerMove: { path: [{ x: MARKS.lan.x, y: MARKS.lan.y }], face: MARKS.lan.dir } },
         say([['Lan: Akira, together!', 'Now!']], lan), { flag: { set: F.levers } }, { sound: 0x75 }, { wait: 36 },
-        { flag: { set: F.clearance } }, { wait: 300 }, { flag: { set: F.safe } }, { wait: 90 },
+        { flag: { set: F.clearance } }, { wait: CLEARANCE_FRAMES }, { flag: { set: F.safe } }, { wait: 90 },
         say([['Akira: The signal\'s green...', 'We\'re stopping!']], ak), say([['Lan: Phew... That was close.']], lan),
         { objective: 'dev.train.obj.done' }, { lock: { input: false } }, { checkpoint: true }),
       when({ any: [{ flag: F.alert }, { flag: F.pilotFree }] }, say([['The controls won\'t budge.', 'The autopilot has them locked.']])),
@@ -149,9 +151,9 @@ function linkAndReturn() {
   return [
     { sound: 0x77 }, { insert: { lines: ['TEST ONLY:', 'SIMULATED', 'NET RETURN'], style: 'notice' } },
     { fade: { to: 'black', frames: 24 } }, { wait: 40 }, { flag: { set: F.pilotFree } }, { fade: { to: 'clear', frames: 24 } },
-    say([['MegaMan: The pilot program', 'is free! It\'s handing the', 'brakes back to you!']]),
+    say([['MegaMan: The pilot program', 'is free! It\'s handing the', 'brakes back to you!']], MEGAMAN),
     { actorMove: { actor: 'cab.akira.wait', path: [{ x: MARKS.akira.x, y: MARKS.akira.y }], face: MARKS.akira.dir } },
     say([['Akira: I\'ve got this lever!', 'Get to yours, Lan!']], ak), { objective: 'dev.train.obj.levers' }, { checkpoint: true },
   ];
 }
-export default { areas: AREAS, devices: {}, scenario: SCENARIO, actors: ACTORS, flags: F, marks: MARKS };
+export default { areas: AREAS, devices: {}, scenario: SCENARIO, actors: ACTORS, flags: F, marks: MARKS, terminalApproach: [26, 14, 7] };

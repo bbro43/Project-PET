@@ -187,3 +187,40 @@ test('route: missed stop, terminal (first look, No keeps it usable, Yes), simula
   assert.equal(s.train.mode, 'safe'); assert.equal(s.train.lan, 1); assert.equal(akiras().length, 1);
   at(s, 86 - 10, 52, 1); s.tick([], ['a']); s.frames(2); assert.ok(lines(s).includes('locked in the stop'), 'levers stay done');
 });
+
+// ---------- refinement pass (J04 / J07 / J08 / J09) ----------
+test('J07: the wall terminal leaves its old floor open and is reached from the front and both corners, facing it in place', () => {
+  const M = trainMap('cab', { train: createTrain() }), A = DEV.areas['dev.train.cab'], P = A.spots.find(s => s.id === 'cab.terminal');
+  assert.equal(M.walkable(25, 10), true, 'where the floor cabinet stood'); assert.equal(M.walkable(20, 8), true, 'against the wall');
+  for (const [x, y, d] of [[26, 14, 7], [14, 10, 1], [38, 10, 5]]) {
+    const w = { x, y, z: 0, dir: d, map: M, npcs: [], spots: A.spots }, t = pickInteraction(w);
+    assert.equal(t?.target?.id, P.id, `from ${x},${y} facing ${d}`); assert.deepEqual([w.x, w.y], [x, y], 'no snap');
+  }
+});
+test('J04: side doors look and collide the same — fully shut in transit, fully open at a station', () => {
+  const T = createTrain(), M = trainMap('car', { car: 1, train: T });
+  syncTrain(T, () => false, TRAIN_FLAGS, true); assert.equal(trainView(T).doors, 0); assert.equal(M.walkable(108, 4), false);
+  syncTrain(T, f => f === TRAIN_FLAGS.boarding, TRAIN_FLAGS); for (let i = 0; i < 20; i++) stepTrain(T);
+  assert.equal(trainView(T).doors, 1); assert.equal(M.walkable(108, 4), true);
+  const A = M.room.anims.find(a => a.name === 'doors'), p = A.paint(trainView(T)); // open: no panel pixel left in the opening
+  const door = [200, 204, 212].join(); let panel = 0; for (let i = 0; i < p.rgba.length; i += 4) if (p.rgba[i + 3] && [p.rgba[i], p.rgba[i + 1], p.rgba[i + 2]].join() === door) panel++;
+  assert.equal(panel, 0, 'panels hidden in their pockets');
+});
+test('J08: machine output is a portraitless dialogue page; MegaMan speaks with his own mugshot (0x37)', () => {
+  const E = DEV.scenario.events['dev.train.ev.terminal'], first = E.cases[1].do;
+  assert.ok(!first.some(op => op.insert), 'no centre card'); const s = first.find(op => op.say);
+  assert.ok(s && !s.face && /AUTOPILOT/.test(s.say.flat().join(' ')) && /UNKNOWN PROGRAM/.test(s.say.flat().join(' ')));
+  const all = JSON.stringify(DEV.scenario.events); assert.ok(all.includes('"MegaMan: The pilot program"')); assert.ok(/"MegaMan: The pilot program[^\]]*\]\],"face":\{"game":"bn6","id":55\}/.test(all), 'face 0x37');
+  assert.ok(all.includes('TEST ONLY:'), 'the simulation warning stays');
+});
+test('J09: the clearance beats run in order and land the same when skipped or reloaded', () => {
+  const F = TRAIN_FLAGS, has = (...f) => x => f.includes(x), T = createTrain(); syncTrain(T, has(F.pilotFree), F, true);
+  for (let i = 0; i < 300; i++) stepTrain(T); assert.ok(trainView(T).approach > 0.3, 'headlights growing before the levers');
+  syncTrain(T, has(F.pilotFree, F.levers, F.clearance), F); const seen = [];
+  for (let i = 0; i < CLEARANCE_FRAMES; i++) { stepTrain(T); const v = trainView(T); if (v.tilt > 0.29 && !seen.includes('bank')) seen.push('bank'); if (v.oncoming != null && !seen.includes('front')) seen.push('front'); if (v.carPass != null && !seen.includes('cars')) seen.push('cars');
+    if (v.tilt < 0.01 && seen.includes('cars') && !seen.includes('level')) seen.push('level'); if (v.lamp === 'green' && !seen.includes('green')) seen.push('green'); }
+  assert.deepEqual(seen, ['bank', 'front', 'cars', 'level', 'green']);
+  const K = createTrain(); syncTrain(K, has(F.pilotFree, F.levers, F.clearance, F.safe), F, true); const v = trainView(K);
+  assert.deepEqual([K.mode, v.tilt, v.oncoming, v.carPass, v.lamp], ['safe', 0, null, null, 'green'], 'skip / reload: straight to the safe state');
+  assert.equal(DEV.scenario.events['dev.train.ev.lever_lan'].cases[1].do.find(op => op.wait === CLEARANCE_FRAMES)?.wait, CLEARANCE_FRAMES, 'the event waits the whole run');
+});

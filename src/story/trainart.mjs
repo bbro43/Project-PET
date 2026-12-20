@@ -68,14 +68,21 @@ function slabAndFloor(R, P, L, Wd, extra = []) {
     floorQ(R, P, e.x[0], e.x[1], e.y[0], e.y[1], 0, e.shade || tile, 'floor');
   }
 }
-// a low cut-away end wall with a door frame, on layer 1 (in front of whoever stands just inside)
+// The rear gangway (J03): a low cut-away end wall, so the room stays visible, with a doorway that reads as one — teal jambs
+// with a steel edge and cap, a teal trim along the cut-away, the yellow sill inside and a recessed, ribbed gangway plate
+// outside. Layer 1 (in front of whoever stands just inside). A full-height frame was tried in the first build: its posts
+// sliced Lan and the aisle from this camera, so the jambs stay low.
 function rearFrame(R1, P, Wd, gy) {
   wallX(R1, P, 0, 0, 6, 0, W, (y, z) => wallBands(z) === 'wall' ? 'wallShade' : wallBands(z), 'frame');
-  wallX(R1, P, 0, 6, gy[0] - 2, 0, 10, (y, z) => z >= 8 ? 'wallShade' : 'wallDark', 'frame');
-  wallX(R1, P, 0, gy[1] + 2, Wd, 0, 10, (y, z) => z >= 8 ? 'wallShade' : 'wallDark', 'frame');
-  for (const y of [gy[0] - 2, gy[1]]) wallX(R1, P, 0, y, y + 2, 0, 13, (yy, z) => z >= 11 ? 'silverLight' : yy - y < 1 ? 'silverLight' : 'silverDark', 'frame'); // short gangway posts: the cut-away end never hides the room
+  const cut = (y, z) => z >= 9 ? 'trim' : z >= 7 ? 'teal' : z < 1 ? 'skirt' : 'wallDark';
+  wallX(R1, P, 0, 6, gy[0] - 3, 0, 10, cut, 'frame'); wallX(R1, P, 0, gy[1] + 3, Wd, 0, 10, cut, 'frame');
+  for (const [y0, y1] of [[gy[0] - 3, gy[0]], [gy[1], gy[1] + 3]]) {
+    wallX(R1, P, 0, y0, y1, 0, 16, (y, z) => z >= 14 ? 'silverLight' : (y - y0 < 0.9 || y1 - y < 0.9) ? 'steel' : z < 1 ? 'gangDark' : 'gang', 'frame');
+    floorQ(R1, P, -1, 0, y0, y1, 16, () => 'silver', 'frame');
+  }
 }
 function frameRect(u, v, u0, u1, v0, v1, b = 1) { return u < u0 + b || u >= u1 - b || v < v0 + b || v >= v1 - b; }
+const edgeDist = (u, v, u0, u1, v0, v1) => Math.min(u - u0, u1 - u, v - v0, v1 - v);
 
 // ---------- passenger car ----------
 export function paintCar({ car = 1 } = {}) {
@@ -83,60 +90,76 @@ export function paintCar({ car = 1 } = {}) {
   const R0 = raster(S.canvas.w, S.canvas.h), R1 = raster(S.canvas.w, S.canvas.h);
   const th = S.thresholds, gy = S.gangway.y;
   slabAndFloor(R0, P, L, Wd, [
-    { x: th.rear.x, y: th.rear.y, slab: true, shade: (x, y) => x > -3 ? 'sill' : tile(x, y) },
+    { x: th.rear.x, y: th.rear.y, slab: true, shade: (x, y) => x > -1 ? 'sill' : (((Math.floor(y) % 3) + 3) % 3 === 0 ? 'gangRib' : 'gangFloor') }, // the recessed gangway plate
     { x: th.front.x, y: th.front.y, shade: tile },
   ]);
-  // sills: boarding door, rear and front gangways
-  floorQ(R0, P, S.doors.x[0], S.doors.x[1], 0, 4, 0, (x, y) => y < 1 ? 'sillDark' : 'sill');
+  // floor shadows under the bench fronts (J01)
+  for (const [a, b] of S.farBenches) floorQ(R0, P, a, b, 16, 18, 0, () => 'floorShadow');
+  for (const [a, b] of S.nearBenches) floorQ(R0, P, a, b, 54, 56, 0, () => 'floorShadow');
+  // sills: the boarding doors' tactile safety strip across the opening (J04), the gangways
+  floorQ(R0, P, S.doors.x[0] - 2, S.doors.x[1] + 2, 0, 6, 0, (x, y) => y < 1 || y >= 5.2 ? 'sillDark' : ((Math.floor(x) + Math.floor(y)) % 3 === 0 ? 'sillDark' : 'sill'));
   floorQ(R0, P, 0, 4, gy[0], gy[1], 0, () => 'sill'); floorQ(R0, P, L - 4, L, gy[0], gy[1], 0, () => 'sill');
-  // far wall: bands, windows, boarding doors, route strip
-  const [wz0, wz1] = S.windowZ;
+  // far wall: bands, window rims and insets (J02), the boarding doors' steel border (J04), the route strip
+  const [wz0, wz1] = S.windowZ, D = S.doors;
   wallY(R0, P, 0, 0, L, 0, W, (x, z) => {
-    for (const [a, b] of S.windows) if (within(x, a, b) && within(z, wz0, wz1)) return frameRect(x, z, a, b, wz0, wz1, 1.5) ? 'frame' : null;
-    if (within(x, S.doors.x[0] - 1, S.doors.x[1] + 1) && z < S.doors.z[1] + 1) return within(x, S.doors.x[0], S.doors.x[1]) && z < S.doors.z[1] ? null : 'frameDark';
+    for (const [a, b] of S.windows) if (within(x, a, b) && within(z, wz0, wz1)) { const e = edgeDist(x, z, a, b, wz0, wz1); return e < 0.8 ? 'frameDark' : e < 1.8 ? 'silverLight' : e < 2.6 ? 'frame' : e < 3.4 ? 'glassInset' : null; }
+    if (within(x, D.x[0] - 2.5, D.x[1] + 2.5) && z < D.z[1] + 2.5) {
+      if (within(x, D.x[0], D.x[1]) && z < D.z[1]) return null;
+      const e = Math.min(x - (D.x[0] - 2.5), D.x[1] + 2.5 - x, D.z[1] + 2.5 - z); return e < 0.8 ? 'frameDark' : e < 1.6 ? 'silverLight' : 'steel';
+    }
     if (within(x, S.routeStrip.x[0], S.routeStrip.x[1]) && within(z, S.routeStrip.z[0], S.routeStrip.z[1])) return null;
     return wallBands(z);
   });
-  S.windows.forEach(([a, b], i) => wallY(R0, P, 0, a + 1.5, b - 1.5, wz0 + 1.5, wz1 - 1.5, () => 'glass', 'win' + i));
-  wallY(R0, P, 0, S.doors.x[0], S.doors.x[1], S.doors.z[0], S.doors.z[1], () => 'door', 'doors');
+  S.windows.forEach(([a, b], i) => wallY(R0, P, 0, a + 3.4, b - 3.4, wz0 + 3.4, wz1 - 3.4, () => 'glass', 'win' + i));
+  wallY(R0, P, 0, D.x[0], D.x[1], D.z[0], D.z[1], () => 'door', 'doors');
   wallY(R0, P, 0, S.routeStrip.x[0], S.routeStrip.x[1], S.routeStrip.z[0], S.routeStrip.z[1], () => 'plate', 'route');
-  // front end wall: bands, the teal gangway door, the car-number plate
-  const pl = S.plate;
+  // front end wall: bands, the teal gangway door, the car-number plate, an intercom panel (J03)
+  const pl = S.plate, ic = S.intercom;
   wallX(R0, P, L, 0, Wd, 0, W, (y, z) => {
-    if (within(y, gy[0] - 1, gy[1] + 1) && z < S.gangway.z[1] + 1) {
-      if (!within(y, gy[0], gy[1]) || z >= S.gangway.z[1]) return 'frameDark';
-      if (within(y, gy[0] + 5, gy[1] - 5) && within(z, 26, 38)) return frameRect(y, z, gy[0] + 5, gy[1] - 5, 26, 38) ? 'gangDark' : (y - z / 2 > gy[0] - 9 && y - z / 2 < gy[0] - 6 ? 'glassLight' : 'glass');
+    if (within(y, gy[0] - 1.5, gy[1] + 1.5) && z < S.gangway.z[1] + 1.5) {
+      if (!within(y, gy[0], gy[1]) || z >= S.gangway.z[1]) return y < gy[0] - 0.7 || z >= S.gangway.z[1] + 0.7 ? 'silverLight' : 'steel';
+      if (within(y, gy[0] + 5, gy[1] - 5) && within(z, 26, 38)) { const e = edgeDist(y, z, gy[0] + 5, gy[1] - 5, 26, 38); return e < 1 ? 'seal' : (y - z / 2 > gy[0] - 9 && y - z / 2 < gy[0] - 6 ? 'glassLight' : 'glass'); }
+      if (within(z, 18, 20)) return 'trim';
       return y < gy[0] + 1.5 ? 'gangLight' : y >= gy[1] - 1.5 ? 'gangDark' : 'gang';
     }
-    if (within(y, pl.y[0], pl.y[1]) && within(z, pl.z[0], pl.z[1])) return frameRect(y, z, pl.y[0], pl.y[1], pl.z[0], pl.z[1]) ? 'silverDark' : 'plate';
+    if (within(y, pl.y[0], pl.y[1]) && within(z, pl.z[0], pl.z[1])) { const e = edgeDist(y, z, pl.y[0], pl.y[1], pl.z[0], pl.z[1]); return e < 0.9 ? 'silverLight' : e < 1.8 ? 'steel' : 'plate'; }
+    if (within(y, ic.y[0], ic.y[1]) && within(z, ic.z[0], ic.z[1])) { const e = edgeDist(y, z, ic.y[0], ic.y[1], ic.z[0], ic.z[1]), yy = y - ic.y[0], zz = z - ic.z[0];
+      if (e < 0.9) return 'steel'; if (within(zz, 2, 4) && within(yy, 3, 5)) return 'lever'; if (zz >= 6 && Math.floor(yy) % 2 === 1 && Math.floor(zz) % 2 === 0) return 'frameDark'; return 'intercom'; }
     return wallBands(z) === 'wall' ? 'wallShade' : wallBands(z);
   });
   const dg = SRC.stamps.digits[String(car)] || SRC.stamps.digits['1'], [dX, dY] = proj(P, L, (pl.y[0] + pl.y[1]) / 2, (pl.z[0] + pl.z[1]) / 2); // the car number on its plate
   stamp(R0, Math.round(dX) - 3, Math.round(dY) - 5, dg.flatMap(r => { const d = [...r].map(c => c + c).join(''); return [d, d]; }), { x: 'plateText' });
-  // far benches, then the overhead rails and straps
+  // far benches, then the overhead rails, attachment points, straps and grips (J02)
   for (const [a, b] of S.farBenches) farBench(R0, P, a, b);
   for (const [a, b] of S.rails) {
-    wallY(R0, P, S.railY, a, b, S.railZ - 1, S.railZ + 1, (x, z) => z < S.railZ ? 'silverDark' : 'silver');
+    wallY(R0, P, S.railY, a, b, S.railZ - 1, S.railZ + 1, (x, z) => z < S.railZ ? 'silverDark' : 'silverLight');
     for (const x of [a, b - 1.5]) cube(R0, P, x, x + 1.5, 0, S.railY, S.railZ - 1, S.railZ + 1, { side: 'silverDark', top: 'silver' });
-    for (let x = a + 6; x < b - 4; x += S.strapStep) { const [X, Y] = proj(P, x, S.railY, S.railZ - 1); put(R0, X, Y, 'silverDark'); put(R0, X, Y + 1, 'strapShade'); stamp(R0, X - 2, Y + 2, SRC.stamps.strap, { x: 'strap' }); }
+    for (let x = a + 6; x < b - 4; x += S.strapStep) { const [X, Y] = proj(P, x, S.railY, S.railZ - 1);
+      stamp(R0, X - 1, Y - 2, ['ddd', 'dld'], { d: 'silverDark', l: 'silverLight' }); // the clamp on the rail
+      for (let k = 0; k < 4; k++) { put(R0, X, Y + k, k % 2 ? 'strapShade' : 'strap'); put(R0, X + 1, Y + k, 'silverDark'); } // the strap
+      stamp(R0, X - 3, Y + 4, SRC.stamps.grip, { d: 'silverDark', x: 'strap' }); }
   }
-  // layer 1: the near benches (their backs face the camera) and the rear frame
+  // layer 1: the near benches (their backs face the camera) and the rear gangway
   rearFrame(R1, P, Wd, gy);
   for (const [a, b] of S.nearBenches) nearBench(R1, P, a, b, Wd);
   return { R0, R1, P, S };
 }
+// J01: each bench reads as cushion + back: a light top lip on the back, a dark join where back meets cushion, a light
+// front edge on the cushion, segment seams, and a narrow floor shadow (painted with the floor).
 function farBench(R, P, a, b) {
-  const seg = (x, edge = false) => (((x - a) % 12) + 12) % 12 < 1 ? 'seatDark' : edge ? 'seatLight' : 'seat';
-  cube(R, P, a, b, 0, 4, 10, 28, { side: 'seatDark', front: (x, z) => z >= 26 ? 'seatLight' : seg(x), top: 'seatLight' }, 'bench'); // backrest
+  const seam = x => (((x - a) % 12) + 12) % 12 < 1;
+  cube(R, P, a, b, 0, 4, 10, 28, { side: 'seatDark', front: (x, z) => z >= 26.5 ? 'seatLip' : z >= 25.5 ? 'seatLight' : z < 12 ? 'seatJoin' : seam(x) ? 'seatDark' : 'seat', top: 'seatLip' }, 'bench'); // backrest
   cube(R, P, a + 1, b - 1, 6, 14, 0, 6, { side: 'seatBaseDark', front: 'seatBase', top: 'seatBase' }, 'bench'); // base
-  cube(R, P, a, b, 4, 16, 6, 12, { side: 'seatDark', front: (x, z) => z < 7 ? 'seatDark' : seg(x), top: (x, y) => y > 14.5 ? 'seatLight' : seg(x) }, 'bench'); // seat
+  cube(R, P, a, b, 4, 16, 6, 12, { side: 'seatDark', front: (x, z) => z < 7 ? 'seatJoin' : z >= 11 ? 'seatLip' : seam(x) ? 'seatDark' : 'seat', top: (x, y) => y > 14.8 ? 'seatLip' : y < 5.6 ? 'seatJoin' : seam(x) ? 'seatDark' : 'seat' }, 'bench'); // cushion
   for (const x of [a, b - 2]) { cube(R, P, x, x + 2, 4, 16, 12, 18, { side: 'silverDark', front: 'silver', top: 'silverLight' }, 'bench'); cube(R, P, x, x + 2, 14, 16, 0, 12, { side: 'silverDark', front: 'silver' }, 'bench'); }
 }
 function nearBench(R, P, a, b, Wd) {
+  const seam = x => (((x - a) % 12) + 12) % 12 < 1;
   cube(R, P, a + 1, b - 1, 58, 64, 0, 6, { side: 'seatBaseDark', front: 'seatBase', top: 'seatBase' }, 'bench');
-  cube(R, P, a, b, 56, Wd - 6, 6, 12, { side: 'seatDark', top: (x, y) => y < 57 ? 'seatLight' : (((x - a) % 12) + 12) % 12 < 1 ? 'seatDark' : 'seat' }, 'bench');
+  cube(R, P, a, b, 56, Wd - 6, 6, 12, { side: 'seatDark', top: (x, y) => y < 57.2 ? 'seatLip' : y > Wd - 7.2 ? 'seatJoin' : seam(x) ? 'seatDark' : 'seat' }, 'bench');
   const div = x => { const k = (((x - a) % 24) + 24) % 24; return k < 1 && x > a + 2 && x < b - 2; };
-  cube(R, P, a, b, Wd - 6, Wd, 0, 22, { side: (y, z) => z >= 16 ? 'seatDark' : 'seatBaseDark', front: (x, z) => z >= 16 ? (z >= 21 ? 'seatLight' : 'seat') : div(x) ? 'silverDark' : (z < 1 ? 'seatBaseDark' : 'seatBase'), top: 'seatLight' }, 'bench');
+  cube(R, P, a, b, Wd - 6, Wd, 0, 22, { side: (y, z) => z >= 16 ? 'seatDark' : 'seatBaseDark',
+    front: (x, z) => z >= 21 ? 'seatLip' : z >= 16 ? (z < 17 ? 'seatJoin' : 'seat') : z >= 15 ? 'silverLight' : div(x) ? 'silverDark' : (z < 1 ? 'seatBaseDark' : 'seatBase'), top: 'seatLip' }, 'bench');
   for (const x of [a - 0.5, b - 1.5]) cube(R, P, x, x + 2, Wd - 6.5, Wd + 0.5, 0, 23, { side: 'silverDark', front: (xx, z) => xx - x < 1 ? 'silverLight' : 'silver', top: 'silverLight' }, 'bench');
 }
 
@@ -145,28 +168,31 @@ export function paintCab() {
   const S = SRC.rooms.cab, P = { ox: S.canvas.ox, oy: S.canvas.oy }, L = S.length, Wd = S.width;
   const R0 = raster(S.canvas.w, S.canvas.h), R1 = raster(S.canvas.w, S.canvas.h);
   const th = S.thresholds, gy = [26, 46];
-  slabAndFloor(R0, P, L, Wd, [{ x: th.rear.x, y: th.rear.y, slab: true, shade: (x, y) => x > -3 ? 'sill' : tile(x, y) }]);
+  slabAndFloor(R0, P, L, Wd, [{ x: th.rear.x, y: th.rear.y, slab: true, shade: (x, y) => x > -1 ? 'sill' : (((Math.floor(y) % 3) + 3) % 3 === 0 ? 'gangRib' : 'gangFloor') }]);
   floorQ(R0, P, 0, 4, gy[0], gy[1], 0, () => 'sill');
+  floorQ(R0, P, S.console.x[0] - 2, S.console.x[0], S.console.y[0], S.console.y[1], 0, () => 'floorShadow');
   wallY(R0, P, 0, 0, L, 0, W, (x, z) => wallBands(z));
-  // front wall with the windshield (chamfered top corners)
+  // front wall with the windshield (J05: 64 × 34 units, chamfered top corners, a steel rim)
   const ws = S.windshield, inShield = (y, z, m = 0) => within(y, ws.y[0] + m, ws.y[1] - m) && within(z, ws.z[0] + m, ws.z[1] - m) && (ws.z[1] - m - z) + Math.min(y - ws.y[0] - m, ws.y[1] - m - y) > 8;
-  wallX(R0, P, L, 0, Wd, 0, W, (y, z) => inShield(y, z, 2) ? null : inShield(y, z) ? 'frameDark' : (wallBands(z) === 'wall' ? 'wallShade' : wallBands(z)));
-  wallX(R0, P, L, ws.y[0] + 2, ws.y[1] - 2, ws.z[0] + 2, ws.z[1] - 2, (y, z) => inShield(y, z, 2) ? 'tunnel' : null, 'shield');
-  // the jack-in terminal (a standing cabinet against the left wall)
-  const T = S.terminal, sc = T.screen;
-  cube(R0, P, T.x[0], T.x[1], T.y[0], T.y[1], 0, T.z, { side: 'consoleDark', front: (x, z) => {
-    if (within(x, sc.x[0] - 1, sc.x[1] + 1) && within(z, sc.z[0] - 1, sc.z[1] + 1)) return 'gaugeDark';
-    if (within(z, 12, 18) && within(x, sc.x[0], sc.x[1])) return ((Math.floor(x) - sc.x[0]) % 3 === 2 || Math.floor(z) === 15) ? 'console' : 'consoleTrim';
-    return z >= T.z - 2 ? 'consoleLight' : x < T.x[0] + 1 || x >= T.x[1] - 1 ? 'consoleLight' : 'console'; }, top: 'consoleLight' }, 'terminal');
+  wallX(R0, P, L, 0, Wd, 0, W, (y, z) => inShield(y, z, 2.6) ? null : inShield(y, z, 1.6) ? 'glassInset' : inShield(y, z, 0.8) ? 'silverLight' : inShield(y, z) ? 'frameDark' : (wallBands(z) === 'wall' ? 'wallShade' : wallBands(z)));
+  wallX(R0, P, L, ws.y[0], ws.y[1], ws.z[0], ws.z[1], (y, z) => inShield(y, z, 2.6) ? 'tunnel' : null, 'shield');
+  // J07: the jack-in terminal — a shallow display and jack socket on the left wall
+  const T = S.terminal, sc = T.screen, so = T.socket;
+  cube(R0, P, T.x[0], T.x[1], T.y[0], T.y[1], T.z[0], T.z[1], { side: 'consoleDark', front: (x, z) => { const e = edgeDist(x, z, T.x[0], T.x[1], T.z[0], T.z[1]); return e < 0.9 ? 'silverLight' : e < 1.8 ? 'steel' : within(x, sc.x[0] - 0.8, sc.x[1] + 0.8) && within(z, sc.z[0] - 0.8, sc.z[1] + 0.8) ? 'gaugeDark' : 'panel'; }, top: 'silverLight' }, 'terminal');
   wallY(R0, P, T.y[1], sc.x[0], sc.x[1], sc.z[0], sc.z[1], () => 'screenDark', 'tscreen');
-  cube(R0, P, T.x[0] + 2, T.x[1] - 2, T.y[1], T.y[1] + 3, 18, 20, { side: 'consoleDark', front: 'consoleLight', top: 'consoleTrim' }, 'terminal'); // keyboard shelf
-  // the console under the windshield
-  const K = S.console;
-  cube(R0, P, K.x[0], K.x[1], K.y[0], K.y[1], 0, K.z, { side: (y, z) => z >= K.z - 2 ? 'consoleTrim' : z < 2 ? 'consoleDark' : (Math.floor(y) % 8 < 1 && z < 12 ? 'consoleDark' : 'console'), front: 'consoleDark', top: (x, y) => x < K.x[0] + 2 ? 'consoleTrim' : 'consoleLight' }, 'console');
-  for (const G of S.gauges) cube(R0, P, 96, 100, G.y[0], G.y[1], K.z, K.z + 10, { side: (y, z) => frameRect(y, z, G.y[0], G.y[1], K.z, K.z + 10, 1) ? 'consoleTrim' : 'gaugeBack', front: 'consoleDark', top: 'consoleTrim' }, 'console');
-  S.gauges.forEach((G, i) => wallX(R0, P, 96, G.y[0] + 1, G.y[1] - 1, K.z + 1, K.z + 9, () => 'gaugeBack', 'gauge' + i));
-  cube(R0, P, 92, 99, 33, 39, K.z, K.z + 6, { side: 'silverDark', front: 'silver', top: 'silverLight' }, 'console'); // the beacon's housing
-  for (const [y0, y1] of [[8, 14], [58, 64]]) cube(R0, P, 90, 94, y0, y1, K.z, K.z + 2, { side: 'consoleTrim', top: (x, y) => Math.floor(y) % 2 ? 'beaconOff' : 'consoleTrim' }, 'console'); // button rows
+  cube(R0, P, so.x[0], so.x[1], 0, 2, so.z[0], so.z[1], { side: 'consoleDark', front: (x, z) => { const cx = (so.x[0] + so.x[1]) / 2, cz = (so.z[0] + so.z[1]) / 2, r = Math.hypot(x - cx, (z - cz) * 1.1); return r < 1.3 ? 'seal' : r < 2.4 ? 'screen' : edgeDist(x, z, so.x[0], so.x[1], so.z[0], so.z[1]) < 0.9 ? 'silverLight' : 'steel'; }, top: 'silverLight' }, 'terminal');
+  // J06: the console — a lower cabinet broken into panels, a light top lip, every control on its front edge (nothing covers the glass)
+  const K = S.console, seamY = y => { const k = ((y - K.y[0]) % 16 + 16) % 16; return k < 0.9; };
+  cube(R0, P, K.x[0], K.x[1], K.y[0], K.y[1], 0, K.z,
+    { side: (y, z) => z >= K.z - 1 ? 'consoleTrim' : z >= K.z - 2 ? 'panelHi' : z < 1.5 ? 'consoleDark' : seamY(y) ? 'panelEdge' : (within(z, 4, 9) && Math.floor(y) % 3 === 0 && !within(y, 33, 45)) ? 'panelEdge' : within(z, 3, 14) && edgeDist(y, z, Math.floor((y - K.y[0]) / 16) * 16 + K.y[0] + 2, Math.floor((y - K.y[0]) / 16) * 16 + K.y[0] + 14, 3, 14) < 0.8 ? 'panelHi' : 'panel',
+      front: (x, z) => z >= K.z - 1 ? 'consoleTrim' : z < 1.5 ? 'consoleDark' : 'panelEdge', top: (x, y) => x < K.x[0] + 1.4 ? 'consoleTrim' : x < K.x[0] + 2.2 ? 'panelHi' : seamY(y) ? 'panelEdge' : 'consoleLight' }, 'console');
+  // each operator's buttons (three lit keys) on the top, behind his lever
+  for (const B of S.buttons) { const cols = ['signalGreen', 'beaconOn', 'lever']; for (let k = 0; k < 3; k++) { const y0 = B.y[0] + k * 2.8; cube(R0, P, 89, 92, y0, y0 + 2, K.z, K.z + 1, { side: 'consoleDark', top: cols[k] }, 'console'); } }
+  // upright gauges beside each lever and the clearance display between them (screens facing the operators)
+  for (const [i, G] of S.gauges.entries()) { cube(R0, P, 84.6, 87, G.y[0], G.y[1], K.z, K.z + 9, { side: 'panelEdge', front: 'consoleDark', top: 'consoleTrim' }, 'console'); wallX(R0, P, 84.6, G.y[0] + 0.8, G.y[1] - 0.8, K.z + 0.8, K.z + 8.2, () => 'gaugeBack', 'gauge' + i); }
+  const Dp = S.display; wallX(R0, P, 83.9, Dp.y[0], Dp.y[1], Dp.z[0], Dp.z[1], (y, z) => edgeDist(y, z, Dp.y[0], Dp.y[1], Dp.z[0], Dp.z[1]) < 0.9 ? 'silverLight' : 'steel', 'console');
+  wallX(R0, P, 83.8, Dp.y[0] + 1.6, Dp.y[1] - 1.6, Dp.z[0] + 1.6, Dp.z[1] - 1.6, () => 'diagram', 'diagram');
+  cube(R0, P, 84.8, 87, S.beacon.y - 2, S.beacon.y + 2, K.z, K.z + 4, { side: 'silverDark', front: 'silver', top: 'silverLight' }, 'console'); // the beacon's mount
   rearFrame(R1, P, Wd, gy);
   return { R0, R1, P, S };
 }
@@ -193,34 +219,41 @@ export function paintRegion(G, shade, out = new Uint8ClampedArray(G.w * G.h * 4)
 //   T.doors 0–1, T.alarm, T.blink, T.speed, T.lamp ('off' | 'amber' | 'green'), T.levers { lan, akira } 0–1,
 //   T.pass (0–1 progress of the clearance: incoming light, bank, passing train, level), T.tilt (radians)
 export const SHADERS = {
-  window(T, wz) { // a side window: the tunnel sliding past (lamps on the wall, a conduit), or a lit platform
+  window(T, wz) { // a side window: the tunnel sliding past, a lit platform, or the other train rushing by (head, lit windows, tail)
     return p => {
-      const u = p.u + T.phase, v = p.v, top = wz[1], hi = (p.u - p.v * 0.5) % 24;
+      const u = p.u + T.phase, v = p.v, top = wz[1], hi = (p.u - p.v * 0.5) % 24, mid = (wz[0] + top) / 2;
       if (T.platform != null && within(p.u + T.platform, 0, 260)) { // a station: wall, name band, floor edge
         if (v < wz[0] + 4) return 'platformEdge'; if (v < wz[0] + 7) return 'platform';
         if (within(v, top - 10, top - 6)) return (((Math.floor(u / 8) % 5) + 5) % 5 === 0) ? 'teal' : 'wall';
         return within(hi, 0, 2) ? 'glassLight' : 'platformWall';
       }
-      if (T.pass > 0.4 && T.pass < 0.66) { const q = (u * 3 + T.phase * 9) % 20; return v > wz[0] + 6 && v < top - 6 ? (q < 8 ? 'tunnelLight' : 'consoleLight') : 'console'; } // the other train rushing by
-      const mid = (wz[0] + top) / 2;
+      if (T.carPass != null) { // the other train: its head enters at the front and its tail clears at the rear
+        const head = 240 - T.carPass * 500, k = p.u - head;
+        if (k >= -2 && k < 200) { if (v < wz[0] + 3 || v > top - 3) return 'otherTrain';
+          if (k < 2) return within(v, mid - 4, mid - 1) ? 'headlight' : 'otherTrain';
+          if (k > 196) return within(v, mid - 4, mid - 1) ? 'tail' : 'otherTrain';
+          return within(v, mid - 1, mid + 5) && ((Math.floor(k) % 12) + 12) % 12 < 8 ? 'otherWin' : 'otherTrain'; }
+      }
       if (within(v, mid, mid + 1.5) && ((u % 34) + 34) % 34 < 9) return 'tunnelLight'; // the tunnel's lamps, streaking past
       if (within(v, wz[0] + 5, wz[0] + 6)) return 'tunnelMid';
-      if (within(hi, 0, 1.5)) return 'glassLight';
+      if (within(hi, 0, 1.2)) return 'glassLight';
       return v > top - 5 ? 'tunnel' : 'glass';
     };
   },
-  doors(T, S) { // two silver panels that slide apart; a platform behind them
-    const [x0, x1] = S.doors.x, mid = (x0 + x1) / 2, half = (x1 - x0) / 2, open = T.doors * (half - 1);
+  doors(T, S) { // J04: two steel-edged panels with sealed windows and a dark centre seam; fully open at a station (into their pockets)
+    const [x0, x1] = S.doors.x, mid = (x0 + x1) / 2, half = (x1 - x0) / 2, open = T.doors * half;
     return p => { const x = p.u, z = p.v;
       const inL = x < mid - open, inR = x >= mid + open;
       if (!inL && !inR) return z < 6 ? 'platformEdge' : z > 40 ? 'platformWall' : 'platform';
-      const px = inL ? x - (x0 - open) : x - (mid + open), w = half, edge = inL ? px > w - 1 : px < 1;
-      if (edge) return 'doorDark';
-      if (within(z, 24, 38) && within(px, 3, w - 3)) return frameRect(px, z, 3, w - 3, 24, 38) ? 'doorDark' : (within((px - z * 0.4 + 40) % 9, 0, 2) ? 'glassLight' : 'glass');
-      return z < 1.5 ? 'doorDark' : px < 1.5 ? 'doorLight' : 'door'; };
+      const px = inL ? x - (x0 - open) : x - (mid + open), w = half;
+      if (inL ? px > w - 0.9 : px < 0.9) return 'seal'; // the seam (rubber edges meeting)
+      if (inL ? px > w - 1.8 : px < 1.8) return 'doorDark';
+      if (within(z, 24, 38) && within(px, 3, w - 3)) { const e = edgeDist(px, z, 3, w - 3, 24, 38); return e < 0.9 ? 'seal' : e < 1.6 ? 'doorDark' : (within((px - z * 0.4 + 40) % 9, 0, 1.6) ? 'glassLight' : 'glass'); }
+      if (z < 1.5) return 'doorDark'; if (within(z, 10, 11)) return 'doorDark';
+      return (inL ? px < 1.2 : px > w - 1.2) ? 'doorLight' : 'door'; };
   },
   route(T, S) { // the line map over the doors: five stops; the next one blinks; an alarm flashes the passed stop red
-    const R = S.routeStrip, n = R.stops, span = (R.x[1] - R.x[0] - 6) / (n - 1), cols = ['signalGreen', 'leverDark', 'sill', 'consoleLight', 'gaugeDark'].map(k => PAL[k]);
+    const R = S.routeStrip, n = R.stops, span = (R.x[1] - R.x[0] - 6) / (n - 1);
     const custom = [[64, 200, 80], [240, 120, 40], [240, 200, 48], [200, 80, 220], [64, 96, 240]];
     return p => { const x = p.u - R.x[0], z = p.v - R.z[0];
       if (frameRect(x, z, 0, R.x[1] - R.x[0], 0, R.z[1] - R.z[0])) return 'silverDark';
@@ -232,56 +265,94 @@ export const SHADERS = {
       }
       return within(z, 3, 4) ? 'silverDark' : 'plate'; };
   },
-  shield(T, G) { // the windshield: the tunnel ahead (rings, ceiling lamps, rails, sleepers), the other train's light, the bank, the signal
-    const cx = G.cx ?? G.x + G.w / 2, cy = G.cy ?? G.y + G.h * 0.52, c = Math.cos(T.tilt || 0), s = Math.sin(T.tilt || 0), fr = v => ((v % 1) + 1) % 1;
+  // J05 / J09: the windshield in perspective from a vanishing point — two rails and ties on the track bed, ring joints and
+  // lamps on the walls, all spaced in world units so they grow larger and farther apart toward the cab and slide at the
+  // car windows' speed (T.phase). The bank rotates and shifts the whole view (rails, horizon, lamps) inside the glass;
+  // the oncoming train's headlights grow at the vanishing point, its front sweeps past low on the left, then the track is clear.
+  shield(T, G) {
+    const c = Math.cos(T.tilt || 0), s = Math.sin(T.tilt || 0), fr = v => ((v % 1) + 1) % 1, ph = T.phase || 0;
+    const cx = (G.cx ?? G.x + G.w / 2) + (T.shiftX || 0), cy = (G.cy ?? G.y + G.h * 0.6) + (T.shiftY || 0);
+    const ap = T.approach || 0, on = T.oncoming;
     return p => {
-      let dx = p.X + 0.5 - cx, dy = p.Y + 0.5 - cy; const rx = dx * c - dy * s, ry = dx * s + dy * c; dx = rx; dy = ry;
-      const r = Math.max(Math.abs(dx) * 0.62, Math.abs(dy) * 1.1, 1.2), depth = 40 / r;
-      const glow = T.pass > 0 && T.pass < 0.45 ? 1 + (T.pass / 0.45) * 10 : 0;
-      if (glow && Math.hypot(dx + 2, dy - 1) < glow) return Math.hypot(dx + 2, dy - 1) < glow * 0.5 ? 'strap' : 'tunnelLight';
-      if (T.pass >= 0.42 && T.pass < 0.66 && dx < -1 && dy > -13 && dy < 10) { const q = fr((dx * 0.09) + T.phase * 0.35); return dy < -7 || dy > 5 ? 'consoleDark' : q < 0.5 ? 'tunnelLight' : 'consoleLight'; } // the other train, rushing past on the left
-      if (Math.abs(dx - 9) < 0.6 && dy > -3.4 && dy < 6) return 'frameDark'; // the signal's post
-      if (Math.abs(dx - 9) < 1.6 && Math.abs(dy + 5) < 1.6) return T.lamp === 'green' ? 'signalGreen' : T.alarm ? (T.blink ? 'screenAlert' : 'tunnelMid') : 'leverDark'; // the signal
-      if (r < 3.2) return 'navy';
-      const ring = fr(depth * 0.7 + T.phase * 0.045) < 0.09;
-      if (dy > 0 && Math.abs(dx) < dy * 0.75) { // the track bed
-        if (Math.abs(Math.abs(dx) - dy * 0.42) < 0.75) return 'railLight';
-        return fr(depth * 1.4 + T.phase * 0.09) < 0.3 ? 'rail' : 'tunnelMid';
+      const sx = p.X + 0.5 - cx, sy = p.Y + 0.5 - cy;
+      // the oncoming train's front (screen space, on the track we have left): it grows from the vanishing point and
+      // sweeps out past the lower left of the glass — a cab face, a lit windshield band, a stripe and two big headlights
+      if (on != null) { const k = on < 0.75 ? on / 0.75 * 0.55 : 0.55 + (on - 0.75) / 0.25 * 0.45, sz = 3 + k * k * 26, fx = -k * k * 22, fy = k * 5;
+        const face = (qx, qy) => { const ex = Math.abs(qx - fx) / sz, ey = (qy - fy) / sz; return ex < 1 && Math.abs(ey) < 0.8 ? [ex, ey] : null; };
+        const F0 = face(sx, sy);
+        if (F0) { const [ex, ey] = F0;
+          if (ex > 0.93 || ey < -0.72) return 'consoleDark';
+          if (ey > 0.25 && ey < 0.58 && ex > 0.45 && ex < 0.85) return 'headlight';
+          if (ey > 0.08 && ey < 0.16) return 'lever';
+          if (ey < -0.2 && ey > -0.6 && ex < 0.8) return ex < 0.06 ? 'consoleDark' : 'otherWin';
+          return 'otherTrain'; }
+        const t = (sx * fx + sy * fy) / (fx * fx + fy * fy || 1); // its side, running back toward the vanishing point
+        if (t > 0.08 && t < 1) { const B = face(sx / t, sy / t); if (B) { const [, ey] = B; return ey < -0.2 && ey > -0.6 ? (fr(1 / t * 0.6 + ph * 0.05) < 0.55 ? 'otherWin' : 'otherTrain') : ey > 0.55 ? 'consoleDark' : 'otherTrain'; } } }
+      let dx = sx * c + sy * s, dy = -sx * s + sy * c;
+      if (ap > 0 && on == null) { const sep = 1 + ap * 4, r = 0.45 + ap * 1.2, q = Math.hypot(Math.abs(dx) - sep, dy - 0.5); if (q < r) return 'headlight'; if (q < r + 0.8) return 'tunnelLight'; }
+      if (Math.abs(dx - 11) < 1.6 && Math.abs(dy + 4) < 1.6) return T.lamp === 'green' ? 'signalGreen' : T.alarm ? (T.blink ? 'screenAlert' : 'leverDark') : 'leverDark'; // the signal
+      if (Math.abs(dx - 11) < 0.6 && dy > -2.4 && dy < 7) return 'frameDark';
+      const ax = Math.abs(dx);
+      if (Math.max(ax * 0.5, Math.abs(dy)) < 1.6) return 'navy'; // far darkness
+      if (dy > 0 && ax < dy * 1.6) { // the track bed: two rails and the ties between, in perspective
+        const d = 90 / dy; if (Math.abs(ax - dy * 0.5) < 0.55 + dy * 0.03) return 'railLight';
+        if (ax < dy * 0.66) return fr((d + ph) / 10) < 0.22 ? 'tie' : 'railBed';
+        return 'tunnel';
       }
-      if (dy < 0 && Math.abs(-dy - Math.abs(dx) * 0.55) < 1.1 && fr(depth * 0.5 + T.phase * 0.03) < 0.3) return 'tunnelLight'; // ceiling lamps on both upper corners
-      return ring ? 'tunnelMid' : depth > 5 ? 'tunnel' : (depth > 2.6 ? 'tunnelMid' : 'glass');
+      const wall = dy > 0 ? false : ax * 0.6 > -dy; // side walls vs ceiling
+      const d = wall ? 54 / ax : 60 / -dy;
+      if (fr((d + ph) / 16) < 0.07) return 'ring'; // segment joints
+      if (wall && d > 7 && Math.abs(-dy - ax * 0.35) < Math.min(1.1, 0.4 + 7 / d) && fr((d + ph) / 26) < 0.22) return 'tunnelLight'; // wall lamps: larger and farther apart nearer the cab
+      if (!wall && d > 7 && ax < Math.min(1.2, 0.4 + 5 / d) && fr((d + ph) / 26 + 0.5) < 0.2) return 'tunnelLight'; // ceiling lamps down the middle
+      return d > 22 ? 'tunnel' : wall ? 'tunnelMid' : 'ceiling';
     };
   },
-  tscreen(T, S) { // the terminal's screen: a calm pattern; red and NO RESPONSE bars in the alarm; a link ring once linked
+  tscreen(T, S) { // the terminal's screen: a calm pattern; red bars in the alarm; once the pilot is back, a steady ring
     const sc = S.terminal.screen;
     return p => { const x = p.u - sc.x[0], z = p.v - sc.z[0], w = sc.x[1] - sc.x[0], h = sc.z[1] - sc.z[0];
       if (frameRect(x, z, 0, w, 0, h)) return 'screen';
       if (T.alarm && !T.pilotFree) return within(z, h / 2 - 2, h / 2 + 2) && T.blink ? 'screenAlert' : (Math.floor(z) % 3 === 0 ? 'screenAlert' : 'screenDark');
       const d = Math.hypot(x - w / 2, (z - h / 2) * 1.3); return Math.abs(d - (2 + ((T.t >> 3) % 4))) < 0.8 ? 'screen' : (d < 1.6 ? 'screen' : 'screenDark'); };
   },
-  gauge(T, S, i) { // a gauge screen: an arc and a needle for the speed (red past the limit)
-    const G = S.gauges[i], K = S.console;
-    return p => { const y = p.u - G.y[0] - 1, z = p.v - K.z - 1, w = G.y[1] - G.y[0] - 2, cxg = w / 2, d = Math.hypot(y - cxg, z - 1.5);
-      const ang = Math.atan2(z - 1.5, y - cxg), need = Math.PI * (1 - Math.min(1, T.speed / 6));
-      if (d < 8.5 && d > 7 && ang > 0) return ang < Math.PI * 0.25 ? 'screenAlert' : 'gauge';
-      if (d < 7 && Math.abs(ang - need) < 0.18 && ang > -0.1) return T.speed > 4.5 ? 'screenAlert' : 'gauge';
+  gauge(T, S, i) { // each operator's gauge: an arc and a needle for the speed (Akira amber, Lan cyan), red past the limit
+    const G = S.gauges[i], K = S.console, col = G.who === 'akira' ? 'beaconOn' : 'gauge';
+    return p => { const y = p.u - G.y[0] - 0.8, z = p.v - K.z - 0.8, w = G.y[1] - G.y[0] - 1.6, cxg = w / 2, d = Math.hypot(y - cxg, z - 1);
+      const ang = Math.atan2(z - 1, y - cxg), need = Math.PI * (1 - Math.min(1, T.speed / 6));
+      if (d < 4.2 && d > 3.1 && ang > 0) return ang < Math.PI * 0.25 ? 'screenAlert' : col;
+      if (d < 3.1 && Math.abs(ang - need) < 0.3 && ang > -0.1) return T.speed > 4.5 ? 'screenAlert' : 'strap';
+      if (z < 0.6 && Math.abs(y - cxg) < 0.7) return 'strap';
       return 'gaugeBack'; };
   },
+  diagram(T, S) { // J09: the in-world clearance display — the tunnel's cross-section, our train (cyan) and the other train (red):
+    // same track while it approaches; ours climbs the wall as we bank; theirs passes underneath; ours settles back down
+    const D = S.display, w = D.y[1] - D.y[0] - 3.2, h = D.z[1] - D.z[0] - 3.2, cxd = w / 2, czd = h / 2 - 0.2;
+    return p => { const y = p.u - D.y[0] - 1.6, z = p.v - D.z[0] - 1.6, r = Math.hypot(y - cxd, (z - czd) * 1.15);
+      if (Math.abs(r - 4.2) < 0.6) return 'gauge';
+      const bank = Math.min(1, (T.tilt || 0) / 0.3), ang = -Math.PI / 2 + bank * 1.3, ox = cxd + Math.cos(ang) * 2.6, oz = czd + Math.sin(ang) * 2.6 / 1.15;
+      const theirs = T.oncoming != null || (T.approach > 0 && T.pass < 0.5) || (T.pilotFree && T.pass === 0);
+      if (theirs && (T.oncoming != null || T.blink) && Math.abs(y - cxd) < 1.3 && Math.abs(z - (czd - 2.6 / 1.15)) < 1) return 'screenAlert';
+      if (Math.abs(y - ox) < 1.2 && Math.abs(z - oz) < 1) return 'gauge';
+      if (T.lamp === 'green' && Math.abs(y - (w - 1)) < 0.7 && Math.abs(z - (h - 1)) < 0.7) return 'signalGreen';
+      return 'diagram'; };
+  },
 };
-// The lever and beacon sprites (screen space): a lever's handle swings toward the operator as it's pulled (0–1).
+// The lever sprite (screen space): a dark base plate, a steel stem and a big red handle that swings toward the operator as
+// it is pulled (0–1).
 export function leverSprite(pull) {
-  const w = 12, h = 22, out = new Uint8ClampedArray(w * h * 4), set = (x, y, k) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const c = PAL[k], i = (y * w + x) * 4; out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255; };
-  const bx = 7, by = 19, hx = Math.round(bx - 4 * pull), hy = Math.round(5 + 4 * pull);
-  for (let x = bx - 2; x <= bx + 2; x++) { set(x, by, 'leverBase'); set(x, by + 1, 'consoleDark'); }
-  const n = Math.max(Math.abs(hx - bx), Math.abs(hy - by)); for (let k = 0; k <= n; k++) { const x = Math.round(bx + (hx - bx) * k / n), y = Math.round(by + (hy - by) * k / n); set(x, y, 'silver'); set(x + 1, y, 'silverDark'); }
-  for (const [dx, dy, kk] of [[-1, -2, 'lever'], [0, -2, 'lever'], [1, -2, 'lever'], [-2, -1, 'lever'], [-1, -1, 'beaconHot'], [0, -1, 'lever'], [1, -1, 'lever'], [2, -1, 'leverDark'], [-2, 0, 'lever'], [-1, 0, 'lever'], [0, 0, 'lever'], [1, 0, 'leverDark'], [2, 0, 'leverDark'], [-1, 1, 'leverDark'], [0, 1, 'leverDark'], [1, 1, 'leverDark']]) set(hx + dx, hy + dy, kk);
+  const w = 14, h = 20, out = new Uint8ClampedArray(w * h * 4), set = (x, y, k) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const c = PAL[k], i = (y * w + x) * 4; out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255; };
+  const bx = 8, by = 17, hx = Math.round(bx - 5 * pull), hy = Math.round(5 + 3 * pull);
+  for (let x = bx - 3; x <= bx + 3; x++) { set(x, by - 1, 'silverLight'); set(x, by, 'leverBase'); set(x, by + 1, 'consoleDark'); }
+  const n = Math.max(Math.abs(hx - bx), Math.abs(hy - by)); for (let k = 0; k <= n; k++) { const x = Math.round(bx + (hx - bx) * k / n), y = Math.round(by - 1 + (hy - by + 1) * k / n); set(x, y, 'silverLight'); set(x + 1, y, 'silverDark'); }
+  const ball = ['.ddd.', 'drhrd', 'drrrd', 'dRrRd', '.dRd.'];
+  ball.forEach((r, j) => [...r].forEach((ch, i) => { const k = { d: 'leverDark', r: 'lever', h: 'beaconHot', R: 'leverDark' }[ch]; if (k) set(hx - 2 + i, hy - 3 + j, k); }));
   return { w, h, rgba: out, ox: bx, oy: by };
 }
+// The one amber warning beacon, on a short mast above the clearance display: dim, flashing (with rays) or signal green.
 export function beaconSprite(lamp, on) {
-  const w = 10, h = 9, out = new Uint8ClampedArray(w * h * 4), set = (x, y, k) => { const c = PAL[k], i = (y * w + x) * 4; out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255; };
-  const body = lamp === 'green' ? 'signalGreen' : on ? 'beaconOn' : 'beaconOff', hot = lamp === 'green' ? 'beaconHot' : on ? 'beaconHot' : 'beaconOff';
-  ['..hhhh..', '.hoooo h', 'oooooooo', 'oooooooo', 'bbbbbbbb'].forEach((r, j) => [...r].forEach((ch, i) => { if (ch === 'h') set(i + 1, j + 3, hot); else if (ch === 'o') set(i + 1, j + 3, body); else if (ch === 'b') set(i + 1, j + 3, 'silverDark'); }));
-  if (on || lamp === 'green') for (const [x, y] of [[0, 2], [9, 2], [2, 0], [7, 0], [4, 0]]) set(x, y, hot); // the flash rays
-  return { w, h, rgba: out, ox: 5, oy: 8 };
+  const w = 14, h = 14, out = new Uint8ClampedArray(w * h * 4), set = (x, y, k) => { if (x < 0 || y < 0 || x >= w || y >= h) return; const c = PAL[k], i = (y * w + x) * 4; out[i] = c[0]; out[i + 1] = c[1]; out[i + 2] = c[2]; out[i + 3] = 255; };
+  const body = lamp === 'green' ? 'signalGreen' : on ? 'beaconOn' : 'beaconOff', hot = lamp === 'green' || on ? 'beaconHot' : 'beaconOff';
+  ['...dddd...', '..dhhood..', '.dhoooood.', '.doooooood', '.doooooood', 'ssssssssss', '....mm....', '....mm....'].forEach((r, j) => [...r].forEach((ch, i) => { const k = { d: 'frameDark', h: hot, o: body, s: 'silverLight', m: 'silverDark' }[ch]; if (k) set(i + 2, j + 4, k); }));
+  if (on || lamp === 'green') for (const [x, y] of [[0, 5], [13, 5], [1, 1], [12, 1], [6, 0], [7, 0], [0, 8], [13, 8]]) set(x, y, hot);
+  return { w, h, rgba: out, ox: 7, oy: 13 };
 }
 export { SRC };
