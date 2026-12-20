@@ -308,7 +308,11 @@ export function createStory(host, content) {
       if (T.kind === 'spot') faceTarget(w, T.target); else standStill(w);
       if (T.kind === 'device') { const d = A.devices?.[T.value]; const e = d && SC.devices?.[d]; if (e) queue(e); else say([['Nothing happens.']]); return; }
       if (T.kind === 'spot') { const P = T.target; if (P.event) queue(P.event); else say(P.text || [['Nothing special here.']]); return; }
-      if (T.kind === 'inspect') { const O = A.objects?.[T.value], e = O && SC.inspect?.[O.id]; if (e) queue(e); else say(O?.text || A.inspectDefault || [['Nothing special here.']]); return; }
+      if (T.kind === 'inspect') { // the campaign's own interaction first; then what the game says there (F56, read-only); then the area's fallback
+        const O = A.objects?.[T.value], e = O && SC.inspect?.[O.id]; if (e) { queue(e); return; } if (O?.text) { say(O.text); return; }
+        const n = T.value - 0xF0, R = w.net?.inspectText?.(A.source.group, A.source.map, n);
+        note(`inspect ${A.source.game}/${A.source.group}/${A.source.map} 0x${T.value.toString(16)} → ${R ? 'text 0x' + R.index.toString(16) : 'fallback'}`);
+        say(R?.pages || A.inspectDefault || [['Nothing special here.']]); return; }
     }
     if (act.type === 'exit') {
       const r = resolveExit(ow(), AREAS, w, act.trigger, c => holds(c, st.S, here()));

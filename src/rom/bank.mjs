@@ -1,5 +1,6 @@
 // Builds drawable sprite sequences from an imported ROM using data/registry.json.
 // Sequences are decoded lazily per (sprite, palette) so virus variants get their own colours.
+import { inspectTexts } from './inspect.mjs';
 import { lz77 } from './lz77.mjs';
 import { openBlock, sequenceFrames, decodeFrame, sequenceCount } from './sprite.mjs';
 import { buildField } from './field.mjs';
@@ -48,6 +49,7 @@ function makeNet(rom, src) {
     npcSprite: src.npcSprites ? npcSprites(rom, src) : null, // this game's NPC sprites (data/cyberworld-npcs.mjs)
     npcText: src.npcText ? npcTexts(rom, src) : null,
     signText: src.signs && src.signText ? signTexts(rom, src) : null, // signs: A at a coordinate trigger 0xF0–0xFF
+    inspectText: src.inspect ? inspectTexts(rom, src) : null, // F56: the real world's descriptions (src/rom/inspect.mjs)
     objectSprite: src.spriteCategories || src.spriteTable ? objectSprites(rom, src) : null,
     backdrop: (() => { // the area's animated backdrop behind the map (src/rom/battlebg.mjs decodeBgAnim)
       const cache = new Map();
