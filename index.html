@@ -43,6 +43,8 @@ small, .muted { color: #a8bbd8; }
 .dpad { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 4px; }
 .dpad button, .ab button, .shoulders button { padding: 0; font-weight: 700; background: #1e2b44; border-color: #51698f; touch-action: none; }
 .dpad { transition: transform .15s; } .pad-tilt .dpad { transform: rotate(45deg); }
+/* J10 (Phase 4J, 20 Dec 2026): #pad spans the full width, so on a short landscape screen its empty space sat over Start and swallowed the tap. Only the D-pad (its whole 3 × 3 grid, so diagonals still work) and the A / B buttons take touches; the rest passes through. */
+#pad { pointer-events: none; } #pad .dpad, #pad .ab button { pointer-events: auto; }
 .dpad [data-k=up] { grid-area: 1/2 } .dpad [data-k=left] { grid-area: 2/1 } .dpad [data-k=right] { grid-area: 2/3 } .dpad [data-k=down] { grid-area: 3/2 }
 .ab { justify-self: end; display: grid; grid-template-columns: 70px 70px; gap: 10px; transform: rotate(-14deg); }
 .ab button { width: 70px; height: 70px; border-radius: 50%; font-size: 1.2rem; }
