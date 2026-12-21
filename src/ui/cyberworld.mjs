@@ -179,6 +179,8 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   const layered = w.map.canvas0 && w.map.canvas1 && w.map.behindAt;
   const palAnims = () => { for (const A of w.map.palAnims || []) { const c = A.canvas(w.t), ox = A.x - (cx - 120), oy = A.y - (cy - 80); if (ox < 240 && oy < 160 && ox + c.width > 0 && oy + c.height > 0) g.drawImage(c, ox, oy); } }; // glowing pads and lights
   const tileAnims = grp => { for (const A of w.map.tileAnims || []) { if (layered && A.group !== grp) continue; const ox = A.x - (cx - 120), oy = A.y - (cy - 80); const c = A.canvas(w.t); if (ox < 240 && oy < 160 && ox + c.width > 0 && oy + c.height > 0) g.drawImage(c, ox, oy); } }; // F44: frames the game copies into the map's tiles (Lan's TV)
+  // engine 1.10 (F94): story props behind the whole map (the smoke column beyond the school gate), seen only where the map is open
+  for (const n of w.npcs || []) if (n.layer === 'under' && !n.hidden) { const [nx, ny] = w.map.screen(n.x, n.y, (n.z || 0) + (n.hop || 0)); if (n.alpha != null) { g.save(); g.globalAlpha = n.alpha; } drawNpc(n, nx, ny); if (n.alpha != null) g.restore(); }
   g.drawImage(layered ? w.map.canvas0 : w.map.canvas, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160); tileAnims(0);
   if (!layered) palAnims();
   const nnOW = w.playerNavi === 'normal' && ow.nets?.bn4?.npcSprite; // Normal Navi on the net: BN4's green NPC Navi in its colour program's colours (app)
@@ -201,13 +203,14 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     const N = createNavi(m.navi, 0, 0, 0, 0), seqs = (bank || w.bank)?.get?.(N.sprite, N.palette), F = seqs?.idle || seqs?.[Object.keys(seqs || {})[0]]; // no overworld sprite: the battle sprite's idle frame (app choice)
     const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(m.owAnim === 3 ? 1 : -1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
   } }); }
-  for (const n of w.npcs || []) { if (n.hidden) continue; const [nx, ny] = w.map.screen(n.x, n.y, (n.z || 0) + (n.hop || 0)); things.push({ y: ny, at: n, draw: () => { // a net NPC: its game's NPC sprite, facing its game's way
+  for (const n of w.npcs || []) { if (n.hidden || n.layer === 'under') continue; const [nx, ny] = w.map.screen(n.x, n.y, (n.z || 0) + (n.hop || 0)); things.push({ y: n.layer === 'over' ? 1e9 : ny, at: n, draw: () => { if (n.alpha != null) { g.save(); g.globalAlpha = n.alpha; } drawNpc(n, nx, ny); if (n.alpha != null) g.restore(); } }); }
+  function drawNpc(n, nx, ny) { { // a net NPC: its game's NPC sprite, facing its game's way
     if (n.image) { const im = w.picture?.(n.image); if (im) g.drawImage(im, Math.round(nx - cx + 120 - im.width / 2), Math.round(ny - cy + 80 - im.height)); return; } // a package still (a story prop), standing on its spot
     const NB = ow.nets?.[n.game] || ow; let fr = n.obj ? NB.objectSprite?.(n.obj.cat, n.obj.id, n.anim || 0) : NB.npcSprite?.(n.sprite, n.anim, null, n.palette);
     if (!fr?.length && !n.obj && n.anim >= 8) fr = NB.npcSprite?.(n.sprite, n.anim & 7, null, n.palette); /* a sprite with standing views only (BN4's Mettaur) keeps its facing while it moves */ if (!fr?.length) return; // a game object prop (engine 1.4): its own sequence, no facings
     let t = (w.clock ?? w.t) % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1; // Story: the clock that runs through cutscenes (F55)
     g.drawImage(fr[k].canvas, Math.round(nx - cx + 120) - fr[k].originX, Math.round(ny - cy + 80) - fr[k].originY);
-  } }); }
+  } }
   // A floor object listed far below the floor (z -64 in its spawn entry: the jack-in pads, BN6 7/6, BN5 7/10, BN4 7/106; the game
   // puts it on the floor and keeps that z as its depth) lies flat under everyone: drawn before all characters.
   const covers = (w.npcs || []).filter(n => n.covers && !n.hidden); // a story prop standing in for the map's own decor there (engine 1.4: the bed's blanket)
@@ -344,8 +347,12 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank, actions = PET_ACTIONS, dra
     fitText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 129, 33 + lh, 94);
     box(124, y2, 104, lh + 6); fitText(g, bank, `${w.zenny || 0}z`, 129, y2 + 3, 94); // Zenny (app-drawn)
     if (w.objective) { // Story Mode: the current objective (owner, 16 Dec 2026: off the field, a box of its own), wrapped by real widths
-      const T = bank?.menus?.status?.text, measure = s => T ? T('thin', s).width : s.length * 5, y3 = y2 + lh + 10;
-      const L = layoutPages([[w.objective]], { measure, maxW: 94, lines: 4 }).flat().slice(0, 4), th = T ? T('thin', 'Hg').height + 1 : 10;
+      // F92 (21 Dec 2026): the box and every line stay inside the 240 × 160 screen — lines that fit are counted from the real
+      // font heights; a longer objective shows its campaign panel label (a complete short action) instead of being cut.
+      const T = bank?.menus?.status?.text, measure = s => T ? T('thin', s).width : s.length * 5, y3 = y2 + lh + 6, th = T ? T('thin', 'Hg').height + 1 : 10;
+      const room = Math.max(1, Math.floor((160 - 2 - y3 - 6 - lh - 2) / th));
+      const fit = t => layoutPages([[t]], { measure, maxW: 94, lines: 8 }).flat();
+      let L = fit(w.objective); if (L.length > room && w.objectivePanel) L = fit(w.objectivePanel); L = L.slice(0, room);
       box(124, y3, 104, 6 + lh + th * L.length + 2); worldText(g, bank, 'Objective', 129, y3 + 3, '#ffe070');
       L.forEach((l, i) => worldText(g, bank, l, 129, y3 + 3 + lh + th * i, '#fff', 'thin')); } }
   if (m.sub !== null) {
@@ -692,6 +699,7 @@ export function msgInput(w, k) {
     if (k === 'a') { w.msg = null; (M.sel ? M.ask.no : M.ask.yes)?.(); return true; }
     return false;
   }
+  if (k === 'b' && M.bClose) { w.msg = null; M.cancel?.(); return true; } // F90 / F91: B closes a partner hint or a mail before its end
   if (k !== 'a' && k !== 'b') return false;
   if (++M.i < M.pages.length) return false;
   w.msg = null; M.then?.(); return true;

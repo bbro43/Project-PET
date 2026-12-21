@@ -16,7 +16,7 @@ test('1.8: bought holds only after a purchase from that merchant in this slot', 
   assert.equal(holds({ not: { bought: 'main.shop.kiosk' } }, slot({ 'main.shop.kiosk': { 0: 1 } })), false);
 });
 test('1.8: the engine says so', () => {
-  assert.ok(ENGINE_API >= '1.8.0'); assert.ok(CAPABILITIES.has('cond.bought'));
+  assert.ok(parseInt(ENGINE_API.split('.')[1]) >= 8); assert.ok(CAPABILITIES.has('cond.bought'));
 });
 
 // Story engine 1.8 (Phase 4I B05): under 'counter' the player can lose normally before landing a hit (the campaign retries

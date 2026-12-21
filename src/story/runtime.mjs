@@ -290,11 +290,42 @@ export function createStory(host, content) {
     if (st.queue.length) { const id = st.queue.shift(); st.R = startEvent(SC.events[id], st.S, here(), hostOps); note(`event ${id}`); if (!st.R.step()) { st.R = null; storyChanged(); } pressed.clear(); return; }
     if (st.menu) { menuInput(pressed); pressed.clear(); return; }
     if (cine.locked) { pressed.clear(); return; } // a cutscene lock (lock command): nothing moves until it's lifted
+    if (pressed.has('l') && (st.ctx === 'human' || st.ctx === 'net')) { pressed.clear(); partnerHint(w); return; } // engine 1.10 (F90): a fresh L asks the partner
     if (pressed.has('start')) { st.menu = ow()?.pet ? createPetMenu() : { i: 0 }; host.sound(UI_SOUND.menuSelect); pressed.clear(); host.clearInput(); return; }
     if (st.ctx === 'net' && pressed.has('r')) { pressed.clear(); w.msg = { pages: [['Jack out?']], i: 0, sel: 0, ask: { labels: ['Yes', 'No'], yes: () => jackOut(), no: () => {} } }; return; }
     if (st.ctx === 'human' && pressed.has('r')) { pressed.clear(); rJackIn(w); return; } // engine 1.9 (F101): R jacks in at the device Lan faces
     if (st.ctx === 'human') humanFrame(w, held, pressed); else netFrame(w, held, pressed);
     pressed.clear();
+  }
+  // F90: L in free movement — the partner's reminder for the current objective (campaign data), in the partner's voice:
+  // MegaMan in the Real World, Lan on the Net; `self` lines are the controlled character's own thought (partner out of reach).
+  // A second press after closing gives the second line, if any; the sequence restarts when the objective, place or line changes.
+  // Without authored hints the objective text itself. Nothing else moves: no choice, no position, no flag, no save.
+  function partnerHint(w) {
+    const id = st.S.objective, O = SC.objectives?.[id], H = (O?.hints || []).find(h => holds(h.when, st.S, here())) || null;
+    const lines = H ? H.lines : O?.text ? [O.text] : null; if (!lines) return;
+    const key = `${id}|${w.areaId || w.netId || ''}|${st.ctx}|${H ? O.hints.indexOf(H) : -1}`;
+    if (st.hint?.key !== key) st.hint = { key, n: 0 };
+    const line = lines[Math.min(st.hint.n, lines.length - 1)]; st.hint.n++;
+    const F = SC.hintFaces || {}, face = st.ctx === 'net' ? (H?.self ? F.netSelf : F.net) : (H?.self ? F.humanSelf : F.human);
+    say([[line]], face || null, null, true); st.w.msg.bClose = true; host.clearInput(); note(`hint ${id} ${st.hint.n}`);
+  }
+  // F91: PET → E-Mail. A campaign message is listed while its `when` holds; finishing its last page records the read (its
+  // readFlag, once) and queues its onRead event the first time only. B on the list or before the last page changes nothing.
+  const mailList = () => Object.entries(SC.mail || {}).filter(([, M]) => holds(M.when ?? null, st.S, here()));
+  function openMail() {
+    const L = mailList(); if (!L.length) return;
+    st.choice = { ask: [['E-Mail']], options: L.map(([, M]) => M.from), sel: 0, page: 0, cancelable: true, pick: i => readMail(L[i][0]) }; host.clearInput();
+  }
+  function readMail(id) {
+    const M = SC.mail[id];
+    say([[M.from, M.date || ''], ...M.pages], M.face || null, () => {
+      const first = M.readFlag ? !st.S.flags.story.includes(M.readFlag) : !(st.S.mailRead ||= []).includes(id);
+      if (!first) return;
+      if (M.readFlag) st.S.flags.story.push(M.readFlag); else st.S.mailRead.push(id);
+      note(`mail read ${id}`); storyChanged(); if (M.onRead) queue(M.onRead);
+    }, true);
+    st.w.msg.bClose = true; host.clearInput();
   }
   // F101: a fresh R in free movement. The device Lan faces (the map's own jack-in trigger, or a campaign spot naming a device)
   // jacks in only while its jackInWhen holds; otherwise nothing happens at all (no message, no move, no menu).
@@ -385,9 +416,9 @@ export function createStory(host, content) {
   // KeyItem and Comm stay shown as disabled. Save asks afterwards whether to leave Story Mode (F4, 15 Dec 2026). Without a
   // BN6 ROM's menus, the plain list.
   const menuOpen = k => (st.S?.menu?.[k] ?? !SC.start?.menuLocked?.includes(k)) !== false; // locked until the story opens it
-  const STORY_PET_ALL = ['folder', null, 'library', 'megaman', null, null, null, 'save'];
+  const STORY_PET_ALL = ['folder', null, 'library', 'megaman', 'email', null, null, 'save'];
   let STORY_PET = STORY_PET_ALL;
-  const petActions = () => (STORY_PET = STORY_PET_ALL.map(a => a === 'megaman' ? (menuOpen('status') || menuOpen('navicust') ? a : null) : a && menuOpen(a) ? a : null));
+  const petActions = () => (STORY_PET = STORY_PET_ALL.map(a => a === 'megaman' ? (menuOpen('status') || menuOpen('navicust') ? a : null) : a === 'email' ? (mailList().length ? a : null) : a && menuOpen(a) ? a : null));
   const MENU = [['SAVE', () => { st.menu = null; if (commit('menu')) say([['Saved.']]); }], ['CHIP FOLDER', () => { st.menu = null; host.openScreen('folder'); }], ['NAVICUST', () => { st.menu = null; host.openScreen('navicust'); }], ['LIBRARY', () => { st.menu = null; host.openScreen('library'); }], ['EXIT STORY', () => { st.menu = null; askExit(); }]];
   function askExit() { say([['Leave Story Mode?', 'Unsaved progress is lost.']]); st.w.msg.ask = { labels: ['Yes', 'No'], yes: exitStory, no: () => {} }; }
   function menuInput(pressed) {
@@ -409,6 +440,7 @@ export function createStory(host, content) {
       host.sound(act === 'close' ? UI_SOUND.menuBack : UI_SOUND.menuSelect);
       if (act === 'close') { m.closing = true; return; }
       if (act === 'save') { st.menu = null; if (commit('menu')) { say([['Saved.']]); st.w.msg.then = askExitAfterSave; } return; }
+      if (act === 'email') { st.menu = null; openMail(); return; }
       st.menu = null; host.openScreen(act); return; // folder, library, status, navicust: this slot's own
     }
   }
@@ -423,7 +455,13 @@ export function createStory(host, content) {
     try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y++) if (d[(y * c.width + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x + 1); break; } } catch { a = 0; b = c.width; }
     const r = a < b ? [a, b] : [0, c.width]; inkCache.set(c, r); return r; }
   // An event finished: placed actors follow the story (a prop shown or hidden, Mom gone once Lan reaches his room).
-  function storyChanged() { if (st.ctx === 'human' && st.w) refreshActors(st.w, AREAS, visible); else if (st.ctx === 'net' && st.w?.netId && SC.net?.[st.w.netId]?.actors?.length) refreshActors(st.w, null, visible, SC.net[st.w.netId]); if (st.ctx === 'net' && st.w) quietNative(st.w); }
+  function storyChanged() { if (st.ctx === 'human' && st.w) { refreshActors(st.w, AREAS, visible); areaEffects(st.w); } else if (st.ctx === 'net' && st.w?.netId && SC.net?.[st.w.netId]?.actors?.length) refreshActors(st.w, null, visible, SC.net[st.w.netId]); if (st.ctx === 'net' && st.w) quietNative(st.w); }
+  // engine 1.10 (F94/F96): an area's conditional look — a backdrop colour behind the map (the alarm's blue-grey distance) and a
+  // veil over the world (the hallway's grey haze); the first effect whose condition holds wins, none restores the map's own.
+  function areaEffects(w) { const E = (AREAS[w.areaId]?.effects || []).find(e => holds(e.when, st.S, here())) || null;
+    w.bgColor = E?.backdrop || w.baseBg || w.bgColor;
+    const T = E?.tint || null, key = T ? T.color + T.alpha : null;
+    if (key !== (w.effTint ?? null)) { w.effTint = key; cine.start(w, 'tint', T ? { ...T, frames: 0 } : (AREAS[w.areaId]?.tint ?? null), true, () => {}); } }
   // engine 1.9 (F102/F105): a Net record can stand the map's own NPCs down where the story stages its own in their places
   // (the plaza crowd that later runs off). Hidden NPCs are neither drawn, talked to nor solid.
   function quietNative(w) { const H = (SC.net?.[w.netId]?.hideNpcs || []).filter(h => holds(h.when, st.S, here()));
@@ -431,6 +469,7 @@ export function createStory(host, content) {
   // A choice of up to four answers: the question's pages, then a list; up / down (or left / right) pick, A answers.
   function choiceInput(pressed) {
     const C = st.choice, last = C.page >= (C.ask?.length || 1) - 1;
+    if (C.cancelable && pressed.has('b')) { st.choice = null; host.sound(UI_SOUND.menuBack); return; }
     if (!last) { if (pressed.has('a') || pressed.has('b')) C.page++; return; }
     const n = C.options.length;
     if (pressed.has('up') || pressed.has('left')) { C.sel = (C.sel + n - 1) % n; host.sound(UI_SOUND.menuCursor); }
@@ -516,7 +555,7 @@ export function createStory(host, content) {
     void control;
     // the objective is shown in the PET menu, in a box of its own (owner, 16 Dec 2026), not over the field
     if (st.menu && 'cursor' in st.menu) { // the BN6 PET menu over the dimmed field (F4): HP, the Navi and Zenny from this slot
-      petActions(); const m = st.menu, mx = host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0, objective: SC.objectives?.[st.S.objective]?.text || null };
+      petActions(); const m = st.menu, mx = host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0, objective: SC.objectives?.[st.S.objective]?.text || null, objectivePanel: SC.objectives?.[st.S.objective]?.panel || null };
       if (petFade(m)) { st.menu = null; host.clearInput(); }
       else drawPetMenu(g, m, ow(), view, mx, bank, STORY_PET, () => { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp); });
     } else if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T(s, 140, 26 + 14 * i, '#fff')); selCursor(g, bank, 125, 27 + 14 * st.menu.i); }
