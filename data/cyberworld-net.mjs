@@ -149,12 +149,19 @@ export default {
   },
   // BN6 story maps whose tilemaps are placeholders in the US ROMs: no gateway leads to them.
   placeholders: ['bn6:95-3', 'bn6:96-0', 'bn6:96-2'],
-  // Spots for the app's gateways picked by eye (owner, 8 Dec 2026: the ring patterns of the BN5 homepages; x, y in map units).
-  // Lan's, Mayl's, Dex's and Yai's HP share one layout: the jack-in pad, then three rings round the middle.
+  // Spots for the app's gateways (x, y in map units). Lan's, Mayl's, Dex's and Yai's HP share one layout. F107 (owner, 21 Dec
+  // 2026): the rings round the middle stood in open dark floor and MegaMan landed on the first gateway (the jack-in pad).
+  // Now the gateways stand on the green track along the cube walls (checked: reachable on foot from the jack-in pad, the
+  // pixels round each spot drawn, clear of the pad, the exit to ACDC Area and the homepage links), and MegaMan lands on the
+  // jack-in pad (landing) with no gateway on it.
   spots: {
-    'bn5:88-0': [[-196, -12], [60, -52], [-100, 52], [92, 60]], 'bn5:88-1': [[-196, -12], [60, -52], [-100, 52], [92, 60]],
-    'bn5:88-2': [[-196, -12], [60, -52], [-100, 52], [92, 60]], 'bn5:88-3': [[-196, -12], [60, -52], [-100, 52], [92, 60]],
+    'bn5:88-0': [[-232, -40], [32, -112], [-120, -112], [128, 88]], 'bn5:88-1': [[-232, -40], [32, -112], [-120, -112], [128, 88]],
+    'bn5:88-2': [[-232, -40], [32, -112], [-120, -112], [128, 88]], 'bn5:88-3': [[-232, -40], [32, -112], [-120, -112], [128, 88]],
   },
+  landing: { 'bn5:88-0': [-196, -12], 'bn5:88-1': [-196, -12], 'bn5:88-2': [-196, -12], 'bn5:88-3': [-196, -12] },
+  // F107: the BN5 homepages' own links to the other homepages (Mayl's, Dex's, Yai's, SciLab, GargCastle) are bare trigger
+  // squares in the dark floor (the game draws nothing there we decode); the app draws a gateway pad on each so none is invisible.
+  markHomeLinks: ['bn5:88-0', 'bn5:88-1', 'bn5:88-2', 'bn5:88-3'],
   // Gateways moved off Lan's HP (owner, 8 Dec 2026: too crowded): replaced map → { linked map: map that holds its gateway }.
   // Lan's HP keeps Central Area 1, ACDC HP, Green HP and Sky HP.
   moveGates: {

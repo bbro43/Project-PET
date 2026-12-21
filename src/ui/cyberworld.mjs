@@ -8,7 +8,7 @@ import { NN_OW_SPRITE, nnOWAnim } from './nncolors.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
 import { homeLinks, compLinks, homeBlocks, homeAt, homeSign, homeName, HOMES, signLine, signDist, BLOCK_BODY, drawBlock, SIGN_SPRITE, cubeFrames, frameAt } from './homes.mjs';
-import { inNet, resolveDest, gateways, encounterPool, pickEncounter, areaName, replacedBy, freeSpot, freeSpots } from './net.mjs';
+import { inNet, resolveDest, gateways, homeLinkMarks, encounterPool, pickEncounter, areaName, replacedBy, freeSpot, freeSpots } from './net.mjs';
 import NPCS from '../../data/cyberworld-npcs.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
 import { SUBCHIP_SCREEN } from '../rom/subchipscreen.mjs';
@@ -776,6 +776,7 @@ export function arrive(w, ow, d) {
   w.blocks = homeBlocks(w, game, d.group, d.map); const H = homeAt(game, d.group, d.map); w.home = H?.id || null; // homepages for sale here; a bought homepage (no battles)
   w.homeSign = H && ow.nets ? homeSign(ow, game, d.group, d.map) : null;
   w.pads = warpPads(map, net.warps(d.group, d.map), game);
+  w.padMarks = ow.nets ? homeLinkMarks(map, net.warps(d.group, d.map), game, d.group, d.map) : [];
   w.trig = appLinkAt(w) || map.triggerAt?.(w.x, w.y, w.z); // arriving on a warp does not set it off
   // a spot the app's floor test doesn't find (4 BN4 green spots) is left out; a green one picks among the rest (app choice)
   const mdList = (net.mystery?.(d.group, d.map) || []).map(m => { const keep = m.places.map(p => !map.floorAt || map.floorAt(...p) !== null); return keep.every(Boolean) ? m : { ...m, places: m.places.filter((_, i) => keep[i]), weights: m.weights?.filter((_, i) => keep[i]) }; }).filter(m => m.places.length);
@@ -815,6 +816,7 @@ export function gatePad(ow, t) {
   const out = { canvas: c, originX: 40, originY: 37 }; PAD_CACHE.set(key, out); return out;
 }
 export function drawAppLinks(g, w, cx, cy, ow) {
+  for (const P of w.padMarks || []) { const GP = gatePad(ow, w.t); if (!GP) break; const [x, y] = w.map.screen(P.x, P.y, P.z), px = Math.round(x - cx + 120), py = Math.round(y - cy + 80); if (px > -40 && px < 280 && py > -30 && py < 190) g.drawImage(GP.canvas, px - GP.originX, py - GP.originY); }
   for (const L of w.links || []) {
     const [x, y] = w.map.screen(L.x, L.y, L.z), px = Math.round(x - cx + 120), py = Math.round(y - cy + 80), a = 0.65 + 0.3 * Math.sin(w.t / 6);
     if (px < -40 || px > 280 || py < -30 || py > 190) continue;
