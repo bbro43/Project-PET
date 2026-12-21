@@ -1,8 +1,9 @@
 {
  "generatedBy": "tools/story_engine_catalog.mjs",
- "engine": "1.9.0",
+ "engine": "1.10.0",
  "capabilities": {
   "runs": [
+   "area.effects",
    "area.spots",
    "area.tint",
    "asset.png",
