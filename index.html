@@ -47,8 +47,28 @@ small, .muted { color: #a8bbd8; }
 .ab { justify-self: end; display: grid; grid-template-columns: 70px 70px; gap: 10px; transform: rotate(-14deg); }
 .ab button { width: 70px; height: 70px; border-radius: 50%; font-size: 1.2rem; }
 .ab [data-k=b] { margin-top: 30px; }
-.shoulders { position: absolute; left: 50%; transform: translateX(-50%); top: calc(62dvh - 22px); width: 100%; max-width: 560px; display: flex; justify-content: space-between; padding: 0 .8rem; }
-.shoulders button { min-width: 84px; }
+/* F100 (Phase 4K): one fixed row L · Select · Start · R in every mode (Select took Menu's place, Start kept its place);
+   Menu sits centred above the middle pair in the black space under the game. Buttons never appear, hide or shuffle;
+   an action a screen doesn't use is simply ignored there. Each button is its own touch target (no wrapper takes taps). */
+.shoulders { position: absolute; left: 50%; transform: translateX(-50%); top: calc(62dvh - 4px); width: 100%; max-width: 560px; display: flex; justify-content: space-between; padding: 0 .8rem; pointer-events: none; }
+.shoulders button { min-width: 84px; height: 40px; min-height: 0; pointer-events: auto; }
+#quit { position: absolute; left: 50%; transform: translateX(-50%); top: calc(62dvh - 40px); min-width: 84px; height: 30px; min-height: 0; padding: 0; font-weight: 700; background: #1e2b44; border-color: #51698f; touch-action: none; }
+/* J10 (from phase4j-train 12a234b): #pad spans the full width, so its empty space must not swallow taps meant for the row above. */
+#pad { pointer-events: none; } #pad .dpad, #pad .ab button { pointer-events: auto; }
+/* Short landscape: the game fills the middle; L, Menu and the Select · Start pair sit above the D-pad on the left, R above A / B on the right. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen { width: min(calc(100vw - 340px), calc((100dvh - 20px) * 1.5)); }
+  .shoulders { top: calc(8px + env(safe-area-inset-top)); left: 0; right: 0; transform: none; max-width: none; height: 0; padding: 0; }
+  .shoulders button { position: absolute; min-width: 0; width: 70px; height: 34px; }
+  .shoulders [data-k=l] { left: calc(10px + env(safe-area-inset-left)); top: 0; }
+  .shoulders [data-k=r] { right: calc(10px + env(safe-area-inset-right)); top: 0; }
+  .shoulders [data-k=select] { left: calc(10px + env(safe-area-inset-left)); top: 82px; }
+  .shoulders [data-k=start] { left: calc(88px + env(safe-area-inset-left)); top: 82px; }
+  #quit { left: calc(49px + env(safe-area-inset-left)); transform: none; top: calc(50px + env(safe-area-inset-top)); width: 78px; min-width: 0; height: 28px; }
+  #pad { top: auto; bottom: calc(6px + env(safe-area-inset-bottom)); max-width: none; padding: 0 calc(.6rem + env(safe-area-inset-right)) 0 calc(.6rem + env(safe-area-inset-left)); }
+  .dpad { grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); }
+  .ab button { width: 58px; height: 58px; } .ab { grid-template-columns: 58px 58px; }
+}
 button.held { background: #3b5f99; }
 #custom { position: absolute; left: 0; right: 0; top: env(safe-area-inset-top); display: flex; justify-content: center; }
 #custom .panel { width: min(100vw, 560px); background: rgba(8, 26, 60, .96); border: 2px solid #5aa0ff; border-radius: 10px; margin: .3rem; padding: .5rem; }
@@ -471,7 +491,8 @@ html:has(#menu:not([hidden])), body:has(#menu:not([hidden])) { background: var(-
       <div class="row" style="justify-content:flex-end"><button id="undo" type="button">Undo</button><button id="ok" type="button">OK</button></div>
     </div>
   </div>
-  <div class="shoulders"><button data-k="l">L</button><button id="quit" type="button">Menu</button><button data-k="select" class="menu-only" hidden>Select</button><button data-k="start" class="menu-only" hidden>Start</button><button data-k="r">R</button></div>
+  <button id="quit" type="button">Menu</button>
+  <div class="shoulders"><button data-k="l">L</button><button data-k="select">Select</button><button data-k="start">Start</button><button data-k="r">R</button></div>
   <div id="pad">
     <div class="dpad"><button data-k="up">▲</button><button data-k="left">◀</button><button data-k="right">▶</button><button data-k="down">▼</button></div>
     <div class="ab"><button data-k="b">B</button><button data-k="a">A</button></div>

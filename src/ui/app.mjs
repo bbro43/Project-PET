@@ -373,7 +373,7 @@ $('#rename-cancel').addEventListener('click', closeRename);
 const naviUI = createNaviCustUI({ getBank: () => bank, navi, onExit: () => leaveScreen(), owned: () => storyOn ? story?.state.S?.inventory.programs || null : null }); // Story Mode: owned programs only
 const libraryUI = createLibraryUI({ getBank: () => bank, onExit: () => leaveScreen(), known: () => storyOn && story?.state.S ? libraryKnown(story.state.S) : null }); // Story Mode: the slot's own Library
 const statusUI = createStatusUI({ getBank: () => bank, navi, stats: () => naviStats(navi), onExit: () => leaveScreen() });
-const menuButtons = on => document.querySelectorAll('.menu-only').forEach(b => { b.hidden = !on; });
+const menuButtons = on => {}; // F100: Select and Start are always on the row (they used to appear only on PET screens)
 function openScreen(ui) {
   folderOpen = true; screenUI = ui; state = null; menuButtons(true); ui.refresh?.();
   $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
@@ -410,9 +410,9 @@ $('#screen').addEventListener('click', ev => {
 // A screen opened from the cyberworld's PET menu goes back to the PET menu; from the home menu, back home.
 let screenDone = null; // a story event waiting for a PET screen to close
 function leaveScreen() {
-  if (storyOn) { const f = screenDone; screenDone = null; f?.(); folderOpen = false; menuButtons(false); $('[data-k="start"]').hidden = false; /* F71: Start stays on the Story field's L / Menu / Start / R row (menuButtons hid it after every PET screen) */ showForm(); held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame); return; } // back to Story Mode's field
+  if (storyOn) { const f = screenDone; screenDone = null; f?.(); folderOpen = false; menuButtons(false); /* F71: Start stays on the Story field's L / Menu / Start / R row (menuButtons hid it after every PET screen) */ showForm(); held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame); return; } // back to Story Mode's field
   if (!world) return quit();
-  folderOpen = false; menuButtons(false); $('[data-k="start"]').hidden = false;
+  folderOpen = false; menuButtons(false);
   showForm(); syncNaviLook(); world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(world.hp ?? world.maxHp, world.maxHp); // the Navi Customizer may change max HP
   held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(worldFrame);
 }
@@ -443,7 +443,6 @@ function jackIn() {
   if (!world.map.walkable(world.x, world.y, world.z)) arrive(world, ow, { ...NET_START });
   world.maxHp = createBattle({ navi: naviStats(navi) }).player.maxHp; world.hp = Math.min(saved?.hp ?? world.maxHp, world.maxHp); // HP carries between battles (owner)
   audio.unlock(); worldMusic();
-  $('[data-k="start"]').hidden = !bank.overworld.pet;
   $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
   audio.unlock(); held.clear(); pressed.clear();
   last = performance.now(); acc = 0;
@@ -815,7 +814,7 @@ async function storyOpen() {
     story = createStory(storyHost, content); storyKey = id;
   }
   storyOn = true; story.open(); audio.unlock();
-  $('[data-k="start"]').hidden = false; $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
+  $('#menu').hidden = true; $('#battle').hidden = false; $('#custom').hidden = true;
   held.clear(); pressed.clear(); last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame);
 }
 // ---------- Settings → Story Mode (development switch for now) ----------
