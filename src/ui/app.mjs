@@ -832,7 +832,7 @@ async function renderStorySettings() {
     li.querySelector('[data-a="new"]').onclick = () => { const pre = li.querySelector('pre'); pre.hidden = !pre.hidden; };
     li.querySelector('[data-a="remove"]').onclick = async () => {
       if (!confirm(`Remove ${p.title} ${p.version}? ${slots.length ? `Its saves (slot ${slots.join(', ')}) are kept and load again once it is reinstalled.` : ''}`)) return;
-      await storyPkgs.removeInstalled(p.id); if (storyKey === p.id) { story = null; storyKey = null; }
+      await storyPkgs.removeInstalled(p.id); if (storyKey === p.id) dropStory();
       storyStatus(`Removed ${p.title}. ${slots.length ? 'Its saves are kept.' : ''}`); renderStorySettings();
     };
     return li;
@@ -852,7 +852,7 @@ $('#story-pkg-input')?.addEventListener('change', async e => {
       : action === 'reinstall' ? `${m.title} ${m.version} is already installed. Install it again?` : `${m.title} ${m.version} is older than the installed ${I.version}. Saves made with ${I.version} may not load until you update again. Install anyway?`;
     if (!confirm(q)) { storyStatus('Nothing changed.'); return; }
     await storyPkgs.installChecked(C, bytes);
-    if (storyKey === m.id) { story = null; storyKey = null; }
+    if (storyKey === m.id) dropStory();
     if (!prefs.storyCampaign || prefs.storyCampaign === DEV_CAMPAIGN) { prefs.storyCampaign = m.id; savePrefs(); }
     storyStatus(`${action === 'update' ? 'Updated' : 'Installed'} ${m.title} ${m.version}.${C.warnings.length ? `\n${C.warnings.length} note(s): ` + C.warnings.slice(0, 3).join('\n') : ''}`);
   } catch (err) { console.error(err); storyStatus(`Install failed (${err.message || err}). The installed version is unchanged.`); }
@@ -870,11 +870,15 @@ $('#story-save-input')?.addEventListener('change', async e => {
   if (!C.ok) { storyStatus(`${file.name}: ${C.error} Nothing changed.`); return; }
   const use = C.items.filter(i => !i.problem), rep = use.filter(i => i.replaces).length, skip = C.items.filter(i => i.problem);
   if (!confirm(`Restore ${use.length} save${use.length === 1 ? '' : 's'}?${rep ? ` ${rep} will replace a save on this phone (the old one is kept as a backup copy).` : ''}${skip.length ? ` ${skip.length} skipped.` : ''}`)) { storyStatus('Nothing changed.'); return; }
-  const n = storyPkgs.restoreBackup(C); story = null; storyKey = null;
+  const n = storyPkgs.restoreBackup(C); dropStory();
   storyStatus(`Restored ${n} save${n === 1 ? '' : 's'}.${skip.length ? ' Skipped: ' + skip.map(i => `${i.key} (${i.problem})`).join(', ') : ''}`); renderStorySettings();
 });
+// A campaign replaced, removed or restored while its story is open: leave to the title (the next Continue starts from the
+// last save, under the new package). Before 0.460.0 the open story's frame loop kept running on a cleared session
+// ("Cannot read properties of null (reading 'tick')"), found in the 0.4.0 → 0.5.0 upgrade check, 21 Dec 2026.
+function dropStory() { if (storyOn) quit(); story = null; storyKey = null; }
 function storyFrame(now) {
-  if (!storyOn || folderOpen) return;
+  if (!storyOn || folderOpen || !story) return;
   acc = Math.min(acc + now - last, 250); last = now;
   while (acc >= FRAME_MS) { acc -= FRAME_MS; story.tick(held, pressed); if (!storyOn || story.inBattle || folderOpen) { padTilt(false); return; } }
   padTilt(!!prefs.padTilt && story.roaming); // "Along the grid" (Settings) turns the pad on Story Mode's floors too, as on the net
