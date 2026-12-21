@@ -23,7 +23,10 @@ export function createCine() {
   const C = { cam: null, moves: [], tint: null, scene: null, insert: null, insertDone: null, lock: false, choice: null };
 
   // who: the player world (w) or one of its NPCs by placement / actor id
-  const find = (w, id) => (!id || id === 'player') ? w : (w.npcs || []).find(n => n.pid === id || n.id === id) || null;
+  const look = (w, id) => (w.npcs || []).find(n => n.pid === id || n.id === id) || null;
+  // Phase 4K: a placement whose condition came true inside the running event (the plaza crowd after B04's win flag) is
+  // placed when a step first names it (w.refresh: the runtime's actor refresh), not only when the event ends.
+  const find = (w, id) => (!id || id === 'player') ? w : look(w, id) || (w.refresh ? (w.refresh(), look(w, id)) : null);
   const isPlayer = (w, o) => o === w;
   const setAnim = (w, o, a, dir) => {
     if (isPlayer(w, o)) { if (o.anim !== a) { o.anim = a; o.frame = 0; o.frameT = 0; o.flip = OW_MOVE.walk[dir & 7][1]; } else if (++o.frameT >= (o.frameTicks || 4)) { o.frame++; o.frameT = 0; } o.dir = dir; o.animHold = true; }

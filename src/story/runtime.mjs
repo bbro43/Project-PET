@@ -127,7 +127,7 @@ export function createStory(host, content) {
   function enterHuman(areaId, at, { fresh = false, after = null } = {}) {
     let w = enterArea(ow(), AREAS, areaId, at, { visible, actor: { id: 'actor.lan', set: st.S.actorSet || 'school' } });
     if (!w) { const A = AREAS[SC.start.area]; w = enterArea(ow(), AREAS, SC.start.area, A.spawns[SC.start.spawn], { visible }); note(`missing area ${areaId}: back to the start`); if (!w) { st.info = 'Import a BN6 ROM to play Story Mode.'; return exitStory(); } }
-    w.bank = host.bank(); w.picture = picture; w.zone = (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r)?.id || null; st.w = w; st.ctx = 'human'; // arriving inside a zone doesn't set it off host.clearInput(); host.music(AREAS[w.areaId].music ?? w.net?.song?.(w.group, w.mapNo) ?? null, w.game); // the map's own song (Lan's house 4, Central Town 3 …)
+    w.bank = host.bank(); w.picture = picture; w.zone = (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r)?.id || null; st.w = w; st.ctx = 'human'; w.refresh = storyChanged; // arriving inside a zone doesn't set it off host.clearInput(); host.music(AREAS[w.areaId].music ?? w.net?.song?.(w.group, w.mapNo) ?? null, w.game); // the map's own song (Lan's house 4, Central Town 3 …)
     w.still = { x: w.x, y: w.y }; // for the area's onMove (Lan's first step after arriving)
     cine.reset(w); const TA = AREAS[w.areaId]?.tint; if (TA !== undefined) cine.start(w, 'tint', TA, true, () => {}); // an area's own tint (night) replaces a scripted one; none keeps it
     note(`human ${w.areaId} (${Math.round(w.x)},${Math.round(w.y)})`);
@@ -144,7 +144,7 @@ export function createStory(host, content) {
     w.links = (w.links || []).filter(L => !L.compBack); // F74: inside a story computer (the thermostat) no app-made square back to Cyberspace — the story's own locks and jack-out lead out
     Object.assign(w, { kind: 'net', noPads: true, netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank() }); guestLook(w);
     w.maxHp = host.maxHp(); w.hp = st.S.navi.hp ?? w.maxHp; w.zone = zoneAt(w);
-    st.w = w; st.ctx = 'net'; storyChanged(); host.clearInput(); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game);
+    st.w = w; st.ctx = 'net'; w.refresh = storyChanged; storyChanged(); host.clearInput(); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game);
     note(`net ${keyOf(w)}${w.netId ? ' ' + w.netId : ''} (${Math.round(w.x)},${Math.round(w.y)})`);
     if (!resume && w.netId) { const e = SC.net?.[w.netId]?.onEnter; if (e) queue(e); }
     return true;
