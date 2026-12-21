@@ -415,12 +415,12 @@ export function placeMystery(list, taken = new Set(), rnd = Math.random, game = 
     return { type: m.type, flag: m.flag, key, x, y, z, reward: mdReward(m, rnd), taken: m.type !== 'green' && taken.has(key) };
   });
 }
-export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.merchants || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.navis || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.npcs || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY); }
+export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.merchants || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.navis || []).some(m => Math.hypot(m.x - x, m.y - y) < MD_BODY) || (w.npcs || []).some(m => !m.hidden && !m.layer && !(m.hop > 16) && Math.hypot(m.x - x, m.y - y) < MD_BODY); }
 // A step is stopped by mystery data, a merchant, a boss Navi or an NPC when it enters one's body from outside. MegaMan
 // already inside one (an arrival on top of it, or pushed in by a wall) moves freely, so he is never trapped (app rule).
 export function blockedStep(w, x, y) {
   const hit = m => Math.hypot(m.x - x, m.y - y) < MD_BODY && Math.hypot(m.x - w.x, m.y - w.y) >= MD_BODY;
-  return (w.md || []).some(m => !m.taken && hit(m)) || (w.merchants || []).some(hit) || (w.navis || []).some(hit) || (w.npcs || []).some(n => !n.hidden && hit(n))
+  return (w.md || []).some(m => !m.taken && hit(m)) || (w.merchants || []).some(hit) || (w.navis || []).some(hit) || (w.npcs || []).some(n => !n.hidden && !n.layer && !(n.hop > 16) && hit(n))
     || (w.blocks || []).some(b => Math.hypot(b.x - x, b.y - y) < BLOCK_BODY && Math.hypot(b.x - w.x, b.y - w.y) >= BLOCK_BODY) // a homepage's block
     || (!!w.homeSign && signBlocks(w.homeSign, w.x, w.y, x, y)); // the homepage's sign board (owner, 9 Dec 2026: solid)
 }
