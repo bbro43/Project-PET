@@ -303,6 +303,7 @@ export function validatePackage(P, catalog = {}) {
       else if (k === 'call') { evOk(v, where); }
       else if (k === 'chapter') { if (!isRec('chapter', v)) err(where, `chapter ${v} unknown`); }
       else if (k === 'guest') { if (v && typeof v === 'object' && v.end === true) { if (Object.keys(v).length !== 1) err(where, 'guest end is { "end": true }'); } else if (!isRec('guest', v)) err(where, `guest ${JSON.stringify(v)} unknown`); }
+      else if (k === 'mail') { need('pet.mail', where); if (!P.campaign?.mail?.[v]) err(where, `mail ${v} unknown`); }
       else if (k === 'shop') { need('cmd.shop', where); if (!isRec('shop', v)) err(where, `shop ${v} unknown`); }
       else if (k === 'trade') { need('cmd.trade', where); if (!ID.test(v?.id || '')) err(where, 'trade needs an id'); for (const c of Object.keys(v?.give?.chips || {})) chipOk(c, where); if (v?.give?.zenny != null && !(Number.isInteger(v.give.zenny) && v.give.zenny > 0)) err(where, 'trade give.zenny is a positive whole number'); if (typeof v?.get === 'string') { if (!isRec('reward', v.get)) err(where, `reward ${v.get} unknown`); } else if (v?.get) grantOk(v.get, where); else err(where, 'trade needs get (a reward id or { chips, zenny, items, programs, subchips })'); }
     }
@@ -503,7 +504,7 @@ export function compilePackage(P) {
   const objectives = {}; for (const [id, O] of Object.entries(K('objective'))) objectives[id] = { text: O.text, hint: O.hint || '', panel: O.panel || null, hints: (O.hints || []).map(h => ({ when: h.when ?? null, lines: h.lines, self: !!h.self })) };
   const flags = Object.fromEntries(Object.entries(K('flag')).map(([f, d]) => [f, { mission: !!d.mission }]));
   const scenario = { id: M.id, name: M.title, chapter: C.start.chapter ?? null, start: { area: C.start.area, spawn: C.start.spawn, fromBlack: !!C.start.fromBlack, menuLocked: C.start.menuLocked || [] }, objective: C.start.objective ?? null, startEvent: C.start.event,
-    objectives, inspect, devices: devEvents, onEnter, net, encounters, events, flags, newGame: C.newGame || {}, player: C.player || {}, continue: C.continue || [], hintFaces: C.hintFaces || {}, mail: C.mail || {},
+    objectives, inspect, devices: devEvents, onEnter, net, encounters, events, flags, newGame: C.newGame || {}, player: C.player || {}, continue: C.continue || [], hintFaces: Object.fromEntries(Object.entries(C.hintFaces || {}).map(([k, f]) => [k, face(f)])), mail: Object.fromEntries(Object.entries(C.mail || {}).map(([id, M]) => [id, { ...M, face: face(M.face) }])),
     guests: Object.fromEntries(Object.entries(K('guest')).map(([id, G]) => [id, { name: G.name, navi: G.navi.split('/')[1], color: G.color ?? null, folder: G.folder ?? 'default', hp: G.hp ?? 100 }])),
     dropTables: Object.fromEntries(Object.entries(K('dropTable')).map(([id, { $file, ...T }]) => [id, T])),
     shops: Object.fromEntries(Object.entries(K('shop')).map(([id, { $file, ...Sh }]) => [id, { ...Sh, name: Sh.name || id, greeting: Sh.greeting ? text(Sh.greeting) : null, mugshot: Sh.mugshot ? parseRef(Sh.mugshot).n : null }])) };

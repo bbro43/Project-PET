@@ -217,6 +217,7 @@ export function createStory(host, content) {
     fade: (F, now) => { const a = st.veil ? veilAlpha() : 0; if (F.to === 'dip') { st.veil = now ? null : { a: 0, b: 1, n: F.frames >> 1 || 1, t: 0, then: { a: 1, b: 0, n: F.frames - (F.frames >> 1) || 1 } }; return; } const b = F.to === 'black' ? 1 : 0; st.veil = now || !F.frames ? (b ? { a: 1, b: 1, n: 1, t: 1 } : null) : { a, b, n: F.frames, t: 0 }; },
     title: (T, now) => { st.title = T && !now ? { lines: T.lines, t: 0, frames: T.frames ?? 120 } : null; },
     granted: (g, skipped) => note(`grant ${g.claim}${skipped ? ' (skip)' : ''}`),
+    mail: (id, done) => { if (!SC.mail?.[id]) { done(); return; } readMail(id, done); },
     shop: (id, done) => { const Sh = SC.shops?.[id]; if (!Sh) { st.warn.push(`missing shop ${id}`); done(); return; } st.shop = { ...openStoryShop(st.S, id, Sh, c => holds(c, st.S, here())), done }; host.clearInput(); note(`shop ${id}`); },
     traded: (T, r) => note(`trade ${T.id}: ${r.ok ? 'done' : r.why}`),
     screen: v => { st.black = v === 'black'; },
@@ -315,17 +316,18 @@ export function createStory(host, content) {
   const mailList = () => Object.entries(SC.mail || {}).filter(([, M]) => holds(M.when ?? null, st.S, here()));
   function openMail() {
     const L = mailList(); if (!L.length) return;
-    st.choice = { ask: [['E-Mail']], options: L.map(([, M]) => M.from), sel: 0, page: 0, cancelable: true, pick: i => readMail(L[i][0]) }; host.clearInput();
+    st.choice = { ask: lay([['E-Mail']], false, false, false), options: L.map(([, M]) => ({ label: M.from })), sel: 0, page: 0, cancelable: true, pick: i => readMail(L[i][0]) }; host.clearInput();
   }
-  function readMail(id) {
+  function readMail(id, after = null) {
     const M = SC.mail[id];
     say([[M.from, M.date || ''], ...M.pages], M.face || null, () => {
+      after?.();
       const first = M.readFlag ? !st.S.flags.story.includes(M.readFlag) : !(st.S.mailRead ||= []).includes(id);
       if (!first) return;
       if (M.readFlag) st.S.flags.story.push(M.readFlag); else st.S.mailRead.push(id);
       note(`mail read ${id}`); storyChanged(); if (M.onRead) queue(M.onRead);
-    }, true);
-    st.w.msg.bClose = true; host.clearInput();
+    }, false);
+    st.w.msg.bClose = true; if (after) st.w.msg.cancel = after; host.clearInput();
   }
   // F101: a fresh R in free movement. The device Lan faces (the map's own jack-in trigger, or a campaign spot naming a device)
   // jacks in only while its jackInWhen holds; otherwise nothing happens at all (no message, no move, no menu).

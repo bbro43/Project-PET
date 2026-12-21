@@ -21,7 +21,7 @@
 // passcode, transform — they report "not implemented" when reached.
 import { grantItems, giveItem, applyTrade } from './economy.mjs';
 import { karmaBand } from '../battle/karma.mjs';
-export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen', 'open', 'guest', 'title', 'menu', 'camera', 'actorMove', 'playerMove', 'anim', 'lock', 'choice', 'tint', 'scene', 'insert', 'show'];
+export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen', 'open', 'guest', 'title', 'menu', 'camera', 'actorMove', 'playerMove', 'anim', 'lock', 'choice', 'tint', 'scene', 'insert', 'show', 'mail'];
 export const FUTURE_OPS = ['restrict', 'passcode', 'transform'];
 // ask: pages, face, yes: [ops], no: [ops] — a Yes / No question; the answer picks the branch. Never skipped (the player
 // decides), like a battle.
@@ -119,6 +119,7 @@ function run(R, S, here, host) {
       case 'guest': S.guest = op.guest && op.guest.end ? null : op.guest; host.guestChanged?.(); break; // a temporary Navi (saved with the slot); { end: true } brings the player's own back
       case 'menu': { const M = S.menu ||= {}; if (op.menu.unlock) M[op.menu.unlock] = true; if (op.menu.lock) M[op.menu.lock] = false; break; } // a START-menu item opens or closes with the story (F4)
       case 'open': { if (R.skipping) break; const W = R.waiting = { kind: 'screen' }; host.openScreen(op.open, () => { if (R.waiting === W) R.waiting = null; }); return true; } // a PET screen (folder, NaviCust); the event goes on when it is closed
+      case 'mail': { if (R.skipping) break; const W = R.waiting = { kind: 'mail' }; host.mail(op.mail, () => { if (R.waiting === W) R.waiting = null; }); return true; } // engine 1.10 (F91): the same message as PET → E-Mail
       case 'shop': { if (R.skipping) break; const W = R.waiting = { kind: 'shop' }; host.shop(op.shop, () => { if (R.waiting === W) R.waiting = null; }); return true; }
       case 'trade': { const r = applyTrade(S, op.trade); host.traded?.(op.trade, r); break; }
       case 'encounter': { const W = R.waiting = { kind: 'encounter', result: null }; host.encounter(op.encounter, r => { W.result = r; }); return true; }
