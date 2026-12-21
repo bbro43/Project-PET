@@ -292,8 +292,18 @@ export function createStory(host, content) {
     if (cine.locked) { pressed.clear(); return; } // a cutscene lock (lock command): nothing moves until it's lifted
     if (pressed.has('start')) { st.menu = ow()?.pet ? createPetMenu() : { i: 0 }; host.sound(UI_SOUND.menuSelect); pressed.clear(); host.clearInput(); return; }
     if (st.ctx === 'net' && pressed.has('r')) { pressed.clear(); w.msg = { pages: [['Jack out?']], i: 0, sel: 0, ask: { labels: ['Yes', 'No'], yes: () => jackOut(), no: () => {} } }; return; }
+    if (st.ctx === 'human' && pressed.has('r')) { pressed.clear(); rJackIn(w); return; } // engine 1.9 (F101): R jacks in at the device Lan faces
     if (st.ctx === 'human') humanFrame(w, held, pressed); else netFrame(w, held, pressed);
     pressed.clear();
+  }
+  // F101: a fresh R in free movement. The device Lan faces (the map's own jack-in trigger, or a campaign spot naming a device)
+  // jacks in only while its jackInWhen holds; otherwise nothing happens at all (no message, no move, no menu).
+  function rJackIn(w) {
+    const T = pickInteraction(w, c => holds(c, st.S, here()), 'device'); if (!T) return;
+    const id = T.kind === 'device' ? AREAS[w.areaId]?.devices?.[T.value] : T.target.device, D = id && DEVICES[id];
+    if (!D?.r || !holds(D.r.when, st.S, here())) return;
+    if (T.kind === 'spot') faceTarget(w, T.target); else standStill(w);
+    host.clearInput(); note(`R jack-in ${id}`); queue(D.r.event);
   }
   function humanFrame(w, held, pressed) {
     const act = stepHuman(w, held, pressed, c => holds(c, st.S, here()));
@@ -331,9 +341,11 @@ export function createStory(host, content) {
     stepWorld(w, held);
     if (insideSolid(w)) { w.x = back.x; w.y = back.y; w.z = back.z; } // a solid story prop (the monitor) stands on the Net floor too
     if (w.warp) {
+      const pad = typeof w.warp === 'number' && w.net?.warps?.(w.group, w.mapNo)?.[w.warp - 1]?.type === 0x10; // F107: a jack-in pad (warp to the real world) does nothing underfoot, as in Cyberspace
+      if (pad) { w.warp = 0; return; }
       const L = locked(w), d = L ? null : storyWarpDest(ow(), w, w.warp); w.warp = 0;
       if (!d) { refuseExit(w, back); say(L?.text || SC.net?.[w.netId]?.exits?.blocked || [["Can't go that way."]]); note(`net exit ${L ? 'locked' : 'closed'}`); return; }
-      transition(() => { storyArrive(ow(), w, d, session()); w.links = (w.links || []).filter(L => !L.compBack); w.netId = overlayFor(keyOf(w), w.netId); w.zone = zoneAt(w); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game); note(`net → ${keyOf(w)}`); });
+      transition(() => { storyArrive(ow(), w, d, session()); w.links = (w.links || []).filter(L => !L.compBack); w.netId = overlayFor(keyOf(w), w.netId); storyChanged(); w.zone = zoneAt(w); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game); note(`net → ${keyOf(w)}`); });
       return;
     }
     // engine 1.7 (F75): random virus battles while MegaMan explores freely — the game's rule (sub_80AA4C0): every 0x40 moving
@@ -411,7 +423,11 @@ export function createStory(host, content) {
     try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y++) if (d[(y * c.width + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x + 1); break; } } catch { a = 0; b = c.width; }
     const r = a < b ? [a, b] : [0, c.width]; inkCache.set(c, r); return r; }
   // An event finished: placed actors follow the story (a prop shown or hidden, Mom gone once Lan reaches his room).
-  function storyChanged() { if (st.ctx === 'human' && st.w) refreshActors(st.w, AREAS, visible); else if (st.ctx === 'net' && st.w?.netId && SC.net?.[st.w.netId]?.actors?.length) refreshActors(st.w, null, visible, SC.net[st.w.netId]); }
+  function storyChanged() { if (st.ctx === 'human' && st.w) refreshActors(st.w, AREAS, visible); else if (st.ctx === 'net' && st.w?.netId && SC.net?.[st.w.netId]?.actors?.length) refreshActors(st.w, null, visible, SC.net[st.w.netId]); if (st.ctx === 'net' && st.w) quietNative(st.w); }
+  // engine 1.9 (F102/F105): a Net record can stand the map's own NPCs down where the story stages its own in their places
+  // (the plaza crowd that later runs off). Hidden NPCs are neither drawn, talked to nor solid.
+  function quietNative(w) { const H = (SC.net?.[w.netId]?.hideNpcs || []).filter(h => holds(h.when, st.S, here()));
+    for (const n of w.npcs || []) if (!n.placement) { const q = H.some(h => Math.hypot(n.x - h.x, n.y - h.y) <= (h.r ?? 8)); if (q) n.hidden = n.quiet = true; else if (n.quiet) n.hidden = n.quiet = false; } }
   // A choice of up to four answers: the question's pages, then a list; up / down (or left / right) pick, A answers.
   function choiceInput(pressed) {
     const C = st.choice, last = C.page >= (C.ask?.length || 1) - 1;
@@ -534,7 +550,7 @@ export function createStory(host, content) {
 
   // The app's battle loop hands results back here; focus loss and screens come back through resume().
   function resume() { host.clearInput(); }
-  return { open, tick, draw, resume, state: st, commit, cine, content, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), enterNet: (netId, at) => enterNet(netId, at), // enter / enterNet: tests only (#debug)
+  return { open, tick, draw, resume, state: st, commit, cine, content, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), enterNet: (netId, at, o) => enterNet(netId, at, o), // enter / enterNet: tests only (#debug)
     get active() { return st.screen === 'field'; }, get inBattle() { return st.ctx === 'battle'; },
     get roaming() { const w = st.w; return st.screen === 'field' && (st.ctx === 'human' || st.ctx === 'net') && !!w && !w.msg && !st.menu && !st.shop && !st.fade && !st.veil && !st.title && !st.R && !st.choice && !cine.locked && !cine.busy(); } }; // Lan / MegaMan walking freely (the 8-way pad)
 }

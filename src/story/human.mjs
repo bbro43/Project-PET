@@ -53,7 +53,7 @@ export function insideSolid(w) { for (const n of w.npcs || []) if (n.solid && !n
 // The player's sprite set (Lan school-age / young …). Frames: the actor's game's overworld NPC sprite, the same
 // animation numbers as the net (0–7 stand, 8–15 walk, 16–23 run).
 export function setActor(w, ow, actor) {
-  const S = actorSet(actor.id, actor.set); w.actor = { ...actor, standIn: S?.standIn || null };
+  const S = actorSet(actor.id, actor.set); w.actor = { ...actor, standIn: S?.standIn || null, jackIn: S?.jackIn ?? null }; // jackIn: the set's own jack-in pose (BN6 Lan 0x19)
   const H = S && humanNet(ow, S.game), cache = new Map();
   w.actorFrames = !H?.npcSprite ? null : anim => { if (!cache.has(anim)) cache.set(anim, (H.npcSprite(S.npc, anim) || []).map(q => ({ ...q, ticks: q.ticks || 4 }))); const f = cache.get(anim); return f.length ? f : null; };
 }
@@ -61,9 +61,9 @@ export function setActor(w, ow, actor) {
 // What A would act on, by the rules: same floor, within reach, in front of Lan, nothing in the way, then authored
 // priority, then distance, then stable ID — one target. NPCs; the point ahead's jack-in point (0x40 + n) and inspect
 // point (0xF0 + n) from the map's own triggers.
-export function pickInteraction(w, test = () => true) { // test(condition): a spot's `when`
+export function pickInteraction(w, test = () => true, only = null) { // test(condition): a spot's `when`; only 'device': R's jack-in target (engine 1.9)
   const [fx, fy] = AHEAD[w.dir & 7], out = [];
-  for (const n of w.npcs || []) {
+  if (only !== 'device') for (const n of w.npcs || []) {
     const dx = n.x - w.x, dy = n.y - w.y, d = Math.hypot(dx, dy);
     if (n.hidden) continue; const reach = n.solid ? n.solid + 14 : REACH.npc; // a solid prop (a car) is reached from its edge
     if (d > reach || Math.abs((n.z || 0) - (w.z || 0)) > REACH.floor) continue;
@@ -72,7 +72,7 @@ export function pickInteraction(w, test = () => true) { // test(condition): a sp
     out.push({ kind: 'actor', id: n.id, target: n, priority: n.priority ?? 2, d });
   }
   // An area's spots (engine 1.3): places to inspect with no ROM trigger (a park bench, a slide) — a circle Lan faces into.
-  for (const P of w.spots || []) { if (P.when && !test(P.when)) continue; const dx = P.x - w.x, dy = P.y - w.y, d = Math.hypot(dx, dy); if (d > (P.r || 12) + 10) continue; if (d > 6 && (dx * fx + dy * fy) / d < FACING) continue; /* standing on the spot's centre: any facing */ out.push({ kind: 'spot', id: 'spot:' + P.id, target: P, priority: P.priority ?? 1, d }); }
+  for (const P of w.spots || []) { if (only === 'device' && !P.device) continue; if (P.when && !test(P.when)) continue; const dx = P.x - w.x, dy = P.y - w.y, d = Math.hypot(dx, dy); if (d > (P.r || 12) + 10) continue; if (d > 6 && (dx * fx + dy * fy) / d < FACING) continue; /* standing on the spot's centre: any facing */ out.push({ kind: 'spot', id: 'spot:' + P.id, target: P, priority: P.priority ?? 1, d }); }
   // F73: the map's own device / inspect triggers are probed straight ahead and at the two neighbouring diagonals (and a
   // little nearer), so a computer is reached from its front and its corners, not from one exact pixel; each probe must
   // be on Lan's side of any wall (clearLine), so nothing is reached through one.
@@ -82,7 +82,7 @@ export function pickInteraction(w, test = () => true) { // test(condition): a sp
   for (const [ax, ay] of probes) {
     const dev = w.map.eventAt?.(ax, ay, z, 0x40, 0x57) ?? -1;
     if (dev >= 0 && !seen.has('d' + dev) && clearLine(w, ax, ay)) { seen.add('d' + dev); out.push({ kind: 'device', id: 'trigger:' + dev.toString(16), value: dev, priority: 1, d: REACH.point }); }
-    const sg = w.map.signAt?.(ax, ay, z) ?? -1;
+    const sg = only === 'device' ? -1 : w.map.signAt?.(ax, ay, z) ?? -1;
     if (sg >= 0 && !seen.has('s' + sg) && clearLine(w, ax, ay)) { seen.add('s' + sg); out.push({ kind: 'inspect', id: 'trigger:' + (0xF0 + sg).toString(16), value: 0xF0 + sg, priority: 0, d: REACH.point }); }
   }
   out.sort((a, b) => b.priority - a.priority || a.d - b.d || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));

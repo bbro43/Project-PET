@@ -67,7 +67,7 @@ export function createCine() {
       C.moves = C.moves.filter(m => m.o !== o); C.moves.push(M);
       if (now) endMove(w, M); return;
     }
-    if (k === 'anim') { const o = find(w, v.actor); if (o?.obj) { if (typeof v.anim === 'number') o.anim = v.anim; return; } if (o) { const d = v.dir ?? o.dir ?? 4; setAnim(w, o, typeof v.anim === 'number' ? v.anim : animFor(v.anim, d), d); } return; }
+    if (k === 'anim') { const o = find(w, v.actor); if (o?.obj) { if (typeof v.anim === 'number') o.anim = v.anim; return; } if (o) { const d = v.dir ?? o.dir ?? 4; setAnim(w, o, typeof v.anim === 'number' ? v.anim : v.anim === 'jackIn' ? (o.actor?.jackIn ?? animFor('stand', d)) : animFor(v.anim, d), d); } return; }
     if (k === 'lock') { C.lock = !!v?.input; return; }
     if (k === 'show') { const o = find(w, v.actor); if (o && !isPlayer(w, o)) o.hidden = v.visible === false; else if (o) w.hidePlayer = v.visible === false; return; }
     if (k === 'tint') {

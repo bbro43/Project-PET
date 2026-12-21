@@ -11,7 +11,7 @@ chapter continuation, PET screens from events, duels that stop at the first exch
 receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
 Story Mode chip economy (section 13). Revision 3: Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
-**Story engine API:** 1.8.0 (1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
+**Story engine API:** 1.9.0 (1.9: R jack-in at a faced device — `jackInWhen` / `jackInCall` / `jackInEvent` on a device record — a Net's `hideNpcs` list that stands the map's own NPCs down where the story stages its own, and actors placed when MegaMan walks through a link into a campaign Net; 1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
 
 The app ships the engine. A campaign is a ZIP file the player imports, in the same way as ROMs and Navi Marks. The ZIP holds declarative JSON and, optionally, PNG pictures. It never holds code.
 
@@ -833,3 +833,14 @@ moves freely on that Net and the condition holds, every 0x40 moving frames a che
 sub_80AA4C0): `(random 0–31) < rate` starts one of the encounters (default rate 4). Nothing rolls in an event, dialogue,
 cutscene lock, scripted move or forced zone approach, nor within 48 units of an active zone (a staged scene ahead). Each
 encounter keeps its own `results`, rewards and drops; a random win never sets another encounter's record.
+
+
+## Engine 1.9 additions (Phase 4K, 21 Dec 2026)
+
+- Device record: `jackInWhen` (condition), `jackInCall` (dialogue id) or `jackInEvent` (event id). Needs `field.rJackIn` and a `net`.
+  Compiled: `devices[id].r = { when, event }`; without `jackInEvent` the engine writes the event: input lock, the player's
+  `jackIn` animation, the call, unlock, `jackIn`. R in Real World free movement uses the same reach and line of sight as A,
+  limited to device triggers and spots that name a device. No target, or `jackInWhen` false: nothing happens.
+- `anim` op: `"anim": "jackIn"` plays the actor set's jack-in sequence.
+- Net record: `hideNpcs: [{ x, y, r?, when? }]` (needs `net.hideNpcs`): the map's own NPCs within r (default 8) of x, y are
+  hidden, untalkable and not solid while `when` holds.

@@ -2153,7 +2153,8 @@ function videoman(e, api) {
 function heelnavi(e, api) {
   const X = e.family === 'HeelNaviX', N = e.family === 'NormalNavi', P = NAVI_AI[e.family], s = api.s, p = s.player, v = e.variant, m = e.mem, vi = Math.min(v, 3);
   const A = n => N ? ({ sword: 'slash', land: 'appear' }[n] || n) : n; // BN4 NormalNavi's sprite 8/0x11 numbers its poses differently
-  if (N) e.facesLeft = true; // its sprite is drawn the other way round from the HealNavi sets' (the player's Normal Navi uses it unflipped)
+  // F104 (21 Dec 2026): no facesLeft for NormalNavi — set here, it switched the enemy-side mirror off once the AI ran, and the
+  // CPU NormalNavi turned to face right (away from MegaMan). Its sprite faces right like every Navi's; the enemy side mirrors it.
   m.a ??= 0; m.b ??= 0; m.k ??= 0; m.slots = (m.slots || []).filter(o => o.hp > 0 && s.enemies.includes(o));
   const dazed4 = () => e.blind > 0 || e.confused > 0; // 0xA000
   const fxAt = (seq, x, y, z) => obj(api, e, { t: 0, step(h) { h.draw = { key: 'bn4warp', seq, x, y, z }; return h.t < 8; } });

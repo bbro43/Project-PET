@@ -6,7 +6,7 @@
 // Lan is the only human the player moves. His sprite set is chosen per age; a set marked standIn draws another set and
 // says so (owner, 15 Dec 2026: school-age Lan stands in for young Lan; BN6 has no young Lan).
 export const ACTORS = {
-  'actor.lan': { name: 'Lan', role: 'player', sets: { school: { game: 'bn6', npc: 0, run: true, jackIn: 0x19 }, young: { standIn: 'school', note: 'no young Lan sprite in BN6' } }, face: { game: 'bn6', id: 0 } },
+  'actor.lan': { name: 'Lan', role: 'player', sets: { school: { game: 'bn6', npc: 0, run: true, jackIn: 0x1D }, young: { standIn: 'school', note: 'no young Lan sprite in BN6' } }, face: { game: 'bn6', id: 0 } },
   'actor.mayl': { name: 'Mayl', sets: { school: { game: 'bn6', npc: 1 } }, face: { game: 'bn6', id: 1 } },
   'actor.dex': { name: 'Dex', sets: { school: { game: 'bn6', npc: 2 } }, face: { game: 'bn6', id: 2 } },
   'actor.yai': { name: 'Yai', sets: { school: { game: 'bn6', npc: 3 } }, face: { game: 'bn6', id: 3 } },

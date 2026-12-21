@@ -413,7 +413,7 @@ export function mysteryAt(w, x, y) { return (w.md || []).some(m => !m.taken && M
 // already inside one (an arrival on top of it, or pushed in by a wall) moves freely, so he is never trapped (app rule).
 export function blockedStep(w, x, y) {
   const hit = m => Math.hypot(m.x - x, m.y - y) < MD_BODY && Math.hypot(m.x - w.x, m.y - w.y) >= MD_BODY;
-  return (w.md || []).some(m => !m.taken && hit(m)) || (w.merchants || []).some(hit) || (w.navis || []).some(hit) || (w.npcs || []).some(hit)
+  return (w.md || []).some(m => !m.taken && hit(m)) || (w.merchants || []).some(hit) || (w.navis || []).some(hit) || (w.npcs || []).some(n => !n.hidden && hit(n))
     || (w.blocks || []).some(b => Math.hypot(b.x - x, b.y - y) < BLOCK_BODY && Math.hypot(b.x - w.x, b.y - w.y) >= BLOCK_BODY) // a homepage's block
     || (!!w.homeSign && signBlocks(w.homeSign, w.x, w.y, x, y)); // the homepage's sign board (owner, 9 Dec 2026: solid)
 }
@@ -807,7 +807,9 @@ export function gatePad(ow, t) {
   const key = anims.map(A => A.step(t)).join(','); if (PAD_CACHE.has(key)) return PAD_CACHE.get(key);
   const c = document.createElement('canvas'); c.width = 80; c.height = 56; const q = c.getContext('2d');
   q.save(); q.beginPath(); q.ellipse(40, 37, 28, 14, 0, 0, Math.PI * 2); q.rect(27, 12, 26, 26); q.clip();
-  q.drawImage(M.canvas0, X, Y, 80, 56, 0, 0, 80, 56); if (M.canvas1) q.drawImage(M.canvas1, X, Y, 80, 56, 0, 0, 80, 56);
+  // F110 (21 Dec 2026): the pad and its icon are all on the top layer; the bottom layer is Central Area 1's own cyan floor,
+  // which showed as a blue box behind the icon and a stray rim on every other map. Only the top layer and its animations.
+  if (M.canvas1) q.drawImage(M.canvas1, X, Y, 80, 56, 0, 0, 80, 56); else q.drawImage(M.canvas0, X, Y, 80, 56, 0, 0, 80, 56);
   for (const A of anims) q.drawImage(A.canvas(t), A.x - X, A.y - Y);
   q.restore();
   const out = { canvas: c, originX: 40, originY: 37 }; PAD_CACHE.set(key, out); return out;

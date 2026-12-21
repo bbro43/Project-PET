@@ -1,6 +1,6 @@
 {
  "generatedBy": "tools/story_engine_catalog.mjs",
- "engine": "1.8.0",
+ "engine": "1.9.0",
  "capabilities": {
   "runs": [
    "area.spots",
@@ -42,11 +42,15 @@
    "cmd.transferBack",
    "cond.bought",
    "exit.when",
+   "field.partnerHint",
+   "field.rJackIn",
    "kind.guest",
    "kind.shop",
+   "net.hideNpcs",
    "net.jackOutWhen",
    "net.random",
    "npc.talkWhen",
+   "pet.mail",
    "placement.props",
    "placement.still",
    "start.fromBlack",
