@@ -161,8 +161,10 @@ export function fitText(g, bank, str, x, y, maxW, color = '#fff', font = 'bold')
     for (let gap = sp - 1; gap >= 2 && gaps; gap--) if (tight + gap * gaps <= maxW) { let cx = Math.round(x); for (const c of W) { g.drawImage(c, cx, Math.round(y)); cx += c.width + gap; } return cx - x - gap; }
     const chars = [...str].map(ch => ch === ' ' ? null : T(font, ch)), n = chars.length, adv = c => (c ? c.width : 2);
     const w1 = chars.reduce((k, c) => k + adv(c) - 1, 0);
-    if (w1 <= maxW) { let cx = Math.round(x); for (const c of chars) { if (c) g.drawImage(c, cx, Math.round(y)); cx += adv(c) - 1; } return cx - x; }
+    if (w1 <= maxW) { const wide = gaps ? Math.min(3, Math.floor((maxW - w1) / gaps)) : 0; let cx = Math.round(x); for (const c of chars) { if (c) g.drawImage(c, cx, Math.round(y)); cx += adv(c) - 1 + (c ? 0 : wide); } // what is left over goes between the words
+      return cx - x; }
   }
+  if (font !== 'chat' && T('chat', str).width - str.length <= maxW) return fitText(g, bank, str, x, y + 4, maxW, color, 'chat'); // the narrow proportional font whole, before anything is cut (its letters start 4 rows higher)
   let t = str; do { t = t.slice(0, -1).trimEnd(); c = T(font, t + '.'); } while (t.length > 1 && c.width > maxW);
   g.drawImage(c, x, y); return c.width;
 }
@@ -338,19 +340,27 @@ export function petFade(m) {
   if (m.closing) { m.dim = Math.max(0, (m.dim ?? PET_DIM.max) - PET_DIM.step); return m.dim === 0; }
   m.dim = Math.min(PET_DIM.max, (m.dim ?? 0) + PET_DIM.step); return false;
 }
+// The bar is x 118–221, y 3–14 of the frame: the narrow proportional font is exactly its height (12 rows), so the name sits
+// inside it, and the longest names ("School Entrance") fit whole (owner, 22 Dec 2026: it hung below the bar and was cut).
+export function placeName(g, bank, name) { return fitText(g, bank, name, 121, 3, 98, '#fff', 'chat'); }
+// The HP box's area name: one line, or two for the few names that fit in no font ("Robot Control Comp 1"), never cut.
+export function areaLines(bank, name) {
+  const T = bank?.menus?.status?.text, w = name.split(' '); if (!T || w.length < 2 || T('thin', name).width - name.length <= 94) return [name];
+  const i = w.length > 2 ? w.length - 2 : 1; return [w.slice(0, i).join(' '), w.slice(i).join(' ')];
+}
 export function drawPetMenu(g, m, ow, w, maxHp, bank, actions = PET_ACTIONS, drawBehind = null) {
   const pet = ow.pet;
   if (drawBehind) drawBehind(); else drawWorld(g, w, ow, null, null); petDim(g, m.dim ?? 0); // the cyberworld shows through, dimmed
   if (m.closing) return;
   g.drawImage(pet.frame, 0, 0);
-  if (w.place) fitText(g, bank, w.place, 124, 3, 94); // F128 (Story): the current map in the frame's empty title bar (x 118–221, y 2–14)
+  if (w.place) placeName(g, bank, w.place); // F128 (Story): the current map in the frame's empty title bar
   for (let k = 0; k < 8; k++) g.drawImage(pet.button(k, k === m.cursor ? 'cursor' : actions[k] ? 'normal' : 'disabled'), 32, (3 + 2 * k) * 8);
   const box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.85)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#f8d030'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
   if (!m.chips) { // HP panel (app-drawn; the game's is a sprite with the map name); boxes sized to the font so the text stays inside (owner, 13 Dec 2026)
-    const lh = bank?.menus?.status?.text?.('bold', 'Hg')?.height ?? 12, h1 = 2 * lh + 6, y2 = 30 + h1 + 2;
+    const lh = bank?.menus?.status?.text?.('bold', 'Hg')?.height ?? 12, area = areaLines(bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`), h1 = (1 + area.length) * lh + 6, y2 = 30 + h1 + 2;
     box(124, 30, 104, h1);
     fitText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 129, 33, 94);
-    fitText(g, bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`, 129, 33 + lh, 94);
+    area.forEach((l, i) => fitText(g, bank, l, 128, 33 + (1 + i) * lh, 97));
     box(124, y2, 104, lh + 6); fitText(g, bank, `${w.zenny || 0}z`, 129, y2 + 3, 94); // Zenny (app-drawn)
     if (w.objective) { // Story Mode: the current objective (owner, 16 Dec 2026: off the field, a box of its own), wrapped by real widths
       // F92 (21 Dec 2026): the box and every line stay inside the 240 × 160 screen — lines that fit are counted from the real

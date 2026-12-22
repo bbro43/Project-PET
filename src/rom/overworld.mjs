@@ -16,6 +16,7 @@
 import { lz77 } from './lz77.mjs';
 import { readAnim, stepAt } from './battlebg.mjs';
 import { makeCollider } from './collision.mjs';
+import { landingArt, landingWalls, growTiles } from './landings.mjs';
 const colliders = new WeakMap(); // rom → its collision routine, run as the game's code (src/rom/collision.mjs)
 const u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
 const u16 = (b, o) => b[o] | b[o + 1] << 8;
@@ -35,9 +36,12 @@ export function decodeMap(rom, src, group, map, opts = {}) {
   // (0 the backdrop pattern, 1 the floor, 2 what stands on it, from character block 1 = tile + 512), three tilesets, and a
   // coordinate grid the map's own size (w × h) instead of 0xFE × 0xFE.
   const old = src.layout === 'old';
-  const w = rom[tm], h = rom[tm + 1], T = lz77(rom, tm + (old ? 16 : 12));
+  const LAND = src.landings?.[`${group.toString(16)}-${map}`]; // Phase 4M: the app's added gateway landings (src/rom/landings.mjs)
+  const w0 = rom[tm], h0 = rom[tm + 1], T0 = lz77(rom, tm + (old ? 16 : 12)), [padX, padY] = LAND?.grow || [0, 0];
+  const w = w0 + 2 * padX, h = h0 + 2 * padY, T = padX || padY ? growTiles(T0, w0, h0, padX, padY, old ? 3 : 2) : T0; // empty tiles all round: every point keeps its coordinates
   const GW = old ? w : 0xFE, GH = old ? h : 0xFE, HW = GW >> 1, HH = GH >> 1;
   // Section keys are converted to the BN4–6 key (0xFE grid) as they are read, so every lookup and the UI use one cell key.
+  const rawKey = (cx, cy) => old ? (cy + HH) * GW + cx + HW : KEY(cx, cy), GW0 = old ? w0 : 0xFE, GH0 = old ? h0 : 0xFE;
   const rekey = k => old ? KEY(k % GW - HW, Math.floor(k / GW) - HH) : k, inGrid = (cx, cy) => cx >= -0x7F && cx < 0x7F && cy >= -0x7F && cy < 0x7F;
   const vram = new Uint8Array(0x10000);
   for (let i = 0; i < (old ? 3 : 2); i++) { const off = u32(rom, ts + 12 * i + 4), at = u32(rom, ts + 12 * i + 8), t = lz77(rom, ts + off); vram.set(t.subarray(0, Math.min(t.length, 0x10000 - at)), at); }
@@ -66,6 +70,7 @@ export function decodeMap(rom, src, group, map, opts = {}) {
       }
     }
   }
+  if (LAND) landingArt(LAND, { W, H, rgba, pix, layers });
   const tileAnims = [];
   for (const A of TA.filter(A => A.steps > 1)) { // the cells this record's tiles appear in, redrawn per frame (both layers stacked as the map draws them)
     const cells = [[], []];
@@ -84,8 +89,9 @@ export function decodeMap(rom, src, group, map, opts = {}) {
       tileAnims.push({ group: grp, x: x0 * 8, y: y0 * 8, step: t => A.step(t), paint, steps: A.steps }); }); }
   // Coordinate data (decompressCoordEventData_8030aa4): four sections, each a count then (cell key, shape offset) pairs sorted
   // by key, a shape being 4 bytes (z as s8, a byte, height, type). Section 0 walls, 1 floor heights, 3 triggers (warps).
-  const cd = ptr(rom, ptr(rom, hex(src.coords) + 4 * g) + 4 * map), D = lz77(rom, cd + 0x10);
-  const section = s => { const at = u32(rom, cd + 4 * s), n = u32(D, at), out = new Map();
+  const cd = ptr(rom, ptr(rom, hex(src.coords) + 4 * g) + 4 * map), D0 = lz77(rom, cd + 0x10), AT = [0, 1, 2, 3].map(s => u32(rom, cd + 4 * s));
+  const LW = LAND && landingWalls(LAND, D0, AT, rawKey, k => old ? rawKey(k % GW0 - (GW0 >> 1), Math.floor(k / GW0) - (GH0 >> 1)) : k), D = LW ? LW.D : D0; if (LW) AT.splice(0, 4, ...LW.at);
+  const section = s => { const at = AT[s], n = u32(D, at), out = new Map();
     for (let i = 0; i < n; i++) { const key = rekey(u16(D, at + 4 + 4 * i)), sh = at + 4 + u16(D, at + 6 + 4 * i), z = D[sh] > 127 ? D[sh] - 256 : D[sh];
       if (!out.has(key)) out.set(key, []); out.get(key).push({ z, b: D[sh + 1], h: D[sh + 2], type: D[sh + 3] }); }
     return out; };
@@ -161,7 +167,7 @@ export function decodeMap(rom, src, group, map, opts = {}) {
   // on its own data), then his height is the cell's floor (checkZCoordModifiers_8031612). As a guard against a gap in the
   // walls the map must draw something under the point he ends on (app check). Returns { x, y, z } or null (no move).
   let collide = colliders.get(rom); if (collide === undefined) { collide = src.collision ? makeCollider(rom, parseInt(src.collision, 16), src.floorHeight && parseInt(src.floorHeight, 16), src.layerPriority && parseInt(src.layerPriority, 16)) : null; colliders.set(rom, collide); }
-  const at0 = u32(rom, cd), at1 = u32(rom, cd + 4), at2 = u32(rom, cd + 8);
+  const [at0, at1, at2] = AT;
   // Layer priority by the game's own code where it runs (the line test), else the whole-cell approximation above.
   // The routine's answers differ by game: BN4–6 give 2 (over layer 1) or 3 (under it); BN1–3 give 1 or 2. So "behind" is
   // an answer above the one it gives where no shape applies, read from a cell of this map that has none (F5 / F8, 15 Dec
@@ -187,9 +193,9 @@ export function decodeMap(rom, src, group, map, opts = {}) {
   const move = moveRaw && ((x0, y0, z, x1, y1) => { const p = moveRaw(x0, y0, z, x1, y1); return p && (wallsOnly || onDrawn(p.x, p.y, p.z)) ? p : null; });
   if (move) move.raw = moveRaw;
   // BN1–3: the backdrop pattern block (layer 0's drawn tiles from the top-left)
-  const backdrop0 = old && !src.oldGround ? oldBackdrop(T, w, h, vram, colors) : null; // real-world maps have no backdrop (layer 0 is their ground)
+  const backdrop0 = old && !src.oldGround ? oldBackdrop(T0, w0, h0, vram, colors) : null; // real-world maps have no backdrop (layer 0 is their ground)
   const backdropColor = old && src.oldGround ? colors[0] : null; // F49: what the GBA shows where no layer draws (BG palette 0, colour 0): BN1's dark-blue rooms, BN3's blue sky round ACDC Town
-  return { tileAnims, backdropColor, backdrop0, backdropSrc: old ? { T, w, h, vram, colors } : null, width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, eventAt, triggers };
+  return { tileAnims, backdropColor, backdrop0, backdropSrc: old ? { T: T0, w: w0, h: h0, vram, colors } : null, width: W, height: H, rgba, pix, layer0: { width: W, height: H, rgba: layers[0] }, layer1: { width: W, height: H, rgba: layers[1] }, behindAt, move, onDrawn, walk, screen, walkable, canStep, stepTo, floorAt, triggerAt, signAt, beltAt, eventAt, triggers, wallShapes: walls };
 }
 
 // BN1–3 backdrop: layer 0 holds the area's background pattern as a small block at the map's top-left (tiled and scrolled

@@ -51,11 +51,15 @@ export function gateways(ow, game, group, map) {
   const here = norm(k), targets = rawTargets(ow, here).filter(t => !MOVED.has(`${here}>${norm(tkey(t))}`));
   for (const [mk, to] of MOVED) if (to === here) { const [from, t] = mk.split('>'); const T = rawTargets(ow, from).find(x => norm(tkey(x)) === t); if (T && !targets.some(x => norm(tkey(x)) === t)) targets.push(T); } // a map that already links there keeps one gateway
   const M = ow.nets[game]?.map(group, map), pads = targets.length && M ? linkSpots(M, targets.length, ow.nets[game]?.warps(group, map) || [], game, here, ow) : [];
-  const out = targets.map((t, i) => pads[i] && { ...pads[i], ...t, from: { game: t.to.game } }).filter(Boolean);
+  const out = targets.map((t, i) => { const p = placed(M, here, tkey(t)) || pads[i]; return p && { ...p, ...t, from: { game: t.to.game } }; }).filter(Boolean);
   if (M) M.gateSpots = out.map(g => [g.x, g.y]);
   GATES.set(k, out); return out;
 }
 
+// A gateway with a place of its own (NET.places: map → destination → [x, y]): the dedicated landings of Phase 4M (floor added to
+// the map, src/rom/landings.mjs) and gateways set by eye. One place serves the pad, its trigger and the arrival from the far side.
+export function placed(M, here, to) { const p = NET.places?.[here]?.[norm(to)]; return p ? { x: p[0], y: p[1], z: p[2] ?? M?.floorAt?.(p[0], p[1], 0) ?? 0 } : null; }
+export function kidSpot(ow, parent, kid, i, n) { const P = parse(norm(parent)); return placed(ow.nets?.[P.game]?.map(P.group, P.map), norm(parent), kid) || homeSpots(ow, P.game, P.group, P.map, 2 + n)[2 + i] || null; }
 // Where MegaMan arrives in a bought homepage and where its way back stands: its first link spot (a dead jack pad, …).
 const SPOTS = new Map(); // per map and count: linkSpots is slow (paths between every pair of the map's links)
 export function homeSpots(ow, game, group, map, n) {
@@ -188,7 +192,7 @@ export function squarePlatforms(M) {
 // ends first, then the ones with fewer ways through, then the larger.
 function openSquares(M, here, warps) {
   const T = []; for (const [k, L] of M.triggers || []) for (const t of L) if (t.b >= 1 && t.b <= 15 && warps?.[t.b - 1]) T.push([(k % 0xFE - 0x7F) * 8 + 4, (Math.floor(k / 0xFE) - 0x7F) * 8 + 4]);
-  const clear = (NET.keepClear?.[here] || []);
+  const clear = [...(NET.keepClear?.[here] || []), ...(NET.landingMaps?.includes(here) ? Object.values(NET.places?.[here] || {}) : []), ...(NET.homes || []).filter(h => h.landing && norm(h.at) === here).map(h => [h.x, h.y])];
   return squarePlatforms(M).filter(s => !T.some(([x, y]) => Math.abs(x - s.x) <= s.r * 8 && Math.abs(y - s.y) <= s.r * 8) && !clear.some(([x, y]) => Math.abs(x - s.x) <= s.r * 8 && Math.abs(y - s.y) <= s.r * 8)).sort((a, b) => a.sides - b.sides || b.r - a.r);
 }
 // Homepages for sale and story computers were placed by hand in cells: each now stands on the exact centre of the square it is
@@ -198,7 +202,7 @@ const FIXED = new Map();
 export function fixedSpots(ow, here) {
   if (FIXED.has(here)) return FIXED.get(here); const { game, group, map } = parse(here), M = ow?.nets?.[game]?.map(group, map), out = new Map(); if (!M) return out;
   const L = [...(NET.homes || []), ...(NET.comps || [])].filter(h => norm(h.at) === here), S = [...openSquares(M, here, ow.nets[game].warps(group, map))], rest = [];
-  for (const h of L) { const i = S.findIndex(s => Math.max(Math.abs(s.x - h.x), Math.abs(s.y - h.y)) <= s.r * 8); if (i >= 0) { const [s] = S.splice(i, 1); out.set(h.id, { x: s.x, y: s.y, z: s.z }); } else rest.push(h); }
+  for (const h of L) { if (h.landing) { out.set(h.id, { x: h.x, y: h.y, z: h.z }); continue; } const i = S.findIndex(s => Math.max(Math.abs(s.x - h.x), Math.abs(s.y - h.y)) <= s.r * 8); if (i >= 0) { const [s] = S.splice(i, 1); out.set(h.id, { x: s.x, y: s.y, z: s.z }); } else rest.push(h); }
   for (const h of rest) { S.sort((a, b) => a.sides - b.sides || Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y)); const s = S.shift(); out.set(h.id, s ? { x: s.x, y: s.y, z: s.z } : { x: h.x, y: h.y, z: h.z, off: true }); }
   FIXED.set(here, out); return out;
 }

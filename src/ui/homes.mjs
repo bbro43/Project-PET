@@ -3,7 +3,7 @@
 // walking onto the square takes MegaMan into it, and its way back (on its first link spot) returns him to the square.
 // A homepage has no random battles. Bought homepages are kept in the net save (world.homes).
 import NET from '../../data/cyberworld-net.mjs';
-import { mapKey, parseKey, homeExit, homeSpots, areaName, inNet, fixedSpot } from './net.mjs';
+import { mapKey, parseKey, homeExit, homeSpots, areaName, inNet, fixedSpot, kidSpot } from './net.mjs';
 
 export const HOMES = NET.homes || [];
 export const HOME_PRICE = NET.homePrices || { small: 3000, large: 10000 };
@@ -51,9 +51,9 @@ export function compLinks(ow, game, group, map) {
   }
   for (const [parent, kids] of Object.entries(NET.compChain || {})) {
     const P = parseKey(norm(parent));
-    if (norm(parent) === here) { const S = homeSpots(ow, game, group, map, 2 + kids.length); kids.forEach((k, i) => { const K = parseKey(norm(k)), E = homeExit(ow, K.game, K.group, K.map), q = S[2 + i]; if (E && q) out.push({ ...at(q), label: areaName(K.game, K.group, K.map), to: { ...K, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } }); }); }
+    if (norm(parent) === here) { kids.forEach((k, i) => { const K = parseKey(norm(k)), E = homeExit(ow, K.game, K.group, K.map), q = kidSpot(ow, parent, k, i, kids.length); if (E && q) out.push({ ...at(q), label: areaName(K.game, K.group, K.map), to: { ...K, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } }); }); }
     const i = kids.findIndex(k => norm(k) === here);
-    if (i >= 0) { const E = homeExit(ow, game, group, map), at = homeSpots(ow, P.game, P.group, P.map, 2 + kids.length)[2 + i]; if (E && at) out.push({ x: E.x, y: E.y, z: E.z, label: areaName(P.game, P.group, P.map), to: { ...P, x: at.x, y: at.y, z: at.z, dir: 4, type: 'gate' } }); }
+    if (i >= 0) { const E = homeExit(ow, game, group, map), at = kidSpot(ow, parent, here, i, kids.length); if (E && at) out.push({ x: E.x, y: E.y, z: E.z, label: areaName(P.game, P.group, P.map), to: { ...P, x: at.x, y: at.y, z: at.z, dir: 4, type: 'gate' } }); }
   }
   return out;
 }

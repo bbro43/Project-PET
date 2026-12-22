@@ -77,7 +77,7 @@ export default {
     { id: 'h18', area: 'Park', at: 'bn4:92-2', x: 36, y: -340, z: 0, size: 'small', home: 'bn6:8C-11' },
     { id: 'h19', area: 'Park', at: 'bn4:92-2', x: -124, y: 428, z: 0, size: 'large', home: 'bn5:8E-9' },
     { id: 'h20', area: 'YumLand', at: 'bn4:93-0', x: -356, y: 292, z: 0, size: 'small', home: 'bn6:8C-12' },
-    { id: 'h21', area: 'YumLand', at: 'bn4:93-0', x: 196, y: -60, z: 0, size: 'large', home: 'bn5:8E-10' },
+    { id: 'h21', area: 'YumLand', at: 'bn4:93-0', x: 20, y: -396, z: 0, landing: true, size: 'large', home: 'bn5:8E-10' },
     { id: 'h22', area: 'Netopia', at: 'bn4:93-1', x: -156, y: -292, z: 64, size: 'small', home: 'bn6:8C-13' },
     { id: 'h23', area: 'Netopia', at: 'bn4:93-1', x: -284, y: -164, z: 64, size: 'large', home: 'bn5:8E-11' },
     { id: 'h24', area: 'NetFrica', at: 'bn4:93-2', x: -244, y: -172, z: 0, size: 'small', home: 'bn6:8C-14' },
@@ -111,7 +111,7 @@ export default {
     { id: 'c18', name: 'BN4 Comp 82', area: 'Park', at: 'bn4:92-2', x: 4, y: 428, z: 0, enter: 'bn4:82-0' },
     // BN3 (owner, 14 Dec 2026): its computers on its squares, and the Secret Area (reached in the game by a story event in the
     // Under Square) on the Under Square; spots from the squares' open floor (src/ui/net.mjs freeSpots)
-    { id: 'c19', name: 'BN3 Comp 80', area: 'ACDC Square', at: 'bn3:90-3', x: -180, y: -20, z: 0, enter: 'bn3:80-0' },
+    { id: 'c19', name: 'BN3 Comp 80', area: 'ACDC Square', at: 'bn3:90-3', x: -220, y: 108, z: 0, landing: true, enter: 'bn3:80-0' },
     { id: 'c20', name: 'BN3 Comp 81', area: 'SciLab Square', at: 'bn3:91-2', x: -124, y: 220, z: 0, enter: 'bn3:81-0' },
     { id: 'c21', name: 'BN3 Comp 82', area: 'Beach Square', at: 'bn3:93-2', x: -164, y: -36, z: 0, enter: 'bn3:82-0' },
     { id: 'c22', name: 'BN3 Comp 83', area: 'Under Square', at: 'bn3:94-7', x: -220, y: -52, z: 0, enter: 'bn3:83-0' },
@@ -158,8 +158,18 @@ export default {
     'bn5:88-0': [[-232, -40], [32, -112], [-120, -112], [128, 88]], 'bn5:88-1': [[-232, -40], [32, -112], [-120, -112], [128, 88]],
     'bn5:88-2': [[-232, -40], [32, -112], [-120, -112], [128, 88]], 'bn5:88-3': [[-232, -40], [32, -112], [-120, -112], [128, 88]],
   },
-  landing: { 'bn5:88-0': [-196, -12], 'bn5:88-1': [-196, -12], 'bn5:88-2': [-196, -12], 'bn5:88-3': [-196, -12] },
+  landing: { 'bn5:88-0': [-196, -12], 'bn5:88-1': [-196, -12], 'bn5:88-2': [-196, -12], 'bn5:88-3': [-196, -12],
+    'bn4:81-2': [44, 36], 'bn4:81-3': [-300, -20], 'bn1:84-1': [188, 296] }, // Phase 4M: the middle of a platform (the arrival and the way back)
   // F127: open squares kept free of gateways, for scenes: ACDC Area 2's large square.
+  // Phase 4M (owner, 22 Dec 2026): gateways with a place of their own, by destination. The first four maps' are dedicated landings.
+  places: {
+    'bn1:83-0': { 'bn1:83-1': [-28, 260], 'bn1:83-2': [-180, 356], 'bn1:83-3': [-524, 28], 'bn1:83-4': [-524, -116] },
+    'bn4:80-0': { 'bn4:80-1': [-440, -32] },
+    'bn4:94-2': { 'bn5:8D-13': [60, 276], 'bn6:8D-1': [372, 100], 'bn6:96-1': [-196, -348], 'bn3:94-7': [476, -348], 'bn2:91-1': [-452, -156] },
+    'bn5:8A-0': { 'bn5:8A-2': [236, 116], 'bn5:81-3': [-200, -28] }, 'bn3:82-0': { 'bn3:82-4': [-68, -124] }, 'bn3:83-0': { 'bn3:83-1': [388, -260] }, 'bn1:85-0': { 'bn1:85-2': [-336, 264], 'bn1:85-3': [-336, 216] },
+    'bn4:81-0': { 'bn4:81-1': [132, -52], 'bn4:81-3': [-28, -52] }, 'bn5:80-0': { 'bn5:80-1': [368, 28] }, 'bn5:82-0': { 'bn5:82-1': [-292, -40] },
+  },
+  landingMaps: ['bn1:83-0', 'bn3:90-3', 'bn4:80-0', 'bn4:94-2', 'bn4:93-0'], // their added squares are never picked for another gateway
   keepClear: { 'bn5:90-1': [[92, -268]] },
   // F107: the BN5 homepages' own links to the other homepages (Mayl's, Dex's, Yai's, SciLab, GargCastle) are bare trigger
   // squares in the dark floor (the game draws nothing there we decode); the app draws a gateway pad on each so none is invisible.
