@@ -60,3 +60,11 @@ for (const id of ['bn1', 'bn3b', 'bn3w', 'bn4rs', 'bn4bm']) test(`${id}: each la
       for (const s of seen) { const [a, b] = s.split(',').map(Number); if (Math.max(Math.abs(a - x), Math.abs(b - y)) > 60) continue; const [X, Y] = M.screen(a, b, 0); assert.ok(M.rgba[(Math.round(Y) * M.width + Math.round(X)) * 4 + 3], `${k}: void under ${s}`); }
     } }
 });
+test('bn1: BN1 Comp 83-3\'s pad stands on the deck the walls hold: walking off it never drops MegaMan to another deck', { skip: !roms.bn1 }, () => {
+  const M = decodeMap(roms.bn1, S.bn1, 0x83, 2), [x, y, z] = NET.landing['bn1:83-2'], seen = new Set(), q = [[x, y, z]]; assert.equal(M.floorAt(x, y, z), z);
+  while (q.length) { const [a, b, c] = q.pop(); if (Math.hypot(a - x, b - y) > 110) continue; for (const [i, j] of [[4, 0], [-4, 0], [0, 4], [0, -4]]) { const p = M.move(a, b, c, a + i, b + j); assert.ok(p, 'held by walls, not by where the art ends'); assert.ok(Math.abs(p.z - c) <= 8); const k = `${Math.round(p.x)},${Math.round(p.y)}`; if (!seen.has(k)) { seen.add(k); q.push([p.x, p.y, p.z]); } } }
+  assert.ok(seen.size > 500);
+});
+for (const id of ['bn5tp', 'bn5tc']) test(`${id}: the three 0x8A maps are drawn with their real colours`, { skip: !roms[id] }, () => {
+  for (let m = 0; m < 3; m++) { const p = decodeMap(roms[id], S[id], 0x8A, m).rgba; let n = 0, k = 0; for (let i = 0; i < p.length; i += 16) if (p[i + 3]) { n++; if (p[i] > 200 && p[i + 1] < 40 && p[i + 2] > 200) k++; } assert.ok(k / n < 0.01, `8A-${m}`); }
+});

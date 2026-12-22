@@ -53,7 +53,7 @@ export function decodeMap(rom, src, group, map, opts = {}) {
   const TA = (opts.tileAnims || []).map(a => tileAnim(rom, a, src.layout === 'old')).filter(Boolean);
   for (const A of TA) { const f = A.frame(0); vram.set(f.subarray(0, Math.min(f.length, 0x10000 - A.dest)), A.dest); }
   const colors = Array.from({ length: 13 * 16 }, (_, i) => { const v = u16(rom, pal + 4 + 2 * i); return [(v & 31) << 3, (v >> 5 & 31) << 3, (v >> 10 & 31) << 3]; });
-  const bpp8 = src.layout === 'bn4' || !!src.bpp8; // BN4's maps and BN6's human maps use 256-colour tiles (64 bytes a tile, one 208-colour palette)
+  const bpp8 = src.layout === 'bn4' || !!src.bpp8 || !!src.bpp8Maps?.includes(`${group.toString(16)}-${map}`); // BN4's maps, BN6's human maps and BN5's 0x8A maps (real-world places standing in the Net) use 256-colour tiles (64 bytes a tile, one 208-colour palette)
   const W = w * 8, H = h * 8, rgba = new Uint8ClampedArray(W * H * 4), pix = new Uint8Array(W * H).fill(255); // pix: palette row × 16 + colour
   const layers = [new Uint8ClampedArray(W * H * 4), new Uint8ClampedArray(W * H * 4)]; // each layer alone, for drawing objects between them
   // BN1–3 real-world maps (src.oldGround): tilemap layer 0 is the ground (roads, grass, floors), not a backdrop pattern, so

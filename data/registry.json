@@ -33924,6 +33924,7 @@
     "human": {"inspect": {"signs": "3461C", "text": "4445C", "enc": "bn6", "base": 4}, "mapBG": "329A8", "coords": "33530", "bpp8": true, "groupBase": 0, "areas": {"0": {"warps": "4DCEC", "jackIn": "4DF68"}, "1": {"warps": "4F210", "jackIn": "4F850"}, "2": {"warps": "530C4", "jackIn": "53D68"}, "3": {"warps": "5A110", "jackIn": "5AC64"}, "4": {"warps": "5EBA0", "jackIn": "5F078"}, "5": {"warps": "61000", "jackIn": "61538"}, "6": {"warps": "635A4", "jackIn": "63E84"}}, "jackInDest": "99A00", "confidence": "rom-verified", "note": "Human (real-world) maps: groups 0x00-0x06 (ACDC Town, Central Town, Cyber Academy, Seaside Town, Green Town, Sky Town, Expo Site) from off_80329A8 / pt_8033530, 256-colour tiles; warps and jack-in lists from each <Town>_EnterMapGroup; jack-in destinations (Falzar byte_80984C8), 20 bytes: group, map, ?, ?, then x, y, z as 16.16. tools/locate_bn6_human.py."}
    },
    "bn5tp": {
+        "bpp8Maps": ["8a-0", "8a-1", "8a-2"],
     "human": {"inspect": {"signs": "34E70", "text": "43C40", "enc": "bn5", "base": 4}, "mapBG": "331B0", "coords": "33FA8", "groupBase": 0, "areas": {"0": {"warps": "5C80C"}, "1": {"warps": "5FF60"}, "2": {"warps": "63264"}, "3": {"warps": "65EB0"}, "4": {"warps": "67C54"}, "5": {"warps": "68F60"}}, "bpp8": true, "confidence": "rom-verified", "note": "Human (real-world) maps, Story Mode: the real-world descriptor / coordinate tables (just before the Internet ones, 6 groups), BN5 256-colour; warps from the real-world loader table (each loader's first literal); songs from the per-chapter music lists. tools/locate_old_human.py."},
     "game": "bn5",
     "mapBG": "331C8",
@@ -34060,6 +34061,7 @@
     "signText": "43CC4"
    },
    "bn5tc": {
+        "bpp8Maps": ["8a-0", "8a-1", "8a-2"],
     "human": {"inspect": {"signs": "34E74", "text": "43C48", "enc": "bn5", "base": 4}, "mapBG": "331B4", "coords": "33FAC", "groupBase": 0, "areas": {"0": {"warps": "5C814"}, "1": {"warps": "5FF68"}, "2": {"warps": "632C4"}, "3": {"warps": "65F10"}, "4": {"warps": "67CB4"}, "5": {"warps": "68FC0"}}, "bpp8": true, "confidence": "rom-verified", "note": "Human (real-world) maps, Story Mode: the real-world descriptor / coordinate tables (just before the Internet ones, 6 groups), BN5 256-colour; warps from the real-world loader table (each loader's first literal); songs from the per-chapter music lists. tools/locate_old_human.py."},
     "game": "bn5",
     "mapBG": "331CC",

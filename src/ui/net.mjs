@@ -67,7 +67,7 @@ export function homeSpots(ow, game, group, map, n) {
   const M = ow.nets?.[game]?.map(group, map); if (!M) return [];
   const out = linkSpots(M, n, ow.nets[game].warps(group, map) || [], game, norm(mapKey(game, group, map)), ow); SPOTS.set(k, out); return out;
 }
-export function homeExit(ow, game, group, map) { const L = NET.landing?.[norm(mapKey(game, group, map))]; if (L) { const M = ow.nets?.[game]?.map(group, map); return { x: L[0], y: L[1], z: M?.floorAt?.(L[0], L[1], 0) ?? 0 }; } return homeSpots(ow, game, group, map, 2)[0] || null; }
+export function homeExit(ow, game, group, map) { const L = NET.landing?.[norm(mapKey(game, group, map))]; if (L) { const M = ow.nets?.[game]?.map(group, map); return { x: L[0], y: L[1], z: M?.floorAt?.(L[0], L[1], L[2] ?? 0) ?? L[2] ?? 0 }; } return homeSpots(ow, game, group, map, 2)[0] || null; }
 // F107: the bare trigger squares of a homepage's links to other homepages (NET.markHomeLinks): one drawn pad each, at the
 // squares' centre (the warp itself is the game's, unchanged).
 export function homeLinkMarks(M, warps, game, group, map) {
