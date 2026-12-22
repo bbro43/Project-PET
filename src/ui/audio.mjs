@@ -13,11 +13,11 @@ import { songHeader, resolveVoice, sample, wave, Track } from '../rom/m4a.mjs';
 const FRAME = 1 / 59.7275, MIXER_RATE = 13379;
 
 export function createAudio({ getRom, getTable, getSource = null, prefs, context = null }) { // getSource(game): { rom, table } of BN5 / BN4 for their own sounds
-  let ctx = null, music = null, musicId = null, gainM = null, gainS = null;
+  let ctx = null, music = null, musicId = null, gainM = null, gainS = null, asleep = false, fading = null, last = null;
   const sfx = new Set(), buffers = new WeakMap();
 
   function ensure() {
-    if (ctx) { if (ctx.state === 'suspended' && ctx.resume) ctx.resume(); return ctx; }
+    if (ctx) { if (ctx.state !== 'running' && ctx.resume && !asleep) ctx.resume()?.catch?.(() => {}); return ctx; }
     if (context) { ctx = context; gainM = ctx.createGain(); gainS = ctx.createGain(); gainM.connect(ctx.destination); gainS.connect(ctx.destination); setVolumes(); return ctx; }
     const AC = globalThis.AudioContext || globalThis.webkitAudioContext; if (!AC) return null;
     ctx = new AC();
@@ -160,22 +160,28 @@ export function createAudio({ getRom, getTable, getSource = null, prefs, context
     unlock: ensure,
     pump,
     available: () => !!(getRom() && getTable()),
-    setVolumes,
+    setVolumes() { setVolumes(); if ((prefs.music ?? 70) && !music && last) this.playMusic(...last); }, // F115: raised from 0, the place's song starts
+    // F115: the phone's screen off or another app in front: the clock stops where it is, and goes on from there on return
+    // (left running, the throttled sequencer fell behind and played its missed notes in one burst).
+    sleep(on) { asleep = !!on; if (!ctx) return; if (on) ctx.suspend?.()?.catch?.(() => {}); else ctx.resume?.()?.catch?.(() => {}); },
     playMusic(id, game = 'bn6') { // game: whose song table the number is from; another game's song needs that ROM
       const key = id == null ? null : game + ':' + id;
-      if (musicId === key && music) return;
+      last = id == null ? null : [id, game];
+      if (musicId === key && music && !fading) return; // the same song running on is not restarted
+      if (fading) { clearTimeout(fading); fading = null; if (gainM) { gainM.gain.cancelScheduledValues(ctx.currentTime); setVolumes(); } } // a new song never starts under the old one's fade
       musicId = key; music?.stop(); music = null;
       if (id == null || !(prefs.music ?? 70) || !ensure()) return;
       const src = game === 'bn6' ? { rom: getRom(), table: getTable() } : getSource?.(game);
       if (!src?.rom) return;
       const s = new Song(src.rom, id, gainM, { loop: true, ...(game === 'bn6' ? {} : { table: src.table }) }); if (s.ok) music = s;
     },
-    stopMusic() { musicId = null; music?.stop(); music = null; },
+    stopMusic() { last = null; if (fading) { clearTimeout(fading); fading = null; gainM.gain.cancelScheduledValues(ctx.currentTime); setVolumes(); } musicId = null; music?.stop(); music = null; },
     fadeOutMusic(sec = 1) { // a story transition: the music fades out, then stops; the volume comes back for the next song
       if (!ctx || !music) { this.stopMusic(); return; }
       const g = gainM.gain, v = g.value, t = ctx.currentTime, M = music; g.cancelScheduledValues(t); g.setValueAtTime(v, t); g.linearRampToValueAtTime(0, t + sec);
-      setTimeout(() => { if (music === M) { musicId = null; music.stop(); music = null; } g.cancelScheduledValues(ctx.currentTime); setVolumes(); }, sec * 1000 + 30);
+      last = null; clearTimeout(fading); fading = setTimeout(() => { fading = null; if (music === M) { musicId = null; music.stop(); music = null; } g.cancelScheduledValues(ctx.currentTime); setVolumes(); }, sec * 1000 + 30);
     },
+    node: () => ({ ctx, out: [gainM, gainS] }), // checks: record what is heard
     nowPlaying: () => music ? musicId : null, // 'game:song' of the music playing (checks)
     play(id, game = 'bn6') { // game: whose sound table the number is from ('bn6', 'bn5', 'bn4'); nothing plays without that ROM
       if (id == null) return;

@@ -36,7 +36,7 @@ export function enterArea(ow, areas, areaId, at, { visible = () => true, actor =
 export function actorAt(P, map) {
   const S = actorSet(P.id, P.set); if (!S) return null; const d = P.at.dir ?? 4;
   const anim = typeof P.anim === 'number' ? P.anim : S.obj ? 0 : P.anim === 'walk' ? 8 + (d & 7) : P.anim === 'run' ? 16 + (d & 7) : d;
-  return { id: P.id, pid: P.placement, game: S.game, sprite: S.npc, obj: S.obj || null, hop: P.lift || 0, covers: !!P.covers, still: !!P.still, image: S.image || null, anim, dir: d, x: P.at.x, y: P.at.y, z: map.floorAt?.(P.at.x, P.at.y, P.at.z ?? 0) ?? P.at.z ?? 0, move: null, talk: P.talk, priority: P.priority ?? 2, solid: P.solid || 0, prompt: P.prompt || null, layer: P.layer || null, alpha: P.alpha ?? null, placement: P };
+  return { id: P.id, pid: P.placement, game: S.game, sprite: S.npc, obj: S.obj || null, hop: P.lift || 0, covers: !!P.covers, still: !!P.still, image: S.image || null, anim, dir: d, x: P.at.x, y: P.at.y, z: map.floorAt?.(P.at.x, P.at.y, P.at.z ?? 0) ?? P.at.z ?? 0, gait: S.obj || S.image ? null : P.anim === 'walk' || P.anim === 'run' ? { kind: P.anim, dir: d & 7, t: 0, auto: true } : null, move: null, talk: P.talk, priority: P.priority ?? 2, solid: P.solid || 0, prompt: P.prompt || null, layer: P.layer || null, alpha: P.alpha ?? null, placement: P };
 }
 // The story changed: actors whose condition now fails leave, those whose condition now holds arrive at their spot; those
 // staying keep where a script moved them.
@@ -77,13 +77,14 @@ export function pickInteraction(w, test = () => true, only = null) { // test(con
   // little nearer), so a computer is reached from its front and its corners, not from one exact pixel; each probe must
   // be on Lan's side of any wall (clearLine), so nothing is reached through one.
   const z = w.z || 0, probes = [];
-  for (const [k, r] of [[0, 1], [0, 0.6], [-1, 1], [1, 1]]) { const [qx, qy] = AHEAD[(w.dir + k + 8) & 7]; probes.push([w.x + qx * REACH.point * r, w.y + qy * REACH.point * r]); }
+  for (const [k, r] of [[0, 1], [0, 0.6], [-1, 1], [1, 1]]) { const [qx, qy] = AHEAD[(w.dir + k + 8) & 7]; probes.push([w.x + qx * REACH.point * r, w.y + qy * REACH.point * r, k !== 0]); }
   const seen = new Set();
-  for (const [ax, ay] of probes) {
-    const dev = w.map.eventAt?.(ax, ay, z, 0x40, 0x57) ?? -1;
+  let ahead = false;
+  for (const [ax, ay, side] of probes) {
+    const dev = w.map.eventAt?.(ax, ay, z, 0x40, 0x57) ?? -1; if (side && ahead && !only) continue; // F131: something to read straight ahead (the figures on the shelf) isn't passed over for a computer off to one side
     if (dev >= 0 && !seen.has('d' + dev) && clearLine(w, ax, ay)) { seen.add('d' + dev); out.push({ kind: 'device', id: 'trigger:' + dev.toString(16), value: dev, priority: 1, d: REACH.point }); }
     const sg = only === 'device' ? -1 : w.map.signAt?.(ax, ay, z) ?? -1;
-    if (sg >= 0 && !seen.has('s' + sg) && clearLine(w, ax, ay)) { seen.add('s' + sg); out.push({ kind: 'inspect', id: 'trigger:' + (0xF0 + sg).toString(16), value: 0xF0 + sg, priority: 0, d: REACH.point }); }
+    if (sg >= 0 && !seen.has('s' + sg) && clearLine(w, ax, ay)) { seen.add('s' + sg); if (!side) ahead = true; out.push({ kind: 'inspect', id: 'trigger:' + (0xF0 + sg).toString(16), value: 0xF0 + sg, priority: 0, d: REACH.point }); }
   }
   out.sort((a, b) => b.priority - a.priority || a.d - b.d || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   return out[0] || null;

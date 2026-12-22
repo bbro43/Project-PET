@@ -20,7 +20,7 @@ async function demo(edit) {
 }
 
 test('1.10: the engine offers hints, mail and area effects', () => {
-  assert.equal(ENGINE_API, '1.10.0');
+  assert.equal(ENGINE_API, '1.11.0');
   for (const c of ['field.partnerHint', 'pet.mail', 'area.effects']) assert.ok(CAPABILITIES.has(c), c);
 });
 test('F90 / F92: objective hints (one or two lines, conditional, self) and a panel label compile; old objectives keep working', async () => {
@@ -58,5 +58,5 @@ test('F94–F96: area effects and placement layers compile', async () => {
   });
   assert.deepEqual(V.errors, []);
   const a = Object.values(C.areas)[0];
-  assert.deepEqual(a.effects[0], { when: { flag: 'DEMO_LOOKED' }, backdrop: '#5a6878', tint: { color: '#8a8a8a', alpha: 0.12 } });
+  assert.deepEqual(a.effects[0], { when: { flag: 'DEMO_LOOKED' }, backdrop: '#5a6878', tint: { color: '#8a8a8a', alpha: 0.12 }, music: null });
 });

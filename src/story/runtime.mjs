@@ -94,9 +94,9 @@ export function createStory(host, content) {
   // ---------- session ----------
   function begin(n, S, fresh = false) {
     try { globalThis.localStorage?.setItem(LAST, String(n)); } catch {}
-    st.slot = n; st.gen = slotGen(n, ns); st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.black = false; st.veil = null; st.title = null; st.screen = 'field';
+    st.slot = n; st.gen = slotGen(n, ns); st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.score = undefined; st.black = false; st.veil = null; st.title = null; st.screen = 'field';
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
-    const L = S.location;
+    const L = S.location; if (L.mode !== 'net' && S.navi) S.navi.hp = null; // F120: a save made at home before this rule: his Navi is not connected, so he is whole
     if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true, map: L.net.game ? { game: L.net.game, group: L.net.group, map: L.net.map } : null });
     else enterHuman(L.human.area, L.human, { fresh, after: fresh ? SC.startEvent : null });
     if (fresh && SC.start?.fromBlack) st.veil = { a: 1, b: 1, n: 1, t: 1 }; // New Game opens on black; the start event fades in (F3)
@@ -122,16 +122,29 @@ export function createStory(host, content) {
   function exitStory() { if (st.R) return; host.setProfile(null); st.screen = 'slots'; st.w = null; st.ctx = null; host.exit(); }
 
   // ---------- fields ----------
+  // F115: the field's own music — an area effect's song while its condition holds (the emergency), else the area's, else the
+  // song the map has in its own game's table; the same song running on is never restarted, so adjoining rooms share it. A
+  // song or a silence an event sets holds until that event is over (through its transfers and battles), then the field's
+  // comes back. Song numbers here are the game's; src/ui/app.mjs host.music plays one song at a time.
+  function fieldSong(w = st.w) {
+    if (!w) return null;
+    if (w.kind === 'net') return { song: w.net?.song?.(w.group, w.mapNo) ?? 0x13, game: w.net?.song?.(w.group, w.mapNo) != null ? w.game : 'bn6' };
+    const A = AREAS[w.areaId] || {}, E = (A.effects || []).find(e => e.music && holds(e.when, st.S, here())); if (E) return songOf(E.music);
+    if (A.music != null) return songOf(A.music); const m = w.net?.song?.(w.group, w.mapNo); return m == null ? null : { song: m, game: w.game };
+  }
+  const songOf = m => m && typeof m === 'object' ? m : { song: m, game: 'bn6' };
+  function fieldMusic(w = st.w) { if (st.score !== undefined) { host.music(st.score?.song ?? null, st.score?.game); return; } const F = fieldSong(w); if (F) host.music(F.song, F.game); else host.music(null); }
   function visible(P) { return holds(P.when, st.S, here()); }
   const cine = createCine(); // engine 1.3 cinematics (src/story/cine.mjs)
   function enterHuman(areaId, at, { fresh = false, after = null } = {}) {
     let w = enterArea(ow(), AREAS, areaId, at, { visible, actor: { id: 'actor.lan', set: st.S.actorSet || 'school' } });
     if (!w) { const A = AREAS[SC.start.area]; w = enterArea(ow(), AREAS, SC.start.area, A.spawns[SC.start.spawn], { visible }); note(`missing area ${areaId}: back to the start`); if (!w) { st.info = 'Import a BN6 ROM to play Story Mode.'; return exitStory(); } }
-    w.bank = host.bank(); w.picture = picture; w.zone = (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r)?.id || null; st.w = w; st.ctx = 'human'; w.refresh = storyChanged; // arriving inside a zone doesn't set it off host.clearInput(); host.music(AREAS[w.areaId].music ?? w.net?.song?.(w.group, w.mapNo) ?? null, w.game); // the map's own song (Lan's house 4, Central Town 3 …)
+    w.bank = host.bank(); w.picture = picture; w.zone = (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r)?.id || null; st.w = w; st.ctx = 'human'; w.refresh = storyChanged; // arriving inside a zone doesn't set it off
+    host.clearInput(); fieldMusic(w); // F115 (22 Dec 2026): this call had been swallowed by the comment above it since 15 Dec, so no human map played its song
     w.still = { x: w.x, y: w.y }; // for the area's onMove (Lan's first step after arriving)
     cine.reset(w); const TA = AREAS[w.areaId]?.tint; if (TA !== undefined) cine.start(w, 'tint', TA, true, () => {}); // an area's own tint (night) replaces a scripted one; none keeps it
     note(`human ${w.areaId} (${Math.round(w.x)},${Math.round(w.y)})`);
-    const e = SC.onEnter?.[w.areaId]; if (e) queue(e); if (after) queue(after);
+    const e = SC.onEnter?.[w.areaId]; if (e) queue(e, w.areaId); if (after) queue(after);
   }
   // The shared Cyberspace (src/story/net.mjs): the Net record names a shared map (resolved through the merged net's
   // replacements at compile time) and adds its overlay there; MegaMan walks on through the same warps and links as in
@@ -144,7 +157,7 @@ export function createStory(host, content) {
     w.links = (w.links || []).filter(L => !L.compBack); // F74: inside a story computer (the thermostat) no app-made square back to Cyberspace — the story's own locks and jack-out lead out
     Object.assign(w, { kind: 'net', noPads: true, netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank() }); guestLook(w);
     w.maxHp = host.maxHp(); w.hp = st.S.navi.hp ?? w.maxHp; w.zone = zoneAt(w);
-    st.w = w; st.ctx = 'net'; w.refresh = storyChanged; storyChanged(); host.clearInput(); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game);
+    st.w = w; st.ctx = 'net'; w.refresh = storyChanged; storyChanged(); host.clearInput(); fieldMusic(w);
     note(`net ${keyOf(w)}${w.netId ? ' ' + w.netId : ''} (${Math.round(w.x)},${Math.round(w.y)})`);
     if (!resume && w.netId) { const e = SC.net?.[w.netId]?.onEnter; if (e) queue(e); }
     return true;
@@ -183,13 +196,14 @@ export function createStory(host, content) {
     const policy = SC.net?.[st.w?.netId]?.jackOut;
     if (!force && policy && policy !== 'allowed' && (!policy.when || holds(policy.when, st.S, here()))) { say(policy.blocked || [["Can't jack out", 'right now.']]); return false; }
     const rec = st.S.returnStack.pop(); if (!rec) return false;
-    st.S.navi.hp = st.w.hp;
+    if (!st.S.guest) st.S.navi.hp = null; // F120: a completed jack-out restores the player's Navi (null: full, at the current maximum with equipped bonuses) before anything is saved; a guest leaving changes nothing of his
     const A = AREAS[rec.area], at = A?.spawns?.[rec.spawn] || rec.at;
     transition(() => { enterHuman(rec.area, at, { after: rec.event }); host.sound(0x75); note(`jack out → ${rec.area}/${rec.spawn}`); done?.(); });
   }
 
   // ---------- events ----------
-  function queue(id) { if (SC.events?.[id]) st.queue.push(id); else st.warn.push(`missing event ${id}`); }
+  function eventOver() { st.R = null; storyChanged(); if (!st.queue.length && st.ctx !== 'battle') { st.score = undefined; fieldMusic(); } } // F115: control is back, and so is the field's music
+  function queue(id, at = null) { if (SC.events?.[id]) st.queue.push(at ? { id, place: at } : id); else st.warn.push(`missing event ${id}`); }
   function say(pages, face = null, done = null, flow = false, askLast = false) {
     const F = typeof face === 'string' ? host.face(face) : face;
     st.w.msg = { pages: lay(pages.filter(p => p.length), !!(F && (F.length ?? 1)), flow, askLast), i: 0, then: done, face: F, sel: 0 };
@@ -212,7 +226,7 @@ export function createStory(host, content) {
       const isBack = String(spawn).startsWith('@back:'), name = isBack ? spawn.slice(6) : spawn, back = isBack && st.leftAt?.[area]; enterHuman(area, back || AREAS[area].spawns[name]); done?.(); }),
     face: d => { st.w.dir = d & 7; st.w.anim = d & 7; },
     objectiveChanged: id => note(`objective ${id}`),
-    music: s => host.music(s), sound: s => host.sound(s), musicFade: f => host.musicFade ? host.musicFade(f / 60) : host.music(null),
+    music: s => { const M = s == null ? null : songOf(s); st.score = M; host.music(M?.song ?? null, M?.game); }, sound: s => host.sound(s), musicFade: f => { st.score = null; if (host.musicFade) host.musicFade(f / 60); else host.music(null); },
     // the screen veil (fade command): alpha from a to b over n frames; a dip goes to black and back
     fade: (F, now) => { const a = st.veil ? veilAlpha() : 0; if (F.to === 'dip') { st.veil = now ? null : { a: 0, b: 1, n: F.frames >> 1 || 1, t: 0, then: { a: 1, b: 0, n: F.frames - (F.frames >> 1) || 1 } }; return; } const b = F.to === 'black' ? 1 : 0; st.veil = now || !F.frames ? (b ? { a: 1, b: 1, n: 1, t: 1 } : null) : { a, b, n: F.frames, t: 0 }; },
     title: (T, now) => { st.title = T && !now ? { lines: T.lines, t: 0, frames: T.frames ?? 120 } : null; },
@@ -247,8 +261,8 @@ export function createStory(host, content) {
       const next = X.results?.[r.result];
       if (!G) for (const pa of r.pa || []) if (registerPA(st.S, pa)) note(`P.A. ${pa}`); // a Program Advance performed joins the slot's Library (not a guest's)
       if (G && r.result === 'win' && r.rewards) applyRewards(st.S, r.rewards, () => {}); // a guest's win still pays the slot (no HP to heal)
-      if (G) { w.hp = st.S.navi.hp ?? w.maxHp; if (r.result === 'lose' && next === 'retry') { const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } done(r.result); if (next && next !== 'retry') queue(next); host.music(w.net?.song?.(w.group, w.mapNo) ?? (w.kind === 'net' ? 0x13 : null), w.game); return; } // the player's own HP is untouched
-      if (X.friendly && !G) { st.S.navi.hp = hp0; w.hp = hp0 ?? w.maxHp; done(r.result); if (next && next !== 'retry') queue(next); host.music(w.net?.song?.(w.group, w.mapNo) ?? (w.kind === 'net' ? 0x13 : null), w.game); return; } // engine 1.6: a friendly match — full HP in the battle, nothing kept after it, no RESULT screen
+      if (G) { w.hp = st.S.navi.hp ?? w.maxHp; if (r.result === 'lose' && next === 'retry') { const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } done(r.result); if (next && next !== 'retry') queue(next); fieldMusic(w); return; } // the player's own HP is untouched
+      if (X.friendly && !G) { st.S.navi.hp = hp0; w.hp = hp0 ?? w.maxHp; done(r.result); if (next && next !== 'retry') queue(next); fieldMusic(w); return; } // engine 1.6: a friendly match — full HP in the battle, nothing kept after it, no RESULT screen
       if (r.result === 'win') {
         let hp = r.hp; const heal = n => { hp = Math.min(w.maxHp ?? host.maxHp?.() ?? hp + n, hp + n); };
         if (r.rewards) { applyRewards(st.S, r.rewards, heal); note(`rewards ${r.rewards.items.length}${r.rewards.guaranteed ? ' ' + r.rewards.guaranteed : ''}`); }
@@ -260,7 +274,7 @@ export function createStory(host, content) {
       else { st.S.navi.hp = r.hp; w.hp = r.hp; }
       done(r.result);
       if (next && next !== 'retry') queue(next);
-      host.music(w.net?.song?.(w.group, w.mapNo) ?? (w.kind === 'net' ? 0x13 : null), w.game);
+      fieldMusic(w);
     });
   }
 
@@ -287,8 +301,10 @@ export function createStory(host, content) {
       else for (const k of ['a', 'b', 'left', 'right']) if (pressed.has(k)) msgInput(w, k);
       pressed.clear(); return;
     }
-    if (st.R) { if (pressed.has('select')) { st.R.skip(); note(`skip ${st.R.id}`); } if (!st.R.step()) { st.R = null; storyChanged(); } pressed.clear(); return; }
-    if (st.queue.length) { const id = st.queue.shift(); st.R = startEvent(SC.events[id], st.S, here(), hostOps); note(`event ${id}`); if (!st.R.step()) { st.R = null; storyChanged(); } pressed.clear(); return; }
+    if (st.R) { if (pressed.has('select')) { st.R.skip(); note(`skip ${st.R.id}`); } if (!st.R.step()) eventOver(); pressed.clear(); return; }
+    if (st.queue.length) { const q = st.queue.shift(), id = q.id || q; // F118: a place's arrival event only runs in that place — a cutaway that already moved on doesn't play it over the next map
+      if (q.place && q.place !== (st.w?.areaId ?? st.w?.netId)) { note(`event ${id} dropped (left ${q.place})`); pressed.clear(); return; }
+      st.R = startEvent(SC.events[id], st.S, here(), hostOps); note(`event ${id}`); if (!st.R.step()) eventOver(); pressed.clear(); return; }
     if (st.menu) { menuInput(pressed); pressed.clear(); return; }
     if (cine.locked) { pressed.clear(); return; } // a cutscene lock (lock command): nothing moves until it's lifted
     if (pressed.has('l') && (st.ctx === 'human' || st.ctx === 'net')) { pressed.clear(); partnerHint(w); return; } // engine 1.10 (F90): a fresh L asks the partner
@@ -378,7 +394,7 @@ export function createStory(host, content) {
       if (pad) { w.warp = 0; return; }
       const L = locked(w), d = L ? null : storyWarpDest(ow(), w, w.warp); w.warp = 0;
       if (!d) { refuseExit(w, back); say(L?.text || SC.net?.[w.netId]?.exits?.blocked || [["Can't go that way."]]); note(`net exit ${L ? 'locked' : 'closed'}`); return; }
-      transition(() => { storyArrive(ow(), w, d, session()); w.links = (w.links || []).filter(L => !L.compBack); w.netId = overlayFor(keyOf(w), w.netId); storyChanged(); w.zone = zoneAt(w); host.music(w.net.song?.(w.group, w.mapNo) ?? 0x13, w.game); note(`net → ${keyOf(w)}`); });
+      transition(() => { storyArrive(ow(), w, d, session()); w.links = (w.links || []).filter(L => !L.compBack); w.netId = overlayFor(keyOf(w), w.netId); storyChanged(); w.zone = zoneAt(w); fieldMusic(w); note(`net → ${keyOf(w)}`); });
       return;
     }
     // engine 1.7 (F75): random virus battles while MegaMan explores freely — the game's rule (sub_80AA4C0): every 0x40 moving
@@ -557,7 +573,7 @@ export function createStory(host, content) {
     void control;
     // the objective is shown in the PET menu, in a box of its own (owner, 16 Dec 2026), not over the field
     if (st.menu && 'cursor' in st.menu) { // the BN6 PET menu over the dimmed field (F4): HP, the Navi and Zenny from this slot
-      petActions(); const m = st.menu, mx = host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0, objective: SC.objectives?.[st.S.objective]?.text || null, objectivePanel: SC.objectives?.[st.S.objective]?.panel || null };
+      petActions(); const m = st.menu, mx = host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0, place: placeName(w), objective: SC.objectives?.[st.S.objective]?.text || null, objectivePanel: SC.objectives?.[st.S.objective]?.panel || null };
       if (petFade(m)) { st.menu = null; host.clearInput(); }
       else drawPetMenu(g, m, ow(), view, mx, bank, STORY_PET, () => { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp); });
     } else if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T(s, 140, 26 + 14 * i, '#fff')); selCursor(g, bank, 125, 27 + 14 * st.menu.i); }
@@ -568,6 +584,10 @@ export function createStory(host, content) {
     if (st.shop) drawStoryShop(g, bank, ow(), st.S, st.shop);
     if (host.dev && !w.msg && !st.menu && !st.shop) drawDev(g, T); // the development display (dev switch only), out of the way of messages
   }
+  // F128: where Lan or MegaMan is, for the PET menu's title bar: on the net the shared Cyberspace's own area name, except a
+  // story computer whose shared name is only a map number (the campaign's name for it); in the human world the area's name.
+  function placeName(w) { const own = w.kind === 'net' ? w.area : null, N = w.kind === 'net' ? NETS[w.netId]?.name : AREAS[w.areaId]?.name;
+    return (own && !/^BN\d/.test(own) ? own : N || (own ? 'Network' : '')).replace(/\s*\([^)]*\)/g, ''); }
   function drawSlots(g, T) {
     g.fillStyle = '#081838'; g.fillRect(0, 0, 240, 160); T('STORY MODE', 8, 1, '#ffe070'); T(content.meta ? `${content.meta.title} ${content.meta.version}`.slice(0, 36) : 'Engine test (development)', 8, 12, '#9cf');
     st.rows.forEach((r, i) => { const y = 28 + i * 22, on = i === st.cur; g.fillStyle = on ? '#2050a0' : '#10306a'; g.fillRect(6, y, 228, 20);

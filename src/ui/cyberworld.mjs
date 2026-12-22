@@ -13,6 +13,7 @@ import NPCS from '../../data/cyberworld-npcs.mjs';
 import { SUBCHIPS, SUBMEM, SUB, SUB_RULES } from '../rom/subchips.mjs';
 import { SUBCHIP_SCREEN } from '../rom/subchipscreen.mjs';
 import NAVIS, { GHOST_CHANCE } from '../../data/cyberworld-navis.mjs';
+import { gaitFrames } from './gait.mjs';
 import { naviVariants, createNavi } from '../battle/navis.mjs';
 
 const DIRS = { 'up': 0, 'up,right': 1, 'right': 2, 'down,right': 3, 'down': 4, 'down,left': 5, 'left': 6, 'up,left': 7 };
@@ -206,6 +207,9 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   for (const n of w.npcs || []) { if (n.hidden || n.layer === 'under') continue; const [nx, ny] = w.map.screen(n.x, n.y, (n.z || 0) + (n.hop || 0)); things.push({ y: n.layer === 'over' ? 1e9 : ny, at: n, draw: () => { if (n.alpha != null) { g.save(); g.globalAlpha = n.alpha; } drawNpc(n, nx, ny); if (n.alpha != null) g.restore(); } }); }
   function drawNpc(n, nx, ny) { { // a net NPC: its game's NPC sprite, facing its game's way
     if (n.image) { const im = w.picture?.(n.image); if (im) g.drawImage(im, Math.round(nx - cx + 120 - im.width / 2), Math.round(ny - cy + 80 - im.height)); return; } // a package still (a story prop), standing on its spot
+    const W = n.gait && !n.obj ? gaitFrames((ow.nets?.[n.game] || ow).npcSprite, n.sprite, n.gait.kind, n.gait.dir, n.palette) : null; // F124: a scripted walk, its steps counted with the ground covered
+    if (W?.frames?.length) { let t = ((n.gait.auto ? w.clock ?? w.t : n.gait.t) * W.rate) % W.frames.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (W.frames[k].ticks || 1)) t -= W.frames[k++].ticks || 1;
+      g.drawImage(W.frames[k].canvas, Math.round(nx - cx + 120) - W.frames[k].originX, Math.round(ny - cy + 80) - W.frames[k].originY); return; }
     const NB = ow.nets?.[n.game] || ow; let fr = n.obj ? NB.objectSprite?.(n.obj.cat, n.obj.id, n.anim || 0) : NB.npcSprite?.(n.sprite, n.anim, null, n.palette);
     if (!fr?.length && !n.obj && n.anim >= 8) fr = NB.npcSprite?.(n.sprite, n.anim & 7, null, n.palette); /* a sprite with standing views only (BN4's Mettaur) keeps its facing while it moves */ if (!fr?.length) return; // a game object prop (engine 1.4): its own sequence, no facings
     let t = (w.clock ?? w.t) % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1; // Story: the clock that runs through cutscenes (F55)
@@ -338,6 +342,7 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank, actions = PET_ACTIONS, dra
   if (drawBehind) drawBehind(); else drawWorld(g, w, ow, null, null); petDim(g, m.dim ?? 0); // the cyberworld shows through, dimmed
   if (m.closing) return;
   g.drawImage(pet.frame, 0, 0);
+  if (w.place) fitText(g, bank, w.place, 124, 3, 94); // F128 (Story): the current map in the frame's empty title bar (x 118–221, y 2–14)
   for (let k = 0; k < 8; k++) g.drawImage(pet.button(k, k === m.cursor ? 'cursor' : actions[k] ? 'normal' : 'disabled'), 32, (3 + 2 * k) * 8);
   const box = (x, y, wd, h) => { g.fillStyle = 'rgba(8,16,40,0.85)'; g.fillRect(x, y, wd, h); g.strokeStyle = '#f8d030'; g.strokeRect(x + 0.5, y + 0.5, wd - 1, h - 1); };
   if (!m.chips) { // HP panel (app-drawn; the game's is a sprite with the map name); boxes sized to the font so the text stays inside (owner, 13 Dec 2026)

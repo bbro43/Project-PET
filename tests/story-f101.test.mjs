@@ -24,7 +24,7 @@ async function withDevice(patch, dialogue) {
 const CALL = { 'demo.dlg.r_call': { speaker: null, pages: [['Jack in, MegaMan!', 'Power up!']] } };
 
 test('1.9: the engine offers R jack-in', () => {
-  assert.equal(ENGINE_API, '1.10.0'); assert.ok(CAPABILITIES.has('field.rJackIn'));
+  assert.equal(ENGINE_API, '1.11.0'); assert.ok(CAPABILITIES.has('field.rJackIn'));
 });
 test('F101: a device without jackInWhen has no R record (R stays silent there)', async () => {
   const { V, C } = await withDevice({});

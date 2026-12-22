@@ -125,6 +125,7 @@ const audio = createAudio({ getRom: () => bank?.audio?.rom, getTable: () => bank
 const SONG = { virus: 0x15, boss: 0x16, win: 0x19, lose: 0x1A };
 const SFX = { buster: 0x6A, playerHit: 0x6B, enemyHit: 0x6D, delete: 0x6C, charging: 0x71, charged: 0x72, battleStart: 0x78 };
 for (const ev of ['pointerdown', 'keydown']) addEventListener(ev, () => audio.unlock(), { once: false, passive: true }); // browsers start audio only from a tap or key
+document.addEventListener('visibilitychange', () => audio.sleep(document.hidden)); // F115: quiet in the background, on from the same bar on return
 function battleSounds(s, prev) {
   const p = s.player;
   for (const e of s.events) {
@@ -419,6 +420,7 @@ function leaveScreen() {
 // Karma (src/battle/karma.mjs): one value for the PET, saved on the phone; set on each battle, updated when it ends.
 function settleKarma(s) { if (!s || s.karmaDone) return; s.karmaDone = true; const o = settleDark(loadPet(), { darkChip: !!s.darkChip, darkSoul: !!s.darkSoul }); for (const [n, c] of Object.entries(s.usedChips || {})) o.chips[n] = (o.chips[n] || 0) + c; closeCombo(s); o.combos = mergeCombos(o.combos, s.combos || []); savePet(o); }
 function quit() {
+  if (world && !storyOn) { const s = loadWorld(); if (s) { try { localStorage.setItem('pet.cyberworld', JSON.stringify({ ...s, hp: null })); } catch { /* full: the save stays as it was */ } } } // F120: leaving the Cyberspace is a jack-out: the saved Navi is whole at the next jack-in (his place and everything else stay as last saved)
   if (storyOn) { storyOn = false; useProfile(null); } // leaving Story Mode (unsaved progress since the last save is dropped)
   padTilt(false);
   folderOpen = false; menuButtons(false); world = null;
@@ -542,7 +544,7 @@ function drawResult(g, R) {
   }
 }
 function backToWorld(won) {
-  if (!won) { world = null; state = null; audio.stopMusic(); quit(); return; } // deleted: jacked out (the next JACK IN starts fresh)
+  if (!won) { state = null; audio.stopMusic(); quit(); return; } // deleted: jacked out (the next JACK IN starts fresh)
   world.hp = state.player.hp; world.karma = loadKarma(); const N = state.worldNavi; state = null; audio.stopMusic(); worldMusic();
   if (N?.model) { world.beaten.add(N.model); placeNavis(world, bank.overworld); } // the model is gone; its ghost now roams this map
   $('#custom').hidden = true; held.clear(); pressed.clear();
@@ -700,7 +702,7 @@ function inputForTick() {
 }
 
 // Development hook: open the app with #debug to inspect or adjust the running battle from the console.
-if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world, who: () => [merchantAt(world), npcAt(world)], go: d => world && arrive(world, bank.overworld, d), warp: d => { if (world) world.fade = { t: 0, dest: d }; }, music: () => audio.nowPlaying() };
+if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world, who: () => [merchantAt(world), npcAt(world)], go: d => world && arrive(world, bank.overworld, d), warp: d => { if (world) world.fade = { t: 0, dest: d }; }, music: () => audio.nowPlaying(), audio };
 
 function frame(now) {
   padTilt(false);

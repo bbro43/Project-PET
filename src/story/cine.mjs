@@ -28,9 +28,9 @@ export function createCine() {
   // placed when a step first names it (w.refresh: the runtime's actor refresh), not only when the event ends.
   const find = (w, id) => (!id || id === 'player') ? w : look(w, id) || (w.refresh ? (w.refresh(), look(w, id)) : null);
   const isPlayer = (w, o) => o === w;
-  const setAnim = (w, o, a, dir) => {
+  const setAnim = (w, o, a, dir, still = false) => { // F124: gait — the walk src/ui/gait.mjs draws, its clock advancing only with the steps taken
     if (isPlayer(w, o)) { if (o.anim !== a) { o.anim = a; o.frame = 0; o.frameT = 0; o.flip = OW_MOVE.walk[dir & 7][1]; } else if (++o.frameT >= (o.frameTicks || 4)) { o.frame++; o.frameT = 0; } o.dir = dir; o.animHold = true; }
-    else { if (!o.obj) o.anim = a; o.dir = dir; } }; // an object prop keeps its own sequence while it moves
+    else { if (!o.obj) o.anim = a; o.dir = dir; o.gait = !o.obj && a >= 8 && a < 24 && !still ? { kind: a >= 16 ? 'run' : 'walk', dir: dir & 7, t: (o.gait?.t ?? -1) + 1 } : null; } }; // an object prop keeps its own sequence while it moves
 
   // F68 (owner, 20 Dec 2026): scripted people and Navis walk and run only along the screen diagonals (NE, NW, SE, SW: the
   // world's x and y axes), as the games' scripts move them. A waypoint off those lines becomes two straight legs — along one
@@ -70,7 +70,7 @@ export function createCine() {
       C.moves = C.moves.filter(m => m.o !== o); C.moves.push(M);
       if (now) endMove(w, M); return;
     }
-    if (k === 'anim') { const o = find(w, v.actor); if (o?.obj) { if (typeof v.anim === 'number') o.anim = v.anim; return; } if (o) { const d = v.dir ?? o.dir ?? 4; setAnim(w, o, typeof v.anim === 'number' ? v.anim : v.anim === 'jackIn' ? (o.actor?.jackIn ?? animFor('stand', d)) : animFor(v.anim, d), d); } return; }
+    if (k === 'anim') { const o = find(w, v.actor); if (o?.obj) { if (typeof v.anim === 'number') o.anim = v.anim; return; } if (o) { const d = v.dir ?? o.dir ?? 4; setAnim(w, o, typeof v.anim === 'number' ? v.anim : v.anim === 'jackIn' ? (o.actor?.jackIn ?? animFor('stand', d)) : animFor(v.anim, d), d, typeof v.anim === 'number'); } return; }
     if (k === 'lock') { C.lock = !!v?.input; return; }
     if (k === 'show') { const o = find(w, v.actor); if (o && !isPlayer(w, o)) o.hidden = v.visible === false; else if (o) w.hidePlayer = v.visible === false; return; }
     if (k === 'tint') {
@@ -112,7 +112,7 @@ export function createCine() {
         else { const k = Math.min(1, along); o.x += sx * k; o.y += sy * k; }
         setAnim(w, o, animFor(M.speed === 'run' ? 'run' : 'walk', dir), dir); }
       else { const vz = L.z != null ? L.z - (o.hop || 0) : 0, vx = L.x - o.x, vy = L.y - o.y, d = Math.hypot(vx, vy, vz), sp = typeof M.speed === 'number' ? M.speed : SPEED[M.speed] || 1; const dir = vx || vy ? nearestDir(vx, vy) : o.dir ?? 4; // z: height above the floor (a bounce, engine 1.4); a number: a vehicle or a prop gliding
-        if (d <= sp) { o.x = L.x; o.y = L.y; if (L.z != null) o.hop = L.z; M.i++; } else { o.x += vx / d * sp; o.y += vy / d * sp; if (L.z != null) o.hop = (o.hop || 0) + vz / d * sp; } if (!o.still) setAnim(w, o, animFor(M.speed === 'run' ? 'run' : 'walk', dir), dir); }
+        if (d <= sp) { o.x = L.x; o.y = L.y; if (L.z != null) o.hop = L.z; M.i++; } else { o.x += vx / d * sp; o.y += vy / d * sp; if (L.z != null) o.hop = (o.hop || 0) + vz / d * sp; } if (!o.still) setAnim(w, o, animFor(d <= sp && !vx && !vy || !vx && !vy ? 'stand' : M.speed === 'run' ? 'run' : 'walk', dir), dir); }
       if (isPlayer(w, o)) { o.moving = true; o.frame = (o.frame || 0); }
       if (M.i >= M.legs.length) stopMove(w, M);
     }
