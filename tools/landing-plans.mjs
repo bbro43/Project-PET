@@ -16,7 +16,7 @@ export const BN3 = {
 };
 // BN4 Comp 80-1: the middle platform, its two lower openings closed with the west platform's rim, and one truss.
 export const BN4 = {
-  '80-0': { seed: [28, -76], grate: true, grow: [6, 0], copy: [at([-48, -48, -12, -16], -344, 0, 0, 8, 1), at([-16, -80, 80, 16], -472, 0, 0, 18, 1), at([-368, -64, -352, -8], -122, 0, 0, 18, 1), at([-350, 0, -272, 16], -122, 0, 0, 24, 2), at([-250, 0, -208, 18], -182, 0, 0, 15, 2)],
+  '80-0': { seed: [28, -76], grate: true, grow: [6, 0], copy: [at([-48, -48, -12, -16], -344, 0, 0, 8, 1), at([-16, -80, 80, 16], -472, 0, 0, 18, 1), at([-368, -64, -352, -8], -122, 0, 0, 18, 1), at([-350, 0, -272, 16], -122, 0, 0, 24, 2), at([-250, 0, -208, 18], -182, 0, 0, 15, 2), at([-416, 228, -396, 244], 0, -200, 0, 0, 2)],
     floor: [[-480, -80, -392, 8], [-392, -48, -352, -24]] },
 };
 // BN4 Undernet 3: three copies of its platforms with their own piece of walkway.
