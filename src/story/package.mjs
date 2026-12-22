@@ -451,7 +451,7 @@ export function compilePackage(P) {
   const ops = (L, depth = 0) => (L || []).flatMap(op => {
     if (op.say !== undefined) { if (typeof op.say === 'string') { const D = K('dialogue')[op.say]; return [{ say: D.pages, face: face('face' in D ? D.face : D.speaker), ...(D.flow ? { flow: true } : {}) }]; } return [{ say: op.say, face: face(op.face) }]; }
     if (op.grant !== undefined && typeof op.grant === 'string') return [{ grant: rewardGrant(op.grant) }];
-    if (op.ask !== undefined) { const D = typeof op.ask === 'string' ? K('dialogue')[op.ask] : null; return [{ ask: D ? D.pages : op.ask, face: face(D ? ('face' in D ? D.face : D.speaker) : op.face), yes: ops(op.yes, depth), no: ops(op.no, depth) }]; }
+    if (op.ask !== undefined) { const D = typeof op.ask === 'string' ? K('dialogue')[op.ask] : null; return [{ ask: D ? D.pages : op.ask, face: face(D ? ('face' in D ? D.face : D.speaker) : op.face), yes: ops(op.yes, depth), no: ops(op.no, depth), ...(op.default ? { default: op.default } : {}) }]; } // F131: the default answer reaches the question (it was dropped here, so "no" started on Yes)
     if (op.call !== undefined) { const E = K('event')[op.call] || K('cutscene')[op.call]; if (E.cases) return casesAsIf(E.cases, depth); return ops(E.do, depth + 1); }
     if (op.choice !== undefined) { const C = op.choice, D = typeof C.ask === 'string' ? K('dialogue')[C.ask] : null; return [{ choice: { ask: D ? D.pages : C.ask, face: face(D ? ('face' in D ? D.face : D.speaker) : C.face), options: C.options.map(o => ({ label: o.label, do: ops(o.do, depth) })) } }]; }
     if (op.scene !== undefined && op.scene) return [{ scene: { ...op.scene, face: face(op.scene.face) } }];
