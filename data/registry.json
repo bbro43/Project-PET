@@ -33663,6 +33663,8 @@
       "anim": 3
      }
     ],
+    "mailScreen": {"tiles": "6C8054", "map": "6CFFA8", "pal0": "6C9108", "pal6": "6C9668", "pal7": "6C9AF4", "pal8": "6C9B34", "pal9": "6C9B14", "icons": "6D02D4", "iconPal": "6D0430", "isNew": "6D0264", "newPal": "6D02BC", "cursor": "6C9BD4", "bar": "6C9D38", "cursorPal": "6C9D6C", "prompt": "6D0460"},
+    "jackInScene": {"tiles": "6C23A0", "map": "6C2E2C", "pal": "6C22C0"},
     "subchipScreen": {
      "tiles": "6C8054",
      "tiles2": "6C9148",
@@ -33876,6 +33878,8 @@
       "anim": 3
      }
     ],
+    "mailScreen": {"tiles": "6C5FA0", "map": "6CDF2C", "pal0": "6C7054", "pal6": "6C75B4", "pal7": "6C7A40", "pal8": "6C7A80", "pal9": "6C7A60", "icons": "6CE258", "iconPal": "6CE3B4", "isNew": "6CE1E8", "newPal": "6CE240", "cursor": "6C7B20", "bar": "6C7C84", "cursorPal": "6C7CB8", "prompt": "6CE3E4"},
+    "jackInScene": {"tiles": "6C02EC", "map": "6C0D78", "pal": "6C020C"},
     "subchipScreen": {
      "tiles": "6C5FA0",
      "tiles2": "6C7094",

@@ -13,7 +13,9 @@ import { assessSave } from './package.mjs';
 import { battleRewards, applyRewards, registerPA } from './economy.mjs';
 import { openStoryShop, stepStoryShop, storyShopInput, drawStoryShop } from './shopui.mjs';
 import { storyWorld, storyArrive, storyWarpDest, sharedLanding, sharedMap, keyOf, mapKey } from './net.mjs';
-import { merchantAt, drawChat, selCursor, nextArrow, createPetMenu, petInput, petFade, drawPetMenu, drawMsg } from '../ui/cyberworld.mjs';
+import { merchantAt, drawChat, selCursor, nextArrow, createPetMenu, petInput, petFade, drawPetMenu, drawMsg, PET_DIM } from '../ui/cyberworld.mjs';
+import { openMailScreen, stepMail, mailInput, closeMail, drawMail } from './mailui.mjs';
+import { JACK_IN } from '../rom/jackin.mjs';
 import { engineCatalog } from './catalog.mjs';
 import DROPS from '../../data/story/drops.mjs';
 import { UI_SOUND } from '../../data/sounds.mjs';
@@ -94,7 +96,7 @@ export function createStory(host, content) {
   // ---------- session ----------
   function begin(n, S, fresh = false) {
     try { globalThis.localStorage?.setItem(LAST, String(n)); } catch {}
-    st.slot = n; st.gen = slotGen(n, ns); st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.score = undefined; st.black = false; st.veil = null; st.title = null; st.screen = 'field';
+    st.slot = n; st.gen = slotGen(n, ns); st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.mail = null; st.jack = null; st.score = undefined; st.black = false; st.veil = null; st.title = null; st.screen = 'field';
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
     const L = S.location; if (L.mode !== 'net' && S.navi) S.navi.hp = null; // F120: a save made at home before this rule: his Navi is not connected, so he is whole
     if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true, map: L.net.game ? { game: L.net.game, group: L.net.group, map: L.net.map } : null });
@@ -188,9 +190,34 @@ export function createStory(host, content) {
     // 'pad' (or the older 'rom'): the shared map's own jack-in spot — where Cyberspace Mode's links into it arrive
     if (at === 'rom' || at === 'pad') { const E = sharedLanding(ow(), N); at = E ? { ...E, dir: N.dir ?? 4 } : null; }
     if (!at) { say([["Can't connect.", 'No way in here.']]); return false; }
-    transition(() => { // the way home is read as the jack-in happens (after any transfer queued before it)
+    // F121: Lan himself, seen, sending MegaMan: BN6's whole jack-in — his throw, the connection tunnel, then the arrival, once.
+    // A link made out of sight (from black, a hidden Lan) or for a guest goes straight over, as before.
+    if (canThrow()) { st.w.moving = false; st.jack = { t: 0, phase: 'throw', next: () => arriveNet(true) }; host.clearInput(); note(`jack-in throw ${deviceId}`); return true; }
+    arriveNet(false); return true;
+    function arriveNet(quick) { const go = () => { // the way home is read as the jack-in happens (after any transfer queued before it)
       const w = st.w, rec = { device: deviceId, area: w.areaId ?? D.area, spawn: D.returnSpawn, at: { x: w.x, y: w.y, z: w.z || 0, dir: w.dir }, event: SC.net?.[D.net]?.afterReturn || null };
-      if (enterNet(D.net, at)) { st.S.returnStack.push(rec); host.sound(0x77); note(`jack in ${deviceId} → ${D.net}`); } done?.(); });
+      if (enterNet(D.net, at)) { st.S.returnStack.push(rec); if (!quick) host.sound(JACK_IN.plugSound); note(`jack in ${deviceId} → ${D.net}`); } done?.(); };
+    if (quick) { st.fade = { t: FADE, go: () => {} }; go(); } else transition(go); }
+  }
+  const canThrow = () => st.ctx === 'human' && !st.S.guest && !st.black && !st.veil && !st.fade && !st.w.hidePlayer && !cine.C.scene && st.w.actor?.jackInMove != null && !!st.w.actorFrames?.(st.w.actor.jackInMove);
+  // The throw's own frames and ticks, its last frame held 20 (the script's pause), 16 frames to white-out and the tunnel (ROM
+  // timing: 0x50 frames, 4 in, 16 out). Sounds: 0xB7 on the swing, 0x77 on the leap (the script waits for marks in the
+  // sprite's frames; the frames chosen here are by eye). A, B or START in the tunnel goes on to the arrival.
+  function stepJack(pressed) {
+    const J = st.jack, w = st.w; J.t++;
+    if (J.phase === 'throw') {
+      const F = w.actorFrames(w.actor.jackInMove); let k = 0, t = J.t; while (k < F.length - 1 && t > F[k].ticks) t -= F[k++].ticks;
+      w.anim = w.actor.jackInMove; w.animHold = true; w.frame = k; w.frameT = 0;
+      if (k !== J.k) { J.k = k; if (k === 4) host.sound(JACK_IN.throwSound); if (k === 11) host.sound(JACK_IN.plugSound); }
+      if (J.t >= F.reduce((a, q) => a + q.ticks, 0) + 20 + 16) { w.animHold = false; w.anim = w.dir; w.frame = 0; if (ow()?.jackInScene?.()) { J.phase = 'tunnel'; J.t = 0; if (st.score === undefined) host.music(JACK_IN.song); } else { st.jack = null; J.next(); } }
+      return;
+    }
+    if (J.t >= 4 + JACK_IN.hold + 16 || (J.t > 8 && ['a', 'b', 'start'].some(k => pressed.has(k)))) { st.jack = null; host.clearInput(); J.next(); }
+  }
+  function drawJack(g) {
+    const J = st.jack; if (J.phase === 'throw') { const F = st.w.actorFrames(st.w.actor.jackInMove), end = F.reduce((a, q) => a + q.ticks, 0) + 20, a = Math.max(0, (J.t - end) / 16); if (a > 0) { g.fillStyle = `rgba(255,255,255,${Math.min(1, a)})`; g.fillRect(0, 0, 240, 160); } return; }
+    const S = ow().jackInScene(); g.drawImage(S[Math.floor(J.t / JACK_IN.step) % 7], 0, 0);
+    const a = J.t < 4 ? 1 - J.t / 4 : Math.max(0, (J.t - 4 - JACK_IN.hold) / 16); if (a > 0) { g.fillStyle = J.t < 4 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, 240, 160); }
   }
   function jackOut(force = false, done) { // force: a scripted return (jackOut: "force"), past the Net's voluntary block
     const policy = SC.net?.[st.w?.netId]?.jackOut;
@@ -231,7 +258,7 @@ export function createStory(host, content) {
     fade: (F, now) => { const a = st.veil ? veilAlpha() : 0; if (F.to === 'dip') { st.veil = now ? null : { a: 0, b: 1, n: F.frames >> 1 || 1, t: 0, then: { a: 1, b: 0, n: F.frames - (F.frames >> 1) || 1 } }; return; } const b = F.to === 'black' ? 1 : 0; st.veil = now || !F.frames ? (b ? { a: 1, b: 1, n: 1, t: 1 } : null) : { a, b, n: F.frames, t: 0 }; },
     title: (T, now) => { st.title = T && !now ? { lines: T.lines, t: 0, frames: T.frames ?? 120 } : null; },
     granted: (g, skipped) => note(`grant ${g.claim}${skipped ? ' (skip)' : ''}`),
-    mail: (id, done) => { if (!SC.mail?.[id]) { done(); return; } readMail(id, done); },
+    mail: (id, done) => { if (!SC.mail?.[id]) { done(); return; } openMail({ at: id, done }); },
     shop: (id, done) => { const Sh = SC.shops?.[id]; if (!Sh) { st.warn.push(`missing shop ${id}`); done(); return; } st.shop = { ...openStoryShop(st.S, id, Sh, c => holds(c, st.S, here())), done }; host.clearInput(); note(`shop ${id}`); },
     traded: (T, r) => note(`trade ${T.id}: ${r.ok ? 'done' : r.why}`),
     screen: v => { st.black = v === 'black'; },
@@ -285,12 +312,18 @@ export function createStory(host, content) {
     if (st.ctx === 'battle') return;
     if (st.S) st.S.playtime = (st.S.playtime || 0) + 1;
     const w = st.w;
+    if (st.jack) { cine.step(w); stepJack(pressed); pressed.clear(); return; }
     if (st.fade) { const f = st.fade; f.t++; if (f.t === FADE) f.go(); if (f.t >= 2 * FADE) st.fade = null; pressed.clear(); return; }
     if (st.veil && st.veil.t < st.veil.n) { st.veil.t++; if (st.veil.t >= st.veil.n) { if (st.veil.then) st.veil = { ...st.veil.then, t: 0 }; else if (!st.veil.b) st.veil = null; } }
     if (st.title && ++st.title.t >= st.title.frames) st.title = null; // the title holds its frames, then the event goes on (F3)
     if (w && st.ctx !== 'battle') cine.step(w);
     if (cine.C.insert && !cine.C.insert.frames) { const I = cine.C.insert; for (const k of ['a', 'b']) if (pressed.has(k)) { if (I.pages && I.page < I.pages.length - 1) { I.page++; host.sound(UI_SOUND.menuCursor); } else cine.press(k); break; } pressed.clear(); return; } // a display insert waits for A (F51: page by page)
     if (st.choice) { choiceInput(pressed); pressed.clear(); return; }
+    if (st.mail) { // the E-Mail screen: the field waits
+      const m = st.mail; if (stepMail(m)) { st.mail = null; host.clearInput(); m.done(); pressed.clear(); return; }
+      for (const k of ['up', 'down', 'a', 'b', 'start']) if (pressed.has(k)) { mailInput(m, k); break; }
+      pressed.clear(); return;
+    }
     if (st.shop) { // a merchant: the field waits
       if (stepStoryShop(st.shop)) { const d = st.shop.done; st.shop = null; host.clearInput(); d?.(); pressed.clear(); return; }
       for (const k of ['up', 'down', 'left', 'right', 'a', 'b']) if (pressed.has(k)) storyShopInput(st.S, st.shop, k, { playtime: st.S.playtime, sound: s => host.sound(s) });
@@ -330,21 +363,19 @@ export function createStory(host, content) {
   // F91: PET → E-Mail. A campaign message is listed while its `when` holds; finishing its last page records the read (its
   // readFlag, once) and queues its onRead event the first time only. B on the list or before the last page changes nothing.
   const mailList = () => Object.entries(SC.mail || {}).filter(([, M]) => holds(M.when ?? null, st.S, here()));
-  function openMail() {
-    const L = mailList(); if (!L.length) return;
-    st.choice = { ask: lay([['E-Mail']], false, false, false), options: L.map(([, M]) => ({ label: M.from })), sel: 0, page: 0, cancelable: true, pick: i => readMail(L[i][0]) }; host.clearInput();
+  // F117: BN6's own E-Mail screen (src/story/mailui.mjs), the same inbox from PET → E-Mail and from the bedroom PC (the
+  // `mail` command opens it with the cursor on that message). Opening the list alone changes nothing.
+  function openMail({ at = null, done = null, menu = false } = {}) {
+    const L = mailList().map(([id, M]) => ({ id, from: M.from, subject: M.subject || M.date || M.from, icon: M.icon, face: M.face || null, pages: M.pages, read: () => mailWasRead(id, M) }));
+    let next = null; st.w.moving = false;
+    st.mail = openMailScreen(L, { at, sound: id => host.sound(id), layout: (p, f) => lay(p, !!f, false, false),
+      onRead: (it, first) => { if (!first) return; const M = SC.mail[it.id];
+        if (M.readFlag) st.S.flags.story.push(M.readFlag); else (st.S.mailRead ||= []).push(it.id);
+        note(`mail read ${it.id}`); if (M.onRead) { next = M.onRead; closeMail(st.mail); } },
+      done: () => { done?.(); storyChanged(); if (next) queue(next); else if (menu && ow()?.pet) st.menu = { ...createPetMenu(4), dim: PET_DIM.max }; } });
+    host.clearInput(); note(`mail list ${L.length}`);
   }
-  function readMail(id, after = null) {
-    const M = SC.mail[id];
-    say([[M.from, M.date || ''], ...M.pages], M.face || null, () => {
-      after?.();
-      const first = M.readFlag ? !st.S.flags.story.includes(M.readFlag) : !(st.S.mailRead ||= []).includes(id);
-      if (!first) return;
-      if (M.readFlag) st.S.flags.story.push(M.readFlag); else st.S.mailRead.push(id);
-      note(`mail read ${id}`); storyChanged(); if (M.onRead) queue(M.onRead);
-    }, false);
-    st.w.msg.bClose = true; if (after) st.w.msg.cancel = after; host.clearInput();
-  }
+  const mailWasRead = (id, M) => M.readFlag ? st.S.flags.story.includes(M.readFlag) : (st.S.mailRead || []).includes(id);
   // F101: a fresh R in free movement. The device Lan faces (the map's own jack-in trigger, or a campaign spot naming a device)
   // jacks in only while its jackInWhen holds; otherwise nothing happens at all (no message, no move, no menu).
   function rJackIn(w) {
@@ -436,7 +467,7 @@ export function createStory(host, content) {
   const menuOpen = k => (st.S?.menu?.[k] ?? !SC.start?.menuLocked?.includes(k)) !== false; // locked until the story opens it
   const STORY_PET_ALL = ['folder', null, 'library', 'megaman', 'email', null, null, 'save'];
   let STORY_PET = STORY_PET_ALL;
-  const petActions = () => (STORY_PET = STORY_PET_ALL.map(a => a === 'megaman' ? (menuOpen('status') || menuOpen('navicust') ? a : null) : a === 'email' ? (mailList().length ? a : null) : a && menuOpen(a) ? a : null));
+  const petActions = () => (STORY_PET = STORY_PET_ALL.map(a => a === 'megaman' ? (menuOpen('status') || menuOpen('navicust') ? a : null) : a === 'email' ? (mailList().length || (SC.mail && menuOpen('email')) ? a : null) : a && menuOpen(a) ? a : null));
   const MENU = [['SAVE', () => { st.menu = null; if (commit('menu')) say([['Saved.']]); }], ['CHIP FOLDER', () => { st.menu = null; host.openScreen('folder'); }], ['NAVICUST', () => { st.menu = null; host.openScreen('navicust'); }], ['LIBRARY', () => { st.menu = null; host.openScreen('library'); }], ['EXIT STORY', () => { st.menu = null; askExit(); }]];
   function askExit() { say([['Leave Story Mode?', 'Unsaved progress is lost.']]); st.w.msg.ask = { labels: ['Yes', 'No'], yes: exitStory, no: () => {} }; }
   function menuInput(pressed) {
@@ -458,7 +489,7 @@ export function createStory(host, content) {
       host.sound(act === 'close' ? UI_SOUND.menuBack : UI_SOUND.menuSelect);
       if (act === 'close') { m.closing = true; return; }
       if (act === 'save') { st.menu = null; if (commit('menu')) { say([['Saved.']]); st.w.msg.then = askExitAfterSave; } return; }
-      if (act === 'email') { st.menu = null; openMail(); return; }
+      if (act === 'email') { st.menu = null; openMail({ menu: true }); return; }
       st.menu = null; host.openScreen(act); return; // folder, library, status, navicust: this slot's own
     }
   }
@@ -581,8 +612,10 @@ export function createStory(host, content) {
     if (st.title) { const L = st.title.lines, y0 = 80 - 8 * L.length; L.forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); if (c) { const [a, b] = inkSpan(c); g.drawImage(c, Math.round(120 - (a + b) / 2), y0 + 16 * i); } else T(l, 120 - 3 * l.length, y0 + 16 * i); }); }
     if (st.veil && veilAlpha() >= 1 && st.w?.msg && !st.title) drawChat(g, host.bank(), ow(), st.w.msg, typeof st.w.msg.face === 'object' ? st.w.msg.face : null); // lines spoken over black
     if (st.fade) { const f = st.fade, a = f.t < FADE ? f.t / FADE : 2 - f.t / FADE; g.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; g.fillRect(0, 0, 240, 160); }
+    if (st.mail) drawMail(g, bank, faceOw(), st.mail, faceFrames, st.S.guest ? null : { game: 'bn6', id: 55 }); // MegaMan's own mugshot, as the game's line has
+    if (st.jack) drawJack(g);
     if (st.shop) drawStoryShop(g, bank, ow(), st.S, st.shop);
-    if (host.dev && !w.msg && !st.menu && !st.shop) drawDev(g, T); // the development display (dev switch only), out of the way of messages
+    if (host.dev && !w.msg && !st.menu && !st.shop && !st.mail && !st.jack) drawDev(g, T); // the development display (dev switch only), out of the way of messages
   }
   // F128: where Lan or MegaMan is, for the PET menu's title bar: on the net the shared Cyberspace's own area name, except a
   // story computer whose shared name is only a map number (the campaign's name for it); in the human world the area's name.
@@ -613,5 +646,5 @@ export function createStory(host, content) {
   function resume() { host.clearInput(); }
   return { open, tick, draw, resume, state: st, commit, cine, content, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), enterNet: (netId, at, o) => enterNet(netId, at, o), // enter / enterNet: tests only (#debug)
     get active() { return st.screen === 'field'; }, get inBattle() { return st.ctx === 'battle'; },
-    get roaming() { const w = st.w; return st.screen === 'field' && (st.ctx === 'human' || st.ctx === 'net') && !!w && !w.msg && !st.menu && !st.shop && !st.fade && !st.veil && !st.title && !st.R && !st.choice && !cine.locked && !cine.busy(); } }; // Lan / MegaMan walking freely (the 8-way pad)
+    get roaming() { const w = st.w; return st.screen === 'field' && (st.ctx === 'human' || st.ctx === 'net') && !!w && !w.msg && !st.menu && !st.shop && !st.mail && !st.jack && !st.fade && !st.veil && !st.title && !st.R && !st.choice && !cine.locked && !cine.busy(); } }; // Lan / MegaMan walking freely (the 8-way pad)
 }

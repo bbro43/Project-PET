@@ -14,6 +14,8 @@ import { decodeMap, encounterTable, mapSong, mapMysteryData, mapObjects, mapWarp
 import { decodePetMenu } from './petmenu.mjs';
 import { decodeSubChips } from './subchips.mjs';
 import { decodeShop } from './shops.mjs';
+import { decodeJackIn } from './jackin.mjs';
+import { decodeMailScreen } from './mailscreen.mjs';
 import { decodeSubChipScreen } from './subchipscreen.mjs';
 import { decodeShopScreen } from './shopscreen.mjs';
 import { decodeNaviCust, buildNaviCust } from './navicust.mjs';
@@ -354,6 +356,8 @@ export function buildBank(roms, registry, order = SOURCE_ORDER) {
         subchips: decodeSubChips(rom, src), // SubChip names, descriptions and messages (src/rom/subchips.mjs)
         shop: k => decodeShop(rom, src, k, decodeSubChips(rom, src)?.name), // a shop's stock and messages (src/rom/shops.mjs)
         subchipScreen: (() => { const d = decodeSubChipScreen(rom, src); return d ? toCanvas(d) : null; })(), // the SubChip screen's background (src/rom/subchipscreen.mjs)
+        jackInScene: (() => { let F; return () => F ??= decodeJackIn(rom, src)?.map(q => toCanvas(q)) || null; })(), // F121: the connection tunnel's seven frames, decoded at the first jack-in
+        mailScreen: (() => { const d = decodeMailScreen(rom, src), c = q => toCanvas(q); return d ? { ...d, back: c(d.back), icons: d.icons.map(c), isNew: d.isNew.map(c), cursor: d.cursor.map(c), bar: c(d.bar) } : null; })(), // F117: the E-Mail screen (src/rom/mailscreen.mjs)
         shopScreen: (() => { const d = decodeShopScreen(rom, src); return d ? { backdrop: toCanvas(d.backdrop), list: toCanvas(d.list), zenny: toCanvas(d.zenny), chatbox: d.chatbox && toCanvas(d.chatbox) } : null; })(), // the shop screen's backdrop and windows (src/rom/shopscreen.mjs)
         merchants: src.merchants || [],
         npc: npcSprites(rom, src), // this BN6 version's overworld NPC sprites

@@ -11,7 +11,7 @@ import { OPS, FUTURE_OPS } from './script.mjs';
 import { LOCATIONS } from '../../data/story/locations.mjs';
 
 export const CINE_OPS = ['camera', 'actorMove', 'playerMove', 'anim', 'lock', 'tint', 'scene', 'insert', 'show', 'choice']; // engine 1.3 cinematics (src/story/cine.mjs)
-export const MENU_ITEMS = ['folder', 'library', 'status', 'navicust', 'save']; // the Story START menu's working items (F4)
+export const MENU_ITEMS = ['folder', 'library', 'status', 'navicust', 'save', 'email']; // the Story START menu's working items (F4)
 export const ENGINE_API = '1.11.0';
 import { SUBCHIP_NAMES } from './economy.mjs';
 import { sharedMap } from './net.mjs';

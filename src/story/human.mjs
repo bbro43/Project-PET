@@ -53,7 +53,7 @@ export function insideSolid(w) { for (const n of w.npcs || []) if (n.solid && !n
 // The player's sprite set (Lan school-age / young …). Frames: the actor's game's overworld NPC sprite, the same
 // animation numbers as the net (0–7 stand, 8–15 walk, 16–23 run).
 export function setActor(w, ow, actor) {
-  const S = actorSet(actor.id, actor.set); w.actor = { ...actor, standIn: S?.standIn || null, jackIn: S?.jackIn ?? null }; // jackIn: the set's own jack-in pose (BN6 Lan 0x19)
+  const S = actorSet(actor.id, actor.set); w.actor = { ...actor, standIn: S?.standIn || null, jackIn: S?.jackIn ?? null, jackInMove: S?.jackInMove ?? null }; // jackIn: the set's own jack-in pose (BN6 Lan 0x19)
   const H = S && humanNet(ow, S.game), cache = new Map();
   w.actorFrames = !H?.npcSprite ? null : anim => { if (!cache.has(anim)) cache.set(anim, (H.npcSprite(S.npc, anim) || []).map(q => ({ ...q, ticks: q.ticks || 4 }))); const f = cache.get(anim); return f.length ? f : null; };
 }
