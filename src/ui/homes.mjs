@@ -3,7 +3,7 @@
 // walking onto the square takes MegaMan into it, and its way back (on its first link spot) returns him to the square.
 // A homepage has no random battles. Bought homepages are kept in the net save (world.homes).
 import NET from '../../data/cyberworld-net.mjs';
-import { mapKey, parseKey, homeExit, homeSpots, areaName, inNet } from './net.mjs';
+import { mapKey, parseKey, homeExit, homeSpots, areaName, inNet, fixedSpot } from './net.mjs';
 
 export const HOMES = NET.homes || [];
 export const HOME_PRICE = NET.homePrices || { small: 3000, large: 10000 };
@@ -25,16 +25,17 @@ export function cubeFrames(ow, anim) { for (const c of CUBES) { const fr = ow?.n
 export function frameAt(fr, t, loop = true) { const tot = fr.reduce((a, q) => a + (q.ticks || 1), 0); if (!loop && t >= tot) return null; let u = t % tot, k = 0; while (u >= (fr[k].ticks || 1)) u -= fr[k++].ticks || 1; return fr[k]; }
 
 // The links a map gets from homepages: in an area, one per bought homepage on its square; in a homepage, the way back.
+const at = F => ({ x: F.x, y: F.y, z: F.z });
 export function homeLinks(ow, w, game, group, map) {
   const here = norm(mapKey(game, group, map)), own = w.homes || new Set(), out = [];
   for (const h of HOMES) {
     if (norm(h.at) === here && own.has(h.id)) {
       const P = parseKey(norm(h.home)), E = homeExit(ow, P.game, P.group, P.map); if (!E) continue;
-      out.push({ x: h.x, y: h.y, z: h.z, label: homeLabel(h), design: designOf(HOMES, h), to: { ...P, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } });
+      const F = fixedSpot(ow, h); out.push({ x: F.x, y: F.y, z: F.z, label: homeLabel(h), design: designOf(HOMES, h), to: { ...P, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } });
     }
     if (norm(h.home) === here) {
       const E = homeExit(ow, game, group, map), A = parseKey(norm(h.at)); if (!E) continue;
-      out.push({ x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), design: designOf(HOMES, h), to: { ...A, x: h.x, y: h.y, z: h.z, dir: 4, type: 'gate' } });
+      out.push({ x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), design: designOf(HOMES, h), to: { ...A, ...at(fixedSpot(ow, h)), dir: 4, type: 'gate' } });
     }
   }
   return out;
@@ -45,21 +46,21 @@ export const COMPS = NET.comps || [];
 export function compLinks(ow, game, group, map) {
   const here = norm(mapKey(game, group, map)), out = [];
   for (const c of COMPS) {
-    if (norm(c.at) === here) { const P = parseKey(norm(c.enter)), E = homeExit(ow, P.game, P.group, P.map); if (E) out.push({ x: c.x, y: c.y, z: c.z, label: c.name, design: designOf(COMPS, c, HOMES.length), to: { ...P, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } }); }
-    if (norm(c.enter) === here) { const E = homeExit(ow, game, group, map), A = parseKey(norm(c.at)); if (E) out.push({ compBack: true, x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), design: designOf(COMPS, c, HOMES.length), to: { ...A, x: c.x, y: c.y, z: c.z, dir: 4, type: 'gate' } }); }
+    if (norm(c.at) === here) { const P = parseKey(norm(c.enter)), E = homeExit(ow, P.game, P.group, P.map); if (E) out.push({ ...at(fixedSpot(ow, c)), label: c.name, design: designOf(COMPS, c, HOMES.length), to: { ...P, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } }); }
+    if (norm(c.enter) === here) { const E = homeExit(ow, game, group, map), A = parseKey(norm(c.at)); if (E) out.push({ compBack: true, x: E.x, y: E.y, z: E.z, label: areaName(A.game, A.group, A.map), design: designOf(COMPS, c, HOMES.length), to: { ...A, ...at(fixedSpot(ow, c)), dir: 4, type: 'gate' } }); }
   }
   for (const [parent, kids] of Object.entries(NET.compChain || {})) {
     const P = parseKey(norm(parent));
-    if (norm(parent) === here) { const S = homeSpots(ow, game, group, map, 2 + kids.length); kids.forEach((k, i) => { const K = parseKey(norm(k)), E = homeExit(ow, K.game, K.group, K.map), at = S[2 + i]; if (E && at) out.push({ x: at.x, y: at.y, z: at.z, label: areaName(K.game, K.group, K.map), to: { ...K, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } }); }); }
+    if (norm(parent) === here) { const S = homeSpots(ow, game, group, map, 2 + kids.length); kids.forEach((k, i) => { const K = parseKey(norm(k)), E = homeExit(ow, K.game, K.group, K.map), q = S[2 + i]; if (E && q) out.push({ ...at(q), label: areaName(K.game, K.group, K.map), to: { ...K, x: E.x, y: E.y, z: E.z, dir: 4, type: 'gate' } }); }); }
     const i = kids.findIndex(k => norm(k) === here);
     if (i >= 0) { const E = homeExit(ow, game, group, map), at = homeSpots(ow, P.game, P.group, P.map, 2 + kids.length)[2 + i]; if (E && at) out.push({ x: E.x, y: E.y, z: E.z, label: areaName(P.game, P.group, P.map), to: { ...P, x: at.x, y: at.y, z: at.z, dir: 4, type: 'gate' } }); }
   }
   return out;
 }
 // The blocks on squares whose homepage isn't bought yet.
-export function homeBlocks(w, game, group, map) {
+export function homeBlocks(w, game, group, map, ow = null) {
   const here = norm(mapKey(game, group, map)), own = w.homes || new Set();
-  return HOMES.filter(h => norm(h.at) === here && !own.has(h.id)).map(h => ({ x: h.x, y: h.y, z: h.z, home: h }));
+  return HOMES.filter(h => norm(h.at) === here && !own.has(h.id)).map(h => ({ ...at(ow ? fixedSpot(ow, h) : h), home: h }));
 }
 export const BLOCK_BODY = 14, BLOCK_REACH = 26;
 export function blockAt(w) {

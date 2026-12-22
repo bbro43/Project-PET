@@ -484,7 +484,7 @@ export function createStory(host, content) {
     for (const k of ['up', 'down', 'a', 'b', 'start']) if (pressed.has(k)) {
       const before = m.cursor, act = petInput(m, k, {}, STORY_PET);
       if (m.cursor !== before || (m.sub !== null && (k === 'up' || k === 'down'))) host.sound(UI_SOUND.menuCursor);
-      if (act && act !== 'close' && !menuOpen(act)) { host.sound(UI_SOUND.refuse); continue; } // NaviCust or Status still locked
+      if (act && act !== 'close' && act !== 'email' && !menuOpen(act)) { host.sound(UI_SOUND.refuse); continue; } // NaviCust or Status still locked (E-Mail: petActions already answered, a save from before its unlock has its mail)
       if (!act) { if (k === 'a' && !STORY_PET[m.cursor] && m.sub === null) host.sound(UI_SOUND.refuse); continue; }
       host.sound(act === 'close' ? UI_SOUND.menuBack : UI_SOUND.menuSelect);
       if (act === 'close') { m.closing = true; return; }

@@ -159,6 +159,8 @@ export default {
     'bn5:88-2': [[-232, -40], [32, -112], [-120, -112], [128, 88]], 'bn5:88-3': [[-232, -40], [32, -112], [-120, -112], [128, 88]],
   },
   landing: { 'bn5:88-0': [-196, -12], 'bn5:88-1': [-196, -12], 'bn5:88-2': [-196, -12], 'bn5:88-3': [-196, -12] },
+  // F127: open squares kept free of gateways, for scenes: ACDC Area 2's large square.
+  keepClear: { 'bn5:90-1': [[92, -268]] },
   // F107: the BN5 homepages' own links to the other homepages (Mayl's, Dex's, Yai's, SciLab, GargCastle) are bare trigger
   // squares in the dark floor (the game draws nothing there we decode); the app draws a gateway pad on each so none is invisible.
   markHomeLinks: ['bn5:88-0', 'bn5:88-1', 'bn5:88-2', 'bn5:88-3'],

@@ -36,7 +36,7 @@ export function enterArea(ow, areas, areaId, at, { visible = () => true, actor =
 export function actorAt(P, map) {
   const S = actorSet(P.id, P.set); if (!S) return null; const d = P.at.dir ?? 4;
   const anim = typeof P.anim === 'number' ? P.anim : S.obj ? 0 : P.anim === 'walk' ? 8 + (d & 7) : P.anim === 'run' ? 16 + (d & 7) : d;
-  return { id: P.id, pid: P.placement, game: S.game, sprite: S.npc, obj: S.obj || null, hop: P.lift || 0, covers: !!P.covers, still: !!P.still, image: S.image || null, anim, dir: d, x: P.at.x, y: P.at.y, z: map.floorAt?.(P.at.x, P.at.y, P.at.z ?? 0) ?? P.at.z ?? 0, gait: S.obj || S.image ? null : P.anim === 'walk' || P.anim === 'run' ? { kind: P.anim, dir: d & 7, t: 0, auto: true } : null, move: null, talk: P.talk, priority: P.priority ?? 2, solid: P.solid || 0, prompt: P.prompt || null, layer: P.layer || null, alpha: P.alpha ?? null, placement: P };
+  return { id: P.id, pid: P.placement, game: S.game, sprite: S.npc, obj: S.obj || null, hop: P.lift || 0, covers: !!P.covers, still: !!P.still, hold: !!P.hold, image: S.image || null, anim, dir: d, x: P.at.x, y: P.at.y, z: map.floorAt?.(P.at.x, P.at.y, P.at.z ?? 0) ?? P.at.z ?? 0, gait: S.obj || S.image ? null : P.anim === 'walk' || P.anim === 'run' ? { kind: P.anim, dir: d & 7, t: 0, auto: true } : null, move: null, talk: P.talk, priority: P.priority ?? 2, solid: P.solid || 0, prompt: P.prompt || null, layer: P.layer || null, alpha: P.alpha ?? null, placement: P };
 }
 // The story changed: actors whose condition now fails leave, those whose condition now holds arrive at their spot; those
 // staying keep where a script moved them.

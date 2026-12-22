@@ -50,7 +50,7 @@ export function gateways(ow, game, group, map) {
   const k = mapKey(game, group, map); if (GATES.has(k)) return GATES.get(k);
   const here = norm(k), targets = rawTargets(ow, here).filter(t => !MOVED.has(`${here}>${norm(tkey(t))}`));
   for (const [mk, to] of MOVED) if (to === here) { const [from, t] = mk.split('>'); const T = rawTargets(ow, from).find(x => norm(tkey(x)) === t); if (T && !targets.some(x => norm(tkey(x)) === t)) targets.push(T); } // a map that already links there keeps one gateway
-  const M = ow.nets[game]?.map(group, map), pads = targets.length && M ? linkSpots(M, targets.length, ow.nets[game]?.warps(group, map) || [], game, here) : [];
+  const M = ow.nets[game]?.map(group, map), pads = targets.length && M ? linkSpots(M, targets.length, ow.nets[game]?.warps(group, map) || [], game, here, ow) : [];
   const out = targets.map((t, i) => pads[i] && { ...pads[i], ...t, from: { game: t.to.game } }).filter(Boolean);
   if (M) M.gateSpots = out.map(g => [g.x, g.y]);
   GATES.set(k, out); return out;
@@ -61,7 +61,7 @@ const SPOTS = new Map(); // per map and count: linkSpots is slow (paths between 
 export function homeSpots(ow, game, group, map, n) {
   const k = `${mapKey(game, group, map)}/${n}`; if (SPOTS.has(k)) return SPOTS.get(k);
   const M = ow.nets?.[game]?.map(group, map); if (!M) return [];
-  const out = linkSpots(M, n, ow.nets[game].warps(group, map) || [], game, norm(mapKey(game, group, map))); SPOTS.set(k, out); return out;
+  const out = linkSpots(M, n, ow.nets[game].warps(group, map) || [], game, norm(mapKey(game, group, map)), ow); SPOTS.set(k, out); return out;
 }
 export function homeExit(ow, game, group, map) { const L = NET.landing?.[norm(mapKey(game, group, map))]; if (L) { const M = ow.nets?.[game]?.map(group, map); return { x: L[0], y: L[1], z: M?.floorAt?.(L[0], L[1], 0) ?? 0 }; } return homeSpots(ow, game, group, map, 2)[0] || null; }
 // F107: the bare trigger squares of a homepage's links to other homepages (NET.markHomeLinks): one drawn pad each, at the
@@ -76,14 +76,24 @@ export const parseKey = parse;
 
 // Where the app's gateways stand (owner, 8 Dec 2026: on open dead-end spots, never mid-walkway): first the spots listed in
 // NET.spots (jack pads and ring patterns of the BN5 homepages, picked by eye), then the map's own jack-in / jack-out pads
-// (warp type 0x10, dead without a real world), then open floor away from every path between the map's links.
+// (warp type 0x10, dead without a real world), then the centres of free square platforms (F122 / F126), then open floor away from every path between the map's links.
 const N8 = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, -1], [1, -1], [-1, 1]];
 // F108 (21 Dec 2026): two pads 24 units apart along the screen's vertical still overlapped (BN5 ACDC Area 1). The drawn pad
 // is an oval about 56 × 28 screen pixels, so pads must also clear each other on screen.
 const apart = (p, x, y) => { const dsx = (x + y) - (p.x + p.y), dsy = ((y - x) - (p.y - p.x)) / 2; return (dsx / 56) ** 2 + (dsy / 28) ** 2 >= 1; };
-function linkSpots(M, n, warps, game, here) {
+// Does a pad here stand in a through-path? The floor within 9 cells of it, less the pad and a body's room round it: two or
+// more pieces that each lead on out of that window mean the pad would sit across a way through.
+export function inTheWay(M, x, y, z = 0, R = 9, room = 18) {
+  const k = c => c[0] + ',' + c[1], blk = c => Math.abs(c[0] * 8 + 4 - x) <= room && Math.abs(c[1] * 8 + 4 - y) <= room, X = Math.floor(x / 8), Y = Math.floor(y / 8);
+  const nb = c => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => { if (Math.abs(c[0] + a - X) > R || Math.abs(c[1] + b - Y) > R) return null; const nz = M.stepTo(c[0] * 8 + 4, c[1] * 8 + 4, (c[0] + a) * 8 + 4, (c[1] + b) * 8 + 4, c[2]); return nz === null ? null : [c[0] + a, c[1] + b, nz]; }).filter(Boolean);
+  const s = [X, Y, z], all = new Map([[k(s), s]]), q = [s]; while (q.length) for (const c of nb(q.pop())) if (!all.has(k(c))) { all.set(k(c), c); q.push(c); }
+  const seen = new Set(); let ways = 0;
+  for (const f of all.values()) { if (blk(f) || seen.has(k(f))) continue; let edge = false; const Q = [f]; seen.add(k(f)); while (Q.length) { const c = Q.pop(); if (Math.abs(c[0] - X) === R || Math.abs(c[1] - Y) === R) edge = true; for (const d of nb(c)) if (!blk(d) && !seen.has(k(d))) { seen.add(k(d)); Q.push(d); } } if (edge) ways++; }
+  return ways > 1;
+}
+function linkSpots(M, n, warps, game, here, ow = null) {
   // the giant squares that hold a homepage or a story computer's link stay clear of gateways (owner, 9 Dec 2026)
-  const held = [...(NET.homes || []), ...(NET.comps || [])].filter(h => norm(h.at) === here);
+  const held = ow ? [...fixedSpots(ow, here).values()] : [...(NET.homes || []), ...(NET.comps || [])].filter(h => norm(h.at) === here);
   const me = parse(here), out = [], far = (x, y) => out.every(p => Math.hypot(p.x - x, p.y - y) >= 24 && apart(p, x, y)) && held.every(h => Math.max(Math.abs(h.x - x), Math.abs(h.y - y)) >= 56);
   const add = (x, y, z) => { if (out.length < n && far(x, y)) out.push({ x, y, z }); };
   const pads = new Map(); // live and dead warp pads: trigger value → its cells
@@ -95,9 +105,11 @@ function linkSpots(M, n, warps, game, here) {
     const cx = xs.reduce((a, v) => a + v, 0) / xs.length, cy = ys.reduce((a, v) => a + v, 0) / ys.length;
     add(Math.round(cx * 8 + 4), Math.round(cy * 8 + 4), C[0][2]);
   }
-  if (out.length < n) for (const p of deadEnds(M, n)) add(p.x, p.y, p.z);
-  if (out.length < n) for (const p of platforms(M, n + out.length)) add(p.x, p.y, p.z);
-  if (out.length < n) for (const p of placePads(M, n + out.length)) add(p.x, p.y, p.z);
+  // F122 / F126: the exact centre of a square platform of its own, before any pocket of open floor
+  if (out.length < n) for (const q of openSquares(M, here, warps)) add(q.x, q.y, q.z);
+  // no square left (flagged in the gateway list): open floor, first only where the pad leaves room to walk by on the way through
+  const rest = []; for (const f of [deadEnds, platforms, placePads]) if (out.length < n) for (const p of f(M, n + out.length + 6)) { if (inTheWay(M, p.x, p.y, p.z)) rest.push(p); else add(p.x, p.y, p.z); }
+  if (out.length < n) for (const p of rest) add(p.x, p.y, p.z);
   return out;
 }
 // Open floor off the map's through-routes: the shortest paths between every pair of its links (warp triggers) are marked with
@@ -150,6 +162,47 @@ function platforms(M, n) {
   for (const gap of [12, 8, 5]) for (const c of cand) { if (picked.length >= n) break; if (picked.every(p => Math.hypot(p[0] - c[0], p[1] - c[1]) >= gap)) picked.push(c); }
   return picked.map(([x, y, z]) => ({ x: x * 8 + 4, y: y * 8 + 4, z }));
 }
+// F122 / F126 (22 Dec 2026): the map's square platforms — open floor at one height at least 9 × 9 cells (72 units) all round,
+// wider than any walkway or bridge — each with its exact centre in map units, its half-width in cells and how many of its
+// sides open onto other floor (1: a dead end; more: a way through). Read from the walkable cells, so it holds for every game.
+export function squarePlatforms(M) {
+  if (M._squares) return M._squares;
+  const comp = mainArea(M); if (!comp) return (M._squares = []);
+  const set = new Set(comp.map(c => c.join(','))), has = (x, y, z) => set.has(`${x},${y},${z}`), R = new Map();
+  for (const [x, y, z] of comp) { let r = 0; for (;;) { const q = r + 1; let ok = true; for (let i = -q; i <= q && ok; i++) ok = has(x + i, y - q, z) && has(x + i, y + q, z) && has(x - q, y + i, z) && has(x + q, y + i, z); if (!ok || q > 14) break; r = q; } if (r >= 4) R.set(`${x},${y},${z}`, [x, y, z, r]); }
+  const seen = new Set(), out = [];
+  for (const [k, c] of R) {
+    if (seen.has(k)) continue; const P = [c]; seen.add(k);
+    for (let i = 0; i < P.length; i++) for (const [a, b] of N8) { const kk = `${P[i][0] + a},${P[i][1] + b},${P[i][2]}`; if (R.has(kk) && !seen.has(kk)) { seen.add(kk); P.push(R.get(kk)); } }
+    const top = Math.max(...P.map(q => q[3])), T = P.filter(q => q[3] === top), xs = T.map(q => q[0]), ys = T.map(q => q[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const z = c[2], hx = (x1 - x0) / 2 + top, hy = (y1 - y0) / 2 + top; if (Math.max(hx, hy) > 2 * Math.min(hx, hy)) continue; // a wide strip, not a square
+    let sides = 0; const ring = Math.max(hx, hy) + 3; // the floor two cells outside each side
+    const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { let open = 0; for (let i = -Math.floor(ring); i <= ring; i++) { const x = Math.round(cx + (a ? a * (hx + 2) : i)), y = Math.round(cy + (b ? b * (hy + 2) : i)); if (has(x, y, z)) open++; } if (open >= 2) sides++; }
+    out.push({ x: Math.round(cx * 8 + 4), y: Math.round(cy * 8 + 4), z, r: Math.min(hx, hy), sides });
+  }
+  out.sort((a, b) => b.r - a.r || a.sides - b.sides); // one entry a platform: overlapping finds (a raised rim, a joined corner) keep the largest
+  return (M._squares = out.filter((s, i) => out.slice(0, i).every(p => Math.max(Math.abs(p.x - s.x), Math.abs(p.y - s.y)) >= 40)));
+}
+// The squares a gateway may take: not one the game's own pad already has, and not one kept for a scene (NET.keepClear). Dead
+// ends first, then the ones with fewer ways through, then the larger.
+function openSquares(M, here, warps) {
+  const T = []; for (const [k, L] of M.triggers || []) for (const t of L) if (t.b >= 1 && t.b <= 15 && warps?.[t.b - 1]) T.push([(k % 0xFE - 0x7F) * 8 + 4, (Math.floor(k / 0xFE) - 0x7F) * 8 + 4]);
+  const clear = (NET.keepClear?.[here] || []);
+  return squarePlatforms(M).filter(s => !T.some(([x, y]) => Math.abs(x - s.x) <= s.r * 8 && Math.abs(y - s.y) <= s.r * 8) && !clear.some(([x, y]) => Math.abs(x - s.x) <= s.r * 8 && Math.abs(y - s.y) <= s.r * 8)).sort((a, b) => a.sides - b.sides || b.r - a.r);
+}
+// Homepages for sale and story computers were placed by hand in cells: each now stands on the exact centre of the square it is
+// on; one that was on no square takes a free one of its map; with none free it keeps its hand-picked spot (flagged by
+// tests/gateways.local.test.mjs's list, off: true).
+const FIXED = new Map();
+export function fixedSpots(ow, here) {
+  if (FIXED.has(here)) return FIXED.get(here); const { game, group, map } = parse(here), M = ow?.nets?.[game]?.map(group, map), out = new Map(); if (!M) return out;
+  const L = [...(NET.homes || []), ...(NET.comps || [])].filter(h => norm(h.at) === here), S = [...openSquares(M, here, ow.nets[game].warps(group, map))], rest = [];
+  for (const h of L) { const i = S.findIndex(s => Math.max(Math.abs(s.x - h.x), Math.abs(s.y - h.y)) <= s.r * 8); if (i >= 0) { const [s] = S.splice(i, 1); out.set(h.id, { x: s.x, y: s.y, z: s.z }); } else rest.push(h); }
+  for (const h of rest) { S.sort((a, b) => a.sides - b.sides || Math.hypot(a.x - h.x, a.y - h.y) - Math.hypot(b.x - h.x, b.y - h.y)); const s = S.shift(); out.set(h.id, s ? { x: s.x, y: s.y, z: s.z } : { x: h.x, y: h.y, z: h.z, off: true }); }
+  FIXED.set(here, out); return out;
+}
+export const fixedSpot = (ow, h) => fixedSpots(ow, norm(h.at)).get(h.id) || { x: h.x, y: h.y, z: h.z };
 function mainArea(M) { // the map's largest walkable area (one enclosed by walls)
   if (M._main !== undefined) return M._main;
   const id = new Map(); let best = null;

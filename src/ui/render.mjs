@@ -334,6 +334,18 @@ function bn4Arms(p, soul) {
 // it has them: the Cannon family (Cannon / HiCannon / M-Cannon animations by the BN6 palette), the sword (0x0C/0x00), the
 // bomb in hand (0x0C/0x02); the BN4 Souls' charge-shot arms for the colour programs' shots; the buster is MegaMan's arm
 // recoloured (src/ui/nncolors.mjs nnBusterSwap).
+// F123 (owner, 22 Dec 2026): Normal Navi stands with his buster out — chip selection, waiting and charging. App-made: the BN4
+// standing frame has a bare fist, so the recoloured buster arm he fires with is laid over it (dx, dy: the arm's own firing
+// place → the fist). Hits, sword and throw poses keep their hands.
+const NN_READY = { dx: -6, dy: 2 };
+const nnReady = (an, t) => an === 'idle' || an === 'charge-hold' || (an === 'appear' && t >= 2) || (an === 'land');
+const NN_ARM = new Map();
+function nnArmColors(bank, pal) { // the arm in this version's own colours: palette slots 3–6 read off his standing frame
+  if (NN_ARM.has(pal)) return NN_ARM.get(pal); const c = nnColorsOf('WoodColor', {}), sw = { ...nnBusterSwap(c.main, c.accent) }, ref = nnSwap(c.main, c.accent);
+  const px = P => { const f = bank?.get('normalnavi', P)?.idle?.[0]?.image; return f?.getContext ? f.getContext('2d').getImageData(0, 0, f.width, f.height).data : null; }, A = px(0), B = px(pal);
+  if (A && B && A.length === B.length) for (let i = 0; i < 4; i++) { const w = ref[3 + i]; for (let o = 0; o < A.length; o += 4) if (A[o + 3] && Math.abs(A[o] - w[0]) + Math.abs(A[o + 1] - w[1]) + Math.abs(A[o + 2] - w[2]) < 30) { sw[2 + i] = [B[o], B[o + 1], B[o + 2]]; break; } }
+  NN_ARM.set(pal, sw); return sw;
+}
 const NN_CANNON = ['cannon', 'hicannon', 'mcannon'];
 function nnArms(p, swap) {
   const A = p.state === 'chip' && BN4_SHOT_ARM[p.chip?.name];
@@ -843,6 +855,7 @@ export function render(g, s, bank) {
       const A4 = p.state === 'chip' && p.chip?.bn4arm; // a BN4 chip's own arm (t1 0x5 via table 0x80CD524): at the body, its animation by plan
       if (A4) { const k = A4.plan.filter(([t0]) => p.stateT >= t0).pop(); if (k) parts.push({ key: A4.key, seq: k[1], t: p.stateT - k[0], dx: 0, dz: 0, pal: A4.pal || 0 }); }
       for (const a of parts) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx * fd, ay - a.dz, () => {}, a.pal || 0, fl);
+      if (look.nn && !parts.length && nnReady(bodyAn, at)) sprite(g, bank, 'busterarm', 'arm', 0, ax + NN_READY.dx * fd, ay + NN_READY.dy, () => {}, { base: 0, swap: look.buster }, fl);
       const mood = emotionOf(s); // Angry: red tint (colour shader 0xF, sub_80143E4); Full Synchro: flashing (sub_8016CA4); app-drawn tints
       if (mood === 'angry' || (mood === 'synchro' && (s.tick >> 2) & 1)) {
         g.save(); g.globalCompositeOperation = 'lighter'; g.globalAlpha = mood === 'angry' ? 0.35 : 0.45;
@@ -902,6 +915,10 @@ export function render(g, s, bank) {
     draw.push({ y: e.drawY ?? e.y, fn: () => {
       SHADE.v = e.shade; // BN4 colour shader (sprite_setColorShader 0x8002F22 → IWRAM 0x3005AC8): mode 0 adds, mode 1 subtracts (c, c, c), saturating per channel
       if (!(e.flashInv > 0 && (s.tick >> 1) & 1)) sprite(g, bank, e.sprite, e.anim, e.animT, ax, ay, fallback, e.palette, flip);
+      if (e.sprite === 'normalnavi' && !(e.flashInv > 0 && (s.tick >> 1) & 1)) { // F123: the CPU NormalNavi's arm
+        if (e.anim === 'cannon') sprite(g, bank, 'bn4cannon', NN_CANNON[[0, 1, 2, 0][e.variant] ?? 0], e.animT, ax, ay, () => {}, 0, flip); // the Cannon the game attaches to his gun pose (0x80B5880: record [0, 1, 2, 0][version]); without it the pose ends in a bare rod
+        else if (nnReady(e.anim, e.animT)) sprite(g, bank, 'busterarm', 'arm', 0, ax + (flip ? -1 : 1) * NN_READY.dx, ay + NN_READY.dy, () => {}, { base: 0, swap: nnArmColors(bank, e.palette) }, flip);
+      }
       SHADE.v = undefined; // ROM sprites face right; Navis and viruses face MegaMan; flashing after a flinching hit: every other 2 frames
       if (e.bubble > 0) sprite(g, bank, 'bubblefx', 'bubble', s.tick, ax, ay - 16, () => { g.strokeStyle = 'rgba(200,230,255,.8)'; g.beginPath(); g.arc(ax, ay - 16, 16, 0, 7); g.stroke(); }); // bubbled (BubbleStar)
       if (e.frozen && e.paralyzed > 0) { g.fillStyle = 'rgba(180,230,255,.55)'; g.fillRect(ax - 14, ay - 38, 28, 38); } // BN2 freeze (app-drawn ice)

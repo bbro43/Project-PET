@@ -242,7 +242,7 @@ test('engine 1.2 (Phase 4F): NPC lines that follow the story, START-menu locks, 
   // bad shapes are refused with the record named
   edit('events/ch1.json', x => { x.items['demo.ev.f'] = { do: [{ fade: { to: 'grey', frames: 20 } }, { title: { lines: [] } }, { menu: { unlock: 'subchip' } }] }; return x; });
   edit('placements/ch1.json', x => { x.items['demo.pl.mom'].talk = [{ when: { flag: 'DEMO_LOOKED' } }]; return x; });
-  edit('campaign.json', c => { c.start.menuLocked = ['email']; return c; });
+  edit('campaign.json', c => { c.start.menuLocked = ['comm']; return c; });
   V = validatePackage(await parsePackage(F), engineCatalog());
   for (const re of [/demo.ev.f.*fade/, /demo.ev.f.*title/, /demo.ev.f.*menu is/, /placement demo.pl.mom.*talk\[0\]/, /start.menuLocked/]) assert.ok(V.errors.some(e => re.test(e)), re + '\n' + V.errors.join('\n'));
 });

@@ -211,8 +211,9 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     if (W?.frames?.length) { let t = ((n.gait.auto ? w.clock ?? w.t : n.gait.t) * W.rate) % W.frames.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (W.frames[k].ticks || 1)) t -= W.frames[k++].ticks || 1;
       g.drawImage(W.frames[k].canvas, Math.round(nx - cx + 120) - W.frames[k].originX, Math.round(ny - cy + 80) - W.frames[k].originY); return; }
     const NB = ow.nets?.[n.game] || ow; let fr = n.obj ? NB.objectSprite?.(n.obj.cat, n.obj.id, n.anim || 0) : NB.npcSprite?.(n.sprite, n.anim, null, n.palette);
+    if (n.hold && !fr?.length) fr = NB.objectSprite?.(n.obj.cat, n.obj.id, 0); // a one-sequence object asked to play (F114: BN1's PET)
     if (!fr?.length && !n.obj && n.anim >= 8) fr = NB.npcSprite?.(n.sprite, n.anim & 7, null, n.palette); /* a sprite with standing views only (BN4's Mettaur) keeps its facing while it moves */ if (!fr?.length) return; // a game object prop (engine 1.4): its own sequence, no facings
-    let t = (w.clock ?? w.t) % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1; // Story: the clock that runs through cutscenes (F55)
+    let t = n.hold && !n.anim ? 0 : (w.clock ?? w.t) % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1; // Story: the clock that runs through cutscenes (F55)
     g.drawImage(fr[k].canvas, Math.round(nx - cx + 120) - fr[k].originX, Math.round(ny - cy + 80) - fr[k].originY);
   } }
   // A floor object listed far below the floor (z -64 in its spawn entry: the jack-in pads, BN6 7/6, BN5 7/10, BN4 7/106; the game
@@ -786,7 +787,7 @@ export function arrive(w, ow, d) {
   Object.assign(w, { map, net, game, group: d.group, mapNo: d.map, x: d.x, y: d.y, dir: d.dir & 7, anim: d.dir & 7, frame: 0, frameT: 0, moving: false, warp: 0, belt: null });
   w.z = map.floorAt?.(d.x, d.y, d.z ?? 0) ?? d.z ?? 0;
   w.links = [...(net.appLinks?.(d.group, d.map) || []), ...(ow.nets ? gateways(ow, game, d.group, d.map) : []), ...(ow.nets ? homeLinks(ow, w, game, d.group, d.map) : []), ...(ow.nets ? compLinks(ow, game, d.group, d.map) : [])];
-  w.blocks = homeBlocks(w, game, d.group, d.map); const H = homeAt(game, d.group, d.map); w.home = H?.id || null; // homepages for sale here; a bought homepage (no battles)
+  w.blocks = homeBlocks(w, game, d.group, d.map, ow.nets ? ow : null); const H = homeAt(game, d.group, d.map); w.home = H?.id || null; // homepages for sale here; a bought homepage (no battles)
   w.homeSign = H && ow.nets ? homeSign(ow, game, d.group, d.map) : null;
   w.pads = warpPads(map, net.warps(d.group, d.map), game);
   w.padMarks = ow.nets ? homeLinkMarks(map, net.warps(d.group, d.map), game, d.group, d.map) : [];
