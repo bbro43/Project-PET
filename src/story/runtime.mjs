@@ -184,7 +184,7 @@ export function createStory(host, content) {
     host.clearInput();
   }
 
-  function jackIn(deviceId, done) {
+  function jackIn(deviceId, done, operator) {
     const D = DEVICES[deviceId], N = D && NETS[D.net]; if (!N) { say([["Can't connect."]]); return false; }
     let at = N.spawn;
     // 'pad' (or the older 'rom'): the shared map's own jack-in spot — where Cyberspace Mode's links into it arrive
@@ -192,6 +192,8 @@ export function createStory(host, content) {
     if (!at) { say([["Can't connect.", 'No way in here.']]); return false; }
     // F121: Lan himself, seen, sending MegaMan: BN6's whole jack-in — his throw, the connection tunnel, then the arrival, once.
     // A link made out of sight (from black, a hidden Lan) or for a guest goes straight over, as before.
+    // F132: someone else at the PC (operator: 'other'; Mom in Chapter 0): no throw, the connection tunnel alone.
+    if (operator === 'other') { if (st.ctx === 'human' && !st.black && !st.veil && ow()?.jackInScene?.()) { st.w.moving = false; st.jack = { t: 0, phase: 'tunnel', next: () => arriveNet(true) }; host.clearInput(); host.sound(JACK_IN.plugSound); if (st.score === undefined) host.music(JACK_IN.song); note(`jack-in tunnel ${deviceId}`); } else arriveNet(false); return true; }
     if (canThrow()) { st.w.moving = false; st.jack = { t: 0, phase: 'throw', next: () => arriveNet(true) }; host.clearInput(); note(`jack-in throw ${deviceId}`); return true; }
     arriveNet(false); return true;
     function arriveNet(quick) { const go = () => { // the way home is read as the jack-in happens (after any transfer queued before it)

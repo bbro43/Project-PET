@@ -11,7 +11,7 @@ chapter continuation, PET screens from events, duels that stop at the first exch
 receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
 Story Mode chip economy (section 13). Revision 3: Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
-**Story engine API:** 1.11.0 (1.11: `default` on a question kept through the package, `placement.hold`, `effects[].music`, the game's E-Mail screen, scripted walks, a completed jack-out restores HP; 1.10: partner hints on L from objective data, campaign mail in PET → E-Mail and a `mail` command, objective panel labels, conditional area looks and props behind the map or above everyone; 1.9: R jack-in at a faced device — `jackInWhen` / `jackInCall` / `jackInEvent` on a device record — a Net's `hideNpcs` list that stands the map's own NPCs down where the story stages its own, and actors placed when MegaMan walks through a link into a campaign Net; 1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
+**Story engine API:** 1.12.0 (1.12: `operator` on `jackIn`; 1.11: `default` on a question kept through the package, `placement.hold`, `effects[].music`, the game's E-Mail screen, scripted walks, a completed jack-out restores HP; 1.10: partner hints on L from objective data, campaign mail in PET → E-Mail and a `mail` command, objective panel labels, conditional area looks and props behind the map or above everyone; 1.9: R jack-in at a faced device — `jackInWhen` / `jackInCall` / `jackInEvent` on a device record — a Net's `hideNpcs` list that stands the map's own NPCs down where the story stages its own, and actors placed when MegaMan walks through a link into a campaign Net; 1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
 
 The app ships the engine. A campaign is a ZIP file the player imports, in the same way as ROMs and Navi Marks. The ZIP holds declarative JSON and, optionally, PNG pictures. It never holds code.
 
@@ -844,6 +844,11 @@ encounter keeps its own `results`, rewards and drops; a random win never sets an
 - `anim` op: `"anim": "jackIn"` plays the actor set's jack-in sequence.
 - Net record: `hideNpcs: [{ x, y, r?, when? }]` (needs `net.hideNpcs`): the map's own NPCs within r (default 8) of x, y are
   hidden, untalkable and not solid while `when` holds.
+
+## Engine 1.12 additions (24 Dec 2026)
+
+- **`{ "jackIn": id, "operator": "other" }`** (needs `cmd.jackInOperator`): someone other than Lan sends the Navi. The
+  connection tunnel plays alone, with no throw, and Lan can stay hidden. Without it (or `"lan"`) a visible Lan throws as before.
 
 ## Engine 1.11 additions (Phase 4L, 22 Dec 2026)
 

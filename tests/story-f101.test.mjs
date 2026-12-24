@@ -24,7 +24,7 @@ async function withDevice(patch, dialogue) {
 const CALL = { 'demo.dlg.r_call': { speaker: null, pages: [['Jack in, MegaMan!', 'Power up!']] } };
 
 test('1.9: the engine offers R jack-in', () => {
-  assert.equal(ENGINE_API, '1.11.0'); assert.ok(CAPABILITIES.has('field.rJackIn'));
+  assert.equal(ENGINE_API, '1.12.0'); assert.ok(CAPABILITIES.has('field.rJackIn'));
 });
 test('F101: a device without jackInWhen has no R record (R stays silent there)', async () => {
   const { V, C } = await withDevice({});
@@ -41,4 +41,14 @@ test('F101: the compiled R event — pose, call, unlock, jackIn — runs once pe
 });
 test('F101: bad R records are refused with the device named', async () => {
   await assert.rejects(withDevice({ jackInWhen: { all: [] }, jackInCall: 'demo.dlg.nope' }), e => /device demo.dev.pc.*jackInCall demo.dlg.nope/.test(String(e.stdout) + String(e.stderr)));
+});
+test('1.12 (F132): a jack-in someone else makes keeps its operator from the package to the host', async () => {
+  const { startEvent } = await import('../src/story/script.mjs');
+  const add = async operator => { const dir = mkdtempSync(join(tmpdir(), 'pet-f132-')), src = join(dir, 'src'), zip = join(dir, 'demo.zip'); cpSync('examples/story-demo', src, { recursive: true });
+    const { readdirSync } = await import('node:fs'), f = join(src, 'events', readdirSync(join(src, 'events'))[0]), x = JSON.parse(readFileSync(f, 'utf8')); x.items['demo.ev.f132'] = { do: [{ jackIn: 'demo.dev.pc', operator }] }; writeFileSync(f, JSON.stringify(x));
+    try { execFileSync('node', ['tools/pack_story.mjs', src, zip], { stdio: 'pipe' }); } catch { return null; }
+    return compilePackage(await parsePackage((await readPackageZip(new Uint8Array(readFileSync(zip)))).files)); };
+  assert.equal(await add('dad'), null, 'only "lan" or "other"'); const C = await add('other'); assert.ok(C); assert.ok(CAPABILITIES.has('cmd.jackInOperator'));
+  const got = [], host = { jackIn: (id, done, op) => { got.push([id, op]); done(); } };
+  startEvent({ id: 'x', ...C.scenario.events['demo.ev.f132'] }, { flags: { story: [], counters: {} } }, {}, host).step(); assert.deepEqual(got, [['demo.dev.pc', 'other']]);
 });

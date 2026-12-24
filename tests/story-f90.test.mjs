@@ -20,7 +20,7 @@ async function demo(edit) {
 }
 
 test('1.10: the engine offers hints, mail and area effects', () => {
-  assert.equal(ENGINE_API, '1.11.0');
+  assert.equal(ENGINE_API, '1.12.0');
   for (const c of ['field.partnerHint', 'pet.mail', 'area.effects']) assert.ok(CAPABILITIES.has(c), c);
 });
 test('F90 / F92: objective hints (one or two lines, conditional, self) and a panel label compile; old objectives keep working', async () => {

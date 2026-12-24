@@ -7,7 +7,7 @@
 //   grant: { claim, chips, zenny, items, programs }   once per claim ID, ever (repeat = no-op)
 //   checkpoint: true      commit the slot (flags, grants, location, return stack together)
 //   encounter: id         start a battle; the event waits for its result (never skipped)
-//   jackIn: device        to the device's Net destination; jackOut: true back to its return anchor
+//   jackIn: device        to the device's Net destination (operator: 'other' = someone else sends the Navi: the tunnel alone, no throw by Lan); jackOut: true back to its return anchor
 //   transfer: { area, spawn, back }   human map transfer (back, engine 1.7: to where Lan last left that area, else the spawn); face: dir   the player's facing
 //   wait: frames  fade: frames  music: song  sound: id
 //   if: condition, then: [ops], else: [ops]
@@ -126,7 +126,7 @@ function run(R, S, here, host) {
       // a move waits for its fade: the lines after it appear on the new map, not the one being left
       case 'jackIn': case 'jackOut': case 'transfer': {
         const W = R.waiting = { kind: 'move' }, done = () => { if (R.waiting === W) R.waiting = null; };
-        const r = k === 'jackIn' ? host.jackIn(op.jackIn, done) : k === 'jackOut' ? host.jackOut(op.jackOut === 'force', done) : host.transfer(op.transfer.area, op.transfer.back ? '@back:' + op.transfer.spawn : op.transfer.spawn, done);
+        const r = k === 'jackIn' ? host.jackIn(op.jackIn, done, op.operator) : k === 'jackOut' ? host.jackOut(op.jackOut === 'force', done) : host.transfer(op.transfer.area, op.transfer.back ? '@back:' + op.transfer.spawn : op.transfer.spawn, done);
         if (r === false) R.waiting = null; return true;
       }
       case 'face': host.face(op.face); break;
