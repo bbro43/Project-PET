@@ -125,7 +125,10 @@ export function createCine() {
   function press(k) { if (C.insert && !C.insert.frames && (k === 'a' || k === 'b')) { C.insert = null; const d = C.insertDone; C.insertDone = null; d?.(); return true; } return false; }
   // area change or reload: nothing carries over but the lock and the tint
   function reset(w) { C.cam = null; C.moves = []; C.scene = null; C.insert = null; C.insertDone = null; if (w) { w.cam = null; w.hidePlayer = false; } }
+  // F137: a session ended (Menu, exit, or another save starting): everything goes, the lock and the tint included, and nobody
+  // is told — the events that were waiting belong to the session that is over
+  function clear() { Object.assign(C, { cam: null, moves: [], tint: null, scene: null, insert: null, insertDone: null, lock: false, choice: null }); }
   const busy = () => !!(C.cam || C.moves.length || C.insert || C.scene);
   const tintNow = () => { const T = C.tint; if (!T) return null; const k = T.n ? Math.min(1, T.t / T.n) : 1; return { color: T.to.color, alpha: T.from.alpha + (T.to.alpha - T.from.alpha) * k }; };
-  return { C, start, step, finish, press, reset, busy, tintNow, get locked() { return C.lock; } };
+  return { C, start, step, finish, press, reset, clear, busy, tintNow, get locked() { return C.lock; } };
 }

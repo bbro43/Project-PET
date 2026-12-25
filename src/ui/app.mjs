@@ -404,7 +404,7 @@ $('#library-btn').addEventListener('click', () => { libraryUI.open?.(); openScre
 $('#status-btn').addEventListener('click', () => openScreen(statusUI));
 $('#screen').addEventListener('click', ev => {
   if (world?.pet && !folderOpen) { const r = $('#screen').getBoundingClientRect(); if (petTap(world.pet, (ev.clientX - r.left) * 240 / r.width, (ev.clientY - r.top) * 160 / r.height) === 'a') pressed.add('a'); return; }
-  if (!folderOpen) return;
+  if (!folderOpen || leaving) return;
   const r = $('#screen').getBoundingClientRect();
   screenUI.tap((ev.clientX - r.left) * 240 / r.width, (ev.clientY - r.top) * 160 / r.height);
 });
@@ -421,7 +421,8 @@ function leaveScreen() {
 function settleKarma(s) { if (!s || s.karmaDone) return; s.karmaDone = true; const o = settleDark(loadPet(), { darkChip: !!s.darkChip, darkSoul: !!s.darkSoul }); for (const [n, c] of Object.entries(s.usedChips || {})) o.chips[n] = (o.chips[n] || 0) + c; closeCombo(s); o.combos = mergeCombos(o.combos, s.combos || []); savePet(o); }
 function quit() {
   if (world && !storyOn) { const s = loadWorld(); if (s) { try { localStorage.setItem('pet.cyberworld', JSON.stringify({ ...s, hp: null })); } catch { /* full: the save stays as it was */ } } } // F120: leaving the Cyberspace is a jack-out: the saved Navi is whole at the next jack-in (his place and everything else stay as last saved)
-  if (storyOn) { storyOn = false; useProfile(null); } // leaving Story Mode (unsaved progress since the last save is dropped)
+  leaving = null; screenDone = null;
+  if (storyOn) { storyOn = false; story?.close(); useProfile(null); } // F137: the session's running state goes with it; leaving Story Mode (unsaved progress since the last save is dropped)
   padTilt(false);
   folderOpen = false; menuButtons(false); world = null;
   cancelAnimationFrame(raf); state = null; audio.stopMusic();
@@ -690,7 +691,24 @@ for (const [id, key, def] of [['#vol-music', 'music', 70], ['#vol-sfx', 'sfx', 8
   const el = $(id); el.value = prefs[key] ?? def;
   el.addEventListener('input', () => { prefs[key] = +el.value; savePrefs(); audio.unlock(); audio.setVolumes(); if (key === 'sfx') audio.play(0x66); });
 }
-$('#quit').addEventListener('click', quit);
+$('#quit').addEventListener('click', () => { $('#quit').blur(); askLeave(); });
+// F138 (25 Dec 2026): Menu during a Story Mode session asks first. Whatever loop was running (field, battle, a PET screen)
+// stops, the last picture stays, and only the question reads the buttons; No or B starts the same loop again where it was.
+let leaving = null;
+function askLeave() {
+  if (leaving) return; const P = storyOn ? story?.leavePrompt() : null; if (!P) return quit();
+  const c = document.createElement('canvas'); c.width = screen.canvas.width; c.height = screen.canvas.height; c.getContext('2d').drawImage(screen.canvas, 0, 0);
+  leaving = { P, still: c, loop: folderOpen ? folderFrame : story.inBattle ? frame : storyFrame };
+  cancelAnimationFrame(raf); pressed.clear(); taps.clear(); raf = requestAnimationFrame(leaveFrame);
+}
+function leaveFrame() {
+  const L = leaving; if (!L) return; padTilt(false);
+  const a = L.P.input(held, pressed); pressed.clear(); taps.clear();
+  if (a === 'yes') return quit();
+  screen.save(); screen.setTransform(1, 0, 0, 1, 0, 0); screen.globalAlpha = 1; screen.drawImage(L.still, 0, 0); screen.restore();
+  if (a === 'no') { leaving = null; held.delete('a'); held.delete('b'); last = performance.now(); acc = 0; raf = requestAnimationFrame(L.loop); return; } // the answer's own press goes no further
+  L.P.draw(screen); raf = requestAnimationFrame(leaveFrame);
+}
 
 function inputForTick() {
   const order = ['up', 'down', 'left', 'right'];
@@ -1066,7 +1084,7 @@ addEventListener('keydown', e => {
   if (!e.repeat) press(KEYS[e.key]);
 });
 addEventListener('keyup', e => { if (!typing(e) && KEYS[e.key]) lift(KEYS[e.key]); });
-addEventListener('keydown', e => { if (!typing(e) && state?.phase === 'custom' && e.key === 'Enter') { confirmCustom(state); showCustom(); } });
+addEventListener('keydown', e => { if (!leaving && !typing(e) && state?.phase === 'custom' && e.key === 'Enter') { confirmCustom(state); showCustom(); } });
 addEventListener('blur', () => held.clear());
 
 // ---------- install & updates ----------

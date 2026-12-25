@@ -197,3 +197,42 @@ test('guest Navis: a temporary Navi fights with its own build; the player\'s own
     assert.equal(st.S.guest, null, 'restored'); assert.ok(!(st.S.library?.pa || []).includes?.('LifeSrd'), 'a guest\'s P.A. is not the player\'s');
   } finally { delete TEST.scenario.guests; delete TEST.scenario.encounters.y; delete TEST.scenario.events['ev.guest']; delete TEST.scenario.events['ev.after']; TEST.scenario.net.n.zones.pop(); }
 });
+
+test('F137: Menu in the middle of a cutscene or an area change leaves nothing behind; Continue plays on from the save (25 Dec 2026)', async () => {
+  globalThis.localStorage = mem();
+  const E = TEST.scenario.events, H = TEST.scenario.inspect, before = Object.keys(E);
+  E['ev.cut'] = { id: 'ev.cut', do: [{ lock: { input: true } }, { camera: { to: { x: 50, y: 50 }, frames: 5 } }, { tint: { color: '#000000', alpha: 0.9, frames: 2 } }, { flag: { set: 'HALF' } }, { wait: 500 }, { flag: { set: 'SEEN' } }, { lock: { input: false } }] };
+  E['ev.move'] = { id: 'ev.move', do: [{ transfer: { area: 'h', spawn: 'pc' } }, { checkpoint: true }] };
+  E['ev.fade'] = { id: 'ev.fade', do: [{ lock: { input: true } }, { fade: { to: 'black', frames: 4 } }, { wait: 500 }] };
+  try {
+    const { R, keys, frames, st, battles } = await session();
+    R.open(); keys('a'); keys('up'); keys('a'); frames(40); assert.equal(st.ctx, 'net');
+    Object.assign(st.w, { x: 0, y: 0 }); assert.ok(R.commit('test'));
+    const cont = () => { R.open(); keys('a'); keys('a'); };
+    const clean = why => { assert.equal(R.cine.locked, false, `${why}: no input lock`); assert.equal(R.cine.C.tint, null, `${why}: no tint`); assert.equal(R.cine.busy(), false, `${why}: nothing scripted running`);
+      assert.deepEqual([st.R, st.queue, st.fade, st.veil, st.choice, st.jack, st.w.msg ?? null, st.w.cam ?? null], [null, [], null, null, null, null, null, null], why);
+      assert.equal(R.roaming, true, `${why}: MegaMan can walk`); assert.deepEqual([st.ctx, st.w.x, st.w.y], ['net', 0, 0], `${why}: at the save`); };
+    for (const [id, n] of [['ev.cut', 30], ['ev.fade', 20], ['ev.move', 4]]) {
+      st.queue.push(id); frames(n); assert.equal(R.roaming, false, `${id} has the controls`);
+      R.close(); assert.equal(R.active, false); cont(); clean(id);
+      frames(60); clean(`${id}, a second later`); assert.ok(!st.S.flags.story.includes('HALF'), 'what the cut-short scene did was never saved');
+      st.queue.push('ev.cut'); frames(3); assert.equal(st.R?.id, 'ev.cut', 'the scene can be started again'); R.close(); cont();
+    }
+    Object.assign(st.w, { x: 20, y: 20 }); frames(3); assert.equal(st.ctx, 'battle'); const old = battles.at(-1); R.close(); cont();
+    const tries = JSON.stringify(st.S.encounters); old.done({ result: 'win', hp: 5 }); frames(3); assert.equal(st.ctx, 'net'); assert.equal(JSON.stringify(st.S.encounters), tries, 'a battle of the session that is over reports nothing');
+  } finally { for (const k of Object.keys(E)) if (!before.includes(k)) delete E[k]; }
+});
+
+test('F138: the exit question — No is chosen, held buttons don\'t answer, B is No, and the session behind it is untouched', async () => {
+  globalThis.localStorage = mem();
+  const { R, keys, frames, st } = await session(), S = (...k) => new Set(k);
+  assert.equal(R.leavePrompt(), null, 'no session, no question'); R.open(); assert.equal(R.leavePrompt(), null, 'nor on the save slots');
+  keys('a'); keys('up'); keys('a'); frames(40);
+  const snap = () => JSON.stringify([st.t, st.S, st.ctx, st.w.x, st.w.y, st.R?.id ?? null, st.queue]), s0 = snap();
+  let P = R.leavePrompt(); assert.equal(P.sel, 1, 'No by default');
+  assert.equal(P.input(S('a'), S('a')), null, 'A already down when it opened'); assert.equal(P.input(S('a'), S('a')), null);
+  assert.equal(P.input(S(), S()), null); assert.equal(P.input(S('a'), S('a')), 'no', 'a fresh A takes the default');
+  P = R.leavePrompt(); P.input(S(), S()); assert.equal(P.input(S('left'), S('left')), null); assert.equal(P.sel, 0); assert.equal(P.input(S('b'), S('b')), 'no', 'B is No even on Yes');
+  P = R.leavePrompt(); P.input(S(), S()); P.input(S('right'), S('right')); assert.equal(P.input(S('a'), S('a')), 'yes');
+  assert.equal(snap(), s0, 'asking changes nothing'); assert.equal(R.roaming, true);
+});

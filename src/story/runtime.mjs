@@ -94,9 +94,21 @@ export function createStory(host, content) {
   }
 
   // ---------- session ----------
+  // F137 (25 Dec 2026): the one place a session's running state is dropped, so a save always starts as it would after the app
+  // is reopened. Menu in the middle of a cutscene used to leave the cutscene's input lock (cine) on for the next Continue:
+  // the save was right, but nothing could move. An unfinished area change (st.fade) would even have run inside the next
+  // session. Every field a running session sets belongs in this list. The attempt number moves on, so a battle of the
+  // session that is over can't report into the next one.
+  function endSession() {
+    st.attempt++;
+    Object.assign(st, { S: null, w: null, ctx: null, R: null, queue: [], menu: null, shop: null, mail: null, choice: null, jack: null, fade: null, score: undefined, black: false, veil: null, title: null, hint: null, leftAt: {} });
+    cine.clear(); host.clearInput();
+  }
+  function close() { endSession(); st.screen = 'slots'; st.sub = null; } // the app left Story Mode (Menu, or a campaign replaced)
   function begin(n, S, fresh = false) {
+    endSession();
     try { globalThis.localStorage?.setItem(LAST, String(n)); } catch {}
-    st.slot = n; st.gen = slotGen(n, ns); st.S = S; st.attempt = 0; st.R = null; st.queue = []; st.menu = null; st.shop = null; st.mail = null; st.jack = null; st.score = undefined; st.black = false; st.veil = null; st.title = null; st.screen = 'field';
+    st.slot = n; st.gen = slotGen(n, ns); st.S = S; st.screen = 'field';
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
     const L = S.location; if (L.mode !== 'net' && S.navi) S.navi.hp = null; // F120: a save made at home before this rule: his Navi is not connected, so he is whole
     if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true, map: L.net.game ? { game: L.net.game, group: L.net.group, map: L.net.map } : null });
@@ -471,7 +483,26 @@ export function createStory(host, content) {
   let STORY_PET = STORY_PET_ALL;
   const petActions = () => (STORY_PET = STORY_PET_ALL.map(a => a === 'megaman' ? (menuOpen('status') || menuOpen('navicust') ? a : null) : a === 'email' ? (mailList().length || (SC.mail && menuOpen('email')) ? a : null) : a && menuOpen(a) ? a : null));
   const MENU = [['SAVE', () => { st.menu = null; if (commit('menu')) say([['Saved.']]); }], ['CHIP FOLDER', () => { st.menu = null; host.openScreen('folder'); }], ['NAVICUST', () => { st.menu = null; host.openScreen('navicust'); }], ['LIBRARY', () => { st.menu = null; host.openScreen('library'); }], ['EXIT STORY', () => { st.menu = null; askExit(); }]];
-  function askExit() { say([['Leave Story Mode?', 'Unsaved progress is lost.']]); st.w.msg.ask = { labels: ['Yes', 'No'], yes: exitStory, no: () => {} }; }
+  // F138: the app's Menu button during a session asks first, in the game's own chatbox, No chosen. The app stops its loop while
+  // this is up (src/ui/app.mjs askLeave), so the session behind it doesn't move at all; nothing of it is touched here.
+  // A and B count only once they have been seen released: a button already held when Menu was pressed can't answer.
+  const LEAVE_ASK = [['Return to the main menu?', 'Unsaved progress will be lost.']];
+  function leavePrompt() {
+    if (st.screen !== 'field' || !st.S) return null;
+    let answer = null; const free = new Set(), box = { msg: { pages: LEAVE_ASK, i: 0, sel: 1, ask: { labels: ['Yes', 'No'], yes: () => { answer = 'yes'; }, no: () => { answer = 'no'; } } } }, M = box.msg;
+    return {
+      get sel() { return M.sel; },
+      input(held, pressed) {
+        for (const k of ['left', 'right', 'a', 'b']) {
+          if (pressed.has(k) && ((k !== 'a' && k !== 'b') || free.has(k))) { host.sound(k === 'a' ? UI_SOUND.menuSelect : k === 'b' ? UI_SOUND.menuBack : UI_SOUND.menuCursor); msgInput(box, k); if (answer) return answer; }
+          if (!held.has(k)) free.add(k);
+        }
+        return null;
+      },
+      draw(g) { g.imageSmoothingEnabled = false; drawChat(g, host.bank(), faceOw(), M, null); },
+    };
+  }
+  function askExit() { say(LEAVE_ASK, null, null, false, true); st.w.msg.sel = 1; st.w.msg.ask = { labels: ['Yes', 'No'], yes: exitStory, no: () => {} }; }
   function menuInput(pressed) {
     const m = st.menu;
     if (!('cursor' in m)) { // the plain list
@@ -646,7 +677,7 @@ export function createStory(host, content) {
 
   // The app's battle loop hands results back here; focus loss and screens come back through resume().
   function resume() { host.clearInput(); }
-  return { open, tick, draw, resume, state: st, commit, cine, content, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), enterNet: (netId, at, o) => enterNet(netId, at, o), // enter / enterNet: tests only (#debug)
+  return { open, close, leavePrompt, tick, draw, resume, state: st, commit, cine, content, enter: (areaId, at) => enterHuman(areaId, typeof at === 'string' ? AREAS[areaId]?.spawns?.[at] : at), enterNet: (netId, at, o) => enterNet(netId, at, o), // enter / enterNet: tests only (#debug)
     get active() { return st.screen === 'field'; }, get inBattle() { return st.ctx === 'battle'; },
     get roaming() { const w = st.w; return st.screen === 'field' && (st.ctx === 'human' || st.ctx === 'net') && !!w && !w.msg && !st.menu && !st.shop && !st.mail && !st.jack && !st.fade && !st.veil && !st.title && !st.R && !st.choice && !cine.locked && !cine.busy(); } }; // Lan / MegaMan walking freely (the 8-way pad)
 }
