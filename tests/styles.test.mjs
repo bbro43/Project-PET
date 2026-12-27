@@ -101,5 +101,6 @@ test('HubStyle on Bass (owner, 26 Dec 2026): the one style he may run, with its 
   assert.equal(linkLevel(s), 2 * linkLevel(n)); assert.deepEqual(s.link.bAttack, n.link.bAttack);
   const bank = { has: () => true };
   assert.deepEqual(karmaLook(bank, 'bn45bass', 0, 'HubStyle'), { key: 'link:bn45bass', pal: { base: 0, swap: HUB_BASS } });
+  assert.deepEqual(Object.keys(HUB_BASS.more), ['1']); // his cloak (palettes 2 and 3) keeps its brown (owner, 26 Dec 2026)
   assert.notDeepEqual(karmaLook(bank, 'bn45bass', 500).pal, { base: 0, swap: HUB_BASS });
 });
