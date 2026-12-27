@@ -63,3 +63,28 @@ export function nnBusterSwap(main, accent) {
   for (let i = 0; i < 4; i++) { out[2 + i] = S[3 + i]; out[6 + i] = SUIT[i]; }
   return out;
 }
+
+// ---------- one mapping for every Normal Navi (F141 / F142, 27 Dec 2026) ----------
+// The visor-helmet Normal Navis among the games' NPC sprites: one body, one mugshot, a palette each (BN4 green and pink; BN5 and
+// BN6 green, pink and brown). The games draw all their portraits in the green one's colours; here a portrait takes the colours of
+// the sprite that speaks. A guest (Alpha-I) or any later colour program names its colour instead: { game, id, color }.
+export const NN_VISOR = { bn4: [73, 74], bn5: [55, 56, 57], bn6: [62, 63, 64] };
+export const isVisor = (game, id) => !!NN_VISOR[game || 'bn6']?.includes(id);
+export const NN_PROGRAM = { null: 'NullColor', heat: 'HeatColor', aqua: 'AquaColor', elec: 'ElecColor', wood: 'WoodColor' }; // a package's colour names
+const toHex = c => '#' + c.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const near = (a, b) => a.every((v, i) => Math.abs(v - b[i]) <= 10);
+// face: { game, id, color? } or, from the net, { game, id, npc?, palette? } (the speaking NPC's own sprite and palette). null: as it is.
+export function nnFaceSwap(ow, face) {
+  if (!face || !isVisor(face.game, face.id)) return null;
+  let c = null;
+  if (face.color != null) c = nnColorsOf(NN_PROGRAM[face.color] || face.color);
+  else { const P = (ow?.nets?.[face.game] || ow)?.npcSprite?.palette?.(isVisor(face.game, face.npc) ? face.npc : face.id, face.palette); if (!P?.[3] || !P[7] || near(P[3], OW_BODY[1])) return null; c = { main: toHex(P[3]), accent: toHex(P[7]) }; }
+  const S = nnMugSwap(c.main, c.accent); if (S && face.game !== 'bn4' && face.game !== 'bn5') delete S[12]; // BN6's portrait has white in slot 12
+  return S;
+}
+// A speaker's portrait frames (sprite category 8), every frame through the same colours; each colour is kept apart, so two
+// speakers taking turns never share one.
+export function portrait(ow, face) {
+  if (!face || typeof face !== 'object' || Array.isArray(face)) return null;
+  return (ow?.nets?.[face.game] || ow)?.objectSprite?.(8, face.id, 0, 0, nnFaceSwap(ow, face)) || null;
+}

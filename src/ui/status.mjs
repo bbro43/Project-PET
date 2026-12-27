@@ -17,7 +17,9 @@ import { nnColorsOf, nnMugSwap } from './nncolors.mjs';
 
 const LINES = { attack: 'Attack LV', speed: 'Speed  LV', charge: 'Charge LV', reg: 'Reg.Mem ', mega: 'MegaChip ', giga: 'GigaChip ', shot: 'Pwr ChargeS', none: 'None', say: 'Here is my status.' };
 
-export function createStatusUI({ getBank, navi, stats, onExit }) {
+export function createStatusUI({ getBank, navi: own, stats: ownStats, guest = () => null, onExit }) {
+  let navi = own, stats = ownStats, G = null; // G: a temporary story Navi (F143)
+  const who = () => { G = guest(); navi = G ? { parts: [], parts2: [], player: G.playerNavi } : own; stats = G ? () => G.st : ownStats; };
   let page = 0, scroll = 0, slide = 0, top = 0;
   const programs = () => [...new Set([...navi.parts, ...(navi.parts2 || [])].map(p => programOf(p.id)).filter(P => P && !P.cross && !P.regUp).map(P => P.name))];
 
@@ -37,7 +39,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
   }
   function draw(g) {
     const bank = getBank(), S = bank?.menus?.status;
-    g.save(); g.imageSmoothingEnabled = false;
+    who(); g.save(); g.imageSmoothingEnabled = false;
     if (!S) { g.fillStyle = '#000'; g.fillRect(0, 0, 240, 160); text(g, 'Import a BN6 ROM', 40, 70); g.restore(); return; }
     const s = stats(), want = page * 256;
     scroll += Math.sign(want - scroll) * Math.min(32, Math.abs(want - scroll)); // the pages slide (BG2 scroll)
@@ -45,7 +47,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     g.save(); g.translate(-scroll, 0);
     g.drawImage(S.pages, 0, 0);
     // MegaMan page
-    const hpMax = megamanMaxHp(s); // dark power's max HP loss (src/battle/karma.mjs)
+    const hpMax = G ? G.hp : megamanMaxHp(s); // dark power's max HP loss (src/battle/karma.mjs)
     g.drawImage(S.hpBox.left, 10, 16);
     for (let i = 1; i < 10; i++) g.drawImage(S.hpBox.fill, 10 + 8 * i, 16);
     g.save(); g.translate(10 + 8 * 11, 16); g.scale(-1, 1); g.drawImage(S.hpBox.left, 0, 0); g.restore();
@@ -93,11 +95,11 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     const face = lm ? [lm] : nnMug ? bank.get('mugshotnormalnavi', ms ? { base: 0, swap: ms } : 0)?.face : bank.get?.('mugshotmegaman')?.face;
     if (face) { const f = face[0]; g.drawImage(f.image, 26 - f.originX, 130 - f.originY); }
     text(g, LINES.say, 52, 108, 'chat');
-    if (s.formError) text(g, 'Form: ERROR', 52, 124, 'chat'); // app addition: the form the Navi Customizer makes
+    if (G) text(g, G.name, 52, 124, 'chat'); else if (s.formError) text(g, 'Form: ERROR', 52, 124, 'chat'); // app addition: the form the Navi Customizer makes
     // a Link / Team Navi: no form line (owner, 8 Dec 2026)
     else if (navi?.player === 'normal') text(g, `Form: ${NN_COLORS.value[s.cross]?.label || 'Wood'}`, 52, 124, 'chat');
     else if (s.cross) { const T = `${s.chaos ? 'Chaos ' : ''}${linkFormOf(navi?.player, s.cross)?.title || formTitle(s.cross)}`; text(g, T.length > 17 ? T : `Form: ${T}`, 52, 124, 'chat'); } // a long name (Gold / Silver MegaMan Cross) fills the line by itself
-    { const k = loadKarma(); text(g, `Karma: ${KARMA_LABEL[karmaBand(k)]}`, 52, 140, 'chat'); } // app addition, always shown (owner, 6 Dec 2026); no number (owner, 8 Dec 2026)
+    if (!G) { const k = loadKarma(); text(g, `Karma: ${KARMA_LABEL[karmaBand(k)]}`, 52, 140, 'chat'); } // app addition, always shown (owner, 6 Dec 2026); no number (owner, 8 Dec 2026)
     g.restore();
   }
   return { input, tap, draw };

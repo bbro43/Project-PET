@@ -115,6 +115,14 @@ export function stepHuman(w, held, pressed, test) {
   return null;
 }
 
+// F139 (engine 1.13): what a closed way says: text, a list of { when, say } (the first that holds, so an emergency can come
+// first), or false for nothing at all — an entrance the story hasn't opened yet (no line, no turn, only the map's own collision).
+export function closedText(B, test = () => true) {
+  if (B === false) return false;
+  if (Array.isArray(B) && B.length && !Array.isArray(B[0])) { const q = B.find(x => x.when == null || test(x.when)); return q ? closedText(q.say ?? undefined, test) : [['The way is closed.']]; }
+  return B || [['The way is closed.']];
+}
+
 // A blocked exit: Lan goes back to where he stood, facing away from the door; the trigger stays set until he leaves it.
 export function refuseExit(w, back) { w.x = back.x; w.y = back.y; w.z = back.z; w.dir = (w.dir + 4) & 7; w.anim = w.dir; w.moving = false; }
 
@@ -122,7 +130,7 @@ export function refuseExit(w, back) { w.x = back.x; w.y = back.y; w.z = back.z; 
 // warp's own spot (the game puts it beside the reverse door), checked against the destination's floor.
 export function resolveExit(ow, areas, w, trigger, test = () => true) { // test(condition): an exit's `when` (closed while false)
   const A = areas[w.areaId], E = A?.exits?.[trigger];
-  if (!E || !E.to || (E.when && !test(E.when))) return { blocked: E?.blocked || A?.blocked || [['The way is closed.']] };
+  if (!E || !E.to || (E.when && !test(E.when))) return { blocked: closedText(E?.blocked ?? A?.blocked, test) };
   const B = areas[E.to]; if (!B) return { blocked: [['The way is closed.']], missing: E.to };
   if (E.spawn && B.spawns?.[E.spawn]) return { area: E.to, at: B.spawns[E.spawn] };
   const H = humanNet(ow, A.source.game), d = H?.warps?.(A.source.group, A.source.map)?.[trigger - 1];

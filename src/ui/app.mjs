@@ -22,12 +22,12 @@ import { CHIP_SOUND, CHIP_SOUND5, UI_SOUND } from '../../data/sounds.mjs';
 import { createFolderUI, loadFolders, equippedFolder, equippedRegular, equippedTag } from './folder.mjs';
 import { createNaviCustUI, loadNaviCust, saveNaviCust, naviStats } from './navicust.mjs';
 import { installRequired } from '../battle/navicust.mjs';
-import { loadNNColors, saveNNColors, nnColorsOf, nnSwapOW, NN_OW_SPRITE } from './nncolors.mjs';
+import { loadNNColors, saveNNColors, nnColorsOf, nnSwapOW, NN_OW_SPRITE, NN_PROGRAM } from './nncolors.mjs';
 import { createStatusUI } from './status.mjs';
 import { guideHTML } from './guide.mjs';
 import { setupPetCust } from './petcust.mjs';
 import { LINK_NAVIS, linkFormOf } from '../../data/link-navis.mjs';
-import { SHEET, loadNNSheet, saveNNSheet, readSheet, sheetFrames, makeDraft } from './nnsheet.mjs';
+import { SHEET, loadNNSheet, saveNNSheet, readSheet, makeDraft, setNNCells, nnPlayerSheet } from './nnsheet.mjs';
 import { applyGameFont, renderGameText, retintGameText } from './gamefont.mjs';
 import { RULES } from '../../data/rules.mjs';
 import { setProfile } from './kv.mjs';
@@ -310,16 +310,16 @@ $('#petcust-exit').addEventListener('click', () => { audio.play(UI_SOUND.menuBac
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#petcust').hidden) closePetCust(); });
 // The net's look of Your Navi: Normal Navi in its colour program's colours (src/ui/nncolors.mjs), else MegaMan.
 function syncNaviLook() { if (!world) return; const st = naviStats(navi), c = nnColorsOf(st.formError ? null : st.cross); world.playerNavi = navi.player; world.link = linkOf(navi.player); world.karma = loadKarma(); world.nnSwap = nnSwapOW(c.main, c.accent);
-  const npc = bank?.overworld?.nets?.bn4?.npcSprite; world.nnSheet = nnCells && npc ? sheetFrames(nnCells, npc.palette(NN_OW_SPRITE), world.nnSwap) : null; }
+  world.nnSheet = nnPlayerSheet(bank?.overworld, world.nnSwap); }
 // Normal Navi's net sprite sheet (src/ui/nnsheet.mjs): the views BN4 lacks, from a PNG kept on the phone.
 let nnCells = null;
 const sheetNote = t => { $('#nn-sheet-note').textContent = t; };
 async function refreshNNSheet() {
   const url = loadNNSheet(), g = $('#nn-sheet-view').getContext('2d'); g.clearRect(0, 0, g.canvas.width, g.canvas.height); g.imageSmoothingEnabled = false;
-  if (!url) { nnCells = null; sheetNote('No sheet: front and side use the nearest diagonal.'); syncNaviLook(); return; }
-  try { nnCells = await readSheet(url); const i = new Image(); i.onload = () => { g.canvas.height = Math.round(g.canvas.width * i.height / i.width); g.imageSmoothingEnabled = false; g.drawImage(i, 0, 0, g.canvas.width, g.canvas.height); }; i.src = url;
+  if (!url) { nnCells = null; setNNCells(null); sheetNote('No sheet: front and side use the nearest diagonal.'); syncNaviLook(); return; }
+  try { nnCells = await readSheet(url); setNNCells(nnCells); const i = new Image(); i.onload = () => { g.canvas.height = Math.round(g.canvas.width * i.height / i.width); g.imageSmoothingEnabled = false; g.drawImage(i, 0, 0, g.canvas.width, g.canvas.height); }; i.src = url;
     const n = nnCells.flat().filter(Boolean).length; sheetNote(`Sheet loaded: ${n} frame${n === 1 ? '' : 's'}.`); }
-  catch (e) { nnCells = null; sheetNote(e.message); }
+  catch (e) { nnCells = null; setNNCells(null); sheetNote(e.message); }
   syncNaviLook();
 }
 const cellOf = f => { const { cw, ch, ax, ay } = SHEET, d = new ImageData(cw, ch); for (let y = 0; y < f.height; y++) for (let x = 0; x < f.width; x++) { const X = ax - f.originX + x, Y = ay - f.originY + y; if (X < 0 || Y < 0 || X >= cw || Y >= ch) continue; const a = (y * f.width + x) * 4, b = (Y * cw + X) * 4; for (let c = 0; c < 4; c++) d.data[b + c] = f.rgba[a + c]; } return d; };
@@ -378,7 +378,8 @@ $('#rename form').addEventListener('submit', e => {
 $('#rename-cancel').addEventListener('click', closeRename);
 const naviUI = createNaviCustUI({ getBank: () => bank, navi, onExit: () => leaveScreen(), owned: () => storyOn ? story?.state.S?.inventory.programs || null : null }); // Story Mode: owned programs only
 const libraryUI = createLibraryUI({ getBank: () => bank, onExit: () => leaveScreen(), known: () => storyOn && story?.state.S ? libraryKnown(story.state.S) : null }); // Story Mode: the slot's own Library
-const statusUI = createStatusUI({ getBank: () => bank, navi, stats: () => naviStats(navi), onExit: () => leaveScreen() });
+let statusGuest = null; // F143: a temporary story Navi in control: STATUS shows it (its build, HP and portrait), not the player's own
+const statusUI = createStatusUI({ getBank: () => bank, navi, stats: () => naviStats(navi), guest: () => storyOn && statusGuest ? { ...guestBuild(statusGuest), hp: statusGuest.hp || 100, name: statusGuest.name } : null, onExit: () => leaveScreen() });
 const menuButtons = on => {}; // F100: Select and Start are always on the row (they used to appear only on PET screens)
 function openScreen(ui) {
   folderOpen = true; screenUI = ui; state = null; menuButtons(true); ui.refresh?.();
@@ -819,9 +820,9 @@ const storyHost = {
   musicFade: sec => { if (sec > 0) audio.fadeOutMusic(sec); else audio.stopMusic(); },
   sound: id => audio.play(id),
   exit: () => quit(),
-  openScreen: (k, done) => { screenDone = done || null; if (k === 'library') libraryUI.open?.(); openScreen(k === 'folder' ? folderUI : k === 'library' ? libraryUI : k === 'status' ? statusUI : naviUI); },
+  openScreen: (k, done, guest = null) => { screenDone = done || null; statusGuest = guest; if (k === 'library') libraryUI.open?.(); openScreen(k === 'folder' ? folderUI : k === 'library' ? libraryUI : k === 'status' ? statusUI : naviUI); },
   startBattle: (cfg, done) => storyBattle(cfg, done),
-  naviLook: (n, color) => { if (n !== 'normal') return { playerNavi: 'megaman' }; const c = nnColorsOf(GUEST_COLOR[color ?? 'null'] || 'NullColor'); return { playerNavi: 'normal', nnSwap: nnSwapOW(c.main, c.accent) }; },
+  naviLook: (n, color) => { if (n !== 'normal') return { playerNavi: 'megaman' }; const c = nnColorsOf(NN_PROGRAM[color ?? 'null'] || 'NullColor'), nnSwap = nnSwapOW(c.main, c.accent); return { playerNavi: 'normal', nnSwap, nnSheet: nnPlayerSheet(bank?.overworld, nnSwap) }; }, // F142: the same frames as in Cyberspace
 };
 // Which campaign Story Mode plays: an installed package (Settings → Story Mode) or, with the development switch, the
 // engine test scenario. Without an installed campaign, Story Mode says where to import one.
@@ -913,10 +914,9 @@ function storyFrame(now) {
 // them off (noCustom / noChips: recorded on the battle for the engine; not acted on yet). Its result goes back once.
 // A guest (a temporary story Navi, PACKAGE_SPEC guest): its own blank Navi Customizer, colour program and folder; the
 // player's own Navi, NaviCust, folders and karma are neither used nor changed.
-const GUEST_COLOR = { null: 'NullColor', heat: 'HeatColor', aqua: 'AquaColor', elec: 'ElecColor', wood: 'WoodColor' };
 function guestBuild(G) {
   const st = naviStats({ parts: [], parts2: [], compressed: [], player: G.navi === 'normal' ? 'normal' : 'megaman' });
-  if (G.navi === 'normal') st.cross = GUEST_COLOR[G.color ?? 'null'] || 'NullColor';
+  if (G.navi === 'normal') st.cross = NN_PROGRAM[G.color ?? 'null'] || 'NullColor';
   const folder = G.folder === 'own' ? equippedFolder(folders) : Array.isArray(G.folder) ? G.folder.map(c => { const i = c.lastIndexOf(' '); return [c.slice(0, i), c.slice(i + 1)]; }) : DEFAULT_FOLDER.map(c => [...c]);
   return { st, folder, playerNavi: G.navi === 'normal' ? 'normal' : 'megaman' };
 }

@@ -123,16 +123,18 @@ export const SOURCE_ORDER = ['bn6g', 'bn6f', 'bn5tc', 'bn5tp', 'bn4rs', 'bn4bm',
 // a map object's sprite: category table src.spriteCategories (10 pointers to sprite lists), (category, id, anim, palette) → frames
 function objectSprites(rom, src) {
   const u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0, blocks = new Map(), frames = new Map();
-  return (cat, id, anim = 0, palette = 0) => {
-    const k = `${cat}:${id}:${anim}:${palette}`; if (frames.has(k)) return frames.get(k);
+  const fn = (cat, id, anim = 0, palette = 0, swap = null) => { // swap: an app recolour of its palette, { index: [r, g, b] } (Normal Navi's portrait, F141)
+    const k = `${cat}:${id}:${anim}:${palette}${swap ? ':' + JSON.stringify(swap) : ''}`; if (frames.has(k)) return frames.get(k);
     let out = null;
     try {
       let B = blocks.get(cat * 256 + id);
       if (!B) { const v = src.spriteTable ? u32(parseInt(src.spriteTable, 16) + 4 * id) : u32((u32(parseInt(src.spriteCategories, 16) + 4 * cat) & 0x1FFFFFF) + 4 * id); /* BN1: one flat table (0x8012690, bit 31 = LZ77) */ B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77); blocks.set(cat * 256 + id, B); }
-      out = sequenceFrames(B.data, B.block, anim).map(r => { const f = decodeFrame(B.data, r, { palette }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; });
+      out = sequenceFrames(B.data, B.block, anim).map(r => { const f = decodeFrame(B.data, r, swap ? { palette, swap } : { palette }); return { canvas: toCanvas(f), originX: f.originX, originY: f.originY, ticks: f.ticks }; });
     } catch { out = null; }
     frames.set(k, out); return out;
   };
+  fn.palette = (cat, id) => { fn(cat, id); const B = blocks.get(cat * 256 + id); if (!B) return null; const r = sequenceFrames(B.data, B.block, 0)[0]; return Array.from({ length: 16 }, (_, i) => { const c = B.data[r.palettes + 4 + 2 * i] | B.data[r.palettes + 5 + 2 * i] << 8; return [c & 31, c >> 5 & 31, c >> 10 & 31]; }); };
+  return fn;
 }
 
 // An NPC's line (src/rom/npctext.mjs): the map's text archive for a text set — src.npcText: per Internet group, per map, per
@@ -198,7 +200,7 @@ function npcSprites(rom, src) {
   fn.variation = id => vars.get(id) || null;
   const block = id => { let B = blocks.get(id); if (!B) { const v = u32(parseInt(src.npcSprites, 16) + 4 * id); B = openBlock(rom, { offset: (v & 0x1FFFFFF).toString(16), compression: v >>> 31 ? 'lz77' : 'none' }, lz77); blocks.set(id, B); } return B; };
   fn.raw = (id, anim) => { const V = vars.get(id), B = block(id); return sequenceFrames(B.data, B.block, anim).map(r => decodeFrame(B.data, r, { palette: V?.palette ?? 0, hidden: V?.hidden || 0 })); }; // decoded frames (rgba), for the app's Normal Navi sheet draft
-  fn.palette = id => { const V = vars.get(id), B = block(id), r = sequenceFrames(B.data, B.block, 0)[0], k = V?.palette ?? 0; return Array.from({ length: 16 }, (_, i) => { const c = B.data[r.palettes + 4 + 2 * (16 * k + i)] | B.data[r.palettes + 5 + 2 * (16 * k + i)] << 8; return [(c & 31) * 255 / 31 | 0, (c >> 5 & 31) * 255 / 31 | 0, (c >> 10 & 31) * 255 / 31 | 0]; }); };
+  fn.palette = (id, pal = null) => { const V = vars.get(id), B = block(id), r = sequenceFrames(B.data, B.block, 0)[0], k = pal ?? V?.palette ?? 0; return Array.from({ length: 16 }, (_, i) => { const c = B.data[r.palettes + 4 + 2 * (16 * k + i)] | B.data[r.palettes + 5 + 2 * (16 * k + i)] << 8; return [(c & 31) * 255 / 31 | 0, (c >> 5 & 31) * 255 / 31 | 0, (c >> 10 & 31) * 255 / 31 | 0]; }); };
   return fn;
 }
 

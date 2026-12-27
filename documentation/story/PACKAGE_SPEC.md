@@ -11,7 +11,7 @@ chapter continuation, PET screens from events, duels that stop at the first exch
 receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
 Story Mode chip economy (section 13). Revision 3: Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
-**Story engine API:** 1.12.0 (1.12: `operator` on `jackIn`; 1.11: `default` on a question kept through the package, `placement.hold`, `effects[].music`, the game's E-Mail screen, scripted walks, a completed jack-out restores HP; 1.10: partner hints on L from objective data, campaign mail in PET → E-Mail and a `mail` command, objective panel labels, conditional area looks and props behind the map or above everyone; 1.9: R jack-in at a faced device — `jackInWhen` / `jackInCall` / `jackInEvent` on a device record — a Net's `hideNpcs` list that stands the map's own NPCs down where the story stages its own, and actors placed when MegaMan walks through a link into a campaign Net; 1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
+**Story engine API:** 1.13.0 (1.13: `naviEvents`, closed-door reasons, Normal Navi portraits; 1.12: `operator` on `jackIn`; 1.11: `default` on a question kept through the package, `placement.hold`, `effects[].music`, the game's E-Mail screen, scripted walks, a completed jack-out restores HP; 1.10: partner hints on L from objective data, campaign mail in PET → E-Mail and a `mail` command, objective panel labels, conditional area looks and props behind the map or above everyone; 1.9: R jack-in at a faced device — `jackInWhen` / `jackInCall` / `jackInEvent` on a device record — a Net's `hideNpcs` list that stands the map's own NPCs down where the story stages its own, and actors placed when MegaMan walks through a link into a campaign Net; 1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
 
 The app ships the engine. A campaign is a ZIP file the player imports, in the same way as ROMs and Navi Marks. The ZIP holds declarative JSON and, optionally, PNG pictures. It never holds code.
 
@@ -844,6 +844,18 @@ encounter keeps its own `results`, rewards and drops; a random win never sets an
 - `anim` op: `"anim": "jackIn"` plays the actor set's jack-in sequence.
 - Net record: `hideNpcs: [{ x, y, r?, when? }]` (needs `net.hideNpcs`): the map's own NPCs within r (default 8) of x, y are
   hidden, untalkable and not solid while `when` holds.
+
+## Engine 1.13 additions (27 Dec 2026)
+
+- **Campaign `naviEvents: [{ id, when, guest?, device, blocked, leave?, points: [{ when?, at }] }]`** (needs `field.naviEvent`):
+  while `when` holds the player stays on the device's Net as `guest` (none: their own Navi). No voluntary jack-out (`blocked`
+  says why) and no way off its map (`leave`). A save found elsewhere, without a way home, or with another Navi is put back on
+  Continue at the first point that holds, and saved. Flags, inventory, rewards, folders and HP are kept. `when` must not use `area`.
+- Any active guest blocks voluntary jack-out, with or without a `naviEvents` entry. `jackOut: "force"` still works.
+- **`blocked`** on an area or exit (needs `exit.reasons` for the new forms): text; `[{ when?, say }]`, the first that holds;
+  or `false` for silence (no line, no turn, only the map's own collision).
+- **Portrait `app:navi/normal/<null|heat|aqua|elec|wood>`** (needs `asset.naviFace`): Normal Navi in that colour program's
+  colours. ROM portraits of the visor Normal Navis (BN4 73–74, BN5 55–57, BN6 62–64) take their own NPC sprite's colours.
 
 ## Engine 1.12 additions (24 Dec 2026)
 

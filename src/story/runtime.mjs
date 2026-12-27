@@ -3,6 +3,7 @@
 // event, the objective and the return stack. Only the active context reads input; held and pressed keys are cleared at
 // every boundary (host.clearInput). The battle itself is the app's existing battle (host.startBattle); its result comes
 // back once, tagged with the session's attempt number, and a late or repeated result is ignored.
+import { portrait } from '../ui/nncolors.mjs';
 import { createWorld, stepWorld, drawWorld, worldText, msgInput, warpPads } from '../ui/cyberworld.mjs';
 import { layoutPages } from './layout.mjs';
 import { enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet, refreshActors, pickInteraction, insideSolid } from './human.mjs';
@@ -111,7 +112,9 @@ export function createStory(host, content) {
     st.slot = n; st.gen = slotGen(n, ns); st.S = S; st.screen = 'field';
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
     const L = S.location; if (L.mode !== 'net' && S.navi) S.navi.hp = null; // F120: a save made at home before this rule: his Navi is not connected, so he is whole
-    if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true, map: L.net.game ? { game: L.net.game, group: L.net.group, map: L.net.map } : null });
+    const back = strandedEvent(S);
+    if (back && reconnect(back)) { /* F143: back in the temporary Navi's event */ }
+    else if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true, map: L.net.game ? { game: L.net.game, group: L.net.group, map: L.net.map } : null });
     else enterHuman(L.human.area, L.human, { fresh, after: fresh ? SC.startEvent : null });
     if (fresh && SC.start?.fromBlack) st.veil = { a: 1, b: 1, n: 1, t: 1 }; // New Game opens on black; the start event fades in (F3)
     note(fresh ? 'new game' : 'continue');
@@ -119,6 +122,27 @@ export function createStory(host, content) {
     // condition holds queues its event; the event moves the slot to the new cursor and commits).
     if (!fresh) { const C = (SC.continue || []).find(c => holds(c.when, S, here())); if (C) { queue(C.event); note(`continue → ${C.event}`); } }
   }
+  // F143 (27 Dec 2026): an event that keeps the player on a Net as a temporary Navi (campaign naviEvents). Leaving its map and
+  // jacking out are both off while it holds; before this, Alpha-I could walk off the map (whose jack-out block then no longer
+  // applied), jack out and be saved at home with no way back in. Such a save is recognised by its own facts — the event is
+  // unfinished, and the place, the way home or the Navi isn't the event's — and is put back at the event's own point.
+  // Flags, inventory, rewards, folders and HP aren't touched, and a save already in place is left exactly as it is.
+  const naviEvent = () => (SC.naviEvents || []).find(N => holds(N.when, st.S, here())) || null;
+  function strandedEvent(S) {
+    const N = (SC.naviEvents || []).find(q => holds(q.when, S, { area: null })); if (!N) return null;
+    const L = S.location, D = DEVICES[N.device], M = D && NETS[D.net]; if (!M) return null;
+    const there = L?.mode === 'net' && L.net && (L.net.game == null || (L.net.game === M.game && L.net.group === M.group && L.net.map === M.map));
+    return there && S.returnStack.length && (S.guest || null) === N.guest ? null : N;
+  }
+  function reconnect(N) {
+    const S = st.S, D = DEVICES[N.device], old = { guest: S.guest, stack: S.returnStack }, P = N.points.find(p => p.when == null || holds(p.when, S, { area: null })) || N.points[0], home = AREAS[D.area]?.spawns?.[D.returnSpawn];
+    S.guest = N.guest;
+    if (!enterNetAt(D.net, P.at)) { S.guest = old.guest; return false; }
+    S.returnStack = [{ device: N.device, area: D.area, spawn: D.returnSpawn, at: home ? { ...home } : null, event: SC.net?.[D.net]?.afterReturn || null }];
+    if (home) S.location = { ...S.location, human: { area: D.area, x: home.x, y: home.y, z: home.z || 0, dir: home.dir } };
+    note(`navi event ${N.id}: reconnected at (${P.at.x},${P.at.y})`); commit('reconnect'); return true;
+  }
+  const enterNetAt = (net, at) => { const N = NETS[net]; return !!ow()?.nets?.[N.game]?.map(N.group, N.map) && enterNet(net, at, { resume: true }); };
   function snapshotLocation() {
     const w = st.w; if (!w) return st.S.location;
     if (st.ctx === 'net') return { mode: 'net', human: st.S.location.human, net: { id: w.netId, game: w.game, group: w.group, map: w.mapNo, x: w.x, y: w.y, z: w.z || 0, dir: w.dir } }; // the shared map itself, and the overlay that was active
@@ -166,20 +190,21 @@ export function createStory(host, content) {
   const session = () => (st.S.net ||= { homes: [], taken: [] }, { homes: new Set(st.S.net.homes), taken: new Set(st.S.net.taken) });
   function enterNet(netId, at, { resume = false, map = null } = {}) {
     const N = NETS[netId], O = ow(), M = map || (N && { game: N.game, group: N.group, map: N.map });
-    if (!M || !O?.nets?.[M.game]?.map(M.group, M.map)) { say([["Can't connect.", 'That place isn\'t available.']]); return false; }
+    if (!M || !O?.nets?.[M.game]?.map(M.group, M.map)) { say([['The connection is unavailable.']]); return false; }
     const w = storyWorld(O, { ...M, x: at.x, y: at.y, z: at.z ?? 0, dir: at.dir ?? 4 }, session());
     w.links = (w.links || []).filter(L => !L.compBack); // F74: inside a story computer (the thermostat) no app-made square back to Cyberspace — the story's own locks and jack-out lead out
-    Object.assign(w, { kind: 'net', noPads: true, netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank() }); guestLook(w);
-    w.maxHp = host.maxHp(); w.hp = st.S.navi.hp ?? w.maxHp; w.zone = zoneAt(w);
+    Object.assign(w, { kind: 'net', noPads: true, netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank() }); guestLook(w); w.zone = zoneAt(w);
     st.w = w; st.ctx = 'net'; w.refresh = storyChanged; storyChanged(); host.clearInput(); fieldMusic(w);
     note(`net ${keyOf(w)}${w.netId ? ' ' + w.netId : ''} (${Math.round(w.x)},${Math.round(w.y)})`);
     if (!resume && w.netId) { const e = SC.net?.[w.netId]?.onEnter; if (e) queue(e); }
     return true;
   }
   // The overlay (a package Net record) on a shared map: the one named, if it is on this map, else the first on it.
+  const guestNow = () => st.S?.guest ? SC.guests?.[st.S.guest] || null : null;
   function guestLook(w) { // on the net a guest walks as itself (Normal Navi: BN4's NPC Navi in its colour); the player's own look is untouched
     const G = st.S?.guest ? SC.guests?.[st.S.guest] : null, L = G ? host.naviLook?.(G.navi, G.color) : null;
-    w.playerNavi = L?.playerNavi || 'megaman'; w.nnSwap = L?.nnSwap; w.link = null;
+    w.playerNavi = L?.playerNavi || 'megaman'; w.nnSwap = L?.nnSwap; w.nnSheet = L?.nnSheet || null; w.link = null;
+    w.maxHp = G ? G.hp || 100 : host.maxHp(); w.hp = G ? w.maxHp : st.S.navi.hp ?? w.maxHp; // the HP box shows whoever is walking (a guest's is always full between battles); the player's own stays in the save
   }
   function veilAlpha() { const V = st.veil; if (!V) return 0; return V.a + (V.b - V.a) * Math.min(1, V.t / V.n); }
   function overlayFor(key, prefer = null) {
@@ -188,7 +213,8 @@ export function createStory(host, content) {
     return Object.keys(NETS).find(on) || null;
   }
   const humanZone = w => (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r && holds(Z.when, st.S, here()))?.id || null;
-  const locked = w => (SC.net?.[w.netId]?.locks || []).find(L => holds(L.when, st.S, here())) || null;
+  const locked = w => { const N = naviEvent(); return N ? { text: N.leave || N.blocked } : netLock(w); };
+  const netLock = w => (SC.net?.[w.netId]?.locks || []).find(L => holds(L.when, st.S, here())) || null;
   const zones = () => SC.net?.[st.w?.netId]?.zones || [];
   const zoneAt = w => (SC.net?.[w.netId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r && (!Z.when || holds(Z.when, st.S, here())))?.id || null; // a zone with `when` is off while it doesn't hold
   function transition(go) { // a second transition asked before the first has run joins it (an event that transfers, then jacks in)
@@ -197,11 +223,11 @@ export function createStory(host, content) {
   }
 
   function jackIn(deviceId, done, operator) {
-    const D = DEVICES[deviceId], N = D && NETS[D.net]; if (!N) { say([["Can't connect."]]); return false; }
+    const D = DEVICES[deviceId], N = D && NETS[D.net]; if (!N) { say([['The connection is unavailable.']]); return false; }
     let at = N.spawn;
     // 'pad' (or the older 'rom'): the shared map's own jack-in spot — where Cyberspace Mode's links into it arrive
     if (at === 'rom' || at === 'pad') { const E = sharedLanding(ow(), N); at = E ? { ...E, dir: N.dir ?? 4 } : null; }
-    if (!at) { say([["Can't connect.", 'No way in here.']]); return false; }
+    if (!at) { say([['The connection is unavailable.']]); return false; }
     // F121: Lan himself, seen, sending MegaMan: BN6's whole jack-in — his throw, the connection tunnel, then the arrival, once.
     // A link made out of sight (from black, a hidden Lan) or for a guest goes straight over, as before.
     // F132: someone else at the PC (operator: 'other'; Mom in Chapter 0): no throw, the connection tunnel alone.
@@ -233,9 +259,14 @@ export function createStory(host, content) {
     const S = ow().jackInScene(); g.drawImage(S[Math.floor(J.t / JACK_IN.step) % 7], 0, 0);
     const a = J.t < 4 ? 1 - J.t / 4 : Math.max(0, (J.t - 4 - JACK_IN.hold) / 16); if (a > 0) { g.fillStyle = J.t < 4 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, 240, 160); }
   }
+  // Why the player can't jack out now (text), or null: a temporary Navi's event, any guest in control, or the Net's own rule.
+  function jackOutBlocked() {
+    const N = naviEvent(); if (N) return N.blocked;
+    if (st.S.guest) return [[`${SC.guests?.[st.S.guest]?.name || 'The Navi'} has to finish`, 'this first.']];
+    const policy = SC.net?.[st.w?.netId]?.jackOut; return policy && policy !== 'allowed' && (!policy.when || holds(policy.when, st.S, here())) ? policy.blocked || [["Can't jack out", 'right now.']] : null;
+  }
   function jackOut(force = false, done) { // force: a scripted return (jackOut: "force"), past the Net's voluntary block
-    const policy = SC.net?.[st.w?.netId]?.jackOut;
-    if (!force && policy && policy !== 'allowed' && (!policy.when || holds(policy.when, st.S, here()))) { say(policy.blocked || [["Can't jack out", 'right now.']]); return false; }
+    const no = force ? null : jackOutBlocked(); if (no) { say(no); return false; }
     const rec = st.S.returnStack.pop(); if (!rec) return false;
     if (!st.S.guest) st.S.navi.hp = null; // F120: a completed jack-out restores the player's Navi (null: full, at the current maximum with equipped bonuses) before anything is saved; a guest leaving changes nothing of his
     const A = AREAS[rec.area], at = A?.spawns?.[rec.spawn] || rec.at;
@@ -302,7 +333,7 @@ export function createStory(host, content) {
       const next = X.results?.[r.result];
       if (!G) for (const pa of r.pa || []) if (registerPA(st.S, pa)) note(`P.A. ${pa}`); // a Program Advance performed joins the slot's Library (not a guest's)
       if (G && r.result === 'win' && r.rewards) applyRewards(st.S, r.rewards, () => {}); // a guest's win still pays the slot (no HP to heal)
-      if (G) { w.hp = st.S.navi.hp ?? w.maxHp; if (r.result === 'lose' && next === 'retry') { const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } done(r.result); if (next && next !== 'retry') queue(next); fieldMusic(w); return; } // the player's own HP is untouched
+      if (G) { if (st.S.guest) w.hp = w.maxHp; else w.hp = st.S.navi.hp ?? w.maxHp; if (r.result === 'lose' && next === 'retry') { const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } done(r.result); if (next && next !== 'retry') queue(next); fieldMusic(w); return; } // the player's own HP is untouched
       if (X.friendly && !G) { st.S.navi.hp = hp0; w.hp = hp0 ?? w.maxHp; done(r.result); if (next && next !== 'retry') queue(next); fieldMusic(w); return; } // engine 1.6: a friendly match — full HP in the battle, nothing kept after it, no RESULT screen
       if (r.result === 'win') {
         let hp = r.hp; const heal = n => { hp = Math.min(w.maxHp ?? host.maxHp?.() ?? hp + n, hp + n); };
@@ -356,7 +387,7 @@ export function createStory(host, content) {
     if (cine.locked) { pressed.clear(); return; } // a cutscene lock (lock command): nothing moves until it's lifted
     if (pressed.has('l') && (st.ctx === 'human' || st.ctx === 'net')) { pressed.clear(); partnerHint(w); return; } // engine 1.10 (F90): a fresh L asks the partner
     if (pressed.has('start')) { st.menu = ow()?.pet ? createPetMenu() : { i: 0 }; host.sound(UI_SOUND.menuSelect); pressed.clear(); host.clearInput(); return; }
-    if (st.ctx === 'net' && pressed.has('r')) { pressed.clear(); w.msg = { pages: [['Jack out?']], i: 0, sel: 0, ask: { labels: ['Yes', 'No'], yes: () => jackOut(), no: () => {} } }; return; }
+    if (st.ctx === 'net' && pressed.has('r')) { pressed.clear(); const no = jackOutBlocked(); if (no) { host.clearInput(); say(no); return; } w.msg = { pages: [['Jack out?']], i: 0, sel: 0, ask: { labels: ['Yes', 'No'], yes: () => jackOut(), no: () => {} } }; return; }
     if (st.ctx === 'human' && pressed.has('r')) { pressed.clear(); rJackIn(w); return; } // engine 1.9 (F101): R jacks in at the device Lan faces
     if (st.ctx === 'human') humanFrame(w, held, pressed); else netFrame(w, held, pressed);
     pressed.clear();
@@ -420,6 +451,7 @@ export function createStory(host, content) {
     }
     if (act.type === 'exit') {
       const r = resolveExit(ow(), AREAS, w, act.trigger, c => holds(c, st.S, here()));
+      if (r.blocked === false) return; // F139: a way the story hasn't opened: nothing happens
       if (r.blocked) { refuseExit(w, act.back); say(r.blocked); note(`exit ${act.trigger} blocked`); return; }
       transition(() => enterHuman(r.area, r.at));
     }
@@ -460,7 +492,7 @@ export function createStory(host, content) {
   // a standing frame (held diagonals included). An NPC with a standing pose turns to Lan; an intentional pose is kept.
   function standStill(w) { w.moving = false; w.animHold = 0; if (!(w.anim >= 0 && w.anim < 8) || st.ctx === 'human') w.anim = w.dir; host.clearInput?.(); }
   function faceTarget(w, t) { if (t && Number.isFinite(t.x)) w.dir = facingTo(w, t); standStill(w); w.anim = w.dir; }
-  function turnToward(n, w) { if (!n || n.still || n.obj || n.image || !(n.anim >= 0 && n.anim < 8)) return; n.dir = facingTo(n, w); n.anim = n.dir; }
+  function turnToward(n, w) { if (n && !n.still && !n.obj) n.nnTurn = true; if (!n || n.still || n.obj || n.image || !(n.anim >= 0 && n.anim < 8)) return; n.dir = facingTo(n, w); n.anim = n.dir; }
   // The Net's own "A in reach" target (F30): story actors that can talk, then overlay points; one rule for the prompt and the action.
   function netTarget(w) {
     let best = null, bd = 1e9;
@@ -523,7 +555,7 @@ export function createStory(host, content) {
       if (act === 'close') { m.closing = true; return; }
       if (act === 'save') { st.menu = null; if (commit('menu')) { say([['Saved.']]); st.w.msg.then = askExitAfterSave; } return; }
       if (act === 'email') { st.menu = null; openMail({ menu: true }); return; }
-      st.menu = null; host.openScreen(act); return; // folder, library, status, navicust: this slot's own
+      st.menu = null; host.openScreen(act, null, guestNow()); return; // folder, library, status, navicust: this slot's own
     }
   }
   function askExitAfterSave() { say([['Keep playing?']]); st.w.msg.ask = { labels: ['Yes', 'No'], yes: () => {}, no: exitStory }; }
@@ -560,7 +592,8 @@ export function createStory(host, content) {
   }
   // ---------- drawing ----------
   const faceOw = () => st.ctx === 'human' ? { ...ow(), nets: ow()?.humans } : ow();
-  const faceFrames = f => !f || typeof f !== 'object' ? null : (faceOw()?.nets?.[f.game] || faceOw())?.objectSprite?.(8, f.id, 0) || null;
+  const faceFrames = f => portrait(faceOw(), f); // F141: a Normal Navi's portrait in the speaker's own colours
+  const guestFace = () => { const G = st.S.guest && SC.guests?.[st.S.guest]; return G?.navi === 'normal' ? { game: 'bn4', id: 73, color: G.color ?? 'null' } : null; };
   const images = new Map(); // package pictures, decoded once
   function picture(ref) {
     const k = typeof ref === 'string' ? ref.replace(/^pkg:/, '') : null; if (!k) return null; if (images.has(k)) return images.get(k);
@@ -637,7 +670,7 @@ export function createStory(host, content) {
     void control;
     // the objective is shown in the PET menu, in a box of its own (owner, 16 Dec 2026), not over the field
     if (st.menu && 'cursor' in st.menu) { // the BN6 PET menu over the dimmed field (F4): HP, the Navi and Zenny from this slot
-      petActions(); const m = st.menu, mx = host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0, place: placeName(w), objective: SC.objectives?.[st.S.objective]?.text || null, objectivePanel: SC.objectives?.[st.S.objective]?.panel || null };
+      petActions(); const m = st.menu, GN = guestNow(), mx = GN ? GN.hp || 100 : host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: GN ? mx : st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0, place: placeName(w), objective: SC.objectives?.[st.S.objective]?.text || null, objectivePanel: SC.objectives?.[st.S.objective]?.panel || null };
       if (petFade(m)) { st.menu = null; host.clearInput(); }
       else drawPetMenu(g, m, ow(), view, mx, bank, STORY_PET, () => { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp); });
     } else if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T(s, 140, 26 + 14 * i, '#fff')); selCursor(g, bank, 125, 27 + 14 * st.menu.i); }
@@ -645,7 +678,7 @@ export function createStory(host, content) {
     if (st.title) { const L = st.title.lines, y0 = 80 - 8 * L.length; L.forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); if (c) { const [a, b] = inkSpan(c); g.drawImage(c, Math.round(120 - (a + b) / 2), y0 + 16 * i); } else T(l, 120 - 3 * l.length, y0 + 16 * i); }); }
     if (st.veil && veilAlpha() >= 1 && st.w?.msg && !st.title) drawChat(g, host.bank(), ow(), st.w.msg, typeof st.w.msg.face === 'object' ? st.w.msg.face : null); // lines spoken over black
     if (st.fade) { const f = st.fade, a = f.t < FADE ? f.t / FADE : 2 - f.t / FADE; g.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; g.fillRect(0, 0, 240, 160); }
-    if (st.mail) drawMail(g, bank, faceOw(), st.mail, faceFrames, st.S.guest ? null : { game: 'bn6', id: 55 }); // MegaMan's own mugshot, as the game's line has
+    if (st.mail) drawMail(g, bank, faceOw(), st.mail, faceFrames, st.S.guest ? guestFace() : { game: 'bn6', id: 55 }); // MegaMan's own mugshot, as the game's line has
     if (st.jack) drawJack(g);
     if (st.shop) drawStoryShop(g, bank, ow(), st.S, st.shop);
     if (host.dev && !w.msg && !st.menu && !st.shop && !st.mail && !st.jack) drawDev(g, T); // the development display (dev switch only), out of the way of messages

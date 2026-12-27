@@ -236,3 +236,45 @@ test('F138: the exit question — No is chosen, held buttons don\'t answer, B is
   P = R.leavePrompt(); P.input(S(), S()); P.input(S('right'), S('right')); assert.equal(P.input(S('a'), S('a')), 'yes');
   assert.equal(snap(), s0, 'asking changes nothing'); assert.equal(R.roaming, true);
 });
+
+test('F143: a temporary Navi stays connected until its event is over; a stranded save is put back, once, and nothing else is', async () => {
+  globalThis.localStorage = mem(); const SC = TEST.scenario, old = { nv: SC.naviEvents, g: SC.guests, ev: SC.events['ev.guest'], w: SC.net.n.zones };
+  const W = { all: [{ flag: 'EVENT' }, { notFlag: 'DONE' }] };
+  SC.naviEvents = [{ id: 'a', when: W, guest: 'g.a', device: 'd', blocked: [['Stay here.']], leave: [['Wrong way.']], points: [{ at: { x: 7, y: 9, z: 0, dir: 7 } }] }];
+  SC.guests = { 'g.a': { name: 'Alpha', navi: 'normal', color: 'null', hp: 100 } };
+  try {
+    let { R, keys, frames, st } = await session();
+    const again = async () => { ({ R, keys, frames, st } = await session()); R.open(); keys('a'); keys('a'); frames(2); };
+    const place = () => [st.ctx, st.w.netId || st.w.areaId, Math.round(st.w.x), Math.round(st.w.y), st.S.guest, st.S.returnStack.length];
+    R.open(); keys('a'); keys('up'); keys('a'); frames(40); assert.equal(st.ctx, 'net');
+    // ordinary play: R offers to jack out
+    keys('r'); assert.deepEqual(st.w.msg.pages, [['Jack out?']]); keys('b'); frames(2);
+    // the event: R gives the reason, asks nothing, and nothing moves
+    st.S.flags.story.push('EVENT'); st.S.guest = 'g.a'; Object.assign(st.w, { x: 0, y: 0 }); keys('r'); assert.ok(!st.w.msg.ask); assert.match(st.w.msg.pages.flat().join(' '), /Stay here/); keys('a'); frames(3); assert.equal(st.ctx, 'net');
+    assert.ok(R.commit('test')); await again(); assert.deepEqual(place(), ['net', 'n', 0, 0, 'g.a', 1], 'a valid save inside the event stays where it is');
+    // stranded: at home, the event unfinished
+    st.S.location = null; st.S.zenny = 55; st.S.claims.push('kept'); const w = st.w;
+    st.S.returnStack = []; st.ctx = 'human'; st.w = { ...w, kind: undefined, areaId: 'h', netId: undefined, x: 2, y: 2, dir: 3 }; assert.ok(R.commit('stranded'));
+    await again(); assert.deepEqual(place(), ['net', 'n', 7, 9, 'g.a', 1], 'reconnected at the event point'); assert.equal(st.S.zenny, 55); assert.equal(st.S.claims.filter(c => c === 'kept').length, 1); assert.equal(R.roaming, true);
+    Object.assign(st.w, { x: 3, y: 4 }); assert.ok(R.commit('later')); await again(); assert.deepEqual(place(), ['net', 'n', 3, 4, 'g.a', 1], 'the next load leaves it alone');
+    // over: the player's own Navi, jack-out as ever
+    st.S.guest = null; st.S.flags.story.push('DONE', 'W'); keys('r'); assert.deepEqual(st.w.msg.pages, [['Jack out?']]); keys('a'); frames(40); assert.equal(st.ctx, 'human'); assert.ok(R.commit('home'));
+    await again(); assert.equal(st.ctx, 'human', 'a finished event never pulls a save back');
+  } finally { SC.naviEvents = old.nv; SC.guests = old.g; }
+});
+
+test('F139: a closed way — plain text, the first reason that holds, or silence', async () => {
+  const { closedText } = await import('../src/story/human.mjs'); const B = [{ when: 'fire', say: [['Too hot!']] }, { when: 'gone', say: false }, { say: [['Locked.']] }], t = (...on) => c => on.includes(c);
+  assert.deepEqual(closedText(B, t('fire', 'gone')), [['Too hot!']], 'the emergency first'); assert.equal(closedText(B, t('gone')), false); assert.deepEqual(closedText(B, t()), [['Locked.']]);
+  assert.equal(closedText(false), false); assert.deepEqual(closedText([['Shut.']]), [['Shut.']]); assert.deepEqual(closedText(undefined), [['The way is closed.']]);
+});
+
+test('F141: each Normal Navi speaks in the colours it stands there in', async () => {
+  const { nnFaceSwap, isVisor, NN_PROGRAM } = await import('../src/ui/nncolors.mjs');
+  const pal = (b, t) => { const P = Array.from({ length: 16 }, () => [0, 0, 0]); P[3] = b; P[7] = t; return P; }, fn = () => []; fn.palette = (id, k) => k === 9 ? pal([0, 0, 200], [200, 200, 0]) : id === 63 ? pal([222, 41, 115], [246, 156, 131]) : pal([82, 189, 90], [222, 189, 32]);
+  const ow = { nets: { bn6: { npcSprite: fn }, bn4: { npcSprite: fn } } };
+  assert.equal(nnFaceSwap(ow, { game: 'bn6', id: 55 }), null, 'other portraits are never touched'); assert.equal(nnFaceSwap(ow, { game: 'bn6', id: 62 }), null, 'the green one keeps the game\'s own colours');
+  const pink = nnFaceSwap(ow, { game: 'bn6', id: 63 }); assert.ok(pink[6][0] > pink[6][1]); assert.deepEqual(nnFaceSwap(ow, { game: 'bn6', id: 62, npc: 62, palette: 9 }).hasOwnProperty(6), true, 'a script\'s own palette counts');
+  const five = Object.keys(NN_PROGRAM).map(color => JSON.stringify(nnFaceSwap(ow, { game: 'bn4', id: 73, color }))); assert.equal(new Set(five).size, 5, 'five variants, five portraits'); assert.ok(isVisor('bn4', 74)); assert.ok(!isVisor('bn4', 76));
+  for (const s of five) for (const i of Object.keys(JSON.parse(s) || {})) assert.ok(![1, 2, 11, 13, 14, 15].includes(+i), 'outline, eyes and whites stay');
+});

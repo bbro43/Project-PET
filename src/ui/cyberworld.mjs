@@ -4,7 +4,8 @@
 import { layoutPages } from '../story/layout.mjs';
 import { karmaBand, KARMA_START } from '../battle/karma.mjs';
 import { OW_MOVE } from '../rom/overworld.mjs';
-import { NN_OW_SPRITE, nnOWAnim } from './nncolors.mjs';
+import { NN_OW_SPRITE, nnOWAnim, portrait, isVisor } from './nncolors.mjs';
+import { nnNpcFrames } from './nnsheet.mjs';
 import ENC from '../../data/bn6-encounters.mjs';
 import { PLAYABLE_FAMILIES } from '../battle/viruses.mjs';
 import { homeLinks, compLinks, homeBlocks, homeAt, homeSign, homeName, HOMES, signLine, signDist, BLOCK_BODY, drawBlock, SIGN_SPRITE, cubeFrames, frameAt } from './homes.mjs';
@@ -209,10 +210,11 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   for (const n of w.npcs || []) { if (n.hidden || n.layer === 'under') continue; const [nx, ny] = w.map.screen(n.x, n.y, (n.z || 0) + (n.hop || 0)); things.push({ y: n.layer === 'over' ? 1e9 : ny, at: n, draw: () => { if (n.alpha != null) { g.save(); g.globalAlpha = n.alpha; } drawNpc(n, nx, ny); if (n.alpha != null) g.restore(); } }); }
   function drawNpc(n, nx, ny) { { // a net NPC: its game's NPC sprite, facing its game's way
     if (n.image) { const im = w.picture?.(n.image); if (im) g.drawImage(im, Math.round(nx - cx + 120 - im.width / 2), Math.round(ny - cy + 80 - im.height)); return; } // a package still (a story prop), standing on its spot
-    const W = n.gait && !n.obj ? gaitFrames((ow.nets?.[n.game] || ow).npcSprite, n.sprite, n.gait.kind, n.gait.dir, n.palette) : null; // F124: a scripted walk, its steps counted with the ground covered
+    const NN = (n.placement || n.nnTurn) && !n.obj ? nnNpcFrames(ow, n.game || 'bn6', n.sprite, n.gait ? n.gait.dir : n.anim, n.gait ? n.gait.kind : n.anim >= 8 ? 'walk' : 'stand', n.palette) : null; // F142: a story Normal Navi's straight views, from the same sheet as Alpha-I and Cyberspace
+    const W = NN && n.gait ? { frames: NN, rate: 1 } : n.gait && !n.obj ? gaitFrames((ow.nets?.[n.game] || ow).npcSprite, n.sprite, n.gait.kind, n.gait.dir, n.palette) : null; // F124: a scripted walk, its steps counted with the ground covered
     if (W?.frames?.length) { let t = ((n.gait.auto ? w.clock ?? w.t : n.gait.t) * W.rate) % W.frames.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (W.frames[k].ticks || 1)) t -= W.frames[k++].ticks || 1;
       g.drawImage(W.frames[k].canvas, Math.round(nx - cx + 120) - W.frames[k].originX, Math.round(ny - cy + 80) - W.frames[k].originY); return; }
-    const NB = ow.nets?.[n.game] || ow; let fr = n.obj ? NB.objectSprite?.(n.obj.cat, n.obj.id, n.anim || 0) : NB.npcSprite?.(n.sprite, n.anim, null, n.palette);
+    const NB = ow.nets?.[n.game] || ow; let fr = NN && !n.gait ? NN : n.obj ? NB.objectSprite?.(n.obj.cat, n.obj.id, n.anim || 0) : NB.npcSprite?.(n.sprite, n.anim, null, n.palette);
     if (n.hold && !fr?.length) fr = NB.objectSprite?.(n.obj.cat, n.obj.id, 0); // a one-sequence object asked to play (F114: BN1's PET)
     if (!fr?.length && !n.obj && n.anim >= 8) fr = NB.npcSprite?.(n.sprite, n.anim & 7, null, n.palette); /* a sprite with standing views only (BN4's Mettaur) keeps its facing while it moves */ if (!fr?.length) return; // a game object prop (engine 1.4): its own sequence, no facings
     let t = n.hold && !n.anim ? 0 : (w.clock ?? w.t) % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1; // Story: the clock that runs through cutscenes (F55)
@@ -251,7 +253,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     things.filter(o => !under(o)).forEach(o => o.draw());
   } else { drawAppLinks(g, w, cx, cy, ow); things.forEach(o => o.draw()); }
   if (w.choice) drawChoice(g, w.bank, w.choice);
-  if (w.msg) drawChat(g, w.bank, ow, w.msg, w.msg.face ? (ow.nets?.[w.msg.face.game] || ow).objectSprite?.(8, w.msg.face.id, 0) : null);
+  if (w.msg) drawChat(g, w.bank, ow, w.msg, portrait(ow, w.msg.face));
   if (bank?.custom?.hpBox && maxHp) { // the battle HP box at the top left (app choice; the game's overworld shows HP in the PET)
     g.drawImage(bank.custom.hpBox(), 0, 0);
     const hp = String(Math.max(0, w.hp ?? maxHp));
@@ -570,13 +572,14 @@ export function npcAt(w) {
 export function talkTo(w, ow, n) {
   const net = ow.nets?.[n.game] || ow, L = net.npcText?.(n.group, n.map, n.set, n.text);
   if (!L?.pages?.length) return false;
-  const face = L.mugshot != null ? { game: n.game, id: L.mugshot } : null;
+  const own = isVisor(n.game, n.sprite) ? { npc: n.sprite, palette: n.palette } : {}; // a Normal Navi's portrait takes the colours it stands there in (F141)
+  const face = L.mugshot != null ? { game: n.game, id: L.mugshot, ...own } : null;
   w.msg = { pages: L.pages, i: 0, face };
   if (L.choice?.labels.length === 2) { // a two-way choice (the NetCafe's coffee: Drink / Don't drink): the game's branch, Zenny and HP
     const pick = k => { const R = net.npcText(n.group, n.map, n.set, n.text, { pick: k, zenny: w.zenny | 0 }); if (!R) return;
       if (R.zenny) w.zenny = (w.zenny | 0) - R.zenny;
       if (R.heal) { w.hp = Math.min(w.maxHp ?? Infinity, (w.hp ?? 0) + R.heal); w.sound = 0x8A; } // the game's heal sound (app pick)
-      if (R.pages.length) w.msg = { pages: R.pages, i: 0, face: R.mugshot != null ? { game: n.game, id: R.mugshot } : face }; };
+      if (R.pages.length) w.msg = { pages: R.pages, i: 0, face: R.mugshot != null ? { game: n.game, id: R.mugshot, ...own } : face }; };
     w.msg.sel = 0; w.msg.ask = { labels: L.choice.labels, yes: () => pick(0), no: () => pick(1) };
   }
   return true;

@@ -12,7 +12,7 @@ import { LOCATIONS } from '../../data/story/locations.mjs';
 
 export const CINE_OPS = ['camera', 'actorMove', 'playerMove', 'anim', 'lock', 'tint', 'scene', 'insert', 'show', 'choice']; // engine 1.3 cinematics (src/story/cine.mjs)
 export const MENU_ITEMS = ['folder', 'library', 'status', 'navicust', 'save', 'email']; // the Story START menu's working items (F4)
-export const ENGINE_API = '1.12.0';
+export const ENGINE_API = '1.13.0';
 import { SUBCHIP_NAMES } from './economy.mjs';
 import { sharedMap } from './net.mjs';
 export const PKG_FORMAT = 'pet.story.package', PKG_FORMAT_VERSION = 1;
@@ -30,13 +30,14 @@ export const RESERVED_KINDS = ['quest', 'transformation', 'gate', 'mystery', 'as
 // Capabilities (owner, 15 Dec 2026): a package that needs anything the engine doesn't run is refused at import with a
 // message naming it — it never plays with default rules in its place. The validator works out what a package needs from
 // its content; a package may also list features in manifest.features. CAPABILITIES is what engine ENGINE_API runs.
-export const CAPABILITIES = new Set(['cmd.jackInOperator', 'placement.hold', 'area.effectMusic', 'area.effects', 'net.hideNpcs', 'field.rJackIn', 'field.partnerHint', 'pet.mail', 'cmd.askDefault', 'net.jackOutWhen', 'cond.bought', 'asset.romObject', 'net.random', 'cmd.transferBack', 'placement.still', 'battle.friendly', 'battle.cues', 'battle.tips', 'asset.png', 'cmd.cinematics', 'cmd.actorMove', 'cmd.playerMove', 'cmd.camera', 'cmd.lock', 'cmd.choice', 'area.spots', 'area.tint', 'placement.props', 'npc.talkWhen', 'cmd.menu', 'cmd.title', 'start.fromBlack', 'story.core', 'cmd.ask', 'cmd.call', 'cmd.chapter', 'exit.when', 'battle.virus', 'battle.navi', 'battle.noCustom', 'battle.noChips', 'battle.retryKeep', 'battle.fullHp', 'battle.reward', 'kind.shop', 'cmd.shop', 'cmd.trade', 'battle.drops', 'battle.outcome.exchange', 'battle.display', 'kind.guest', 'cmd.guest', 'battle.guest', 'battle.outcome.counter', 'battle.outcome.scripted', 'battle.control']);
+export const CAPABILITIES = new Set(['exit.reasons', 'field.naviEvent', 'asset.naviFace', 'cmd.jackInOperator', 'placement.hold', 'area.effectMusic', 'area.effects', 'net.hideNpcs', 'field.rJackIn', 'field.partnerHint', 'pet.mail', 'cmd.askDefault', 'net.jackOutWhen', 'cond.bought', 'asset.romObject', 'net.random', 'cmd.transferBack', 'placement.still', 'battle.friendly', 'battle.cues', 'battle.tips', 'asset.png', 'cmd.cinematics', 'cmd.actorMove', 'cmd.playerMove', 'cmd.camera', 'cmd.lock', 'cmd.choice', 'area.spots', 'area.tint', 'placement.props', 'npc.talkWhen', 'cmd.menu', 'cmd.title', 'start.fromBlack', 'story.core', 'cmd.ask', 'cmd.call', 'cmd.chapter', 'exit.when', 'battle.virus', 'battle.navi', 'battle.noCustom', 'battle.noChips', 'battle.retryKeep', 'battle.fullHp', 'battle.reward', 'kind.shop', 'cmd.shop', 'cmd.trade', 'battle.drops', 'battle.outcome.exchange', 'battle.display', 'kind.guest', 'cmd.guest', 'battle.guest', 'battle.outcome.counter', 'battle.outcome.scripted', 'battle.control']);
 export const FEATURE_LABELS = {
   'battle.tips': 'battle tips', 'asset.face': 'package portraits', 'cmd.cinematics': 'cutscene commands (camera, actor moves, tints, scenes, inserts, choices)', 'area.spots': 'inspectable spots', 'area.tint': 'area tints', 'placement.props': 'props (solid, prompts, poses)',
   'npc.talkWhen': 'NPC lines that follow the story', 'cmd.menu': 'START-menu items the story opens', 'cmd.title': 'chapter titles', 'start.fromBlack': 'opening from black',
   'kind.shop': 'shops', 'kind.quest': 'side quests', 'kind.transformation': 'story transformations', 'kind.gate': 'passcode gates', 'kind.guest': 'temporary Navis', 'kind.mystery': 'story Mystery Data', 'kind.asset': 'package pictures',
   'cmd.actorMove': 'moving characters', 'cmd.playerMove': 'moving Lan in a cutscene', 'cmd.camera': 'camera moves', 'cmd.guest': 'temporary Navis', 'cmd.restrict': 'area restrictions', 'cmd.passcode': 'passcodes', 'cmd.transform': 'story transformations', 'cmd.lock': 'input locks', 'cmd.choice': 'multiple-choice questions',
   'battle.outcome.exchange': 'battles that stop at the first exchange', 'battle.outcome.counter': 'battles that stop after the counter to the first hit', 'battle.outcome.scripted': 'battles with a scripted result', 'battle.control': 'battles the player watches', 'battle.display': 'story names for a Navi', 'battle.outcome.survive': 'survive-the-timer battles', 'battle.outcome.surviveUntil': 'survive-until battles', 'battle.outcome.damage': 'damage-target battles', 'battle.outcome.protect': 'protect battles', 'battle.outcome.escape': 'escape battles', 'battle.outcome.scripted': 'scripted-loss battles', 'battle.outcome.multiPhase': 'multi-phase battles', 'battle.outcome.witnessed': 'watched battles',
+  'exit.reasons': 'closed doors whose line follows the story', 'field.naviEvent': 'events that keep a temporary Navi connected', 'asset.naviFace': 'Normal Navi portraits in the speaker\'s own colors',
   'cmd.jackInOperator': 'jack-ins made by someone other than Lan', 'battle.guest': 'battles with a temporary Navi', 'battle.cues': 'mid-battle dialogue, partner assists and scripted ends', 'placement.still': 'props that never turn toward Lan', 'placement.hold': 'object props at rest on their first frame until an event plays them', 'net.random': 'random virus battles while exploring a Net', 'cond.bought': 'conditions on a merchant\'s sales', 'cmd.askDefault': 'questions whose cursor starts on No', 'area.effectMusic': 'conditional area music', 'area.effects': 'conditional area looks (a backdrop colour, a veil) and props drawn behind the map or above everyone', 'net.hideNpcs': 'the map\'s own Net NPCs standing down where the story stages its own', 'field.rJackIn': 'R jacks in at the device Lan faces', 'field.partnerHint': 'L asks the partner for a reminder', 'pet.mail': 'mail read from the PET', 'net.jackOutWhen': 'a Net\'s jack-out block that holds only while its condition does', 'cmd.transferBack': 'cutaways that return Lan to where he stood', 'battle.friendly': 'friendly matches (no damage kept, no result screen)', 'battle.music': 'battle music choice', 'battle.panels': 'custom battle panels', 'battle.objects': 'battle objects', 'npc.move': 'walking NPCs', 'asset.png': 'package pictures', 'asset.romObject': 'game object sprites as props (lifts and bounces)', 'expansion.unlock': 'expansion unlock conditions',
   'battle.noCustom': 'battles without the Custom Screen', 'battle.noChips': 'battles without chips',
   'cmd.shop': 'shops', 'cmd.trade': 'chip trades', 'battle.drops': 'battle drop settings',
@@ -171,6 +172,7 @@ export async function parsePackage(files) {
 export function parseRef(r) {
   if (typeof r !== 'string') return null;
   let m = /^app:actor\/([a-z0-9]+)$/.exec(r); if (m) return { kind: 'appActor', id: 'actor.' + m[1] };
+  m = /^app:navi\/normal\/(null|heat|aqua|elec|wood)$/.exec(r); if (m) return { kind: 'naviFace', color: m[1] }; // Normal Navi's portrait in a colour program's colours (engine 1.13)
   m = /^app:(virus|navi|program|field|chip)\/(.+)$/.exec(r); if (m) return { kind: 'app' + m[1][0].toUpperCase() + m[1].slice(1), id: m[2] };
   m = /^rom:(bn[1-6])\/(human|net)\/(\d+)\/(\d+)$/.exec(r); if (m) return { kind: m[2] === 'human' ? 'romHuman' : 'romNet', game: m[1], group: +m[3], map: +m[4] };
   m = /^rom:(bn[1-6])\/(npc|mugshot|song|sound)\/(\d+|0x[0-9a-f]+)$/i.exec(r); if (m) return { kind: 'rom' + m[2][0].toUpperCase() + m[2].slice(1).toLowerCase(), game: m[1], n: Number(m[3]) };
@@ -268,7 +270,7 @@ export function validatePackage(P, catalog = {}) {
     else if (k === 'show') { if (!o || typeof o.visible !== 'boolean') return err(where, 'show is { "actor", "visible": true | false }'); actorRef(o.actor, where); }
     else if (k === 'choice') { if (!o || !Array.isArray(o.options) || o.options.length < 2 || o.options.length > 4) return err(where, 'choice is { "ask": pages | dialogue, "options": 2–4 × { "label", "do" } }'); o.options.forEach((x, i) => { if (!x || typeof x.label !== 'string' || x.label.length > 14) err(where, `option ${i}: label up to 14 characters`); }); if (typeof o.ask === 'string' && !isRec('dialogue', o.ask)) err(where, `ask ${o.ask} unknown`); }
   }
-  const faceOk = (f, where) => { if (f == null) return; const r = parseRef(f); if (typeof f === 'string' && isRec('character', f)) return; if (!r || !['appActor', 'romMugshot', 'pkg'].includes(r.kind)) err(where, `face ${f} must be a character id, app:actor/…, rom:bn6/mugshot/n or pkg:assets/….png`); else if (r.kind === 'pkg') { need('asset.face', where); if (!P.files.has(r.path)) err(where, `${r.path} isn't in the package`); } }; // package portraits: reserved (scene pictures run, engine 1.3)
+  const faceOk = (f, where) => { if (f == null) return; const r = parseRef(f); if (typeof f === 'string' && isRec('character', f)) return; if (r?.kind === 'naviFace') { need('asset.naviFace', where); return; } if (!r || !['appActor', 'romMugshot', 'pkg'].includes(r.kind)) err(where, `face ${f} must be a character id, app:actor/…, rom:bn6/mugshot/n or pkg:assets/….png`); else if (r.kind === 'pkg') { need('asset.face', where); if (!P.files.has(r.path)) err(where, `${r.path} isn't in the package`); } }; // package portraits: reserved (scene pictures run, engine 1.3)
   for (const [id, D] of Object.entries(K('dialogue'))) { pagesOk(D.pages, `dialogue ${id}`); faceOk(D.face, `dialogue ${id}`); if (D.flow != null && typeof D.flow !== 'boolean') err(`dialogue ${id}`, 'flow is true or false'); if (D.speaker && !isRec('character', D.speaker) && parseRef(D.speaker)?.kind !== 'appActor') err(`dialogue ${id}`, `speaker ${D.speaker} unknown`); }
   const evIds = new Set([...Object.keys(K('event')), ...Object.keys(K('cutscene'))]), evOk = (e, where) => { if (e != null && !evIds.has(e)) err(where, `event ${e} unknown`); };
   const opsOk = (ops, where) => {
@@ -322,7 +324,7 @@ export function validatePackage(P, catalog = {}) {
     if (A.location != null) { if (!Lc) err(w, `location ${A.location} isn't a Human World place (documentation/story/locations.json)`); else if (A.map) err(w, 'give a location or a map, not both'); else if (locOwner[A.location] && locOwner[A.location] !== id) err(w, `location ${A.location} is already area ${locOwner[A.location]}`); else locOwner[A.location] = id; }
     if (A.location != null) { /* the registry's map */ } else if (r?.kind !== 'romHuman') err(w, 'give a location (a Human World place) or a map (rom:<game>/human/<group>/<map>)'); else if (catalog.humanMaps && catalog.romGames?.includes(r.game) && !catalog.humanMaps.has(`${r.game}/${r.group}/${r.map}`)) err(w, `${A.map} isn't a human map the engine has`); 
     for (const [s, at] of Object.entries(A.spawns || {})) if (!atOk(at)) err(w, `spawn ${s} needs x, y, z and dir 0–7`);
-    for (const [t, X] of Object.entries(A.exits || {})) { const n = num(t); if (!(n >= 1 && n <= 15)) err(w, `exit key ${t} must be a ROM trigger 1–15`); if (X.to) { const T = K('area')[X.to]; if (!T) err(w, `exit ${t} to ${X.to} unknown`); else if (X.spawn && !spawnsOf(T)[X.spawn]) err(w, `exit ${t}: spawn ${X.spawn} unknown in ${X.to}`); if (X.blocked) blockedOk(X.blocked, `${w} exit ${t}`); } else if (!X.blocked) err(w, `exit ${t} needs "to" or "blocked"`); else blockedOk(X.blocked, `${w} exit ${t}`); if (X.when) { if (!X.to) err(w, `exit ${t}: "when" needs "to"`); condOk(X.when, `${w} exit ${t}`); } }
+    for (const [t, X] of Object.entries(A.exits || {})) { const n = num(t); if (!(n >= 1 && n <= 15)) err(w, `exit key ${t} must be a ROM trigger 1–15`); if (X.to) { const T = K('area')[X.to]; if (!T) err(w, `exit ${t} to ${X.to} unknown`); else if (X.spawn && !spawnsOf(T)[X.spawn]) err(w, `exit ${t}: spawn ${X.spawn} unknown in ${X.to}`); if (X.blocked) blockedOk(X.blocked, `${w} exit ${t}`); } else if (X.blocked == null) err(w, `exit ${t} needs "to" or "blocked"`); else blockedOk(X.blocked, `${w} exit ${t}`); if (X.when) { if (!X.to) err(w, `exit ${t}: "when" needs "to"`); condOk(X.when, `${w} exit ${t}`); } }
     for (const [t, O] of Object.entries(A.inspect || {})) { const n = num(t); if (!(n >= 0xF0 && n <= 0xFF)) err(w, `inspect key ${t} must be 0xF0–0xFF`); if (O.event) evOk(O.event, `${w} inspect ${t}`); else if (O.text) textOk(O.text, `${w} inspect ${t}`); else err(w, `inspect ${t} needs event or text`); }
     if (A.inspectDefault) textOk(A.inspectDefault, `${w} inspectDefault`);
     for (const [t, d] of Object.entries(A.devices || {})) { const n = num(t); if (!(n >= 0x40 && n <= 0x57)) err(w, `device key ${t} must be 0x40–0x57`); if (!isRec('device', d)) err(w, `device ${d} unknown`); }
@@ -336,7 +338,11 @@ export function validatePackage(P, catalog = {}) {
   }
   function atOk(at) { return at && [at.x, at.y, at.z ?? 0].every(Number.isFinite) && Number.isInteger(at.dir ?? 0) && (at.dir ?? 0) >= 0 && (at.dir ?? 0) <= 7; }
   function textOk(t, w) { if (typeof t === 'string') { if (!isRec('dialogue', t)) err(w, `dialogue ${t} unknown`); } else pagesOk(t, w); }
-  function blockedOk(t, w) { textOk(t, w); }
+  function blockedOk(t, w) { // engine 1.13: false (silent), or [{ when?, say }] beside plain text
+    if (t === false) { need('exit.reasons', w); return; }
+    if (Array.isArray(t) && t.length && t.every(q => q && typeof q === 'object' && !Array.isArray(q))) { need('exit.reasons', w); for (const q of t) { if (Object.keys(q).some(k => k !== 'when' && k !== 'say') || q.say == null) err(w, 'blocked entries are { when?, say }'); else if (q.say !== false) textOk(q.say, w); if (q.when != null) condOk(q.when, w); } return; }
+    textOk(t, w);
+  }
   for (const [id, D] of Object.entries(K('device'))) { const w = `device ${id}`; if (!isRec('area', D.area)) err(w, `area ${D.area} unknown`); else if (!spawnsOf(K('area')[D.area])[D.returnSpawn]) err(w, `returnSpawn ${D.returnSpawn} isn't a spawn in ${D.area} (needed to come back after jacking out)`); if (D.net && !isRec('net', D.net)) err(w, `net ${D.net} unknown`); evOk(D.event, w);
     if (D.jackInWhen != null || D.jackInCall || D.jackInEvent) { need('field.rJackIn', w); if (D.jackInWhen != null) condOk(D.jackInWhen, w + ' jackInWhen'); if (D.jackInCall && !isRec('dialogue', D.jackInCall)) err(w, `jackInCall ${D.jackInCall} isn't a dialogue`); evOk(D.jackInEvent, w + ' jackInEvent'); if (!D.net) err(w, 'R jack-in needs a net'); } }
   for (const [id, N] of Object.entries(K('net'))) {
@@ -414,6 +420,13 @@ export function validatePackage(P, catalog = {}) {
   const mig = Object.values(K('migration')).sort((a, b) => a.from - b.from);
   for (let s = 1; s < (M.saveSchema || 1); s++) if (!mig.some(m => m.from === s && m.to === s + 1)) err('migrations', `no migration from saveSchema ${s} to ${s + 1}`);
   for (const m of mig) for (const st of m.steps || []) { const k = Object.keys(st)[0]; if (!MIGRATION_STEPS.includes(k)) err(`migration ${m.$file}`, `unknown step ${k}`); }
+  // engine 1.13 (F143): while `when` holds the player is on the device's Net as `guest` (none: their own Navi) and stays there:
+  // no voluntary jack-out, no walking off its map; a save found anywhere else is put back at the first point that holds.
+  for (const N of C.naviEvents || []) { const w = `campaign.json naviEvents ${N.id}`; need('field.naviEvent', w);
+    if (typeof N.id !== 'string') err(w, 'id missing'); condOk(N.when, w); if (N.guest != null && !isRec('guest', N.guest)) err(w, `guest ${N.guest} unknown`);
+    const D = K('device')[N.device]; if (!D?.net) err(w, `device ${N.device} unknown or without a net`);
+    textOk(N.blocked, w + ' blocked'); if (N.leave) textOk(N.leave, w + ' leave');
+    if (!N.points?.length) err(w, 'points missing'); for (const p of N.points || []) { if (!atOk(p.at)) err(w, 'a point needs at: x, y, z, dir'); if (p.when != null) condOk(p.when, w); } }
   // guest: a temporary Navi the player uses instead of their own (engine 1.1). Nothing of the player's own Navi, folder or
   // Navi Customizer is read or written while a guest is active.
   for (const [id, G] of Object.entries(K('guest'))) {
@@ -445,8 +458,9 @@ export const MIGRATION_STEPS = ['renameFlag', 'removeFlag', 'setFlag', 'renameOb
 export function compilePackage(P) {
   const R = P.records, K = k => R[k] || {}, C = P.campaign, M = P.manifest;
   const actorId = a => parseRef(a)?.kind === 'appActor' ? parseRef(a).id : a;
-  const face = f => { if (f == null) return null; const r = parseRef(f); if (r?.kind === 'appActor') return r.id; if (r?.kind === 'romMugshot') return { game: r.game, id: r.n }; if (K('character')[f]) return f; return null; };
+  const face = f => { if (f == null) return null; const r = parseRef(f); if (r?.kind === 'appActor') return r.id; if (r?.kind === 'naviFace') return { game: 'bn4', id: 73, color: r.color }; if (r?.kind === 'romMugshot') return { game: r.game, id: r.n }; if (K('character')[f]) return f; return null; };
   const text = t => typeof t === 'string' ? K('dialogue')[t].pages : t;
+  const closed = t => t === false ? false : t == null ? undefined : Array.isArray(t) && t.length && !Array.isArray(t[0]) ? t.map(q => ({ when: q.when ?? null, say: q.say === false ? false : text(q.say) })) : text(t);
   const song = s => { if (s == null) return null; const R = parseRef(s); return !R.game || R.game === 'bn6' ? R.n : { song: R.n, game: R.game }; }; // F115: another game's song keeps its game
   const ops = (L, depth = 0) => (L || []).flatMap(op => {
     if (op.say !== undefined) { if (typeof op.say === 'string') { const D = K('dialogue')[op.say]; return [{ say: D.pages, face: face('face' in D ? D.face : D.speaker), ...(D.flow ? { flow: true } : {}) }]; } return [{ say: op.say, face: face(op.face) }]; }
@@ -473,13 +487,13 @@ export function compilePackage(P) {
   const locArea = Object.fromEntries(Object.entries(K('area')).filter(([, A]) => A.location).map(([id, A]) => [A.location, id]));
   for (const [id, A] of Object.entries(K('area'))) {
     const Lc = A.location ? LOCATIONS[A.location] : null, r = parseRef(Lc ? Lc.map : A.map), objects = {}, exits = {}, devices = {};
-    if (Lc) for (const [t, X] of Object.entries(Lc.exits)) exits[t] = X.to && locArea[X.to] ? { to: locArea[X.to], spawn: X.spawn } : { blocked: A.blocked ? text(A.blocked) : undefined };
+    if (Lc) for (const [t, X] of Object.entries(Lc.exits)) exits[t] = X.to && locArea[X.to] ? { to: locArea[X.to], spawn: X.spawn } : { blocked: closed(A.blocked) };
     for (const [t, O] of Object.entries(A.inspect || {})) { const oid = `${id}#${t}`; objects[num(t)] = { id: oid, text: O.text ? text(O.text) : undefined, prompt: A.prompts?.[t] }; if (O.event) inspect[oid] = O.event; }
-    for (const [t, X] of Object.entries(A.exits || {})) exits[num(t)] = X.to ? { to: X.to, spawn: X.spawn, when: X.when, blocked: X.blocked ? text(X.blocked) : undefined } : { blocked: text(X.blocked) };
+    for (const [t, X] of Object.entries(A.exits || {})) exits[num(t)] = X.to ? { to: X.to, spawn: X.spawn, when: X.when, blocked: closed(X.blocked) } : { blocked: closed(X.blocked) };
     for (const [t, d] of Object.entries(A.devices || {})) devices[num(t)] = d;
     areas[id] = { name: A.name || Lc?.name || id, location: A.location, source: { game: r.game, group: r.group, map: r.map }, music: song(A.music), spawns: { ...(Lc?.spawns || {}), ...(A.spawns || {}) }, exits, objects, devices,
       spots: (A.spots || []).map(P => ({ ...P, text: P.text ? text(P.text) : undefined })), tint: A.tint, effects: (A.effects || []).map(e => ({ when: e.when ?? null, backdrop: e.backdrop || null, tint: e.tint || null, music: song(e.music) })), devicePrompts: Object.fromEntries(Object.entries(A.prompts || {}).filter(([t]) => num(t) < 0xF0).map(([t, L]) => [num(t), L])),
-      inspectDefault: A.inspectDefault ? text(A.inspectDefault) : [['Nothing special here.']], blocked: A.blocked ? text(A.blocked) : undefined, actors: [], zones: A.zones || [], onMove: A.onMove || undefined };
+      inspectDefault: A.inspectDefault ? text(A.inspectDefault) : [['Nothing special here.']], blocked: closed(A.blocked), actors: [], zones: A.zones || [], onMove: A.onMove || undefined };
     if (A.onEnter) onEnter[id] = A.onEnter;
   }
   const netActors = {}; // a placement in a net (engine 1.4: story props on the Net, e.g. viruses in the way)
@@ -504,7 +518,7 @@ export function compilePackage(P) {
   const objectives = {}; for (const [id, O] of Object.entries(K('objective'))) objectives[id] = { text: O.text, hint: O.hint || '', panel: O.panel || null, hints: (O.hints || []).map(h => ({ when: h.when ?? null, lines: h.lines, self: !!h.self })) };
   const flags = Object.fromEntries(Object.entries(K('flag')).map(([f, d]) => [f, { mission: !!d.mission }]));
   const scenario = { id: M.id, name: M.title, chapter: C.start.chapter ?? null, start: { area: C.start.area, spawn: C.start.spawn, fromBlack: !!C.start.fromBlack, menuLocked: C.start.menuLocked || [] }, objective: C.start.objective ?? null, startEvent: C.start.event,
-    objectives, inspect, devices: devEvents, onEnter, net, encounters, events, flags, newGame: C.newGame || {}, player: C.player || {}, continue: C.continue || [], hintFaces: Object.fromEntries(Object.entries(C.hintFaces || {}).map(([k, f]) => [k, face(f)])), mail: Object.fromEntries(Object.entries(C.mail || {}).map(([id, M]) => [id, { ...M, face: face(M.face) }])),
+    objectives, inspect, devices: devEvents, onEnter, net, encounters, events, flags, newGame: C.newGame || {}, player: C.player || {}, continue: C.continue || [], naviEvents: (C.naviEvents || []).map(N => ({ ...N, guest: N.guest || null, blocked: text(N.blocked), leave: N.leave ? text(N.leave) : null })), hintFaces: Object.fromEntries(Object.entries(C.hintFaces || {}).map(([k, f]) => [k, face(f)])), mail: Object.fromEntries(Object.entries(C.mail || {}).map(([id, M]) => [id, { ...M, face: face(M.face) }])),
     guests: Object.fromEntries(Object.entries(K('guest')).map(([id, G]) => [id, { name: G.name, navi: G.navi.split('/')[1], color: G.color ?? null, folder: G.folder ?? 'default', hp: G.hp ?? 100 }])),
     dropTables: Object.fromEntries(Object.entries(K('dropTable')).map(([id, { $file, ...T }]) => [id, T])),
     shops: Object.fromEntries(Object.entries(K('shop')).map(([id, { $file, ...Sh }]) => [id, { ...Sh, name: Sh.name || id, greeting: Sh.greeting ? text(Sh.greeting) : null, mugshot: Sh.mugshot ? parseRef(Sh.mugshot).n : null }])) };
