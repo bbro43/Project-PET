@@ -151,9 +151,11 @@ export function karmaLook(bank, linkKey, karma, cross = null) { // cross: the fo
   if (linkKey in DS_PAL) return { key, pal: DS_PAL[linkKey] };
   return { key, pal: { base: 0, swap: { tint: 'dark' } } };
 }
+// A form a Link Navi wears can be drawn: its game's sprites are here (without them he keeps his own, never plain MegaMan's).
+export const formDrawn = (form, bank) => !!form && !!bank && (form.bass ? !!bank.has?.('bn5megaman') : lookOf(form, bank).key !== 'megaman');
 function formLook(s, bank) {
-  if (s.link?.name === 'Bass' && s.form?.name === 'FalzarBeast') return lookOf(s.form, bank); // F54: Bass in Falzar Beast Out wears the Beast form's battle sprites (and its arms), as MegaMan's form does
-  if (s.link && bank?.has('link:' + s.link.key)) return { ...karmaLook(bank, s.link.key, s.karma, s.link.hub ? 'HubStyle' : null), link: true, ...(s.link.key === 'bn45fireman' && bank.has('link:bn45firemanhead') ? { att: 'link:bn45firemanhead' } : {}) }; // FireMan's head flame (owner, 13 Dec 2026): BN4.5's 0x10/0x08, drawn over him on his own animation, as the CPU FireMan's
+  const worn = s.link?.wornForm && formDrawn(s.form, bank); // Bass in Falzar Beast Out (F54) or a BassCross wears the form's battle sprites (and its arms), as MegaMan's form does
+  if (s.link && !worn && bank?.has('link:' + s.link.key)) return { ...karmaLook(bank, s.link.key, s.karma, s.link.hub ? 'HubStyle' : null), link: true, ...(s.link.key === 'bn45fireman' && bank.has('link:bn45firemanhead') ? { att: 'link:bn45firemanhead' } : {}) }; // FireMan's head flame (owner, 13 Dec 2026): BN4.5's 0x10/0x08, drawn over him on his own animation, as the CPU FireMan's
   if (!s.form && s.playerNavi !== 'normal' && bank) return karmaLook(bank, null, s.karma);
   if (s.playerNavi === 'normal' && bank?.has('normalnavi')) { const c = nnColorsOf(s.form?.color ? s.form.name : null); return { key: 'normalnavi', pal: { base: 0, swap: nnSwap(c.main, c.accent) }, nn: true, buster: nnBusterSwap(c.main, c.accent) }; } // Normal Navi (owner, 3 Dec 2026): its colour program's colours
   return lookOf(s.form?.soul && (s.chaos || s.player?.dark) ? { ...s.form, chaos: !!s.chaos, dark: !!s.player?.dark && s.form.soul.game === 'bn5' } : s.form, bank); }
@@ -1166,7 +1168,7 @@ export function render(g, s, bank) {
       // position), so Gregar's forms take Gregar's art and Falzar's take Falzar's, when both ROMs are imported.
       const by = bank.emotionBy?.[(tf >= 1 && tf <= 5) || tf === 0xB || (tf >= 0xD && tf <= 0x11) ? 'bn6g' : tf ? 'bn6f' : ''] || bank.custom.emotion;
       const nc = s.playerNavi === 'normal' && bank.nnFace ? nnColorsOf(s.form?.color ? s.form.name : null) : null; // Normal Navi: its app-made face in its colours
-      const img = s.link ? bank.linkFace?.(s.link.ow, emotionFace(s), s.link.face) : nc ? bank.nnFace(emotionFace(s), nnMugSwap(nc.main, nc.accent)) : s.form?.bass && bank.bassFace ? bank.bassFace(s.form.name.startsWith('Gold') ? 'gold' : 'silver', emotionFace(s)) // app-made BassCross faces
+      const img = s.link && !(s.link.wornForm && s.form?.bass && bank.bassFace && formDrawn(s.form, bank)) ? bank.linkFace?.(s.link.ow, emotionFace(s), s.link.face) : nc ? bank.nnFace(emotionFace(s), nnMugSwap(nc.main, nc.accent)) : s.form?.bass && bank.bassFace ? bank.bassFace(s.form.name.startsWith('Gold') ? 'gold' : 'silver', emotionFace(s)) // app-made BassCross faces
         : soul ? (s.chaos && soul.dark ? soul.dark : soul.normal) : bn4Face(s, bank) || by?.(emotionFace(s));
       if (img) g.drawImage(img, 0, 18);
     }

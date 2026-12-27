@@ -10,6 +10,16 @@
 //   traits     — default stats bytes 1–4 / 10 (SuperArmor, FloatShoes, AirShoes, UnderShirt, B+Left). HP (byte 0 × 2) is not
 //                used: every playable Navi starts at MegaMan's baseline and grows through the Navi Customizer (owner).
 const v = (value, confidence, source) => ({ value, confidence, source });
+// The forms a Link Navi may take, by the Navi Customizer part's id — the exceptions to "a Link Navi takes no form part" (owner;
+// app-made): Bass the Falzar Beast Out (F54, 20 Dec 2026), HubStyle, and both BassCrosses (26 Dec 2026), which are MegaMan Crosses on
+// him. worn: the form's own kit and battle sprites replace his (HubStyle keeps his, recoloured). short / info / title: its name on him.
+export const LINK_FORMS = { Bass: {
+  'beast:FalzarBeast': { form: 'FalzarBeast', worn: true },
+  'style:HubStyle': { form: 'HubStyle', title: 'Bass Hub Style' },
+  'soul:GoldBassCross': { form: 'GoldBassCross', worn: true, short: 'GMegaCrs', info: ['Gold', 'MegaMan', 'Cross'], title: 'Gold MegaMan Cross' },
+  'soul:SilverBassCross': { form: 'SilverBassCross', worn: true, short: 'SMegaCrs', info: ['Silver', 'MegaMan', 'Cross'], title: 'Silver MegaMan Cross' },
+} };
+export const linkFormOf = (player, form) => Object.values(LINK_FORMS[player] || {}).find(F => F.form === form) || null;
 const CHARGE = { 0x40: [90, 80, 70, 65, 60], 0x41: [40, 35, 30, 25, 20], 0x42: [60, 55, 50, 45, 40], 0x43: [40, 35, 30, 25, 20], 0x44: [110, 100, 90, 85, 80],
   0x45: [140, 130, 120, 115, 110], 0x47: [60, 55, 50, 45, 40], 0x48: [120, 110, 100, 95, 90], 0x49: [100, 90, 80, 75, 70], 0x4A: [130, 120, 110, 105, 100], 0x32: [40, 35, 30, 25, 20] };
 // net walking sprite: the Navi's NPC sprite in its version's table (stand 0–7, walk 8–15, run 16–23 like MegaMan's)

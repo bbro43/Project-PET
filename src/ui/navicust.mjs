@@ -6,7 +6,7 @@
 // Select (or the page tab at the top right): the other page (app-made second board; both share the list and the colours).
 import { kv } from './kv.mjs';
 import { autoFillSteps } from '../battle/autofill.mjs';
-import { LINK_NAVIS } from '../../data/link-navis.mjs';
+import { LINK_NAVIS, LINK_FORMS } from '../../data/link-navis.mjs';
 import { requiredPrograms, SOULS, STYLE_PARTS, PROGRAMS, CROSSES, BEASTS, CHAOS_PARTS, COLOR_PARTS, SPECIAL_PARTS, REGUPS, WEAPLV, DARKLCNS, BN3_PARTS, PATCH_PARTS, LAYOUTS, COMMAND_ROW, COLOR_NAMES, programOf, cellsOf, colorOf, gridOf, canPlace, run, stats, linkFormOk } from '../battle/navicust.mjs';
 
 const STORE = 'pet.navicust.v1';
@@ -48,6 +48,7 @@ const ROWS = 4;
 export function createNaviCustUI({ getBank, navi, onExit, owned = null }) {
   let mode = 'list', cur = 0, top = 0, held = null, heldFrom = null, heldPage = null, bx = 3, by = 3, menu = 0, msg = null, running = null, pg = 0, auto = null, undo = null;
   navi.compressed ||= []; navi.parts2 ||= [];
+  const own = e => LINK_FORMS[navi.player]?.[e.id]; // a form's name on this Navi (Bass's MegaMan Crosses)
   const page = () => pg ? navi.parts2 : navi.parts, both = () => [...navi.parts, ...navi.parts2];
   // The list holds the programs not on the board (nor in hand): a placed program leaves it, a removed one comes back.
   let ENTRIES = ALL;
@@ -240,7 +241,7 @@ export function createNaviCustUI({ getBank, navi, onExit, owned = null }) {
       if (i === cur) { g.fillStyle = mode === 'list' ? 'rgba(248,248,160,.55)' : 'rgba(248,248,248,.25)'; g.fillRect(142, y - 2, 94, 15); }
       g.fillStyle = rgbOf(e); g.fillRect(144, y + 2, 8, 8); g.strokeStyle = '#183048'; g.strokeRect(144.5, y + 2.5, 7, 7);
       if (e.plus) { g.fillStyle = 'rgba(24,48,72,.6)'; g.fillRect(147, y + 3, 2, 6); g.fillRect(145, y + 5, 6, 2); }
-      text(g, e.name, 155, y);
+      text(g, own(e)?.short || e.name, 155, y);
     }
     g.fillStyle = '#f8f8f8'; g.fillRect(236, 26 + Math.round((16 * ROWS - 10) * cur / Math.max(1, ENTRIES.length - 1)), 2, 10); // list position
     // INFORMATION
@@ -251,8 +252,8 @@ export function createNaviCustUI({ getBank, navi, onExit, owned = null }) {
     if (running) text(g, 'RUN...', 150, 111); // script 6
     else if (e) { // its name (app), then the game's description (CompText873ECC8), 3 lines of up to 8 characters
       const P = programOf(e.id);
-      text(g, e.name, 150, 106, '#f8f040');
-      P.info.slice(0, 3).forEach((l, i) => text(g, l, 150, 117 + 11 * i));
+      text(g, own(e)?.short || e.name, 150, 106, '#f8f040');
+      (own(e)?.info || P.info).slice(0, 3).forEach((l, i) => text(g, l, 150, 117 + 11 * i));
     }
     // cursor on the board
     if (mode === 'board' || mode === 'menu') {

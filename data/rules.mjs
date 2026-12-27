@@ -1834,7 +1834,7 @@ for (const T of STYLES.value.types) for (const E of STYLES.value.elements) {
 }
 FORMS.value.HubStyle = { tf: null, style: { type: 0, typeName: 'Hub', code: 5, elementName: '', title: 'Hub', ability: STYLE_ABILITY.value.Hub }, name: 'HubStyle', element: null, weak: null, bonus: 0, b: null, shot: null, a: null, bLeft: null, bButton: null };
 // How a form's name is shown ("Gold Bass Cross", "Heat Cross", "Proto Soul").
-export const formTitle = name => FORMS.value[name]?.style ? FORMS.value[name].style.title + ' Style' : name.replace(/^(Gold|Silver)Bass/, '$1 Bass').replace(/(Cross|Beast|Soul)$/, ' $1');
+export const formTitle = name => FORMS.value[name]?.style ? FORMS.value[name].style.title + ' Style' : name.replace(/^(Gold|Silver)Bass/, '$1 Bass').replace(/(Cross|Beast|Soul)$/, ' $1'); // a Link Navi's own name for it: data/link-navis.mjs linkFormOf
 
 // Sword wave object t3 0x96 records byte_80D7F4C by sword sub: [region list, panels it travels (Param4)], 8 px a frame.
 export const SWORD_WAVE = v([[1, 8], [4, 8], [2, 8], [4, 8], [2, 8], [0x11, 8], [0x11, 8], [0x11, 8], [2, 8], [6, 8], [0xB, 8], [0x11, 8], [4, 8], [4, 8], [4, 8], [4, 8], [4, 1], [0x10, 8], [0x11, 8]], 'rom-verified', 'bytes 3 and 9 of each 16-byte record; X speed 0x80000');

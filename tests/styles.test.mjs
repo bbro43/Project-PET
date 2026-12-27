@@ -93,6 +93,8 @@ test('HubStyle on Bass (owner, 26 Dec 2026): the one style he may run, with its 
   assert.equal(B.cross, 'HubStyle'); assert.equal(B.formError, null); assert.equal(B.custom, 10); assert.equal(B.mega, 8); assert.equal(B.hpPct, -50);
   assert.equal(of('style:HeatGuts', 'Bass').formError.error, 'navi'); assert.equal(of('style:HubStyle', 'HeatMan').cross, null);
   assert.ok(linkFormOk('Bass', 'beast:FalzarBeast')); assert.ok(!linkFormOk('Bass', 'beast:GregarBeast')); assert.ok(!linkFormOk(undefined, 'style:HubStyle'));
+  const X = of('soul:GoldBassCross', 'Bass'), Y = of('soul:SilverBassCross', 'Bass');
+  assert.equal(X.cross, 'GoldBassCross'); assert.equal(X.hpPlus, 200); assert.equal(Y.cross, 'SilverBassCross'); assert.equal(Y.hpPct, 20); assert.ok(linkFormOk('Bass', 'soul:GoldBassCross')); assert.ok(!linkFormOk('HeatMan', 'soul:GoldBassCross')); assert.ok(!linkFormOk('Bass', 'soul:ProtoSoul'));
   const both = stats([...P('style:HubStyle'), { id: 'beast:FalzarBeast', variant: 0, x: 3, y: 1, rot: 0 }], LAYOUTS[2], [], 'Bass');
   assert.equal(both.cross, null); assert.ok(both.formError); // no style with a Beast, as MegaMan
   const s = createBattle({ seed: 1, enemies: formation('Mettaur', 0, 1), navi: B }), n = createBattle({ seed: 1, enemies: formation('Mettaur', 0, 1), navi: stats([], LAYOUTS[2], [], 'Bass') });
@@ -103,4 +105,28 @@ test('HubStyle on Bass (owner, 26 Dec 2026): the one style he may run, with its 
   assert.deepEqual(karmaLook(bank, 'bn45bass', 0, 'HubStyle'), { key: 'link:bn45bass', pal: { base: 0, swap: HUB_BASS } });
   assert.deepEqual(Object.keys(HUB_BASS.more), ['1']); // his cloak (palettes 2 and 3) keeps its brown (owner, 26 Dec 2026)
   assert.notDeepEqual(karmaLook(bank, 'bn45bass', 500).pal, { base: 0, swap: HUB_BASS });
+});
+
+test('MegaMan Crosses on Bass (owner, 26 Dec 2026): the BassCrosses\' whole kit — triple buster, charge shot and time — replaces his own', async () => {
+  const { stats, LAYOUTS } = await import('../src/battle/navicust.mjs');
+  const { createBattle, formation, confirmCustom, step } = await import('../src/battle/engine.mjs');
+  const { linkFormOf } = await import('../data/link-navis.mjs');
+  const { formDrawn } = await import('../src/ui/render.mjs');
+  const run = (form, player) => {
+    const navi = stats([{ id: `soul:${form}`, variant: 0, x: 3, y: 3, rot: 0 }], LAYOUTS[2], [], player);
+    const s = createBattle({ seed: 5, enemies: formation('Mettaur', 0, 1), navi }); confirmCustom(s);
+    const e = s.enemies[0]; e.x = 3; e.y = 1; e.hp = e.maxHp = 1000; e.hold = 1e9; s.player.invuln = 1e9;
+    const log = []; const go = (n, i) => { for (let k = 0; k < n; k++) { e.x = 3; e.y = 1; step(s, i); for (const v of s.events) if (v.type === 'chargeShot') log.push(v.form); } };
+    go(1, { a: true }); go(40, {}); const tap = 1000 - e.hp;
+    go(s.chargeTime + 5, { a: true }); go(150, {});
+    return { tap, total: 1000 - e.hp, time: s.chargeTime, hp: s.player.maxHp, log, name: s.link?.name, worn: s.link?.wornForm };
+  };
+  for (const form of ['GoldBassCross', 'SilverBassCross']) {
+    const b = run(form, 'Bass'), m = run(form, 'megaman');
+    assert.equal(b.name, 'Bass'); assert.ok(b.worn); assert.deepEqual(b.log, [form]);
+    for (const k of ['tap', 'total', 'time', 'hp']) assert.equal(b[k], m[k], `${form} ${k}`);
+    assert.ok(b.total > b.tap && b.tap > 0);
+  }
+  assert.equal(linkFormOf('Bass', 'GoldBassCross').title, 'Gold MegaMan Cross'); assert.equal(linkFormOf('megaman', 'GoldBassCross'), null);
+  assert.ok(!formDrawn({ bass: {} }, { has: () => false })); // no BN5 ROM: Bass keeps his own sprite
 });

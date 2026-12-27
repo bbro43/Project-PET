@@ -12,7 +12,7 @@ import BN2E from '../../data/bn2-encounters.mjs';
 import BN1E from '../../data/bn1-encounters.mjs';
 import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOUR, CHAOS, CHAOS_BEHAVIOUR, WEAKNESS, SECONDARY, FORMS, colorForm, SWORD_WAVE, CHIP_CHARGE, FORM_CHIP_BONUS, LINK_CHIP_BONUS, LINK5_CHIP, BN4_CHIP_BEHAVIOUR, BN123_CHIP_BEHAVIOUR, SOUL_CHIP, SOUL_PASSIVE, SOUL_SWORDS, SOUL_ROW_ORDER, SOUL_BLEFT, GROUND_ROCKS, COUNTER_HIT, NAVI_FLINCH, CHIP_HIT_MOD, BEAST_BUSTER, BEAST_CLAW, BEAST_A, BEAST_LOCK, PANELS, GRAB, BUGS, EMOTION, BUBBLE, REGIONS } from '../../data/rules.mjs';
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
-import { LINK_NAVIS } from '../../data/link-navis.mjs';
+import { LINK_NAVIS, linkFormOf } from '../../data/link-navis.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
 // MegaMan's max HP: base (BN6 new-game 100) + the Navi Customizer's HP+ programs, × BassCross Silver's +20%; capped at 2500
@@ -314,8 +314,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     }
   }
   s.chargeTime = CHARGE_TIMES[s.navi.charge];
-  const bassBeast = s.link?.name === 'Bass' && s.form?.name === 'FalzarBeast'; // F54 (owner, 20 Dec 2026): Bass keeps the Falzar Beast Out form — the form's kit (buster, claw, charge time) replaces his own while equipped
-  if (s.link && bassBeast) { s.link = { ...s.link, beastForm: true }; }
+  if (s.link && s.form && linkFormOf(s.link.name, s.form.name)?.worn) { s.link = { ...s.link, wornForm: true }; } // Bass keeps the Falzar Beast Out (F54, owner, 20 Dec 2026) and the BassCrosses (owner, 26 Dec 2026) — the form's kit (buster, charge shot and time, claw) replaces his own while equipped
   else if (s.link) { if (s.form?.name === 'HubStyle') s.link = { ...s.link, hub: true }; // Bass's HubStyle (owner, 26 Dec 2026): its abilities are in his stats and the start Barrier above; he keeps his own charge shot and sprite, in its colours
     s.form = null; s.chargeTime = s.link.bAttack.mega || !s.link.bAttack.charge ? CHARGE_TIMES[s.navi.charge] : s.link.bAttack.charge[s.navi.charge]; } // BN4.5 StarMan: MegaMan's own charge shot (power attack 0x01) // a Link Navi: no forms; its B power attack's charge time (powerAttackChargeTimes_8020404[BPwrAtk × 5 + Charge])
   if (s.form?.shot?.def) { // the form's charge shot (sub_800FEEC → B power attack) and its charge time (powerAttackChargeTimes_8020404)
@@ -5879,7 +5878,7 @@ function stepPlayer(s, input) {
     }
     if (full && s.navi.patch?.chargeSwap) { patchCharge(s); return; } // a charge swap (Patch Card part)
     if (full && s.chargeShot) { useChip(s, { ...s.chargeShot, charge: true }); s.events.push({ type: 'chargeShot' }); return; } // a charge-shot chip's attack (sub_80117BA)
-    if (full && s.link && !s.link.bAttack.mega) { linkPowerAttack(s); return; } // a Link Navi's B power attack (AI attack 9)
+    if (full && s.link && !s.link.wornForm && !s.link.bAttack.mega) { linkPowerAttack(s); return; } // a Link Navi's B power attack (AI attack 9)
     if (full && s.formShot) { // the form's B power attack: damage base + step × min(5, buster level) (sub_8012642)
       const F = s.form.shot, lvl = Math.min(5, Math.min(10, 1 + s.navi.attack + s.busterUp + (s.form.bonus || 0)));
       const dmg = F.levels ? F.levels[Math.min(3, s.navi.weapLv || 1) - 1] : F.base + F.step * lvl; // a BN3 style's shot by its level: ability 0xD, 1 + a WeapLV+1 program each, up to 3 (0x803CB30)

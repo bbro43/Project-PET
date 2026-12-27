@@ -1,4 +1,4 @@
-import { LINK_NAVIS } from '../../data/link-navis.mjs';
+import { LINK_NAVIS, LINK_FORMS } from '../../data/link-navis.mjs';
 // BN6 Navi Customizer rules, following the game's code (dism-exe/bn6f labels; data from data/bn6-navicust.mjs):
 // placement sub_813BB00 / sub_813BB68, the RUN check sub_813BBD4 (command line sub_813BC1C, off the line
 // sub_813BC98, same colours touching sub_813BD24, colour count sub_813BEA8, the frame sub_813C584), and the
@@ -268,10 +268,7 @@ export function installRequired(n, layout = LAYOUTS[2]) {
   }
   return ok;
 }
-// The form parts a Link Navi may equip — the exceptions to "a Link Navi takes no form part" (owner): Bass the Falzar Beast Out
-// (F54, 20 Dec 2026) and HubStyle (26 Dec 2026).
-const LINK_FORMS = { Bass: ['beast:FalzarBeast', 'style:HubStyle'] };
-export const linkFormOk = (player, id) => !!LINK_FORMS[player]?.includes(id);
+export const linkFormOk = (player, id) => !!LINK_FORMS[player]?.[id]; // the form parts a Link Navi may equip (data/link-navis.mjs)
 export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman') { // player: 'megaman' or 'normal' (Normal Navi)
   const colors = new Set([...parts, ...page2].map(colorOf));
   const r1 = run(parts, layout, colors), r2 = page2.length ? run(page2, layout, new Set()) : null;

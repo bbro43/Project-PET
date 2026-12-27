@@ -1,5 +1,6 @@
 // Recommendations: how the selected Navi / Cross / Soul / Beast plays, built from the same rules data the battle uses
 // (data/rules.mjs FORMS, SOUL_CHIP, SOUL_BLEFT, SOUL_PASSIVE, FORM_CHIP_BONUS, CHIP_CHARGE), so the numbers match the game.
+import { linkFormOf } from '../../data/link-navis.mjs';
 import { FORMS, formTitle, BASS_CROSS, SOUL_CHIP, SOUL_BLEFT, SOUL_PASSIVE, FORM_CHIP_BONUS, CHIP_CHARGE, BEAST_CLAW, BEAST_BUSTER } from '../../data/rules.mjs';
 import { CHARGE_TIMES } from '../battle/engine.mjs';
 
@@ -79,7 +80,7 @@ const PASSIVE = p => [
 export function guideHTML(formName, stats) {
   const f = formName ? FORMS.value[formName] : null, n = Math.min(5, 1 + (stats.attack || 0) + (f?.bonus || 0)), lvl = stats.charge || 0;
   const out = [], h = t => out.push(`<h3>${t}</h3>`), p = t => out.push(`<p>${t}</p>`), list = a => a.length && out.push('<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>');
-  const title = f ? (f.name === 'HubStyle' && stats.player === 'Bass' ? 'Bass ' : '') + formTitle(f.name) : 'MegaMan';
+  const title = f ? linkFormOf(stats.player, f.name)?.title || formTitle(f.name) : 'MegaMan';
   const kind = !f ? 'Base form' : f.style ? 'Style (BN3)' : f.bass ? 'Patch Card (BN5)' : f.soul ? `Double Soul (BN${f.soul.game.slice(2)})` : f.tf >= 11 ? 'Beast Out' : 'Cross';
   out.push(`<div class="guide-title"><b>${title}</b><span>${kind}</span></div>`);
   const el = f?.element;

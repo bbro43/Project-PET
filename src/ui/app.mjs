@@ -15,7 +15,7 @@ import BN5V from '../../data/bn5-viruses.mjs';
 import { identify, extractRoms, sha1Hex } from '../rom/gba.mjs';
 import { saveRom, loadRom, listRoms } from '../rom/store.mjs';
 import { buildBank, pickSources, SOURCE_ORDER } from '../rom/bank.mjs';
-import { render, preview, nnPalette, karmaLook } from './render.mjs';
+import { render, preview, formDrawn, nnPalette, karmaLook } from './render.mjs';
 import { FORMS, formTitle, NN_COLORS } from '../../data/rules.mjs';
 import { createAudio } from './audio.mjs';
 import { CHIP_SOUND, CHIP_SOUND5, UI_SOUND } from '../../data/sounds.mjs';
@@ -26,7 +26,7 @@ import { loadNNColors, saveNNColors, nnColorsOf, nnSwapOW, NN_OW_SPRITE } from '
 import { createStatusUI } from './status.mjs';
 import { guideHTML } from './guide.mjs';
 import { setupPetCust } from './petcust.mjs';
-import { LINK_NAVIS } from '../../data/link-navis.mjs';
+import { LINK_NAVIS, linkFormOf } from '../../data/link-navis.mjs';
 import { SHEET, loadNNSheet, saveNNSheet, readSheet, sheetFrames, makeDraft } from './nnsheet.mjs';
 import { applyGameFont, renderGameText, retintGameText } from './gamefont.mjs';
 import { RULES } from '../../data/rules.mjs';
@@ -195,10 +195,12 @@ function showForm() {
   const st = naviStats(navi), f = st.cross ? FORMS.value[st.cross] : null, nn = navi.player === 'normal' && bank?.has?.('normalnavi'); // Normal Navi: its colour program (owner, 3 Dec 2026)
   const L = linkOf(navi.player);
   const KL = karmaLook(bank, L ? L.key : null, loadKarma(), st.formError ? null : st.cross); // karma's look (Evil: the DS colours)
-  if (L) preview($('#navi-preview').getContext('2d'), bank, KL.key, null, KL.pal, L.cape);
+  const LF = L && f && !st.formError ? linkFormOf(L.name, f.name) : null; // a form Bass may take: his menu picture and its name
+  if (LF?.worn && formDrawn(f, bank)) preview($('#navi-preview').getContext('2d'), bank, 'megaman', f);
+  else if (L) preview($('#navi-preview').getContext('2d'), bank, KL.key, null, KL.pal, L.cape);
   else if (nn) preview($('#navi-preview').getContext('2d'), bank, 'normalnavi', null, nnPalette(st.formError ? null : st.cross));
   else preview($('#navi-preview').getContext('2d'), bank, 'megaman', f && st.chaos && !st.formError ? { ...f, chaos: true } : f, f ? 0 : KL.pal);
-  $('#navi-form').hidden = !!L; renderGameText($('#navi-form'), L ? '' : st.formError ? 'Form: ERROR' : navi.player === 'normal' ? `Form: ${st.cross ? NN_COLORS.value[st.cross]?.label : 'Wood'}` : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
+  $('#navi-form').hidden = !!L && !LF; renderGameText($('#navi-form'), L ? (LF ? `Form: ${LF.title || formTitle(f.name)}` : '') : st.formError ? 'Form: ERROR' : navi.player === 'normal' ? `Form: ${st.cross ? NN_COLORS.value[st.cross]?.label : 'Wood'}` : `Form: ${f ? (st.chaos ? 'Chaos ' : '') + formTitle(f.name) : 'Normal'}`);
   const hp = megamanMaxHp(st); // the battle's own max HP (HubStyle's half and Silver BassCross's +20% included)
   renderGameText($('#pet-hp'), `${hp}/ ${hp}`);
   const k = loadKarma(); renderGameText($('#karma-text'), 'Karma'); $('#karma-fill').style.left = (k / 10) + '%'; // always shown (owner, 6 Dec 2026); the word only, the bar shows the value (owner, 8 Dec 2026)
@@ -286,7 +288,9 @@ function drawChoices(cardsOnly = false) {
     const off = document.createElement('canvas'); off.width = off.height = 112; const g = b.querySelector('canvas').getContext('2d');
     if (!bank) { g.clearRect(0, 0, g.canvas.width, g.canvas.height); continue; }
     if (b.dataset.navi === 'normal') { if (bank.has?.('normalnavi')) preview(off.getContext('2d'), bank, 'normalnavi', null, nnPalette(nn && !st.formError ? st.cross : null)); }
-    else if (linkOf(b.dataset.navi)) { const k = linkOf(b.dataset.navi).key; const hub = b.dataset.navi === navi.player && st.cross === 'HubStyle' && !st.formError ? karmaLook(bank, k, undefined, 'HubStyle').pal : 0; preview(off.getContext('2d'), bank, bank.has?.('link:' + k) ? 'link:' + k : k, null, hub, linkOf(b.dataset.navi).cape); }
+    else if (linkOf(b.dataset.navi)) { const k = linkOf(b.dataset.navi).key; const lf = b.dataset.navi === navi.player && st.cross && !st.formError ? FORMS.value[st.cross] : null;
+      if (lf && linkFormOf(navi.player, st.cross)?.worn && formDrawn(lf, bank)) { preview(off.getContext('2d'), bank, 'megaman', lf); drawModel(g, off, true); continue; }
+      const hub = b.dataset.navi === navi.player && st.cross === 'HubStyle' && !st.formError ? karmaLook(bank, k, undefined, 'HubStyle').pal : 0; preview(off.getContext('2d'), bank, bank.has?.('link:' + k) ? 'link:' + k : k, null, hub, linkOf(b.dataset.navi).cape); }
     else preview(off.getContext('2d'), bank, 'megaman', f && st.chaos ? { ...f, chaos: true } : f);
     drawModel(g, off, true);
   }
