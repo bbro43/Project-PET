@@ -2,6 +2,7 @@
 // With a sprite bank (decoded from the player's ROM) original frames are used;
 // otherwise neutral placeholder shapes are drawn.
 // Panel geometry and sprite anchors are approximations pending an on-screen trace.
+import { HUB_MEGAMAN, HUB_BASS } from './hubcolors.mjs';
 import { karmaBand, KARMA_START, MEGAMAN_KARMA_PAL } from '../battle/karma.mjs';
 import { nnSwap, nnColorsOf, nnBusterSwap, nnMugSwap } from './nncolors.mjs';
 import { frameAt } from '../rom/bank.mjs';
@@ -140,7 +141,8 @@ function chestOffset(bank, key) {
   return a && b ? [Math.round(a[0] - b[0]), Math.round(a[1] - b[1])] : [0, 0];
 }
 
-export function karmaLook(bank, linkKey, karma) {
+export function karmaLook(bank, linkKey, karma, cross = null) { // cross: the form his Navi Customizer makes
+  if (linkKey === 'bn45bass' && cross === 'HubStyle') return { key: bank?.has?.('link:bn45bass') ? 'link:bn45bass' : linkKey, pal: { base: 0, swap: HUB_BASS } }; // Bass in HubStyle, over karma's look as MegaMan's forms are
   const band = karmaBand(karma ?? KARMA_START);
   if (!linkKey) { if (band === 'neutral') return { key: 'megaman', pal: 0 }; const sw = megamanKarmaSwap(bank, band); return { key: 'megaman', pal: sw ? { base: 0, swap: sw } : 0 }; }
   const key = bank?.has?.('link:' + linkKey) ? 'link:' + linkKey : linkKey;
@@ -151,7 +153,7 @@ export function karmaLook(bank, linkKey, karma) {
 }
 function formLook(s, bank) {
   if (s.link?.name === 'Bass' && s.form?.name === 'FalzarBeast') return lookOf(s.form, bank); // F54: Bass in Falzar Beast Out wears the Beast form's battle sprites (and its arms), as MegaMan's form does
-  if (s.link && bank?.has('link:' + s.link.key)) return { ...karmaLook(bank, s.link.key, s.karma), link: true, ...(s.link.key === 'bn45fireman' && bank.has('link:bn45firemanhead') ? { att: 'link:bn45firemanhead' } : {}) }; // FireMan's head flame (owner, 13 Dec 2026): BN4.5's 0x10/0x08, drawn over him on his own animation, as the CPU FireMan's
+  if (s.link && bank?.has('link:' + s.link.key)) return { ...karmaLook(bank, s.link.key, s.karma, s.link.hub ? 'HubStyle' : null), link: true, ...(s.link.key === 'bn45fireman' && bank.has('link:bn45firemanhead') ? { att: 'link:bn45firemanhead' } : {}) }; // FireMan's head flame (owner, 13 Dec 2026): BN4.5's 0x10/0x08, drawn over him on his own animation, as the CPU FireMan's
   if (!s.form && s.playerNavi !== 'normal' && bank) return karmaLook(bank, null, s.karma);
   if (s.playerNavi === 'normal' && bank?.has('normalnavi')) { const c = nnColorsOf(s.form?.color ? s.form.name : null); return { key: 'normalnavi', pal: { base: 0, swap: nnSwap(c.main, c.accent) }, nn: true, buster: nnBusterSwap(c.main, c.accent) }; } // Normal Navi (owner, 3 Dec 2026): its colour program's colours
   return lookOf(s.form?.soul && (s.chaos || s.player?.dark) ? { ...s.form, chaos: !!s.chaos, dark: !!s.player?.dark && s.form.soul.game === 'bn5' } : s.form, bank); }
@@ -162,7 +164,7 @@ const SOUL_OVERLAY = { FireSoul: 'bn4fireflame' };
 function lookOf(form, bank) {
   if (form?.bass) return bank?.has('bn5megaman') ? { key: 'bn5megaman', pal: form.bass.pal, soul: true, att: bank.has('bn5basscape') ? 'bn5basscape' : undefined, attPal: form.bass.pal } : { key: 'megaman', pal: 0 }; // BassCross: MegaMan's BN5 sprite in palette 25 / 30, helmet and cape over him in the same palette (t1 0x56 record 5)
   // BN5 0x800DD94 (MegaMan's palette): in a Soul 0, in Chaos (AIData +0x12) 2, under DarkInvs's auto flag (+0x48 0x200) 1.
-  if (form?.style) { const key = 'bn3style' + form.style.type; return bank?.has(key) ? { key, pal: 3 * form.style.code, style: true } : { key: 'megaman', pal: 0 }; } // BN3 style: its animation set, palette element × 3 (0x80B03D8)
+  if (form?.style) { const key = 'bn3style' + form.style.type; return bank?.has(key) ? { key, pal: form.style.typeName === 'Hub' ? { base: 0, swap: HUB_MEGAMAN } : 3 * form.style.code, style: true } : { key: 'megaman', pal: 0 }; } // BN3 style: its animation set, palette element × 3 (0x80B03D8)
   if (form?.soul) { const key = 'soul' + form.name.toLowerCase(); return bank?.has(key) ? { key, pal: form.dark ? 1 : form.chaos ? 2 : 0, soul: true, att: SOUL_OVERLAY[form.name] && bank.has(SOUL_OVERLAY[form.name]) ? SOUL_OVERLAY[form.name] : undefined } : { key: 'megaman', pal: 0 }; }
   const tf = form?.tf ?? 0;
   if (tf >= 1 && tf <= 10) return { key: 'megaman', pal: CROSS_PAL[tf], att: 'crossatt' + CROSS_ATT[tf], layers: bank?.crossLayers?.[CROSS_ATT[tf]] };

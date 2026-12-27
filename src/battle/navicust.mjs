@@ -46,7 +46,7 @@ export const SOULS = [
     form: 'soul', bass: true, plus: false, group: 0, bug: 0, variants: [{ variant: 0, color }], shape: ONE, compressed: ONE, info: ['Fight as', `${kind} Bass`, 'Cross'] })));
 // Style parts (app-made, owner 13 Dec 2026: Style Change the way the Souls were done): one 1×1 part per BN3 style — the seven
 // types in each element, and HubStyle — on the command line like a Soul; one Cross / Soul / Style at most, no Beast with it.
-// Colours by element (the app's: Elec yellow, Heat red, Aqua blue, Wood green; Hub pink).
+// Colours by element (the app's: Elec yellow, Heat red, Aqua blue, Wood green; Hub pink). Bass may run HubStyle too (LINK_FORMS).
 const STYLE_COLOR = { Elec: 2, Heat: 4, Aqua: 5, Wood: 6 };
 export const STYLE_PARTS = [
   ...STYLE_RULES.value.types.flatMap(T => STYLE_RULES.value.elements.map(E => [E.name + T.short, E.name + T.short, STYLE_COLOR[E.name], [E.name, T.name, 'Style']])),
@@ -268,6 +268,10 @@ export function installRequired(n, layout = LAYOUTS[2]) {
   }
   return ok;
 }
+// The form parts a Link Navi may equip — the exceptions to "a Link Navi takes no form part" (owner): Bass the Falzar Beast Out
+// (F54, 20 Dec 2026) and HubStyle (26 Dec 2026).
+const LINK_FORMS = { Bass: ['beast:FalzarBeast', 'style:HubStyle'] };
+export const linkFormOk = (player, id) => !!LINK_FORMS[player]?.includes(id);
 export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman') { // player: 'megaman' or 'normal' (Normal Navi)
   const colors = new Set([...parts, ...page2].map(colorOf));
   const r1 = run(parts, layout, colors), r2 = page2.length ? run(page2, layout, new Set()) : null;
@@ -312,9 +316,7 @@ export function stats(parts, layout = LAYOUTS[2], page2 = [], player = 'megaman'
   }
   for (const i of r.plus) { const P = byId.get(parts[i].id); if (P.special) { if (P.special === player) s.special = P.name; continue; } if (P.form === 'beast' || P.form === 'chaos') forms.push(P); else if (P.patch) patchFx(P); else fx[P.name]?.(); }
   const f = formOf(forms); s.cross = f.form; s.chaos = !!f.chaos; s.formError = f.error ? f : null; s.player = player;
-  // F54 (owner, 20 Dec 2026): Bass may equip the Falzar Beast Out part — the one exception to "a Link Navi takes no form part".
-  const bassFalzar = P => player === 'Bass' && P.id === 'beast:FalzarBeast';
-  const wrong = forms.filter(P => !bassFalzar(P) && ((player !== 'megaman' && player !== 'normal') || (P.form === 'color') !== (player === 'normal'))); // a colour program on MegaMan, a form on Normal Navi; a Link Navi takes no form part at all (owner, 5 Dec 2026)
+  const wrong = forms.filter(P => !linkFormOk(player, P.id) && ((player !== 'megaman' && player !== 'normal') || (P.form === 'color') !== (player === 'normal'))); // a colour program on MegaMan, a form on Normal Navi; a Link Navi takes no form part at all (owner, 5 Dec 2026)
   if (wrong.length) { s.cross = null; s.chaos = false; s.formError = { form: null, error: 'navi', parts: wrong.map(P => P.name) }; }
   const missing = requiredPrograms(player).filter(P => !all.some(q => q.id === P.id)); // a Link Navi's own programs off both boards
   if (missing.length) s.formError = { form: s.cross, error: 'required', parts: missing.map(P => P.name) };

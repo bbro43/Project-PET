@@ -80,11 +80,11 @@ export function decodeFrame(data, rec, { palette = 0, oamList = subanimFirstList
   const pals = new Map();
   const colorsFor = k => {
     if (!pals.has(k)) {
-      const colors = [];
+      const colors = [], sw = k === palette ? swap : swap?.more?.[k]; // swap.more: { k: { index: [r, g, b] } } recolours the palettes that OAM pieces reach by offset (Bass's cloak: 2)
       for (let i = 0; i < 16; i++) {
         const c = u16(data, rec.palettes + 4 + 2 * (16 * k + i));
         const rgb = [(c & 31) * 255 / 31 | 0, (c >> 5 & 31) * 255 / 31 | 0, (c >> 10 & 31) * 255 / 31 | 0];
-        colors.push(swap && k === palette && swap[i] ? swap[i] : swap?.tint && TINTS[swap.tint] ? TINTS[swap.tint](rgb) : rgb);
+        colors.push(sw?.[i] ? sw[i] : swap?.tint && TINTS[swap.tint] ? TINTS[swap.tint](rgb) : rgb);
       }
       pals.set(k, colors);
     }

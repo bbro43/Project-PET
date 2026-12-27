@@ -1781,13 +1781,14 @@ for (const [name, B] of Object.entries(BASS_CROSS.value)) {
 // (save +4, unpacked by 0x8007288): bits 3–5 the type, bits 0–2 the element. Types 1–7 Guts, Custom, Team, Shield, Ground,
 // Shadow, Bug; elements 1–4 Elec, Heat, Aqua, Wood — item names 0x80 + 5 × type + element ("NormStyl", "ElecGuts" …
 // "WoodBug", Blue text 0x712100). The battle object (0x80B03D8) takes the type as its animation set and element × 3 as its
-// palette ([r5+0x10], [r7+6]). HubStyle has no item name in this list; the app gives it type 0 with palette group 5 (the next
-// colour set in the sprite — a candidate). BN2's styles (Guts, Custom, Team, Shield, Hub) are all in BN3 (newest game first).
+// palette ([r5+0x10], [r7+6]). HubStyle has no item name in this list; it is type 0 (the normal body).
+// BN2 draws it in palette 0x33 (0x80850B8), whose 15 colours BN3's sprite still holds as palette 49; the app draws it in the green
+// of its artwork instead (owner, 26 Dec 2026; src/ui/hubcolors.mjs), so its `code` is not used. BN2's styles (Guts, Custom, Team, Shield, Hub) are all in BN3 (newest game first).
 export const STYLES = v({
   types: ['Guts', 'Custom', 'Team', 'Shield', 'Ground', 'Shadow', 'Bug'].map((name, i) => ({ name, type: i + 1, short: ['Guts', 'Cust', 'Team', 'Shld', 'Grnd', 'Shdw', 'Bug'][i] })),
   elements: [['Elec', 'elec', 1], ['Heat', 'fire', 2], ['Aqua', 'aqua', 3], ['Wood', 'wood', 4]].map(([name, element, code]) => ({ name, element, code })),
   hub: { name: 'HubStyle', type: 0, code: 5 },
-}, 'rom-verified', 'BN3 Blue: item names 0x712100, 0x8007288 (type / element bits), 0x80B03D8 (animation set, palette element × 3); HubStyle look a candidate');
+}, 'rom-verified', 'BN3 Blue: item names 0x712100, 0x8007288 (type / element bits), 0x80B03D8 (animation set, palette element × 3); HubStyle\'s colours are app-made (src/ui/hubcolors.mjs)');
 // The style's charge shot (0x80B5634: ChipData 0x167 + element — BN3 ChipData 0x8011510, 0x20 bytes an entry; Shadow Style, whose
 // ability 0xD the compile 0x8047346 clears, takes 0x16C: Invis sub 1) and its charge time (0x80B5660: speed table 0x80B5A70 by
 // element and Charge level, 16 bits filled at that rate a frame — frames = 65536 ÷ value; Shadow 0x80B56A0[0] = 0x2D8).

@@ -1,4 +1,5 @@
-import { loadKarma, loadPet, karmaBand, KARMA_LABEL } from '../battle/karma.mjs';
+import { loadKarma, karmaBand, KARMA_LABEL } from '../battle/karma.mjs';
+import { megamanMaxHp } from '../battle/engine.mjs';
 import { LINK_NAVIS } from '../../data/link-navis.mjs';
 // STATUS: the BN6 screen decoded from the ROM (bank.menus.status; sub_8126B6C). Two pages side by side on BG2,
 // Left / Right switch between them (the green page arrow):
@@ -44,7 +45,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     g.save(); g.translate(-scroll, 0);
     g.drawImage(S.pages, 0, 0);
     // MegaMan page
-    const hpMax = Math.max(1, 100 + s.hpPlus - loadPet().hpLost); // dark power's max HP loss (src/battle/karma.mjs)
+    const hpMax = megamanMaxHp(s); // dark power's max HP loss (src/battle/karma.mjs)
     g.drawImage(S.hpBox.left, 10, 16);
     for (let i = 1; i < 10; i++) g.drawImage(S.hpBox.fill, 10 + 8 * i, 16);
     g.save(); g.translate(10 + 8 * 11, 16); g.scale(-1, 1); g.drawImage(S.hpBox.left, 0, 0); g.restore();
@@ -53,7 +54,7 @@ export function createStatusUI({ getBank, navi, stats, onExit }) {
     const form = s.cross && !s.formError ? (s.chaos ? { ...FORMS.value[s.cross], chaos: true } : FORMS.value[s.cross]) : null; // MegaMan in the form his Navi Customizer makes (app addition)
     g.save(); g.beginPath(); g.rect(12, 35, 88, 57); g.clip(); // inside MegaMan's box (the Falzar wings reach past it)
     const nn = navi?.player === 'normal' && bank.has?.('normalnavi'); // Normal Navi in its colour program's colours (owner, 3 Dec 2026)
-    const KL = karmaLook(bank, LINK_NAVIS.value.find(n => n.name === navi?.player)?.key || null, loadKarma()); // karma's look (Evil: the DS colours)
+    const KL = karmaLook(bank, LINK_NAVIS.value.find(n => n.name === navi?.player)?.key || null, loadKarma(), s.formError ? null : s.cross); // karma's look (Evil: the DS colours)
     const Ln = LINK_NAVIS.value.find(n => n.name === navi?.player), li = Ln && (bank.get?.(KL.key, KL.pal)?.idle || bank.get?.(Ln.key)?.idle); // a Link Navi: its own battle sprite
     const drawn = !!li || (!nn && (form || !KL.pal) && drawForm(g, bank, form, 56, 84, performance.now() / 16.7 | 0));
     if (li) { const f = frameAt(li, performance.now() / 16.7 | 0), k = Math.min(1, 46 / Math.max(1, f.originY)); // a tall Navi scaled to fit the box (owner, 12 Dec 2026)

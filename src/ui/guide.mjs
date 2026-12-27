@@ -79,7 +79,7 @@ const PASSIVE = p => [
 export function guideHTML(formName, stats) {
   const f = formName ? FORMS.value[formName] : null, n = Math.min(5, 1 + (stats.attack || 0) + (f?.bonus || 0)), lvl = stats.charge || 0;
   const out = [], h = t => out.push(`<h3>${t}</h3>`), p = t => out.push(`<p>${t}</p>`), list = a => a.length && out.push('<ul>' + a.map(x => `<li>${x}</li>`).join('') + '</ul>');
-  const title = f ? formTitle(f.name) : 'MegaMan';
+  const title = f ? (f.name === 'HubStyle' && stats.player === 'Bass' ? 'Bass ' : '') + formTitle(f.name) : 'MegaMan';
   const kind = !f ? 'Base form' : f.style ? 'Style (BN3)' : f.bass ? 'Patch Card (BN5)' : f.soul ? `Double Soul (BN${f.soul.game.slice(2)})` : f.tf >= 11 ? 'Beast Out' : 'Cross';
   out.push(`<div class="guide-title"><b>${title}</b><span>${kind}</span></div>`);
   const el = f?.element;
@@ -95,7 +95,7 @@ export function guideHTML(formName, stats) {
       Ground: 'Your buster shots and charge shots crack the panel they hit.',
       Shadow: 'Your charge shot turns you invisible for 80 frames instead of attacking.',
       Bug: 'Each battle draws one bad bug (the buster jams 3 shots in 8, you drift up or down on your own, or you lose 1 HP every 32 frames) and two good ones (a maxed buster, 600 frames invisible, a 100 HP barrier, or Custom 10).',
-      Hub: 'Half max HP. Buster Attack doubled with Speed held at 1, SuperArmor, 10 chips in the Custom screen, Mega limit 8, a 10 HP Barrier at the start and B+Left Shield. Charges MegaMan\'s own shot. (BN2\'s HubStyle.)',
+      Hub: 'Half max HP. Buster Attack doubled with Speed held at 1, SuperArmor, 10 chips in the Custom screen, Mega limit 8, a 10 HP Barrier at the start and B+Left Shield. ' + (stats.player === 'Bass' ? 'Bass keeps his own charge shot, and it grows with the doubled Attack.' : 'Charges MegaMan\'s own shot.') + ' (BN2\'s HubStyle.)',
     }[T];
     p(`<b>${T} Style</b> (BN3): ${A}`);
   }

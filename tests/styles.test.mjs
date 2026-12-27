@@ -82,3 +82,24 @@ test('Shield style: B+Left Shield blocking a hit in its first 9 frames gives bac
   hitPlayer(s, 40); assert.equal(p.hp, 50 + Math.floor(p.maxHp / 10));
   const b = battle('AquaCust', { bLeft: 'Shield' }); b.s.player.invuln = 0; b.s.player.hp = 50; for (let i = 0; i < 20; i++) step(b.s, { a: true }); step(b.s, { a: true, dir: 'left' }); assert.equal(b.s.player.state, 'guard'); hitPlayer(b.s, 40); assert.equal(b.s.player.hp, 50);
 });
+
+test('HubStyle on Bass (owner, 26 Dec 2026): the one style he may run, with its abilities, his own charge shot and its colours', async () => {
+  const { stats, linkFormOk, LAYOUTS } = await import('../src/battle/navicust.mjs');
+  const { karmaLook } = await import('../src/ui/render.mjs');
+  const { HUB_BASS } = await import('../src/ui/hubcolors.mjs');
+  const { createBattle, formation, linkLevel, megamanMaxHp } = await import('../src/battle/engine.mjs');
+  const P = id => [{ id, variant: 0, x: 0, y: 3, rot: 0 }], of = (id, who) => stats(P(id), LAYOUTS[2], [], who);
+  const B = of('style:HubStyle', 'Bass');
+  assert.equal(B.cross, 'HubStyle'); assert.equal(B.formError, null); assert.equal(B.custom, 10); assert.equal(B.mega, 8); assert.equal(B.hpPct, -50);
+  assert.equal(of('style:HeatGuts', 'Bass').formError.error, 'navi'); assert.equal(of('style:HubStyle', 'HeatMan').cross, null);
+  assert.ok(linkFormOk('Bass', 'beast:FalzarBeast')); assert.ok(!linkFormOk('Bass', 'beast:GregarBeast')); assert.ok(!linkFormOk(undefined, 'style:HubStyle'));
+  const both = stats([...P('style:HubStyle'), { id: 'beast:FalzarBeast', variant: 0, x: 3, y: 1, rot: 0 }], LAYOUTS[2], [], 'Bass');
+  assert.equal(both.cross, null); assert.ok(both.formError); // no style with a Beast, as MegaMan
+  const s = createBattle({ seed: 1, enemies: formation('Mettaur', 0, 1), navi: B }), n = createBattle({ seed: 1, enemies: formation('Mettaur', 0, 1), navi: stats([], LAYOUTS[2], [], 'Bass') });
+  assert.equal(s.link.name, 'Bass'); assert.ok(s.link.hub); assert.ok(!n.link.hub); assert.equal(s.form, null);
+  assert.equal(s.player.barrier, 10); assert.equal(s.navi.bLeft, 'Shield'); assert.ok(s.navi.superArmor); assert.equal(s.player.maxHp, megamanMaxHp(B)); assert.equal(s.player.maxHp * 2, n.player.maxHp);
+  assert.equal(linkLevel(s), 2 * linkLevel(n)); assert.deepEqual(s.link.bAttack, n.link.bAttack);
+  const bank = { has: () => true };
+  assert.deepEqual(karmaLook(bank, 'bn45bass', 0, 'HubStyle'), { key: 'link:bn45bass', pal: { base: 0, swap: HUB_BASS } });
+  assert.notDeepEqual(karmaLook(bank, 'bn45bass', 500).pal, { base: 0, swap: HUB_BASS });
+});
