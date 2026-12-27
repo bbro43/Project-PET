@@ -17,6 +17,11 @@ import { OW_MOVE } from '../rom/overworld.mjs';
 const DIRV = [[0.7071, -0.7071], [1, 0], [0.7071, 0.7071], [0, 1], [-0.7071, 0.7071], [-1, 0], [-0.7071, -0.7071], [0, -1]]; // world direction per screen direction
 export const nearestDir = (dx, dy) => { let best = 4, bd = -2; DIRV.forEach(([x, y], i) => { const d = dx * x + dy * y; if (d > bd) { bd = d; best = i; } }); return best; };
 const SPEED = { walk: 1, run: 2 }; // world units per frame along a straight { x, y } leg (the game's walk is ~1–1.4)
+// F145 (engine 1.14): poses a scene can ask for by name, and the sequence that holds each one in a sprite. MegaMan's BN6 net
+// sprite (NPC 55) plays standing → knees → face-down in sequence 63; 58 and 65 hold its last two views, on the same floor point.
+export const POSES = { 'bn6/55': { prone: 58, kneel: 65 } };
+export const POSE_NAMES = ['prone', 'kneel'];
+export const poseFor = (o, name) => POSES[`${o?.game || 'bn6'}/${o?.sprite}`]?.[name] ?? null; // null: the sprite has no such view (it stands)
 export const animFor = (kind, dir) => kind === 'walk' ? 8 + (dir & 7) : kind === 'run' ? 16 + (dir & 7) : (dir & 7);
 
 export function createCine() {
@@ -70,7 +75,7 @@ export function createCine() {
       C.moves = C.moves.filter(m => m.o !== o); C.moves.push(M);
       if (now) endMove(w, M); return;
     }
-    if (k === 'anim') { const o = find(w, v.actor); if (o?.obj) { if (typeof v.anim === 'number') o.anim = v.anim; return; } if (o) { const d = v.dir ?? o.dir ?? 4; setAnim(w, o, typeof v.anim === 'number' ? v.anim : v.anim === 'jackIn' ? (o.actor?.jackIn ?? animFor('stand', d)) : animFor(v.anim, d), d, typeof v.anim === 'number'); } return; }
+    if (k === 'anim') { const o = find(w, v.actor); if (o?.obj) { if (typeof v.anim === 'number') o.anim = v.anim; return; } if (o) { const d = v.dir ?? o.dir ?? 4, n = POSE_NAMES.includes(v.anim) ? poseFor(o, v.anim) : typeof v.anim === 'number' ? v.anim : null; setAnim(w, o, n != null ? n : v.anim === 'jackIn' ? (o.actor?.jackIn ?? animFor('stand', d)) : animFor(v.anim, d), d, n != null); } return; }
     if (k === 'lock') { C.lock = !!v?.input; return; }
     if (k === 'show') { const o = find(w, v.actor); if (o && !isPlayer(w, o)) o.hidden = v.visible === false; else if (o) w.hidePlayer = v.visible === false; return; }
     if (k === 'tint') {

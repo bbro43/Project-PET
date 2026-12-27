@@ -47,3 +47,11 @@ test('engine 1.4: a game object prop keeps its sequence while it moves, and a pa
   let top = 0; for (let i = 0; i < 40 && !done; i++) { C.step(w); top = Math.max(top, ball.hop || 0); }
   assert.ok(done); assert.equal(ball.anim, 2); assert.equal(ball.x, 8); assert.equal(ball.hop, 0); assert.ok(top >= 7.9);
 });
+
+test('engine 1.14 (F145): a named pose holds the sprite\'s own view on the same spot; a sprite without it stands', async () => {
+  const { createCine, poseFor, POSE_NAMES } = await import('../src/story/cine.mjs');
+  const w = world(); w.npcs = [{ pid: 'mm', game: 'bn6', sprite: 55, x: 5, y: 6, z: 0, dir: 6 }, { pid: 'other', game: 'bn4', sprite: 79, x: 1, y: 2, z: 0, dir: 3 }]; const C = createCine(), [m, o] = w.npcs;
+  C.start(w, 'anim', { actor: 'mm', anim: 'prone' }); assert.equal(m.anim, 58); for (let i = 0; i < 90; i++) C.step(w); assert.deepEqual([m.anim, m.x, m.y], [58, 5, 6], 'held, not moved');
+  C.start(w, 'anim', { actor: 'mm', anim: 'kneel' }); assert.equal(m.anim, 65); C.start(w, 'anim', { actor: 'mm', anim: 'stand', dir: 6 }); assert.equal(m.anim, 6);
+  C.start(w, 'anim', { actor: 'other', anim: 'prone' }); assert.equal(o.anim, 3); assert.deepEqual(POSE_NAMES.map(n => poseFor(o, n)), [null, null]);
+});
