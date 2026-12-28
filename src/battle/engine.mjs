@@ -361,6 +361,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   // boss at 0 HP isn't deleted: the battle ends there as a win, without the deletion.
   if (rules?.emotion === 'synchro') s.synchroLock = true;
   if (rules?.emotion === 'synchroStart') s.emotion.mood = 0xFF; // engine 1.18: Full Synchro at the start, used up as always
+  s.moveBoost = rules?.move === 'boost' || !!s.navi.patch?.moveBoost; // engine 1.19: his step at 2 + 2 frames for this battle. One switch: a second source changes nothing (a Navi Customizer program can set navi.patch.moveBoost later)
   setupLayers(s, rules?.layers); // engine 1.18: shield, further HP bars, invulnerability, finisher
   if (rules?.foresight) s.foresight = true;
   if (rules?.spare) for (const e of s.enemies) if (e.kind === 'navi') e.spare = true;
@@ -674,7 +675,7 @@ function darkSlots(s) {
 // Big bosses (the Cybeasts) fill several panels: e.cells lists the ones they can be hit on.
 const covers = (e, x, y) => e.cells ? e.cells.some(c => c[0] === x && c[1] === y) : e.x === x && e.y === y;
 const at = (s, x, y) => s.enemies.find(e => e.hp > 0 && !e.airborne && !e.intangible && covers(e, x, y)); // intangible: blocks the panel but has no hit region (BN1 StoneMan's cube)
-const atSolid = (s, x, y) => s.enemies.find(e => e.hp > 0 && !e.airborne && !e.passable && covers(e, x, y)); // what MegaMan can't step onto (a passable object, e.g. VideoMan's screen, only hits)
+const atSolid = (s, x, y) => s.enemies.find(e => e.hp > 0 && !e.airborne && !e.passable && !e.racing && covers(e, x, y)); // what MegaMan can't step onto (a passable object, e.g. VideoMan's screen, only hits)
 
 export function elementMultiplier(attack, defend) {
   return attack && WEAKNESS[attack] === defend ? 2 : 1;
@@ -905,9 +906,10 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (e.family === 'HauntedCandle' && extra.element === 'fire') { e.fireHit = true; damage = 0; } // sub_8108FFE: fire damage removed (sub_800EAC4), relight flag 0x67
   if (e.bubble > 0) { e.bubble = 0; e.paralyzed = 0; } // Bubbled: popped by the hit (elec's +1 is in the multiplier)
   if (!e.cells) damage = panelHit(s, e.x, e.y, damage, extra.element).damage;
-  if (e.hpFloor) damage = Math.min(damage, Math.max(0, e.hp - e.hpFloor)); // engine 1.17: a story round that ends at a share of the boss's HP; the surplus is dropped
+  const struck = s.mode2?.type === 'strike' && e.id === s.mode2.foe && damage > 0 && s.mode2.by.some(k => kindsOf().has(k)); // engine 1.19: the hit the story waits for
+  if (struck) damage = Math.min(damage, e.hp - 1); else if (e.hpFloor) damage = Math.min(damage, Math.max(0, e.hp - e.hpFloor)); // engine 1.17: a story round that ends at a share of the boss's HP; the surplus is dropped
   if (e.layer) { layerSpill(e, damage); damage = layerDamage(s, e, damage, kindsOf); }
-  const hp0 = e.hp; e.hp = Math.max(e.sturdy ? 1 : 0, e.hp - damage);
+  const hp0 = e.hp; e.hp = Math.max(e.sturdy ? 1 : 0, e.hp - damage); if (struck && e.hp < hp0) s.mode2.hit = true;
   if (e.sturdy && damage > 0) s.landedHit = true; // a Story stop's enemies keep 1 HP: a hit still counts when their HP can't fall (engine 1.8, a lethal first hit)
   if (s.bn4emo?.value > 0 && hp0 > e.hp) s.bn4emo.value = Math.min(0xFF, s.bn4emo.value + hp0 - e.hp); // BN4 0x80131E4 → 0x800F4FA: the attacker's emotion value + the damage dealt
   if (damage > 0) e.hurt = true; // damage taken this frame (collision data +0x82…0x8A; Puffy grows from it, sub_810F090)
@@ -1873,7 +1875,7 @@ function bn45Special(s, kind, damage, element) {
 // 5 + 2.5 a level above 1 (5 … 15), so an average roll of 3.5 makes 17.5 at level 1 and 52.5 at level 5.
 const LINK_HITS = { StarMan: 3, PlantMan: 3, SlashMan: 3, ChargeMan: 3, GroundMan: 3, GyroMan: 3, SearchMan: 5, WoodMan: 3, Bass: 7 };
 function linkPowerAttack(s) {
-  const p = s.player, L = s.link, B = L.bAttack, lv = atkLevel(s), damage = s.navi.chargeDamage ? Math.max(1, Math.round(s.navi.chargeDamage / (LINK_HITS[L.name] || 1))) : L.name === 'NumberMan' ? Math.round(5 + 2.5 * (lv - 1)) : Math.max(1, Math.round(10 * lv / (LINK_HITS[L.name] || 1))); // owner, 12 Dec 2026: every playable Navi's charge does MegaMan's Charge Shot damage, (Attack + 1) × 10 (0x8011A7E), so all scale the same; the attack itself stays the Navi's (data keeps each game's own base / step)
+  const p = s.player, L = s.link, B = L.bAttack, lv = atkLevel(s), damage = s.navi.chargeDamage === 'native' && L.name !== 'NumberMan' ? (B.steps?.length ? linkStep(B.steps, linkLevel(s)) : B.base + B.step * linkLevel(s)) /* engine 1.19: his own game's strength, each hit */ : s.navi.chargeDamage > 0 ? Math.max(1, Math.round(s.navi.chargeDamage / (LINK_HITS[L.name] || 1))) : L.name === 'NumberMan' ? Math.round(5 + 2.5 * (lv - 1)) : Math.max(1, Math.round(10 * lv / (LINK_HITS[L.name] || 1))); // owner, 12 Dec 2026: every playable Navi's charge does MegaMan's Charge Shot damage, (Attack + 1) × 10 (0x8011A7E), so all scale the same; the attack itself stays the Navi's (data keeps each game's own base / step)
   s.events.push({ type: 'chargeShot', link: L.name, name: B.name });
   if (L.name === 'HeatMan') { // HeatArm (sub_80F070E): animation 0x15 for 8 frames, then 0x10 and the floor flames (sub_80F08BA → sub_80C8DE0, burn 0x1E), 0x1E frames, idle
     const element = LINK_ELEMENT[1];
@@ -5637,7 +5639,7 @@ function stepCircGun(s, ts, sp, c, k, input) {
 const ROAD = { 'road-up': [0, -1], 'road-down': [0, 1], 'road-left': [-1, 0], 'road-right': [1, 0] };
 function stepRoads(s) {
   for (const e of s.enemies) {
-    if (e.hp <= 0 || e.airborne || e.kind === 'coil' || e.cells || e.owner === 'player') continue;
+    if (e.hp <= 0 || e.airborne || e.kind === 'coil' || e.cells || e.racing || e.owner === 'player') continue;
     if (e.roadT > 0) { e.roadT--; const k = 1 - e.roadT / 4; e.drawX = e.roadFrom[0] + (e.x - e.roadFrom[0]) * k; e.drawY = e.roadFrom[1] + (e.y - e.roadFrom[1]) * k; if (!e.roadT) { e.drawX = e.x; e.drawY = e.y; e.roadWait = PANELS.roadPause.value; } continue; }
     if (e.roadWait > 0) { e.roadWait--; continue; }
     const d = ROAD[panelType(s, e.x, e.y)]; if (!d) continue;
@@ -5705,6 +5707,7 @@ function stepArea(s) {
 }
 
 // ---------- player ----------
+const MOVE_BOOST = 2; // frames to vanish, and again to appear, with the movement boost (app-made; the game's step is 4 + 4)
 function stepPlayer(s, input) {
   if (s.player.chipFlag && s.player.state !== 'chip' && s.player.state !== 'lockjump') s.player.chipFlag = false; // AIData +0x4C flag 0x40 ("using a chip"): cleared on re-entering the control state (BN4 0x80EEB96) or by a flinch (0x7F, 0x8010982)
   const p = s.player;
@@ -5786,7 +5789,7 @@ function stepPlayer(s, input) {
     return;
   }
   if (p.state === 'vanish') {
-    if (p.stateT >= val('moveVanishTicks')) {
+    if (p.stateT >= (s.moveBoost ? MOVE_BOOST : val('moveVanishTicks'))) {
       const lc = BUGS.panelChance.value[bug(s, 3)]; // panel bug: the panel MegaMan leaves may crack (sub_8013CC4)
       if (lc && Math.floor(rng(s) * 8) <= lc - 1) crackPanel(s, p.x, p.y);
       if (s.navi.patch?.trail && standable(s, p.x, p.y) && panelType(s, p.x, p.y) !== 'broken') setPanel(s, p.x, p.y, s.navi.patch.trail, { revert: PANELS.brokenRepair.value }); // a panel trail (Patch Card part), back to normal after 600 frames (owner, 7 Dec 2026)
@@ -5819,7 +5822,7 @@ function stepPlayer(s, input) {
   // Charge accumulates while A is held in any non-flinch state.
   // Charge counts every held tick (sub_8012EBC): the aura shows from chargeDelay, full at chargeTime.
   if (input.a && s.form?.b !== 0xFF && !p.bstr) { p.holdT++; p.charge = Math.min(s.chargeTime, p.charge + 1); } // Beasts: no charge shot (B power attack 0xFF)
-  if (p.state === 'appear' && p.stateT >= val('moveAppearTicks')) { p.state = 'idle'; setAnim(p, 'idle'); }
+  if (p.state === 'appear' && p.stateT >= (s.moveBoost ? MOVE_BOOST : val('moveAppearTicks'))) { p.state = 'idle'; setAnim(p, 'idle'); }
   if (p.dark) { // DarkInvs: MegaMan acts on his own (sub_802D4C6) until the timer runs out
     const D = p.dark;
     if (s.tick >= D.until) { p.dark = null; p.invuln = 0; }
@@ -7416,7 +7419,7 @@ export function step(s, input = {}) {
   const X0 = s.stopOn && exchangeStart(s);
   stepPlayer(s, input);
   const api = virusApi(s);
-  for (const e of [...s.enemies]) if (e.hp > 0) { if (e.counterT > 0) e.counterT--; if (e.fruitInv > 0) e.fruitInv--; if (e.confused > 0) e.confused--; if (e.blind > 0) e.blind--; if (e.flashInv > 0) e.flashInv--; if (e.paralyzed > 0) { e.paralyzed--; if (e.bubble > 0) e.bubble--; continue; } if (e.flinchT > 0 && navyFlinch(s, e)) continue; s.attacker = e; const hold = e.immobile > 0 || (panelType(s, e.x, e.y) === 'sand' && !e.airborne && !e.floats) ? [e.x, e.y] : null; /* BN4 sand: no moving without FlotShoe (0x800AD2A) */ (e.storyFoe ? stepStoryFoe : e.kind === 'navi' ? stepNavi : e.owner === 'player' ? stepPlacedBomb : e.kind === 'coil' ? stepCoil : stepVirus)(e, api); if (hold) { if (e.immobile > 0) e.immobile--; if (!at(s, ...hold) || at(s, ...hold) === e) { [e.x, e.y] = hold; e.drawX = e.x; e.drawY = e.y; } } } // status 0x4N: immobilized (flag 0x4000) — it still attacks
+  for (const e of [...s.enemies]) if (e.hp > 0) { if (e.counterT > 0) e.counterT--; if (e.fruitInv > 0) e.fruitInv--; if (e.confused > 0) e.confused--; if (e.blind > 0) e.blind--; if (e.flashInv > 0) e.flashInv--; if (e.paralyzed > 0) { e.paralyzed--; if (e.bubble > 0) e.bubble--; continue; } if (e.flinchT > 0 && navyFlinch(s, e)) continue; s.attacker = e; const hold = e.immobile > 0 || (panelType(s, e.x, e.y) === 'sand' && !e.airborne && !e.floats && !e.racing) ? [e.x, e.y] : null; /* BN4 sand: no moving without FlotShoe (0x800AD2A) */ (e.storyFoe ? stepStoryFoe : e.kind === 'navi' ? stepNavi : e.owner === 'player' ? stepPlacedBomb : e.kind === 'coil' ? stepCoil : stepVirus)(e, api); if (hold) { if (e.immobile > 0) e.immobile--; if (!at(s, ...hold) || at(s, ...hold) === e) { [e.x, e.y] = hold; e.drawX = e.x; e.drawY = e.y; } } } // status 0x4N: immobilized (flag 0x4000) — it still attacks
   s.attacker = null;
   for (const e of s.enemies) if (e.hp <= 0 && e.onDeath) { const f = e.onDeath; e.onDeath = null; f.call(e, s); } // a shootable attack object shot down (BN3 BowlMan's pins)
   s.enemies = s.enemies.filter(e => e.hp > 0 || e.kind !== 'coil');

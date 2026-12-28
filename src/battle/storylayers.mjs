@@ -5,6 +5,8 @@
 //             take the shield's HP, never his; the hit that breaks it goes no further. weak: only these kinds of hit count, the rest
 //             bounce off. regen: it stands again, whole, `after` battle frames later, `times` times (default: always).
 //             The foe's own defences come first: the Life Virus's aura absorbs or breaks as in the game, then the shield, then HP.
+//             replace: true (engine 1.19): it stands in place of the Life Virus's aura, which stays down until the shield is gone and goes up
+//             the moment it breaks.
 //   bars      [{ hp, color? }]   further HP bars after the first: at 0 HP the next one fills; the surplus of the last hit is dropped.
 //   invuln    { frames? }        nothing hurts him for so long (none: until a cue's `invuln: 0`).
 //   finisher  { by: [kind], text? }   only a hit of one of these kinds can take the last HP; anything else leaves 1.
@@ -29,7 +31,8 @@ export function setupLayers(s, L) {
   if (L.shield) giveShield(e, L.shield);
   if (L.invuln) e.layer.inv = L.invuln.frames || Infinity;
 }
-export function giveShield(e, S) { if (e.layer) e.layer.shield = S ? { hp: S.hp, max: S.hp, label: S.label || 'SHIELD', color: S.color || 'purple', weak: S.weak || null, after: S.regen?.after || 0, left: S.regen ? S.regen.times ?? Infinity : 0, t: 0, hit: 0, cfg: S } : null; }
+export function giveShield(e, S) { if (e.layer) e.layer.shield = S ? { hp: S.hp, max: S.hp, label: S.label || 'SHIELD', color: S.color || 'purple', weak: S.weak || null, replace: !!S.replace, after: S.regen?.after || 0, left: S.regen ? S.regen.times ?? Infinity : 0, t: 0, hit: 0, cfg: S } : null; }
+export const auraReplaced = e => !!(e.layer?.shield?.replace && e.layer.shield.hp > 0); // engine 1.19: the shield stands instead of his own aura
 const say = (s, text, tone = 'info', t = 110) => { if (s.layers) s.layers.say = { text, tone, t }; };
 
 // Nothing passes: before the foe's own defences, so an aura isn't spent either.
@@ -39,7 +42,7 @@ export function layerShield(s, e, damage, kinds) {
   const S = e.layer?.shield; if (!S || !(S.hp > 0) || !(damage > 0)) return false;
   if (S.weak && !any(kinds(), S.weak)) { s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); say(s, 'It bounced off!'); return true; }
   S.hp = Math.max(0, S.hp - damage); S.hit = 8; S.t = 0; s.events.push({ type: 'hit', target: e.id, damage }); s.effects.push({ kind: 'spark', x: e.x, y: e.y, t: 0 });
-  if (!S.hp) { S.broke = (S.broke || 0) + 1; s.layers.broken = (s.layers.broken || 0) + 1; s.effects.push({ kind: 'blast', x: e.x, y: e.y, t: 0 }); s.events.push({ type: 'shieldBreak', target: e.id }, { type: 'sound', id: 0x70, game: 'bn6' }); say(s, `${S.label === 'SHIELD' ? 'The shield' : S.label} is down!`, 'good'); }
+  if (!S.hp) { if (S.replace && e.auraFull) e.auraMin = e.auraFull; S.broke = (S.broke || 0) + 1; s.layers.broken = (s.layers.broken || 0) + 1; s.effects.push({ kind: 'blast', x: e.x, y: e.y, t: 0 }); s.events.push({ type: 'shieldBreak', target: e.id }, { type: 'sound', id: 0x70, game: 'bn6' }); say(s, `${S.label === 'SHIELD' ? 'The shield' : S.label} is down!`, 'good'); }
   return true;
 }
 // The damage that may reach his HP: the last HP kept for a finisher, and a spent bar's surplus.

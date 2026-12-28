@@ -21,11 +21,12 @@
 // passcode, transform — they report "not implemented" when reached.
 import { grantItems, giveItem, applyTrade } from './economy.mjs';
 import { karmaBand } from '../battle/karma.mjs';
-export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen', 'open', 'guest', 'title', 'menu', 'camera', 'actorMove', 'playerMove', 'anim', 'lock', 'choice', 'tint', 'scene', 'insert', 'show', 'mail', 'film', 'fx', 'shake', 'flash', 'vanish', 'phase'];
+export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen', 'open', 'guest', 'title', 'menu', 'camera', 'actorMove', 'playerMove', 'anim', 'lock', 'choice', 'tint', 'scene', 'insert', 'show', 'mail', 'film', 'fx', 'shake', 'flash', 'vanish', 'phase', 'elevator'];
 export const FUTURE_OPS = ['restrict', 'passcode', 'transform'];
 // ask: pages, face, yes: [ops], no: [ops] — a Yes / No question; the answer picks the branch. Never skipped (the player
 // decides), like a battle.
-export const opName = op => Object.keys(op).find(k => OPS.includes(k) || FUTURE_OPS.includes(k));
+const LIFT_OP = '@lift'; // the steps of an elevator ride (src/story/runtime.mjs builds them; no package can write one)
+export const opName = op => LIFT_OP in op ? LIFT_OP : Object.keys(op).find(k => OPS.includes(k) || FUTURE_OPS.includes(k));
 
 // Conditions: { flag }, { notFlag }, { objective }, { area }, { encounter: id } (won), { claim }, { chip: 'Name Code' }, { bought: shopId } (1.8),
 // { chapter }, { trade: id } (done), { item }, { keyItem }, { zenny: { min } }, { karma: band (src/battle/karma.mjs: good, neutral, slight, evil) | { min, max } },
@@ -141,6 +142,8 @@ function run(R, S, here, host) {
       // Engine 1.3 cinematics (camera, actors, tint, scenes, inserts): the host runs them per frame; those that wait call done().
       // Skipped, each lands on its end state at once (a move ends at its last point, a pan on its target).
       case 'phase': S.phase = op.phase.to == null ? undefined : { id: op.phase.encounter, i: op.phase.to, wait: true }; if (!S.phase) delete S.phase; break; // engine 1.18: which phase of an encounter comes next (null: from the start)
+      case 'elevator': { R.skipping = false; const W = R.waiting = { kind: 'lift' }; host.elevator(op.elevator, L => { if (R.waiting !== W) return; R.waiting = null; if (L) R.stack.push({ ops: L, pc: 0 }); }); return true; } // engine 1.19: the floor menu (a choice: it stops a skip), then the ride as ordinary steps
+      case LIFT_OP: { const V = op[LIFT_OP], W = R.skipping || V.wait === false ? null : (R.waiting = { kind: V.move ? 'move' : 'cine' }), done = () => { if (W && R.waiting === W) R.waiting = null; }; if (V.move) { const Q = R.waiting = { kind: 'move' }; host.lift(V, R.skipping, () => { if (R.waiting === Q) R.waiting = null; }); return true; } host.lift(V, R.skipping, done); if (W && R.waiting === W) return true; break; }
       case 'fx': case 'shake': case 'flash': case 'vanish': // engine 1.18
       case 'camera': case 'actorMove': case 'playerMove': case 'tint': {
         const v = op[k], wait = (v && typeof v === 'object' && v.wait === false) ? false : !R.skipping;

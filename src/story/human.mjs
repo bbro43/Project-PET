@@ -65,11 +65,11 @@ export function pickInteraction(w, test = () => true, only = null) { // test(con
   const [fx, fy] = AHEAD[w.dir & 7], out = [];
   if (only !== 'device') for (const n of w.npcs || []) {
     const dx = n.x - w.x, dy = n.y - w.y, d = Math.hypot(dx, dy);
-    if (n.hidden) continue; const reach = n.solid ? n.solid + 14 : REACH.npc; // a solid prop (a car) is reached from its edge
+    if (n.hidden || n.rider) continue; /* rider: a companion who came up in an elevator (engine 1.19): never between Lan and the doors; rode: one who lives on this floor can still be talked to, after the button */ const reach = n.solid ? n.solid + 14 : REACH.npc; // a solid prop (a car) is reached from its edge
     if (d > reach || Math.abs((n.z || 0) - (w.z || 0)) > REACH.floor) continue;
     if (d > 0.5 && (dx * fx + dy * fy) / d < FACING) continue;
     if (!n.solid && !clearLine(w, n.x, n.y)) continue;
-    out.push({ kind: 'actor', id: n.id, target: n, priority: n.priority ?? 2, d });
+    out.push({ kind: 'actor', id: n.id, target: n, priority: n.rode ? 0 : n.priority ?? 2, d });
   }
   // An area's spots (engine 1.3): places to inspect with no ROM trigger (a park bench, a slide) — a circle Lan faces into.
   for (const P of w.spots || []) { if (only === 'device' && !P.device) continue; if (P.when && !test(P.when)) continue; const dx = P.x - w.x, dy = P.y - w.y, d = Math.hypot(dx, dy); if (d > (P.r || 12) + 10) continue; if (d > 6 && (dx * fx + dy * fy) / d < FACING) continue; /* standing on the spot's centre: any facing */ out.push({ kind: 'spot', id: 'spot:' + P.id, target: P, priority: P.priority ?? 1, d }); }

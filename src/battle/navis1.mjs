@@ -4,6 +4,7 @@
 // 1-based in the code (BN1 (x, y) = app (x − 1, y − 1)). A boss flinches only from a hit of 100 or more (0x805F43A).
 import BN1 from '../../data/bn1-navis.mjs';
 import { standable } from './panels.mjs';
+import { auraReplaced } from './storylayers.mjs';
 import { createVirus } from './viruses.mjs';
 
 export const BN1_NAVIS = ['StoneMan', 'IceMan', 'SkullMan', 'ColorMan', 'SharkMan', 'BombMan', 'MagicMan', 'LifeVirus']; // brought in one by one (owner, 13 Dec 2026: the BN1 bosses no newer game has)
@@ -362,6 +363,11 @@ function colorman(e, api) {
 // with a splash (effect 0x26): a spike (t3 0x10 type 3, sprite 0x7D, 80) rises at the edge of MegaMan's area in his row and runs
 // at MegaMan a panel every 24 frames, turning a row a step toward his (0x8070E08 / 0x8070F44); he stays out 120 frames; animation 6 (the dive); then the three fins shuffle
 // (0x8065D44): one to each of his columns 4–6, each on a random free row (0x8066100).
+// App rules (owner, 28 Dec 2026): a fake breaks in one hit and stays gone, and a fin can be hit while it races, where it is drawn (BN1's own
+// fakes can't be broken and a racing fin can't be hit: [r5+0x60], 0x8065FE6). BN1 never makes him flinch; the app does, so an attack cut
+// short is put right here: the cutter turn belongs to a fin only while it is racing (`turnTaken`), a fin stopped on its way surfaces on
+// its own panel again, and a leap stopped after its spike goes on with the dive and the shuffle.
+// `racing` = [home x, home y] while a fin is on its way: MegaMan can step onto it, and panels don't act on it (engine.mjs, panels.mjs).
 function sharkman(e, api) {
   const s = api.s, p = s.player, m = e.mem, v = Math.min(e.variant, 2), SPEED = [5, 7, 9][v];
   m.dir ??= rnd(api, 2) ? 1 : -1;
@@ -369,19 +375,24 @@ function sharkman(e, api) {
   if (e.hp < m.hp0) m.hit = true;
   m.hp0 = e.hp;
   switch (e.state) {
-    case 'idle': case 'idle0': return go(e, 'bob', 'fin');
+    case 'idle': case 'idle0': // the start, and where a flinch leaves him
+      if (e.racing) { home(e); return go(e, 'back', 'appear'); }
+      if (m.up) { go(e, 'leap', 'dive'); e.stateT = 53 + 120 - 1; m.hit = false; return; }
+      return go(e, 'bob', 'fin');
+    case 'back': if (e.stateT >= 12) go(e, 'bob', 'fin'); return;
     case 'bob': return bob(e, () => {
       if (m.hit) { m.hit = false; return go(e, 'leap', 'rise'); }
-      if (p.y === e.y && !s.bn1FinCut) { s.bn1FinCut = e.id; return go(e, 'cut', 'emerge'); }
-      go(e, 'bob', null);
+      if (p.y === e.y && !turnTaken()) { s.bn1FinCut = e.id; return go(e, 'cut', 'emerge'); }
+      go(e, 'bob', e.anim === 'fin' ? null : 'fin');
     });
     case 'cut': return cut(e, () => go(e, 'bob', 'fin'));
     case 'leap': {
       const t = e.stateT;
       if (t === 0) snd(api, 0x94);
-      if (t === 53) { setAnim(e, 'leap'); spike(); }
+      if (t === 53) { setAnim(e, 'leap'); spike(); m.up = true; }
+      if (t >= 53 + 120) m.hit = false; // the dive clears the mark (0x8065CCA), hits on the way down and up again included
       if (t === 53 + 120) setAnim(e, 'dive');
-      if (t === 53 + 126) { shuffle(); setAnim(e, 'appear'); }
+      if (t === 53 + 126) { m.up = false; shuffle(); setAnim(e, 'appear'); }
       if (t >= 53 + 138) { setAnim(e, 'fin'); go(e, 'bob', null); }
       return;
     }
@@ -391,7 +402,7 @@ function sharkman(e, api) {
     if (t === 0) {
       let ok = false;
       f.bobDir ??= m.dir;
-      for (let k = 0; k < 2 && !ok; k++) { const ny = f.y + f.bobDir; if (ny >= 0 && ny <= 2 && free(api, f.x, ny)) ok = true; else f.bobDir = -f.bobDir; }
+      for (let k = 0; k < 2 && !ok; k++) { const ny = f.y + f.bobDir; if (ny >= 0 && ny <= 2 && clear(f.x, ny)) ok = true; else f.bobDir = -f.bobDir; }
       f.from = f.y; if (ok) f.y += f.bobDir;
     }
     f.drawY = f.from + (f.y - f.from) * Math.min(1, (t + 1) / 32);
@@ -399,23 +410,28 @@ function sharkman(e, api) {
   }
   function cut(f, done) {
     const t = f.stateT;
-    if (t === 0) { f.home = [f.x, f.y]; f.fx = f.x; f.hitDone = false; }
+    if (t === 0) { f.racing = [f.x, f.y]; f.fx = f.x; f.hitDone = false; f.endT = null; }
     if (t === 12) { setAnim(f, 'cutter'); snd(api, 0x94); }
-    if (t > 12 && f.fx > -1) {
-      f.fx -= SPEED / 40; const c = Math.round(f.fx); f.drawX = f.fx;
+    if (t > 12 && f.fx > -1 && !(f.immobile > 0)) {
+      f.fx -= SPEED / 40; const c = Math.round(f.fx); f.drawX = Math.max(-0.5, f.fx); f.x = Math.max(0, c); // his body goes where he is drawn
       if (!f.hitDone && c === p.x && f.y === p.y) { f.hitDone = true; api.hitPlayerCells([[c, f.y]], 120); }
       if (c < 0 || !standable(s, c, f.y)) { f.fx = -1; f.endT = t; setAnim(f, 'splash'); }
     }
-    if (f.endT != null && t === f.endT + 8) { [f.x, f.y] = f.home; f.drawX = f.x; f.drawY = f.y; setAnim(f, 'appear'); }
+    if (f.endT != null && t === f.endT + 8) { home(f); setAnim(f, 'appear'); }
     if (f.endT != null && t >= f.endT + 20) { f.endT = null; if (s.bn1FinCut === f.id) s.bn1FinCut = null; done(); }
+  }
+  function turnTaken() { const f = s.bn1FinCut && s.enemies.find(q => q.id === s.bn1FinCut); return !!f && f.hp > 0 && f.state === 'cut' && !(f.flinchT > 0); }
+  function clear(x, y) { return free(api, x, y) || (y >= 0 && y <= 2 && standable(s, x, y) && !(x >= 3 && api.side(x, y) === 'p') && !!api.at(x, y)?.racing); } // a fin passing by doesn't block
+  function home(f) { // back to the panel it left; if that is MegaMan's by now, the nearest free one of his own
+    let [x, y] = f.racing || [f.x, f.y]; f.racing = null;
+    if (api.side(x, y) === 'p') { const c = []; for (let i = 0; i < 6; i++) for (let j = 0; j < 3; j++) if (api.side(i, j) === 'e' && clear(i, j)) c.push([i, j]); c.sort((a, b) => Math.abs(a[0] - x) + Math.abs(a[1] - y) - Math.abs(b[0] - x) - Math.abs(b[1] - y)); if (c.length) [x, y] = c[0]; }
+    f.x = f.drawX = x; f.y = f.drawY = y;
   }
   function fake(x, y) {
     if (!free(api, x, y)) return null;
-    const f = body(api, e, { sprite: 'bn1sharkman', anim: 'fin', hp: 1, element: 'aqua', x, y, drawX: x, drawY: y, stateT: 0, state: 'bob', stepFn(h) {
+    const f = body(api, e, { sprite: 'bn1sharkman', anim: 'fin', hp: 1, element: 'aqua', x, y, drawX: x, drawY: y, stateT: -1, state: 'bob', onDeath() { if (e.hp > 0) snd(api, 0x70); }, stepFn(h) {
       if (!(e.hp > 0)) return false;
-      if (h.hp <= 0) { snd(api, 0x70); if (s.bn1FinCut === h.id) s.bn1FinCut = null; return false; }
-      h.stateT++;
-      if (h.state === 'bob') bob(h, () => { if (p.y === h.y && !s.bn1FinCut) { s.bn1FinCut = h.id; h.state = 'cut'; h.stateT = -1; h.anim = 'emerge'; h.animT = 0; } else h.stateT = -1; });
+      if (h.state === 'bob') bob(h, () => { if (p.y === h.y && !turnTaken()) { s.bn1FinCut = h.id; h.state = 'cut'; h.stateT = -1; h.anim = 'emerge'; h.animT = 0; } else h.stateT = -1; });
       else if (h.state === 'cut') cut(h, () => { h.state = 'bob'; h.stateT = -1; h.anim = 'fin'; h.animT = 0; });
       return true; } });
     return f;
@@ -434,7 +450,8 @@ function sharkman(e, api) {
     m.fakes = m.fakes.filter(f => f && f.hp > 0);
     const fins = [e, ...m.fakes], cols = [3, 4, 5];
     for (const f of fins) { f.x = -9; }
-    for (const f of fins) { const x = cols.splice(rnd(api, cols.length), 1)[0], rows = [0, 1, 2].filter(y => free(api, x, y)); f.x = x; f.y = rows.length ? rows[rnd(api, rows.length)] : 1; f.drawX = f.x; f.drawY = f.y; f.state = 'bob'; f.stateT = -1; f.endT = null; }
+    for (const f of fins) { const x = cols.splice(rnd(api, cols.length), 1)[0], rows = [0, 1, 2].filter(y => free(api, x, y)); f.racing = [x, rows.length ? rows[rnd(api, rows.length)] : 1]; home(f); // a column that is all MegaMan's (AreaGrab): the nearest panel still his
+      f.state = 'bob'; f.stateT = -1; f.endT = null; if (f !== e && f.anim !== 'fin') setAnim(f, 'fin'); }
   }
 }
 
@@ -569,13 +586,14 @@ function magicman(e, api) {
 // t4 0x3A (sprite 0xCD, sound 0xE1) dives 4 px a frame from 208 px up and ahead onto (3,2), then 200 on every panel of column 3.
 function lifevirus(e, api) {
   const s = api.s, p = s.player, m = e.mem;
+  e.auraFull = 100; if (auraReplaced(e)) { e.auraMin = 0; m.replaced = true; } else if (m.replaced) { m.replaced = false; if (e.auraMin > 0) { snd(api, 0xD3); aura(); } } // engine 1.19: a story shield in the aura's place; the aura is back as it breaks
   m.charged ??= false;
   const phase = e.hp >= 750 ? 0 : e.hp >= 500 ? 1 : 2;
   switch (e.state) {
     case 'idle': case 'idle0': return go(e, 'charge', 'idle');
     case 'charge': {
       const t = e.stateT;
-      if (t === 0) { e.auraMin = 100; snd(api, 0xD3); glow(); }
+      if (t === 0) { if (!auraReplaced(e)) e.auraMin = 100; snd(api, 0xD3); glow(); }
       if (t > 0 && t % 10 === 0) snd(api, 0xD4);
       if (t >= 420) {
         m.charged = true; const r = rnd(api, 4);
@@ -601,7 +619,11 @@ function lifevirus(e, api) {
       const k = e.stateT, seq = k < 180 ? 'glow1' : k < 360 ? 'glow2' : 'glow3';
       h.draw = { key: 'bn1lifeglow', seq, t: h.t, x: e.x, y: e.y, z: 0 };
       return true; } });
-    obj(api, e, { step(h) { if (!(e.hp > 0) || !(e.auraMin > 0)) return false; h.draw = { key: 'bn1lifeaura', seq: 'aura', t: h.t, x: e.x, y: e.y, z: 0 }; return true; } });
+    if (e.auraMin > 0) aura();
+  }
+  function aura() {
+    const n = m.auraN = (m.auraN || 0) + 1; // one at a time
+    obj(api, e, { step(h) { if (!(e.hp > 0) || !(e.auraMin > 0) || m.auraN !== n) return false; h.draw = { key: 'bn1lifeaura', seq: 'aura', t: h.t, x: e.x, y: e.y, z: 0 }; return true; } });
   }
   function beam() {
     const y = e.y, x0 = e.x; let hit = false;

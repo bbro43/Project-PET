@@ -845,6 +845,50 @@ encounter keeps its own `results`, rewards and drops; a random win never sets an
 - Net record: `hideNpcs: [{ x, y, r?, when? }]` (needs `net.hideNpcs`): the map's own NPCs within r (default 8) of x, y are
   hidden, untalkable and not solid while `when` holds.
 
+## Engine 1.19 additions (28 Dec 2026)
+
+Every field is optional and off unless an encounter or command names it. Packages for 1.18 and before run unchanged.
+
+**Battle movement: `move: "boost"`** (needs `battle.move`), on an encounter or on one of its `phases`. MegaMan (or the guest) steps in 2 + 2 = 4 frames
+instead of 4 + 4 = 8. Order: the phase's value, else the encounter's, else normal; a phase says `"standard"` to turn the encounter's off. It is worked out
+fresh each time a phase starts, so a retry, a restart and Continue all give it back, and it lives in the battle only: nothing is written to the slot, the
+Navi Customizer or the simulator. Ice, chips, buster, charge, foes and the map keep their speeds. The engine reads a second source, `patch.moveBoost`, kept
+for a future program: with both on, a step is still 4 frames. No program sets it, and Speed+1 is as it was.
+
+**Guest charge: `guestCharge: 1–500 | "native"`** (needs `guest.charge`), on an encounter or phase with a `guest`. The damage of his own charge attack for that battle;
+timing, animation and reach stay his. `"native"` is BN6's own rule (base + step × Attack; ProtoMan 60 + 20 × level, 80–160). Without it: `stats.chargeDamage`, else the app's rule as before.
+
+**Shield in place of the aura: `shield: { hp, replace: true, label?, color? }`** (needs `battle.shieldReplace`; LifeVirus only, no `regen`, not in cues). While the shield has HP the boss's own aura
+is off and can't come up; every hit counts against it, however small, and the hit that breaks it goes no further. At zero his ordinary aura returns, with its usual 100 threshold.
+
+**Won by one kind of hit: `outcome: { "type": "strike", "by": [kind…], "text"? }`** (needs `battle.outcome.strike`). `results.interrupt`, or the next phase, as soon as a hit of a listed kind takes HP
+from the boss. A hit that a shield, bar, aura or invulnerability stops doesn't count, nor does the hit that breaks one. Other hits do their damage, but can't delete him. It settles once.
+
+```json
+{ "navi": "LifeVirus", "phases": [
+  { "guest": "t.guest.life", "guestCharge": 100, "foe": { "hp": 1000 },
+    "shield": { "hp": 300, "replace": true, "color": "purple", "label": "BARRIER" },
+    "outcome": { "type": "strike", "by": ["sword"], "text": "Reach him with a sword!" }, "then": "t.ev.between" },
+  { "foe": { "hp": 1000 }, "hp": "full", "emotion": "synchro", "move": "boost" } ] }
+```
+
+**Elevators** (needs `cmd.elevator`): folder `elevators/`, kind `elevator`.
+
+```json
+{ "tower.lift": { "name": "Elevator", "ask": "Which floor?", "cancel": "Nowhere", "floors": [
+  { "id": "f1", "label": "1F - Lobby", "area": "tower.lobby" },
+  { "id": "f50", "label": "50F - Block B", "area": "tower.b", "when": { "flag": "KEY" }, "closed": "It needs a key card." } ] } }
+```
+
+- `floors`, 2–24, bottom to top, one area each. A floor whose `when` fails says `closed`; without `closed` it isn't listed. `sounds: { up, down, arrive }` replaces BN6's (`rom:bn6/sound/<n>` or `null`).
+- `{ "elevator": { "id": "tower.lift", "party"?: [placements or characters, up to 3] } }`, the last command of an ordinary `interact` event at the call button. Floor list (B or `cancel` leaves), the doors
+  open, everyone walks in, the doors close, travel sound and the floor's name on black, the doors open, everyone walks out, the doors close. The arrival is saved like any other area change.
+- Rooms with a known door (`DOORS`, src/story/elevators.mjs): BN1 2/2, 2/3, 2/6; BN2 1/2, 1/5, 7/1–7/11; BN3 2/1, 2/3, 6/1, 6/2, 6/4, 6/5; BN4 5/1, 5/3; BN5 1/2; BN6 5/0, 5/1. Another room: give the floor
+  `door: { x, y, w, h, s, split, z? }` in map pixels (`s` −0.5, 0 or 0.5 is the wall's slope), or a `spawn`, which arrives with no doors moving.
+- The button's spot: centre it about 10 units in front of the door with `r` 24 or more. Riders step out about 34 units from the door, so a smaller one leaves them just out of reach.
+- Companions step out beside the player and never block the button. A missing sound (no BN6 ROM) or mute leaves the ride silent, with the same timing. Put each floor's ROM in `requires.roms` as for any map.
+- What the games have and what the app adds: documentation/audit/2026-12-28-elevators.md.
+
 ## Engine 1.18 additions (28 Dec 2026)
 
 Every field is optional and off unless an encounter, guest or command names it. Packages for 1.17 and before run unchanged.

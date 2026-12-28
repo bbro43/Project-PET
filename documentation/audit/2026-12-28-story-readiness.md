@@ -26,7 +26,7 @@ Read from the player's own US ROMs with the app's decoders; no ROM data here, on
 | NumberMan | bn3/71, bn4/80 | none: standing only |
 | Lan | bn6/0, bn5/0, bn4/0 | prone 34, thrown 40, sit 41–42, shock 43, fallen 44 (bn6); rise bn4 34; run 16–23 is his skating |
 
-Walks: MegaMan and Lan have eight; ProtoMan eight in bn5/52, diagonals only in bn6/59. Roll, GutsMan, Glyde and NumberMan have no walk: the app steps their standing frames.
+Walks: MegaMan and Lan have eight; ProtoMan eight in bn5/52, diagonals only in bn6/59. Roll, GutsMan, Glyde and NumberMan have no walk here: the app steps their standing frames. (Roll walks in BN1 and BN2: 2026-12-28-map-animations.md.)
 Glyde: mugshots bn6 58, bn5 51.
 
 ## Effects (`fx`): bn6 objects 5/0, 5/1, 5/2, 5/4, 5/5, 5/7, 5/8, 5/20, 5/21, 5/31, 4/50, 4/59, 4/60, 7/0, 7/4

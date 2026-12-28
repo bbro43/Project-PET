@@ -50,7 +50,7 @@ export function storyModeHud(g, s, text) {
     if (e && e.hp > 0 && L?.shield?.hp > 0) row(L.shield.label, L.shield.hp, L.shield.max, L.shield.color, L.shield.hit > 0);
     const Y = s.layers.say; if (Y) bar(Y.text, 28, TONE[Y.tone] || '#fff'); }
   if (!M) { if (s.synchroLock) bar('FullSynchro', 15, '#80e0ff'); return; } // engine 1.17: held for this round
-  bar(M.type === 'rescue' ? `Bug loosened  ${M.done}/${M.need}` : M.type === 'volleys' ? `Volleys stopped  ${M.done}/${M.need}` : M.type === 'half' ? `HP down to ${M.floor}` : M.type === 'survive' ? `Hold out  ${Math.ceil(M.left / 60)}` : M.type === 'damage' ? `Damage  ${M.done}/${M.need}` : `Dice survived  ${M.done}/${M.need}`, 15, '#80c0ff');
+  bar(M.type === 'rescue' ? `Bug loosened  ${M.done}/${M.need}` : M.type === 'volleys' ? `Volleys stopped  ${M.done}/${M.need}` : M.type === 'half' ? `HP down to ${M.floor}` : M.type === 'survive' ? `Hold out  ${Math.ceil(M.left / 60)}` : M.type === 'strike' ? (M.hit ? 'Direct hit!' : 'Strike his HP') : M.type === 'damage' ? `Damage  ${M.done}/${M.need}` : `Dice survived  ${M.done}/${M.need}`, 15, '#80c0ff');
   if (M.say && !s.layers?.say) bar(M.say.text, 28, TONE[M.say.tone] || '#fff');
 }
 const inked = new WeakMap();

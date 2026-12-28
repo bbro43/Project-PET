@@ -36,7 +36,7 @@ export function setPanel(s, x, y, type, { revert = 0 } = {}) {
   c.type = type; c.t = 0; c.revert = revert || 0; // revert: frames until it goes back to normal (0 = it stays)
 }
 
-const occupied = (s, x, y) => (s.player.x === x && s.player.y === y && s.player.hp > 0) || s.enemies.some(e => e.hp > 0 && !e.airborne && (e.cells ? e.cells.some(c => c[0] === x && c[1] === y) : e.x === x && e.y === y));
+const occupied = (s, x, y) => (s.player.x === x && s.player.y === y && s.player.hp > 0) || s.enemies.some(e => e.hp > 0 && !e.airborne && (e.cells ? e.cells.some(c => c[0] === x && c[1] === y) : e.racing ? e.racing[0] === x && e.racing[1] === y : e.x === x && e.y === y)); // racing: BN1 SharkMan's fin on its way counts on the panel it left (navis1.mjs)
 
 // object_crackPanel: a panel cracks; a cracked one with nobody on it breaks.
 export function crackPanel(s, x, y) {
@@ -98,7 +98,7 @@ export function stepPanels(s, { hurtPlayer, hurtEnemy }) {
   const fireBody = s.form?.element === 'fire';
   if (p.hp > 0 && fireBody && !float && p.state !== 'vanish' && panelType(s, p.x, p.y) === 'sea' && !(p.invuln > 0)) { hurtPlayer(P.seaFire.value * 2); setPanel(s, p.x, p.y, 'normal'); s.effects.push({ kind: 'puff', x: p.x, y: p.y, t: 0 }); }
   for (const e of s.enemies) {
-    if (e.hp <= 0 || e.airborne || e.kind === 'coil') continue;
+    if (e.hp <= 0 || e.airborne || e.kind === 'coil' || e.racing) continue;
     const t = panelType(s, e.x, e.y);
     if (t === 'sea' && e.element === 'fire') { hurtEnemy(e, P.seaFire.value * 2); setPanel(s, e.x, e.y, 'normal'); s.effects.push({ kind: 'puff', x: e.x, y: e.y, t: 0 }); continue; }
     const key = e.x * 8 + e.y; if (e.lastPanel !== key) { // arriving on a panel (object flag 1<<19)

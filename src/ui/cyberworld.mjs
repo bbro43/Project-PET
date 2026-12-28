@@ -2,6 +2,7 @@
 // with the D-pad (B held to run, as in the game). Random encounters, mystery data, boss Navis, the other areas and the
 // BN4 / BN5 maps come in the next steps.
 import { drawFx } from '../story/fx.mjs';
+import { drawLift, depthOf } from '../story/elevators.mjs';
 import { layoutPages } from '../story/layout.mjs';
 import { karmaBand, KARMA_START } from '../battle/karma.mjs';
 import { OW_MOVE } from '../rom/overworld.mjs';
@@ -257,13 +258,15 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   } });
   if (!w.noPads) drawWarpPads(g, w, cx, cy); // Story Mode draws no app markers on its Nets (F34 / F74); Cyberspace keeps them
   things.sort((a, b) => a.y - b.y); // farther (higher on screen) first
+  const E = w.lift, aboard = E ? things.filter(o => (o.at === w || (w.npcs || []).includes(o.at)) && depthOf(E.spot, o.at) > 0 && (o.at === w || E.party.includes(o.at))) : [], lift = () => { if (E) drawLift(g, w.map.canvas, E.door, E.k, cx - 120, cy - 80, () => aboard.forEach(o => o.draw())); }; // engine 1.19: an elevator's doors, over the room and under everyone in it; whoever is inside shows only through them
+  if (E) things.splice(0, things.length, ...things.filter(o => !aboard.includes(o)));
   if (layered) {
-    const under = o => o.at && w.map.behindAt(o.at.x, o.at.y, o.at.z || 0); // unrounded: a point just outside a shape's cell stays outside (F5)
+    const under = o => o.at && !(E && (o.at === w || E.party.includes(o.at)) && depthOf(E.spot, o.at) > -40) && w.map.behindAt(o.at.x, o.at.y, o.at.z || 0); // unrounded: a point just outside a shape's cell stays outside (F5)
     things.filter(under).forEach(o => o.draw());
-    g.drawImage(w.map.canvas1, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160); tileAnims(1); palAnims();
+    g.drawImage(w.map.canvas1, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160); tileAnims(1); palAnims(); lift();
     drawAppLinks(g, w, cx, cy, ow); // pads and squares on the floor's top layer, under everyone standing on it
     things.filter(o => !under(o)).forEach(o => o.draw());
-  } else { drawAppLinks(g, w, cx, cy, ow); things.forEach(o => o.draw()); }
+  } else { lift(); drawAppLinks(g, w, cx, cy, ow); things.forEach(o => o.draw()); }
   if (w.choice) drawChoice(g, w.bank, w.choice);
   if (w.msg) drawChat(g, w.bank, ow, w.msg, portrait(ow, w.msg.face));
   if (bank?.custom?.hpBox && maxHp) { // the battle HP box at the top left (app choice; the game's overworld shows HP in the PET)

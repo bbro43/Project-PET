@@ -6,7 +6,8 @@
 import { portrait } from '../ui/nncolors.mjs';
 import { createWorld, stepWorld, drawWorld, worldText, msgInput, warpPads } from '../ui/cyberworld.mjs';
 import { layoutPages } from './layout.mjs';
-import { setActor, enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet, refreshActors, pickInteraction, insideSolid } from './human.mjs';
+import { setActor, enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet, refreshActors, pickInteraction, insideSolid, actorAt } from './human.mjs';
+import { LIFT, doorOf, doorSpot, inside as carSpot, outside as clearSpot, sill, floorsFrom } from './elevators.mjs';
 import { createCine } from './cine.mjs';
 import { startEvent, holds, applyGrant } from './script.mjs';
 import { newSave, readSlot, writeSlot, copySlot, deleteSlot, slotGen, bumpGen, slotProfile, SLOTS, lastKey } from './save.mjs';
@@ -329,6 +330,7 @@ export function createStory(host, content) {
     programNames: () => Object.fromEntries(engineCatalog().programs),
     warn: t => st.warn.push(t),
     cine: (k, v, now, done) => { if (!st.w) { done?.(); return; } if (k === 'insert' && v?.lines) v = layInsert(v); if (k === 'show' && st.ctx === 'human') refreshActors(st.w, AREAS, visible); cine.start(st.w, k, v, now, done); }, // show: placements follow the story first (a prop whose condition just came true appears)
+    elevator: (V, go) => elevator(V, go), lift: (V, now, done) => liftStep(V, now, done),
     choose: (C, pick) => { st.choice = { ...C, sel: 0, page: 0, pick }; host.clearInput(); },
   };
   // What a film may use from the games (engine 1.17): a posed battle, a portrait, a chip picture; null for whatever isn't there.
@@ -352,14 +354,14 @@ export function createStory(host, content) {
     const a = ++st.attempt, slot = st.slot, w = st.w, from = { x: w.x, y: w.y, z: w.z, dir: w.dir };
     st.ctx = 'battle'; note(`battle ${id} #${a}`);
     if (X.objective) st.S.objective = X.objective;
-    const gid = X.guest === false ? null : (X.guest || (guestNow()?.human ? null : st.S.guest) || null), G = gid ? { id: gid, ...SC.guests?.[gid] } : null; // a temporary Navi fights instead of the player's own
+    const gid = X.guest === false ? null : (X.guest || (guestNow()?.human ? null : st.S.guest) || null), G = gid ? { id: gid, ...SC.guests?.[gid], ...(X.guestCharge != null ? { charge: X.guestCharge } : {}) } : null; // a temporary Navi fights instead of the player's own
     const hp0 = G ? null : X.hp === 'full' ? null : st.S.navi.hp;
     // The RESULT screen asks for this battle's rewards once it is won (src/story/economy.mjs battleRewards): campaign
     // guarantees and the enemies' own drop tables (data/story/drops.mjs). They are given only with the result below.
     const keys = X.navi ? [`navi:${X.navi}/${X.variant || 0}`] : X.enemies.map(([f, v]) => `${f}/${v}`);
     const rewards = b => battleRewards(st.S, X, { ...b, enemies: keys }, { drops: DROPS, tables: SC.dropTables || {} });
     host.startBattle({ id, tips: X.tips, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: X.friendly ? null : hp0, rewards: X.friendly || (ph && !ph.last) ? null : rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
-      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), objective: STORY_MODES.includes(X.outcome?.type) ? X.outcome : undefined, foe: X.foe || undefined, emotion: X.emotion || undefined, foresight: !!X.foresight, spare: !!X.spare, layers: X.layers || undefined, music: X.music || undefined, cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
+      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), objective: STORY_MODES.includes(X.outcome?.type) ? X.outcome : undefined, foe: X.foe || undefined, emotion: X.emotion || undefined, foresight: !!X.foresight, spare: !!X.spare, layers: X.layers || undefined, move: X.move || undefined, music: X.music || undefined, cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
       st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' && !ph ? { won: true } : {}) };
@@ -385,6 +387,49 @@ export function createStory(host, content) {
     });
   }
 
+  // engine 1.19: an elevator (src/story/elevators.mjs). The menu, then the ride as steps of the running event: nothing is saved on the way, so Menu
+  // or a restart comes back to the last save; a skip lands everyone outside the doors of the floor chosen.
+  function elevator(V, go) {
+    const E = SC.elevators?.[V.id], w = st.w; if (!E || st.ctx !== 'human') { note(`elevator ${V.id}: not here`); go(null); return; }
+    const L = floorsFrom(E, w.areaId, c => holds(c, st.S, here())).filter(F => { const A = AREAS[F.area]?.source; return A && humanNet(ow(), A.game)?.map(A.group, A.map); }), /* a floor whose game isn't imported isn't offered */ from = E.floors.findIndex(F => F.area === w.areaId);
+    const menu = (sel = 0) => { host.clearInput(); st.choice = { ask: E.ask || [[L.length ? 'Go to which floor?' : 'It isn\'t running now.']], options: [...L.map(F => ({ label: F.label })), { label: E.cancel || 'Never mind' }], wide: 150, sel, page: 0, cancelable: true, cancel: () => go(null),
+      pick: i => { const F = L[i]; if (!F) { go(null); return; } if (!F.open) { say(F.closed, null, () => menu(i)); return; } note(`elevator ${V.id} → ${F.id}`); go(rideSteps(E, V, F, from, w)); } }; };
+    menu();
+  }
+  function rideSteps(E, V, F, from, w) {
+    const S = { ...LIFT.sounds, ...(E.sounds || {}) }, up = F.i > from, snd = n => n == null ? [] : [{ sound: n }], step = o => ({ '@lift': o }), R = { E, F, from: E.floors[from] || null, ids: V.party || [], crew: [] };
+    return [step({ do: 'start', R }), ...snd(S.arrive), { wait: LIFT.call }, step({ do: 'door', to: 1, R }), step({ do: 'board', R }), step({ do: 'door', to: 0, R }), step({ do: 'away', R }),
+      { fade: { to: 'black', frames: LIFT.fade } }, ...snd(up ? S.up : S.down), { title: { lines: [F.label], frames: LIFT.title } }, ...snd(S.arrive), { title: { lines: [F.label], frames: LIFT.tail } },
+      step({ do: 'go', move: true, R }), { fade: { to: 'clear', frames: LIFT.fade } }, step({ do: 'door', to: 1, R }), step({ do: 'leave', R }), step({ do: 'door', to: 0, R }), step({ do: 'end', R })];
+  }
+  function liftDoor(w, F) { const D = doorOf(AREAS[w.areaId]?.source, F?.door); if (!D) return null; return { door: D, spot: doorSpot(w.map, D), k: 0, party: [] }; }
+  function liftStep(V, now, done) {
+    const R = V.R, w = st.w, go = (o, path, face, ok) => cine.start(w, o === w ? 'playerMove' : 'actorMove', { actor: o.pid, path, face, speed: 'walk', free: w.lift?.spot?.dirIn === 0 }, now, ok);
+    if (!w) { done(); return; }
+    if (V.do === 'start') { // whoever rides: the player, and the companions standing here (by placement or character)
+      R.crew = R.ids.map(id => (w.npcs || []).find(n => !n.hidden && (n.pid === id || n.id === id))).filter(Boolean); w.lift = liftDoor(w, R.from); if (w.lift) w.lift.party = R.crew; done(); return; }
+    if (V.do === 'door') { const E = w.lift; if (!E || now) { if (E) E.k = V.to; done(); return; } E.move = { from: E.k, to: V.to, t: 0, done }; return; }
+    if (V.do === 'board') { const E = w.lift, P = E?.spot; if (!P) { done(); return; }
+      const all = [w, ...R.crew]; let left = all.length; const one = () => { if (--left === 0) done(); };
+      all.forEach((o, i) => { const q = carSpot(P, i, all.length), pre = sill(P, i, all.length), run = () => go(o, [pre, q], P.dirOut, one); if (now || !i) run(); else (E.later ||= []).push({ n: i * LIFT.gap, run }); }); return; }
+    if (V.do === 'away') { w.hidePlayer = true; for (const n of R.crew) n.hidden = true; if (w.lift) w.lift.k = 0; done(); return; }
+    if (V.do === 'go') { transition(() => {
+        const A = AREAS[R.F.area], H = humanNet(ow(), A.source.game)?.map(A.source.group, A.source.map), D = doorOf(A.source, R.F.door), P = H && D ? doorSpot(H, D) : null, out = P ? { ...clearSpot(H, P, 0), dir: P.dirOut } : A.spawns[R.F.spawn];
+        const old = R.crew.map(n => ({ id: n.id, P: n.placement || n.was })); enterHuman(R.F.area, out); const v = st.w; if (v.areaId !== R.F.area) { R.crew = []; done(); return; }
+        R.out = out; v.lift = liftDoor(v, R.F);
+        R.crew = old.map((q, i) => { let n = (v.npcs || []).find(m => m.id === q.id && !m.hidden); if (!n && q.P) { const s = P ? clearSpot(v.map, P, i + 1) : { x: out.x + 14 * (i & 1 ? 1 : -1), y: out.y + 14 * (i & 1 ? 1 : -1), z: out.z }; n = actorAt({ ...q.P, at: { x: s.x, y: s.y, z: s.z, dir: out.dir ?? 4 }, anim: undefined, talk: null, look: null, when: null }, v.map); if (n) { n.placement = null; n.was = q.P; n.rider = true; n.pid = '@lift:' + n.id; v.npcs.push(n); } } if (n) n.rode = true; return n; }).filter(Boolean); // already standing on that floor in the story: that one rides; else a copy walks out, until the area is entered again
+        if (v.lift) { v.lift.party = R.crew; const all = [v, ...R.crew]; all.forEach((o, i) => { const q = carSpot(P, i, all.length); o.x = q.x; o.y = q.y; o.z = P.z; o.dir = P.dirOut; o.anim = P.dirOut; o.gait = null; }); v.frame = 0; v.cam = v.map.screen(out.x, out.y, out.z || 0); }
+        done(); }); return; }
+    if (V.do === 'leave') { const P = w.lift?.spot; if (!P) { done(); return; } // nearest the doors first; the player last
+      const all = [...R.crew, w]; let left = all.length; const one = () => { if (--left === 0) done(); };
+      all.forEach((o, i) => { const q = o === w ? R.out : clearSpot(w.map, P, R.crew.indexOf(o) + 1), pre = sill(P, o === w ? 0 : R.crew.indexOf(o) + 1, all.length), run = () => go(o, [pre, { x: q.x, y: q.y }], P.dirOut, one); /* no z: in an actor's path that is a bounce above the floor */ if (now || !i) run(); else (w.lift.later ||= []).push({ n: i * LIFT.gap, run }); }); return; }
+    if (V.do === 'end') { const E = w.lift; for (const [i, n] of R.crew.entries()) { n.hidden = false; if (E) { const q = clearSpot(w.map, E.spot, i + 1); Object.assign(n, q, { dir: E.spot.dirOut, anim: E.spot.dirOut, gait: null }); } }
+      if (R.out) { w.x = R.out.x; w.y = R.out.y; w.z = R.out.z || 0; w.dir = w.anim = R.out.dir ?? 4; } w.hidePlayer = false; w.moving = false; w.animHold = false; w.cam = null; w.lift = null; w.trig = w.map.triggerAt?.(w.x, w.y, w.z) || 0; w.zone = zoneAt(w); host.clearInput(); done(); return; }
+    done();
+  }
+  function stepLift(w) { const E = w.lift; if (!E) return; if (E.later?.length) { for (const q of E.later) q.n--; const now = E.later.filter(q => q.n <= 0); E.later = E.later.filter(q => q.n > 0); now.forEach(q => q.run()); }
+    const M = E.move; if (M) { const k = Math.min(1, ++M.t / LIFT.door); E.k = M.from + (M.to - M.from) * k * k * (3 - 2 * k); if (k >= 1) { E.move = null; M.done(); } } }
+
   // ---------- frame ----------
   function tick(held, pressed) {
     st.t++;
@@ -399,7 +444,7 @@ export function createStory(host, content) {
     if (w && st.ctx === 'human') humanNet(ow(), w.game)?.tick?.(st.S, AREAS[w.areaId]); // Phase 4J (engine 1.15): a map with its own moving parts (the train) follows the slot's flags
     if (st.film) { const F = st.film; F.t++; const skip = pressed.has('select'); if (skip || F.t >= FILMS[F.id].frames) { st.film = null; host.clearInput(); if (skip && st.R) { st.R.skip(); note(`skip ${st.R.id}`); } else F.done(); } pressed.clear(); return; }
     if (w && !st.R && !w.msg && !st.menu) for (const n of w.npcs || []) if (n.look && !n.gait) { n.lookT = (n.lookT ?? -1) + 1; let t = n.lookT % n.look.reduce((a, q) => a + q[1], 0); const q = n.look.find(q => (t -= q[1]) < 0); if (n.dir !== q[0]) { n.dir = q[0]; n.anim = q[0]; } } // engine 1.15: someone looking around while the player is free to move
-    if (w && st.ctx !== 'battle') cine.step(w);
+    if (w && st.ctx !== 'battle') cine.step(w); if (w) stepLift(w);
     if (cine.C.insert && !cine.C.insert.frames) { const I = cine.C.insert; for (const k of ['a', 'b']) if (pressed.has(k)) { if (I.pages && I.page < I.pages.length - 1) { I.page++; host.sound(UI_SOUND.menuCursor); } else cine.press(k); break; } pressed.clear(); return; } // a display insert waits for A (F51: page by page)
     if (st.choice) { choiceInput(pressed); pressed.clear(); return; }
     if (st.mail) { // the E-Mail screen: the field waits
@@ -627,7 +672,7 @@ export function createStory(host, content) {
   // A choice of up to four answers: the question's pages, then a list; up / down (or left / right) pick, A answers.
   function choiceInput(pressed) {
     const C = st.choice, last = C.page >= (C.ask?.length || 1) - 1;
-    if (C.cancelable && pressed.has('b')) { st.choice = null; host.sound(UI_SOUND.menuBack); return; }
+    if (C.cancelable && pressed.has('b')) { st.choice = null; host.sound(UI_SOUND.menuBack); C.cancel?.(); return; }
     if (!last) { if (pressed.has('a') || pressed.has('b')) C.page++; return; }
     const n = C.options.length;
     if (pressed.has('up') || pressed.has('left')) { C.sel = (C.sel + n - 1) % n; host.sound(UI_SOUND.menuCursor); }
@@ -674,9 +719,10 @@ export function createStory(host, content) {
   function drawChoice(g, C, T) {
     const last = C.page >= (C.ask?.length || 1) - 1, M = { pages: C.ask || [['']], i: Math.min(C.page, (C.ask?.length || 1) - 1) };
     drawChat(g, host.bank(), faceOw(), M, faceFrames(C.face));
-    if (!last) return; const n = C.options.length, h = 8 + 14 * n, x0 = 132, y0 = 92 - h;
-    g.fillStyle = 'rgba(8,24,56,0.94)'; g.fillRect(x0, y0, 104, h); g.strokeStyle = '#80c8ff'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, 103, h - 1);
-    C.options.forEach((o, i) => T(o.label, x0 + 16, y0 + 5 + 14 * i, '#fff')); selCursor(g, host.bank(), x0 + 1, y0 + 6 + 14 * C.sel); // F33: the ROM's option cursor
+    if (!last) return; const n = Math.min(5, C.options.length), top = Math.max(0, Math.min(C.sel - 2, C.options.length - n)), W = C.wide || 104, h = 8 + 14 * n, x0 = 236 - W, y0 = 92 - h; // engine 1.19: a building's floors, five at a time
+    g.fillStyle = 'rgba(8,24,56,0.94)'; g.fillRect(x0, y0, W, h); g.strokeStyle = '#80c8ff'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, W - 1, h - 1);
+    C.options.slice(top, top + n).forEach((o, i) => T(o.label, x0 + 16, y0 + 5 + 14 * i, '#fff')); selCursor(g, host.bank(), x0 + 1, y0 + 6 + 14 * (C.sel - top)); // F33: the ROM's option cursor
+    if (top > 0) T('▲', x0 + W - 13, y0 + 3); if (top + n < C.options.length) T('▼', x0 + W - 13, y0 + h - 15);
   }
   // The A prompt: what A does here (a placed prop's or object's prompt), drawn over the field when it's in reach.
   function drawPrompt(g, w, T) {
