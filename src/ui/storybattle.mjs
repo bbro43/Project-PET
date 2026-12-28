@@ -5,7 +5,7 @@ import { blastCells } from '../battle/storymodes.mjs';
 const BUG = ['..r.r..', '.kkkkk.', 'kRrrrRk', 'kryryrk', 'kRrrrRk', '.kkkkk.', 'k.k.k.k'], PAL = { k: '#30081c', r: '#e02848', R: '#ff7088', y: '#ffe860' };
 export function drawBug(g, x, y, wig = 0) { BUG.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') { g.fillStyle = PAL[c]; g.fillRect(Math.round(x) + i + (j === 6 ? wig : 0), Math.round(y) + j, 1, 1); } })); }
 export function storyModeDraw(g, s, bank, draw, { anchor, sprite, PANEL_W, PANEL_H, FIELD_Y }) {
-  const M = s.mode2; if (!M) return; const e = s.enemies.find(q => q.storyFoe); if (!e) return; const [ax, ay] = anchor(e.drawX ?? e.x, e.drawY ?? e.y);
+  const M = s.mode2; if (!M || M.type === 'volleys' || M.type === 'half') return; const e = s.enemies.find(q => q.storyFoe); if (!e) return; const [ax, ay] = anchor(e.drawX ?? e.x, e.drawY ?? e.y);
   if (M.type === 'rescue') {
     const q = M.roll, [rx, ry] = anchor(q.x, q.y);
     draw.push({ y: q.y + 0.02, fn: () => { sprite(g, bank, 'roll', q.seq, q.t, rx - (q.seq === 'flinch' ? 0 : 0), ry, () => { g.fillStyle = '#ff70a0'; g.fillRect(rx - 6, ry - 28, 12, 28); }, 0, true); } });
@@ -35,11 +35,12 @@ export function storyModeDraw(g, s, bank, draw, { anchor, sprite, PANEL_W, PANEL
 const TONE = { goal: '#ffe070', info: '#ffffff', good: '#90ffb0', mark: '#90ffb0', danger: '#ff9080', roll: '#ffb0d0', die: '#ffd060' };
 // text(font, str): the ROM font's canvas (null without a ROM). Two lines under the gauge, right of the emotion window.
 export function storyModeHud(g, s, text) {
-  const M = s.mode2; if (!M || s.phase === 'custom') return;
+  const M = s.mode2; if ((!M && !s.synchroLock) || s.phase === 'custom') return;
   const bar = (str, y, c) => { const k = text?.('chat', str), w = Math.min(k ? k.width : str.length * 6, 190); g.fillStyle = 'rgba(0,16,48,.9)'; g.fillRect(140 - w / 2 - 5, y, w + 10, 13); g.fillStyle = c; g.fillRect(140 - w / 2 - 5, y, 2, 13);
     if (!k) { g.fillStyle = '#fff'; g.font = '8px monospace'; g.textAlign = 'left'; g.fillText(str, 140 - w / 2, y + 9); return; }
     g.drawImage(tinted(k, '#ffffff'), Math.round(140 - w / 2), y + Math.round((13 - k.height) / 2)); };
-  bar(M.type === 'rescue' ? `Bug loosened  ${M.done}/${M.need}` : `Dice survived  ${M.done}/${M.need}`, 15, '#80c0ff');
+  if (!M) { bar('FullSynchro', 15, '#80e0ff'); return; } // engine 1.17: held for this round
+  bar(M.type === 'rescue' ? `Bug loosened  ${M.done}/${M.need}` : M.type === 'volleys' ? `Volleys stopped  ${M.done}/${M.need}` : M.type === 'half' ? `HP down to ${M.floor}` : `Dice survived  ${M.done}/${M.need}`, 15, '#80c0ff');
   if (M.say) bar(M.say.text, 28, TONE[M.say.tone] || '#fff');
 }
 const inked = new WeakMap();

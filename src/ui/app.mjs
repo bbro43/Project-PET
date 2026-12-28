@@ -772,7 +772,7 @@ function frame(now) {
   render(screen, state, bank);
   if (state.phase === 'custom' && romCustom()) drawCustom(screen);
   if (state.story?.tips && state.phase !== 'custom') drawTip(screen, state);
-  if (state.mode2) storyModeHud(screen, state, bank?.menus?.status?.text); // the objective of a rescue or a defence (engine 1.15)
+  if (state.mode2 || state.synchroLock) storyModeHud(screen, state, bank?.menus?.status?.text); // the objective of a rescue or a defence (engine 1.15)
   if (state.phase === 'cue' && state.cue?.pages?.length) drawChat(screen, bank, state.story?.chatOw, { pages: state.cue.pages, i: state.cue.i }, state.cue.faceFrames);
   raf = requestAnimationFrame(frame);
 }
@@ -826,6 +826,9 @@ const storyHost = {
   exit: () => quit(),
   openScreen: (k, done, guest = null) => { screenDone = done || null; statusGuest = guest; if (k === 'library') libraryUI.open?.(); openScreen(k === 'folder' ? folderUI : k === 'library' ? libraryUI : k === 'status' ? statusUI : naviUI); },
   startBattle: (cfg, done) => storyBattle(cfg, done),
+  // A posed battle for a film (engine 1.17): the ordinary battle field, drawn and never stepped; it is no battle of the player's and changes nothing.
+  filmStage: ({ synchro } = {}) => { if (!bank?.has?.('bn3japanman')) return null; const s = createBattle({ mode: 'navi', enemies: naviBattle('JapanMan', 0), field: 'normal', seed: 1, intro: false, folder: equippedFolder(folders), regular: null, tag: null, navi: naviStats(navi), rules: { noCustom: true, foe: { hp: 500 }, ...(synchro ? { emotion: 'synchro' } : {}) } }); s.enemies[0].name = 'Armored Navi'; s.bgIndex = 0; return { s, draw: g => { g.save(); render(g, s, bank); g.restore(); } }; },
+  chipId: name => CHIP_DATA[name]?.id,
   naviLook: (n, color) => { if (n !== 'normal') return { playerNavi: 'megaman' }; const c = nnColorsOf(NN_PROGRAM[color ?? 'null'] || 'NullColor'), nnSwap = nnSwapOW(c.main, c.accent); return { playerNavi: 'normal', nnSwap, nnSheet: nnPlayerSheet(bank?.overworld, nnSwap) }; }, // F142: the same frames as in Cyberspace
 };
 // Which campaign Story Mode plays: an installed package (Settings → Story Mode) or, with the development switch, the
@@ -928,9 +931,9 @@ function guestBuild(G) {
 function storyBattle(cfg, done) {
   const GB = cfg.guest ? guestBuild(cfg.guest) : null;
   if (GB) {
-    state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: GB.folder, regular: null, tag: null, navi: GB.st, playerNavi: GB.playerNavi, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues, objective: cfg.objective, foe: cfg.foe } });
+    state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: GB.folder, regular: null, tag: null, navi: GB.st, playerNavi: GB.playerNavi, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues, objective: cfg.objective, foe: cfg.foe, emotion: cfg.emotion, foresight: cfg.foresight, spare: cfg.spare } });
     state.player.maxHp = state.player.hp = Math.max(1, Math.min(2500, cfg.guest.hp || 100)); state.guestName = cfg.guest.name;
-  } else state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues, objective: cfg.objective, foe: cfg.foe } });
+  } else state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues, objective: cfg.objective, foe: cfg.foe, emotion: cfg.emotion, foresight: cfg.foresight, spare: cfg.spare } });
   if (cfg.display) for (const e of state.enemies) if (e.kind === 'navi') e.name = cfg.display; // a story display name (the same Navi, shown as the story calls it)
   if (!GB) setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
   if (!GB && cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));

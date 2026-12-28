@@ -52,9 +52,9 @@ export function createNaviCustUI({ getBank, navi, onExit, owned = null }) {
   const page = () => pg ? navi.parts2 : navi.parts, both = () => [...navi.parts, ...navi.parts2];
   // The list holds the programs not on the board (nor in hand): a placed program leaves it, a removed one comes back.
   let ENTRIES = ALL;
-  const refresh = () => {
+  const refresh = () => { // a program leaves the list once every copy owned is on the boards (Story: the slot's count, e.g. a second HP+50; the sandbox has one of each)
     const O = owned?.();
-    ENTRIES = ALL.filter(e => !O || (O[`${e.id}.${e.variant}`] || 0) > 0).filter(e => e.special ? e.special === navi.player : (e.colorPart ? navi.player === 'normal' : !(e.cross && (navi.player || 'megaman') !== 'megaman' && !linkFormOk(navi.player, e.id)))).filter(e => !both().some(p => p.id === e.id && p.variant === e.variant) && !(held && held.id === e.id && held.variant === e.variant)); // a Link Navi (owner, 5 Dec 2026): only its own special chip part; no Soul / Cross / Beast / Chaos / colour parts
+    ENTRIES = ALL.filter(e => !O || (O[`${e.id}.${e.variant}`] || 0) > 0).filter(e => e.special ? e.special === navi.player : (e.colorPart ? navi.player === 'normal' : !(e.cross && (navi.player || 'megaman') !== 'megaman' && !linkFormOk(navi.player, e.id)))).filter(e => { const same = p => p && p.id === e.id && p.variant === e.variant; return both().filter(same).length + (same(held) ? 1 : 0) < (O ? O[`${e.id}.${e.variant}`] || 0 : 1); }); // a Link Navi (owner, 5 Dec 2026): only its own special chip part; no Soul / Cross / Beast / Chaos / colour parts
     cur = Math.max(0, Math.min(cur, ENTRIES.length - 1)); top = Math.max(0, Math.min(top, cur, Math.max(0, ENTRIES.length - ROWS)));
     if (cur >= top + ROWS) top = cur - ROWS + 1;
   };

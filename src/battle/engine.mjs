@@ -21,7 +21,7 @@ export const HP_CAP = 2500;
 export const megamanMaxHp = (navi = {}) => Math.min(HP_CAP, Math.floor(Math.max(1, val('megamanHp') + (navi.hpPlus || 0) - (navi.hpLost ?? loadPet().hpLost)) * (100 + (navi.hpPct || 0)) / 100)); // hpLost: dark power (src/battle/karma.mjs)
 import { createPanels, stepPanels, panelHit, standable, sideAt, crackPanel, breakPanel, setPanel, panelType, panelAt, FIELDS, magnetDirs } from './panels.mjs';
 import { bn4Attack } from './chips4.mjs';
-import { setupStoryMode, stepStoryFoe, storyModeEnd } from './storymodes.mjs';
+import { setupStoryMode, stepStoryFoe, storyModeEnd, foresee } from './storymodes.mjs';
 import { oldAttack } from './chips123.mjs';
 export { FIELDS };
 export { hitEnemy as hitEnemyForTest }; // tests only
@@ -354,6 +354,13 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   if (s.stopOn) for (const e of s.enemies) e.sturdy = true;
   if (rules?.foe) { s.foe = rules.foe; for (const e of s.enemies) if (e.kind === 'navi' && s.foe.hp) e.hp = e.maxHp = s.foe.hp; } // engine 1.15: a story encounter's own strength for its boss (HP, damage in percent, volleys); never set outside Story Mode
   setupStoryMode(s, rules?.objective); // engine 1.15: a rescue or a defence (src/battle/storymodes.mjs)
+  // engine 1.17, each off unless the encounter itself asks for it; they live and end with this battle's state:
+  // emotion 'synchro' — Full Synchro holds for the whole battle: hits, chips, counters and time neither use it up nor replace it, and it
+  // doubles each eligible chip once, as always; foresight — where the boss's next blow lands is lit while he winds up; spare — the
+  // boss at 0 HP isn't deleted: the battle ends there as a win, without the deletion.
+  if (rules?.emotion === 'synchro') s.synchroLock = true;
+  if (rules?.foresight) s.foresight = true;
+  if (rules?.spare) for (const e of s.enemies) if (e.kind === 'navi') e.spare = true;
   if (s.control === 'auto') { s.chipUse = {}; for (const c of s.folder || []) { const n = Array.isArray(c) ? c[0] : c?.name; if (n) s.chipUse[n] = (s.chipUse[n] || 0) + 1; } s.autoMode = { t: 0, next: 0x3C }; }
   refillHand(s);
   if (s.noCustom) { s.phase = 'battle'; s.phaseT = 0; if (s.intro) { s.begun = true; s.banner = { kind: 'start', t: 0 }; } }
@@ -892,6 +899,7 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (e.family === 'HauntedCandle' && extra.element === 'fire') { e.fireHit = true; damage = 0; } // sub_8108FFE: fire damage removed (sub_800EAC4), relight flag 0x67
   if (e.bubble > 0) { e.bubble = 0; e.paralyzed = 0; } // Bubbled: popped by the hit (elec's +1 is in the multiplier)
   if (!e.cells) damage = panelHit(s, e.x, e.y, damage, extra.element).damage;
+  if (e.hpFloor) damage = Math.min(damage, Math.max(0, e.hp - e.hpFloor)); // engine 1.17: a story round that ends at a share of the boss's HP; the surplus is dropped
   const hp0 = e.hp; e.hp = Math.max(e.sturdy ? 1 : 0, e.hp - damage);
   if (e.sturdy && damage > 0) s.landedHit = true; // a Story stop's enemies keep 1 HP: a hit still counts when their HP can't fall (engine 1.8, a lethal first hit)
   if (s.bn4emo?.value > 0 && hp0 > e.hp) s.bn4emo.value = Math.min(0xFF, s.bn4emo.value + hp0 - e.hp); // BN4 0x80131E4 → 0x800F4FA: the attacker's emotion value + the damage dealt
@@ -922,6 +930,7 @@ function hitEnemy(s, e, damage, extra = {}) {
     const nx = e.x + 1;
     if (nx <= 5 && !at(s, nx, e.y)) { e.x = nx; e.pushed = true; } // pushed: list entry 5 (BN4 LaserMan overrides it)
   }
+  if (e.hp === 0 && e.spare) { s.spared = e.id; return; } // engine 1.17: beaten, not deleted (step ends the battle)
   if (e.hp === 0) {
     if (e.kind !== 'coil') s.deleted++;
     s.events.push({ type: 'delete', target: e.id });
@@ -1053,6 +1062,7 @@ function busterBugRoll(s) {
 // ---------- emotions (base MegaMan) ----------
 // Emotion code as possiblyGetBattleEmotion_8015B64 reads it: Anger timer → Angry, AIData 0x32 → Tired, mood 0xFF → Full Synchro.
 export function emotionOf(s) {
+  if (s.synchroLock) return 'synchro'; // engine 1.17: a story round fought in Full Synchro
   const E = s.emotion;
   if (!E) return 'normal';
   return E.anger > 0 ? 'angry' : E.tired > 0 ? 'tired' : E.mood === 0xFF ? 'synchro' : 'normal';
@@ -7405,16 +7415,18 @@ export function step(s, input = {}) {
   stepRoads(s);
   stepPanels(s, {
     hurtPlayer: d => { const p = s.player; if (p.hp > 0) p.hp = Math.max(0, p.hp - d); },
-    hurtEnemy: (e, d) => { e.hp = Math.max(0, e.hp - d); if (e.hp === 0) { if (e.kind !== 'coil') s.deleted++; s.events.push({ type: 'delete', target: e.id }); s.effects.push({ kind: 'delete', x: e.x, y: e.y, t: 0 }); if (s.turns[e.family] === e.id) delete s.turns[e.family]; } },
+    hurtEnemy: (e, d) => { e.hp = Math.max(e.hpFloor || 0, e.hp - d); if (e.hp === 0 && e.spare) { s.spared = e.id; return; } if (e.hp === 0) { if (e.kind !== 'coil') s.deleted++; s.events.push({ type: 'delete', target: e.id }); s.effects.push({ kind: 'delete', x: e.x, y: e.y, t: 0 }); if (s.turns[e.family] === e.id) delete s.turns[e.family]; } },
   });
   if (X0 && exchangeEnd(s, X0)) return s;
   { const R = s.mode2 && storyModeEnd(s); if (R) { interrupt(s, R); return s; } }
-  stepDying(s);
+  if (s.foresight) for (const e of s.enemies) if (e.kind === 'navi') { const C = e.hp > 0 ? foresee(e) : null; e.highlight = C ? [C] : null; }
+  if (s.player.hp > 0) for (const e of s.enemies) if (e.spare && e.hp <= 0) { e.spared = true; setAnim(e, 'idle'); e.hidden = false; s.deleted++; interrupt(s, 'win'); return s; } // both down at once: a defeat, below
+  if (!s.enemies.some(e => e.spare && e.hp <= 0)) stepDying(s);
   s.effects = s.effects.filter(f => ++f.t < Math.max(24, f.life || 0));
   { const P = s.player; if (P.hp < p0.hp && (P.invuln || 0) > p0.inv) T.hits++; if (P.x !== p0.x || P.y !== p0.y) T.moves++; T.multi = Math.max(T.multi, s.deleted - del0); } // a hit that flinches or flashes; panels moved; enemies deleted together
   if (s.escape) { s.escape = false; s.phase = 'escape'; s.phaseT = 0; s.hazards = []; s.events.push({ type: 'escape' }); return s; } // BN1 Escape: MegaMan leaves the battle (0x80982F2)
   if (s.player.hp <= 0) { s.phase = 'lose'; s.phaseT = 0; s.events.push({ type: 'lose' }); endBattleEffects(s); }
-  else if (s.enemies.every(e => e.hp <= 0 || e.kind === 'coil')) {
+  else if (!s.mode2?.need && s.enemies.every(e => e.hp <= 0 || e.kind === 'coil')) { // (an objective with a count ends the battle itself)
     if (s.navi?.autoHeal) autoHeal(s);
     if (s.mode === 'survival') {
       s.phase = 'wave'; s.phaseT = 0; s.begun = false; s.cleared = s.wave;

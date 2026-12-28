@@ -38,5 +38,5 @@ test('foe: a hit that does not delete him never ends the battle; the one that do
   until(s, () => false, 200, q => { q.player.invuln = 9; }); assert.equal(s.phase, 'battle'); hitEnemy(s, e, 999, { chip: true }); assert.ok(until(s, q => q.phase === 'win', 900));
 });
 test('films: every name a package may use has a film with a length', () => {
-  assert.deepEqual([...FILM_NAMES].sort(), ['depart', 'fightersword', 'gauge', 'missed', 'tunnel']); for (const n of FILM_NAMES) assert.ok(FILMS[n]);
+  assert.deepEqual([...FILM_NAMES].sort(), ['cyberblade', 'depart', 'fightersword', 'gauge', 'helmet', 'missed', 'nightmare', 'pin', 'pushback', 'spear1', 'spear2', 'tricyber', 'tristrike', 'tunnel', 'zero']); for (const n of FILM_NAMES) assert.ok(FILMS[n]);
 });

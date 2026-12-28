@@ -902,7 +902,7 @@ export function render(g, s, bank) {
       draw.push({ y: e.drawY ?? e.y, fn: () => t < 0 ? (fn(dissolveCtx()), blitDissolve(g, ax, ay, 1, 1)) : (fn(dissolveCtx()), blitDissolve(g, ax, ay, (t >> 1) + 1, Math.max(0, 16 - (t >> 1)) / 16)) });
       continue;
     }
-    if (e.hp <= 0 || e.hidden || (p.blind > 0 && e.kind !== 'coil')) continue; // blind: the enemy actors are hidden (blindVisualHandledHere_8016934 from the virus / Navi AI hooks); their shots and field objects stay
+    if ((e.hp <= 0 && !e.spared) || e.hidden || (p.blind > 0 && e.kind !== 'coil')) continue; // blind: the enemy actors are hidden (blindVisualHandledHere_8016934 from the virus / Navi AI hooks); their shots and field objects stay
     const [ax, ay0] = anchor(e.drawX ?? e.x, e.drawY ?? e.y);
     const ay = ay0 - (e.z || 0);
     const fallback = e.big ? placeholderBeast : e.kind === 'navi' ? placeholderEnemyNavi : e.kind === 'coil' ? placeholderCoil : placeholderVirus;
@@ -1161,6 +1161,7 @@ export function render(g, s, bank) {
   }
 
   // HUD
+  if (s.noHud) return; // engine 1.17: a posed picture without the battle display
   if (bank?.custom) { // HP box (byte_801EDFC) and HP in the game's white 8×16 digits (dword_86E411C)
     if (bank.custom.hpBox) g.drawImage(bank.custom.hpBox(), 0, 0);
     else { g.fillStyle = '#e8f0f8'; g.fillRect(2, 1, 42, 18); g.fillStyle = '#304068'; g.fillRect(3, 2, 40, 16); }

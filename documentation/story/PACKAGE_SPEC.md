@@ -11,7 +11,7 @@ chapter continuation, PET screens from events, duels that stop at the first exch
 receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
 Story Mode chip economy (section 13). Revision 3: Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
-**Story engine API:** 1.16.0 (1.16: story gateways between Nets, `onLink`, Navi events across several Nets; 1.15: films, train rooms, look-outs, rescue and hold-out battles, a boss's own strength, GutsMan as a guest; 1.14: named poses; 1.13: `naviEvents`, closed-door reasons, Normal Navi portraits; 1.12: `operator` on `jackIn`; 1.11: `default` on a question kept through the package, `placement.hold`, `effects[].music`, the game's E-Mail screen, scripted walks, a completed jack-out restores HP; 1.10: partner hints on L from objective data, campaign mail in PET → E-Mail and a `mail` command, objective panel labels, conditional area looks and props behind the map or above everyone; 1.9: R jack-in at a faced device — `jackInWhen` / `jackInCall` / `jackInEvent` on a device record — a Net's `hideNpcs` list that stands the map's own NPCs down where the story stages its own, and actors placed when MegaMan walks through a link into a campaign Net; 1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
+**Story engine API:** 1.17.0 (1.17: volleys and half-HP rounds, a held Full Synchro, foresight, spared bosses, battle-field films, mirrored props; 1.16: story gateways between Nets, `onLink`, Navi events across several Nets; 1.15: films, train rooms, look-outs, rescue and hold-out battles, a boss's own strength, GutsMan as a guest; 1.14: named poses; 1.13: `naviEvents`, closed-door reasons, Normal Navi portraits; 1.12: `operator` on `jackIn`; 1.11: `default` on a question kept through the package, `placement.hold`, `effects[].music`, the game's E-Mail screen, scripted walks, a completed jack-out restores HP; 1.10: partner hints on L from objective data, campaign mail in PET → E-Mail and a `mail` command, objective panel labels, conditional area looks and props behind the map or above everyone; 1.9: R jack-in at a faced device — `jackInWhen` / `jackInCall` / `jackInEvent` on a device record — a Net's `hideNpcs` list that stands the map's own NPCs down where the story stages its own, and actors placed when MegaMan walks through a link into a campaign Net; 1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
 
 The app ships the engine. A campaign is a ZIP file the player imports, in the same way as ROMs and Navi Marks. The ZIP holds declarative JSON and, optionally, PNG pictures. It never holds code.
 
@@ -844,6 +844,22 @@ encounter keeps its own `results`, rewards and drops; a random win never sets an
 - `anim` op: `"anim": "jackIn"` plays the actor set's jack-in sequence.
 - Net record: `hideNpcs: [{ x, y, r?, when? }]` (needs `net.hideNpcs`): the map's own NPCs within r (default 8) of x, y are
   hidden, untalkable and not solid while `when` holds.
+
+## Engine 1.17 additions (28 Dec 2026)
+
+- **Encounter `outcome: { "type": "volleys", "count": n }`** (needs `battle.outcome.volleys`; a virus battle of Gunners): each attacker counts
+  once, when its volley has been fired to the end with the player's side standing (it then withdraws) or when it is deleted first.
+  After `count` of them: `results.interrupt`. A lethal last shot is a loss. No RESULT screen, no drops.
+- **`outcome: { "type": "half", "percent": 1–99 }`** (needs `battle.outcome.half`; a Navi battle): the boss's HP stops at that share of his
+  maximum (story strength included) whatever the hit; reaching it with the player's side standing gives `results.interrupt` once.
+- **`emotion: "synchro"`** (needs `battle.emotion`): Full Synchro for this battle only. Nothing uses it up or replaces it; each eligible chip
+  gets the game's normal double, once. It is part of the battle, never of the save: put it on every encounter that needs it.
+- **`foresight: true`** (needs `battle.foresight`): the panels of the boss's next blow are lit while he winds up. Known for JapanMan. His
+  attacks and their timing don't change.
+- **`spare: true`** (needs `battle.spare`): the boss at 0 HP is beaten, not deleted. The battle ends as `win` without the deletion or RESULT.
+- **Films** `nightmare`, `spear1`, `spear2`, `pin`, `pushback`, `zero`, `cyberblade`, `tricyber`, `tristrike`, `helmet`. Those on the battle field use the
+  player's own ROM sprites (JapanMan: BN3) and change nothing. A film that can't be drawn is noted and the event goes on.
+- **Placement `mirror: true`** (needs `placement.mirror`): a game-object prop turned the other way.
 
 ## Engine 1.16 additions (27 Dec 2026)
 

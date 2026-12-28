@@ -218,6 +218,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     if (n.hold && !fr?.length) fr = NB.objectSprite?.(n.obj.cat, n.obj.id, 0); // a one-sequence object asked to play (F114: BN1's PET)
     if (!fr?.length && !n.obj && n.anim >= 8) fr = NB.npcSprite?.(n.sprite, n.anim & 7, null, n.palette); /* a sprite with standing views only (BN4's Mettaur) keeps its facing while it moves */ if (!fr?.length) return; // a game object prop (engine 1.4): its own sequence, no facings
     let t = n.hold && !n.anim ? 0 : (w.clock ?? w.t) % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1; // Story: the clock that runs through cutscenes (F55)
+    if (n.mirror) { g.save(); g.translate(Math.round(nx - cx + 120), Math.round(ny - cy + 80)); g.scale(-1, 1); g.drawImage(fr[k].canvas, -fr[k].originX, -fr[k].originY); g.restore(); return; } // engine 1.17: an object prop turned the other way
     g.drawImage(fr[k].canvas, Math.round(nx - cx + 120) - fr[k].originX, Math.round(ny - cy + 80) - fr[k].originY);
   } }
   // A floor object listed far below the floor (z -64 in its spawn entry: the jack-in pads, BN6 7/6, BN5 7/10, BN4 7/106; the game

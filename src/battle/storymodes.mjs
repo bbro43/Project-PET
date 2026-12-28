@@ -11,7 +11,13 @@
 //                       die at a time. Its value is its strength: value × 10 damage, 1–3 over its row, 4–6 over its row and
 //                       column. A die counts once, when it is resolved: burst, or shot down first. After `cycles` dice with
 //                       the player's side still standing the battle ends as `interrupt` (held out).
-export const STORY_MODES = ['rescue', 'defend'];
+//   volleys { count }   B12 (engine 1.17). Ordinary viruses; each attacker counts once: when its volley has been fired to the end with
+//                       MegaMan still standing (it then withdraws), or when it is deleted first. A shot leaving, a hit that doesn't
+//                       delete or time passing count for nothing. After `count` of them the battle ends as `interrupt`.
+//   half    { percent } B13, round 1 (engine 1.17). The boss's HP stops at that share of his maximum, whatever the hit; reaching it with
+//                       MegaMan standing ends the battle as `interrupt`, once. No victory, deletion or drops.
+export const STORY_MODES = ['rescue', 'defend', 'volleys', 'half'];
+export const VOLLEYS = { stagger: 45, leave: 24, done: 60, nudge: 420 }, HALF = { done: 44 }; // frames; app values
 export const RESCUE = { rest: 150, lure: 34, mark: 130, danger: 56, strike: 14, freed: 60, shot: { at: 50, every: 90, damage: 10, speed: 1 / 14 }, finale: { warp: 8, fire: 26, off: 44, end: 130 } }; // frames; app values
 export const DEFEND = { start: 70, ballGap: 100, between: 70, faces: [3, 6], hp: [20, 40], fuse: [150, 190], flight: 40, perPip: 10, done: 70 }; // frames; app values, the die and the NumberBalls are BN5's
 
@@ -21,7 +27,16 @@ const say = (M, text, tone = 'info', t = 120) => { M.say = { text, tone, t }; };
 
 export function setupStoryMode(s, O) {
   if (!O || !STORY_MODES.includes(O.type)) return;
+  if (O.type === 'volleys') {
+    s.mode2 = { type: 'volleys', need: O.count || 2, done: 0, idle: 0, settle: 0, result: null, say: null };
+    s.enemies.forEach((q, i) => { q.volley = { n: i, over: false }; q.think = (q.think || 0) + i * VOLLEYS.stagger; });
+    say(s.mode2, `Stop ${s.mode2.need === 2 ? 'two' : s.mode2.need} volleys!`, 'goal', 240); return;
+  }
   const e = s.enemies.find(q => q.kind === 'navi'); if (!e) return;
+  if (O.type === 'half') {
+    const floor = Math.max(1, Math.floor(e.maxHp * (O.percent || 50) / 100)); e.hpFloor = floor;
+    s.mode2 = { type: 'half', floor, max: e.maxHp, settle: 0, result: null, say: null }; say(s.mode2, 'Bring his HP down to half!', 'goal', 240); return;
+  }
   if (O.type === 'rescue') {
     s.mode2 = { type: 'rescue', need: O.hits || 2, done: 0, open: null, tries: 0, roll: { x: 5, y: 0, seq: 'idle', t: 0, hit: 0 }, result: null, say: null };
     Object.assign(e, { x: 4, y: 1, drawX: 4, drawY: 1, noHp: true, storyFoe: 'pilot', storyHit: pilotHit }); go(e, 'rest');
@@ -33,13 +48,54 @@ export function setupStoryMode(s, O) {
   }
 }
 // The foe's own step instead of his AI (engine.mjs main loop).
-export function stepStoryFoe(e, api) { e.animT++; e.stateT++; if (e.flash) e.flash--; (e.storyFoe === 'pilot' ? pilot : scanner)(e, api); }
+export function stepStoryFoe(e, api) { e.animT++; e.stateT++; if (e.flash) e.flash--;
+  if (e.storyFoe === 'pause') return; // the round is over: he stands still for the last moment
+  if (e.storyFoe === 'leave') { e.hidden = e.stateT > VOLLEYS.leave || !!(e.stateT & 2); return; } // a spent attacker withdraws
+  (e.storyFoe === 'pilot' ? pilot : scanner)(e, api); }
 // Once a frame after everything has moved. Returns a result ('interrupt' | 'lose') when the objective settles the battle.
 export function storyModeEnd(s) {
   const M = s.mode2; if (!M) return null;
   if (M.say && --M.say.t <= 0) M.say = null;
+  if (M.type === 'volleys') return volleysEnd(s, M);
+  if (M.type === 'half') return halfEnd(s, M);
   for (const e of s.enemies) if (e.storyFoe) { e.hp = e.maxHp; e.paralyzed = e.frozen = e.bubble = e.flinchT = e.immobile = e.confused = e.blind = 0; } // nothing reaches him, whatever the chip
   if (M.result && s.player.hp > 0) return M.result;
+  return null;
+}
+
+// ---------- volleys (B12) and half (B13, round 1) ----------
+function settle(s, M, frames) { // the objective is met: everything still in the air is gone, and the last moment plays out
+  s.hazards = []; s.modeHold = true; s.queue = []; for (const e of s.enemies) { e.target = null; if (!e.storyFoe) e.storyFoe = 'pause'; } if (++M.settle >= frames) M.result = 'interrupt'; return M.result;
+}
+function volleysEnd(s, M) {
+  if (M.done >= M.need) return settle(s, M, VOLLEYS.done);
+  if (s.player.hp <= 0) return null; // a lethal last shot is a defeat, never a volley stopped
+  for (const e of s.enemies) { const V = e.volley; if (!V || V.over) continue;
+    const spent = V.was === 'fire' && e.state === 'recover'; V.was = e.state;
+    if (e.hp > 0 && !spent) continue;
+    V.over = true; M.done++; M.idle = 0; say(M, e.hp > 0 ? `Dodged! ${M.done}/${M.need}` : `Attacker down! ${M.done}/${M.need}`, 'good', 110);
+    if (e.hp > 0) { e.storyFoe = 'leave'; e.stateT = 0; e.intangible = true; e.target = null; e.counterT = 0; } // his part is over: he can't be hit or shoot again
+  }
+  if (!s.enemies.some(e => e.target) && ++M.idle === VOLLEYS.nudge && M.done < M.need) { M.idle = 0; say(M, 'Same row? They will fire!', 'info', 150); } // Gunners only fire down MegaMan's row
+  return null;
+}
+function halfEnd(s, M) {
+  const e = s.enemies.find(q => q.hpFloor); if (!e) return null; if (e.hp < M.floor) e.hp = M.floor; // whatever took the HP, it stops here
+  if (s.player.hp <= 0) return null; // both at once: a defeat
+  if (e.hp > M.floor && !M.settle) return null;
+  if (!M.settle) { anim(e, 'flinch'); say(M, 'His HP is at half!', 'good', 100); }
+  return settle(s, M, HALF.done);
+}
+// ---------- foresight (engine 1.17, B13 round 2): where the boss's next blow will land, lit while he winds up. Drawing only: his attacks
+// and their timing are untouched. Known for JapanMan (src/battle/navis3.mjs): the spin two panels ahead, the arrow and the thrust down
+// his row, the spearmen's rows.
+export function foresee(e) {
+  if (e.family !== 'JapanMan') return null; const row = (x1, y) => { const C = []; for (let x = 0; x <= x1; x++) C.push([x, y]); return C; };
+  if (['fadeOut', 'fadeIn', 'settle'].includes(e.state) && e.dest) return e.after === 'spin' ? [[e.dest[0] - 2, e.dest[1]]] : e.after === 'thrust' ? row(e.dest[0] - 1, e.dest[1]) : null;
+  if (e.state === 'spin' && e.stateT <= 58) return [[e.x - 2, e.y]];
+  if (e.state === 'arrow' && e.stateT < 60) return row(e.x - 1, e.y);
+  if (e.state === 'thrust' && e.stateT < 33) return [1, 2, 3].map(k => [e.x - k, e.y]).filter(c => c[0] >= 0);
+  if (e.state === 'soldiers') return [0, 1, 2].flatMap(y => row(2, y));
   return null;
 }
 

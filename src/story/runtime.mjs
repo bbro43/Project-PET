@@ -17,6 +17,7 @@ import { storyWorld, storyArrive, storyWarpDest, sharedLanding, sharedMap, keyOf
 import { merchantAt, drawChat, selCursor, nextArrow, createPetMenu, petInput, petFade, drawPetMenu, drawMsg, PET_DIM } from '../ui/cyberworld.mjs';
 import { openMailScreen, stepMail, mailInput, closeMail, drawMail } from './mailui.mjs';
 import { FILMS } from './films.mjs';
+import { STORY_MODES } from '../battle/storymodes.mjs';
 import { JACK_IN } from '../rom/jackin.mjs';
 import { engineCatalog } from './catalog.mjs';
 import DROPS from '../../data/story/drops.mjs';
@@ -318,6 +319,8 @@ export function createStory(host, content) {
     cine: (k, v, now, done) => { if (!st.w) { done?.(); return; } if (k === 'insert' && v?.lines) v = layInsert(v); if (k === 'show' && st.ctx === 'human') refreshActors(st.w, AREAS, visible); cine.start(st.w, k, v, now, done); }, // show: placements follow the story first (a prop whose condition just came true appears)
     choose: (C, pick) => { st.choice = { ...C, sel: 0, page: 0, pick }; host.clearInput(); },
   };
+  // What a film may use from the games (engine 1.17): a posed battle, a portrait, a chip picture; null for whatever isn't there.
+  const filmKit = () => ({ stage: cfg => { const S = host.filmStage?.(cfg) || null, hp = st.S?.navi?.hp; if (S && hp && !cfg?.synchro) S.s.player.hp = Math.min(S.s.player.maxHp, hp); return S; }, mug: ref => faceFrames(ref)?.[0]?.canvas || null, chip: name => host.bank()?.chips?.picture?.(host.chipId?.(name)) || null });
   function encounter(id, done) {
     const X = SC.encounters[id], a = ++st.attempt, slot = st.slot, w = st.w, from = { x: w.x, y: w.y, z: w.z, dir: w.dir };
     st.ctx = 'battle'; note(`battle ${id} #${a}`);
@@ -329,7 +332,7 @@ export function createStory(host, content) {
     const keys = X.navi ? [`navi:${X.navi}/${X.variant || 0}`] : X.enemies.map(([f, v]) => `${f}/${v}`);
     const rewards = b => battleRewards(st.S, X, { ...b, enemies: keys }, { drops: DROPS, tables: SC.dropTables || {} });
     host.startBattle({ id, tips: X.tips, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: X.friendly ? null : hp0, rewards: X.friendly ? null : rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
-      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), objective: ['rescue', 'defend'].includes(X.outcome?.type) ? X.outcome : undefined, foe: X.foe || undefined, cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
+      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), objective: STORY_MODES.includes(X.outcome?.type) ? X.outcome : undefined, foe: X.foe || undefined, emotion: X.emotion || undefined, foresight: !!X.foresight, spare: !!X.spare, cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
       st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' ? { won: true } : {}) };
@@ -689,7 +692,7 @@ export function createStory(host, content) {
     if (st.title) { const L = st.title.lines, y0 = 80 - 8 * L.length; L.forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); if (c) { const [a, b] = inkSpan(c); g.drawImage(c, Math.round(120 - (a + b) / 2), y0 + 16 * i); } else T(l, 120 - 3 * l.length, y0 + 16 * i); }); }
     if (st.veil && veilAlpha() >= 1 && st.w?.msg && !st.title) drawChat(g, host.bank(), ow(), st.w.msg, typeof st.w.msg.face === 'object' ? st.w.msg.face : null); // lines spoken over black
     if (st.fade) { const f = st.fade, a = f.t < FADE ? f.t / FADE : 2 - f.t / FADE; g.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; g.fillRect(0, 0, 240, 160); }
-    if (st.film) FILMS[st.film.id].draw(g, st.film.t, T);
+    if (st.film) { g.save(); try { FILMS[st.film.id].draw(g, st.film.t, T, filmKit(), st.film); } catch (e) { if (!st.film.bad) { st.film.bad = true; st.warn.push(`film ${st.film.id}: ${e.message}`); } } g.restore(); } // a picture that can't be drawn never stops the story
     if (st.mail) drawMail(g, bank, faceOw(), st.mail, faceFrames, st.S.guest ? guestFace() : { game: 'bn6', id: 55 }); // MegaMan's own mugshot, as the game's line has
     if (st.jack) drawJack(g);
     if (st.shop) drawStoryShop(g, bank, ow(), st.S, st.shop);
