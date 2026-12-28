@@ -11,7 +11,7 @@ Read from the player's own US ROMs with the app's decoders; no ROM data here, on
 - Vulnerable: after the aura is broken until the next charge, and during an attack.
 - The app flinches him as any Navi: a flinching hit during an attack ends it, and he charges behind a new aura at once, so usually one chip lands per opening.
   Whether BN1 does this is not verified. `foe.steady` turns it off for one story encounter.
-- AreaGrab takes column 4; his own column's free panels can go too, his panel can't. After one AreaGrab every sword reaches him: Sword, WideSwrd 80; LongSwrd 100; StepSwrd needs none.
+- AreaGrab takes column 4; his own column's free panels can go too, his panel can't. After one AreaGrab every sword reaches him (Sword and WideSwrd 80, LongSwrd 100). Without it only LongSwrd (from column 3) and StepSwrd reach.
 - Order of layers with a story shield: aura, shield, HP.
 - Art: battle sprite, aura, charge glow, beam, blast, meteor (BN1). No map sprite; the Net shows his battle sprite standing.
 
