@@ -1,6 +1,6 @@
 {
  "generatedBy": "tools/story_engine_catalog.mjs",
- "engine": "1.15.0",
+ "engine": "1.16.0",
  "capabilities": {
   "runs": [
    "area.effectMusic",
@@ -54,13 +54,16 @@
    "exit.reasons",
    "exit.when",
    "field.naviEvent",
+   "field.naviEventMaps",
    "field.partnerHint",
    "field.rJackIn",
    "guest.partner",
    "kind.guest",
    "kind.shop",
+   "net.gates",
    "net.hideNpcs",
    "net.jackOutWhen",
+   "net.onLink",
    "net.random",
    "npc.talkWhen",
    "pet.mail",

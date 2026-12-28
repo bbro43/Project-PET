@@ -48,10 +48,10 @@ function pilotHit(s, damage) { // every hit on his panel comes here instead of t
   const e = this, M = s.mode2; if (!(damage > 0) || M.result || e.state === 'finale' || e.state === 'freed') return;
   if (e.state === 'mark') {
     M.done++; M.tries++; s.effects.push({ kind: 'hit', x: e.x, y: e.y, t: 0, damage: 0, jx: 6, jy: -18 }); s.events.push({ type: 'hit', target: e.id, damage: 0 });
-    if (M.done >= M.need) { go(e, 'finale'); M.open = null; anim(e, 'flinch'); say(M, 'Got it! Knock it off him!', 'good', 120); return; }
+    if (M.done >= M.need) { go(e, 'finale'); M.open = null; anim(e, 'flinch'); say(M, 'BattleChip, in! Cannon!', 'good', 120); return; }
     go(e, 'freed'); M.open = null; anim(e, 'flinch'); say(M, `It's loose! ${M.need - M.done} more hit!`, 'good', 130); return;
   }
-  if (e.state === 'danger') { M.tries++; go(e, 'freed'); M.open = null; anim(e, 'flinch'); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); say(M, "Roll's safe! Go again.", 'info', 130); return; }
+  if (e.state === 'danger') { M.tries++; go(e, 'freed'); M.open = null; anim(e, 'flinch'); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); say(M, "It's still there! Again!", 'info', 130); return; }
   s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 });
   if (e.state === 'rest' && !(M.say?.tone === 'goal')) say(M, "The bug's behind him. Wait!", 'info', 70);
 }

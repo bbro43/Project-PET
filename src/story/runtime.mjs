@@ -132,7 +132,7 @@ export function createStory(host, content) {
   function strandedEvent(S) {
     const N = (SC.naviEvents || []).find(q => holds(q.when, S, { area: null })); if (!N) return null;
     const L = S.location, D = DEVICES[N.device], M = D && NETS[D.net]; if (!M) return null;
-    const there = L?.mode === 'net' && L.net && (L.net.game == null || (L.net.game === M.game && L.net.group === M.group && L.net.map === M.map));
+    const there = L?.mode === 'net' && L.net && (L.net.game == null || inEvent(N, { game: L.net.game, group: L.net.group, map: L.net.map }));
     return there && S.returnStack.length && (S.guest || null) === N.guest ? null : N;
   }
   function reconnect(N) {
@@ -214,7 +214,9 @@ export function createStory(host, content) {
     return Object.keys(NETS).find(on) || null;
   }
   const humanZone = w => (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r && holds(Z.when, st.S, here()))?.id || null;
-  const locked = w => { const N = naviEvent(); return N ? { text: N.leave || N.blocked } : netLock(w); };
+  // engine 1.16: an event may span several Nets (`maps`); the ways between them stay open, every other one is refused.
+  const inEvent = (N, L) => (N.maps || [DEVICES[N.device]?.net]).some(id => NETS[id] && L && (L.net === id || (NETS[id].game === L.game && NETS[id].group === L.group && NETS[id].map === L.map)));
+  const locked = (w, dest) => { const N = naviEvent(); return !N ? netLock(w) : N.maps && dest && inEvent(N, dest) ? null : { text: N.leave || N.blocked }; };
   const netLock = w => (SC.net?.[w.netId]?.locks || []).find(L => holds(L.when, st.S, here())) || null;
   const zones = () => SC.net?.[st.w?.netId]?.zones || [];
   const zoneAt = w => (SC.net?.[w.netId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r && (!Z.when || holds(Z.when, st.S, here())))?.id || null; // a zone with `when` is off while it doesn't hold
@@ -474,9 +476,10 @@ export function createStory(host, content) {
     if (w.warp) {
       const pad = typeof w.warp === 'number' && w.net?.warps?.(w.group, w.mapNo)?.[w.warp - 1]?.type === 0x10; // F107: a jack-in pad (warp to the real world) does nothing underfoot, as in Cyberspace
       if (pad) { w.warp = 0; return; }
-      const L = locked(w), d = L ? null : storyWarpDest(ow(), w, w.warp); w.warp = 0;
+      const G = typeof w.warp === 'string' ? w.links?.[+w.warp.slice(4)] : null, D = G?.story ? G.to : storyWarpDest(ow(), w, w.warp), L = locked(w, D), d = L ? null : D; w.warp = 0;
       if (!d) { refuseExit(w, back); say(L?.text || SC.net?.[w.netId]?.exits?.blocked || [["Can't go that way."]]); note(`net exit ${L ? 'locked' : 'closed'}`); return; }
-      transition(() => { storyArrive(ow(), w, d, session()); w.links = (w.links || []).filter(L => !L.compBack); w.netId = overlayFor(keyOf(w), w.netId); storyChanged(); w.zone = zoneAt(w); fieldMusic(w); note(`net → ${keyOf(w)}`); });
+      if (d.net) { transition(() => enterNet(d.net, d.at || NETS[d.net].spawn)); note(`gateway → ${d.net}`); return; } // engine 1.16
+      transition(() => { storyArrive(ow(), w, d, session()); w.links = (w.links || []).filter(L => !L.compBack); w.netId = overlayFor(keyOf(w), w.netId); storyChanged(); w.zone = zoneAt(w); fieldMusic(w); note(`net → ${keyOf(w)}`); const e = SC.net?.[w.netId]?.onLink; if (e) queue(e); }); // onLink (engine 1.16): walked in from another map
       return;
     }
     // engine 1.7 (F75): random virus battles while MegaMan explores freely — the game's rule (sub_80AA4C0): every 0x40 moving
@@ -574,7 +577,10 @@ export function createStory(host, content) {
     try { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; for (let x = 0; x < c.width; x++) for (let y = 0; y < c.height; y++) if (d[(y * c.width + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x + 1); break; } } catch { a = 0; b = c.width; }
     const r = a < b ? [a, b] : [0, c.width]; inkCache.set(c, r); return r; }
   // An event finished: placed actors follow the story (a prop shown or hidden, Mom gone once Lan reaches his room).
-  function storyChanged() { if (st.ctx === 'human' && st.w) { refreshActors(st.w, AREAS, visible); areaEffects(st.w); } else if (st.ctx === 'net' && st.w?.netId && SC.net?.[st.w.netId]?.actors?.length) refreshActors(st.w, null, visible, SC.net[st.w.netId]); if (st.ctx === 'net' && st.w) quietNative(st.w); }
+  function storyChanged() { if (st.ctx === 'human' && st.w) { refreshActors(st.w, AREAS, visible); areaEffects(st.w); } else if (st.ctx === 'net' && st.w?.netId && SC.net?.[st.w.netId]?.actors?.length) refreshActors(st.w, null, visible, SC.net[st.w.netId]); if (st.ctx === 'net' && st.w) { quietNative(st.w); storyGates(st.w); } }
+  // engine 1.16: a Net record's own gateways (`gates`): the shared Cyberspace's pad, standing while its condition holds and
+  // leading to another Net record. The way home stays as it was; the Net arrived at runs its onEnter.
+  function storyGates(w) { w.links = (w.links || []).filter(L => !L.story); for (const G of SC.net?.[w.netId]?.gates || []) if (holds(G.when, st.S, here())) w.links.push({ x: G.x, y: G.y, z: G.z || 0, label: NETS[G.to]?.name || '', story: G.id, to: { net: G.to, at: G.at || null } }); }
   // engine 1.10 (F94/F96): an area's conditional look — a backdrop colour behind the map (the alarm's blue-grey distance) and a
   // veil over the world (the hallway's grey haze); the first effect whose condition holds wins, none restores the map's own.
   function areaEffects(w) { const E = (AREAS[w.areaId]?.effects || []).find(e => holds(e.when, st.S, here())) || null;
