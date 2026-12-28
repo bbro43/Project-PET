@@ -6,7 +6,7 @@
 import { portrait } from '../ui/nncolors.mjs';
 import { createWorld, stepWorld, drawWorld, worldText, msgInput, warpPads } from '../ui/cyberworld.mjs';
 import { layoutPages } from './layout.mjs';
-import { enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet, refreshActors, pickInteraction, insideSolid } from './human.mjs';
+import { setActor, enterArea, stepHuman, refuseExit, resolveExit, drawHuman, humanNet, refreshActors, pickInteraction, insideSolid } from './human.mjs';
 import { createCine } from './cine.mjs';
 import { startEvent, holds, applyGrant } from './script.mjs';
 import { newSave, readSlot, writeSlot, copySlot, deleteSlot, slotGen, bumpGen, slotProfile, SLOTS, lastKey } from './save.mjs';
@@ -18,6 +18,7 @@ import { merchantAt, drawChat, selCursor, nextArrow, createPetMenu, petInput, pe
 import { openMailScreen, stepMail, mailInput, closeMail, drawMail } from './mailui.mjs';
 import { FILMS } from './films.mjs';
 import { STORY_MODES } from '../battle/storymodes.mjs';
+import { actorSet } from '../../data/story/actors.mjs';
 import { JACK_IN } from '../rom/jackin.mjs';
 import { engineCatalog } from './catalog.mjs';
 import DROPS from '../../data/story/drops.mjs';
@@ -114,6 +115,7 @@ export function createStory(host, content) {
     st.slot = n; st.gen = slotGen(n, ns); st.S = S; st.screen = 'field';
     host.setProfile(slotProfile(S)); // folders, boards, karma: this slot's own
     const L = S.location; if (L.mode !== 'net' && S.navi) S.navi.hp = null; // F120: a save made at home before this rule: his Navi is not connected, so he is whole
+    if (S.phase && !SC.encounters?.[S.phase.id]?.phases?.[S.phase.i]) delete S.phase; // engine 1.18: a phase this campaign no longer has
     const back = strandedEvent(S);
     if (back && reconnect(back)) { /* F143: back in the temporary Navi's event */ }
     else if (L.mode === 'net' && L.net && S.returnStack.length) enterNet(L.net.id, L.net, { resume: true, map: L.net.game ? { game: L.net.game, group: L.net.group, map: L.net.map } : null });
@@ -122,7 +124,8 @@ export function createStory(host, content) {
     note(fresh ? 'new game' : 'continue');
     // A saved chapter hold advances once a later release is installed (campaign.json "continue": the first rule whose
     // condition holds queues its event; the event moves the slot to the new cursor and commits).
-    if (!fresh) { const C = (SC.continue || []).find(c => holds(c.when, S, here())); if (C) { queue(C.event); note(`continue → ${C.event}`); } }
+    if (!fresh && S.phase && !S.phase.wait) { if (S.phase.then) queue(S.phase.then); st.queue.push({ phase: S.phase.id }); note(`continue → ${S.phase.id} phase ${S.phase.i + 1}`); } // engine 1.18: back at the phase reached, not at the first
+    else if (!fresh) { const C = (SC.continue || []).find(c => holds(c.when, S, here())); if (C) { queue(C.event); note(`continue → ${C.event}`); } }
   }
   // F143 (27 Dec 2026): an event that keeps the player on a Net as a temporary Navi (campaign naviEvents). Leaving its map and
   // jacking out are both off while it holds; before this, Alpha-I could walk off the map (whose jack-out block then no longer
@@ -154,6 +157,7 @@ export function createStory(host, content) {
   // valid save stays as it was and the player is told.
   function commit(reason = 'checkpoint') {
     const S = st.S; S.location = snapshotLocation(); S.checkpoint = { location: S.location, objective: S.objective, event: null };
+    if (S.phase?.then && st.R?.id === S.phase.then) delete S.phase.then; // a checkpoint inside the scene between two phases: it isn't played again
     S.savedAt = new Date().toISOString(); S.app = host.app; delete S.dirty;
     const ok = writeSlot(st.slot, S, ns, { gen: st.gen }); note(ok ? `saved (${reason})` : `save FAILED (${reason})`);
     if (!ok) say(slotGen(st.slot, ns) !== st.gen ? [['This slot was deleted or replaced.', 'Nothing was saved.']] : [["Couldn't save (storage full?).", 'Your last save is kept.']]);
@@ -175,12 +179,13 @@ export function createStory(host, content) {
   const songOf = m => m && typeof m === 'object' ? m : { song: m, game: 'bn6' };
   function fieldMusic(w = st.w) { if (st.score !== undefined) { host.music(st.score?.song ?? null, st.score?.game); return; } const F = fieldSong(w); if (F) host.music(F.song, F.game); else host.music(null); }
   function visible(P) { return holds(P.when, st.S, here()); }
-  const cine = createCine(); // engine 1.3 cinematics (src/story/cine.mjs)
+  const cine = createCine(); cine.C.ow = () => st.ctx === 'human' ? { nets: ow()?.humans } : ow(); cine.C.sound = n => host.sound(n); // engine 1.3 cinematics (src/story/cine.mjs)
   function enterHuman(areaId, at, { fresh = false, after = null } = {}) {
     let w = enterArea(ow(), AREAS, areaId, at, { visible, actor: { id: 'actor.lan', set: st.S.actorSet || 'school' } });
     if (!w) { const A = AREAS[SC.start.area]; w = enterArea(ow(), AREAS, SC.start.area, A.spawns[SC.start.spawn], { visible }); note(`missing area ${areaId}: back to the start`); if (!w) { st.info = 'Import a BN6 ROM to play Story Mode.'; return exitStory(); } }
     w.bank = host.bank(); w.picture = picture; w.zone = (AREAS[w.areaId]?.zones || []).find(Z => Math.hypot(w.x - Z.x, w.y - Z.y) <= Z.r)?.id || null; st.w = w; st.ctx = 'human'; w.refresh = storyChanged; // arriving inside a zone doesn't set it off
     host.clearInput(); fieldMusic(w); // F115 (22 Dec 2026): this call had been swallowed by the comment above it since 15 Dec, so no human map played its song
+    { const LS = actorSet('actor.lan', st.S.actorSet || 'school'); w.self = LS ? { game: LS.game, sprite: LS.npc } : null; }
     w.still = { x: w.x, y: w.y }; // for the area's onMove (Lan's first step after arriving)
     cine.reset(w); const TA = AREAS[w.areaId]?.tint; if (TA !== undefined) cine.start(w, 'tint', TA, true, () => {}); // an area's own tint (night) replaces a scripted one; none keeps it
     note(`human ${w.areaId} (${Math.round(w.x)},${Math.round(w.y)})`);
@@ -205,7 +210,10 @@ export function createStory(host, content) {
   const guestNow = () => st.S?.guest ? SC.guests?.[st.S.guest] || null : null;
   function guestLook(w) { // on the net a guest walks as itself (Normal Navi: BN4's NPC Navi in its colour); the player's own look is untouched
     const G = st.S?.guest ? SC.guests?.[st.S.guest] : null, L = G ? host.naviLook?.(G.navi, G.color) : null;
-    w.playerNavi = L?.playerNavi || 'megaman'; w.nnSwap = L?.nnSwap; w.nnSheet = L?.nnSheet || null; w.link = null;
+    w.playerNavi = L?.playerNavi || 'megaman'; w.nnSwap = L?.nnSwap; w.nnSheet = L?.nnSheet || null; w.link = L?.link || null; w.pose = null;
+    // engine 1.18: a person on the Net (a guest without a Navi): his own walk and run on the same floors, walls and heights, and no HP box
+    if (G?.human) setActor(w, ow(), { id: G.actor, set: G.set }); else w.actorFrames = null;
+    const HS = G?.human ? actorSet(G.actor, G.set) : null; w.noHp = !!G?.human; w.self = HS ? { game: HS.game, sprite: HS.npc } : { game: 'bn6', sprite: { ProtoMan: 59, GutsMan: 57, Roll: 56 }[G?.navi] ?? (L && L.playerNavi !== 'megaman' ? -1 : 55) };
     w.maxHp = G ? G.hp || 100 : host.maxHp(); w.hp = G ? w.maxHp : st.S.navi.hp ?? w.maxHp; // the HP box shows whoever is walking (a guest's is always full between battles); the player's own stays in the save
   }
   function veilAlpha() { const V = st.veil; if (!V) return 0; return V.a + (V.b - V.a) * Math.min(1, V.t / V.n); }
@@ -226,7 +234,11 @@ export function createStory(host, content) {
     host.clearInput();
   }
 
+  // engine 1.18: the player's own Navi is away (campaign partnerAway: the first entry whose condition holds). Nothing of his is touched —
+  // folders, programs, upgrades and HP stay in the slot — and as soon as no entry holds, everything answers again.
+  const away = () => st.S && (!st.S.guest || guestNow()?.human) ? (SC.partnerAway || []).find(q => holds(q.when, st.S, here())) || null : null;
   function jackIn(deviceId, done, operator) {
+    if (operator !== 'other' && !st.S.guest && away()) { say(away().say); if (st.R) st.R.stack.length = 0; note(`jack-in ${deviceId}: no Navi`); return false; } // nobody to send: the event stops here
     const D = DEVICES[deviceId], N = D && NETS[D.net]; if (!N) { say([['The connection is unavailable.']]); return false; }
     let at = N.spawn;
     // 'pad' (or the older 'rom'): the shared map's own jack-in spot — where Cyberspace Mode's links into it arrive
@@ -266,7 +278,7 @@ export function createStory(host, content) {
   // Why the player can't jack out now (text), or null: a temporary Navi's event, any guest in control, or the Net's own rule.
   function jackOutBlocked() {
     const N = naviEvent(); if (N) return N.blocked;
-    if (st.S.guest) return [[`${SC.guests?.[st.S.guest]?.name || 'The Navi'} has to finish`, 'this first.']];
+    if (guestNow()?.jackOut !== 'allowed' && st.S.guest) return guestNow()?.blocked || [[`${SC.guests?.[st.S.guest]?.name || 'The Navi'} has to finish`, 'this first.']];
     const policy = SC.net?.[st.w?.netId]?.jackOut; return policy && policy !== 'allowed' && (!policy.when || holds(policy.when, st.S, here())) ? policy.blocked || [["Can't jack out", 'right now.']] : null;
   }
   function jackOut(force = false, done) { // force: a scripted return (jackOut: "force"), past the Net's voluntary block
@@ -321,23 +333,39 @@ export function createStory(host, content) {
   };
   // What a film may use from the games (engine 1.17): a posed battle, a portrait, a chip picture; null for whatever isn't there.
   const filmKit = () => ({ stage: cfg => { const S = host.filmStage?.(cfg) || null, hp = st.S?.navi?.hp; if (S && hp && !cfg?.synchro) S.s.player.hp = Math.min(S.s.player.maxHp, hp); return S; }, mug: ref => faceFrames(ref)?.[0]?.canvas || null, chip: name => host.bank()?.chips?.picture?.(host.chipId?.(name)) || null });
+  // engine 1.18: an encounter in phases. Each phase is a battle of its own (its Navi, foe, objective and layers); S.phase is the one reached, saved
+  // as soon as the one before is over, so a loss, Menu or a restart comes back to it.
   function encounter(id, done) {
-    const X = SC.encounters[id], a = ++st.attempt, slot = st.slot, w = st.w, from = { x: w.x, y: w.y, z: w.z, dir: w.dir };
+    const X = SC.encounters[id]; if (!X.phases) return fight(id, X, done);
+    const P = st.S.phase?.id === id ? st.S.phase : (st.S.phase = { id, i: 0 }), F = X.phases[P.i]; delete P.then; delete P.wait;
+    fight(id, { ...F, foe: F.bossHp === 'carry' && P.foeHp ? { ...(F.foe || {}), start: P.foeHp } : F.foe }, done, { X, P, last: P.i === X.phases.length - 1 });
+  }
+  function phaseOver(ph, r, G, w, from) { // returns what comes next
+    const S = st.S, { X, P, last } = ph, ok = r.result === 'win' || r.result === 'interrupt', id = P.id;
+    if (!G) S.navi.hp = ok ? r.hp : null; else if (!ok) S.navi.hp = S.navi.hp ?? null; w.hp = G && S.guest ? w.maxHp : S.navi.hp ?? w.maxHp;
+    if (ok && !last) { S.phase = { id, i: P.i + 1, foeHp: r.foeHp || null, ...(X.phases[P.i].then ? { then: X.phases[P.i].then } : {}) }; commit('phase'); if (S.phase.then) queue(S.phase.then); st.queue.push({ phase: id }); return; }
+    if (ok) { delete S.phase; S.encounters[id].won = true; if (r.rewards) applyRewards(S, r.rewards, n => { if (S.navi.hp != null) S.navi.hp = Math.min(host.maxHp?.() ?? S.navi.hp + n, S.navi.hp + n); }); else if (X.reward && applyGrant(S, X.reward)) note(`grant ${X.reward.claim}`); if (X.results.win && X.results.win !== 'retry') queue(X.results.win); return; }
+    if (X.results.lose === 'retry') { st.queue.push({ phase: id }); return; } // straight back to this phase
+    P.wait = true; if (X.retry?.at !== 'here') Object.assign(w, from); queue(X.results.lose); // the campaign's own scene; the encounter command goes on from this phase
+  }
+  function fight(id, X, done, ph = null) {
+    const a = ++st.attempt, slot = st.slot, w = st.w, from = { x: w.x, y: w.y, z: w.z, dir: w.dir };
     st.ctx = 'battle'; note(`battle ${id} #${a}`);
     if (X.objective) st.S.objective = X.objective;
-    const gid = X.guest === false ? null : (X.guest || st.S.guest || null), G = gid ? { id: gid, ...SC.guests?.[gid] } : null; // a temporary Navi fights instead of the player's own
+    const gid = X.guest === false ? null : (X.guest || (guestNow()?.human ? null : st.S.guest) || null), G = gid ? { id: gid, ...SC.guests?.[gid] } : null; // a temporary Navi fights instead of the player's own
     const hp0 = G ? null : X.hp === 'full' ? null : st.S.navi.hp;
     // The RESULT screen asks for this battle's rewards once it is won (src/story/economy.mjs battleRewards): campaign
     // guarantees and the enemies' own drop tables (data/story/drops.mjs). They are given only with the result below.
     const keys = X.navi ? [`navi:${X.navi}/${X.variant || 0}`] : X.enemies.map(([f, v]) => `${f}/${v}`);
     const rewards = b => battleRewards(st.S, X, { ...b, enemies: keys }, { drops: DROPS, tables: SC.dropTables || {} });
-    host.startBattle({ id, tips: X.tips, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: X.friendly ? null : hp0, rewards: X.friendly ? null : rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
-      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), objective: STORY_MODES.includes(X.outcome?.type) ? X.outcome : undefined, foe: X.foe || undefined, emotion: X.emotion || undefined, foresight: !!X.foresight, spare: !!X.spare, cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
+    host.startBattle({ id, tips: X.tips, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: X.friendly ? null : hp0, rewards: X.friendly || (ph && !ph.last) ? null : rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
+      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), objective: STORY_MODES.includes(X.outcome?.type) ? X.outcome : undefined, foe: X.foe || undefined, emotion: X.emotion || undefined, foresight: !!X.foresight, spare: !!X.spare, layers: X.layers || undefined, music: X.music || undefined, cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
-      st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' ? { won: true } : {}) };
+      st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' && !ph ? { won: true } : {}) };
       note(`battle ${id}: ${r.result}`);
       const next = X.results?.[r.result];
+      if (ph) { phaseOver(ph, r, G, w, from); done(r.result); fieldMusic(w); return; }
       if (!G) for (const pa of r.pa || []) if (registerPA(st.S, pa)) note(`P.A. ${pa}`); // a Program Advance performed joins the slot's Library (not a guest's)
       if (G && r.result === 'win' && r.rewards) applyRewards(st.S, r.rewards, () => {}); // a guest's win still pays the slot (no HP to heal)
       if (G) { if (st.S.guest) w.hp = w.maxHp; else w.hp = st.S.navi.hp ?? w.maxHp; if (r.result === 'lose' && next === 'retry') { const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } done(r.result); if (next && next !== 'retry') queue(next); fieldMusic(w); return; } // the player's own HP is untouched
@@ -349,7 +377,7 @@ export function createStory(host, content) {
         st.S.navi.hp = hp; w.hp = hp;
       }
       else if (r.result === 'interrupt') { st.S.navi.hp = hp0; w.hp = hp0 ?? w.maxHp; } // stopped (exchange, counter or a scripted interrupt): no damage kept, no result
-      else if (r.result === 'lose' || next === 'retry') { st.S.navi.hp = X.retry?.hp === 'keep' ? hp0 : null; w.hp = st.S.navi.hp ?? w.maxHp; const C = st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } // retry: back to the checkpoint at full HP, the zone armed again once left
+      else if (r.result === 'lose' || next === 'retry') { st.S.navi.hp = X.retry?.hp === 'keep' ? hp0 : null; w.hp = st.S.navi.hp ?? w.maxHp; const C = X.retry?.at === 'here' ? {} : st.S.checkpoint.location; if (C.mode === 'net' && C.net && w.kind === 'net') { w.x = C.net.x; w.y = C.net.y; w.z = C.net.z; } else Object.assign(w, from); w.zone = zoneAt(w); } // retry: back to the checkpoint at full HP, the zone armed again once left
       else { st.S.navi.hp = r.hp; w.hp = r.hp; }
       done(r.result);
       if (next && next !== 'retry') queue(next);
@@ -390,7 +418,7 @@ export function createStory(host, content) {
       pressed.clear(); return;
     }
     if (st.R) { if (pressed.has('select')) { st.R.skip(); note(`skip ${st.R.id}`); } if (!st.R.step()) eventOver(); pressed.clear(); return; }
-    if (st.queue.length) { const q = st.queue.shift(), id = q.id || q; // F118: a place's arrival event only runs in that place — a cutaway that already moved on doesn't play it over the next map
+    if (st.queue.length) { const q = st.queue.shift(), id = q.id || q; if (q.phase) { if (SC.encounters[q.phase] && st.S.phase?.id === q.phase) { standStill(w); encounter(q.phase, () => {}); } pressed.clear(); return; } // F118: a place's arrival event only runs in that place — a cutaway that already moved on doesn't play it over the next map
       if (q.place && q.place !== (st.w?.areaId ?? st.w?.netId)) { note(`event ${id} dropped (left ${q.place})`); pressed.clear(); return; }
       st.R = startEvent(SC.events[id], st.S, here(), hostOps); note(`event ${id}`); if (!st.R.step()) eventOver(); pressed.clear(); return; }
     if (st.menu) { menuInput(pressed); pressed.clear(); return; }
@@ -407,12 +435,13 @@ export function createStory(host, content) {
   // A second press after closing gives the second line, if any; the sequence restarts when the objective, place or line changes.
   // Without authored hints the objective text itself. Nothing else moves: no choice, no position, no flag, no save.
   function partnerHint(w) {
+    { const A = away(); if (A) { say(A.say, null, null, true); st.w.msg.bClose = true; host.clearInput(); note('empty PET'); return; } } // engine 1.18: nobody answers: the window alone
     const id = st.S.objective, O = SC.objectives?.[id], H = (O?.hints || []).find(h => holds(h.when, st.S, here())) || null;
     const lines = H ? H.lines : O?.text ? [O.text] : null; if (!lines) return;
     const key = `${id}|${w.areaId || w.netId || ''}|${st.ctx}|${H ? O.hints.indexOf(H) : -1}`;
     if (st.hint?.key !== key) st.hint = { key, n: 0 };
     const line = lines[Math.min(st.hint.n, lines.length - 1)]; st.hint.n++;
-    const F = SC.hintFaces || {}, face = st.ctx === 'net' ? (H?.self ? F.netSelf : F.net) : (H?.self ? F.humanSelf : F.human);
+    const F = SC.hintFaces || {}, face = st.ctx === 'net' && !guestNow()?.human ? (H?.self ? F.netSelf : F.net) : (H?.self ? F.humanSelf : F.human);
     say([[line]], face || null, null, true); st.w.msg.bClose = true; host.clearInput(); note(`hint ${id} ${st.hint.n}`);
   }
   // F91: PET → E-Mail. A campaign message is listed while its `when` holds; finishing its last page records the read (its
@@ -434,6 +463,7 @@ export function createStory(host, content) {
   // F101: a fresh R in free movement. The device Lan faces (the map's own jack-in trigger, or a campaign spot naming a device)
   // jacks in only while its jackInWhen holds; otherwise nothing happens at all (no message, no move, no menu).
   function rJackIn(w) {
+    if (away()) return; // engine 1.18: no Navi to send
     const T = pickInteraction(w, c => holds(c, st.S, here()), 'device'); if (!T) return;
     const id = T.kind === 'device' ? AREAS[w.areaId]?.devices?.[T.value] : T.target.device, D = id && DEVICES[id];
     if (!D?.r || !holds(D.r.when, st.S, here())) return;
@@ -490,7 +520,7 @@ export function createStory(host, content) {
     // scripted move), so nothing rolls in a cutscene, a forced approach or a retry; each battle starts the count over.
     const RN = SC.net?.[w.netId]?.random;
     const nearZone = () => zones().some(Z => Z.event && Math.hypot(Z.x - w.x, Z.y - w.y) < (Z.r || 16) + 48 && (!Z.when || holds(Z.when, st.S, here()))); // a staged scene just ahead: no battle cuts in
-    if (RN && w.moving && !st.noRandom && holds(RN.when, st.S, here()) && !nearZone()) {
+    if (RN && !guestNow()?.human && w.moving && !st.noRandom && holds(RN.when, st.S, here()) && !nearZone()) {
       w.rCount = (w.rCount || 0) + 1;
       if (w.rCount >= 0x40) { w.rCount = 0; const roll = (Math.random() * 32) | 0; note(`random roll ${roll} < ${RN.rate}?`);
         if (roll < RN.rate) { const id = RN.encounters[(Math.random() * RN.encounters.length) | 0]; standStill(w); note(`random battle ${id}`); encounter(id, () => {}); return; } }
@@ -521,7 +551,7 @@ export function createStory(host, content) {
   // Library, MegaMan (Status / NaviCust) and Save — on this slot's own folders, Library and Navi Customizer. SubChip, E-Mail,
   // KeyItem and Comm stay shown as disabled. Save asks afterwards whether to leave Story Mode (F4, 15 Dec 2026). Without a
   // BN6 ROM's menus, the plain list.
-  const menuOpen = k => (st.S?.menu?.[k] ?? !SC.start?.menuLocked?.includes(k)) !== false; // locked until the story opens it
+  const menuOpen = k => !guestNow()?.lock?.includes(k) && !((k === 'status' || k === 'navicust') && (away() || guestNow()?.human)) && (st.S?.menu?.[k] ?? !SC.start?.menuLocked?.includes(k)) !== false; // locked until the story opens it
   const STORY_PET_ALL = ['folder', null, 'library', 'megaman', 'email', null, null, 'save'];
   let STORY_PET = STORY_PET_ALL;
   const petActions = () => (STORY_PET = STORY_PET_ALL.map(a => a === 'megaman' ? (menuOpen('status') || menuOpen('navicust') ? a : null) : a === 'email' ? (mailList().length || (SC.mail && menuOpen('email')) ? a : null) : a && menuOpen(a) ? a : null));
@@ -669,31 +699,32 @@ export function createStory(host, content) {
     const w = st.w; if (!w) return;
     const tint = cine.tintNow(), scene = cine.C.scene, over = scene || (tint && tint.alpha > 0) || cine.C.insert || st.choice; // engine 1.3 layers between the field and the lines
     if (st.black) { g.fillStyle = '#000'; g.fillRect(0, 0, 240, 160); if (w.msg) drawChat(g, bank, ow(), w.msg, typeof w.msg.face === 'object' ? w.msg.face : null); } // a presentation shot: black, the lines over it
-    else if (!over) { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp); }
+    else if (!over) { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.noHp ? 0 : w.maxHp); }
     else {
-      const M = w.msg; w.msg = null; if (!scene) { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp); } w.msg = M;
+      const M = w.msg; w.msg = null; if (!scene) { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.noHp ? 0 : w.maxHp); } w.msg = M;
       if (tint && tint.alpha > 0 && !scene) { g.globalAlpha = Math.min(1, tint.alpha); g.fillStyle = tint.color; g.fillRect(0, 0, 240, 160); g.globalAlpha = 1; }
       if (scene) drawScene(g, scene, T);
       if (cine.C.insert) drawInsert(g, cine.C.insert, T);
       if (st.choice) drawChoice(g, st.choice, T);
       else if (M) drawChat(g, bank, faceOw(), M, faceFrames(M.face));
     }
+    if (cine.C.flash) { const F = cine.C.flash; g.globalAlpha = 1 - F.t / F.n; g.fillStyle = F.color; g.fillRect(0, 0, 240, 160); g.globalAlpha = 1; } // engine 1.18
     const control = !w.msg && !st.R && !st.choice && !cine.busy() && !cine.locked && !st.veil && !st.title; // the objective shows only while the player has control (Phase 4G)
     // F34 (owner, 18 Dec 2026): no floating "A  …" prompts on the field, Human World or Net — walk up and press A, as in the original games.
     // The prompts stay in the package data (and drawPrompt below) but are not drawn; what A reaches is unchanged.
     void control;
     // the objective is shown in the PET menu, in a box of its own (owner, 16 Dec 2026), not over the field
     if (st.menu && 'cursor' in st.menu) { // the BN6 PET menu over the dimmed field (F4): HP, the Navi and Zenny from this slot
-      petActions(); const m = st.menu, GN = guestNow(), mx = GN ? GN.hp || 100 : host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: GN ? mx : st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, area: st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0, place: placeName(w), objective: SC.objectives?.[st.S.objective]?.text || null, objectivePanel: SC.objectives?.[st.S.objective]?.panel || null };
+      petActions(); const m = st.menu, GN = guestNow(), mx = GN ? GN.hp || 100 : host.maxHp?.() ?? w.maxHp ?? 100, view = { hp: GN ? mx : st.S.navi.hp ?? mx, zenny: st.S.zenny | 0, empty: !!away() || !!GN?.human, area: away() && !GN ? 'No Navi' : st.S.guest ? (SC.guests?.[st.S.guest]?.name || 'Navi') : 'MegaMan.EXE', group: 0, mapNo: 0, place: placeName(w), objective: SC.objectives?.[st.S.objective]?.text || null, objectivePanel: SC.objectives?.[st.S.objective]?.panel || null };
       if (petFade(m)) { st.menu = null; host.clearInput(); }
-      else drawPetMenu(g, m, ow(), view, mx, bank, STORY_PET, () => { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.maxHp); });
+      else drawPetMenu(g, m, ow(), view, mx, bank, STORY_PET, () => { if (st.ctx === 'human') drawHuman(g, w, ow(), bank); else drawWorld(g, w, ow(), bank, w.noHp ? 0 : w.maxHp); });
     } else if (st.menu) { g.fillStyle = 'rgba(8,24,56,0.92)'; g.fillRect(124, 20, 112, 14 * MENU.length + 8); MENU.forEach(([s], i) => T(s, 140, 26 + 14 * i, '#fff')); selCursor(g, bank, 125, 27 + 14 * st.menu.i); }
     if (st.veil || st.title) { const a = st.title ? 1 : veilAlpha(); if (a > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, a)})`; g.fillRect(0, 0, 240, 160); } }
     if (st.title) { const L = st.title.lines, y0 = 80 - 8 * L.length; L.forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); if (c) { const [a, b] = inkSpan(c); g.drawImage(c, Math.round(120 - (a + b) / 2), y0 + 16 * i); } else T(l, 120 - 3 * l.length, y0 + 16 * i); }); }
     if (st.veil && veilAlpha() >= 1 && st.w?.msg && !st.title) drawChat(g, host.bank(), ow(), st.w.msg, typeof st.w.msg.face === 'object' ? st.w.msg.face : null); // lines spoken over black
     if (st.fade) { const f = st.fade, a = f.t < FADE ? f.t / FADE : 2 - f.t / FADE; g.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; g.fillRect(0, 0, 240, 160); }
     if (st.film) { g.save(); try { FILMS[st.film.id].draw(g, st.film.t, T, filmKit(), st.film); } catch (e) { if (!st.film.bad) { st.film.bad = true; st.warn.push(`film ${st.film.id}: ${e.message}`); } } g.restore(); } // a picture that can't be drawn never stops the story
-    if (st.mail) drawMail(g, bank, faceOw(), st.mail, faceFrames, st.S.guest ? guestFace() : { game: 'bn6', id: 55 }); // MegaMan's own mugshot, as the game's line has
+    if (st.mail) drawMail(g, bank, faceOw(), st.mail, faceFrames, away() ? null : st.S.guest ? guestFace() : { game: 'bn6', id: 55 }); // MegaMan's own mugshot, as the game's line has
     if (st.jack) drawJack(g);
     if (st.shop) drawStoryShop(g, bank, ow(), st.S, st.shop);
     if (host.dev && !w.msg && !st.menu && !st.shop && !st.mail && !st.jack) drawDev(g, T); // the development display (dev switch only), out of the way of messages

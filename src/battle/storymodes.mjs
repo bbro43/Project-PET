@@ -16,7 +16,9 @@
 //                       delete or time passing count for nothing. After `count` of them the battle ends as `interrupt`.
 //   half    { percent } B13, round 1 (engine 1.17). The boss's HP stops at that share of his maximum, whatever the hit; reaching it with
 //                       MegaMan standing ends the battle as `interrupt`, once. No victory, deletion or drops.
-export const STORY_MODES = ['rescue', 'defend', 'volleys', 'half'];
+//   survive { frames }  engine 1.18. Stay standing that long; the seconds left show. The foes fight as always but keep their last HP.
+//   damage  { amount }  engine 1.18. Take that much HP from the foes (a threshold in points rather than a share); they keep their last HP.
+export const STORY_MODES = ['rescue', 'defend', 'volleys', 'half', 'survive', 'damage'];
 export const VOLLEYS = { stagger: 45, leave: 24, done: 60, nudge: 420 }, HALF = { done: 44 }; // frames; app values
 export const RESCUE = { rest: 150, lure: 34, mark: 130, danger: 56, strike: 14, freed: 60, shot: { at: 50, every: 90, damage: 10, speed: 1 / 14 }, finale: { warp: 8, fire: 26, off: 44, end: 130 } }; // frames; app values
 export const DEFEND = { start: 70, ballGap: 100, between: 70, faces: [3, 6], hp: [20, 40], fuse: [150, 190], flight: 40, perPip: 10, done: 70 }; // frames; app values, the die and the NumberBalls are BN5's
@@ -31,6 +33,11 @@ export function setupStoryMode(s, O) {
     s.mode2 = { type: 'volleys', need: O.count || 2, done: 0, idle: 0, settle: 0, result: null, say: null };
     s.enemies.forEach((q, i) => { q.volley = { n: i, over: false }; q.think = (q.think || 0) + i * VOLLEYS.stagger; });
     say(s.mode2, `Stop ${s.mode2.need === 2 ? 'two' : s.mode2.need} volleys!`, 'goal', 240); return;
+  }
+  if (O.type === 'survive' || O.type === 'damage') {
+    for (const q of s.enemies) q.hpFloor = 1;
+    s.mode2 = O.type === 'survive' ? { type: 'survive', need: 1, left: O.frames, settle: 0, result: null, say: null } : { type: 'damage', need: O.amount, done: 0, last: new Map(s.enemies.map(q => [q.id, q.hp])), settle: 0, result: null, say: null };
+    say(s.mode2, O.type === 'survive' ? 'Hold out!' : 'Wear them down!', 'goal', 240); return;
   }
   const e = s.enemies.find(q => q.kind === 'navi'); if (!e) return;
   if (O.type === 'half') {
@@ -58,6 +65,8 @@ export function storyModeEnd(s) {
   if (M.say && --M.say.t <= 0) M.say = null;
   if (M.type === 'volleys') return volleysEnd(s, M);
   if (M.type === 'half') return halfEnd(s, M);
+  if (M.type === 'survive') { if (s.player.hp <= 0) return null; if (M.left > 0 && --M.left > 0) return null; if (!M.settle) say(M, 'You held out!', 'good', 100); return settle(s, M, HALF.done); }
+  if (M.type === 'damage') { for (const q of s.enemies) { const h = M.last.get(q.id); if (h == null) continue; if (q.hp < h) M.done = Math.min(M.need, M.done + h - q.hp); M.last.set(q.id, q.hp); } if (s.player.hp <= 0 || (M.done < M.need && s.enemies.some(q => q.hpFloor && q.hp > 1))) return null; if (!M.settle) say(M, 'That did it!', 'good', 100); return settle(s, M, HALF.done); }
   for (const e of s.enemies) if (e.storyFoe) { e.hp = e.maxHp; e.paralyzed = e.frozen = e.bubble = e.flinchT = e.immobile = e.confused = e.blind = 0; } // nothing reaches him, whatever the chip
   if (M.result && s.player.hp > 0) return M.result;
   return null;

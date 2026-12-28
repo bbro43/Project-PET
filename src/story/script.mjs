@@ -21,7 +21,7 @@
 // passcode, transform — they report "not implemented" when reached.
 import { grantItems, giveItem, applyTrade } from './economy.mjs';
 import { karmaBand } from '../battle/karma.mjs';
-export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen', 'open', 'guest', 'title', 'menu', 'camera', 'actorMove', 'playerMove', 'anim', 'lock', 'choice', 'tint', 'scene', 'insert', 'show', 'mail', 'film'];
+export const OPS = ['chapter', 'ask', 'say', 'flag', 'objective', 'grant', 'checkpoint', 'encounter', 'jackIn', 'jackOut', 'transfer', 'face', 'wait', 'fade', 'music', 'sound', 'if', 'end', 'shop', 'trade', 'receipts', 'screen', 'open', 'guest', 'title', 'menu', 'camera', 'actorMove', 'playerMove', 'anim', 'lock', 'choice', 'tint', 'scene', 'insert', 'show', 'mail', 'film', 'fx', 'shake', 'flash', 'vanish', 'phase'];
 export const FUTURE_OPS = ['restrict', 'passcode', 'transform'];
 // ask: pages, face, yes: [ops], no: [ops] — a Yes / No question; the answer picks the branch. Never skipped (the player
 // decides), like a battle.
@@ -140,6 +140,8 @@ function run(R, S, here, host) {
       case 'title': { host.title?.(op.title, R.skipping); if (!R.skipping) { R.waiting = { kind: 'frames', n: op.title.frames ?? 120 }; return true; } host.title?.(null); break; }
       // Engine 1.3 cinematics (camera, actors, tint, scenes, inserts): the host runs them per frame; those that wait call done().
       // Skipped, each lands on its end state at once (a move ends at its last point, a pan on its target).
+      case 'phase': S.phase = op.phase.to == null ? undefined : { id: op.phase.encounter, i: op.phase.to, wait: true }; if (!S.phase) delete S.phase; break; // engine 1.18: which phase of an encounter comes next (null: from the start)
+      case 'fx': case 'shake': case 'flash': case 'vanish': // engine 1.18
       case 'camera': case 'actorMove': case 'playerMove': case 'tint': {
         const v = op[k], wait = (v && typeof v === 'object' && v.wait === false) ? false : !R.skipping;
         const W = wait ? (R.waiting = { kind: 'cine' }) : null; const done = () => { if (W && R.waiting === W) R.waiting = null; };

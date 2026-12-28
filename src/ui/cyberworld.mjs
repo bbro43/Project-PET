@@ -1,6 +1,7 @@
 // Cyberworld mode (owner, 2 Dec 2026), step 1: BN6 Central Area 1 from the ROM, MegaMan's overworld sprite walking it
 // with the D-pad (B held to run, as in the game). Random encounters, mystery data, boss Navis, the other areas and the
 // BN4 / BN5 maps come in the next steps.
+import { drawFx } from '../story/fx.mjs';
 import { layoutPages } from '../story/layout.mjs';
 import { karmaBand, KARMA_START } from '../battle/karma.mjs';
 import { OW_MOVE } from '../rom/overworld.mjs';
@@ -84,7 +85,7 @@ export function stepWorld(w, held) {
       }
     }
   }
-  if (w.moving) w.animHold = false; // a story pose (sleeping, sitting) holds until the player walks
+  if (w.moving) { w.animHold = false; w.pose = null; } // a story pose (sleeping, sitting) holds until the player walks
   const [anim, flip] = w.animHold ? [w.anim, w.flip] : w.moving ? OW_MOVE[w.run ? 'run' : 'walk'][w.dir] : [w.dir, OW_MOVE.walk[w.dir][1]];
   if (anim !== w.anim) { w.anim = anim; w.flip = flip; w.frame = 0; w.frameT = 0; }
   else if (++w.frameT >= w.frameTicks) { w.frame++; w.frameT = 0; }
@@ -169,9 +170,16 @@ export function fitText(g, bank, str, x, y, maxW, color = '#fff', font = 'bold')
   let t = str; do { t = t.slice(0, -1).trimEnd(); c = T(font, t + '.'); } while (t.length > 1 && c.width > maxW);
   g.drawImage(c, x, y); return c.width;
 }
+// engine 1.18: the frame of a named pose now (null without that game's ROM: the character stands); and how much of someone leaving still shows.
+function poseFrame(ow, P, clock) {
+  let F = null; try { F = (ow.nets?.[P.game] || (P.game === 'bn6' ? ow : null))?.npcSprite?.(P.npc, P.seq); } catch { F = null; } if (!F?.length) return null;
+  const len = F.reduce((a, q) => a + (q.ticks || 1), 0); let t = Math.max(0, clock - P.t0), k = 0; t = P.once ? Math.min(t, len - 1) : t % len; while (k < F.length - 1 && t >= (F[k].ticks || 1)) t -= F[k++].ticks || 1; return F[k];
+}
+function vanishAlpha(o) { const V = o.vanish; if (!V) return 1; const k = V.t / V.n, on = V.back ? k : 1 - k;
+  return V.style === 'fade' ? on : V.style === 'warp' ? (on > 0.7 ? 1 : 0) : V.style === 'delete' ? (V.back ? 1 : k < 0.75 ? (V.t & 2 ? 1 : 0.35) : (V.t & 1 ? 0.6 : 0)) : V.style === 'digitize' ? (on > 0.45 ? (V.t & 2 ? 1 : 0.5) : 0) : V.t & 2 ? 1 : 0; }
 export function drawWorld(g, w, ow, bank, maxHp) {
   const [sx, sy] = w.map.screen(w.x, w.y, w.z || 0), [kx, ky] = w.cam || [sx, sy]; // w.cam: a story camera's centre (screen pixels of the map), else the player
-  const cx = Math.round(Math.max(120, Math.min(w.map.width - 120, kx))), cy = Math.round(Math.max(80, Math.min(w.map.height - 80, ky)));
+  const cx = Math.round(Math.max(120, Math.min(w.map.width - 120, kx)) + (w.shake?.[0] || 0)), cy = Math.round(Math.max(80, Math.min(w.map.height - 80, ky)) + (w.shake?.[1] || 0)); // w.shake: a cutscene's (engine 1.18)
   const HW = w.homeWall, bb = HW?.kind === 'battle' && (bank || w.bank)?.battleBg?.(HW.key);
   const bd = bb ? { canvas: t => bb.image(t), scroll: t => bb.scroll(t), width: bb.width, height: bb.height } : HW?.kind === 'net' ? ow.nets?.[HW.game]?.backdrop?.(HW.group, HW.map) : (w.net || ow).backdrop?.(w.group, w.mapNo); // a homepage's wallpaper (its sign)
   if (bd) { // the area's backdrop (BG3): fixed to the screen, scrolled by its callback, tiled
@@ -190,7 +198,8 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   const nnOW = w.playerNavi === 'normal' && ow.nets?.bn4?.npcSprite; // Normal Navi on the net: BN4's green NPC Navi in its colour program's colours (app)
   const evil = karmaBand(w.karma ?? KARMA_START) === 'evil', dark = evil ? { tint: 'dark' } : null; // Evil karma on the net: the game's dark sprite where it has one (BN5 ProtoMan 0x5A), else the app tint
   const linkOW = w.link && (evil && w.link.netDark && naviModel(ow, { ow: w.link.netDark, anim: w.anim }) || w.link.net && naviModel(ow, { ow: w.link.net, anim: w.anim, swap: dark }) || naviModel(ow, { ow: w.link.ow, anim: w.anim, swap: dark }))?.map(q => ({ ...q, ticks: q.ticks || 4 })); // a playable Navi: its own net sprite (owner, 5 Dec 2026); `net` when another game's sprite has more directions
-  const frames = w.actorFrames?.(w.anim) || linkOW || (w.playerNavi === 'normal' && w.nnSheet?.(w.anim)) || (nnOW && ow.nets.bn4.npcSprite(NN_OW_SPRITE, nnOWAnim(w.anim), w.nnSwap)?.map(q => ({ ...q, ticks: q.ticks || 4 }))) || ow.megaman(w.anim, dark), f = frames[w.frame % frames.length]; if (!f) return; // the owner's sheet first for the views BN4 lacks (src/ui/nnsheet.mjs)
+  const poseF = w.pose && poseFrame(ow, w.pose, w.clock ?? w.t); // engine 1.18: a pose from this character's sprite in another game
+  const frames = poseF ? [poseF] : w.actorFrames?.(w.anim) || linkOW || (w.playerNavi === 'normal' && w.nnSheet?.(w.anim)) || (nnOW && ow.nets.bn4.npcSprite(NN_OW_SPRITE, nnOWAnim(w.anim), w.nnSwap)?.map(q => ({ ...q, ticks: q.ticks || 4 }))) || ow.megaman(w.anim, dark), f = frames[w.frame % frames.length]; if (!f) return; // the owner's sheet first for the views BN4 lacks (src/ui/nnsheet.mjs)
   w.frameTicks = f.ticks || 4;
   const px = Math.round(sx - cx + 120), py = Math.round(sy - cy + 80);
   const things = (w.md || []).filter(m => !m.taken).map(m => { const [mx, my] = w.map.screen(m.x, m.y, m.z); return { y: my, at: m, draw: () => {
@@ -207,9 +216,11 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     const N = createNavi(m.navi, 0, 0, 0, 0), seqs = (bank || w.bank)?.get?.(N.sprite, N.palette), F = seqs?.idle || seqs?.[Object.keys(seqs || {})[0]]; // no overworld sprite: the battle sprite's idle frame (app choice)
     const f = F?.[0]; if (!f) return; g.save(); g.translate(X, 0); g.scale(m.owAnim === 3 ? 1 : -1, 1); g.drawImage(f.image, -f.originX, Y - f.originY); g.restore();
   } }); }
-  for (const n of w.npcs || []) { if (n.hidden || n.layer === 'under') continue; const [nx, ny] = w.map.screen(n.x, n.y, (n.z || 0) + (n.hop || 0)); things.push({ y: n.layer === 'over' ? 1e9 : ny, at: n, draw: () => { if (n.alpha != null) { g.save(); g.globalAlpha = n.alpha; } drawNpc(n, nx, ny); if (n.alpha != null) g.restore(); } }); }
+  for (const n of w.npcs || []) { if (n.hidden || n.layer === 'under') continue; const [nx, ny] = w.map.screen(n.x, n.y, (n.z || 0) + (n.hop || 0)); things.push({ y: n.layer === 'over' ? 1e9 : ny, at: n, draw: () => { const va = vanishAlpha(n); if (va <= 0) return; for (const [i, q] of (n.trail || []).entries()) if (i % 3 === 0) { const [tx, ty] = w.map.screen(...q); g.save(); g.globalAlpha = 0.15 + 0.05 * i; drawNpc(n, tx, ty); g.restore(); } const a = (n.alpha ?? 1) * va; if (a < 1) { g.save(); g.globalAlpha = a; } drawNpc(n, nx, ny); if (a < 1) g.restore(); } }); }
+  for (const f of w.fx || []) { const [fx, fy] = w.map.screen(f.x, f.y, f.z), [, gy] = w.map.screen(f.x, f.y, 0); things.push({ y: Math.max(gy, fy) + 2, at: f, draw: () => drawFx(g, ow, f, fx - cx + 120, fy - cy + 80) }); } // engine 1.18
   function drawNpc(n, nx, ny) { { // a net NPC: its game's NPC sprite, facing its game's way
     if (n.image) { const im = w.picture?.(n.image); if (im) g.drawImage(im, Math.round(nx - cx + 120 - im.width / 2), Math.round(ny - cy + 80 - im.height)); return; } // a package still (a story prop), standing on its spot
+    const PF = n.pose && poseFrame(ow, n.pose, w.clock ?? w.t); if (PF) { g.drawImage(PF.canvas, Math.round(nx - cx + 120) - PF.originX, Math.round(ny - cy + 80) - PF.originY); return; }
     const NN = (n.placement || n.nnTurn) && !n.obj ? nnNpcFrames(ow, n.game || 'bn6', n.sprite, n.gait ? n.gait.dir : n.anim, n.gait ? n.gait.kind : n.anim >= 8 ? 'walk' : 'stand', n.palette) : null; // F142: a story Normal Navi's straight views, from the same sheet as Alpha-I and Cyberspace
     const W = NN && n.gait ? { frames: NN, rate: 1 } : n.gait && !n.obj ? gaitFrames((ow.nets?.[n.game] || ow).npcSprite, n.sprite, n.gait.kind, n.gait.dir, n.palette) : null; // F124: a scripted walk, its steps counted with the ground covered
     if (W?.frames?.length) { let t = ((n.gait.auto ? w.clock ?? w.t : n.gait.t) * W.rate) % W.frames.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (W.frames[k].ticks || 1)) t -= W.frames[k++].ticks || 1;
@@ -240,9 +251,9 @@ export function drawWorld(g, w, ow, bank, maxHp) {
     let t = w.t % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1;
     g.drawImage(fr[k].canvas, Math.round(mx - cx + 120) - fr[k].originX, Math.round(my - cy + 80) - fr[k].originY);
   } }); }
-  if (!w.hidePlayer) things.push({ y: sy, at: w, draw: () => {
+  if (!w.hidePlayer) things.push({ y: sy, at: w, draw: () => { const va = vanishAlpha(w); if (va <= 0) return; g.save(); try { for (const [i, q] of (w.trail || []).entries()) if (i % 3 === 0) { const [tx, ty] = w.map.screen(...q); g.globalAlpha = 0.15 + 0.05 * i; g.drawImage(f.canvas, Math.round(tx - cx + 120) - f.originX, Math.round(ty - cy + 80) - f.originY); } g.globalAlpha = va;
     if (!!w.flip !== !!f.mirror) { g.save(); g.translate(px, py); g.scale(-1, 1); g.drawImage(f.canvas, -f.originX, -f.originY); g.restore(); }
-    else g.drawImage(f.canvas, px - f.originX, py - f.originY);
+    else g.drawImage(f.canvas, px - f.originX, py - f.originY); } finally { g.restore(); }
   } });
   if (!w.noPads) drawWarpPads(g, w, cx, cy); // Story Mode draws no app markers on its Nets (F34 / F74); Cyberspace keeps them
   things.sort((a, b) => a.y - b.y); // farther (higher on screen) first
@@ -362,7 +373,7 @@ export function drawPetMenu(g, m, ow, w, maxHp, bank, actions = PET_ACTIONS, dra
   if (!m.chips) { // HP panel (app-drawn; the game's is a sprite with the map name); boxes sized to the font so the text stays inside (owner, 13 Dec 2026)
     const lh = bank?.menus?.status?.text?.('bold', 'Hg')?.height ?? 12, area = areaLines(bank, w.area || `AREA ${w.group.toString(16).toUpperCase()}-${w.mapNo}`), h1 = (1 + area.length) * lh + 6, y2 = 30 + h1 + 2;
     box(124, 30, 104, h1);
-    fitText(g, bank, `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 129, 33, 94);
+    fitText(g, bank, w.empty ? 'HP ---' : `HP ${Math.max(0, w.hp ?? maxHp)}/${maxHp}`, 129, 33, 94); // empty: a story PET with no Navi in it (engine 1.18)
     area.forEach((l, i) => fitText(g, bank, l, 128, 33 + (1 + i) * lh, 97));
     box(124, y2, 104, lh + 6); fitText(g, bank, `${w.zenny || 0}z`, 129, y2 + 3, 94); // Zenny (app-drawn)
     if (w.objective) { // Story Mode: the current objective (owner, 16 Dec 2026: off the field, a box of its own), wrapped by real widths

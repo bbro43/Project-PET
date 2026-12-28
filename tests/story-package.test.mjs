@@ -82,7 +82,7 @@ test('package checks: a changed file, bad references and engine versions are rep
   has(await errs(noSums(tamper('rewards/ch1.json', x => { x.items['demo.rwd.trainer'].chips = { 'Cannon Z': 1 }; return x; }))), /isn't a chip and code/);
   has(await errs(noSums(tamper('encounters/ch1.json', x => { x.items['demo.enc.hp_viruses'].enemies[0].virus = 'app:virus/Nope'; return x; }))), /family Nope isn't in the app/);
   has(await errs(noSums(tamper('encounters/ch1.json', x => { x.items['demo.enc.trainer'].variant = 9; return x; }))), /HeatMan has variants 0–4/);
-  has(await errs(noSums(tamper('manifest.json', x => { x.engine = '>=2.0.0'; return x; }))), /needs story engine >=2.0.0; this app has 1.17.0/);
+  has(await errs(noSums(tamper('manifest.json', x => { x.engine = '>=2.0.0'; return x; }))), /needs story engine >=2.0.0; this app has 1.18.0/);
   has(await errs(noSums(tamper('manifest.json', x => { x.saveSchema = 4; return x; }))), /no migration from saveSchema 3 to 4/);
   has(await errs(noSums(tamper('maps/devices.json', x => { x.items['demo.dev.pc'].returnSpawn = 'nowhere'; return x; }))), /returnSpawn nowhere/);
   const F = noSums(new Map(Z.files)); F.set('events/stray.json', Buffer.from(JSON.stringify({ kind: 'area', items: {} }))); has(await errs(F), /kind "area" doesn't belong in events/);
@@ -143,10 +143,10 @@ test('a package needing something the engine does not run is refused with a usef
   const Z = await readPackageZip(demo()), F = new Map(Z.files);
   const edit = (path, f) => F.set(path, Buffer.from(JSON.stringify(f(JSON.parse(Buffer.from(F.get(path)).toString())))));
   edit('manifest.json', m => { delete m.files; return m; });
-  edit('encounters/ch1.json', x => { x.items['demo.enc.tutorial'] = { kind: 'virus', enemies: [{ virus: 'app:virus/Mettaur', version: 0, col: 4, row: 2 }], noCustom: true, noChips: true, outcome: { type: 'survive', frames: 1800 }, results: { win: 'demo.ev.won', lose: 'retry' } }; return x; });
+  edit('encounters/ch1.json', x => { x.items['demo.enc.tutorial'] = { kind: 'virus', enemies: [{ virus: 'app:virus/Mettaur', version: 0, col: 4, row: 2 }], noCustom: true, noChips: true, outcome: { type: 'protect', target: 'x' }, results: { win: 'demo.ev.won', lose: 'retry' } }; return x; });
   let V = validatePackage(await parsePackage(F), engineCatalog());
-  const msg = V.errors.find(e => /survive-the-timer battles/.test(e));
-  assert.ok(msg, V.errors.join('\n')); assert.match(msg, /encounter demo.enc.tutorial: needs survive-the-timer battles \(battle.outcome.survive\), which this app's story engine 1.17.0 doesn't have/);
+  const msg = V.errors.find(e => /protect battles/.test(e));
+  assert.ok(msg, V.errors.join('\n')); assert.match(msg, /encounter demo.enc.tutorial: needs protect battles \(battle.outcome.protect\), which this app's story engine 1.18.0 doesn't have/);
   edit('encounters/ch1.json', x => { delete x.items['demo.enc.tutorial'].outcome; return x; });
   V = validatePackage(await parsePackage(F), engineCatalog());
   assert.ok(!V.errors.some(e => /needs/.test(e)), 'noCustom + noChips run now: ' + V.errors.join('\n'));
@@ -216,7 +216,7 @@ test('engine 1.1 (Chapter 2): guests, the guest command and condition, counter /
   const S = C.content?.scenario || C.scenario || C; const enc = (S.encounters || S.scenario?.encounters);
   assert.equal(enc['demo.enc.guard'].guest, 'demo.guest.alpha'); assert.equal(enc['demo.enc.watch'].control, 'auto');
   assert.deepEqual((S.guests || S.scenario?.guests)['demo.guest.alpha'], { name: 'Alpha-I', navi: 'normal', color: 'null', folder: 'default', hp: 100 });
-  F.set('guests/guests.json', Buffer.from(JSON.stringify({ kind: 'guest', items: { 'demo.guest.bad': { name: 'X', navi: 'app:navi/ProtoMan', color: 'pink', folder: ['Cannon A'], hp: 9000 } } })));
+  F.set('guests/guests.json', Buffer.from(JSON.stringify({ kind: 'guest', items: { 'demo.guest.bad': { name: 'X', navi: 'app:navi/Nobody', color: 'pink', folder: ['Cannon A'], hp: 9000 } } })));
   V = validatePackage(await parsePackage(F), engineCatalog());
   for (const re of [/navi: "app:navi\/normal"/, /color/, /folder/, /hp: 1–2500/]) assert.ok(V.errors.some(e => re.test(e)), re + '\n' + V.errors.join('\n'));
 });

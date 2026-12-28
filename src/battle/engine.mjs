@@ -14,6 +14,7 @@ import { PROGRAM_ADVANCES, STATUS_FRAMES, val, CHIP_BEHAVIOUR, BN5_CHIP_BEHAVIOU
 import { ALL_CHIPS, FOLDERS } from './chiplist.mjs';
 import { LINK_NAVIS, linkFormOf } from '../../data/link-navis.mjs';
 import { createVirus, stepVirus, virusName, PLAYABLE_FAMILIES } from './viruses.mjs';
+import { setupLayers, layerInvulnerable, layerShield, layerDamage, layerHarm, layerSpill, stepLayers, layerCue, hitKinds } from './storylayers.mjs';
 import { createNavi, stepNavi, stepCoil, naviVariants, PLAYABLE_NAVIS } from './navis.mjs';
 // MegaMan's max HP: base (BN6 new-game 100) + the Navi Customizer's HP+ programs, × BassCross Silver's +20%; capped at 2500
 // (app-made, owner, 2 Dec 2026: the HP cap the way Attack / Speed / Charge stop at 5; the game caps only base HP, at 1000).
@@ -283,7 +284,7 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
     form: FORMS.value[navi.cross] || colorForm(navi.cross) || null, // the Cross part on the command line: element, weakness, buster bonus (sub_801086C, sub_801265A); Normal Navi: its colour program (app)
     playerNavi: navi.player || 'megaman', // MegaMan, Normal Navi (owner, 3 Dec 2026) or a BN6 Link Navi (owner, 5 Dec 2026)
     link: LINK_NAVIS.value.find(L => L.name === navi.player) || null, // a Link Navi: its own sprite and B power attack (data/link-navis.mjs); MegaMan's baseline otherwise (owner)
-    navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, weapLv: navi.weapLv || 1, custom: navi.custom ?? 5, bLeft: navi.bLeft || null, body: navi.body || null, patch: navi.patch || {},
+    navi: { attack: navi.attack || 0, speed: navi.speed || 0, charge: navi.charge || 0, weapLv: navi.weapLv || 1, custom: navi.custom ?? 5, chargeDamage: navi.chargeDamage || 0, bLeft: navi.bLeft || null, body: navi.body || null, patch: navi.patch || {},
       ...Object.fromEntries(['superArmor', 'underShirt', 'firstBarrier', 'floatShoes', 'airShoes', 'chipShuffle', 'numberOpen', 'sneakRun', 'autoHeal', 'darkLicense', 'breakBuster', 'breakCharge', 'shadowShoes', 'fastGauge'].map(f => [f, !!navi.flags?.has(f)])) },
   };
   s.emotion = { mood: 0x80, anger: 0, tired: 0, held: 0, pending: false, bugT: 0 }; // base MegaMan starts Normal
@@ -352,13 +353,15 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   s.draw = s.noChips ? [] : deal(s, s.folder, regular, tag); s.dealt = { regular, tag }; // kept for Survival's reload after each boss
   if (mode === 'survival') spawnSurvival(s); else spawn(s, enemies);
   if (s.stopOn) for (const e of s.enemies) e.sturdy = true;
-  if (rules?.foe) { s.foe = rules.foe; for (const e of s.enemies) if (e.kind === 'navi' && s.foe.hp) e.hp = e.maxHp = s.foe.hp; } // engine 1.15: a story encounter's own strength for its boss (HP, damage in percent, volleys); never set outside Story Mode
+  if (rules?.foe) { s.foe = rules.foe; for (const e of s.enemies) if (e.kind === 'navi') { if (s.foe.hp) e.hp = e.maxHp = s.foe.hp; if (s.foe.steady) e.superArmor = true; /* engine 1.18: hits don't make him flinch out of what he's doing */ if (s.foe.start) e.hp = Math.max(1, Math.min(e.maxHp, s.foe.start)); } } // engine 1.15: a story encounter's own strength for its boss (HP, damage in percent, volleys); never set outside Story Mode
   setupStoryMode(s, rules?.objective); // engine 1.15: a rescue or a defence (src/battle/storymodes.mjs)
   // engine 1.17, each off unless the encounter itself asks for it; they live and end with this battle's state:
   // emotion 'synchro' — Full Synchro holds for the whole battle: hits, chips, counters and time neither use it up nor replace it, and it
   // doubles each eligible chip once, as always; foresight — where the boss's next blow lands is lit while he winds up; spare — the
   // boss at 0 HP isn't deleted: the battle ends there as a win, without the deletion.
   if (rules?.emotion === 'synchro') s.synchroLock = true;
+  if (rules?.emotion === 'synchroStart') s.emotion.mood = 0xFF; // engine 1.18: Full Synchro at the start, used up as always
+  setupLayers(s, rules?.layers); // engine 1.18: shield, further HP bars, invulnerability, finisher
   if (rules?.foresight) s.foresight = true;
   if (rules?.spare) for (const e of s.enemies) if (e.kind === 'navi') e.spare = true;
   if (s.control === 'auto') { s.chipUse = {}; for (const c of s.folder || []) { const n = Array.isArray(c) ? c[0] : c?.name; if (n) s.chipUse[n] = (s.chipUse[n] || 0) + 1; } s.autoMode = { t: 0, next: 0x3C }; }
@@ -884,6 +887,7 @@ function impactSound(s, chip) { // a chip's second sound (data/sounds.mjs CHIP_I
   const i6 = CHIP_IMPACT[chip], i5 = CHIP_IMPACT5[chip]; if (i6 == null && i5 == null) return;
   s.impactTick = s.tick; s.events.push({ type: 'sound', id: i6 ?? i5, game: i6 != null ? 'bn6' : 'bn5' });
 }
+const storyChip = n => { const d = CHIP_DATA[n], b = chipBehaviour(n); return { sword: b?.kind === 'slash' || d?.icon === 'sword', pa: d?.section === 'pa', navi: b?.kind === 'navichip' }; }; // what a story finisher or shield asks about a chip
 function hitEnemy(s, e, damage, extra = {}) {
   if (s.virusTrap?.kind === 'element' && extra.element === s.virusTrap.element && !extra.copied && s.enemies.some(o => o.id === s.virusTrap.owner && o.hp > 0)) virusTrapSprings(s, { element: extra.element }); // the catcher sees his attack
   if (e?.storyHit) { e.storyHit(s, damage, extra); return; } // a story objective's foe: hits count for the objective, never as HP (src/battle/storymodes.mjs)
@@ -892,14 +896,17 @@ function hitEnemy(s, e, damage, extra = {}) {
   if (s.form?.style?.ability?.crack && (extra.fx === 'buster' || (extra.chip && s.tick < (s.styleCrackUntil || 0))) && !e.cells) crackPanel(s, e.x, e.y); // Ground / Hub Style: the buster's and charge shots' hits crack the panel (0x80B1068)
   if (e.guard) { e.guardHit = true; s.events.push({ type: 'guard', target: e.id }); s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; }
   damage *= damageMultiplier(s, e, extra);
+  if (e.layer && layerInvulnerable(s, e)) return; // engine 1.18: a story encounter's own layers (src/battle/storylayers.mjs)
   if (e.onlyElement) { if (extra.element === e.onlyElement) e.hp = 0; else { e.guardHit = true; s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); } return; } // blocks every hit; broken only by one element (BN2 PlanetMan's planets)
   if (e.auraMin > 0) { if (damage >= e.auraMin) { e.auraMin = 0; e.auraBroke = true; } e.guardHit = true; s.effects.push({ kind: 'guard', x: e.x, y: e.y, t: 0 }); return; } // an aura (BN1 LifeVirus, 0x8066E3C): every hit is absorbed; one of its value or more breaks it (and is absorbed too)
+  const kindsOf = () => hitKinds(s.srcChip, extra, storyChip); if (e.layer && layerShield(s, e, damage, kindsOf)) return;
   if (e.shieldHp > 0) { e.shieldHp = Math.max(0, e.shieldHp - damage); e.shieldHit = true; s.effects.push({ kind: 'spark', x: e.x, y: e.y, t: 0 }); return; } // a cover with its own HP (BN2 FreezeMan's ice, t3 0x6F)
   if (extra.wind) e.windHit = true; // wind collision types (byte_8019C7C flags 0x200 / 0x800: Wind / Fan gust 0x1E, Tornado 0x12)
   if (e.family === 'HauntedCandle' && extra.element === 'fire') { e.fireHit = true; damage = 0; } // sub_8108FFE: fire damage removed (sub_800EAC4), relight flag 0x67
   if (e.bubble > 0) { e.bubble = 0; e.paralyzed = 0; } // Bubbled: popped by the hit (elec's +1 is in the multiplier)
   if (!e.cells) damage = panelHit(s, e.x, e.y, damage, extra.element).damage;
   if (e.hpFloor) damage = Math.min(damage, Math.max(0, e.hp - e.hpFloor)); // engine 1.17: a story round that ends at a share of the boss's HP; the surplus is dropped
+  if (e.layer) { layerSpill(e, damage); damage = layerDamage(s, e, damage, kindsOf); }
   const hp0 = e.hp; e.hp = Math.max(e.sturdy ? 1 : 0, e.hp - damage);
   if (e.sturdy && damage > 0) s.landedHit = true; // a Story stop's enemies keep 1 HP: a hit still counts when their HP can't fall (engine 1.8, a lethal first hit)
   if (s.bn4emo?.value > 0 && hp0 > e.hp) s.bn4emo.value = Math.min(0xFF, s.bn4emo.value + hp0 - e.hp); // BN4 0x80131E4 → 0x800F4FA: the attacker's emotion value + the damage dealt
@@ -1866,7 +1873,7 @@ function bn45Special(s, kind, damage, element) {
 // 5 + 2.5 a level above 1 (5 … 15), so an average roll of 3.5 makes 17.5 at level 1 and 52.5 at level 5.
 const LINK_HITS = { StarMan: 3, PlantMan: 3, SlashMan: 3, ChargeMan: 3, GroundMan: 3, GyroMan: 3, SearchMan: 5, WoodMan: 3, Bass: 7 };
 function linkPowerAttack(s) {
-  const p = s.player, L = s.link, B = L.bAttack, lv = atkLevel(s), damage = L.name === 'NumberMan' ? Math.round(5 + 2.5 * (lv - 1)) : Math.max(1, Math.round(10 * lv / (LINK_HITS[L.name] || 1))); // owner, 12 Dec 2026: every playable Navi's charge does MegaMan's Charge Shot damage, (Attack + 1) × 10 (0x8011A7E), so all scale the same; the attack itself stays the Navi's (data keeps each game's own base / step)
+  const p = s.player, L = s.link, B = L.bAttack, lv = atkLevel(s), damage = s.navi.chargeDamage ? Math.max(1, Math.round(s.navi.chargeDamage / (LINK_HITS[L.name] || 1))) : L.name === 'NumberMan' ? Math.round(5 + 2.5 * (lv - 1)) : Math.max(1, Math.round(10 * lv / (LINK_HITS[L.name] || 1))); // owner, 12 Dec 2026: every playable Navi's charge does MegaMan's Charge Shot damage, (Attack + 1) × 10 (0x8011A7E), so all scale the same; the attack itself stays the Navi's (data keeps each game's own base / step)
   s.events.push({ type: 'chargeShot', link: L.name, name: B.name });
   if (L.name === 'HeatMan') { // HeatArm (sub_80F070E): animation 0x15 for 8 frames, then 0x10 and the floor flames (sub_80F08BA → sub_80C8DE0, burn 0x1E), 0x1E frames, idle
     const element = LINK_ELEMENT[1];
@@ -7350,6 +7357,8 @@ function cueReady(s, c) {
   if (W.enemyHp != null) { const hp = foes.reduce((a, e) => a + Math.max(0, e.hp), 0), max = foes.reduce((a, e) => a + (e.maxHp || e.hp || 0), 0); if (!hpHit(W.enemyHp, hp, max)) return false; }
   if (W.playerHp != null && !hpHit(W.playerHp, s.player.hp, s.player.maxHp)) return false;
   if (W.deleted != null && (s.deleted || 0) < W.deleted) return false;
+  if (W.shieldBroken != null && (s.layers?.broken || 0) < W.shieldBroken) return false; // engine 1.18: how often the shield has gone down
+  if (W.bar != null && (s.layers?.bar || 0) + 1 < W.bar) return false; // engine 1.18: his nth HP bar is up
   return true;
 }
 export function cueAdvance(s) { // A on a battle cue's dialogue: the next page, or the cue's actions and back to the battle
@@ -7357,6 +7366,7 @@ export function cueAdvance(s) { // A on a battle cue's dialogue: the next page, 
   if (++c.i < (c.pages?.length || 0)) return;
   s.cue = null; s.phase = 'battle'; s.phaseT = 0;
   if (c.assist) (s.assist ||= []).push(c.assist);
+  layerCue(s, c);
   if (c.end) interrupt(s, c.end);
 }
 function interrupt(s, result) { s.phase = 'interrupt'; s.interruptResult = result; s.phaseT = 0; s.hazards = []; s.events.push({ type: 'interrupt', result }); return true; }
@@ -7415,9 +7425,10 @@ export function step(s, input = {}) {
   stepRoads(s);
   stepPanels(s, {
     hurtPlayer: d => { const p = s.player; if (p.hp > 0) p.hp = Math.max(0, p.hp - d); },
-    hurtEnemy: (e, d) => { e.hp = Math.max(e.hpFloor || 0, e.hp - d); if (e.hp === 0 && e.spare) { s.spared = e.id; return; } if (e.hp === 0) { if (e.kind !== 'coil') s.deleted++; s.events.push({ type: 'delete', target: e.id }); s.effects.push({ kind: 'delete', x: e.x, y: e.y, t: 0 }); if (s.turns[e.family] === e.id) delete s.turns[e.family]; } },
+    hurtEnemy: (e, d) => { if (e.layer) d = layerHarm(e, d); e.hp = Math.max(e.hpFloor || 0, e.hp - d); if (e.hp === 0 && e.spare) { s.spared = e.id; return; } if (e.hp === 0) { if (e.kind !== 'coil') s.deleted++; s.events.push({ type: 'delete', target: e.id }); s.effects.push({ kind: 'delete', x: e.x, y: e.y, t: 0 }); if (s.turns[e.family] === e.id) delete s.turns[e.family]; } },
   });
   if (X0 && exchangeEnd(s, X0)) return s;
+  stepLayers(s);
   { const R = s.mode2 && storyModeEnd(s); if (R) { interrupt(s, R); return s; } }
   if (s.foresight) for (const e of s.enemies) if (e.kind === 'navi') { const C = e.hp > 0 ? foresee(e) : null; e.highlight = C ? [C] : null; }
   if (s.player.hp > 0) for (const e of s.enemies) if (e.spare && e.hp <= 0) { e.spared = true; setAnim(e, 'idle'); e.hidden = false; s.deleted++; interrupt(s, 'win'); return s; } // both down at once: a defeat, below

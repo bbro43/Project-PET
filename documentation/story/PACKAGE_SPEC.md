@@ -11,7 +11,7 @@ chapter continuation, PET screens from events, duels that stop at the first exch
 receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
 Story Mode chip economy (section 13). Revision 3: Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
-**Story engine API:** 1.17.0 (1.17: volleys and half-HP rounds, a held Full Synchro, foresight, spared bosses, battle-field films, mirrored props; 1.16: story gateways between Nets, `onLink`, Navi events across several Nets; 1.15: films, train rooms, look-outs, rescue and hold-out battles, a boss's own strength, GutsMan as a guest; 1.14: named poses; 1.13: `naviEvents`, closed-door reasons, Normal Navi portraits; 1.12: `operator` on `jackIn`; 1.11: `default` on a question kept through the package, `placement.hold`, `effects[].music`, the game's E-Mail screen, scripted walks, a completed jack-out restores HP; 1.10: partner hints on L from objective data, campaign mail in PET → E-Mail and a `mail` command, objective panel labels, conditional area looks and props behind the map or above everyone; 1.9: R jack-in at a faced device — `jackInWhen` / `jackInCall` / `jackInEvent` on a device record — a Net's `hideNpcs` list that stands the map's own NPCs down where the story stages its own, and actors placed when MegaMan walks through a link into a campaign Net; 1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
+**Story engine API:** 1.18.0 (1.18: encounters in phases, shields, further HP bars, finishers, survival and damage goals, any playable Navi or a person as a guest, the player's Navi being away, field effects, the Navis' own poses, free movement; 1.17: volleys and half-HP rounds, a held Full Synchro, foresight, spared bosses, battle-field films, mirrored props; 1.16: story gateways between Nets, `onLink`, Navi events across several Nets; 1.15: films, train rooms, look-outs, rescue and hold-out battles, a boss's own strength, GutsMan as a guest; 1.14: named poses; 1.13: `naviEvents`, closed-door reasons, Normal Navi portraits; 1.12: `operator` on `jackIn`; 1.11: `default` on a question kept through the package, `placement.hold`, `effects[].music`, the game's E-Mail screen, scripted walks, a completed jack-out restores HP; 1.10: partner hints on L from objective data, campaign mail in PET → E-Mail and a `mail` command, objective panel labels, conditional area looks and props behind the map or above everyone; 1.9: R jack-in at a faced device — `jackInWhen` / `jackInCall` / `jackInEvent` on a device record — a Net's `hideNpcs` list that stands the map's own NPCs down where the story stages its own, and actors placed when MegaMan walks through a link into a campaign Net; 1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
 
 The app ships the engine. A campaign is a ZIP file the player imports, in the same way as ROMs and Navi Marks. The ZIP holds declarative JSON and, optionally, PNG pictures. It never holds code.
 
@@ -844,6 +844,42 @@ encounter keeps its own `results`, rewards and drops; a random win never sets an
 - `anim` op: `"anim": "jackIn"` plays the actor set's jack-in sequence.
 - Net record: `hideNpcs: [{ x, y, r?, when? }]` (needs `net.hideNpcs`): the map's own NPCs within r (default 8) of x, y are
   hidden, untalkable and not solid while `when` holds.
+
+## Engine 1.18 additions (28 Dec 2026)
+
+Every field is optional and off unless an encounter, guest or command names it. Packages for 1.17 and before run unchanged.
+
+**Encounters**
+- **`phases: [ … ]`** (2–6; needs `battle.phases`). Each phase is a battle of its own: the encounter's shared fields, then the phase's (`navi`, `foe`,
+  `guest`, `outcome`, `cues`, `hp`, `emotion`, layers…). `then: <event>` plays before the next one; `bossHp: "carry"` keeps the same boss's HP (default
+  `"full"`); `hp: "full" | "carry"` is the player's. `results` (win, lose), `reward`, `drops`, `retry` belong to the encounter: one win, one reward, at
+  the end. A phase is over on a win or its objective; its boss isn't deleted unless `spare: false`. The phase reached is saved with the slot as soon as
+  the one before is over: `lose: "retry"` fights it again, a `lose` event may offer `{ "encounter": id }`, and Continue goes back to it. The scene `then` is
+  played again after a restart unless it has its own `checkpoint`. `{ "phase": { "encounter": id, "to": n | null } }` (needs `cmd.phase`) sets where it goes on.
+  Put the `encounter` command last in its event.
+- **Layers** (needs `battle.layers`), on the boss (or the first virus): **`shield: { hp, label?, color?, weak?: [kind], regen?: { after, times? } }`**, a separate layer with
+  its own HP and bar (the hit that breaks it goes no further); **`bars: [{ hp, color? }]`**, further HP bars; **`bar: true`**, his HP as a bar;
+  **`invuln: { frames? }`**; **`finisher: { by: [kind], text? }`**, the only hits that take the last HP. Colours: green, purple, blue, red, yellow. Kinds:
+  `buster`, `charge`, `sword` (chips and sword charges), `chip`, `pa`, `navi`, an element, `none`, `chip:<Name>`. The foe's own aura comes first, then the shield, then HP.
+- **`outcome: { "type": "survive", "frames" }`** and **`{ "type": "damage", "amount" }`**: `results.interrupt` when met. Foes keep 1 HP.
+- **Cues** (needs `battle.cueFoe`): `when.shieldBroken: n`, `when.bar: n`; actions `heal: n | "50%"`, `shield: {…} | null`, `invuln: frames | true | 0`.
+- **`emotion: "synchroStart"`**: Full Synchro at the start, used up as always. (`"synchro"`, 1.17, holds it.)
+- **`foe.steady: true`** (needs `battle.steady`): hits don't make the boss flinch. **`retry: { "at": "here" }`**: a loss leaves the player where he stands. **`music`**: `rom:<game>/song/<n>`.
+
+**Guests**
+- **`navi: "app:navi/<any playable Navi>"`** (needs `guest.navi`; the list is `GUEST_NAVIS`): his own battle and Net sprites, emotion window and charge attack. A Navi whose ROM
+  the player hasn't imported can't be drawn: list it in `requires.roms`. **`stats: { attack, speed, charge: 1–5, custom: 1–10, chargeDamage: 1–500 }`** (needs `guest.stats`).
+- **`lock: [menu items]`, `jackOut: "allowed"`, `blocked: text`** (needs `guest.rules`). Without `jackOut` a guest can't jack out, as before.
+- **`human: <character>`, `set`** (needs `guest.human`): a person walks the Net with his own walk and run. No HP box, no random viruses. An encounter then uses the player's own Navi unless it names a guest.
+
+**The player's Navi away**: campaign **`partnerAway: [{ when, say? }]`** (needs `field.partnerAway`). While one holds: L opens a window with only the text ("The PET is
+empty..."), R and `jackIn` (except `operator: "other"`) do nothing more, MegaMan is greyed out in the PET and its box shows no Navi. Nothing he owns is touched. It ends by itself when the condition does.
+
+**Cutscenes**
+- **`anim`** also takes `ready`, `brace`, `buster`, `hurt`, `thrown`, `fallen`, `leap`, `crouch`, `slash`, `guard`, `signal`, `punch`, `sit`, `rise`, `shock` (needs `cmd.navipose`). Which character has which: `src/story/poses.mjs`. One he lacks: he stands.
+- **Moves**: `speed: "skate"` (Lan's run), `free: true` (straight to each point, any of the eight facings; without it people keep to the screen diagonals), and with a numeric speed `gait` or `pose` (what he shows) and `trail: true` (needs `cmd.moveFree`). Turning mid-walk keeps the step.
+- **`fx: { id, actor | at, lift?, flip?, follow?, wait? }`**, **`shake: { frames, power? }`**, **`flash: { color?, frames? }`**, **`vanish: { actor, style: delete | warp | digitize | fade | blink, appear? }`** (needs `cmd.fx`). Effects: explosion, blast, smoke, spark, burst, impact, scatter, slash, spin, electric, lightning, data, dark, beamIn, beamOut, ring.
+  Someone vanished stays gone until shown or the area is entered again; give the placement a `when` for good.
 
 ## Engine 1.17 additions (28 Dec 2026)
 

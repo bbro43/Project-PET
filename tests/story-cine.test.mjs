@@ -53,5 +53,5 @@ test('engine 1.14 (F145): a named pose holds the sprite\'s own view on the same 
   const w = world(); w.npcs = [{ pid: 'mm', game: 'bn6', sprite: 55, x: 5, y: 6, z: 0, dir: 6 }, { pid: 'other', game: 'bn4', sprite: 79, x: 1, y: 2, z: 0, dir: 3 }]; const C = createCine(), [m, o] = w.npcs;
   C.start(w, 'anim', { actor: 'mm', anim: 'prone' }); assert.equal(m.anim, 58); for (let i = 0; i < 90; i++) C.step(w); assert.deepEqual([m.anim, m.x, m.y], [58, 5, 6], 'held, not moved');
   C.start(w, 'anim', { actor: 'mm', anim: 'kneel' }); assert.equal(m.anim, 65); C.start(w, 'anim', { actor: 'mm', anim: 'stand', dir: 6 }); assert.equal(m.anim, 6);
-  C.start(w, 'anim', { actor: 'other', anim: 'prone' }); assert.equal(o.anim, 3); assert.deepEqual(POSE_NAMES.map(n => poseFor(o, n)), [null, null]);
+  C.start(w, 'anim', { actor: 'other', anim: 'prone' }); assert.equal(o.anim, 3); assert.deepEqual(POSE_NAMES.map(n => poseFor(o, n)).filter(Boolean), []);
 });

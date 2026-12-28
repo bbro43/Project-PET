@@ -21,7 +21,7 @@ async function build({ net = {}, far = {}, naviEvents }) {
 const gate = { id: 'g1', x: 10, y: 20, to: 'demo.net.far' };
 
 test('1.16: the engine offers gates, onLink and naviEvents maps', () => {
-  assert.equal(ENGINE_API, '1.17.0'); for (const c of ['net.gates', 'net.onLink', 'field.naviEventMaps']) assert.ok(CAPABILITIES.has(c), c);
+  assert.equal(ENGINE_API, '1.18.0'); for (const c of ['net.gates', 'net.onLink', 'field.naviEventMaps']) assert.ok(CAPABILITIES.has(c), c);
 });
 test('gates and onLink reach the compiled Net; a Net without them has none', async () => {
   const { V, C } = await build({ net: { gates: [{ ...gate, at: { x: 1, y: 2, z: 0, dir: 5 }, when: { all: [] } }, { ...gate, id: 'g2' }], onLink: 'demo.ev.net_enter' } });

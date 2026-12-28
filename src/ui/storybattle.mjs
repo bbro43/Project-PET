@@ -1,11 +1,12 @@
 // Drawing for the story objectives of src/battle/storymodes.mjs (story engine 1.15): Roll, the bug on the pilot's neck and its mark, the
 // scanning shield, a die's blast area and countdown, and the objective line. All app-drawn; the Navis, the die and the
 // NumberBalls are the games' own sprites. Every cue has a shape and words, so none depends on colour or sound.
+import { BAR_COLORS } from '../battle/storylayers.mjs';
 import { blastCells } from '../battle/storymodes.mjs';
 const BUG = ['..r.r..', '.kkkkk.', 'kRrrrRk', 'kryryrk', 'kRrrrRk', '.kkkkk.', 'k.k.k.k'], PAL = { k: '#30081c', r: '#e02848', R: '#ff7088', y: '#ffe860' };
 export function drawBug(g, x, y, wig = 0) { BUG.forEach((row, j) => [...row].forEach((c, i) => { if (c !== '.') { g.fillStyle = PAL[c]; g.fillRect(Math.round(x) + i + (j === 6 ? wig : 0), Math.round(y) + j, 1, 1); } })); }
 export function storyModeDraw(g, s, bank, draw, { anchor, sprite, PANEL_W, PANEL_H, FIELD_Y }) {
-  const M = s.mode2; if (!M || M.type === 'volleys' || M.type === 'half') return; const e = s.enemies.find(q => q.storyFoe); if (!e) return; const [ax, ay] = anchor(e.drawX ?? e.x, e.drawY ?? e.y);
+  const M = s.mode2; if (!M || !['rescue', 'defend'].includes(M.type)) return; const e = s.enemies.find(q => q.storyFoe); if (!e) return; const [ax, ay] = anchor(e.drawX ?? e.x, e.drawY ?? e.y);
   if (M.type === 'rescue') {
     const q = M.roll, [rx, ry] = anchor(q.x, q.y);
     draw.push({ y: q.y + 0.02, fn: () => { sprite(g, bank, 'roll', q.seq, q.t, rx - (q.seq === 'flinch' ? 0 : 0), ry, () => { g.fillStyle = '#ff70a0'; g.fillRect(rx - 6, ry - 28, 12, 28); }, 0, true); } });
@@ -35,13 +36,22 @@ export function storyModeDraw(g, s, bank, draw, { anchor, sprite, PANEL_W, PANEL
 const TONE = { goal: '#ffe070', info: '#ffffff', good: '#90ffb0', mark: '#90ffb0', danger: '#ff9080', roll: '#ffb0d0', die: '#ffd060' };
 // text(font, str): the ROM font's canvas (null without a ROM). Two lines under the gauge, right of the emotion window.
 export function storyModeHud(g, s, text) {
-  const M = s.mode2; if ((!M && !s.synchroLock) || s.phase === 'custom') return;
+  const M = s.mode2; if ((!M && !s.synchroLock && !s.layers) || s.phase === 'custom') return;
   const bar = (str, y, c) => { const k = text?.('chat', str), w = Math.min(k ? k.width : str.length * 6, 190); g.fillStyle = 'rgba(0,16,48,.9)'; g.fillRect(140 - w / 2 - 5, y, w + 10, 13); g.fillStyle = c; g.fillRect(140 - w / 2 - 5, y, 2, 13);
     if (!k) { g.fillStyle = '#fff'; g.font = '8px monospace'; g.textAlign = 'left'; g.fillText(str, 140 - w / 2, y + 9); return; }
     g.drawImage(tinted(k, '#ffffff'), Math.round(140 - w / 2), y + Math.round((13 - k.height) / 2)); };
-  if (!M) { bar('FullSynchro', 15, '#80e0ff'); return; } // engine 1.17: held for this round
-  bar(M.type === 'rescue' ? `Bug loosened  ${M.done}/${M.need}` : M.type === 'volleys' ? `Volleys stopped  ${M.done}/${M.need}` : M.type === 'half' ? `HP down to ${M.floor}` : `Dice survived  ${M.done}/${M.need}`, 15, '#80c0ff');
-  if (M.say) bar(M.say.text, 28, TONE[M.say.tone] || '#fff');
+  if (s.layers) { // engine 1.18: the foe's shield and his HP bar at the foot of the screen, right
+    const e = s.enemies.find(q => q.id === s.layers.foe), L = e?.layer; let y = 147;
+    const row = (label, v, max, c, flash) => { const [a, b] = BAR_COLORS[c] || BAR_COLORS.purple, k = text?.('chat', label), w = Math.min(k ? k.width : label.length * 6, 60), n = text?.('chat', String(v)), nw = n ? n.width : 18, x = 238 - nw - 62;
+      g.fillStyle = 'rgba(0,16,48,.85)'; g.fillRect(x - w - 6, y, 240 - x + w + 6, 12); if (k) g.drawImage(tinted(k, b), Math.round(x - w - 3), y + Math.round((12 - k.height) / 2));
+      g.fillStyle = '#101020'; g.fillRect(x, y + 3, 58, 6); g.fillStyle = flash ? '#fff' : a; g.fillRect(x + 1, y + 4, Math.max(v > 0 ? 1 : 0, Math.round(56 * v / max)), 4); g.fillStyle = b; g.fillRect(x + 1, y + 4, Math.max(0, Math.round(56 * v / max)), 1);
+      if (n) g.drawImage(tinted(n, '#ffffff'), 238 - nw, y + Math.round((12 - n.height) / 2)); y -= 13; };
+    if (e && e.hp > 0 && L?.bar) row(L.total > 1 ? `HP x${L.bars.length + 1}` : 'HP', e.hp, e.maxHp, L.color, e.flash > 0);
+    if (e && e.hp > 0 && L?.shield?.hp > 0) row(L.shield.label, L.shield.hp, L.shield.max, L.shield.color, L.shield.hit > 0);
+    const Y = s.layers.say; if (Y) bar(Y.text, 28, TONE[Y.tone] || '#fff'); }
+  if (!M) { if (s.synchroLock) bar('FullSynchro', 15, '#80e0ff'); return; } // engine 1.17: held for this round
+  bar(M.type === 'rescue' ? `Bug loosened  ${M.done}/${M.need}` : M.type === 'volleys' ? `Volleys stopped  ${M.done}/${M.need}` : M.type === 'half' ? `HP down to ${M.floor}` : M.type === 'survive' ? `Hold out  ${Math.ceil(M.left / 60)}` : M.type === 'damage' ? `Damage  ${M.done}/${M.need}` : `Dice survived  ${M.done}/${M.need}`, 15, '#80c0ff');
+  if (M.say && !s.layers?.say) bar(M.say.text, 28, TONE[M.say.tone] || '#fff');
 }
 const inked = new WeakMap();
 function tinted(k, c) { let r = inked.get(k); if (r) return r; r = document.createElement('canvas'); r.width = k.width; r.height = k.height; const x = r.getContext('2d'); x.drawImage(k, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = c; x.fillRect(0, 0, r.width, r.height); inked.set(k, r); return r; } // the chatbox font is dark on white: here it is white on dark
