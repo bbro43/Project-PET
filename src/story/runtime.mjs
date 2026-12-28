@@ -16,6 +16,7 @@ import { openStoryShop, stepStoryShop, storyShopInput, drawStoryShop } from './s
 import { storyWorld, storyArrive, storyWarpDest, sharedLanding, sharedMap, keyOf, mapKey } from './net.mjs';
 import { merchantAt, drawChat, selCursor, nextArrow, createPetMenu, petInput, petFade, drawPetMenu, drawMsg, PET_DIM } from '../ui/cyberworld.mjs';
 import { openMailScreen, stepMail, mailInput, closeMail, drawMail } from './mailui.mjs';
+import { FILMS } from './films.mjs';
 import { JACK_IN } from '../rom/jackin.mjs';
 import { engineCatalog } from './catalog.mjs';
 import DROPS from '../../data/story/drops.mjs';
@@ -38,7 +39,7 @@ export function createStory(host, content) {
     if (ns && r.state === 'ok') { const A = assessSave(r.save, content); r.assess = A; if (!['ok', 'newerContent', 'migrate'].includes(A.state)) r.state = 'refused'; }
     return r;
   });
-  const here = () => ({ area: st.ctx === 'human' ? st.w?.areaId : st.w?.netId });
+  const here = () => ({ area: st.ctx === 'human' ? st.w?.areaId : st.w?.netId, dirOf: pid => (st.w?.npcs || []).find(n => n.pid === pid && !n.hidden)?.dir ?? null });
   const note = t => { st.last = t; const T = (st.trace ||= []); T.push(t); if (T.length > 300) T.shift(); }; // the last few runtime notes (tests and the development display)
 
   // ---------- slots ----------
@@ -102,7 +103,7 @@ export function createStory(host, content) {
   // session that is over can't report into the next one.
   function endSession() {
     st.attempt++;
-    Object.assign(st, { S: null, w: null, ctx: null, R: null, queue: [], menu: null, shop: null, mail: null, choice: null, jack: null, fade: null, score: undefined, black: false, veil: null, title: null, hint: null, leftAt: {} });
+    Object.assign(st, { S: null, w: null, ctx: null, R: null, queue: [], menu: null, shop: null, mail: null, choice: null, jack: null, film: null, fade: null, score: undefined, black: false, veil: null, title: null, hint: null, leftAt: {} });
     cine.clear(); host.clearInput();
   }
   function close() { endSession(); st.screen = 'slots'; st.sub = null; } // the app left Story Mode (Menu, or a campaign replaced)
@@ -193,7 +194,7 @@ export function createStory(host, content) {
     if (!M || !O?.nets?.[M.game]?.map(M.group, M.map)) { say([['The connection is unavailable.']]); return false; }
     const w = storyWorld(O, { ...M, x: at.x, y: at.y, z: at.z ?? 0, dir: at.dir ?? 4 }, session());
     w.links = (w.links || []).filter(L => !L.compBack); // F74: inside a story computer (the thermostat) no app-made square back to Cyberspace — the story's own locks and jack-out lead out
-    Object.assign(w, { kind: 'net', noPads: true, netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank() }); guestLook(w); w.zone = zoneAt(w);
+    Object.assign(w, { kind: 'net', noPads: true, netId: overlayFor(keyOf(w), netId), enc: null, playerNavi: 'megaman', link: null, bank: host.bank(), picture }); guestLook(w); /* package pictures are drawn on the Net as in rooms (0.470.0) */ w.zone = zoneAt(w);
     st.w = w; st.ctx = 'net'; w.refresh = storyChanged; storyChanged(); host.clearInput(); fieldMusic(w);
     note(`net ${keyOf(w)}${w.netId ? ' ' + w.netId : ''} (${Math.round(w.x)},${Math.round(w.y)})`);
     if (!resume && w.netId) { const e = SC.net?.[w.netId]?.onEnter; if (e) queue(e); }
@@ -306,6 +307,7 @@ export function createStory(host, content) {
     mail: (id, done) => { if (!SC.mail?.[id]) { done(); return; } openMail({ at: id, done }); },
     shop: (id, done) => { const Sh = SC.shops?.[id]; if (!Sh) { st.warn.push(`missing shop ${id}`); done(); return; } st.shop = { ...openStoryShop(st.S, id, Sh, c => holds(c, st.S, here())), done }; host.clearInput(); note(`shop ${id}`); },
     traded: (T, r) => note(`trade ${T.id}: ${r.ok ? 'done' : r.why}`),
+    film: (id, done) => { st.film = { id, t: 0, done }; host.clearInput(); note(`film ${id}`); },
     screen: v => { st.black = v === 'black'; },
     guestChanged: () => { if (st.w?.kind === 'net') guestLook(st.w); },
     openScreen: (k, done) => { note(`open ${k}`); host.openScreen(k, () => { host.clearInput(); done(); }); },
@@ -325,7 +327,7 @@ export function createStory(host, content) {
     const keys = X.navi ? [`navi:${X.navi}/${X.variant || 0}`] : X.enemies.map(([f, v]) => `${f}/${v}`);
     const rewards = b => battleRewards(st.S, X, { ...b, enemies: keys }, { drops: DROPS, tables: SC.dropTables || {} });
     host.startBattle({ id, tips: X.tips, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: X.friendly ? null : hp0, rewards: X.friendly ? null : rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
-      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
+      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), objective: ['rescue', 'defend'].includes(X.outcome?.type) ? X.outcome : undefined, foe: X.foe || undefined, cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
       st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' ? { won: true } : {}) };
@@ -361,6 +363,9 @@ export function createStory(host, content) {
     if (st.fade) { const f = st.fade; f.t++; if (f.t === FADE) f.go(); if (f.t >= 2 * FADE) st.fade = null; pressed.clear(); return; }
     if (st.veil && st.veil.t < st.veil.n) { st.veil.t++; if (st.veil.t >= st.veil.n) { if (st.veil.then) st.veil = { ...st.veil.then, t: 0 }; else if (!st.veil.b) st.veil = null; } }
     if (st.title && ++st.title.t >= st.title.frames) st.title = null; // the title holds its frames, then the event goes on (F3)
+    if (w && st.ctx === 'human') humanNet(ow(), w.game)?.tick?.(st.S, AREAS[w.areaId]); // Phase 4J (engine 1.15): a map with its own moving parts (the train) follows the slot's flags
+    if (st.film) { const F = st.film; F.t++; const skip = pressed.has('select'); if (skip || F.t >= FILMS[F.id].frames) { st.film = null; host.clearInput(); if (skip && st.R) { st.R.skip(); note(`skip ${st.R.id}`); } else F.done(); } pressed.clear(); return; }
+    if (w && !st.R && !w.msg && !st.menu) for (const n of w.npcs || []) if (n.look && !n.gait) { n.lookT = (n.lookT ?? -1) + 1; let t = n.lookT % n.look.reduce((a, q) => a + q[1], 0); const q = n.look.find(q => (t -= q[1]) < 0); if (n.dir !== q[0]) { n.dir = q[0]; n.anim = q[0]; } } // engine 1.15: someone looking around while the player is free to move
     if (w && st.ctx !== 'battle') cine.step(w);
     if (cine.C.insert && !cine.C.insert.frames) { const I = cine.C.insert; for (const k of ['a', 'b']) if (pressed.has(k)) { if (I.pages && I.page < I.pages.length - 1) { I.page++; host.sound(UI_SOUND.menuCursor); } else cine.press(k); break; } pressed.clear(); return; } // a display insert waits for A (F51: page by page)
     if (st.choice) { choiceInput(pressed); pressed.clear(); return; }
@@ -605,7 +610,7 @@ export function createStory(host, content) {
   function drawScene(g, S, T) {
     g.fillStyle = S.color || '#000'; g.fillRect(0, 0, 240, 160);
     const im = S.image && picture(S.image); if (im) g.drawImage(im, Math.round(120 - im.width / 2), Math.round((S.at === 'top' ? 48 : 80) - im.height / 2));
-    const F = faceFrames(S.face)?.[0]; if (F) { const fx = S.lines?.length ? 120 - 24 : 120, fy = 56; g.fillStyle = '#081830'; g.fillRect(fx - 22, fy - 22, 44, 44); g.drawImage(F.canvas, Math.round(fx - F.originX), Math.round(fy - F.originY)); }
+    const F = faceFrames(typeof S.face === 'string' ? host.face(S.face) : S.face)?.[0]; if (F) { const fx = S.lines?.length ? 120 - 24 : 120, fy = 56; g.fillStyle = '#081830'; g.fillRect(fx - 22, fy - 22, 44, 44); g.drawImage(F.canvas, Math.round(fx - F.originX), Math.round(fy - F.originY)); }
     (S.lines || []).forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); const y = (F ? 30 : 64) + 14 * i; if (c) { const [a, b] = inkSpan(c); g.drawImage(c, Math.round((F ? 168 : 120) - (a + b) / 2), y); } else T(l, (F ? 150 : 100), y, S.text || '#fff'); });
   }
   // A display insert: a framed panel near the top with up to three lines (MEGAMAN.EXE 87%, HELP CALL - HOME, LINK WEAK).
@@ -678,6 +683,7 @@ export function createStory(host, content) {
     if (st.title) { const L = st.title.lines, y0 = 80 - 8 * L.length; L.forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); if (c) { const [a, b] = inkSpan(c); g.drawImage(c, Math.round(120 - (a + b) / 2), y0 + 16 * i); } else T(l, 120 - 3 * l.length, y0 + 16 * i); }); }
     if (st.veil && veilAlpha() >= 1 && st.w?.msg && !st.title) drawChat(g, host.bank(), ow(), st.w.msg, typeof st.w.msg.face === 'object' ? st.w.msg.face : null); // lines spoken over black
     if (st.fade) { const f = st.fade, a = f.t < FADE ? f.t / FADE : 2 - f.t / FADE; g.fillStyle = `rgba(0,0,0,${Math.max(0, Math.min(1, a))})`; g.fillRect(0, 0, 240, 160); }
+    if (st.film) FILMS[st.film.id].draw(g, st.film.t, T);
     if (st.mail) drawMail(g, bank, faceOw(), st.mail, faceFrames, st.S.guest ? guestFace() : { game: 'bn6', id: 55 }); // MegaMan's own mugshot, as the game's line has
     if (st.jack) drawJack(g);
     if (st.shop) drawStoryShop(g, bank, ow(), st.S, st.shop);

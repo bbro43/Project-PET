@@ -2,6 +2,7 @@
 // With a sprite bank (decoded from the player's ROM) original frames are used;
 // otherwise neutral placeholder shapes are drawn.
 // Panel geometry and sprite anchors are approximations pending an on-screen trace.
+import { storyModeDraw } from './storybattle.mjs';
 import { HUB_MEGAMAN, HUB_BASS } from './hubcolors.mjs';
 import { karmaBand, KARMA_START, MEGAMAN_KARMA_PAL } from '../battle/karma.mjs';
 import { nnSwap, nnColorsOf, nnBusterSwap, nnMugSwap } from './nncolors.mjs';
@@ -934,6 +935,7 @@ export function render(g, s, bank) {
       if (!e.noHp) text(g, String(e.showHp ?? e.hp), ax, ay + 6, '#fff', 'center');
     } });
   }
+  storyModeDraw(g, s, bank, draw, { anchor, sprite, PANEL_W, PANEL_H, FIELD_Y }); // a story objective's own pieces (engine 1.15)
   draw.sort((a, b) => a.y - b.y).forEach(d => d.fn());
   // Queued chips above MegaMan (0x801C082): the next chip's icon, once per queued chip, each copy 2 px up and back.
   if (s.queue.length && s.phase === 'battle' && !s.timestop && !s.banner && p.hp > 0) {

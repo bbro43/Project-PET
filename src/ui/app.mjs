@@ -41,6 +41,9 @@ import DEV_AREAS from '../../data/story/dev/areas.mjs';
 import DEV_SCENARIO from '../../data/story/dev/scenario.mjs';
 const FRAME_MS = 1000 / RULES.tickRate.value; // one battle step per GBA frame (59.7275 a second)
 
+import { storyModeHud } from './storybattle.mjs';
+import { createTrainNet } from '../story/train.mjs';
+const TRAIN_NET = createTrainNet(); // Volume 1 Chapter 3's subway rooms (app-made art, src/story/train.mjs): a human map source of its own
 const $ = s => document.querySelector(s);
 const release = self.PROJECT_PET_RELEASE;
 const PREFS = 'project-pet:prefs';
@@ -769,6 +772,7 @@ function frame(now) {
   render(screen, state, bank);
   if (state.phase === 'custom' && romCustom()) drawCustom(screen);
   if (state.story?.tips && state.phase !== 'custom') drawTip(screen, state);
+  if (state.mode2) storyModeHud(screen, state, bank?.menus?.status?.text); // the objective of a rescue or a defence (engine 1.15)
   if (state.phase === 'cue' && state.cue?.pages?.length) drawChat(screen, bank, state.story?.chatOw, { pages: state.cue.pages, i: state.cue.i }, state.cue.faceFrames);
   raf = requestAnimationFrame(frame);
 }
@@ -781,7 +785,7 @@ function tipTrack(s, inp) {
   if (!T.cur || T.t - T.cur.t0 >= (T.cur.frames || 150)) { T.cur = null; const n = T.list.find(x => !x.shown && T.t >= (x.after || 0)); if (n) { n.shown = true; if (!(n.skipIf && D[n.skipIf])) T.cur = { ...n, t0: T.t }; } }
 }
 function drawTip(g, s) {
-  const c = s.story.tips.cur; if (!c) return; const w = 8 + 6 * c.text.length;
+  const c = s.story.tips.cur; if (!c) return; const w = Math.min(238, 6 + 8 * c.text.length); // the game font is 8 px a letter
   g.fillStyle = 'rgba(0,16,48,0.82)'; g.fillRect(120 - w / 2, 30, w, 13); worldText(g, bank, c.text, 120 - w / 2 + 4, 33, '#ffe070'); // under the HP box and the enemy names
 }
 
@@ -829,6 +833,7 @@ const storyHost = {
 const DEV_CAMPAIGN = 'dev.test';
 async function storyOpen() {
   if (!bank?.overworld?.humans?.bn6) { alert('Import a BN6 ROM (Gregar or Falzar) to play Story Mode.'); return; }
+  bank.overworld.humans.train ||= TRAIN_NET;
   const list = await storyPkgs.listPackages().catch(() => []);
   let id = prefs.storyCampaign;
   if ((id === DEV_CAMPAIGN && !prefs.devStory) || (id !== DEV_CAMPAIGN && !list.some(p => p.id === id))) id = list[0]?.id || null;
@@ -915,17 +920,17 @@ function storyFrame(now) {
 // A guest (a temporary story Navi, PACKAGE_SPEC guest): its own blank Navi Customizer, colour program and folder; the
 // player's own Navi, NaviCust, folders and karma are neither used nor changed.
 function guestBuild(G) {
-  const st = naviStats({ parts: [], parts2: [], compressed: [], player: G.navi === 'normal' ? 'normal' : 'megaman' });
+  const st = naviStats({ parts: [], parts2: [], compressed: [], player: G.navi || 'megaman' }); // engine 1.15: a partner Navi too (GutsMan)
   if (G.navi === 'normal') st.cross = NN_PROGRAM[G.color ?? 'null'] || 'NullColor';
   const folder = G.folder === 'own' ? equippedFolder(folders) : Array.isArray(G.folder) ? G.folder.map(c => { const i = c.lastIndexOf(' '); return [c.slice(0, i), c.slice(i + 1)]; }) : DEFAULT_FOLDER.map(c => [...c]);
-  return { st, folder, playerNavi: G.navi === 'normal' ? 'normal' : 'megaman' };
+  return { st, folder, playerNavi: G.navi || 'megaman' };
 }
 function storyBattle(cfg, done) {
   const GB = cfg.guest ? guestBuild(cfg.guest) : null;
   if (GB) {
-    state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: GB.folder, regular: null, tag: null, navi: GB.st, playerNavi: GB.playerNavi, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues } });
+    state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: GB.folder, regular: null, tag: null, navi: GB.st, playerNavi: GB.playerNavi, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues, objective: cfg.objective, foe: cfg.foe } });
     state.player.maxHp = state.player.hp = Math.max(1, Math.min(2500, cfg.guest.hp || 100)); state.guestName = cfg.guest.name;
-  } else state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues } });
+  } else state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues, objective: cfg.objective, foe: cfg.foe } });
   if (cfg.display) for (const e of state.enemies) if (e.kind === 'navi') e.name = cfg.display; // a story display name (the same Navi, shown as the story calls it)
   if (!GB) setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
   if (!GB && cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));

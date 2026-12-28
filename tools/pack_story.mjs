@@ -10,6 +10,8 @@ import { readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { deflateRawSync, crc32 } from 'node:zlib';
 import { createHash } from 'node:crypto';
+import { createTrainNet } from '../src/story/train.mjs';
+const TRAIN_ROOMS_NET = createTrainNet();
 import { readPackageZip, parsePackage, validatePackage, compilePackage, fileType, checkPath, parseRef } from '../src/story/package.mjs';
 import { engineCatalog } from '../src/story/catalog.mjs';
 
@@ -63,9 +65,10 @@ async function romCatalog(paths) {
     // decoding every map of several games at once runs out of memory. Referenced maps are decoded later, once each.
     if (hs) { const u32 = o => (rom[o] | rom[o + 1] << 8 | rom[o + 2] << 16 | rom[o + 3] << 24) >>> 0;
       for (const [k, a] of Object.entries(hs.areas)) { if (!a.warps) continue; const g = parseInt(k, 16);
-        for (let m = 0; m < 32; m++) { if (u32(parseInt(a.warps, 16) + 4 * m) >>> 24 !== 8) break; humanMaps.add(`${game}/${g}/${m}`); } } }
+        for (let m = 0; m < 32; m++) { const q = u32(parseInt(a.warps, 16) + 4 * m); if (q === 0) continue; /* a gap (BN1's school has no map 4) */ if (q >>> 24 !== 8) break; humanMaps.add(`${game}/${g}/${m}`); } } }
   }
-  return { humanMaps, romGames: Object.keys(games), humanMap: (game, g, m) => games[game]?.human(g, m) || null, netMap: (game, g, m) => games[game]?.net(g, m) || null, hasGame: game => !!games[game] };
+  games.train = { human: (g, m) => TRAIN_ROOMS_NET.map(g, m), net: () => null }; // the app's own subway rooms
+  return { humanMaps, romGames: Object.keys(games).filter(g => g !== 'train'), humanMap: (game, g, m) => games[game]?.human(g, m) || null, netMap: (game, g, m) => games[game]?.net(g, m) || null, hasGame: game => !!games[game] };
 }
 function floorChecks(P, catalog, V) {
   const A = P.records.area || {}, on = (ref, at, where) => { const r = parseRef(ref); if (!r || !catalog.hasGame(r.game)) return; const M = catalog.humanMap(r.game, r.group, r.map); if (M && M.floorAt(at.x, at.y, at.z ?? 0) === null) V.errors.push(`${where}: (${at.x}, ${at.y}, ${at.z ?? 0}) is not on the floor of ${ref}`); };

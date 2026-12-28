@@ -647,7 +647,7 @@ function numberman(e, api) {
       }
       if (e.stateT === B.period) setAnim(e, 'idle');
       if (e.stateT >= B.period + B.after) {
-        if (Math.floor((m.round + 2) / 3) < pv(B.roundsTable, v)) return warp(pick(freePanels(e, api, [4, 5]), api) || [e.x, e.y], 'balls');
+        if (s.foe?.volleys ? m.round < s.foe.volleys : Math.floor((m.round + 2) / 3) < pv(B.roundsTable, v)) return warp(pick(freePanels(e, api, [4, 5]), api) || [e.x, e.y], 'balls');
         m.round = 0; done(1);
       }
       return;
