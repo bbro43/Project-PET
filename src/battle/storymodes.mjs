@@ -20,7 +20,8 @@
 //   damage  { amount }  engine 1.18. Take that much HP from the foes (a threshold in points rather than a share); they keep their last HP.
 //   strike  { by, text? }  engine 1.19. The first hit of one of these kinds (storylayers.mjs HIT_KINDS) that takes HP from the boss settles it,
 //                       once. A blocked hit, a hit on a shield or an aura and every other kind count for nothing; those never take his last HP.
-export const STORY_MODES = ['rescue', 'defend', 'volleys', 'half', 'survive', 'damage', 'strike'];
+//   attacks { count }   engine 1.20. Stay standing through that many of StoneMan's falling-stone attacks; each counts once, when it is over. He keeps his last HP.
+export const STORY_MODES = ['rescue', 'defend', 'volleys', 'half', 'survive', 'damage', 'strike', 'attacks'];
 export const VOLLEYS = { stagger: 45, leave: 24, done: 60, nudge: 420 }, HALF = { done: 44 }; // frames; app values
 export const RESCUE = { rest: 150, lure: 34, mark: 130, danger: 56, strike: 14, freed: 60, shot: { at: 50, every: 90, damage: 10, speed: 1 / 14 }, finale: { warp: 8, fire: 26, off: 44, end: 130 } }; // frames; app values
 export const DEFEND = { start: 70, ballGap: 100, between: 70, faces: [3, 6], hp: [20, 40], fuse: [150, 190], flight: 40, perPip: 10, done: 70 }; // frames; app values, the die and the NumberBalls are BN5's
@@ -42,7 +43,8 @@ export function setupStoryMode(s, O) {
     say(s.mode2, O.type === 'survive' ? 'Hold out!' : 'Wear them down!', 'goal', 240); return;
   }
   const e = s.enemies.find(q => q.kind === 'navi'); if (!e) return;
-  if (O.type === 'strike') { e.hpFloor = 2; s.mode2 = { type: 'strike', by: O.by, need: 1, foe: e.id, hit: false, settle: 0, result: null, say: null }; say(s.mode2, O.text || 'Land the blow!', 'goal', 240); return; }
+  if (O.type === 'strike') { e.hpFloor = 2; s.mode2 = { type: 'strike', by: O.by, need: 1, foe: e.id, hit: false, settle: 0, result: null, say: null, ...(O.shieldText ? { lines: [O.shieldText, O.brokenText || 'Barrier broken!', O.text || 'Land the blow!'], broke: 0 } : {}) }; if (!O.shieldText) say(s.mode2, O.text || 'Land the blow!', 'goal', 240); return; } // shieldText (1.20): one instruction at a time, in the objective line itself
+  if (O.type === 'attacks') { e.hpFloor = 1; e.mem.i = 1; s.mode2 = { type: 'attacks', need: O.count || 2, done: 0, foe: e.id, settle: 0, result: null, say: null }; say(s.mode2, 'Stay off the lit panels!', 'goal', 240); return; }
   if (O.type === 'half') {
     const floor = Math.max(1, Math.floor(e.maxHp * (O.percent || 50) / 100)); e.hpFloor = floor;
     s.mode2 = { type: 'half', floor, max: e.maxHp, settle: 0, result: null, say: null }; say(s.mode2, 'Bring his HP down to half!', 'goal', 240); return;
@@ -68,7 +70,9 @@ export function storyModeEnd(s) {
   if (M.say && --M.say.t <= 0) M.say = null;
   if (M.type === 'volleys') return volleysEnd(s, M);
   if (M.type === 'half') return halfEnd(s, M);
-  if (M.type === 'strike') { if (s.player.hp <= 0 || !M.hit) return null; if (!M.settle) { const e = s.enemies.find(q => q.id === M.foe); if (e) anim(e, 'flinch'); say(M, 'A clean hit!', 'good', 100); } return settle(s, M, HALF.done); }
+  if (M.type === 'strike' && M.lines) { const up = s.enemies.find(q => q.id === M.foe)?.layer?.shield?.hp > 0; if (!up && M.broke < 110) M.broke++; M.line = M.lines[up ? 0 : M.broke < 110 ? 1 : 2]; }
+  if (M.type === 'strike') { if (s.player.hp <= 0 || !M.hit) return null; if (!M.settle) { const e = s.enemies.find(q => q.id === M.foe); if (e) anim(e, 'flinch'); if (!M.lines) say(M, 'A clean hit!', 'good', 100); } return settle(s, M, HALF.done); }
+  if (M.type === 'attacks') { const e = s.enemies.find(q => q.id === M.foe), n = Math.min(M.need, e?.mem.drops || 0); if (s.player.hp <= 0) return null; if (n > M.done) { M.done = n; say(M, n >= M.need ? 'You held out!' : 'Again! Watch the panels!', n >= M.need ? 'good' : 'info', 110); } return M.done >= M.need ? settle(s, M, HALF.done) : null; }
   if (M.type === 'survive') { if (s.player.hp <= 0) return null; if (M.left > 0 && --M.left > 0) return null; if (!M.settle) say(M, 'You held out!', 'good', 100); return settle(s, M, HALF.done); }
   if (M.type === 'damage') { for (const q of s.enemies) { const h = M.last.get(q.id); if (h == null) continue; if (q.hp < h) M.done = Math.min(M.need, M.done + h - q.hp); M.last.set(q.id, q.hp); } if (s.player.hp <= 0 || (M.done < M.need && s.enemies.some(q => q.hpFloor && q.hp > 1))) return null; if (!M.settle) say(M, 'That did it!', 'good', 100); return settle(s, M, HALF.done); }
   for (const e of s.enemies) if (e.storyFoe) { e.hp = e.maxHp; e.paralyzed = e.frozen = e.bubble = e.flinchT = e.immobile = e.confused = e.blind = 0; } // nothing reaches him, whatever the chip
@@ -103,6 +107,7 @@ function halfEnd(s, M) {
 // and their timing are untouched. Known for JapanMan (src/battle/navis3.mjs): the spin two panels ahead, the arrow and the thrust down
 // his row, the spearmen's rows.
 export function foresee(e) {
+  if (e.family === 'StoneMan') return e.state === 'drop' && e.mem.aim ? e.mem.aim : null;
   if (e.family !== 'JapanMan') return null; const row = (x1, y) => { const C = []; for (let x = 0; x <= x1; x++) C.push([x, y]); return C; };
   if (['fadeOut', 'fadeIn', 'settle'].includes(e.state) && e.dest) return e.after === 'spin' ? [[e.dest[0] - 2, e.dest[1]]] : e.after === 'thrust' ? row(e.dest[0] - 1, e.dest[1]) : null;
   if (e.state === 'spin' && e.stateT <= 58) return [[e.x - 2, e.y]];

@@ -6,6 +6,7 @@
 //   tunnel   the escape: both trains on one track, the boosters, the climb up the curved wall, the other train passing
 //            underneath, and back down onto the rails
 // draw(g, f, T): f = frame, T(text, x, y, colour) = the game font. Every beat reads with the sound off.
+import { FILMS2 } from './films2.mjs';
 const R = (g, c, x, y, w, h) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); };
 const k01 = v => Math.max(0, Math.min(1, v)), ease = v => { v = k01(v); return v * v * (3 - 2 * v); }, ramp = (f, a, b) => ease((f - a) / (b - a));
 const OURS = { body: '#f0ecc8', shade: '#c8c498', band: '#209888', roof: '#d8d4b0', glass: '#305080', lit: '#a8d8f0', dark: '#383850' };
@@ -168,4 +169,5 @@ FILMS.helmet = { frames: 330, draw(g, f, T, K) { // the crack runs, the pieces f
   if (f < 130) { for (const L of CRACK.slice(0, n)) for (const [w, col] of [[5, '#100818'], [2, '#f8f0d0']]) { g.strokeStyle = col; g.lineWidth = w; g.beginPath(); L.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](X + x * W / 60, Y + y * H / 74)); g.stroke(); } if (n && (f - 24) % 22 < 3) veil(g, '#fff', .5); }
   else { const t = f - 130; for (let i = 0; i < 26; i++) { const a = -2.8 + i * 0.1, v = 1.6 + (i % 5) * .5, x = X + W * (.2 + .6 * ((i * 7 % 26) / 26)) + Math.cos(a) * v * t * (i & 1 ? 1 : -1), y = Y + H * .2 + Math.sin(a) * v * t + t * t * .05, z = 3 + i % 4; if (y < 160) { g.save(); g.translate(x, y); g.rotate(t * .15 * (i & 1 ? 1 : -1)); R(g, ['#5080c8', '#f0c840', '#304880', '#c0d8f8'][i & 3], -z, -z * .6, z * 2, z * 1.2); g.restore(); } } veil(g, '#fff', 1 - t / 10); }
   veil(g, '#fff', 1 - f / 10); veil(g, '#000', (f - 316) / 14); letterbox(g); } };
+Object.assign(FILMS, FILMS2); // engine 1.20 (src/story/films2.mjs)
 export const FILM_NAMES = Object.keys(FILMS);

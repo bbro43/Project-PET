@@ -111,6 +111,11 @@ const PATCH = [ // [name, tiles, colour, group, kind, value, info, plus, cardBug
 ];
 export const PATCH_PARTS = PATCH.map(([name, n, color, group, kind, value, info, plus = false, cardBug = 0], i) => ({ id: `patch:${name}`, name, short: name, patch: { kind, value },
   plus, group, bug: plus ? 7 : 1, cardBug, variants: [{ variant: 0, color }], shape: blob(n, i), compressed: blob(n, i), info, tiles: n }));
+// MegaBooster (app-made, owner, 29 Dec 2026): Lan and MegaMan's own program. A yellow T, three across and one below the middle; on the command line like
+// any program; every playable Navi. In battle a step takes 3 + 3 frames instead of 4 + 4, once, whatever else asks for it (src/battle/engine.mjs MOVE_BOOST).
+const TEE = (() => { const g = Array.from({ length: 7 }, () => Array(7).fill(0)); for (const [x, y] of [[2, 3], [3, 3], [4, 3], [3, 4]]) g[y][x] = 1; return g; })();
+export const APP_PARTS = [{ id: 'app:MegaBooster', name: 'MegaBooster', short: 'MegaBstr', patch: { kind: 'moveBoost', value: 1 }, plus: false, group: 0, bug: 1, cardBug: 0,
+  variants: [{ variant: 0, color: 2 }], shape: TEE, compressed: TEE, info: ['Panel', 'steps', 'faster'], tiles: 4 }];
 const BN5_SOULS = new Set(['ProtoSoul', 'GyroSoul', 'SearchSoul', 'NapalmSoul', 'MagnetSoul', 'MeddySoul', 'ColonelSoul', 'ShadowSoul', 'NumberSoul', 'TomahawkSoul', 'KnightSoul', 'ToadSoul']);
 // The form the programs on the command line make (owner rules, 28 Nov 2026): at most one Cross or Soul and at most one
 // Beast; a Beast with a Cross of its own side makes the Beast Cross; a Soul with a Beast, a Cross with the other side's
@@ -168,7 +173,7 @@ export const BN3_PARTS = BN3P.map(([name, cols, plus, rows, info]) => ({ id: `bn
 export const DARKLCNS = [{ id: 'bn3:DarkLcns', name: 'DarkLcns', short: 'DarkLcns', plus: false, group: 0, bug: 0,
   variants: [{ variant: 0, color: 1 }], shape: DARK_SHAPE, compressed: DARK_SHAPE, info: ['Serenade', 'Bass chips', 'usable'] }];
 
-const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...STYLE_PARTS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c]), ...WEAPLV.map(c => [c.id, c]), ...DARKLCNS.map(c => [c.id, c]), ...BN3_PARTS.map(c => [c.id, c]), ...PATCH_PARTS.map(c => [c.id, c])]);
+const byId = new Map([...PROGRAMS.map(p => [p.id, p]), ...CROSSES.map(c => [c.id, c]), ...SOULS.map(c => [c.id, c]), ...STYLE_PARTS.map(c => [c.id, c]), ...BEASTS.map(c => [c.id, c]), ...CHAOS_PARTS.map(c => [c.id, c]), ...COLOR_PARTS.map(c => [c.id, c]), ...SPECIAL_PARTS.map(c => [c.id, c]), ...REGUPS.map(c => [c.id, c]), ...APP_PARTS.map(c => [c.id, c]), ...WEAPLV.map(c => [c.id, c]), ...DARKLCNS.map(c => [c.id, c]), ...BN3_PARTS.map(c => [c.id, c]), ...PATCH_PARTS.map(c => [c.id, c])]);
 export const programOf = id => byId.get(id);
 
 // The shape of an installed part: 7×7, always the game's compressed shape (owner, 30 Nov 2026: no codes to enter), turned 90° clockwise `rot` times

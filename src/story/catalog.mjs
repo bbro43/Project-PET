@@ -14,7 +14,7 @@ export function engineCatalog() {
   const virusVersions = {}; for (const f of PLAYABLE_FAMILIES) { let n = 0; for (; n < 12; n++) { try { if (!virusName(f, n)) break; } catch { break; } } virusVersions[f] = n; }
   // NaviCust programs as the Story inventory keys them (src/ui/navicust.mjs owned): '<id>.<variant>'
   const programs = new Map();
-  for (const list of [PROGRAMS, NC.CROSSES, NC.SOULS, NC.STYLE_PARTS, NC.BEASTS, NC.CHAOS_PARTS, NC.COLOR_PARTS, NC.SPECIAL_PARTS, NC.REGUPS, NC.WEAPLV, NC.DARKLCNS, NC.BN3_PARTS, NC.PATCH_PARTS])
+  for (const list of [PROGRAMS, NC.CROSSES, NC.SOULS, NC.STYLE_PARTS, NC.BEASTS, NC.CHAOS_PARTS, NC.COLOR_PARTS, NC.SPECIAL_PARTS, NC.REGUPS, NC.WEAPLV, NC.DARKLCNS, NC.BN3_PARTS, NC.APP_PARTS, NC.PATCH_PARTS])
     for (const p of list || []) { if (!p?.id && p?.id !== 0) continue; const vs = p.variants?.length ? p.variants : [{ variant: 0 }]; for (const v of vs) programs.set(`${p.id}.${v.variant ?? 0}`, p.name); }
   return cached = { families: [...PLAYABLE_FAMILIES], virusVersions, navis, chips, fields: [...FIELDS], programs };
 }

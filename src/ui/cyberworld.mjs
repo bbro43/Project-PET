@@ -176,6 +176,14 @@ function poseFrame(ow, P, clock) {
   let F = null; try { F = (ow.nets?.[P.game] || (P.game === 'bn6' ? ow : null))?.npcSprite?.(P.npc, P.seq); } catch { F = null; } if (!F?.length) return null;
   const len = F.reduce((a, q) => a + (q.ticks || 1), 0); let t = Math.max(0, clock - P.t0), k = 0; t = P.once ? Math.min(t, len - 1) : t % len; while (k < F.length - 1 && t >= (F[k].ticks || 1)) t -= F[k++].ticks || 1; return F[k];
 }
+// engine 1.20: a danger lane on the floor: a faint outline, a flashing warning with its edges, then BN6's flames over red
+function drawLane(g, w, ow, L, ox, oy) {
+  const P = [[L.x0, L.y0], [L.x1, L.y0], [L.x1, L.y1], [L.x0, L.y1]].map(([x, y]) => { const [a, b] = w.map.screen(x, y, L.z); return [a - ox, b - oy]; }), path = () => { g.beginPath(); P.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x, y)); g.closePath(); };
+  g.save(); path(); const on = (L.t >> 3) & 1; g.fillStyle = L.state === 'hot' ? 'rgba(255,60,20,.55)' : L.state === 'warn' ? (on ? 'rgba(255,190,40,.6)' : 'rgba(255,190,40,.25)') : 'rgba(255,190,40,.08)'; g.fill(); g.lineWidth = L.state === 'rest' ? 1 : 2; g.strokeStyle = L.state === 'hot' ? '#ffe080' : L.state === 'warn' ? '#ffd040' : 'rgba(255,210,90,.45)'; g.stroke(); g.restore();
+  if (L.state !== 'hot') return; const F = (ow.nets?.bn6 || ow).objectSprite?.(5, 0x88, 0); if (!F?.length) return;
+  const len = F.reduce((a, q) => a + (q.ticks || 1), 0), nx = Math.max(1, Math.round((L.x1 - L.x0) / 26)), ny = Math.max(1, Math.round((L.y1 - L.y0) / 26));
+  for (let j = 0; j < ny; j++) for (let i = nx - 1; i >= 0; i--) { let t = (L.t + i * 5 + j * 9) % len, k = 0; while (t >= (F[k].ticks || 1)) t -= F[k++].ticks || 1; const [x, y] = w.map.screen(L.x0 + (i + .5) * (L.x1 - L.x0) / nx, L.y0 + (j + .5) * (L.y1 - L.y0) / ny, L.z); g.drawImage(F[k].canvas, Math.round(x - ox) - F[k].originX, Math.round(y - oy) - F[k].originY); }
+}
 function vanishAlpha(o) { const V = o.vanish; if (!V) return 1; const k = V.t / V.n, on = V.back ? k : 1 - k;
   return V.style === 'fade' ? on : V.style === 'warp' ? (on > 0.7 ? 1 : 0) : V.style === 'delete' ? (V.back ? 1 : k < 0.75 ? (V.t & 2 ? 1 : 0.35) : (V.t & 1 ? 0.6 : 0)) : V.style === 'digitize' ? (on > 0.45 ? (V.t & 2 ? 1 : 0.5) : 0) : V.t & 2 ? 1 : 0; }
 export function drawWorld(g, w, ow, bank, maxHp) {
@@ -195,6 +203,7 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   // engine 1.10 (F94): story props behind the whole map (the smoke column beyond the school gate), seen only where the map is open
   for (const n of w.npcs || []) if (n.layer === 'under' && !n.hidden) { const [nx, ny] = w.map.screen(n.x, n.y, (n.z || 0) + (n.hop || 0)); if (n.alpha != null) { g.save(); g.globalAlpha = n.alpha; } drawNpc(n, nx, ny); if (n.alpha != null) g.restore(); }
   g.drawImage(layered ? w.map.canvas0 : w.map.canvas, cx - 120, cy - 80, 240, 160, 0, 0, 240, 160); tileAnims(0);
+  for (const L of w.lanes || []) drawLane(g, w, ow, L, cx - 120, cy - 80); // engine 1.20
   if (!layered) palAnims();
   const nnOW = w.playerNavi === 'normal' && ow.nets?.bn4?.npcSprite; // Normal Navi on the net: BN4's green NPC Navi in its colour program's colours (app)
   const evil = karmaBand(w.karma ?? KARMA_START) === 'evil', dark = evil ? { tint: 'dark' } : null; // Evil karma on the net: the game's dark sprite where it has one (BN5 ProtoMan 0x5A), else the app tint
@@ -219,16 +228,17 @@ export function drawWorld(g, w, ow, bank, maxHp) {
   } }); }
   for (const n of w.npcs || []) { if (n.hidden || n.layer === 'under') continue; const [nx, ny] = w.map.screen(n.x, n.y, (n.z || 0) + (n.hop || 0)); things.push({ y: n.layer === 'over' ? 1e9 : ny, at: n, draw: () => { const va = vanishAlpha(n); if (va <= 0) return; for (const [i, q] of (n.trail || []).entries()) if (i % 3 === 0) { const [tx, ty] = w.map.screen(...q); g.save(); g.globalAlpha = 0.15 + 0.05 * i; drawNpc(n, tx, ty); g.restore(); } const a = (n.alpha ?? 1) * va; if (a < 1) { g.save(); g.globalAlpha = a; } drawNpc(n, nx, ny); if (a < 1) g.restore(); } }); }
   for (const f of w.fx || []) { const [fx, fy] = w.map.screen(f.x, f.y, f.z), [, gy] = w.map.screen(f.x, f.y, 0); things.push({ y: Math.max(gy, fy) + 2, at: f, draw: () => drawFx(g, ow, f, fx - cx + 120, fy - cy + 80) }); } // engine 1.18
+  const dyed = (f, n) => { if (!f || !n.swap) return f; if (n.dyed?.f !== f) n.dyed = { f, by: (id, a, _, p) => f(id, a, n.swap, p) }; return n.dyed.by; }; // engine 1.20: a character's own colours (its `colors`), for that character alone
   function drawNpc(n, nx, ny) { { // a net NPC: its game's NPC sprite, facing its game's way
     if (n.image) { const im = w.picture?.(n.image); if (im) g.drawImage(im, Math.round(nx - cx + 120 - im.width / 2), Math.round(ny - cy + 80 - im.height)); return; } // a package still (a story prop), standing on its spot
     const PF = n.pose && poseFrame(ow, n.pose, w.clock ?? w.t); if (PF) { g.drawImage(PF.canvas, Math.round(nx - cx + 120) - PF.originX, Math.round(ny - cy + 80) - PF.originY); return; }
     const NN = (n.placement || n.nnTurn) && !n.obj ? nnNpcFrames(ow, n.game || 'bn6', n.sprite, n.gait ? n.gait.dir : n.anim, n.gait ? n.gait.kind : n.anim >= 8 ? 'walk' : 'stand', n.palette) : null; // F142: a story Normal Navi's straight views, from the same sheet as Alpha-I and Cyberspace
-    const W = NN && n.gait ? { frames: NN, rate: 1 } : n.gait && !n.obj ? gaitFrames((ow.nets?.[n.game] || ow).npcSprite, n.sprite, n.gait.kind, n.gait.dir, n.palette) : null; // F124: a scripted walk, its steps counted with the ground covered
+    const W = NN && n.gait ? { frames: NN, rate: 1 } : n.gait && !n.obj ? gaitFrames(dyed((ow.nets?.[n.game] || ow).npcSprite, n), n.sprite, n.gait.kind, n.gait.dir, n.palette, n.game) : null; // F124: a scripted walk, its steps counted with the ground covered
     if (W?.frames?.length) { let t = ((n.gait.auto ? w.clock ?? w.t : n.gait.t) * W.rate) % W.frames.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (W.frames[k].ticks || 1)) t -= W.frames[k++].ticks || 1;
       g.drawImage(W.frames[k].canvas, Math.round(nx - cx + 120) - W.frames[k].originX, Math.round(ny - cy + 80) - W.frames[k].originY); return; }
-    const NB = ow.nets?.[n.game] || ow; let fr = NN && !n.gait ? NN : n.obj ? NB.objectSprite?.(n.obj.cat, n.obj.id, n.anim || 0) : NB.npcSprite?.(n.sprite, n.anim, null, n.palette);
+    const NB = ow.nets?.[n.game] || ow; let fr = NN && !n.gait ? NN : n.obj ? NB.objectSprite?.(n.obj.cat, n.obj.id, n.anim || 0) : NB.npcSprite?.(n.sprite, n.anim, n.swap || null, n.palette);
     if (n.hold && !fr?.length) fr = NB.objectSprite?.(n.obj.cat, n.obj.id, 0); // a one-sequence object asked to play (F114: BN1's PET)
-    if (!fr?.length && !n.obj && n.anim >= 8) fr = NB.npcSprite?.(n.sprite, n.anim & 7, null, n.palette); /* a sprite with standing views only (BN4's Mettaur) keeps its facing while it moves */ if (!fr?.length) return; // a game object prop (engine 1.4): its own sequence, no facings
+    if (!fr?.length && !n.obj && n.anim >= 8) fr = NB.npcSprite?.(n.sprite, n.anim & 7, n.swap || null, n.palette); /* a sprite with standing views only (BN4's Mettaur) keeps its facing while it moves */ if (!fr?.length) return; // a game object prop (engine 1.4): its own sequence, no facings
     let t = n.hold && !n.anim ? 0 : (w.clock ?? w.t) % fr.reduce((a, q) => a + (q.ticks || 1), 0), k = 0; while (t >= (fr[k].ticks || 1)) t -= fr[k++].ticks || 1; // Story: the clock that runs through cutscenes (F55)
     if (n.mirror) { g.save(); g.translate(Math.round(nx - cx + 120), Math.round(ny - cy + 80)); g.scale(-1, 1); g.drawImage(fr[k].canvas, -fr[k].originX, -fr[k].originY); g.restore(); return; } // engine 1.17: an object prop turned the other way
     g.drawImage(fr[k].canvas, Math.round(nx - cx + 120) - fr[k].originX, Math.round(ny - cy + 80) - fr[k].originY);

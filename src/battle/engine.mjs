@@ -350,10 +350,10 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   // control (Story Mode, app-made): 'auto' — the player's side is driven by the CPU (the Dark Soul driver, 0x800E5xx, on the
   // battle folder's chips), 'none' — it takes no input at all. Either way there is no Custom Screen and the player watches.
   if (rules?.control === 'auto' || rules?.control === 'none') { s.control = rules.control; s.noCustom = true; }
-  s.draw = s.noChips ? [] : deal(s, s.folder, regular, tag); s.dealt = { regular, tag }; // kept for Survival's reload after each boss
+  s.draw = s.noChips ? [] : deal(s, s.folder, regular, tag); s.dealt = { regular, tag }; storyHand(s, rules); // kept for Survival's reload after each boss
   if (mode === 'survival') spawnSurvival(s); else spawn(s, enemies);
   if (s.stopOn) for (const e of s.enemies) e.sturdy = true;
-  if (rules?.foe) { s.foe = rules.foe; for (const e of s.enemies) if (e.kind === 'navi') { if (s.foe.hp) e.hp = e.maxHp = s.foe.hp; if (s.foe.steady) e.superArmor = true; /* engine 1.18: hits don't make him flinch out of what he's doing */ if (s.foe.start) e.hp = Math.max(1, Math.min(e.maxHp, s.foe.start)); } } // engine 1.15: a story encounter's own strength for its boss (HP, damage in percent, volleys); never set outside Story Mode
+  if (rules?.foe) { s.foe = rules.foe; for (const e of s.enemies) if (e.kind === 'navi') { if (s.foe.hp) e.hp = e.maxHp = s.foe.hp; if (s.foe.decoys != null) e.mem.decoys = s.foe.decoys; if (s.foe.steady) e.superArmor = true; /* engine 1.18: hits don't make him flinch out of what he's doing */ if (s.foe.start) e.hp = Math.max(1, Math.min(e.maxHp, s.foe.start)); } } // engine 1.15: a story encounter's own strength for its boss (HP, damage in percent, volleys); never set outside Story Mode
   setupStoryMode(s, rules?.objective); // engine 1.15: a rescue or a defence (src/battle/storymodes.mjs)
   // engine 1.17, each off unless the encounter itself asks for it; they live and end with this battle's state:
   // emotion 'synchro' — Full Synchro holds for the whole battle: hits, chips, counters and time neither use it up nor replace it, and it
@@ -361,9 +361,11 @@ export function createBattle({ mode = 'virus', enemies = formation('Mettaur', 0,
   // boss at 0 HP isn't deleted: the battle ends there as a win, without the deletion.
   if (rules?.emotion === 'synchro') s.synchroLock = true;
   if (rules?.emotion === 'synchroStart') s.emotion.mood = 0xFF; // engine 1.18: Full Synchro at the start, used up as always
-  s.moveBoost = rules?.move === 'boost' || !!s.navi.patch?.moveBoost; // engine 1.19: his step at 2 + 2 frames for this battle. One switch: a second source changes nothing (a Navi Customizer program can set navi.patch.moveBoost later)
+  s.moveBoost = rules?.move === 'boost' || !!s.navi.patch?.moveBoost; // engine 1.19: his step at 3 + 3 frames for this battle. One switch: MegaBooster on the board and an encounter asking for it are the same boost, never added
   setupLayers(s, rules?.layers); // engine 1.18: shield, further HP bars, invulnerability, finisher
   if (rules?.foresight) s.foresight = true;
+  if (rules?.passive) for (const e of s.enemies) e.storyFoe = 'pause'; // engine 1.20: practice targets, they never move or attack
+  if (rules?.carry?.emotion) Object.assign(s.emotion, rules.carry.emotion);
   if (rules?.spare) for (const e of s.enemies) if (e.kind === 'navi') e.spare = true;
   if (s.control === 'auto') { s.chipUse = {}; for (const c of s.folder || []) { const n = Array.isArray(c) ? c[0] : c?.name; if (n) s.chipUse[n] = (s.chipUse[n] || 0) + 1; } s.autoMode = { t: 0, next: 0x3C }; }
   refillHand(s);
@@ -438,8 +440,18 @@ function customBugLoss(s) {
   const at = BUGS.customTurn.value[bug(s, 4)];
   return at && s.customTurn >= at ? s.customTurn - at + 1 : 0;
 }
+// Story engine 1.20 (app-made, 29 Dec 2026), each only when an encounter asks: hand.first — these chips are in the first hand; hand.reload — a folder used
+// up is shuffled and dealt again; carry — the chips a phase before left (what it had drawn first, then the rest of its folder, in order).
+function storyHand(s, rules) {
+  if (s.noChips || !rules) return;
+  if (rules.carry?.chips) { const left = rules.carry.chips.map(([name, code]) => { const i = s.draw.findIndex(c => c.name === name && c.code === code); return i < 0 ? null : s.draw.splice(i, 1)[0]; }).filter(Boolean); s.draw = left; }
+  for (const name of [...(rules.hand?.first || [])].reverse()) { const i = s.draw.findIndex(c => c.name === name); if (i > 0) s.draw.unshift(s.draw.splice(i, 1)[0]); }
+  if (rules.hand?.reload) s.handReload = true;
+}
+export const chipsLeft = s => [...(s.queue || []), ...(s.hand || []), ...(s.draw || [])].filter(c => c && c.code && !c.chaos && (s.folder || []).some(f => f.name === c.name && f.code === c.code)).map(c => [c.name, c.code]);
 function refillHand(s) {
   if (s.noChips) return; // a story battle without chips (createBattle rules)
+  if (s.handReload && !s.draw.length && !s.hand.length) { s.draw = deal(s, s.folder, s.dealt?.regular ?? null, s.dealt?.tag ?? null); s.events?.push({ type: 'folderReload' }); }
   // Custom level (Navi stat 0xA, 5 at start); NumbrOpn: 10 chips (sub_802A40C → sub_802A5A0)
   s.customTurn = (s.customTurn || 0) + 1;
   const raw = s.navi?.custom ?? val('handSize'); // BN6 has no ADD: the draw is the Custom level alone
@@ -5707,7 +5719,7 @@ function stepArea(s) {
 }
 
 // ---------- player ----------
-const MOVE_BOOST = 2; // frames to vanish, and again to appear, with the movement boost (app-made; the game's step is 4 + 4)
+const MOVE_BOOST = 3; // frames to vanish, and again to appear, with the movement boost (app-made, owner 29 Dec 2026: 3 + 3; the game's step is 4 + 4)
 function stepPlayer(s, input) {
   if (s.player.chipFlag && s.player.state !== 'chip' && s.player.state !== 'lockjump') s.player.chipFlag = false; // AIData +0x4C flag 0x40 ("using a chip"): cleared on re-entering the control state (BN4 0x80EEB96) or by a flinch (0x7F, 0x8010982)
   const p = s.player;

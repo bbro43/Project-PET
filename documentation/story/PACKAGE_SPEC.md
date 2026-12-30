@@ -11,7 +11,7 @@ chapter continuation, PET screens from events, duels that stop at the first exch
 receipts, presentation screens, step-on zones in rooms and a first-step trigger. Revision 4 (Checkpoints E1–E5): the
 Story Mode chip economy (section 13). Revision 3: Human World places across BN1–BN6, offline Story Mode.
 **Format:** `pet.story.package`, format version 1.
-**Story engine API:** 1.18.0 (1.18: encounters in phases, shields, further HP bars, finishers, survival and damage goals, any playable Navi or a person as a guest, the player's Navi being away, field effects, the Navis' own poses, free movement; 1.17: volleys and half-HP rounds, a held Full Synchro, foresight, spared bosses, battle-field films, mirrored props; 1.16: story gateways between Nets, `onLink`, Navi events across several Nets; 1.15: films, train rooms, look-outs, rescue and hold-out battles, a boss's own strength, GutsMan as a guest; 1.14: named poses; 1.13: `naviEvents`, closed-door reasons, Normal Navi portraits; 1.12: `operator` on `jackIn`; 1.11: `default` on a question kept through the package, `placement.hold`, `effects[].music`, the game's E-Mail screen, scripted walks, a completed jack-out restores HP; 1.10: partner hints on L from objective data, campaign mail in PET → E-Mail and a `mail` command, objective panel labels, conditional area looks and props behind the map or above everyone; 1.9: R jack-in at a faced device — `jackInWhen` / `jackInCall` / `jackInEvent` on a device record — a Net's `hideNpcs` list that stands the map's own NPCs down where the story stages its own, and actors placed when MegaMan walks through a link into a campaign Net; 1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
+**Story engine API:** 1.20.0 (1.20: MegaBooster and the 3 + 3 step, asked-for hands, chips carried between phases, practice targets, rock-fall battles, danger lanes, recoloured and BN1 / BN2 map characters, further poses and films; 1.19: faster steps, guest charges, shields in an aura's place, strike battles, elevators; 1.18: encounters in phases, shields, further HP bars, finishers, survival and damage goals, any playable Navi or a person as a guest, the player's Navi being away, field effects, the Navis' own poses, free movement; 1.17: volleys and half-HP rounds, a held Full Synchro, foresight, spared bosses, battle-field films, mirrored props; 1.16: story gateways between Nets, `onLink`, Navi events across several Nets; 1.15: films, train rooms, look-outs, rescue and hold-out battles, a boss's own strength, GutsMan as a guest; 1.14: named poses; 1.13: `naviEvents`, closed-door reasons, Normal Navi portraits; 1.12: `operator` on `jackIn`; 1.11: `default` on a question kept through the package, `placement.hold`, `effects[].music`, the game's E-Mail screen, scripted walks, a completed jack-out restores HP; 1.10: partner hints on L from objective data, campaign mail in PET → E-Mail and a `mail` command, objective panel labels, conditional area looks and props behind the map or above everyone; 1.9: R jack-in at a faced device — `jackInWhen` / `jackInCall` / `jackInEvent` on a device record — a Net's `hideNpcs` list that stands the map's own NPCs down where the story stages its own, and actors placed when MegaMan walks through a link into a campaign Net; 1.8: questions that default to No, the `bought` condition — something from a merchant was bought in this slot — and a Net's `jackOut` block with a `when` condition; 1.7: transfer back to where Lan stood, random virus battles on a Net; 1.1: guests, watched battles, counter and scripted outcomes; 1.2–1.4: Phase 4F–4H presentation; 1.5: battle cues; 1.6: still placements, friendly duels, paged inserts. Packages written for earlier versions run unchanged).
 
 The app ships the engine. A campaign is a ZIP file the player imports, in the same way as ROMs and Navi Marks. The ZIP holds declarative JSON and, optionally, PNG pictures. It never holds code.
 
@@ -849,11 +849,11 @@ encounter keeps its own `results`, rewards and drops; a random win never sets an
 
 Every field is optional and off unless an encounter or command names it. Packages for 1.18 and before run unchanged.
 
-**Battle movement: `move: "boost"`** (needs `battle.move`), on an encounter or on one of its `phases`. MegaMan (or the guest) steps in 2 + 2 = 4 frames
-instead of 4 + 4 = 8. Order: the phase's value, else the encounter's, else normal; a phase says `"standard"` to turn the encounter's off. It is worked out
+**Battle movement: `move: "boost"`** (needs `battle.move`), on an encounter or on one of its `phases`. MegaMan (or the guest) steps in 3 + 3 = 6 frames
+(2 + 2 = 4 in engine 1.19) instead of 4 + 4 = 8. Order: the phase's value, else the encounter's, else normal; a phase says `"standard"` to turn the encounter's off. It is worked out
 fresh each time a phase starts, so a retry, a restart and Continue all give it back, and it lives in the battle only: nothing is written to the slot, the
-Navi Customizer or the simulator. Ice, chips, buster, charge, foes and the map keep their speeds. The engine reads a second source, `patch.moveBoost`, kept
-for a future program: with both on, a step is still 4 frames. No program sets it, and Speed+1 is as it was.
+Navi Customizer or the simulator. Ice, chips, buster, charge, foes and the map keep their speeds. The engine reads a second source, `patch.moveBoost`, set by
+the MegaBooster program (1.20): with both on, a step is still 6 frames. Speed+1 is as it was.
 
 **Guest charge: `guestCharge: 1–500 | "native"`** (needs `guest.charge`), on an encounter or phase with a `guest`. The damage of his own charge attack for that battle;
 timing, animation and reach stay his. `"native"` is BN6's own rule (base + step × Attack; ProtoMan 60 + 20 × level, 80–160). Without it: `stats.chargeDamage`, else the app's rule as before.
@@ -1021,3 +1021,33 @@ empty..."), R and `jackIn` (except `operator: "other"`) do nothing more, MegaMan
   sets the colour behind the map and a veil over the world (never over dialogue, portraits or menus).
 - Placement `layer: "under" | "over"` and `alpha` (needs `area.effects`): drawn behind the whole map (seen only where it is
   open) or above every character; `alpha` for translucent smoke.
+
+## Engine 1.20 additions (30 Dec 2026)
+
+Every field is optional and off unless a package names it. Packages for 1.19 and before run unchanged, except that `move: "boost"` is now 3 + 3 frames.
+
+**MegaBooster** (`app:MegaBooster.0` in rewards and conditions): an app-made Navi Customizer program, a yellow T of four blocks, on the command line. A battle step takes 3 + 3 frames
+while it is fitted, for every playable Navi. It is in the list for the Sandbox and Survival; a story slot has it only from a reward. Condition `{ "equipped": "app:MegaBooster.0" }` (needs `cond.equipped`):
+any program, on either page.
+
+**Battles**
+- `hand: { first?: [chip names, up to 4], reload?: true }` (needs `battle.hand`): those chips are in the first hand; a used-up folder is shuffled and dealt again.
+- `carry: true` on a phase after the first (needs `battle.carry`): only the chips the phase before left, its emotion, and SharkMan's unbroken decoys.
+- `passive: true` on a virus battle (needs `battle.passive`): practice targets that never move or attack.
+- `outcome: { "type": "attacks", "count": 1–5 }` (needs `battle.outcome.attacks`; StoneMan): settled as `results.interrupt` once he has done that many rock falls and MegaMan still stands. With `foresight` the
+  panels light 70 frames ahead.
+- `outcome` strike also takes `shieldText` and `brokenText`: the line shown while the shield is up, and as it breaks.
+
+**The Net**
+- `exact: true` (needs `net.exact`): the map named, not the shared Cyberspace's replacement for it.
+- `lanes: [{ id, x0, y0, x1, y1, rest, warn, hot, offset?, ease?, when?, event }]` (needs `net.lanes`), up to 12: quiet for `rest` frames, lit for `warn`, erupting for `hot`. Someone standing in an eruption runs `event` (a miss);
+  each miss adds `ease` frames of quiet, up to four times. They keep time only while the player is free to move.
+- A `jackIn` by a cutaway in another place keeps the device's own area and `returnSpawn` as the way home.
+
+**Characters and scenes**
+- `sets: { "field": "rom:bn1/npc/N" | "rom:bn2/npc/N" }` (needs `asset.oldNpc`; that ROM in `requires.roms`); `colors: { "1"–"15": "#rrggbb" }` (needs `asset.colors`) recolours a character's palette.
+- `move` speeds up to 400 (above 8 needs `cmd.moveFast`): a dash, or a cut to a new mark behind black.
+- Poses slam, fists, hover, glide, lunge, shoot, beam (needs `cmd.navipose20`); films timetrial, license, counterswing, neckstrike, nearmiss, barriershield, assault, meteorfall, satellites, satellitesarm, satellitesoff,
+  knightflicker, crossing, zcannon, severance, herculescup, finsplit, overshoot, turnmemory, wallcrash (needs `cmd.film20`; `src/story/films2.mjs`).
+- `partnerAway` entries take `event` (needs `field.partnerAwayEvent`): it runs once the empty window is closed.
+- A condition on `area` inside an event tests the place where the event began, not where a `transfer` in it has led.

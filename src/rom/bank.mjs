@@ -48,7 +48,8 @@ function makeNet(rom, src) {
     appLinks: (group, n) => (src.appLinks || []).flatMap(L => [[L.a, L.b], [L.b, L.a]]).filter(([f]) => f.group === group && f.map === n).map(([f, t]) => ({ ...f, to: { ...t, dir: 4, type: 'app' } })), // app-made link pads
     mystery: (group, n) => src.mystery ? mapMysteryData(rom, src, group, n) : [],
     objects: (group, n) => mapObjects(rom, src, group, n), // the map's own decor objects (BN6)
-    npcSprite: src.npcSprites ? npcSprites(rom, src) : null, // this game's NPC sprites (data/cyberworld-npcs.mjs)
+    npcSprite: src.npcSprites ? npcSprites(rom, src) : src.storySprites ? npcSprites(rom, { ...src, npcSprites: src.storySprites }) : null, // storySprites: BN1's flat sprite table and BN2's map-character list, for Story Mode's characters (engine 1.20)
+    // this game's NPC sprites (data/cyberworld-npcs.mjs)
     npcText: src.npcText ? npcTexts(rom, src) : null,
     signText: src.signs && src.signText ? signTexts(rom, src) : null, // signs: A at a coordinate trigger 0xF0–0xFF
     inspectText: src.inspect ? inspectTexts(rom, src) : null, // F56: the real world's descriptions (src/rom/inspect.mjs)

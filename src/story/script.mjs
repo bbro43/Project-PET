@@ -49,6 +49,7 @@ export function holds(c, S, here = {}) {
   if (c.chapter) return S.chapter === c.chapter;
   if ('guest' in c) return (S.guest ?? null) === c.guest;
   if ('folderReady' in c) { const F = S.pet?.['pet.folders.v1'], f = F?.folders?.[F.equipped ?? 0]; return (f?.chips?.length === 30) === !!c.folderReady; } // the equipped folder is a full, legal 30 (the editor only saves owned chips)
+  if (c.equipped) { const N = S.pet?.['pet.navicust.v1'], [id, v] = [c.equipped.slice(0, c.equipped.lastIndexOf('.')), +c.equipped.slice(c.equipped.lastIndexOf('.') + 1)]; return [...(N?.parts || []), ...(N?.parts2 || [])].some(p => p.id === id && (p.variant ?? 0) === v); } // engine 1.20
   if (c.item) return (S.inventory.items[c.item] || 0) > 0;
   if (c.keyItem) return S.inventory.keyItems.includes(c.keyItem);
   if (c.zenny) return (S.zenny || 0) >= c.zenny.min;

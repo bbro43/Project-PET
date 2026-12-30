@@ -13,8 +13,12 @@ export function gaitKind(npc, id) { // 'eight' | 'four' | 'none'
 const stepped = new WeakMap();
 // The frames for actor sprite `id` walking or running toward screen direction `dir`: { frames, rate, made }. rate: how many
 // ticks one frame of travel counts for (a run drawn with the walk steps twice as fast); made: the app-made step.
-export function gaitFrames(npc, id, kind, dir, palette = null) {
-  if (!npc) return null; const d = dir & 7, G = gaitKind(npc, id);
+// engine 1.20: walks the general reading can't see. BN1's Roll (sprite 57) holds real walks toward the camera (9, 10) and runs away from it (14, 15);
+// her 8 and 11 repeat one standing frame. By screen diagonal: up-right, down-right, down-left, up-left.
+const OWN = { 'bn1/57': [14, 9, 10, 15] };
+export function gaitFrames(npc, id, kind, dir, palette = null, game = null) {
+  if (!npc) return null; const own = OWN[game + '/' + id]; if (own) return { frames: npc(id, own[(dir & 7) >> 1], null, palette), rate: kind === 'run' ? 2 : 1 };
+  const d = dir & 7, G = gaitKind(npc, id);
   if (G === 'eight') { const run = kind === 'run' && npc(id, 16 + d, null, palette); return many(run) ? { frames: run, rate: 1 } : { frames: npc(id, 8 + d, null, palette), rate: kind === 'run' ? 2 : 1 }; }
   if (G === 'four') return { frames: npc(id, 8 + (d >> 1), null, palette), rate: kind === 'run' ? 2 : 1 };
   const base = npc(id, d, null, palette); if (!base?.length) return null;

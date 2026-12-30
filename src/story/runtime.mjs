@@ -29,7 +29,7 @@ const FADE = 12; // frames to black and back (as the net's warps)
 
 export function createStory(host, content) {
   const { scenario: SC, areas: AREAS, devices: DEVICES } = content;
-  const NETS = Object.fromEntries(Object.entries(content.nets || {}).map(([k, N]) => [k, { ...N, ...sharedMap(N.game, N.group, N.map) }])); // every Net record on the shared Cyberspace's map
+  const NETS = Object.fromEntries(Object.entries(content.nets || {}).map(([k, N]) => [k, { ...N, ...(N.exact ? {} : sharedMap(N.game, N.group, N.map)) }])); // every Net record on the shared Cyberspace's map
   const refs = { areas: AREAS, nets: NETS };
   const st = { screen: 'slots', cur: 0, sub: null, info: null, S: null, slot: 0, ctx: null, w: null, R: null, queue: [], attempt: 0, menu: null, fade: null, last: '', t: 0, warn: [] };
   const ow = () => host.bank()?.overworld;
@@ -252,7 +252,8 @@ export function createStory(host, content) {
     if (canThrow()) { st.w.moving = false; st.jack = { t: 0, phase: 'throw', next: () => arriveNet(true) }; host.clearInput(); note(`jack-in throw ${deviceId}`); return true; }
     arriveNet(false); return true;
     function arriveNet(quick) { const go = () => { // the way home is read as the jack-in happens (after any transfer queued before it)
-      const w = st.w, rec = { device: deviceId, area: w.areaId ?? D.area, spawn: D.returnSpawn, at: { x: w.x, y: w.y, z: w.z || 0, dir: w.dir }, event: SC.net?.[D.net]?.afterReturn || null };
+      const w = st.w, far = w.areaId && w.areaId !== D.area && !AREAS[w.areaId]?.spawns?.[D.returnSpawn], home = far && AREAS[D.area]?.spawns?.[D.returnSpawn]; // engine 1.20: a cutaway that uses a device from another place leads back to the device's own place
+      const rec = { device: deviceId, area: home ? D.area : w.areaId ?? D.area, spawn: D.returnSpawn, at: home ? { x: home.x, y: home.y, z: home.z || 0, dir: home.dir ?? 4 } : { x: w.x, y: w.y, z: w.z || 0, dir: w.dir }, event: SC.net?.[D.net]?.afterReturn || null };
       if (enterNet(D.net, at)) { st.S.returnStack.push(rec); if (!quick) host.sound(JACK_IN.plugSound); note(`jack in ${deviceId} → ${D.net}`); } done?.(); };
     if (quick) { st.fade = { t: FADE, go: () => {} }; go(); } else transition(go); }
   }
@@ -334,19 +335,20 @@ export function createStory(host, content) {
     choose: (C, pick) => { st.choice = { ...C, sel: 0, page: 0, pick }; host.clearInput(); },
   };
   // What a film may use from the games (engine 1.17): a posed battle, a portrait, a chip picture; null for whatever isn't there.
-  const filmKit = () => ({ stage: cfg => { const S = host.filmStage?.(cfg) || null, hp = st.S?.navi?.hp; if (S && hp && !cfg?.synchro) S.s.player.hp = Math.min(S.s.player.maxHp, hp); return S; }, mug: ref => faceFrames(ref)?.[0]?.canvas || null, chip: name => host.bank()?.chips?.picture?.(host.chipId?.(name)) || null });
+  const filmKit = () => ({ stage: cfg => { const S = host.filmStage?.(cfg) || null, hp = st.S?.navi?.hp; if (S && hp && !cfg?.synchro && !cfg?.boss && !cfg?.navi && !cfg?.viruses) S.s.player.hp = Math.min(S.s.player.maxHp, hp); return S; }, mug: ref => faceFrames(ref)?.[0]?.canvas || null, npc: (game, id, seq, t = 0) => { const L = (faceOw()?.nets?.[game] || faceOw())?.npcSprite?.(id, seq); if (!L?.length) return null; let n = t % (L.reduce((a, q) => a + (q.ticks || 1), 0) || 1), k = 0; while (n >= (L[k].ticks || 1)) n -= L[k++].ticks || 1; return { canvas: L[k].canvas, x: L[k].originX, y: L[k].originY }; }, chip: name => host.bank()?.chips?.picture?.(host.chipId?.(name)) || null });
   // engine 1.18: an encounter in phases. Each phase is a battle of its own (its Navi, foe, objective and layers); S.phase is the one reached, saved
   // as soon as the one before is over, so a loss, Menu or a restart comes back to it.
   function encounter(id, done) {
     const X = SC.encounters[id]; if (!X.phases) return fight(id, X, done);
     const P = st.S.phase?.id === id ? st.S.phase : (st.S.phase = { id, i: 0 }), F = X.phases[P.i]; delete P.then; delete P.wait;
-    fight(id, { ...F, foe: F.bossHp === 'carry' && P.foeHp ? { ...(F.foe || {}), start: P.foeHp } : F.foe }, done, { X, P, last: P.i === X.phases.length - 1 });
+    fight(id, { ...F, foe: F.bossHp === 'carry' && P.foeHp ? { ...(F.foe || {}), start: P.foeHp, ...(F.carry && P.carry?.decoys != null ? { decoys: P.carry.decoys } : {}) } : F.foe, carry: F.carry && P.carry ? P.carry : null }, done, { X, P, last: P.i === X.phases.length - 1 });
   }
   function phaseOver(ph, r, G, w, from) { // returns what comes next
     const S = st.S, { X, P, last } = ph, ok = r.result === 'win' || r.result === 'interrupt', id = P.id;
     if (!G) S.navi.hp = ok ? r.hp : null; else if (!ok) S.navi.hp = S.navi.hp ?? null; w.hp = G && S.guest ? w.maxHp : S.navi.hp ?? w.maxHp;
-    if (ok && !last) { S.phase = { id, i: P.i + 1, foeHp: r.foeHp || null, ...(X.phases[P.i].then ? { then: X.phases[P.i].then } : {}) }; commit('phase'); if (S.phase.then) queue(S.phase.then); st.queue.push({ phase: id }); return; }
+    if (ok && !last) { S.phase = { id, i: P.i + 1, foeHp: r.foeHp || null, ...(X.phases[P.i + 1].carry && r.carry ? { carry: r.carry } : {}), ...(X.phases[P.i].then ? { then: X.phases[P.i].then } : {}) }; commit('phase'); if (S.phase.then) queue(S.phase.then); st.queue.push({ phase: id }); return; }
     if (ok) { delete S.phase; S.encounters[id].won = true; if (r.rewards) applyRewards(S, r.rewards, n => { if (S.navi.hp != null) S.navi.hp = Math.min(host.maxHp?.() ?? S.navi.hp + n, S.navi.hp + n); }); else if (X.reward && applyGrant(S, X.reward)) note(`grant ${X.reward.claim}`); if (X.results.win && X.results.win !== 'retry') queue(X.results.win); return; }
+    if (P.carry) P.carry = { decoys: P.carry.decoys }; // a loss: this phase again with the whole folder
     if (X.results.lose === 'retry') { st.queue.push({ phase: id }); return; } // straight back to this phase
     P.wait = true; if (X.retry?.at !== 'here') Object.assign(w, from); queue(X.results.lose); // the campaign's own scene; the encounter command goes on from this phase
   }
@@ -361,7 +363,7 @@ export function createStory(host, content) {
     const keys = X.navi ? [`navi:${X.navi}/${X.variant || 0}`] : X.enemies.map(([f, v]) => `${f}/${v}`);
     const rewards = b => battleRewards(st.S, X, { ...b, enemies: keys }, { drops: DROPS, tables: SC.dropTables || {} });
     host.startBattle({ id, tips: X.tips, enemies: X.enemies, navi: X.navi, variant: X.variant, field: X.field || 'normal', noCustom: !!X.noCustom, noChips: !!X.noChips, hp: X.friendly ? null : hp0, rewards: X.friendly || (ph && !ph.last) ? null : rewards, stopOn: ['exchange', 'counter'].includes(X.outcome?.type) ? X.outcome.type : undefined,
-      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), objective: STORY_MODES.includes(X.outcome?.type) ? X.outcome : undefined, foe: X.foe || undefined, emotion: X.emotion || undefined, foresight: !!X.foresight, spare: !!X.spare, layers: X.layers || undefined, move: X.move || undefined, music: X.music || undefined, cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
+      endAfter: X.outcome?.type === 'scripted' ? { frames: X.outcome.frames, result: X.outcome.result || 'interrupt' } : undefined, control: X.control || 'player', display: X.display, guest: G, chatOw: ow(), objective: STORY_MODES.includes(X.outcome?.type) ? X.outcome : undefined, foe: X.foe || undefined, emotion: X.emotion || undefined, foresight: !!X.foresight, spare: !!X.spare, layers: X.layers || undefined, move: X.move || undefined, hand: X.hand || undefined, passive: !!X.passive, carry: ph && X.carry && typeof X.carry === 'object' ? X.carry : undefined, music: X.music || undefined, cues: (X.cues || []).map(c => { const F = c.say ? (typeof c.face === 'string' ? host.face(c.face) : c.face) : null; return { ...c, pages: c.say ? lay(c.say, !!(F && (F.length ?? 1)), c.flow) : null, faceFrames: F }; }) }, r => {
       if (a !== st.attempt || slot !== st.slot || st.ctx !== 'battle') return; // a late or repeated result: ignored
       st.attempt++; st.ctx = w.kind === 'net' ? 'net' : 'human'; st.w = w; host.clearInput();
       st.S.encounters[id] = { ...(st.S.encounters[id] || {}), tries: (st.S.encounters[id]?.tries || 0) + 1, ...(r.result === 'win' && !ph ? { won: true } : {}) };
@@ -480,7 +482,7 @@ export function createStory(host, content) {
   // A second press after closing gives the second line, if any; the sequence restarts when the objective, place or line changes.
   // Without authored hints the objective text itself. Nothing else moves: no choice, no position, no flag, no save.
   function partnerHint(w) {
-    { const A = away(); if (A) { say(A.say, null, null, true); st.w.msg.bClose = true; host.clearInput(); note('empty PET'); return; } } // engine 1.18: nobody answers: the window alone
+    { const A = away(); if (A) { say(A.say, null, A.event ? () => queue(A.event) : null, true); st.w.msg.bClose = true; host.clearInput(); note('empty PET'); return; } } // engine 1.18: nobody answers: the window alone
     const id = st.S.objective, O = SC.objectives?.[id], H = (O?.hints || []).find(h => holds(h.when, st.S, here())) || null;
     const lines = H ? H.lines : O?.text ? [O.text] : null; if (!lines) return;
     const key = `${id}|${w.areaId || w.netId || ''}|${st.ctx}|${H ? O.hints.indexOf(H) : -1}`;
@@ -572,7 +574,17 @@ export function createStory(host, content) {
     }
     const z = zoneAt(w);
     if (z && z !== w.zone) { const Z = zones().find(q => q.id === z); if (Z?.event) { standStill(w); queue(Z.event); } }
-    w.zone = z;
+    w.zone = z; stepLanes(w);
+  }
+  // engine 1.20: danger lanes. Each is quiet, then lit as a warning, then erupts; only the eruption counts, and only on someone standing in it. A miss runs
+  // the lane's event and gives every lane a longer quiet time (`ease` frames a miss). They keep time only while the player is free to move.
+  function stepLanes(w) {
+    const L = (SC.net?.[w.netId]?.lanes || []).filter(q => holds(q.when, st.S, here())); if (!L.length) { w.lanes = null; return; }
+    w.laneT = (w.laneT ?? -1) + 1; const miss = st.laneMiss?.[w.netId] || 0;
+    w.lanes = L.map(q => { const rest = q.rest + q.ease * Math.min(4, miss), t = (w.laneT + q.offset) % (rest + q.warn + q.hot); return { ...q, z: q.z ?? w.map.floorAt?.((q.x0 + q.x1) / 2, (q.y0 + q.y1) / 2, w.z || 0) ?? 0, state: t < rest ? 'rest' : t < rest + q.warn ? 'warn' : 'hot', t: t < rest ? t : t < rest + q.warn ? t - rest : t - rest - q.warn }; });
+    const hit = w.lanes.find(q => q.state === 'hot' && q.t >= 2 && w.x > q.x0 && w.x < q.x1 && w.y > q.y0 && w.y < q.y1);
+    if (hit) { (st.laneMiss ||= {})[w.netId] = miss + 1; w.laneT = null; note(`lane ${hit.id}: missed (${miss + 1})`); standStill(w); queue(hit.event); }
+    else if (w.lanes.some(q => q.state === 'hot' && q.t === 0)) host.sound(0x70);
   }
   // F24: before a conversation, inspection or automatic encounter takes over, the actor stops, faces the target and shows
   // a standing frame (held diagonals included). An NPC with a standing pose turns to Lan; an intentional pose is kept.
@@ -712,14 +724,14 @@ export function createStory(host, content) {
   function drawInsert(g, I, T) {
     const L = (I.pages ? I.pages[I.page] : I.lines) || [], h = 12 + 14 * L.length, y0 = 24, col = I.style === 'notice' ? ['#f8d030', '#302000', '#302000'] : I.style === 'pet' ? ['#103060', '#60c0ff', '#d8f0ff'] : ['#081830', '#40a0f0', '#b8f8ff'];
     g.fillStyle = col[0]; g.fillRect(40, y0, 160, h); g.strokeStyle = col[1]; g.lineWidth = 2; g.strokeRect(41, y0 + 1, 158, h - 2);
-    L.forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); if (c && I.style !== 'notice') { const [a, b] = inkSpan(c); g.drawImage(c, Math.round(120 - (a + b) / 2), y0 + 6 + 14 * i); } else T(l, 120 - 3 * l.length, y0 + 6 + 14 * i, col[2]); });
+    L.forEach((l, i) => { const c = host.bank()?.menus?.status?.text?.('bold', l); if (c) { const [a, b] = inkSpan(c); g.drawImage(c, Math.round(120 - (a + b) / 2), y0 + 6 + 14 * i); } else T(l, 120 - 3 * l.length, y0 + 6 + 14 * i, col[2]); });
     if (I.pages && I.page < I.pages.length - 1) nextArrow(g, 40 + 160 - 9, y0 + h - 8); // more to read: the games' flashing arrow
   }
   // A choice: the question's current page in the chatbox, then the answers in a box above it, the cursor on one.
   function drawChoice(g, C, T) {
     const last = C.page >= (C.ask?.length || 1) - 1, M = { pages: C.ask || [['']], i: Math.min(C.page, (C.ask?.length || 1) - 1) };
     drawChat(g, host.bank(), faceOw(), M, faceFrames(C.face));
-    if (!last) return; const n = Math.min(5, C.options.length), top = Math.max(0, Math.min(C.sel - 2, C.options.length - n)), W = C.wide || 104, h = 8 + 14 * n, x0 = 236 - W, y0 = 92 - h; // engine 1.19: a building's floors, five at a time
+    if (!last) return; const n = Math.min(5, C.options.length), top = Math.max(0, Math.min(C.sel - 2, C.options.length - n)), W = Math.max(C.wide || 104, 26 + 8 * Math.max(...C.options.map(o => String(o.label).length))), h = 8 + 14 * n, x0 = 236 - W, y0 = 92 - h; // engine 1.19: a building's floors, five at a time
     g.fillStyle = 'rgba(8,24,56,0.94)'; g.fillRect(x0, y0, W, h); g.strokeStyle = '#80c8ff'; g.lineWidth = 1; g.strokeRect(x0 + 0.5, y0 + 0.5, W - 1, h - 1);
     C.options.slice(top, top + n).forEach((o, i) => T(o.label, x0 + 16, y0 + 5 + 14 * i, '#fff')); selCursor(g, host.bank(), x0 + 1, y0 + 6 + 14 * (C.sel - top)); // F33: the ROM's option cursor
     if (top > 0) T('▲', x0 + W - 13, y0 + 3); if (top + n < C.options.length) T('▼', x0 + W - 13, y0 + h - 15);

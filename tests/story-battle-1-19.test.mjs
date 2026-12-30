@@ -15,10 +15,10 @@ function stepsOf(s, n = 240) { // frames a panel with the pad held, up and down 
   let last = s.player.y, dir = 'down', k = 0; const at = []; for (let i = 0; i < n; i++) { s.player.hp = s.player.maxHp; s.player.invuln = 0; s.hazards = []; boss(s).paralyzed = 99; if (s.player.y === 2) dir = 'up'; if (s.player.y === 0) dir = 'down'; step(s, { dir }); if (s.player.y !== last) { last = s.player.y; k++; at.push(s.tick); } }
   return [k, [...new Set(at.slice(1).map((t, i) => t - at[i]))]];
 }
-test('move: 8 frames a panel as always, 4 with the boost; a program later sets the same switch and never adds to it', () => {
+test('move: 8 frames a panel as always, 6 with the boost; a program later sets the same switch and never adds to it', () => {
   assert.deepEqual(stepsOf(make('HeatMan')), [30, [8]]); assert.deepEqual(stepsOf(make('HeatMan', { move: 'standard' })), [30, [8]]);
-  assert.deepEqual(stepsOf(make('HeatMan', { move: 'boost' })), [60, [4]]);
-  const build = { attack: 0, speed: 0, charge: 0, patch: { moveBoost: true } }; assert.deepEqual(stepsOf(make('HeatMan', {}, { build })), [60, [4]]); assert.deepEqual(stepsOf(make('HeatMan', { move: 'boost' }, { build })), [60, [4]], 'both on: still one boost');
+  assert.deepEqual(stepsOf(make('HeatMan', { move: 'boost' })), [40, [6]]);
+  const build = { attack: 0, speed: 0, charge: 0, patch: { moveBoost: true } }; assert.deepEqual(stepsOf(make('HeatMan', {}, { build })), [40, [6]]); assert.deepEqual(stepsOf(make('HeatMan', { move: 'boost' }, { build })), [40, [6]], 'both on: still one boost');
   assert.deepEqual(stepsOf(make('HeatMan')), [30, [8]], 'the next battle is an ordinary one');
 });
 test('move: ice slides, the charge, the buster and the foe keep their time', () => {

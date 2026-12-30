@@ -58,8 +58,9 @@ function stoneman(e, api) {
       const t = e.stateT;
       if (t === 60) setAnim(e, 'stomp');
       if (t === 70) { shake(api, 30); snd(api, 0x7E); }
-      if (t === 110) for (const [x, y] of pickN(api, theirs(api), 3)) stone(x, y);
-      if (t >= 190) idle();
+      if (t === 40 && s.foresight) m.aim = pickN(api, theirs(api), 3); // engine 1.20: a story battle that shows where they will fall picks early; the fall itself is the same
+      if (t === 110) { for (const [x, y] of m.aim || pickN(api, theirs(api), 3)) stone(x, y); }
+      if (t >= 190) { m.aim = null; m.drops = (m.drops || 0) + 1; idle(); }
       return;
     }
     case 'cube': {
@@ -371,7 +372,7 @@ function colorman(e, api) {
 function sharkman(e, api) {
   const s = api.s, p = s.player, m = e.mem, v = Math.min(e.variant, 2), SPEED = [5, 7, 9][v];
   m.dir ??= rnd(api, 2) ? 1 : -1;
-  if (m.hp0 == null) { m.hp0 = e.hp; m.fakes = [fake(3, 0), fake(5, 2)]; }
+  if (m.hp0 == null) { m.hp0 = e.hp; m.fakes = [fake(3, 0), fake(5, 2)].slice(0, m.decoys ?? 2); if (m.decoys != null) for (const f of s.enemies) if (f.owner === e.id && f.sprite === 'bn1sharkman' && !m.fakes.includes(f)) f.hp = 0; }
   if (e.hp < m.hp0) m.hit = true;
   m.hp0 = e.hp;
   switch (e.state) {

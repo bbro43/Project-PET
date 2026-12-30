@@ -8,7 +8,7 @@ import { blockAt, offerHome, signNear, signMenu, choiceInput, HOMES } from './ho
 import { homeExit, parseKey } from './net.mjs';
 import { START as NET_START } from './net.mjs';
 import { createWorld, stepWorld, drawWorld, createPetMenu, petInput, petFade, petFill, msgInput, createSubChips, merchantAt, openShop, shopInput, stepShop, npcAt, talkTo, readSign, worldText, naviAt, placeNavis, placeMystery, takeMystery, warpDest, arrive, WARP_FADE, warpPads, petTap, drawPetMenu, drawChat, saveWorld, loadWorld } from './cyberworld.mjs';
-import { placeEncounterObjects, createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER, setKarma, closeCombo, cueAdvance } from '../battle/engine.mjs';
+import { placeEncounterObjects, createBattle, step, pick, unpick, confirmCustom, DEFAULT_FOLDER, CHIP_DATA, chipBehaviour, canPick, formation, PLAYABLE_FAMILIES, virusName, PLAYABLE_NAVIS, naviVariants, naviBattle, shuffleHand, DELETE, BANNER, setKarma, closeCombo, cueAdvance, chipsLeft } from '../battle/engine.mjs';
 import BN6 from '../../data/bn6-viruses.mjs';
 import BN4V from '../../data/bn4-viruses.mjs';
 import BN5V from '../../data/bn5-viruses.mjs';
@@ -730,7 +730,7 @@ function inputForTick() {
 }
 
 // Development hook: open the app with #debug to inspect or adjust the running battle from the console.
-if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world, who: () => [merchantAt(world), npcAt(world)], go: d => world && arrive(world, bank.overworld, d), warp: d => { if (world) world.fade = { t: 0, dest: d }; }, music: () => audio.nowPlaying(), audio };
+if (location.hash === '#debug') self.__pet = { state: () => state, bank: () => bank, registry: () => registry, world: () => world, who: () => [merchantAt(world), npcAt(world)], go: d => world && arrive(world, bank.overworld, d), warp: d => { if (world) world.fade = { t: 0, dest: d }; }, music: () => audio.nowPlaying(), audio, filmStage: c => storyHost.filmStage(c), makeBattle: (...a) => createBattle(...a) };
 
 function frame(now) {
   padTilt(false);
@@ -828,7 +828,7 @@ const storyHost = {
   openScreen: (k, done, guest = null) => { screenDone = done || null; statusGuest = guest; if (k === 'library') libraryUI.open?.(); openScreen(k === 'folder' ? folderUI : k === 'library' ? libraryUI : k === 'status' ? statusUI : naviUI); },
   startBattle: (cfg, done) => storyBattle(cfg, done),
   // A posed battle for a film (engine 1.17): the ordinary battle field, drawn and never stepped; it is no battle of the player's and changes nothing.
-  filmStage: ({ synchro } = {}) => { if (!bank?.has?.('bn3japanman')) return null; const s = createBattle({ mode: 'navi', enemies: naviBattle('JapanMan', 0), field: 'normal', seed: 1, intro: false, folder: equippedFolder(folders), regular: null, tag: null, navi: naviStats(navi), rules: { noCustom: true, foe: { hp: 500 }, ...(synchro ? { emotion: 'synchro' } : {}) } }); s.enemies[0].name = 'Armored Navi'; s.bgIndex = 0; return { s, draw: g => { g.save(); render(g, s, bank); g.restore(); } }; },
+  filmStage: ({ synchro, boss, navi: who, viruses, bg } = {}) => { if (boss || who || viruses) return filmField({ boss, who, viruses, bg }); if (!bank?.has?.('bn3japanman')) return null; const s = createBattle({ mode: 'navi', enemies: naviBattle('JapanMan', 0), field: 'normal', seed: 1, intro: false, folder: equippedFolder(folders), regular: null, tag: null, navi: naviStats(navi), rules: { noCustom: true, foe: { hp: 500 }, ...(synchro ? { emotion: 'synchro' } : {}) } }); s.enemies[0].name = 'Armored Navi'; s.bgIndex = 0; return { s, draw: g => { g.save(); render(g, s, bank); g.restore(); } }; },
   chipId: name => CHIP_DATA[name]?.id,
   naviLook: (n, color) => { const K = linkOf(n); if (K) return { playerNavi: n, link: GUEST_NET[n] ? { ...K, net: GUEST_NET[n] } : K }; if (n !== 'normal') return { playerNavi: 'megaman' }; const c = nnColorsOf(NN_PROGRAM[color ?? 'null'] || 'NullColor'), nnSwap = nnSwapOW(c.main, c.accent); return { playerNavi: 'normal', nnSwap, nnSheet: nnPlayerSheet(bank?.overworld, nnSwap) }; }, // F142: the same frames as in Cyberspace
 };
@@ -930,12 +930,20 @@ function guestBuild(G) {
   const folder = G.folder === 'own' ? equippedFolder(folders) : Array.isArray(G.folder) ? G.folder.map(c => { const i = c.lastIndexOf(' '); return [c.slice(0, i), c.slice(i + 1)]; }) : DEFAULT_FOLDER.map(c => [...c]);
   return { st, folder, playerNavi: G.navi || 'megaman' };
 }
+// engine 1.20: any other posed battle for a film: a boss, or three practice viruses; MegaMan as he is, or another Navi in his place
+const FILM_BOSS = { ProtoMan: 'protoman', StoneMan: 'bn1stoneman', SharkMan: 'bn1sharkman', LifeVirus: 'bn1lifevirus' };
+function filmField({ boss, who, viruses, bg = 0 }) {
+  if (boss && !bank?.has?.(FILM_BOSS[boss] || boss)) return null;
+  const G = who ? guestBuild({ navi: who, folder: null }) : null;
+  const s = createBattle({ mode: viruses ? 'virus' : 'navi', enemies: viruses ? [['Mettaur', 0, 3, 0], ['Mettaur', 0, 4, 1], ['Mettaur', 0, 5, 2]] : naviBattle(boss, 0), field: 'normal', seed: 1, intro: false, folder: DEFAULT_FOLDER.map(c => [...c]), regular: null, tag: null, navi: G ? G.st : naviStats(navi), ...(G ? { playerNavi: G.playerNavi } : {}), rules: { noCustom: true } });
+  const B = bgPref(); s.bgIndex = B === 'random' ? bg : B === 'none' ? null : B; return { s, draw: g => { g.save(); render(g, s, bank); g.restore(); } };
+}
 function storyBattle(cfg, done) {
   const GB = cfg.guest ? guestBuild(cfg.guest) : null;
   if (GB) {
-    state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: GB.folder, regular: null, tag: null, navi: GB.st, playerNavi: GB.playerNavi, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues, objective: cfg.objective, foe: cfg.foe, emotion: cfg.emotion, foresight: cfg.foresight, spare: cfg.spare, layers: cfg.layers, move: cfg.move } });
+    state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: GB.folder, regular: null, tag: null, navi: GB.st, playerNavi: GB.playerNavi, rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues, objective: cfg.objective, foe: cfg.foe, emotion: cfg.emotion, foresight: cfg.foresight, spare: cfg.spare, layers: cfg.layers, move: cfg.move, hand: cfg.hand, passive: cfg.passive, carry: cfg.carry } });
     state.player.maxHp = state.player.hp = Math.max(1, Math.min(2500, cfg.guest.hp || 100)); state.guestName = cfg.guest.name;
-  } else state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues, objective: cfg.objective, foe: cfg.foe, emotion: cfg.emotion, foresight: cfg.foresight, spare: cfg.spare, layers: cfg.layers, move: cfg.move } });
+  } else state = createBattle({ mode: cfg.navi ? 'navi' : 'virus', enemies: cfg.navi ? naviBattle(cfg.navi, cfg.variant || 0) : cfg.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: cfg.field || 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi), rules: { noCustom: !!cfg.noCustom, noChips: !!cfg.noChips, stopOn: cfg.stopOn, endAfter: cfg.endAfter, control: cfg.control, cues: cfg.cues, objective: cfg.objective, foe: cfg.foe, emotion: cfg.emotion, foresight: cfg.foresight, spare: cfg.spare, layers: cfg.layers, move: cfg.move, hand: cfg.hand, passive: cfg.passive, carry: cfg.carry } });
   if (cfg.display) for (const e of state.enemies) if (e.kind === 'navi') e.name = cfg.display; // a story display name (the same Navi, shown as the story calls it)
   if (!GB) setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
   if (!GB && cfg.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, cfg.hp));
@@ -947,9 +955,10 @@ function storyBattle(cfg, done) {
 function storyBattleEnd(result, rewards = null) {
   const s = state, S = s.story; if (S.sent) return; S.sent = true;
   if (!S.guest && !S.watched) settleKarma(s); const hp = s.player.hp, foeHp = s.enemies.find(e => e.kind === 'navi')?.hp ?? null; // a guest's battle, or one the player only watches, never moves the player's karma
+  const carry = s.phase && S.navi ? { chips: chipsLeft(s), emotion: { ...s.emotion }, decoys: s.enemies.filter(e => e.owner != null && e.sprite === 'bn1sharkman' && e.hp > 0).length } : null; // engine 1.20: what a next phase may keep
   state = null; audio.stopMusic(); // (Phase 4G fix: this line had slipped into the comment above, leaving the battle state set and the touch pad 4-way after a story battle)
   $('#custom').hidden = true; held.clear(); pressed.clear();
-  S.done({ result, hp, foeHp, rewards, pa: s.paFormed || [] }); // rewards are given by the story runtime, once, with the result
+  S.done({ result, hp, foeHp, carry, rewards, pa: s.paFormed || [] }); // rewards are given by the story runtime, once, with the result
   last = performance.now(); acc = 0; cancelAnimationFrame(raf); raf = requestAnimationFrame(storyFrame);
 }
 if (location.hash === '#debug') Object.assign(self.__pet, { story: () => story, storyStore: storyStoreTest, storyEnd: r => state?.story && storyBattleEnd(r), storyBattle: (cfg, done = () => {}) => storyBattle(cfg, done) });
