@@ -24,6 +24,7 @@ import { createPanels, stepPanels, panelHit, standable, sideAt, crackPanel, brea
 import { bn4Attack } from './chips4.mjs';
 import { setupStoryMode, stepStoryFoe, storyModeEnd, foresee } from './storymodes.mjs';
 import { oldAttack } from './chips123.mjs';
+import { oldNaviScripts } from './navichips12.mjs';
 export { FIELDS };
 export { hitEnemy as hitEnemyForTest }; // tests only
 
@@ -5334,6 +5335,7 @@ function larkDive(s, sp, A, type) {
     return j >= S + 0x64 && (!f || f.life <= 0);
   };
 }
+Object.assign(NAVI_SCRIPTS, oldNaviScripts({ at, hitEnemy, foesOf, standable, sideAt, panelType, rng, isNavi: e => PLAYABLE_NAVIS.includes(e.family) })); // the BN2 / BN1 Navi chips (31 Dec 2026)
 function applySpecial(s, sp) {
   const p = s.player, def = sp.def;
   if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierWeak = def.weakTo || null; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; p.barrierRegen = def.regen ? { hp: def.hp, n: def.regen } : null; p.regenT = 0; }

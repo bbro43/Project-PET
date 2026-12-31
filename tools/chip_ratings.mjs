@@ -6,6 +6,7 @@
 // name: [best damage, average over all the placements, share of the placements that hit, hits in the best one, frames he is busy].
 import { createBattle, step, CHIP_DATA, chipBehaviour } from '../src/battle/engine.mjs';
 import { ALL_CHIPS } from '../src/battle/chiplist.mjs';
+const SEEDS = [3, 11, 27, 40]; // some chips roll dice (MagicMan, PharoMan, RndmMetr): the mean of four rolls
 const HP = 1e6, NAVI = { attack: 0, speed: 0, charge: 0 };
 export function use(name, px, py, ex, ey, seed = 3) {
   const s = createBattle({ seed, intro: false, field: 'normal', mode: 'virus', enemies: [['Mettaur', 0, ex, ey]], navi: NAVI, rules: { noCustom: true, passive: true } });
@@ -23,7 +24,7 @@ if (process.argv[1]?.endsWith('chip_ratings.mjs')) {
   for (const c of ALL_CHIPS) {
     if (!c.name || c.hidden || c.darkOnly || out[c.name] || !chipBehaviour(c.name)) continue; // a chip with no attack of its own in the app is left out
     let best = { dmg: 0, hits: 0, busy: 0 }, sum = 0, hit = 0, n = 0, busy = 0;
-    try { for (const px of [0, 1, 2]) for (const ex of [3, 4, 5]) for (const [py, ey] of [[1, 1], [1, 0], [0, 2]]) { const r = use(c.name, px, py, ex, ey); n++; sum += r.dmg; hit += r.dmg > 0; busy = Math.max(busy, r.busy); if (r.dmg > best.dmg) best = r; } }
+    try { for (const px of [0, 1, 2]) for (const ex of [3, 4, 5]) for (const [py, ey] of [[1, 1], [1, 0], [0, 2]]) { const all = SEEDS.map(q => use(c.name, px, py, ex, ey, q)), r = Object.fromEntries(['dmg', 'hits', 'busy'].map(k => [k, Math.round(all.reduce((a, b) => a + b[k], 0) / all.length)])); n++; sum += r.dmg; hit += r.dmg > 0; busy = Math.max(busy, r.busy); if (r.dmg > best.dmg) best = r; } }
     catch (err) { bad.push(`${c.name}: ${err.message}`); continue; }
     if (best.dmg > 5000) continue; // Balance: half of whatever HP the target has
     out[c.name] = [best.dmg, Math.round(sum / n), +(hit / n).toFixed(2), best.hits, busy];

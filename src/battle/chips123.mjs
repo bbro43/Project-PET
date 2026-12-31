@@ -1025,6 +1025,30 @@ export function oldAttack(s, chip, def, damage, element, H) {
         return true;
       };
     }
+    case 'catcher': { // BN2 family 38 (0x80882A0) → t3 0x67 (0x80B33A0): a UFO (sprite 4/0x24 animation 1, 16 px up, sound 0xB0) from the panel ahead,
+      // 4 px a frame down the field, drifting 2 px a frame to MegaMan's own row (0x80B350A), so walking steers it. On the first thing it touches it
+      // turns: it swings back (0x2000 a frame) and climbs 2 px a frame out of sight. An enemy that holds a chip (+0x1A, hitbox flag 0x200000,
+      // 0x8083FB6) loses it (0x8083060) and the chip (t4 0x29, sprite 0x10/0x3C animation 1) hangs under the UFO, sound 0x123. No floor or an
+      // object ahead: two puffs (effects 0x16 / 0x17). It does no damage.
+      const f = { kind: 'bfx', key: 'bn2:4:24', seq: 's1', x: x0 + 1, y: y0, z: 16, t: 0, life: 1e6, flip: true }; let v = 4, up = null, card = null, cell = null;
+      const puffs = () => { for (const n of [2, 3]) s.effects.push({ kind: 'bfx', key: 'bn2:14:e', seq: 's' + n, x: f.x, y: f.y, z: 32, t: 0, life: 4 }); f.life = 0; return false; };
+      fn(h => {
+        if (h.t === 0) { if (x0 + 1 > 5) return false; s.effects.push(f); s.events.push({ type: 'sound', id: 0xB0, game: 'bn2' }); }
+        if (up) { v -= 0x2000 / 65536; f.x += v / 40; f.z += 2; if (card) { card.x = f.x; card.z = f.z - 16; } if (f.z < 0xA0) return true; f.life = 0; if (card) card.life = 0; return false; }
+        const cx = Math.round(f.x), cy = Math.round(f.y);
+        if (cx > 5) return puffs();
+        const key = cx * 3 + cy, e = H.at(s, cx, cy);
+        if (key !== cell) { cell = key; if (!H.standable(s, cx, cy) || (e && e.kind === 'coil')) return puffs(); }
+        if (e && e.owner !== 'player') {
+          up = true; v = 2;
+          if (e.chip4) { e.chip4 = null; s.events.push({ type: 'sound', id: 0x123, game: 'bn2' }, { type: 'stoleChip', id: e.id }); card = { kind: 'bfx', key: 'bn2:10:3c', seq: 's1', x: f.x, y: f.y, z: 0, t: 0, life: 1e6, flip: true }; s.effects.push(card); }
+          return true;
+        }
+        f.x += v / 40; const d = p.y - f.y; f.y += Math.sign(d) * Math.min(Math.abs(d), 2 / 24);
+        return true;
+      });
+      return;
+    }
     case 'interupt': { // BN1 family 13 sub 29 → special type 28 (0x8099FC4): name 0x1E frames; then every enemy's chip list is wiped
       // (0x809A0A6: 0x8000A76 fills it with 0xFF) with effect 0x69 (sprite 0xC3, 0x3C frames) over each one, sound 0xCF, 0x5A frames,
       // and battle flag bit 29 is set (0x800164C), which ends ColorMan's AreaGrabs (0x80639A2).
