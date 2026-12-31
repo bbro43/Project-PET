@@ -1153,7 +1153,13 @@ export function render(g, s, bank) {
     if (f.kind === 'deleteburst' && bank?.has?.('deletefx')) { if (f.t < (f.life ?? 22)) sprite(g, bank, 'deletefx', 'burst', f.t, ax, ay - 14, () => {}); continue; }
     if (f.kind === 'deleteburst') continue;
     if (f.kind === 'delete' && bank?.has?.('deletefx')) continue; // the ROM burst replaces the ring
-    if (f.kind === 'panelflash') continue; // the lit panel is drawn on the field; no ring
+    if (f.kind === 'panelflash' || f.kind === 'bfx') continue; // drawn elsewhere; no ring
+    if (bank?.get?.('smallblastfx')?.burst) { // The game's own art (BN6 effect table 0x80E0398): effect 0 (sprite 0x14/0x00), the explosion a bomb puts on
+      // every panel it covers (0x801BD3C), and effect 1 (sprite 0x14/0x02 animation 0), the puff where there is no floor. The rings are for play without a ROM.
+      const [key, seq] = f.kind === 'blast' ? ['smallblastfx', 'burst'] : f.kind === 'puff' ? ['capsulefx', 'gone'] : [], fr = key && bank.get(key)?.[seq];
+      if (fr && f.t < fr.reduce((n, q) => n + q.ticks, 0)) sprite(g, bank, key, seq, f.t, ax, ay, () => {});
+      continue;
+    }
     if (f.kind === 'shot' && f.t > 6) continue;
     const r = f.kind === 'blast' ? 4 + f.t : f.kind === 'delete' ? f.t : f.kind === 'shot' ? 3 + f.t : 6 - f.t / 4;
     if (r <= 0) continue;

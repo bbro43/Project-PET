@@ -908,18 +908,24 @@ export function oldAttack(s, chip, def, damage, element, H) {
       // 0x80 / 0xB2 / 0x9C, sprite 0x76 / 0x7B / 0x7D. Each step it moves a panel forward and a row toward MegaMan's current row
       // (0x8070F44), plays animation 0 (3 frames) with its sound and hits its panel (0x80010DA), then waits 12 frames; it stops
       // past the field or over a panel that isn't floor. MegaMan waits for the 53-frame animation, then 0x78.
-      const [snd, key] = [[0x80, 'bn1:0:76'], [0xB2, 'bn1:0:7b'], [0x9C, 'bn1:0:7d']][def.sub];
-      let x = x0, y = y0, k = -1;
+      // Checked frame by frame against the running game (documentation/audit/2026-12-31-real-game-check.md): it rises for 3 / 20 / 11 frames,
+      // hits the frame after, stands 13 with its panel lit, and stops on the first enemy it hits. Leaving a panel it leaves a trail (t4 5,
+      // 0x807BCDC, no hitbox): fire burns on for 0x78 frames, water and wood sink. A turn toward MegaMan's row is taken a step late (+0x60).
+      const [snd, key, rise, burn, sink] = [[0x80, 'bn1:0:76', 3, 0x78, 3], [0xB2, 'bn1:0:7b', 20, 12, 20], [0x9C, 'bn1:0:7d', 11, 2, 10]][def.sub];
+      let x = x0, y = y0, turn = 0, k = -1; const up = [];
+      const put = (seq, life, o) => { const f = { kind: 'bfx', key, seq, x, y, z: 0, t: 0, life, flip: true, ...o }; s.effects.push(f); return f; };
       fn((h) => {
         if (h.t === 0) s.events.push({ type: 'sound', id: 0x8F, game: 'bn1' });
         if (h.t === 23) s.events.push({ type: 'sound', id: 0xB4, game: 'bn1' });
         if (h.t < 32) return true;
-        if (++k % 15) return true;
-        x += 1; y += Math.sign(p.y - y);
-        if (x > 5 || ['hole', 'broken'].includes(H.panelType(s, x, y))) return false;
-        s.events.push({ type: 'sound', id: snd, game: 'bn1' });
-        s.effects.push({ kind: 'bfx', key, seq: 's0', x, y, z: 0, t: 0, life: 3, flip: true }, { kind: 'bfx', key, seq: 's1', x, y, z: 0, t: 0, life: 15, flip: true });
-        const e = H.at(s, x, y); if (e && e.owner !== 'player') H.hitEnemy(s, e, damage, { element, chip: true });
+        const n = ++k % (rise + 13);
+        if (n === 0) {
+          if (k) { put('s1', burn); put('s2', sink + burn, { t: -burn }); }
+          x += 1; y += turn; turn = Math.sign(p.y - y);
+          if (x > 5 || y < 0 || y > 2 || ['hole', 'broken'].includes(H.panelType(s, x, y))) return false;
+          s.events.push({ type: 'sound', id: snd, game: 'bn1' }); up[0] = put('s0', rise);
+        } else if (n === rise) { up[0] = put('s1', 13); up[1] = { kind: 'panelflash', x, y, t: 0, life: 13, period: 13, on: 13 }; s.effects.push(up[1]); }
+        else if (n === rise + 1) { const e = H.at(s, x, y); if (e && e.owner !== 'player') { H.hitEnemy(s, e, damage, { element, chip: true }); for (const f of up) f.life = 0; return false; } }
         return true;
       });
       return;
@@ -1030,7 +1036,8 @@ export function oldAttack(s, chip, def, damage, element, H) {
       // turns: it swings back (0x2000 a frame) and climbs 2 px a frame out of sight. An enemy that holds a chip (+0x1A, hitbox flag 0x200000,
       // 0x8083FB6) loses it (0x8083060) and the chip (t4 0x29, sprite 0x10/0x3C animation 1) hangs under the UFO, sound 0x123. No floor or an
       // object ahead: two puffs (effects 0x16 / 0x17). It does no damage.
-      const f = { kind: 'bfx', key: 'bn2:4:24', seq: 's1', x: x0 + 1, y: y0, z: 16, t: 0, life: 1e6, flip: true }; let v = 4, up = null, card = null, cell = null;
+      // Checked in the running game: the enemy's chip is gone and MegaMan gets nothing, in the battle or in its result.
+      const f = { kind: 'bfx', key: 'bn2:4:24', seq: 's1', x: x0 + 1 + 4 / 40, y: y0, z: 16, t: 0, life: 1e6, flip: true }; let v = 4, up = null, card = null, cell = null;
       const puffs = () => { for (const n of [2, 3]) s.effects.push({ kind: 'bfx', key: 'bn2:14:e', seq: 's' + n, x: f.x, y: f.y, z: 32, t: 0, life: 4 }); f.life = 0; return false; };
       fn(h => {
         if (h.t === 0) { if (x0 + 1 > 5) return false; s.effects.push(f); s.events.push({ type: 'sound', id: 0xB0, game: 'bn2' }); }

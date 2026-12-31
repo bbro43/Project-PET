@@ -118,12 +118,12 @@ export default {
     { id: 'c23', name: 'Secret Area 1', area: 'Under Square', at: 'bn3:94-7', x: 196, y: -68, z: 0, enter: 'bn3:95-0' },
     // BN2 (owner, 14 Dec 2026): its story computers (entered from the real world in the game) on Den and Koto Square; spots
     // from the squares' open floor (src/ui/net.mjs freeSpots)
-    { id: 'c24', name: 'BN2 Comp 80', area: 'Den Square', at: 'bn2:90-3', x: -148, y: -140, z: 0, enter: 'bn2:80-0' },
-    { id: 'c25', name: 'BN2 Comp 81', area: 'Den Square', at: 'bn2:90-3', x: -164, y: 100, z: 0, enter: 'bn2:81-0' },
-    { id: 'c26', name: 'BN2 Comp 84', area: 'Den Square', at: 'bn2:90-3', x: 76, y: 116, z: 0, enter: 'bn2:84-0' },
-    { id: 'c27', name: 'BN2 Comp 82', area: 'Koto Square', at: 'bn2:91-2', x: -148, y: -140, z: 0, enter: 'bn2:82-0' },
-    { id: 'c28', name: 'BN2 Comp 83', area: 'Koto Square', at: 'bn2:91-2', x: 76, y: 116, z: 0, enter: 'bn2:83-0' },
-    { id: 'c29', name: 'BN2 Comp 85', area: 'Koto Square', at: 'bn2:91-2', x: 76, y: -124, z: 0, enter: 'bn2:85-0' },
+    { id: 'c24', name: 'BN2 Comp 80', area: 'Den Square', at: 'bn2:90-3', x: -108, y: -92, z: 0, landing: true, enter: 'bn2:80-0' },
+    { id: 'c25', name: 'BN2 Comp 81', area: 'Den Square', at: 'bn2:90-3', x: -124, y: 76, z: 0, landing: true, enter: 'bn2:81-0' },
+    { id: 'c26', name: 'BN2 Comp 84', area: 'Den Square', at: 'bn2:90-3', x: 52, y: 76, z: 0, landing: true, enter: 'bn2:84-0' },
+    { id: 'c27', name: 'BN2 Comp 82', area: 'Koto Square', at: 'bn2:91-2', x: -108, y: -92, z: 0, landing: true, enter: 'bn2:82-0' },
+    { id: 'c28', name: 'BN2 Comp 83', area: 'Koto Square', at: 'bn2:91-2', x: 52, y: 76, z: 0, landing: true, enter: 'bn2:83-0' },
+    { id: 'c29', name: 'BN2 Comp 85', area: 'Koto Square', at: 'bn2:91-2', x: 44, y: -92, z: 0, landing: true, enter: 'bn2:85-0' },
     // BN1 (owner, 14 Dec 2026): no squares, so its story computers stand on Internet 1–6, one each, on open dead ends
     // (src/ui/net.mjs homeSpots)
     { id: 'c30', name: 'BN1 Comp 80', area: 'Internet 1', at: 'bn1:90-0', x: 116, y: -204, z: 0, enter: 'bn1:80-0' },
@@ -142,10 +142,10 @@ export default {
   // earlier links keep their spots.
   compChain: {
     'bn5:80-0': ['bn5:80-1'], 'bn5:8A-0': ['bn5:8A-2', 'bn5:81-0', 'bn5:81-1', 'bn5:81-2', 'bn5:81-3'], 'bn5:82-0': ['bn5:82-1', 'bn5:82-2', 'bn5:82-3'],
-    'bn5:83-0': ['bn5:83-1'], 'bn4:80-0': ['bn4:80-1'], 'bn4:81-0': ['bn4:81-1', 'bn4:81-2', 'bn4:81-3'],
+    'bn5:83-0': ['bn5:83-1'], 'bn4:80-0': ['bn4:80-1'], 'bn4:81-0': ['bn4:81-1', 'bn4:81-2'], 'bn4:81-2': ['bn4:81-3'],
     'bn3:82-0': ['bn3:82-2', 'bn3:82-3', 'bn3:82-4'], 'bn3:83-0': ['bn3:83-2', 'bn3:83-4', 'bn3:83-1', 'bn3:83-3'],
     'bn1:83-0': ['bn1:83-1', 'bn1:83-2', 'bn1:83-3', 'bn1:83-4'], 'bn1:84-0': ['bn1:84-1', 'bn1:84-3'], 'bn1:85-0': ['bn1:85-1', 'bn1:85-2', 'bn1:85-3', 'bn1:85-4', 'bn1:85-5'],
-    'bn2:81-0': ['bn2:81-1', 'bn2:81-2', 'bn2:81-3'], 'bn2:82-0': ['bn2:82-1', 'bn2:82-2'], 'bn2:83-0': ['bn2:83-1', 'bn2:83-2', 'bn2:83-3'], 'bn2:85-0': ['bn2:85-1', 'bn2:85-2', 'bn2:85-3', 'bn2:85-4', 'bn2:85-5'],
+    'bn2:80-0': ['bn2:80-1'], 'bn2:81-0': ['bn2:81-1', 'bn2:81-2', 'bn2:81-3'], 'bn2:82-0': ['bn2:82-1', 'bn2:82-2'], 'bn2:83-0': ['bn2:83-1', 'bn2:83-2', 'bn2:83-3'], 'bn2:85-0': ['bn2:85-1', 'bn2:85-2', 'bn2:85-3', 'bn2:85-4', 'bn2:85-5'],
   },
   // BN6 story maps whose tilemaps are placeholders in the US ROMs: no gateway leads to them.
   placeholders: ['bn6:95-3', 'bn6:96-0', 'bn6:96-2'],
@@ -161,17 +161,19 @@ export default {
   landing: { 'bn5:88-0': [-196, -12], 'bn5:88-1': [-196, -12], 'bn5:88-2': [-196, -12], 'bn5:88-3': [-196, -12],
     // Phase 4M: on floor the game's own walls and heights hold, joined to its own warps ([x, y, height]). The automatic pick had
     // taken "floor" at height 0 under or beside a raised one: there no wall stopped MegaMan and he could drop to another deck.
-    'bn4:81-0': [52, 124, 0], 'bn4:81-2': [220, 244, 0], 'bn4:81-3': [196, 100, 0], 'bn5:82-2': [-116, -236, 64], 'bn5:84-1': [308, 236, 64],
+    'bn4:80-0': [308, -36, 0], 'bn4:80-1': [484, -116, 0], 'bn4:81-0': [52, 124, 0], 'bn4:81-1': [324, 164, 0], 'bn4:81-2': [220, 244, 0], 'bn4:81-3': [196, 100, 0], 'bn5:82-2': [-116, -236, 64], 'bn5:84-1': [308, 236, 64],
     'bn1:83-2': [128, -340, -64], 'bn1:85-2': [508, -124, 32], 'bn1:85-4': [-120, -300, 64], 'bn5:8A-2': [20, -76, 32], 'bn6:81-0': [-244, -28, 16], 'bn6:85-0': [-324, 356, 16], 'bn6:85-4': [-116, -316, 32],
     'bn1:84-1': [188, 296] },
   // F127: open squares kept free of gateways, for scenes: ACDC Area 2's large square.
   // Phase 4M (owner, 22 Dec 2026): gateways with a place of their own, by destination. The first four maps' are dedicated landings.
   places: {
     'bn1:83-0': { 'bn1:83-1': [-28, 260], 'bn1:83-2': [-180, 356], 'bn1:83-3': [-524, 28], 'bn1:83-4': [-524, -116] },
-    'bn4:80-0': { 'bn4:80-1': [-440, -32] },
+    'bn4:80-0': { 'bn4:80-1': [-284, 92] }, // on the platform Town Area 1's own warp leads to (0.478.0; only the story joins it to the rest, which is reached from the second map)
     'bn4:94-2': { 'bn5:8D-13': [60, 276], 'bn6:8D-1': [372, 100], 'bn6:96-1': [-196, -348], 'bn3:94-7': [476, -348], 'bn2:91-1': [-452, -156] },
     'bn5:8A-0': { 'bn5:8A-2': [60, -100], 'bn5:81-0': [-196, -20], 'bn5:81-1': [-276, 132], 'bn5:81-2': [276, 132], 'bn5:81-3': [204, -156] }, 'bn3:82-0': { 'bn3:82-4': [-68, -124] }, 'bn3:83-0': { 'bn3:83-1': [388, -260] }, 'bn1:85-0': { 'bn1:85-2': [-336, 264], 'bn1:85-3': [-336, 216] },
-    'bn4:81-0': { 'bn4:81-1': [-44, 60], 'bn4:81-2': [116, 220], 'bn4:81-3': [84, -452] }, 'bn5:80-0': { 'bn5:80-1': [368, 28] }, 'bn5:82-0': { 'bn5:82-1': [-292, -40] },
+    // BN4's waterway computer: only its water machinery joins the big squares, so two of the links stood where MegaMan could not walk (0.478.0).
+    // Now each stands on the end of a walkway he can reach, and the fourth map is reached from the third.
+    'bn4:81-0': { 'bn4:81-1': [340, 188], 'bn4:81-2': [116, 220] }, 'bn4:81-2': { 'bn4:81-3': [220, 180] }, 'bn5:80-0': { 'bn5:80-1': [368, 28] }, 'bn5:82-0': { 'bn5:82-1': [-292, -40] },
   },
   landingMaps: ['bn1:83-0', 'bn3:90-3', 'bn4:80-0', 'bn4:94-2', 'bn4:93-0'], // their added squares are never picked for another gateway
   keepClear: { 'bn5:90-1': [[92, -268]] },

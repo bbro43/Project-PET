@@ -27,12 +27,13 @@ The 46 chips listed since 0.393.0 without an attack. Code: src/battle/navichips1
 | Catcher | family 38 0x80882A0 | t3 0x67: ChipsHeld (+0x1A) taken (0x8083060); no damage. The code gives MegaMan nothing for it |
 
 ## App choices, not from the code
+(Checked in the running games since: 2026-12-31-real-game-check.md.)
 - SnakeMan may strike from MegaMan's own panel (MegaMan is away then).
 - PharaohMan's cube breaks if someone stands under it. The shared cube states were not followed for that case.
 - MagicMan's "virus battle" is read as: no Navi among the enemies.
 - BN1 IceMan's hit has kind 0x16; what it adds to a hit was not traced, so it only damages.
 - SkullMan with no enemy left drops on a random enemy-side panel; BN1 also uses a random panel there.
 
-## Noted for later
+## Noted for later (both done in 0.478.0)
 - AquaTowr and WoodTowr (0.402.0) step every 15 frames. The towers' rise is 3 frames for fire only, 20 for aqua and 10 for wood, so they should step every 32 and 22.
 - The ROM check "every named map of the merged BN1–BN6 net is reachable" fails on `bn4:81-1` (BN4 Comp 81-2) here and on 0.474.0, 0.475.0 and 0.476.0 alike. Not looked into yet.

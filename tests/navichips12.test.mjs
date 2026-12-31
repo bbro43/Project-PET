@@ -67,3 +67,38 @@ test('BN2 Catcher: follows MegaMan\'s row, takes a held chip, does no damage', (
   assert.ok(!run('Catcher').snd.has(0x123));
   const t = run('Catcher', { foes: [[5, 0]], setup: s => { s.enemies[0].chip4 = 'Cannon'; }, each: s => { if (s.player.state === 'chip') s.player.y = 0; } }); assert.equal(t.s.enemies[0].chip4, null);
 });
+
+// ---- 0.478.0: measured in the running BN1 / BN2 (documentation/audit/2026-12-31-real-game-check.md) ----
+// Foes at (4,2), (5,1), (6,3), MegaMan at (2,2), panels counted from 1; frame 1 = the Navi's first frame.
+const timeline = (name, { foes = [[3, 1], [4, 0], [5, 2]], seed = 1, mm = [1, 1] } = {}) => {
+  const s = createBattle({ seed, enemies: foes.map(([x, y]) => ['Mettaur', 0, x, y]), rules: { noCustom: true, passive: true } }); s.phase = 'battle'; [s.player.x, s.player.y] = mm;
+  const F = s.enemies.slice(); for (const e of F) e.hp = e.maxHp = 9000; const hp = F.map(() => 9000), hits = [], spots = []; let t0 = null, first = null;
+  s.queue = [{ id: 1, name, code: '*', bonus: 0 }];
+  for (let i = 0; i < 1200; i++) { step(s, { b: i < 1 }); const sp = s.timestop?.special, A = sp?.actor; if (t0 === null && sp?.script) t0 = i;
+    F.forEach((e, k) => { if (e.hp !== hp[k]) { hits.push([i - t0, k, hp[k] - e.hp]); hp[k] = e.hp; } });
+    if (A && sp.script) { const q = `${Math.round(A.x) + 1},${Math.round(A.y) + 1}`; if (spots.at(-1) !== q) spots.push(q); } }
+  return { hits, spots };
+};
+test('BN2 Navi chips hit on the frames the game does', () => {
+  assert.deepEqual(timeline('AirMan').hits, [[75, 0, 40], [83, 1, 40], [103, 2, 40]]);
+  assert.deepEqual(timeline('QuickMan').hits, [[50, 0, 50], [70, 0, 50]]);
+  assert.deepEqual(timeline('SnakeMan').hits, [[73, 0, 30]]);
+  assert.deepEqual(timeline('GateMan').hits, [[92, 0, 40], [112, 0, 40], [132, 0, 40]]);
+  assert.deepEqual(timeline('PlanetMn').hits, [[101, 0, 70], [102, 0, 70], [105, 0, 70], [106, 0, 70]]);
+});
+test('BN2 PharaohMan: the coffin\'s laser, Ratton and stone cube each hit on the game\'s frame', () => {
+  const seen = {}; for (let seed = 1; seed < 60; seed++) { const [h] = timeline('PharoMan', { seed }).hits; seen[h[0]] = h[2]; }
+  assert.deepEqual(seen, { 135: 240, 151: 100, 211: 100 });
+});
+test('BN2 SnakeMan: MegaMan\'s own panel counts as taken', () => {
+  assert.deepEqual(timeline('SnakeMan', { foes: [[5, 2]], mm: [2, 2] }).spots, ['3,3', '4,3']);
+  assert.deepEqual(timeline('SnakeMan', { foes: [[5, 0]], mm: [2, 0] }).spots, ['3,1', '4,1']);
+});
+test('BN1 towers: 16 / 33 / 24 frames a panel, a hit as they stand up, and they stop on it', () => {
+  for (const [n, a, b, d] of [['FireTowr', 20, 52, 100], ['AquaTowr', 54, 120, 120], ['WoodTowr', 36, 84, 140]]) for (const [foes, want] of [[[[3, 1], [5, 1]], [a, d]], [[[5, 1]], [b, d]]]) {
+    const s = createBattle({ seed: 1, enemies: foes.map(([x, y]) => ['Mettaur', 0, x, y]), rules: { noCustom: true, passive: true } }); s.phase = 'battle'; const F = s.enemies.slice(); for (const e of F) e.hp = e.maxHp = 9000;
+    s.queue = [{ id: 1, name: n, code: '*', bonus: 0 }]; let t0 = null; const hp = F.map(() => 9000), hits = [];
+    for (let i = 0; i < 400; i++) { step(s, { b: i < 1 }); if (t0 === null && s.effects.some(f => /^bn1:0:7/.test(f.key))) t0 = i; F.forEach((e, k) => { if (e.hp !== hp[k]) { hits.push([i - t0, hp[k] - e.hp]); hp[k] = e.hp; } }); }
+    assert.deepEqual(hits, [want], n);
+  }
+});

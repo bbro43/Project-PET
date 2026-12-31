@@ -116,9 +116,12 @@ export function decodeMap(rom, src, group, map, opts = {}) {
   // only walls). A few maps draw their floor in see-through tiles (Lan's homepage: the backdrop shows through); there the
   // walls alone bound it (src.wallFloors).
   const wallsOnly = (src.wallFloors || []).includes(`${group.toString(16)}-${map}`);
+  // Bridges whose tiles are partly see-through on a map whose walls don't close all round it (src.spans: x, y, width, depth):
+  // floor there too, inside the walls (BN2 Den Square's four bridges).
+  const spans = src.spans?.[`${group.toString(16)}-${map}`] || [];
   const drawnCache = new Map();
   const drawn = (cx, cy, f) => { const key = `${cx},${cy},${f}`; if (drawnCache.has(key)) return drawnCache.get(key);
-    let ok = wallsOnly || (triggers.get(KEY(cx, cy)) || []).some(t => t.b >= 0x48 && t.b <= 0x4F); // belt rows span gaps
+    let ok = wallsOnly || spans.some(([x, y, w, d]) => cx * CELL >= x && cx * CELL < x + w && cy * CELL >= y && cy * CELL < y + d) || (triggers.get(KEY(cx, cy)) || []).some(t => t.b >= 0x48 && t.b <= 0x4F); // belt rows span gaps
     if (!ok) { const [X, Y] = screen(cx * CELL + 4, cy * CELL + 4, f), xi = X | 0, yi = Y | 0; ok = xi >= 0 && yi >= 0 && xi < W && yi < H && rgba[(yi * W + xi) * 4 + 3] > 0; }
     drawnCache.set(key, ok); return ok; };
   const cellOf = v => Math.floor(v / CELL);
