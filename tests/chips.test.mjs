@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createBattle, confirmCustom, step } from '../src/battle/engine.mjs';
+import { createBattle, chipBehaviour, confirmCustom, step } from '../src/battle/engine.mjs';
 import { CHIP_BEHAVIOUR, REGIONS } from '../data/rules.mjs';
 
 // Fill the enemy area with tough Mettaurs, use one chip, and return which panels were hit.
@@ -10,7 +10,7 @@ function hits(name, at = [1, 1]) {
   for (let x = 2; x < 6; x++) for (let y = 0; y < 3; y++) s.enemies.push({ id: 100 + x * 3 + y, family: 'Mettaur', x, y, hp: 5000, maxHp: 5000, state: 'idle', stateT: 0, think: 1e9, paralyzed: 1e9, anim: 'idle', animT: 0, element: 'none' });
   [s.player.x, s.player.y] = at; s.player.invuln = 1e9;
   s.queue = [{ id: 1, name, code: 'A' }];
-  step(s, { b: true });
+  step(s, { b: true }); if (chipBehaviour(name)?.kind === 'slash') { assert.ok(s.enemies.every(e => e.hp === 5000), 'the swing comes before the hit'); for (let i = 0; i < 9; i++) step(s, {}); } // the hit area opens 9 frames in (0x80EB940)
   return s.enemies.filter(e => e.hp < 5000).map(e => [e.x, e.y]).sort();
 }
 

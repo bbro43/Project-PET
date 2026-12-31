@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { createBattle, step, formation, confirmCustom, CHIP_DATA, hitPlayer, naviBattle, programAdvance } from '../src/battle/engine.mjs';
-import { panelType } from '../src/battle/panels.mjs';
+import { panelType, setPanel } from '../src/battle/panels.mjs';
 
 function battle(folder, extra = {}) {
   const s = createBattle({ seed: 3, enemies: formation('Mettaur', 0, 1), navi: { player: 'megaman', flags: new Set(), ...extra } });
@@ -229,7 +229,8 @@ test('BN2 StoneBod, clouds, sensors and LavaDrag', () => {
   ({ s, e } = battle(['LilCloud'])); e.x = 4; let hp = e.hp; use(s, 450); assert.ok(hp - e.hp >= 70, String(hp - e.hp));
   ({ s, e } = battle(['FrntSnsr'])); e.x = 5; hp = e.hp; use(s, 200); assert.equal(hp - e.hp, 100);
   ({ s, e } = battle(['DblSnsr'])); e.x = s.player.x + 2; e.y = s.player.y === 0 ? 1 : s.player.y - 1; hp = e.hp; use(s, 200); assert.equal(hp - e.hp, 100);
-  ({ s, e } = battle(['LavaDrag'])); e.x = 5; e.y = 0; hp = e.hp; use(s, 400); assert.equal(hp - e.hp, 200);
+  ({ s, e } = battle(['LavaDrag'])); e.x = 5; e.y = 0; hp = e.hp; use(s, 500); assert.equal(hp - e.hp, 0); assert.ok(!s.player.away); // over floor the gate just breaks (running game)
+  ({ s, e } = battle(['LavaDrag'])); setPanel(s, s.player.x + 1, s.player.y, 'hole'); e.x = 5; e.y = 0; hp = e.hp; use(s, 500); assert.equal(hp - e.hp, 200); assert.ok(!s.player.away);
 });
 
 test('BN1 towers step toward MegaMan\'s row; TriArrow fires three arrows', () => {
@@ -246,7 +247,7 @@ test('BN1 twisters, Gaia, Howitzer, BodyBurn and X-Panel', () => {
   ({ s, e } = battle(['X-Panel3'])); e.x = 5; use(s, 40); assert.equal(panelType(s, s.player.x + 1, s.player.y), 'broken');
 });
 
-test('BN1 Dynamyt goes off when an enemy is on its line and whirls the next panel', () => {
+test('BN1 Dynamyt goes off when an enemy is on its line and blasts run down it', () => {
   const { s, e } = battle(['Dynamyt1']); e.x = s.player.x + 2; const hp = e.hp; use(s, 200); assert.equal(hp - e.hp, 100);
 });
 

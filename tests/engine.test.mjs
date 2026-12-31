@@ -856,10 +856,10 @@ test('BN5 charged chips: eligibility by icon, double damage, ProtoSoul steps 2, 
   assert.equal(s.player.x, 1); assert.equal(e.hp, 1000); // the panel 2 ahead is taken: he slashes where he stands
   for (let i = 0; i < 30; i++) step(s, {});
   [s, e] = setup('ProtoSoul', 4, 1); charged(s, 'Sword', 30);
-  assert.equal(s.player.x, 3); assert.equal(1000 - e.hp, 160); // stepped to 3, slashed 4 for 2 × 80
+  assert.equal(s.player.x, 3); for (let i = 0; i < 10; i++) step(s, {}); assert.equal(1000 - e.hp, 160); // stepped to 3, slashed 4 for 2 × 80
   for (let i = 0; i < 30; i++) step(s, {}); assert.equal(s.player.x, 1);
   [s, e] = setup('ShadowSoul', 4, 0); charged(s, 'Sword', 30);
-  assert.deepEqual([s.player.x, s.player.y, s.player.facingBack], [5, 0, true]); assert.equal(1000 - e.hp, 80); // not doubled
+  assert.deepEqual([s.player.x, s.player.y, s.player.facingBack], [5, 0, true]); for (let i = 0; i < 10; i++) step(s, {}); assert.equal(1000 - e.hp, 80); // not doubled
   for (let i = 0; i < 30; i++) step(s, {}); assert.deepEqual([s.player.x, s.player.y, s.player.facingBack], [1, 1, false]);
 });
 

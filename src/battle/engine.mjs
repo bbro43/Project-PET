@@ -25,6 +25,7 @@ import { bn4Attack } from './chips4.mjs';
 import { setupStoryMode, stepStoryFoe, storyModeEnd, foresee } from './storymodes.mjs';
 import { oldAttack } from './chips123.mjs';
 import { oldNaviScripts } from './navichips12.mjs';
+import { ARM12, spark2 } from './look12.mjs';
 export { FIELDS };
 export { hitEnemy as hitEnemyForTest }; // tests only
 
@@ -2308,7 +2309,8 @@ function useChipBody(s, chip) {
     s.events.push({ type: 'chargedChip', name: chip.name }); return;
   }
   p.state = 'chip'; p.stateT = 0; p.chip = { ...chip, lock: def.lock }; setAnim(p, def.anim); p.animPlan = def.anims || null;
-  if (def.kind === 'old' && !def.freeze) return oldAttack(s, chip, def, damage, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt });
+  if (ARM12[chip.name]) p.chip.bn4arm = { ...ARM12[chip.name], solo: true };
+  if (def.kind === 'old' && !def.freeze) return oldAttack(s, chip, def, damage, element, { game: data.game, at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt });
   if (def.kind === 'bn4') return bn4Attack(s, chip, def, damage, element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt });
   if (def.kind === 'shot') {
     if (def.at) s.hazards.push({ kind: 'pshot', owner: 'player', at: s.tick + def.at, name: chip.name, def, damage, element, paralyze }); // the action fires the shot def.at frames in
@@ -2338,8 +2340,16 @@ function useChipBody(s, chip) {
     p.facingBack = back;
     if (def.damageFromLostHp) damage = Math.min(500, p.maxHp - p.hp); // Muramasa: sub_8010BD0
     const fd = back ? -1 : 1;
-    for (const [dx, dy] of def.area) hitEnemy(s, at(s, p.x + dx * fd, p.y + dy), damage, { element, paralyze, chip: true });
-    if (def.slashFx) s.effects.push({ kind: 'slash', x: p.x, y: p.y, t: 0, area: def.slashFx, flip: !back }); // the game's slash, swinging right
+    // The blade comes out first: the code counts a timer down from 0x15 and opens the hit area with the slash at 0xC (BN6 0x80EB8BC / 0x80EB940;
+    // the same in BN4 and BN5), so 9 frames in; BN1 / BN2 measured 8 in the running games, BN3 taken as those. A flinch before that stops it.
+    const me = p.chip, wait = def.wait ?? (['bn1', 'bn2', 'bn3'].includes(data.game) ? 8 : 9), secondary = s.chipSecondary ?? undefined;
+    s.hazards.push({ kind: 'fn', owner: 'player', t: 0, step: h => {
+      if (p.state !== 'chip' || p.chip !== me) return false;
+      if (h.t < wait) return true;
+      for (const [dx, dy] of def.area) hitEnemy(s, at(s, p.x + dx * fd, p.y + dy), damage, { element, paralyze, chip: true, secondary });
+      if (def.slashFx) s.effects.push({ kind: 'slash', x: p.x, y: p.y, t: 0, area: def.slashFx, flip: !back, pal: def.slashPal || 0 }); // the game's slash, swinging right
+      return false;
+    } });
   }
   else if (def.kind === 'dragon') { const col = s.enemies.some(e => e.hp > 0 && e.owner !== 'player' && e.x > p.x) ? nearestEnemyColumn(s, p.x) : p.x + 1; s.hazards.push({ kind: 'dragon', owner: 'player', col, t: -2, pal: def.pal, damage, element, last: null }); }
   else if (def.freeze) startSpecial(s, chip.name, def, damage, element); // family 0x15: time stops, the name shows, then the effect
@@ -2530,7 +2540,7 @@ function useChipBody(s, chip) {
       let el = element, dmg = damage, pal = def.pal ?? (def.byBugs ? 3 : 0); // palettes byte_80CA064: kind 1 → 0, Static → 3, fire 4, wood 1, aqua 5
       if (def.panelElement) { const k = { volcano: ['fire', 4], grass: ['wood', 1], ice: ['aqua', 5] }[panelType(s, x, y)]; if (k) { [el, pal] = k; dmg *= 2; setPanel(s, x, y, 'normal'); } }
       else if (def.panelElement && panelType(s, x, y) === 'sand') { dmg *= PANELS.sandStorm.value; s.events.push({ type: 'sandStorm' }); } // BN4: a sandstorm (0x80D305C)
-      s.hazards.push({ kind: 'chiptwister', owner: 'player', x, y, start: s.tick, every: def.every, life: def.life, damage: dmg, element: el, pal });
+      s.hazards.push({ kind: 'chiptwister', owner: 'player', x, y, start: s.tick + (def.wait || 0), every: def.every, life: def.life, damage: dmg, element: el, pal, art: def.art });
     }
   }
   else if (def.kind === 'reflector') { // Rflectr (family 0x2B, subfamily 0–2): the guard for params[0] frames; the first hit blocked is sent back
@@ -2620,7 +2630,7 @@ function startSpecial(s, name, def, damage, element) {
   if (def.kind === 'panels' && def.where === 'stage') { const all = [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => free(x, y) && standable(s, x, y));
     def = { ...def, cellsTyped: [...all.filter(([x, y]) => sideAt(s, x, y) === 'p').map(c => [...c, 'broken']), ...all.filter(([x, y]) => sideAt(s, x, y) === 'e').map(c => [...c, 'poison'])] }; }
   let cells = def.cellsTyped ? def.cellsTyped : def.kind === 'panels' && def.where === 'ahead' ? [[p.x + 1, p.y]].filter(([x, y]) => free(x, y))
-    : def.kind === 'panels' && def.where === 'row' ? [0, 1, 2, 3, 4, 5].map(x => [x, p.y]).filter(([x, y]) => free(x, y))
+    : def.kind === 'panels' && def.where === 'row' ? [0, 1, 2, 3, 4, 5].map(x => [x, p.y]).filter(([x, y]) => def.held ? standable(s, x, y) : free(x, y)) // held: BN2's lines change the panels people stand on too
     : def.kind === 'panels' && def.where === 'all' ? [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => standable(s, x, y))
     : def.kind !== 'panels' ? [] : def.where === 'self' ? [[p.x, p.y]] : [0, 1, 2, 3, 4, 5].flatMap(x => [0, 1, 2].map(y => [x, y])).filter(([x, y]) => sideAt(s, x, y) === (def.where === 'enemy' ? 'e' : 'p') && (def.where !== 'enemy' || standable(s, x, y)));
   let hold = def.hold || 0, order = null; const sp0 = {};
@@ -5336,11 +5346,13 @@ function larkDive(s, sp, A, type) {
   };
 }
 Object.assign(NAVI_SCRIPTS, oldNaviScripts({ at, hitEnemy, foesOf, standable, sideAt, panelType, rng, isNavi: e => PLAYABLE_NAVIS.includes(e.family) })); // the BN2 / BN1 Navi chips (31 Dec 2026)
+// A BN1 / BN2 chip's object (lively: it moves on during the time stop too) appears with one animation, then keeps another: intro = [next animation, frames].
+function introOver(e) { if (e.intro && e.animT >= e.intro[1]) { e.anim = e.intro[0]; e.animT = 0; e.intro = null; } }
 function applySpecial(s, sp) {
   const p = s.player, def = sp.def;
-  if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierWeak = def.weakTo || null; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; p.barrierRegen = def.regen ? { hp: def.hp, n: def.regen } : null; p.regenT = 0; }
+  if (def.kind === 'barrier') { p.barrier = def.hp; p.barrierMin = def.min || 0; p.barrierWeak = def.weakTo || null; p.barrierArt = def.art || null; p.barrierTime = def.time || 0; p.barrierWrap = def.wrap || 0; p.wrapT = 0; p.barrierRegen = def.regen ? { hp: def.hp, n: def.regen } : null; p.regenT = 0; }
   else if (def.kind === 'invis') { p.invis = def.ticks; }
-  else if (def.kind === 'old') sp.stepper = oldAttack(s, { name: sp.name }, def, sp.damage, sp.element, { at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt }); // BN3 special chips (type table 0x8008D00) that act inside the time stop
+  else if (def.kind === 'old') sp.stepper = oldAttack(s, { name: sp.name }, def, sp.damage, sp.element, { game: CHIP_DATA[sp.name]?.game, at, hitEnemy, foesOf, setPanel, breakPanel, crackPanel, panelType, panelAt, standable, rowTarget, REGIONS, rng, sideAt }); // BN3 special chips (type table 0x8008D00) that act inside the time stop
   else if (def.kind === 'darkinvs') { p.dark = { until: s.tick + def.ticks, move: true, table: def.table, fromFolder: def.fromFolder }; p.invuln = Math.max(p.invuln, def.ticks); p.invis = def.ticks; } // sub_802E4E4
   else if (def.kind === 'panels') for (const [x, y, t] of sp.cells) setPanel(s, x, y, t || def.type);
   else if (def.kind === 'gauge') s.gaugeMod = { rate: def.rate, t: def.ticks };
@@ -5582,7 +5594,7 @@ function stepTimestop(s, input = {}) {
     else if (t === ts.start) applySpecial(s, sp);
     else if (sp.stepper && t > ts.start) { if (sp.stepper(t - ts.start) === false) ts.end = Math.min(ts.end, t + GRAB.dim.value); } // a BN3 special chip that plays out inside the stop (returns false when done)
     s.effects = s.effects.filter(f => ++f.t < Math.max(24, f.life || 0));
-    if (t >= ts.end) s.timestop = null;
+    if (t >= ts.end) { s.timestop = null; for (const [e, d] of sp.pend || []) if (e.hp > 0) hitEnemy(s, e, d.damage, { element: d.element, chip: true }); } // BN1's Navi chips: all their damage as the freeze ends
     return;
   }
   if (t === ts.start) ts.beams = ts.cells.map(([x, y]) => ({ x, y, z: 1 }));
@@ -5744,6 +5756,7 @@ function stepPlayer(s, input) {
   if (p.moleT > 0 && --p.moleT === 0) s.events.push({ type: 'sound', id: 0x92, game: 'bn3' }); // BN3 Mole (type 3): 0x80B53D8 counts it down
   if (p.chipLockout > 0) p.chipLockout--; // sub_80107D4 (not during a time freeze)
   if (p.barrierTime > 0 && --p.barrierTime === 0) p.barrier = 0;        // LifeAur runs out (Unk_1a_1b)
+  if (p.barrier === 0) p.barrierArt = null;
   if (p.barrierWrap && p.barrier === 0 && ++p.wrapT >= p.barrierWrap) p.barrier = 1; // BblWrap grows back (sub_801A802)
   if (p.barrierRegen && p.barrier === 0 && ++p.regenT >= p.barrierRegen.n) { p.barrier = p.barrierRegen.hp; p.regenT = 0; } // BN4 BlakBarr (barrier kind 4, 0x8012E44): 0xB4 frames after it breaks, 150 again
   if (p.blind > 0) p.blind--;
@@ -6624,8 +6637,8 @@ function stepHazards(s) {
     }
     if (h.kind === 'chiptwister') { // Tornado (t3 0x31): hits its panel every `every` frames
       const age = s.tick - h.start;
-      if (age >= h.life) return false; // frames 0, 4, … 28: 8 hits
-      if (age % h.every === 0) hitEnemy(s, at(s, h.x, h.y), h.damage, { element: h.element, chip: true, wind: true });
+      if (age < 0) return true; if (age >= h.life) return false; // frames 0, 4, … 28: 8 hits
+      if (age % h.every === 0) { const e = at(s, h.x, h.y); if (e && e.owner !== 'player' && h.art) spark2(s, rng, h.x, h.y, ...h.art.spark); hitEnemy(s, e, h.damage, { element: h.element, chip: true, wind: true }); }
       return true;
     }
     if (h.kind === 'sunbeam') { // GunDelSol: a hit area every frame while the sun shines
@@ -7411,14 +7424,14 @@ export function step(s, input = {}) {
     return s;
   }
   if (s.banner) { if (++s.banner.t >= BANNER.start) s.banner = null; return s; } // battle frozen under the banner
-  if (s.timestop) { stepTimestop(s, input); return s; } // time freeze: nothing else moves, the gauge waits
+  if (s.timestop) { for (const e of s.enemies) if (e.lively) { e.animT++; introOver(e); } stepTimestop(s, input); return s; } // time freeze: nothing else moves, the gauge waits
   if (s.efreeze) { // an enemy's time stop (Colonel's finish, t4 0x43): only its own script runs
     const f = s.efreeze; f.t++; f.tick?.(f.t);
     s.effects = s.effects.filter(x => ++x.t < Math.max(24, x.life || 0));
     if (f.t >= f.len) s.efreeze = null;
     return s;
   }
-  s.tick++;
+  s.tick++; for (const e of s.enemies) introOver(e);
   const T = (s.tally ||= { t: 0, hits: 0, moves: 0, counters: 0, multi: 1 }), p0 = { hp: s.player.hp, inv: s.player.invuln || 0, x: s.player.x, y: s.player.y }, del0 = s.deleted; T.t++; // for the busting level (src/battle/busting.mjs)
   if (s.comboRec?.t > 0 && s.player.state === 'idle' && --s.comboRec.t === 0) comboClose(s); // 0x800EE2E, from MegaMan's normal control state (0x80EEB38): it stands still while a chip or shot plays
   if (s.control === 'none') input = {};

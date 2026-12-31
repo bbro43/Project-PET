@@ -465,7 +465,7 @@ function jackIn() {
 function worldBattle() {
   const E = world.battle; world.battle = null;
   state = createBattle({ mode: E.navi ? 'navi' : 'virus', enemies: E.navi ? naviBattle(E.navi, E.variant) : E.enemies.map(([f, v, x, y]) => [f, v, x - 1, y - 1]), field: 'normal', seed: (Date.now() & 0x7fffffff), intro: true, folder: equippedFolder(folders), regular: regularThatFits(folders), tag: equippedTag(folders), navi: naviStats(navi) }); // a boss Navi (his model or his ghost) or a virus formation
-  state.worldNavi = E.navi ? E : null; setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
+  state.ghost = !!E.ghost;  state.worldNavi = E.navi ? E : null; setKarma(state, loadKarma(), loadPet().chips, loadPet().combos);
   if (!E.navi) placeEncounterObjects(state, E.objects); // the encounter's rocks and cubes
   if (world.hp != null) state.player.hp = Math.max(1, Math.min(state.player.maxHp, world.hp));
   state.world = true; state.bgIndex = bgChoice(); held.clear(); pressed.clear();

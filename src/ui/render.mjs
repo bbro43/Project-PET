@@ -2,6 +2,7 @@
 // With a sprite bank (decoded from the player's ROM) original frames are used;
 // otherwise neutral placeholder shapes are drawn.
 // Panel geometry and sprite anchors are approximations pending an on-screen trace.
+import { BLAST } from '../battle/look12.mjs';
 import { storyModeDraw } from './storybattle.mjs';
 import { HUB_MEGAMAN, HUB_BASS } from './hubcolors.mjs';
 import { karmaBand, KARMA_START, MEGAMAN_KARMA_PAL } from '../battle/karma.mjs';
@@ -633,8 +634,9 @@ export function render(g, s, bank) {
     }
   }
 
-  for (const h of s.hazards) if (h.kind === 'chiptwister') { // Tornado / Static chips (sprite 0x0C/0x17)
+  for (const h of s.hazards) if (h.kind === 'chiptwister' && s.tick >= h.start) { // Tornado / Static chips (sprite 0x0C/0x17)
     const [ax, ay] = anchor(h.x, h.y);
+    if (h.art) { sprite(g, bank, h.art.key, 's0', s.tick - h.start, ax, ay, () => {}, h.art.pal, true); continue; } // BN2 Twister / Blower
     sprite(g, bank, 'twisterfx', 'spin', s.tick - h.start, ax, ay, (g, x, y) => { g.strokeStyle = '#cfe'; g.lineWidth = 2; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(x, y - 6 - i * 8, 4 + i * 3, 3, 0, 0, 7); g.stroke(); } }, h.pal, false);
   }
   // TenguMan tornadoes
@@ -845,6 +847,7 @@ export function render(g, s, bank) {
   if (p.hp > 0 && !p.away && !((p.invuln > 0 || p.invis > 0) && p.state !== 'flinch' && (s.tick >> 1) & 1)) { // invisible (colour bug) flashes like invincibility
     const [ax, ay0] = anchor(p.drawX ?? p.x, p.drawY ?? p.y), ay = ay0 - Math.round(p.drawZ || 0); // drawZ: a leap (HeatPres)
     draw.push({ y: p.y, fn: () => {
+      if (p.barrier > 0 && p.barrierArt && bank?.get(p.barrierArt.key)) { g.save(); g.beginPath(); g.rect(0, 0, 240, ay + 1); g.clip(); sprite(g, bank, p.barrierArt.key, 's0', s.tick, ax, ay - 1, () => {}, p.barrierArt.pal, false); g.restore(); } // BN2 ElecAura's glow, behind him; below it the sprite holds "200", which the game overwrites with the aura's own number
       // Vulcan: raise (animation 0xA), then animation 0xD again for every shot (0x80EBF6E)
       const gap = p.anim === 'vulcan' && p.chip ? chipBehaviour(p.chip.name)?.gap : 0;
       const [an, at] = gap && p.animT >= 2 ? ['vulcanfire', (p.animT - 2) % gap] : [p.anim, p.animT];
@@ -858,7 +861,8 @@ export function render(g, s, bank) {
       if (look.link && s.link?.cape && s.link.cape.on.includes(bodyAn) && bank?.has?.(s.link.cape.key)) sprite(g, bank, s.link.cape.key, s.link.cape.role, at, ax, ay, () => {}, look.pal, fl); // a cloak drawn over the body (BN4.5 Bass)
       if (look.att && front) sprite(g, bank, look.att, an, at, ax, ay, () => {}, look.attPal || 0, fl);
       const A4 = p.state === 'chip' && p.chip?.bn4arm; // a BN4 chip's own arm (t1 0x5 via table 0x80CD524): at the body, its animation by plan
-      if (A4) { const k = A4.plan.filter(([t0]) => p.stateT >= t0).pop(); if (k) parts.push({ key: A4.key, seq: k[1], t: p.stateT - k[0], dx: 0, dz: 0, pal: A4.pal || 0 }); }
+      if (A4?.solo) { const own = A4.flash ? parts.filter(a => a.key !== 'busterflash') : []; parts.length = 0; parts.push(...own); } // a BN1 / BN2 chip's own arm takes the place of the buster or blade
+      if (A4) { const k = A4.plan.filter(([t0]) => p.stateT >= t0).pop(); if (k?.[1]) parts.push({ key: A4.key, seq: k[1], t: p.stateT - k[0], dx: 0, dz: 0, pal: A4.pal || 0 }); }
       for (const a of parts) sprite(g, bank, a.key, a.seq, a.t, ax + a.dx * fd, ay - a.dz, () => {}, a.pal || 0, fl);
       if (look.nn && !parts.length && nnReady(bodyAn, at)) sprite(g, bank, 'busterarm', 'arm', 0, ax + NN_READY.dx * fd, ay + NN_READY.dy, () => {}, { base: 0, swap: look.buster }, fl);
       const mood = emotionOf(s); // Angry: red tint (colour shader 0xF, sub_80143E4); Full Synchro: flashing (sub_8016CA4); app-drawn tints
@@ -870,7 +874,9 @@ export function render(g, s, bank) {
       }
       // Navi Customizer abilities: the game's barrier (t4 0x7) and guard (t3 0x2B) sprites; app-drawn without a ROM
       const [box, boy] = look.link ? chestOffset(bank, look.key) : [0, 0]; // owner, 13 Dec 2026: barriers and guards centred on the Navi in use, not MegaMan's height
-      if (p.barrier > 0 && bank?.get('barrierfx')) { g.save(); g.globalAlpha = 0.5; sprite(g, bank, 'barrierfx', 'barrier', s.tick, ax + box, ay - 2 + boy, () => {}); g.restore(); } // on MegaMan's X / Y / Z, Y16 − 2 (sub_80E0B8C); see-through (blend level not traced)
+      const artOn = p.barrier > 0 && p.barrierArt && bank?.get(p.barrierArt.key);
+      if (artOn) text(g, String(p.barrierMin || p.barrier), ax + box, ay + 8, '#fff', 'center'); // BN2 ElecAura: its number (its glow is drawn behind him)
+      else if (p.barrier > 0 && bank?.get('barrierfx')) { g.save(); g.globalAlpha = 0.5; sprite(g, bank, 'barrierfx', 'barrier', s.tick, ax + box, ay - 2 + boy, () => {}); g.restore(); } // on MegaMan's X / Y / Z, Y16 − 2 (sub_80E0B8C); see-through (blend level not traced)
       else if (p.barrier > 0) { g.strokeStyle = 'rgba(140,220,255,.8)'; g.lineWidth = 1; g.beginPath(); g.ellipse(ax + box, ay - 16 + boy, 15, 20, 0, 0, 7); g.stroke(); }
       if (p.state === 'guard' && p.metGuard && bank?.get('bn1:0:6f')) sprite(g, bank, 'bn1:0:6f', p.stateT < 8 ? 's0' : p.guardHitT > 0 ? 's2' : 's1', p.stateT < 8 ? p.stateT : p.stateT - 8, ax, ay, () => {}, 0, false); // BstrGard's helmet (BN1 t3 7, sprite 0x6F)
       else if (p.state === 'guard' && bank?.get('guardfx')) sprite(g, bank, 'guardfx', p.guardReflect ? (p.guardHitT > 0 ? 'reflectHit' : 'reflect') : (p.guardHitT > 0 ? 'shieldHit' : 'shield'), p.stateT, ax + 16 + box, ay - 16 + boy, () => {});
@@ -891,8 +897,8 @@ export function render(g, s, bank) {
     } });
   }
   if (moleHide) draw.splice(playerDrawAt);
-  if (p.ironT > 0) for (const d of draw.slice(playerDrawAt)) { const f0 = d.fn; d.fn = () => { g.save(); g.filter = 'grayscale(1) brightness(0.75) contrast(1.2)'; f0(); g.restore(); }; } // BN1 IronBody: palette 3 (app-drawn iron grey)
-  if (p.stoneT > 0) for (const d of draw.slice(playerDrawAt)) { const f0 = d.fn; d.fn = () => { g.save(); g.filter = 'grayscale(1) brightness(0.9)'; f0(); g.restore(); }; } // BN2 StoneBod: the game swaps in palette 0x36 (app-drawn grey)
+  if (p.ironT > 0) for (const d of draw.slice(playerDrawAt)) { const f0 = d.fn; d.fn = () => { g.save(); g.filter = 'grayscale(1) brightness(1.25)'; f0(); g.restore(); }; } // BN1 IronBody: palette 3 (app-drawn iron grey)
+  if (p.stoneT > 0) for (const d of draw.slice(playerDrawAt)) { const f0 = d.fn; d.fn = () => { g.save(); g.filter = 'grayscale(1) brightness(1.7)'; f0(); g.restore(); }; } // BN2 StoneBod: the game swaps in palette 0x36 (app-drawn grey)
   if (p.shadowT > 0) for (const d of draw.slice(playerDrawAt)) { const f0 = d.fn; d.fn = () => { g.save(); g.globalAlpha = 0.5; f0(); g.restore(); }; } // BN3 Shadow: drawn see-through (app-drawn)
   for (const e of s.enemies) {
     if (e.hp <= 0 && e.deadT !== undefined && e.kind !== 'coil' && e.deadT < DELETE.hold + DELETE.fade && !e.hidden) { // deletion (0x801746E / 0x80174BE)
@@ -932,6 +938,7 @@ export function render(g, s, bank) {
       if (e.kind === 'coil' && e.discharge > 0 && !bank?.has('eleccoil')) { g.strokeStyle = '#80f0ff'; g.lineWidth = 2; g.beginPath(); g.moveTo(ax, FIELD_Y); g.lineTo(ax, FIELD_Y + 3 * PANEL_H); g.stroke(); }
       if (e.guard) { g.fillStyle = 'rgba(200,230,255,.7)'; g.fillRect(ax - 18, ay - 34, 3, 28); }
       // no box on a hit (owner, 12 Dec 2026): the games have none — only the hit spark and, after a flinching hit, the blinking (flashInv)
+      if (e.showPower) text(g, String(e.power), ax, ay - 17, '#fff', 'center'); // BN2's element balls show the power they carry
       if (!e.noHp) text(g, String(e.showHp ?? e.hp), ax, ay + 6, '#fff', 'center');
     } });
   }
@@ -1000,7 +1007,7 @@ export function render(g, s, bank) {
       }
     }
     if (f.kind === 'slash' && f.t < 14) {
-      const fx = bank?.get('swordfx');
+      const fx = bank?.get('swordfx', f.pal || 0); // the element swords' slash takes palette sub − 11 (BN6 0x80EB9A0)
       if (fx) { // game slash sprite, mirrored for an enemy swinging left
         const seq = { wide: ['wide'], long: ['long'], both: ['wide', 'long'], sword: ['sword'] }[f.area];
         const [ax, ay] = anchor(f.flip ? f.x + 1 : f.x - 1, f.y);
@@ -1088,6 +1095,7 @@ export function render(g, s, bank) {
     if (s.tick < h.start) continue; // still in MegaMan's hand
     g.fillStyle = 'rgba(0,0,0,.45)'; g.beginPath(); g.ellipse(Math.round(sx + (tx - sx) * k), Math.round(sy + (ty - sy) * k) - 2, 6, 2, 0, 0, 7); g.fill(); // shadow (app-drawn)
     if (h.sprite) sprite(g, bank, h.sprite, 'air', s.tick - h.start, x, y + 12, (g, x, y) => { g.fillStyle = '#303030'; g.beginPath(); g.arc(x, y - 6, 6, 0, 7); g.fill(); }, 0, false); // a placed bomb in the air (its own sprite)
+    else if (h.def?.ball && bank?.get(h.def.ball)) sprite(g, bank, h.def.ball, 's0', s.tick - h.start, x, y, () => {}, 0, true); // the chip's own ball (BN2 Wrecker)
     else sprite(g, bank, 'throwball', 'fly', s.tick - h.start, x, y, (g, x, y) => { g.fillStyle = '#3aa0e0'; g.beginPath(); g.arc(x, y, 4, 0, 7); g.fill(); }, h.special === 'cannball' ? h.pal : 0); // t3 0x8, sprite 0x0C/0x02 animation 1 (BN5 CannBall palette 4)
   }
   // Volcano eruption (object type3 0x07, sprite 0x10/0x24): bubbles, then a flame column
@@ -1156,8 +1164,8 @@ export function render(g, s, bank) {
     if (f.kind === 'panelflash' || f.kind === 'bfx') continue; // drawn elsewhere; no ring
     if (bank?.get?.('smallblastfx')?.burst) { // The game's own art (BN6 effect table 0x80E0398): effect 0 (sprite 0x14/0x00), the explosion a bomb puts on
       // every panel it covers (0x801BD3C), and effect 1 (sprite 0x14/0x02 animation 0), the puff where there is no floor. The rings are for play without a ROM.
-      const [key, seq] = f.kind === 'blast' ? ['smallblastfx', 'burst'] : f.kind === 'puff' ? ['capsulefx', 'gone'] : [], fr = key && bank.get(key)?.[seq];
-      if (fr && f.t < fr.reduce((n, q) => n + q.ticks, 0)) sprite(g, bank, key, seq, f.t, ax, ay, () => {});
+      const own = f.kind === 'blast' && BLAST[f.game], [key, seq] = own && bank.get(own[0])?.[own[1]] ? own : f.kind === 'blast' ? ['smallblastfx', 'burst'] : f.kind === 'puff' ? ['capsulefx', 'gone'] : [], fr = key && bank.get(key)?.[seq];
+      if (fr && f.t < fr.reduce((n, q) => n + q.ticks, 0)) sprite(g, bank, key, seq, f.t, ax, ay, () => {}, 0, !!own);
       continue;
     }
     if (f.kind === 'shot' && f.t > 6) continue;

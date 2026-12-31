@@ -26,7 +26,9 @@ function script(s, sp, A, game, H, main) {
     solid: (x, y) => K.inField(x, y) && H.standable(s, x, y),
     foe(x, y) { const e = K.inField(x, y) ? H.at(s, x, y) : null; return e && e.owner !== 'player' ? e : null; }, // what a hit on that panel meets (an enemy or its object)
     block: (x, y) => { const e = K.inField(x, y) ? H.at(s, x, y) : null; return !!e && e.kind === 'coil'; },
-    hit(x, y, damage = sp.damage, element = sp.element) { const e = K.foe(x, y); if (e) H.hitEnemy(s, e, damage, { element, chip: true }); return e; },
+    hit(x, y, damage = sp.damage, element = sp.element) { const e = K.foe(x, y); if (e) K.hurt(e, damage, element); return e; },
+    // BN2 hits at once. BN1 adds up what each enemy takes and lands it in one hit the moment the freeze ends (seen in the running game on all seven).
+    hurt(e, damage, element = sp.element) { if (game !== 'bn1') return H.hitEnemy(s, e, damage, { element, chip: true }); const d = (sp.pend ??= new Map()).get(e); if (d) d.damage += damage; else sp.pend.set(e, { damage, element }); },
     shake(life) { s.effects.push({ kind: 'shake', t: 0, life }); },
     pick: list => list[Math.floor(H.rng(s) * list.length)],
     shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const k = Math.floor(H.rng(s) * (i + 1)); [a[i], a[k]] = [a[k], a[i]]; } return a; },
@@ -277,7 +279,7 @@ const BN1 = {
       for (const [x, y] of K.shuffle(cells).slice(0, 3 + K.ver)) { count.set(x * 3 + y, (count.get(x * 3 + y) || 0) + 1); stone(K, H, s, x, y); }
     }
     K.pose(0); yield* K.wait(0x3C);
-    for (const e of H.foesOf(s)) { let n = 0; for (const [cx, cy] of e.cells || [[e.x, e.y]]) n = Math.max(n, count.get(cx * 3 + cy) || 0); if (n) { H.hitEnemy(s, e, sp.damage * n, { element: sp.element, chip: true }); fx1(K, 0, e.x + K.jit(), e.y, 16); } }
+    for (const e of H.foesOf(s)) { let n = 0; for (const [cx, cy] of e.cells || [[e.x, e.y]]) n = Math.max(n, count.get(cx * 3 + cy) || 0); if (n) { K.hurt(e, sp.damage * n); fx1(K, 0, e.x + K.jit(), e.y, 16); } }
     A.visible = false;
   } },
   IceMan: { sprite: 'bn1:0:2a', *run(K, A, s, sp) { // t1 0x1D (0x8061A64): animation 3, then 4 with his icy breath (sprite 0x89 animation 4); a blizzard (t3 0x2B, sprite 0x9D animation 1) in all three rows
@@ -365,10 +367,11 @@ function blast(K, s, H, x, y, dir) { // t4 0x4A (sprite 0xCC, sound 0x76): hits 
   K.snd(0x76); K.draw('bn1:0:cc', 0, x, y, { life: 12 }); if (K.hit(x, y)) fx1(K, 0, x + K.jit(), y, 16);
   K.obj(o => { if (o.t < 7) return true; for (const [dx, dy] of dir ? [dir] : [[0, -1], [0, 1], [-1, 0], [1, 0]]) if (K.solid(x + dx, y + dy) && H.sideAt(s, x + dx, y + dy) === 'e') blast(K, s, H, x + dx, y + dy, [dx, dy]); return false; });
 }
-// (the instant delete, 0x807A9A8: 1 in 4, in battles of kind 0 only — ordinary ones; story bosses are kind 5. The app reads that as: no Navi among the enemies)
+// The instant hit (0x807A9A8): 1 in 4, 1000 damage (0x807A8E6), in battles of kind 0 only. BN1 starts every random encounter with kind 0 (0x8014A0C) and its
+// boss fights with 5 (0x8084E76 …). So here: viruses and a Navi's SP ghost met while walking the net (s.ghost), not a boss Navi.
 function fire(K, s, sp, H, x, y, st) {
   const f = K.draw('bn1:0:a0', 1, x, y, { z: 16, flip: true }); let mode = null, t0 = 0;
-  const navi = H.foesOf(s).some(H.isNavi), end = () => { f.life = 0; return false; };
+  const navi = !s.ghost && H.foesOf(s).some(H.isNavi), end = () => { f.life = 0; return false; };
   K.obj(o => {
     if (mode === null && o.t < 36 && K.foe(x, y)) { mode = !navi && Math.floor(H.rng(s) * 4) === 2 ? 'delete' : 'burn'; }
     if (mode === null && o.t === 0xF - 1) { if (x + 1 <= 5) fire(K, s, sp, H, x + 1, y, st); else mode = 'last'; }

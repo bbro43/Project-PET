@@ -16,10 +16,10 @@ frame's objects, poses, panels and HP were logged, then compared with the app's 
 | Catcher: the enemy's chip goes, MegaMan gets nothing | Right. His record doesn't change, and the battle result is the ordinary one |
 | IceMan only damages (hit kind 0x16) | Right. A Mettaur acts again on the same beat as after StoneMan; the kind draws the ice burst |
 | PharaohMan's cube breaks on someone under it | Right: 100 damage, then it is gone |
-| MagicMan's instant delete: 1 in 4, not on Navis | The odds are right (14 of 48). The game checks the kind of battle (0x807A9A8: kind 0, ordinary battles), not the enemies; story bosses are kind 5. The app keeps "no Navi among the enemies" |
+| MagicMan's instant delete: 1 in 4, not on Navis | The odds are right (14 of 48). The game checks the kind of battle (0x807A9A8: kind 0, ordinary battles), not the enemies; story bosses are kind 5. Since 0.479.0 the app does the same: viruses and SP ghosts met on the net can be deleted, a boss Navi never |
 | SnakeMan may strike from MegaMan's own panel | Wrong, fixed (above) |
 
-App choice that stays: in BN1 the damage of a Navi chip lands together just after the time stop; in the app it lands with each hit, as in BN2 and later. The totals are the same.
+Since 0.479.0 BN1's time-stop damage lands together as the freeze ends, as in the game (Navi chips, PwrCanon, Drain).
 
 ## BN1 towers (FireTowr, AquaTowr, WoodTowr)
 A step takes 16 / 33 / 24 frames (the app had 15 for all). It rises for 3 / 20 / 11, hits the frame after, stands 13 with its panel lit, and stops on the first enemy (the app's went on).
