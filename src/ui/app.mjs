@@ -363,7 +363,7 @@ function nnEditor() {
 let folderOpen = false, screenUI = null;
 // The Regular only counts if it still fits the Regular memory (RegUP parts can be removed).
 const regularThatFits = f => { const i = equippedRegular(f), c = equippedFolder(f)[i]; return i != null && c && (CHIP_DATA[c[0]]?.mb ?? 99) <= naviStats(navi).reg ? i : null; };
-const folderUI = createFolderUI({ getBank: () => bank, folders, onExit: () => leaveScreen(), limits: () => naviStats(navi), rename: askName, owned: () => storyOn ? story?.state.S?.inventory.chips || null : null }); // Story Mode: owned chips only
+const folderUI = createFolderUI({ getBank: () => bank, folders, onExit: () => leaveScreen(), limits: () => naviStats(navi), player: () => navi.player || 'megaman', rename: askName, owned: () => storyOn ? story?.state.S?.inventory.chips || null : null }); // Story Mode: owned chips only
 // Renaming a folder (app addition): up to 8 letters, digits, spaces, dots and dashes — the battle text font has these.
 let renameDone = null;
 let renameMax = 8;

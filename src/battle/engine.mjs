@@ -1266,6 +1266,14 @@ function formChipBonus(s, d, chip) {
   if (tf >= 11 && tf <= 22 && d.icon === 'none' && !f1) return 30; // a Beast form: no-icon chips (battle mode 1 excepted)
   return 0;
 }
+// What the player's form or Navi does for a chip, read by the same checks the battle uses (for the folder AUTO BUILD,
+// src/battle/autofolder.mjs): { bonus: attack added, charge: it can be charged, double: a charged one does double }.
+export function chipSupport(s, name) {
+  const d = CHIP_DATA[name]; if (!d) return { bonus: 0, charge: false, double: false };
+  const charge = chipChargeable(s, { name }), f = s.form, el = f?.element;
+  const double = charge && !!(d.flags & 2) && (s.link?.game === 'bn5' && !!LINK5_CHIP.value[s.link.name] || !!(f?.soul && SOUL_CHIP.value[f.name]?.double) || (f?.a === 0x1F && d.element === 'aqua') || (f?.a === 0x20 && d.element === 'wood') || (!!f?.color && d.element === el));
+  return { bonus: formChipBonus(s, d, { name }), charge, double };
+}
 // A Link Navi's B power attack (data/link-navis.mjs; documentation/audit/2026-12-05-bn6-link-navis.md). Damage
 // base + step × level, level = Attack + 1 (+ busterUp) capped at 5 (sub_8012642); element AttackVars Unk_02.
 const LINK_ELEMENT = ['none', 'fire', 'aqua', 'elec', 'wood'];

@@ -6,13 +6,14 @@
 // RegUP 4 MB) are set by initNaviStats_WithDefaultStatsMaybe_8013438. A chip can be the folder's Regular only
 // if its MB ≤ the Regular memory (sub_8134A00); each folder's Regular index is Navi stat 0x2E + folder (0xFF = none).
 import { kv } from './kv.mjs';
+import { autoFolderSteps, THEME_LABEL } from '../battle/autofolder.mjs';
 import { ALL_CHIPS } from '../battle/chiplist.mjs';
 
 const STORE = 'pet.folders.v1';
 export const FOLDER_SIZE = 30;
 export const MEGA_CAP = 5, GIGA_CAP = 1, REG_MEMORY = 4; // starting Navi stats (rom-verified, 0x8013438)
 const CHIPS = ALL_CHIPS.filter(c => !c.pa && !c.hidden && !c.darkOnly); // BN4 Dark Chips: dark slots only (owner, 6 Dec 2026)
-const byName = new Map(CHIPS.filter(c => c.name).map(c => [c.name, c]));
+const byName = new Map(); for (const c of CHIPS) if (c.name && !byName.has(c.name)) byName.set(c.name, c); // the first of a name, as the battle does: StepSwrd's hidden twin (99 MB) is not the folder chip (28 MB)
 const anyByName = new Map(ALL_CHIPS.filter(c => c.name && !c.hidden).map(c => [c.name, c])); // PAs too (the LIBRARY's P.A. page)
 
 export const copyLimit = mb => mb <= 19 ? 5 : mb <= 29 ? 4 : mb <= 39 ? 3 : mb <= 49 ? 2 : 1;
@@ -153,7 +154,7 @@ export function cardKit(getBank) {
 
 // owned (Story Mode, 15 Dec 2026): () => { 'Name Code': count } — the Pack lists only owned chips and a folder may hold
 // at most that many copies of each; null (the sandbox PET) keeps the whole Pack, never running out.
-export function createFolderUI({ getBank, folders, onExit, limits = () => null, library = false, rename = null, owned = null }) {
+export function createFolderUI({ getBank, folders, onExit, limits = () => null, library = false, rename = null, owned = null, player = () => 'megaman' }) {
   const regMem = () => limits()?.reg ?? REG_MEMORY; // RegUP parts raise it
   let view = library ? 'edit' : 'folders', slot = folders.equipped, page = library ? 1 : 0, msg = null, msgT = 0;
   const pos = [{ top: 0, cur: 0 }, { top: 0, cur: 0 }]; // folder page, pack page
@@ -180,8 +181,31 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
   }
   const say = t => { msg = t; msgT = 0; };
 
+  // AUTO BUILD (app-made, owner request 31 Dec 2026; src/battle/autofolder.mjs): Start or the AUTO tab on the CHIP FOLDER
+  // screen fills the selected folder for the chosen Navi and his Navi Customizer; then A keeps it, B puts the old one back.
+  // Each press deals differently, so pressing it again offers another folder. Nothing is saved until it is finished.
+  let auto = null, undo = null, tries = 0;
+  function startAuto() {
+    if (auto || library) return;
+    auto = { at: slot, it: autoFolderSteps({ stats: limits() || {}, player: player(), pack: ownedPack(), copyLimit, owned: owned?.() || null, seed: ++tries }) };
+  }
+  function stepAuto() {
+    const t0 = performance.now();
+    while (performance.now() - t0 < 12) {
+      const r = auto.it.next(); if (!r.done) continue;
+      const { at } = auto, v = r.value, old = folders.folders[at]; auto = null;
+      if (!v.ok) { say(`Not enough chips:\n${v.chips.length} of ${FOLDER_SIZE} that a\nfolder may hold.`); return; } // Story Mode, a very small Pack
+      undo = { at, folder: old ? structuredClone(old) : null };
+      folders.folders[at] = { ...(old || { name: `Folder${at + 1}` }), chips: v.chips, reg: v.reg, tag: v.tag }; saveFolders(folders);
+      msg = Object.assign(new String(['AUTO BUILD done!', v.theme ? `${THEME_LABEL[v.theme]} chips: ${v.themed}` : 'Strongest mix', `Mega ${v.mega}  Giga ${v.giga}`, `Codes ${[...v.codes, ...(v.stars ? ['*'] : [])].join(' ')}`, 'A: keep   B: undo'].join('\n')), { auto: true });
+      return;
+    }
+  }
+  const undoAuto = () => { if (undo) { folders.folders[undo.at] = undo.folder; undo = null; saveFolders(folders); } };
+
   function input(k) {
-    if (msg) { if (k === 'a' || k === 'b') msg = null; return; }
+    if (auto) return; // AUTO BUILD plays out
+    if (msg) { if (msg.auto && k === 'b') undoAuto(); if (k === 'a' || k === 'b') msg = null; return; }
     if (view === 'folders') {
       if (k === 'left') slot = Math.max(0, slot - 1);
       else if (k === 'right') slot = Math.min(2, slot + 1);
@@ -191,7 +215,8 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
         if (!folders.folders[slot]) { folders.folders[slot] = { name: `Folder${slot + 1}`, chips: folders.folders[0].chips.map(c => [...c]) }; saveFolders(folders); }
         view = 'edit'; page = 0; held = null; sortOpen = false; pos[0].top = pos[0].cur = 0;
         pack = ownedPack(); sorted[1].mode = -1; // the Pack opens in chip order (key 7), as in the game
-      } else if (k === 'b') onExit();
+      } else if (k === 'start') startAuto();
+      else if (k === 'b') onExit();
       return;
     }
     if (choice) {
@@ -247,7 +272,8 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
   }
   // Taps: rows select (a second tap acts as A); the right / left edge switches pages; folder slots on the CHIP FOLDER screen.
   function tap(x, y) {
-    if (msg) { msg = null; return; }
+    if (auto) return;
+    if (msg) { if (msg.auto && y >= 136 && x >= 104) undoAuto(); msg = null; return; } // AUTO BUILD: its last line, right half = undo
     if (sortOpen) { // a tap on an option sorts by it; anywhere else closes the menu
       const mx = page === 0 ? 16 : 168, k = (y - 32) / 16 | 0;
       if (x >= mx && x < mx + 64 && y >= 32 && k < SORTS.length) { sortCur = k; applySort(page, k); } else sortOpen = false;
@@ -259,6 +285,7 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
       return;
     }
     if (view === 'folders') {
+      if (y < 16 && x >= 196) { startAuto(); return; } // the AUTO tab
       if (y >= 16 && y < 48) { const s = Math.min(2, Math.max(0, (x - 13) / 72 | 0)); if (s === slot) input('a'); else slot = s; }
       else if (y >= 46 && y < 64 && x >= 90) input('select'); // the folder's name: rename
       else if (y < 16) onExit();
@@ -355,7 +382,15 @@ export function createFolderUI({ getBank, folders, onExit, limits = () => null, 
       text(g, null, 'Regular', 40, 108); text(g, null, 'Tag', 40, 128);
       cursor(g, 22, 108 + 20 * choice.cur);
     }
-    if (msg) { // message box in the battle text font
+    if (view === 'folders' && !library) { // the AUTO tab (app-drawn, as on the Navi Customizer): tap it, or Start
+      g.fillStyle = 'rgba(8,24,48,.9)'; g.fillRect(200, 1, 38, 14); g.strokeStyle = '#a8d8f8'; g.strokeRect(200.5, 1.5, 37, 13);
+      text(g, auto ? '#f8f040' : null, 'AUTO', 204, 2);
+    }
+    if (auto) { stepAuto(); g.fillStyle = 'rgb(8,24,48)'; g.fillRect(12, 96, 216, 32); g.strokeStyle = '#a8d8f8'; g.strokeRect(12.5, 96.5, 215, 31); text(g, null, 'AUTO BUILD...', 20, 99); text(g, null, 'Finding the best chips', 20, 113); }
+    else if (msg?.auto) {
+      g.fillStyle = 'rgba(8,24,48,.95)'; g.fillRect(16, 72, 208, 84); g.strokeStyle = '#a8d8f8'; g.strokeRect(16.5, 72.5, 207, 83);
+      msg.split('\n').forEach((line, i) => text(g, null, line, 24, 75 + i * 16));
+    } else if (msg) { // message box in the battle text font
       g.fillStyle = 'rgba(8,24,48,.92)'; g.fillRect(16, 104, 208, 52); g.strokeStyle = '#a8d8f8'; g.strokeRect(16.5, 104.5, 207, 51);
       msg.split('\n').forEach((line, i) => text(g, null, line, 24, 106 + i * 15));
     }
